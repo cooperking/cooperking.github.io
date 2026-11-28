@@ -3528,6 +3528,8 @@ def make_handler(g):
                 # waits: 26 Nov 2026)
                 if not os.path.exists(os.path.join(BFI_IN, os.path.basename(str(b['file'])))):
                     return self.send_json(404, {'error': 'It isn’t in BFI Kermode now.'})
+                if not os.path.getsize(os.path.join(BFI_IN, os.path.basename(str(b['file'])))):   # (an empty one never put in a film's Extras: 28 Nov 2026)
+                    return self.send_json(409, {'error': 'It’s empty: its copy onto the G-Drive didn’t finish. Put it there again from your Mac first.'})
                 def put_(f_=str(b['file']), i_=str(b['id'])):
                     try:
                         bfi_now(g, only={f_: i_})
@@ -3640,8 +3642,29 @@ def make_handler(g):
                 return self.send_json(200, {'ok': True, 'running': True})
             S = bfi_now(g) if b and b.get('op') == 'look' else (load(BFIF, {}) or {})
             files = sorted(((k, v) for k, v in (S.get('files') or {}).items()), key=lambda kv: kv[1].get('name') or kv[0])
+            # (each with its place in the BFI's Kermode playlist and the day it went in, where known; and those of the playlist with no
+            # introduction on the G-Drive at all: John, 28 Nov 2026, "I also need to have the sort order of date added to the playlist", "I also
+            # need to know what remains from the playlist that I don't have yet. Even empty you should have a record of this")
+            try:
+                PL = bfi_playlist(g, S)
+            except Exception as e:
+                log('BFI tab: the playlist not read: %s' % str(e)[:200])
+                PL = {}
+            pos_, cod_, dat_, fm_ = PL.get('pos') or {}, PL.get('codes') or [], PL.get('dates') or {}, PL.get('films') or {}
+
+            def row_(k, v):
+                o_ = dict(v, file=k)
+                p_ = pos_.get(k)
+                if p_:
+                    o_.update(pl=p_, pld=dat_.get(cod_[p_ - 1]) if p_ <= len(cod_) else None)
+                if v.get('broken'):   # (an empty one: whether its film is in Grifflix all the same)
+                    f_ = fm_.get(k)
+                    o_.update(miss=not f_, film=f_ and f_['name'], fyear=f_ and f_['year'],
+                              why=('Not in Grifflix; ' if not f_ else 'In Grifflix, but ') + 'its introduction here is ' + str(v.get('why') or 'empty'))
+                return o_
             return self.send_json(200, {'folder': 'G-Drive › Grifflix › BFI Kermode', 'there': os.path.isdir(BFI_IN), 'looked': S.get('looked'),
-                                        'todo': [dict(v, file=k) for k, v in files], 'moved': (S.get('moved') or [])[:200],
+                                        'todo': [row_(k, v) for k, v in files], 'gone': PL.get('gone') or [], 'pln': PL.get('n') or 0,
+                                        'moved': (S.get('moved') or [])[:200],
                                         'twice': [x for x in (S.get('twice') or []) if os.path.exists(os.path.join(BFI_IN, 'Already got'))][:50],
                                         # (those just put there, not yet looked at (each waits 5 minutes after it arrives), and one coming in now:
                                         # John, 26 Nov 2026, "I can't see if things are moving")
@@ -9670,13 +9693,11 @@ def kermode_get(g):
 KPLAY = os.path.expanduser('~/Grifflix/kermode-playlist.json')   # (the playlist's order, newest first, as kermode.py last read it)
 
 
-def bfi_kp(items):
-    """Each BFI film's place in the BFI's Kermode playlist, 1 its newest, by its introduction's name or a name that introduction had before (named
-    from TMDB, or put with its film under the film's own name), as near as can be: {film id: place}. For the BFI page's order and its latest pick
-    (John, 27 Nov 2026: "Can the default order on the bfi tab be the most recent order in the playlist ... Could the latest in the playlist (that we
-    have) be put as the latest pick")."""
+def bfi_placer(rows=None):
+    """place(name): an introduction's place in the BFI's Kermode playlist, 1 its newest, by its name or a name it had before (named from TMDB, or
+    put with its film under the film's own name), as near as can be; None if it isn't there. (bfi_kp's, for the admin page's BFI tab too.)"""
     import difflib, unicodedata
-    rows = (load(KPLAY, {}) or {}).get('list') or []
+    rows = (load(KPLAY, {}) or {}).get('list') or [] if rows is None else rows
     pl = []
     for n, r in enumerate(rows, 1):
         try:
@@ -9685,6 +9706,10 @@ def bfi_kp(items):
             continue
         if fold(t):
             pl.append((n, fold(t), y))
+            a = bfi_alt(t)   # (and its title without its director's name in front: "Bong Joon-ho's Mother" is Mother, 28 Nov 2026)
+            for c in (a[1] if a else []):
+                if fold(c) and fold(c) != fold(t):
+                    pl.append((n, fold(c), y))
     if not pl:
         return {}
     stem = lambda p: unicodedata.normalize('NFC', os.path.splitext(os.path.basename(str(p or '')))[0]).casefold()   # (a Mac's file names' accents in pieces)
@@ -9736,7 +9761,17 @@ def bfi_kp(items):
                 if best is None or (tier, n) < best:
                     best = (tier, n)
         return best[1] if best else None
+    return place
 
+
+def bfi_kp(items):
+    """Each BFI film's place in the BFI's Kermode playlist, 1 its newest, by its introduction's name or a name that introduction had before (named
+    from TMDB, or put with its film under the film's own name), as near as can be: {film id: place}. For the BFI page's order and its latest pick
+    (John, 27 Nov 2026: "Can the default order on the bfi tab be the most recent order in the playlist ... Could the latest in the playlist (that we
+    have) be put as the latest pick")."""
+    place = bfi_placer()
+    if not place:
+        return {}
     out = {}
     for o in items.values():
         if not (o.get('extra') and o.get('of') and re.search(r'(?i)kermode', str(o.get('name') or ''))):
@@ -9746,6 +9781,147 @@ def bfi_kp(items):
             out[o['of']] = n
     return out
 
+
+KDATES = os.path.expanduser('~/Grifflix/kermode-dates.json')   # (the day each newest video went into the BFI's Kermode playlist, from its feed)
+KFEED_LOCK = threading.Lock()
+BFIPL = [None, None]   # (the BFI tab's playlist, kept while nothing it's made from has changed)
+
+
+def kermode_feed(force=False):
+    """The days the newest videos went into the BFI's Kermode playlist, from YouTube's own feed of it (its newest 15, each with its day, the day
+    the BFI put it out), kept as they're seen: {'dates': {code: 'YYYY-MM-DD'}, 'feed': [[code, title], …] newest first}. Read at most twice a day
+    (John, 28 Nov 2026, "I also need to have the sort order of date added to the playlist")."""
+    D = load(KDATES, {}) or {}
+    if not force and time.time() - (D.get('at') or 0) < 12 * 3600:
+        return D
+    if not KFEED_LOCK.acquire(blocking=False):
+        return D
+    try:
+        import html as H
+        pid = re.search(r'list=([A-Za-z0-9_-]+)', KERMODE_PL).group(1)
+        r = urllib.request.Request('https://www.youtube.com/feeds/videos.xml?playlist_id=' + pid, headers={'User-Agent': 'Mozilla/5.0 (Grifflix)'})
+        t = urllib.request.urlopen(r, timeout=30).read().decode('utf-8', 'replace')
+        got = []
+        for e in re.finditer(r'<entry>(.*?)</entry>', t, re.S):
+            i = re.search(r'<yt:videoId>([A-Za-z0-9_-]{11})</yt:videoId>', e.group(1))
+            d = re.search(r'<published>(\d{4}-\d\d-\d\d)', e.group(1))
+            ti = re.search(r'<title>(.*?)</title>', e.group(1), re.S)
+            if i and d:
+                got.append((i.group(1), d.group(1), H.unescape(ti.group(1)).strip() if ti else ''))
+        dates = dict(D.get('dates') or {})
+        for i, d, _ in got:
+            dates[i] = d
+        D = {'at': int(time.time()), 'dates': dates, 'feed': [[i, ti] for i, _, ti in got] if got else D.get('feed') or []}
+    except Exception as e:
+        log('BFI playlist’s dates not read from its feed: %s' % str(e)[:160])
+        D = dict(D, at=int(time.time()) - 11 * 3600)   # (tried again in an hour)
+    finally:
+        KFEED_LOCK.release()
+    try:
+        save(KDATES, D)
+    except Exception:
+        pass
+    return D
+
+
+def bfi_playlist(g, S):
+    """The BFI tab's view of the whole playlist (John, 28 Nov 2026, "I also need to know what remains from the playlist that I don't have yet.
+    Even empty you should have a record of this"): every video in the BFI's Kermode playlist, newest first (those the feed has that are newer
+    than the playlist's last reading first of all), with where its introduction is: with its film, waiting in BFI Kermode, or not on the G-Drive
+    at all, and why where YouTube said; and whether its film is in Grifflix. Returns {'pos': {file: place}, 'gone': [a row for each with no
+    introduction on the G-Drive], 'films': {file: film in Grifflix, for those whose introduction is empty}, 'codes': [code by place], 'dates'}."""
+    P = load(KPLAY, {}) or {}
+    D = kermode_feed()
+    rows = [list(r)[:2] for r in P.get('list') or [] if r]
+    have = set(r[0] for r in rows)
+    newer = [[i, t] for i, t in (D.get('feed') or []) if i not in have and re.search(r'(?i)kermode', t or '')]
+    rows = newer + rows
+    F = S.get('files') or {}
+    X_ = load(EXPORT_CACHE, {}) or {}
+    k_ = json.dumps([P.get('at'), len(rows), newer[:1], S.get('looked'), S.get('nf'), sorted(F), len(S.get('moved') or []), D.get('at'), X_.get('at')])
+    if BFIPL[0] == k_:
+        return BFIPL[1]
+    place = bfi_placer(rows)
+    pos, taken = {}, {}
+    if place:
+        for n, v in F.items():
+            p_ = place(n) or place(v.get('name') or '')
+            if p_:
+                pos[n] = p_
+                taken.setdefault(p_, 'file')
+        for m in S.get('moved') or []:
+            p_ = place(m.get('name') or '') or (place(m['from']) if m.get('from') else None)
+            if p_:
+                taken[p_] = 'with'
+        # (and every introduction among a film's extras in the site's last reading of the library, however it got there: Bong Joon-ho's
+        # Mother was with its film with no note of its being put there, 28 Nov 2026)
+        for o in (X_.get('items') or {}).values() if isinstance(X_.get('items'), dict) else X_.get('items') or []:
+            if isinstance(o, dict) and o.get('extra') and o.get('of') and re.search(r'(?i)kermode', str(o.get('name') or '')):
+                p_ = place(str(o.get('name') or ''))
+                if p_:
+                    taken[p_] = 'with'
+    said = {}   # (what YouTube said of one it wouldn't give, from the Mac mini's own checks of the playlist)
+    try:
+        with open(os.path.expanduser('~/Grifflix/kermode.log'), 'rb') as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 3000000))
+            for l in f.read().decode('utf-8', 'replace').splitlines():
+                m = re.match(r'ERROR: \[youtube\] ([A-Za-z0-9_-]{11}): (.*)', l)
+                if m:
+                    said[m.group(1)] = m.group(2)
+    except OSError:
+        pass
+    idx = {}
+    try:
+        for f in bfi_films_now(g, S.get('nf')):
+            for x in f['f']:
+                idx.setdefault(x, []).append(f)
+    except Exception as e:
+        log('BFI tab: the films not read: %s' % str(e)[:160])
+
+    def in_grifflix(t, y):   # (by its title, or its title without its director's name in front, a year within one where it has one)
+        a = bfi_alt(t)
+        for c in [t] + (a[1] if a else []):
+            near = [f for f in idx.get(fold(c)) or [] if not y or not f['year'] or abs(f['year'] - y) <= 1]
+            if near:
+                return near[0]
+        return None
+    dates = D.get('dates') or {}
+    gone = []
+    for n, r in enumerate(rows, 1):
+        if n in taken:
+            continue
+        try:
+            _, t, y = bfi_tidy(str(r[1]))
+        except Exception:
+            t, y = str(r[1]), None
+        f = in_grifflix(t, y)
+        if f:   # (its film's or series' own Extras looked in too: one put there by hand, or with no note of it, is with its film all the same:
+            # A Personal Journey with Martin Scorsese's, with the series, 28 Nov 2026)
+            try:
+                d_ = f.get('path') or ''
+                d_ = os.path.join(d_ if f.get('kind') == 'series' else os.path.dirname(d_), 'Extras')
+                if d_ != 'Extras' and any(re.search(r'(?i)kermode', x) and not x.startswith('.') and os.path.getsize(os.path.join(d_, x)) > 0
+                                          for x in (os.listdir(d_) if os.path.isdir(d_) else [])):
+                    continue
+            except OSError:
+                pass
+        w = said.get(r[0], '')
+        ph = ('YouTube won’t give its introduction without a sign-in (it’s age-restricted)' if 'confirm your age' in w else
+              'the Mac mini couldn’t download its introduction from YouTube' if 'Requested format is not available' in w else
+              'YouTube won’t give its introduction: %s' % re.sub(r'\s*(Use --|See  ?https?://).*$', '', w)[:90] if w else
+              'its introduction is new in the playlist: the next check gets it' if n <= len(newer) else 'its introduction isn’t on the G-Drive')
+        gone.append({'k': 'yt:' + r[0], 'code': r[0], 'title': t, 'year': y, 'pl': n, 'pld': dates.get(r[0]), 'miss': not f,
+                     'film': f['name'] if f else None, 'fyear': f['year'] if f else None,
+                     'why': ('Not in Grifflix; ' if not f else 'In Grifflix, but ') + ph})
+    films = {}
+    for n, v in F.items():
+        if v.get('broken'):
+            f = in_grifflix(v.get('title') or '', v.get('year'))
+            films[n] = {'name': f['name'], 'year': f['year']} if f else None
+    out = {'pos': pos, 'gone': gone, 'films': films, 'codes': [r[0] for r in rows], 'dates': dates, 'n': len(rows)}
+    BFIPL[:] = [k_, out]
+    return out
 
 def kermode_loop(g):
     """Once a week (John, 26 Nov 2026: "once a week for checking is enough"); every 6 hours while there's more to get than one go takes;
@@ -9788,6 +9964,18 @@ def bfi_collect(g, S):
             f = same[0] if len(same) == 1 else None
         return f['id'] if f else None
     ids = list(dict.fromkeys(n for n in (now_id(m) for m in S.get('moved') or [] if re.match(r'^[0-9a-f]{32}$', str(m.get('id') or ''))) if n))
+    # (and every film or series with an introduction in its own Extras, however it got there: a series' too. A Personal Journey with Martin
+    # Scorsese (TV) and Bong Joon-ho's Mother had theirs, with no note of their being put there, and weren't in the collection: John, 28 Nov
+    # 2026, "Is the tv being included in the collection?")
+    for f in films:
+        if not f.get('path') or f['id'] in ids:
+            continue
+        d_ = os.path.join(f['path'] if f.get('kind') == 'series' else os.path.dirname(f['path']), 'Extras')
+        try:
+            if any(re.search(r'(?i)kermode', x) and not x.startswith('.') and os.path.getsize(os.path.join(d_, x)) > 0 for x in os.listdir(d_)):
+                ids.append(f['id'])
+        except OSError:
+            pass
     done = set(S.get('coll') or [])
     new = [i for i in ids if i not in done]   # (a film John takes out by hand: the same number, done, so it stays out)
     if not new and S.get('ov2'):
