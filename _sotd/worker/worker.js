@@ -138,6 +138,7 @@ export default {
     ctx.waitUntil(appUpdates(env).catch(e => console.log('appUpdates: ' + (e && e.message))));
     ctx.waitUntil(gDaily(env).then(r => { if (r && typeof r === 'object') console.log('gDaily: ' + JSON.stringify(r)); }).then(() => gWeekly(env)).then(() => gDataDaily(env)).catch(e => console.log('grifflix: ' + (e && e.message))));   // (Grifflix: its Movie of the Day and Monday's summaries)
     ctx.waitUntil(catalogHeal(env).catch(e => console.log('catalogHeal: ' + (e && e.message))));
+    ctx.waitUntil(refetchTick(env).catch(e => console.log('refetchTick: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: playlists' own files that were only part of the song (the download code before its length check: John, 7 Nov 2026), taken off so they show as missing again (each playlist's record written once)
       if (!env.MEDIA || await env.SOTD.get('ownShort3')) return;
       await env.SOTD.put('ownShort3', String(Date.now()));
@@ -330,6 +331,11 @@ export default {
       const keys = {}; for (const k of ['lastSong', 'songPushed', 'pushedSongs', 'songsLastPush']) keys[k] = await env.SOTD.get(k);
       await env.MEDIA.put('diag/tarzan.json', JSON.stringify({ log, inbox, keys }, null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(async e => { if (env.MEDIA) await env.MEDIA.put('diag/tarzan.json', JSON.stringify({ error: String(e && (e.stack || e.message) || e) }), { httpMetadata: { contentType: 'application/json' } }).catch(() => {}); }));
+    ctx.waitUntil((async () => {   // once: Tarzan Boy's MP3 and MP4 from the shorter video John chose on 28 Nov 2026
+      if (await env.SOTD.get('tarzanRefetch1')) return;
+      await env.SOTD.put('tarzanRefetch1', String(Date.now()));
+      await johnRefetch(env, '6FwMGM0Dtmf0vz6BdIc8uP', 'OMi-Q3qI3gw');
+    })().catch(e => console.log('tarzanRefetch: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
       await env.SOTD.put('diagCollab4', String(Date.now()));
@@ -1040,7 +1046,8 @@ async function factsSignoff(request, env, videoOnly) {   // (videoOnly: /facts/v
     if (!ID_RE.test(t) || !/^([\w-]{11})?$/.test(v)) return answer(400, { error: 'Which song, and which video?' });
     const picks = (await env.SOTD.get('videoPicks', 'json')) || {}, at = new Date().toISOString();
     picks[t] = { v, at }; await env.SOTD.put('videoPicks', JSON.stringify(picks));
-    return answer(200, { ok: true, at, job: await startFactsJob(env, null) });
+    if (body.refetch && v) await johnRefetch(env, t, v);
+    return answer(200, { ok: true, at, job: await startFactsJob(env, null), refetch: !!(body.refetch && v) });
   }
   const items = body && Array.isArray(body.items) ? body.items.slice(0, FACTS_MAX.items) : null;
   if (!items) return answer(400, { error: 'Nothing to sign off.' });
@@ -1061,12 +1068,33 @@ async function factsSignoff(request, env, videoOnly) {   // (videoOnly: /facts/v
     if (Array.isArray(it.moods)) rec.moods = it.moods.filter(m => MOOD_LIST.includes(m)).slice(0, 2);
     if (Array.isArray(it.genres)) rec.genres = it.genres.filter(g => GENRE_LIST.includes(g)).slice(0, 2);
     if (typeof it.video === 'string' && /^([\w-]{11})?$/.test(it.video)) rec.video = it.video;
+    if (it.refetch && rec.video) await johnRefetch(env, it.track, rec.video);   // (its new video: new MP3 and MP4 from it)
     signed[it.track] = rec;
     n++;
   }
   await env.SOTD.put('factsSigned', JSON.stringify(signed));
   const job = await startFactsJob(env, at);
   return answer(200, { ok: true, signed: n, at, job });
+}
+
+// a song of John's given a new video in the Songs tab, its MP3 and MP4 from that one, not the old (John, 28 Nov 2026: "I changed
+// the youtube for the song to the shorter version, expecting the mp3 and mp4 to be replaced, but they weren't"): its files
+// (and their lighter and TV copies) deleted now, and the download job asked for them once the site's videos.json has the new
+// video (the job reads it there), or after 30 minutes whatever (KV refetchWait)
+async function johnRefetch(env, t, v) {
+  if (!env.MEDIA || !ID_RE.test(t)) return;
+  for (const key of ['a/' + t + '.mp3', 'l/' + t + '.m4a', 'v/' + t + '.mp4', 'h/' + t + '.mp4']) await env.MEDIA.delete(key).catch(() => {});
+  await catalogSet(env, 'a/' + t + '.mp3', 0); await catalogSet(env, 'v/' + t + '.mp4', 0);
+  const w = ((await env.SOTD.get('refetchWait', 'json')) || []).filter(x => x.t !== t);
+  w.push({ t, v, at: Date.now() }); await env.SOTD.put('refetchWait', JSON.stringify(w));
+}
+async function refetchTick(env) {
+  const w = (await env.SOTD.get('refetchWait', 'json')) || []; if (!w.length) return;
+  let vids = {}; try { vids = ((await (await fetch(SITE_SONGS + 'videos.json?t=' + Date.now(), { cf: { cacheTtl: 0 } })).json()) || {}).videos || {}; } catch (e) {}
+  const ready = w.filter(x => (vids[x.t] && vids[x.t].v === x.v) || Date.now() - x.at > 30 * 60e3);
+  if (!ready.length) return;
+  await env.SOTD.put('r2want', JSON.stringify({ at: Date.now(), key: 'a/' + ready[0].t + '.mp3' }));   // (Playlist push starts the download job at its next look)
+  await env.SOTD.put('refetchWait', JSON.stringify(w.filter(x => !ready.includes(x))));
 }
 
 async function startTvCopy(env, track, job) {   // video-tv.yml for one video just uploaded (or audio-light.yml for one MP3)

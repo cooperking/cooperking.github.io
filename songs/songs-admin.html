@@ -317,7 +317,7 @@ a.srchpill { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--li
   }
   // the page's own question, in place of the browser's confirm
   var askDone = null;
-  function ask(k, h, t, ok) { $('askk').textContent = k; $('askh').textContent = h; $('askt').textContent = t || ''; $('askok').textContent = ok || 'OK'; $('askdlg').showModal(); return new Promise(function (res) { askDone = res; }); }
+  function ask(k, h, t, ok, no) { $('askno').textContent = no || 'Cancel'; $('askk').textContent = k; $('askh').textContent = h; $('askt').textContent = t || ''; $('askok').textContent = ok || 'OK'; $('askdlg').showModal(); return new Promise(function (res) { askDone = res; }); }
   function askEnd(v) { var d = askDone; askDone = null; if ($('askdlg').open) $('askdlg').close(); if (d) d(v); }
   $('askform').addEventListener('submit', function (e) { e.preventDefault(); askEnd(true); });
   $('askno').addEventListener('click', function () { askEnd(false); });
@@ -670,13 +670,17 @@ a.srchpill { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--li
     if (!s.m && st.st !== 'signed' && (wv.video || '') !== (st.base.video || '')) {   // its video on its own, its facts still waiting (John, 5 Nov 2026: "I can't give a new video without signing off")
       var vb = el('button', 'btn', 'Save the video only'); vb.type = 'button';
       vb.addEventListener('click', function () {
+        var e0 = CAT[s.id] || {};   // (it has files from the old video: new ones from this one, or keep them: John, 28 Nov 2026)
+        (wv.video && (e0.a || e0.v) ? ask(s.title, 'New MP3 and MP4 from this video?', 'It has files from the old video. Replace them with new ones from the video you’ve chosen (they come in within the hour), or keep them?', 'Replace them', 'Keep them') : Promise.resolve(false)).then(function (refetch) {
         vb.disabled = true; vb.textContent = 'Saving…';
-        api('/facts/video', { track: s.id, video: wv.video || '' }).then(function (j) {
+        api('/facts/video', { track: s.id, video: wv.video || '', refetch: !!refetch }).then(function (j) {
           if (!j.ok) { vb.disabled = false; vb.textContent = 'Save the video only'; toast(j.error || 'Not saved: the Worker said ' + j.status); return; }
           VIDS[s.id] = { v: wv.video || '' }; st.base.video = wv.video || '';
           if (edits[s.id]) { edits[s.id].video = wv.video || ''; if (JSON.stringify(edits[s.id]) === JSON.stringify(st.base)) delete edits[s.id]; saveEdits(); }
-          toast('Video saved: on the calendar in a few minutes. Its facts still wait for you.'); redraw(s); counts();
+          if (j.refetch) { var ce = CAT[s.id] || {}; delete ce.a; delete ce.v; }
+          toast(j.refetch ? 'Video saved: new MP3 and MP4 from it within the hour. Its facts still wait for you.' : 'Video saved: on the calendar in a few minutes. Its facts still wait for you.'); redraw(s); counts();
         }).catch(function () { vb.disabled = false; vb.textContent = 'Save the video only'; toast('Couldn’t reach the Worker. Nothing was saved.'); });
+        });
       });
       foot.appendChild(vb);
     }
@@ -1033,6 +1037,18 @@ a.srchpill { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--li
       return;
     }
     signoff.bare = false; signoff.nofacts = false;   // (no word limit: the calendar makes room for a long fact, John, 30 Oct 2026)
+    // a new video for a song that has its MP3 or MP4: new ones from it, or keep those (John, 28 Nov 2026: "I changed the youtube for
+    // the song to the shorter version, expecting the mp3 and mp4 to be replaced, but they weren't")
+    var vc = list_.filter(function (s, i) { var e = CAT[s.id] || {}; return items[i].video && items[i].video !== (state(s).base.video || (VIDS[s.id] || {}).v || '') && (e.a || e.v); });
+    if (vc.length && !signoff.asked) {
+      ask(vc.length === 1 ? vc[0].title : vc.length + ' songs', 'New MP3 and MP4 from the new video?', (vc.length === 1 ? 'It has' : 'They have') + ' files from the old video. Replace them with new ones from the video you’ve chosen (they come in within the hour), or keep them?', 'Replace them', 'Keep them').then(function (yes) {
+        if (yes) items.forEach(function (it) { if (vc.some(function (s) { return s.id === it.track; })) it.refetch = true; });
+        signoff.asked = true; signoff.items = items; signoff(list_);
+      });
+      return;
+    }
+    if (signoff.asked && signoff.items) items = signoff.items;
+    signoff.asked = false; signoff.items = null;
     api('/facts/signoff', { items: items }).then(function (j) {
       if (j.status === 401) return;
       if (!j.ok) { toast(j.error || 'Not saved: the Worker said ' + j.status); return; }
