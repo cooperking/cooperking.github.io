@@ -24,7 +24,7 @@ Safe:
 Overnight, through SSH, so it keeps going after you disconnect:
   nohup caffeinate -i python3 ~/Grifflix/convert.py go > ~/Grifflix/convert.out 2>&1 &
 """
-import csv, json, os, re, shutil, signal, subprocess, sys, threading, time, urllib.parse, urllib.request
+import csv, hashlib, json, os, re, shutil, signal, subprocess, sys, threading, time, urllib.parse, urllib.request
 
 APP = os.environ.get('GRIFFLIX_DIR') or os.path.expanduser('~/Library/Application Support/Grifflix')
 HOME = os.path.expanduser('~/Grifflix')
@@ -165,6 +165,12 @@ POOR = .035   # (the Library's line for a poor copy: bits of picture per pixel p
 # John, 25 Nov 2026, "My aim is to have good 1080p mp4 films in a format playable everywhere (or almost everywhere) ... as small as they can be
 # without losing noticeable quality" ... "HEVC is fine, so go ahead")
 HEVC_OUT = True
+# (every MKV first, on the Mac mini, its extras too, quickly; then the rest shared between the Mac mini and John's Mac, each taking the next
+# on the one queue: John, 28 Nov 2026, the new Mac mini with its own video chip in, "I want all mkv files converted quickly by the mac mini
+# first, including extras. Then the work needs splitting between the two.")
+SPLIT = True
+VT_Q = int(os.environ.get('GRIFFLIX_VT_Q') or 60)   # (the hardware encoder's quality for making a film smaller, as on John's Mac)
+XD = ('other', 'others', 'extras', 'extra', 'featurettes', 'behind the scenes', 'deleted scenes', 'interviews', 'trailers', 'shorts', 'scenes', 'bonus', 'clips')
 HE = 1.6   # (H.264 needs this many times HEVC's rate for the same picture)
 
 
@@ -250,6 +256,10 @@ def why(ms):
     # later: the whole library put right quickly, then the slow conversions (John, 12 Nov 2026: "I want all MKV's repackaged before they
     # are converted, even if they also need converting later"). Once it's an MP4, the next look finds what's still to convert)
     cont0 = [c.strip() for c in (g(ms, 'Container') or '').lower().split(',') if c.strip()]
+    # (an MKV whose picture an MP4 holds as it is (H.264, HEVC) repackaged first, quickly, on the Mac mini, even if it's to be made HEVC
+    # later: John, 28 Nov 2026, "I want all mkv files converted quickly by the mac mini first", the rule of 12 Nov again)
+    if SPLIT and cont0 and not any(c in ('mp4', 'm4v', 'mov') for c in cont0) and vc in ('h264', 'hevc', 'h265'):
+        return REPACK + ' (%s file)' % cont0[0].upper()
     if HEVC_OUT:   # (one whose picture is made again goes straight to it, as an MP4: repackaged first, it would be done twice; an MKV plays meanwhile,
         # repackaged as it plays, the picture untouched: 25 Nov 2026, the rule of 12 Nov (MKVs repackaged first) made when converting took hours)
         r_ = reencode_reason(v, mbps, is_hdr(v))
@@ -370,6 +380,7 @@ def gather():
                                 'path': g(it, 'Path'), 'mins': round((g(it, 'RunTimeTicks') or 0) / 6e8), 'rating': g(it, 'CommunityRating') or 0,
                                 'gb': round(os.path.getsize(g(it, 'Path')) / 1e9, 1), 'added': g(it, 'DateCreated') or '', 'big': shrinks(ms) if w.startswith(REPACK) and g(it, 'Id') not in NS_ else 0})
                     out[-1]['save'] = est_save(ms, out[-1]['gb'], out[-1]['mins'], out[-1]['mode'])
+                    out[-1]['mkv'] = not (g(it, 'Path') or '').lower().endswith(('.mp4', '.m4v', '.mov'))
             start += 300
             if start >= g(r, 'TotalRecordCount', 0):
                 break
@@ -415,6 +426,37 @@ def gather():
     # (films John has just brought in come first of all, newest first: John, 12 Nov 2026, "any new movie I bring in - these should go
     # to the top of the queue"; then Movie of the Day's, then the rest)
     out[:] = new + [x for x in first if x not in new] + rest
+    try:   # (and every extra still an MKV, after the films: John, 28 Nov 2026, "including extras")
+        out += gather_extras()
+    except Exception as e:
+        log('  couldn’t look for extras:', e)
+    return out
+
+
+def gather_extras():
+    """Each extra (in a film's or series' Other, Extras, Featurettes… folder) that's an MKV, to be repackaged on the Mac mini like the films:
+    found on the drive, as the media server's extras aren't in its lists of films. Known by its path (no media server id), never put on John's
+    Mac's queue; one still coming in (changed in the last quarter of an hour) left for the next look."""
+    out = []
+    for root in [l for vf_ in call('GET', '/Library/VirtualFolders') or [] for l in g(vf_, 'Locations', [])]:
+        for dp, dns, fns in os.walk(root):
+            dns[:] = [d for d in dns if not d.startswith('.')]
+            parts = os.path.relpath(dp, root).split(os.sep)
+            if not any(x.lower() in XD for x in parts[1:]):
+                continue
+            for fn in sorted(fns):
+                p = os.path.join(dp, fn)
+                if fn.startswith('.') or not fn.lower().endswith('.mkv') or '.grifflix-converting' in fn:
+                    continue
+                try:
+                    st_ = os.stat(p)
+                except OSError:
+                    continue
+                if time.time() - st_.st_mtime < 900:
+                    continue
+                out.append({'id': hashlib.md5(p.encode('utf-8')).hexdigest(), 'name': '%s · %s' % (parts[0], os.path.splitext(fn)[0]), 'year': '',
+                            'lib': 'extras', 'why': REPACK + ' (MKV file), an extra', 'mode': 'remux', 'path': p, 'mins': 0, 'rating': 0,
+                            'gb': round(st_.st_size / 1e9, 1), 'added': '', 'big': 0, 'save': 0, 'extra': True, 'mkv': True})
     return out
 
 
@@ -448,7 +490,7 @@ def fresh(out, st):
     except Exception:
         pass
     key = lambda x: fs.get(os.path.splitext(x['path'])[0], 0)
-    newer = sorted([x for x in out if key(x) > t - 14 * 86400], key=key, reverse=True)
+    newer = sorted([x for x in out if key(x) > t - 14 * 86400 and not x.get('extra')], key=key, reverse=True)   # (an extra is never a new film)
     for x in newer:
         x['new'] = True
     ids = set(x['id'] for x in newer)
@@ -801,6 +843,8 @@ def convert(item, ffmpeg, ffprobe, st):
                'zscale=t=bt709:m=bt709:r=tv,format=yuv420p' % tin)
     cmd = [ffmpeg, '-hide_banner', '-nostdin', '-y', '-i', src, '-map', '0:%d' % v['index']]
     main_a, chose, unsure = pick_sound(audio, item, s)
+    if item.get('extra'):   # (an extra: its film's language isn't known by it; its first soundtrack, no question asked, the original deleted)
+        unsure = False
     if main_a:   # (of that language's soundtracks, the fullest: its 5.1, not a stereo copy made from it before)
         same_ = [a for a in audio if not commentary(a) and lang(a) == lang(main_a)]
         main_a = max(same_ or [main_a], key=lambda a: (int(a.get('channels') or 2), a is main_a))
@@ -873,6 +917,8 @@ def convert(item, ffmpeg, ffprobe, st):
 
     if item.get('plan_only'):   # (for the Mac John's on, which converts it with its own hardware: what to do, not done here)
         return {'cmd': cmd[1:], 'src': src, 'tmp': tmp, 'dur': dur, 'remux': remux}
+    if not remux and HWENC:   # (the Mac mini's own video chip, as John's Mac uses its: 28 Nov 2026)
+        cmd = hw_args(cmd, VT_Q if item.get('mode') == 'shrink' and HWENC == 'q' else None)
     t0 = time.time()
     if not item.get('premade'):   # (premade: made already, by that Mac, into tmp; checked and put in place here)
         log('repackaging' if remux else 'converting', item['name'], '(%s, %s min, %s GB)' % (item['why'], item['mins'], item['gb']))
@@ -964,7 +1010,8 @@ def convert(item, ffmpeg, ffprobe, st):
                     show(why_ if paused else '')
                 if k % 12 == 0 and not os.path.exists(src):   # (its folder renamed meanwhile (Rozmarné léto to Capricious Summer, 23 Nov 2026): stopped, done again under its new name)
                     raise RuntimeError(MOVED)
-                if mac_converting() and not remux:   # (stopped and cleared, not paused: John, 18 Nov 2026; a repackaging carries on: 25 Nov 2026)
+                if mac_converting() and not remux and not SPLIT:   # (stopped and cleared, not paused: John, 18 Nov 2026; a repackaging carries on: 25 Nov 2026;
+                    # both at once since 28 Nov 2026, the work shared: the new Mac mini's drive is on USB-C, not the old one's USB 2)
                     raise MacBusy()
                 why_ = 'someone is watching' if watching() else 'a film is downloading' if item.get('mode') == 'remux' and not item.get('fetched') and not item.get('new') and not item.get('redo') and downloading() else ('it’s past %d am: on again at %d am' % (NIGHT[1], NIGHT[0]) if not night() and not item.get('urgent') else '')
                 if why_ and not paused:
@@ -1036,7 +1083,8 @@ def convert(item, ffmpeg, ffprobe, st):
             log('  %d picture subtitle%s with nothing in it passed over' % (len(empty_), '' if len(empty_) == 1 else 's'))
         if saved:
             log('  picture subtitles saved beside it: %s' % ', '.join('%s (%s)' % (y['name'], y['kind']) for y in saved))
-            note_pics(item['id'], item['name'], item.get('year'), dst, saved)
+            if not item.get('extra'):   # (an extra's: kept beside it, not listed against a film)
+                note_pics(item['id'], item['name'], item.get('year'), dst, saved)
         if keep_pics:
             log('  a picture subtitle couldn’t be saved on its own (%s): the original kept, so it isn’t lost' % '; '.join('%s: %s' % (lang_name(x), w) for x, w in failed_)[:240])
     if not os.path.exists(src):   # (moved or renamed while it was being made: the new file not put where the old one was)
@@ -1090,7 +1138,7 @@ def convert(item, ffmpeg, ffprobe, st):
         log('  NOT SURE of its language: %s chosen (%s); the original kept. Change it on the admin page if it’s wrong' % (lang_name(main_a), chose))
     elif not item.get('redo'):
         st.get('ask', {}).pop(item['id'], None)
-    if dst != src:   # a new name: Jellyfin will make it a new item; noted, so everything follows it once it's seen
+    if dst != src and not item.get('extra'):   # a new name: Jellyfin will make it a new item; noted, so everything follows it once it's seen
         try:   # (when it was first added: the new item keeps it, so a converted film isn't "new")
             added = g(call('GET', '/Users/%s/Items/%s' % (s['jf_user_id'], item['id'])) or {}, 'DateCreated')
         except Exception:
@@ -1275,7 +1323,7 @@ def to_mac(items):
     have = set(y.get('id') for y in Q)
     top, end = [], []
     for x in items:
-        if x.get('redo') or x['id'] in have or x['id'] in passed or time.time() - sent.get(x['id'], 0) < 7 * 86400 or not os.path.exists(x['path']):
+        if x.get('redo') or x.get('extra') or x['id'] in have or x['id'] in passed or time.time() - sent.get(x['id'], 0) < 7 * 86400 or not os.path.exists(x['path']):
             continue   # (a language John put right is the Mac mini's own: minutes, and only it can)
         if x['id'] in failed_:
             try:
@@ -1368,12 +1416,29 @@ def mini_wait(redo=False):
     return ''
 
 
+def mkv_left(rest):
+    """The MKVs still to do (films, episodes, extras), none John's Mac is at."""
+    return [x for x in rest if x.get('mkv') and not x.get('redo') and not job_claimed(x['id'])]
+
+
 def mini_pick(rest):
-    """The first simple repackaging on the queue (one the Mac mini put there), in the queue's order."""
-    byid = {x['id']: x for x in rest if x.get('mode') == 'remux' and not x.get('redo')}
-    for y in queue_read():
-        if y.get('from') == 'mini' and y.get('kind') == 'remux' and y.get('id') in byid and not job_claimed(y['id']):
-            return byid[y['id']]
+    """What the Mac mini takes next (John, 28 Nov 2026, "I want all mkv files converted quickly by the mac mini first, including extras. Then
+    the work needs splitting between the two"): every MKV first, in the queue's order, the quick repackagings before any whose picture an
+    MP4 can't hold as it is, the extras last; then the next on the one queue (one the Mac mini put there) that John's Mac isn't at, whatever
+    it needs. Without SPLIT, as before: only a simple repackaging."""
+    byid = {x['id']: x for x in rest if not x.get('redo')}
+    Q = queue_read()
+    if SPLIT:
+        m = mkv_left(rest)
+        if m:
+            order = {y.get('id'): i for i, y in enumerate(Q)}
+            m.sort(key=lambda x: (bool(x.get('extra')), x.get('mode') != 'remux', order.get(x['id'], len(order))))
+            return m[0]
+    for y in Q:
+        if y.get('from') == 'mini' and y.get('id') in byid and not job_claimed(y['id']):
+            x = byid[y['id']]
+            if x.get('mode') == 'remux' or (SPLIT and y.get('kind') == x.get('mode')):
+                return x
     return None
 
 
@@ -1537,7 +1602,7 @@ if CMD != 'go':
     from collections import Counter
     c = Counter((i['lib'], i['why'].split(' (')[0]) for i in items)
     for (lib, why_), n in sorted(c.items()):
-        print('  %-11s %-24s %4d' % ('films' if lib == 'movies' else 'episodes', why_, n))
+        print('  %-11s %-24s %4d' % ('films' if lib == 'movies' else 'extras' if lib == 'extras' else 'episodes', why_, n))
     mins = sum(i['mins'] for i in items)
     print('%d to convert: %d hours of film. On this Mac roughly %d–%d days if it runs all the time (less while people watch).'
           % (len(items), mins / 60, mins * 1.2 / 60 / 24, mins * 2.5 / 60 / 24))
@@ -1604,6 +1669,45 @@ def unpin(iid):
 ffmpeg, ffprobe = tools()
 if 'libx264' not in subprocess.run([ffmpeg, '-hide_banner', '-encoders'], capture_output=True, text=True).stdout:
     sys.exit('This ffmpeg has no H.264 encoder. Tell Claude.')
+
+
+def hw_test():
+    """Whether this Mac's own video chip makes HEVC through this ffmpeg: 'q' (at a quality), 'b' (at a set rate only), or '' (not at all:
+    the slow careful encoder, as before). Tried once on a second of test picture, not taken on trust (28 Nov 2026)."""
+    if sys.platform != 'darwin':
+        return ''
+    for kind, a in (('q', ['-q:v', str(VT_Q)]), ('b', ['-b:v', '2000k'])):
+        try:
+            r = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=25', '-t', '1',
+                                '-c:v', 'hevc_videotoolbox'] + a + ['-allow_sw', '1', '-f', 'null', '-'], capture_output=True, text=True, timeout=60)
+            if r.returncode == 0:
+                return kind
+        except Exception:
+            pass
+    return ''
+
+
+def hw_args(cmd, q=None):
+    """A plan's slow careful encoder swapped for this Mac's video chip (as the gateway's vt_args does for John's Mac): at a quality when
+    making a film smaller, else at the plan's own rate; everything else (soundtracks, subtitles, size) as planned."""
+    out, i, rate = [], 0, None
+    if '-maxrate' in cmd:
+        rate = cmd[cmd.index('-maxrate') + 1]
+    while i < len(cmd):
+        a = cmd[i]
+        if a in ('-preset', '-crf', '-level'):
+            i += 2
+            continue
+        if a == '-c:v' and i + 1 < len(cmd) and cmd[i + 1] in ('libx264', 'libx265'):
+            out += ['-c:v', 'hevc_videotoolbox' if cmd[i + 1] == 'libx265' else 'h264_videotoolbox'] + (['-q:v', str(q)] if q else ['-b:v', rate or '6000k']) + ['-allow_sw', '1']
+            i += 2
+            continue
+        out.append(a)
+        i += 1
+    return out
+
+
+HWENC = hw_test() if SPLIT else ''
 def leftovers():
     """Half-made files an earlier version left inside the libraries (it made them beside the film): removed, so they
     don't show as films. Only files named *.grifflix-converting.*, which nothing else makes."""
@@ -1971,13 +2075,14 @@ while rest:
     except Exception as e:
         log('  couldn’t put films on the queue:', e)
     RUN['left'] = {'remux': sum(1 for x in rest if x.get('mode') == 'remux'), 'convert': sum(1 for x in rest if x.get('mode') != 'remux')}
+    RUN['mkv'] = len(mkv_left(rest)) if SPLIT else 0   # (the gateway gives John's Mac nothing new till these are done)
     redo_ = [x for x in rest if x.get('redo') and not job_claimed(x['id'])]
     wait_ = mini_wait(bool(redo_))
     it = None if wait_ else (redo_[0] if redo_ else mini_pick(rest))
     if not it:
         RUN['next'] = [{'id': x['id'], 'name': x['name'], 'why': x['why'], 'gb': x['gb'], 'mins': x['mins'], 'mode': x.get('mode')}
                        for x in [mini_pick(rest)] if x]   # (what the Mac mini would take next, for the admin page)
-        now('waiting', why=wait_ or 'nothing on the queue is a simple repackaging it can do: the rest are for your Mac')
+        now('waiting', why=wait_ or ('nothing on the queue it can do now: your Mac is at the rest' if SPLIT else 'nothing on the queue is a simple repackaging it can do: the rest are for your Mac'))
         if time.time() - REGATHER[0] > 1800:   # (a whole look again every half hour: films come in, and those repackaged may need converting)
             REGATHER[0] = time.time()
             try:

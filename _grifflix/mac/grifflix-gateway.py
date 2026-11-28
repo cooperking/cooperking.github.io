@@ -1552,7 +1552,13 @@ def make_handler(g):
                         Q = load(MACQ, []) or []
                         # (the simple repackagings left to the Mac mini, which does them in minutes with the film never leaving the drive, while
                         # its converter runs; John's Mac takes the conversions meanwhile, in the queue's order: John, 25 Nov 2026, "option 1 is fine")
-                        mini_on = bool(conv_alive(load(os.path.expanduser('~/Grifflix/convert-now.json'), {}) or {}))
+                        cn_ = load(os.path.expanduser('~/Grifflix/convert-now.json'), {}) or {}
+                        mini_on = bool(conv_alive(cn_))
+                        # (every MKV first, on the Mac mini, extras too; John's Mac takes nothing new till they're done, then the two share the
+                        # queue: John, 28 Nov 2026, "I want all mkv files converted quickly by the mac mini first, including extras. Then the work
+                        # needs splitting between the two")
+                        if mini_on and (cn_.get('mkv') or 0) > 0:
+                            return self.send_json(200, {'wait': 'the Mac mini is repackaging the MKVs first (%d left)' % cn_['mkv']})
                         at_ = next((i_ for i_, y in enumerate(Q) if not (mini_on and y.get('from') == 'mini' and y.get('kind') == 'remux')), None)
                         if at_ is None:
                             return self.send_json(200, {'wait': 'empty' if not Q else 'the Mac mini is repackaging the rest'})
@@ -10325,6 +10331,28 @@ def match_unmatched(g):
         log('Never matched, and not sure on TMDB (left for Fix match): %s' % '; '.join(unsure)[:2000])
 
 
+def criterion_run(args, timeout):
+    """criterion.py run; where it says its Google add-ons for Python are missing, put on first (at most once a day) and run again. A new
+    Mac mini's Python hasn't them: found the day Grifflix moved to the new one, 28 Nov 2026 ("First: python3 -m pip install ...")."""
+    import subprocess
+    home = os.path.expanduser('~/Grifflix')
+    def go():
+        r = subprocess.run([sys.executable, '-u', os.path.join(home, 'criterion.py')] + list(args), capture_output=True, text=True, timeout=timeout,
+                           cwd=home, stdin=subprocess.DEVNULL)
+        return r, (r.stdout or '') + (r.stderr or '')
+    r, out = go()
+    mark = os.path.join(home, 'criterion-deps.json')
+    if 'First: python3 -m pip install' in out and (load(mark, {}) or {}).get('day') != time.strftime('%Y-%m-%d'):
+        save(mark, {'day': time.strftime('%Y-%m-%d')})
+        p = subprocess.run([sys.executable, '-m', 'pip', 'install', '--user', '--quiet', 'google-api-python-client', 'google-auth-oauthlib'],
+                           capture_output=True, text=True, timeout=900, stdin=subprocess.DEVNULL)
+        log('Criterion sheet: its Google add-ons for Python %s' % ('put on' if p.returncode == 0 else
+            'didn’t go on: %s' % ((p.stderr or p.stdout or '').strip().splitlines() or ['?'])[-1][:200]))
+        if p.returncode == 0:
+            r, out = go()
+    return r, out
+
+
 def tmdb_once():
     """Once: every row of John's Criterion sheet given its TMDB link at once (John, 17 Nov 2026: "can we run as a job now"); after that only
     a new Criterion film's row, as it's added (covers_now, criterion-covers.py)."""
@@ -10335,9 +10363,7 @@ def tmdb_once():
         return
     time.sleep(90)
     try:
-        import subprocess
-        r = subprocess.run([sys.executable, '-u', os.path.join(home, 'criterion.py'), 'tmdb', 'go', 'retry'], capture_output=True, text=True, timeout=4 * 3600, cwd=home, stdin=subprocess.DEVNULL)
-        out = (r.stdout or '') + (r.stderr or '')
+        r, out = criterion_run(['tmdb', 'go', 'retry'], 4 * 3600)
         with open(os.path.join(home, 'criterion-sheet.log'), 'w') as f:
             f.write(out)
         log('Criterion sheet, every TMDB link: %s' % ' '.join(l.strip() for l in out.strip().splitlines()[-4:])[:400])
@@ -10358,9 +10384,7 @@ def sheet_now():
     if not os.path.exists(cr) or not os.path.exists(os.path.join(home, 'criterion.json')) or not os.path.isdir(os.path.join(os.environ.get('GRIFFLIX_MEDIA') or '/Volumes/G-Drive/Grifflix', 'Movies')):
         return
     try:
-        import subprocess
-        r = subprocess.run([sys.executable, '-u', cr, 'go'], capture_output=True, text=True, timeout=3600, cwd=home, stdin=subprocess.DEVNULL)
-        out = (r.stdout or '') + (r.stderr or '')
+        r, out = criterion_run(['go'], 3600)
         with open(os.path.join(home, 'criterion-sheet.log'), 'w') as f:
             f.write(out)
         if 'Marked ' in out or 'Added ' in out or r.returncode:
@@ -12982,7 +13006,7 @@ def why_it_stopped():
         return   # (this start's already looked into)
     out['cause'] = [l.strip()[-200:] for l in health_run(['log', 'show', '--last', '%dm' % max(10, (time.time() - (out['boot'] or time.time())) // 60 + 10),
                                                       '--style', 'compact', '--predicate', 'eventMessage CONTAINS[c] "shutdown cause"'], 240).splitlines()
-                    if 'cause' in l.lower()][-5:]
+                    if 'cause' in l.lower() and 'noninteractively' not in l][-5:]   # (not its own search, which the log echoes)
     out['power'] = [l.strip()[:240] for l in health_run(['pmset', '-g', 'log'], 180).splitlines()
                     if re.search(r'(?i)shutdown cause|previous shutdown|thermal|panic|\b(Sleep|Wake|DarkWake|Start)\s', l)][-40:]
     reps = []
@@ -13007,7 +13031,7 @@ def why_it_stopped():
         save(os.path.join(HEALTH, 'boots.json'), (H_ + [{k: out[k] for k in ('at', 'boot', 'cause')} | {'reports': [r['name'] for r in out['reports']]}])[-60:])
     except Exception:
         pass
-    ar = next((l for l in out['settings'] if l.startswith('autorestart')), 'autorestart: not said')
+    ar = next((l for l in out['settings'] if re.match(r'autorestart\s', l)), 'autorestart: not said')   # (not autorestartatconnect, listed first on macOS 27)
     log('The Mac mini started at %s; before that: %s; crash reports: %s; %s' % (
         time.strftime('%d %b %H:%M', time.localtime(out['boot'])) if out['boot'] else '?', '; '.join(out['cause']) or 'no shutdown cause found',
         ', '.join(r['name'] for r in out['reports']) or 'none', ar))

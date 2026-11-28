@@ -111,6 +111,18 @@ mistyped password; Move it now; macOS's questions answered late, or refused at f
 settings that won't switch on by themselves; a failure after the switch with the undo and a retry; a second go after a
 finished move; Not now; a broken download. The script had an independent review before that, and every point was fixed.
 
+**On the day, 28 Nov 2026** (a new Mac mini, Apple M6, macOS 27.2.1): done, Jellyfin 12.4 with 2,554 films; it signs itself in
+and starts Grifflix after a restart; at 192.168.68.125 with the old one's SSH identity. What went wrong, each since fixed:
+Setup Assistant's screens weren't what the guide listed (now found by name, checked against Apple's macOS 26 and 27 pages);
+Screen Sharing switched on by command refused connections ("not permitted", now asked for by hand at the TV; adding the user to
+its access list over SSH didn't help); a key pressed to wake the TV took the switch box's default, Switch now (now Not now);
+switched off mid-switch, the set-up looked for the old Mac mini again (now it carries on from where it was without it); the
+in-between Jellyfins were never signed (codesign gave up on the program among its .dll files, "In subcomponent", and the errors
+were hidden: now signed on its own and run once before anything's switched); the address didn't confirm in 2 minutes and nothing
+said why (now judged by the router and the internet, not the tunnel, and the reason logged; done in the Deco app on the day); the
+Criterion sheet's Google add-ons for Python weren't on the new Mac (the gateway now puts them on itself, and the set-up brings the
+old Mac's add-ons across).
+
 The script's log: `~/Library/Logs/grifflix-move.log`. Keep the old Mac mini off but untouched for a week or two, as the
 backup (to go back: shut the new one down; the G-Drive and the network cable back to the old one; switch it on; Claude
 restarts its Grifflix). Jellyfin on the new Mac mini runs from a launch agent (`io.github.cooperking.grifflix-jellyfin`)
