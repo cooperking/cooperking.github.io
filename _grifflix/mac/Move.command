@@ -45,6 +45,7 @@ JFBIN=$JFAPP/Contents/MacOS
 GD=${GM_GDRIVE:-/Volumes/G-Drive}
 LBL=io.github.cooperking.grifflix
 SITE=${GM_SITE:-https://media.grifflix.co.uk}
+NETCHK=${GM_NETCHK:-https://www.apple.com/library/test/success.html}   # (the internet reached: Apple's own page for it)
 ADDR=${GM_ADDR:-192.168.68.125}               # the Mac mini's address at home: the old one's now, this one's at the end
 OLDSSH=${GM_OLDSSH:-/etc/ssh}; NEWSSH=${GM_NEWSSH:-/etc/ssh}
 TITLE="Setting up Grifflix"
@@ -152,7 +153,7 @@ fi
 
 # ---- 2. the old Mac mini: found on the network by itself, signed in to with the password; this Mac's own key put there, so a second go,
 # or a dropped connection, never needs it again
-MOVED=""; done_ running && MOVED=1   # (already moved, and run again: the old Mac mini, off by now, isn't needed)
+MOVED=""; { done_ running || done_ copy2; } && MOVED=1   # (moved, or the last copy in: the old Mac mini, off by now, isn't needed)
 SSHK=(-o LogLevel=ERROR -o ConnectTimeout=15 -o ServerAliveInterval=15 -o StrictHostKeyChecking=accept-new -o NumberOfPasswordPrompts=1 -o ControlMaster=auto -o "ControlPath=/tmp/grifflix-%C" -o ControlPersist=8h)
 SSHO=(-n "${SSHK[@]}")
 old() { ssh "${SSHO[@]}" "$OLD" "$@"; }
@@ -235,6 +236,14 @@ if [ ! -x "$PY" ]; then
   sudo installer -pkg "$WORK/python.pkg" -target / >/dev/null || fail "Python didn’t install. $AGAIN"
 fi
 "$PY" -m pip install --quiet --upgrade certifi 2>/dev/null || note "(certifi didn't install: the gateway may not reach the Worker)"
+# (the old Mac mini's own Python add-ons put on here too: the Criterion sheet's Google ones were missed on the day, 28 Nov 2026)
+if [ -z "$MOVED" ] && ! done_ pyadds; then
+  ADDS=($(old "/Library/Frameworks/Python.framework/Versions/3.12/bin/python3 -m pip list --user --format=freeze 2>/dev/null" | sed 's/==.*//'))
+  if [ ${#ADDS} -gt 0 ]; then
+    "$PY" -m pip install --user --quiet "${ADDS[@]}" >/dev/null 2>&1 && note "The old Mac mini's Python add-ons put on here too (${#ADDS})." || note "(not all the old Mac mini's Python add-ons went on here: ${ADDS[*]})"
+  fi
+  mark pyadds
+fi
 
 # ---- downloads, meanwhile: Jellyfin 12.4 first (it goes in now, while John's at the screen), then Jellyfin's steps and cloudflared
 DL=()
@@ -348,7 +357,13 @@ if ! done_ prepared; then
     rm -rf "$WORK/jf-$v"; mkdir -p "$WORK/jf-$v"
     tar -C "$WORK/jf-$v" -xJf "$WORK/jellyfin-$v.tar.xz" || { rm -f "$WORK/jellyfin-$v.tar.xz"; fail "Jellyfin $v didn’t download properly (it’s fetched again). Check the internet. $AGAIN"; }
     xattr -cr "$WORK/jf-$v" 2>/dev/null
-    find "$WORK/jf-$v" -type f \( -name '*.dylib' -o -name jellyfin -o -name createdump \) -exec codesign --force -s - {} \; 2>/dev/null   # (its programs: checked in both, 28 Nov 2026)
+    find "$WORK/jf-$v" -type f \( -name '*.dylib' -o -name createdump \) -exec codesign --force -s - {} \; 2>>"$WORK/sign.out"
+    # (its own program signed on its own, in an empty folder, and put back: among the files beside it macOS's signing tool gives up, "In
+    # subcomponent: ...dll", leaving it unsigned, and macOS kills it on sight: found on the day, 28 Nov 2026)
+    J="$WORK/jf-$v/jellyfin/jellyfin"; T=$(mktemp -d)
+    cp "$J" "$T/jellyfin" && { xattr -c "$T/jellyfin" 2>/dev/null; codesign --force -s - "$T/jellyfin" 2>>"$WORK/sign.out"; } && mv -f "$T/jellyfin" "$J"; rm -rf "$T"
+    # (run once, as a check: Jellyfin says its version on the error stream, so both streams read)
+    "$J" --version 2>&1 | grep -q "Jellyfin.Server $v" || fail "Jellyfin $v won’t run on this Mac: macOS refused it (what it said is in sign.out, in the set-up’s folder). Send Claude a photo of this. Nothing on the old Mac mini has been touched."
   done
   rm -f "$WORK/cloudflared"; tar -C "$WORK" -xzf "$WORK/cloudflared.tgz" && chmod +x "$WORK/cloudflared" || { rm -f "$WORK/cloudflared.tgz"; fail "cloudflared didn’t download properly (it’s fetched again). Check the internet. $AGAIN"; }
   mark prepared
@@ -380,7 +395,7 @@ Then click Start the old one." "Start the old one" || return
        for L in grifflix-gateway grifflix-tunnel; do launchctl enable gui/$U/io.github.cooperking.$L; launchctl bootout gui/$U/io.github.cooperking.$L 2>/dev/null; launchctl bootstrap gui/$U ~/Library/LaunchAgents/io.github.cooperking.$L.plist; done
        pgrep -x "Jellyfin Server" >/dev/null || open -g -a Jellyfin 2>/dev/null || (nohup /Applications/Jellyfin.app/Contents/MacOS/jellyfin --webdir /Applications/Jellyfin.app/Contents/Resources/jellyfin-web >/dev/null 2>&1 &)
        true'
-  rm -f "$WORK/done-stopped" "$WORK/done-switched"
+  rm -f "$WORK/done-stopped" "$WORK/done-switched" "$WORK/done-copy2" "$WORK/done-oldoff"
   note "Waiting for Grifflix to answer again from the old Mac mini…"
   for i in {1..45}; do curl -s -m 8 "$SITE/health" | grep -q '"ok": true' && break; sleep 4; done
   if ! curl -s -m 8 "$SITE/health" | grep -q '"ok": true' && ask "Grifflix hasn’t come back yet. Restart the old Mac mini?" "Restart it"; then
@@ -392,11 +407,17 @@ die() { done_ stopped && ! done_ running && undo; fail "$1"; }   # (the old one 
 
 # ---- 3. the switch: Grifflix stopped on the old Mac mini, what changed copied again, the old one switched off, two cables moved
 if ! done_ switched; then
-  speak "Grifflix is ready to switch over."
-  ask "Everything is ready. Next, Grifflix moves from the old Mac mini to this one: for 15 to 30 minutes nobody can watch.
+  if ! done_ stopped; then
+    speak "Grifflix is ready to switch over."
+    # (Not now the box's default: on the day a key pressed to wake the screen took Switch now, 28 Nov 2026)
+    [ "$(osascript "${ACT[@]}" -e "button returned of (display dialog \"Everything is ready. Next, Grifflix moves from the old Mac mini to this one: for 15 to 30 minutes nobody can watch.
 
 Is anybody watching a film? If so, click Not now, and later in Terminal type  zsh m  and press Return (it comes straight back here).
-If not, click Switch now." "Switch now" || { note "Not now: when nobody's watching, type  zsh m  and press Return."; exit 0; }
+If not, click Switch now.\" buttons {\"Not now\", \"Switch now\"} default button 1 with title \"$TITLE\")" 2>/dev/null)" = "Switch now" ] \
+      || { note "Not now: when nobody's watching, type  zsh m  and press Return."; exit 0; }
+  fi
+  # (each part done once: switched off part way, it carries on from where it was, the old Mac mini needed only till the last copy's in)
+  if ! done_ copy2; then
   note "Stopping Grifflix on the old Mac mini (its files are kept: nothing is deleted)…"
   old 'A="$HOME/Library/Application Support/Grifflix"; U=$(id -u)
        for L in grifflix-tunnel grifflix-gateway; do launchctl bootout gui/$U/io.github.cooperking.$L 2>/dev/null; launchctl disable gui/$U/io.github.cooperking.$L 2>/dev/null; done
@@ -426,7 +447,11 @@ If not, click Switch now." "Switch now" || { note "Not now: when nobody's watchi
   [ -f "$APP/tunnel.sh.moved" ] && mv "$APP/tunnel.sh.moved" "$APP/tunnel.sh"
   [ -f "$APP/grifflix-gateway.py.moved" ] && mv "$APP/grifflix-gateway.py.moved" "$APP/grifflix-gateway.py"
   rm -f "$WORK"/done-jf-*(N) "$WORK/done-plugins" "$WORK/done-running"   # (a fresh copy of the 10.8 database: brought up to date from the start)
+  mark copy2
+  fi
   if [ ! -d "$GD/Grifflix" ]; then
+    FIRST=""
+    if ! done_ oldoff; then
     old 'diskutil eject /Volumes/G-Drive >/dev/null 2>&1 || diskutil unmount force /Volumes/G-Drive >/dev/null 2>&1' && EJ=1 || EJ=""
     note "Switching the old Mac mini off…"
     ( oldsudo 'shutdown -h now' >/dev/null 2>&1 & )
@@ -435,6 +460,8 @@ If not, click Switch now." "Switch now" || { note "Not now: when nobody's watchi
       FIRST="First switch the old Mac mini off: hold its power button for five seconds, until its light goes out.$([ -z "$EJ" ] && print ' (If your work Mac shows G-Drive in a Finder window, click the ⏏ next to it before that.)')"
     else
       note "The old Mac mini has switched off."; FIRST="The old Mac mini has switched itself off."
+    fi
+    mark oldoff
     fi
     speak "Now move the two cables from the old Mac mini to this one."
     autobox "$FIRST Now move two cables from the old Mac mini to this one:
@@ -555,31 +582,39 @@ note "Grifflix answers at $SITE from this Mac mini."
 # ---- 5. this Mac given the old one's address on its network cable, and the G-Drive shared (the work Mac's grifflix-add, convert-here and
 # the iPhone's route all use 192.168.68.125). Set here, not in the Deco app: the old Mac mini's reservation keeps the address from anyone
 # else, and it's off. Undone again by itself if the network doesn't work with it
-setaddr() {
+setaddr() {   # (each way it can't, said in WHY: on the day it didn't, and nothing said why, 28 Nov 2026)
   local dev svc mask router dns i
   dev=$(networksetup -listallhardwareports 2>/dev/null | awk '/^Hardware Port: Ethernet$/ {getline; print $2; exit}')
-  [ -n "$dev" ] || return 1
+  [ -n "$dev" ] || { WHY="no network port called Ethernet: $(networksetup -listallhardwareports 2>/dev/null | grep '^Hardware Port' | tr '\n' ' ')"; return 1; }
   [ "$(ipconfig getifaddr "$dev" 2>/dev/null)" = "$ADDR" ] && return 0
   svc=$(networksetup -listnetworkserviceorder 2>/dev/null | awk -v d="(Hardware Port: Ethernet, Device: $dev)" '/^\([0-9*]+\) / {n = $0; sub(/^\([0-9*]+\) /, "", n)} index($0, d) {print n; exit}')
-  [ -n "$svc" ] || return 1
+  [ -n "$svc" ] || { WHY="no network service for $dev"; return 1; }
   for i in {1..12}; do ipconfig getifaddr "$dev" >/dev/null 2>&1 && break; sleep 5; done
   if ! ipconfig getifaddr "$dev" >/dev/null 2>&1; then
     speak "One last thing: the network cable."
     autobox "One last thing: plug the network cable from the powerline adapter (the plug with a little clip) into this Mac mini, in the socket on its back. This message goes away by itself."
     for i in {1..360}; do ipconfig getifaddr "$dev" >/dev/null 2>&1 && break; sleep 5; done
     endbox
-    ipconfig getifaddr "$dev" >/dev/null 2>&1 || return 1
+    ipconfig getifaddr "$dev" >/dev/null 2>&1 || { WHY="the network cable never gave $dev an address"; return 1; }
   fi
   mask=$(ipconfig getoption "$dev" subnet_mask 2>/dev/null); router=$(ipconfig getoption "$dev" router 2>/dev/null); dns=$(ipconfig getoption "$dev" domain_name_server 2>/dev/null)
-  [ "$("$PY" -c 'import ipaddress, sys; print(ipaddress.ip_address(sys.argv[1]) in ipaddress.ip_network(sys.argv[2] + "/" + sys.argv[3], strict=False))' "$ADDR" "$router" "$mask" 2>/dev/null)" = True ] || return 1
-  ping -c 1 -t 2 "$ADDR" >/dev/null 2>&1 && return 1   # (something else has it: the old Mac mini still on?)
-  sudo networksetup -setmanual "$svc" "$ADDR" "$mask" "$router" && sudo networksetup -setdnsservers "$svc" ${dns:-$router}
-  for i in {1..24}; do [ "$(ipconfig getifaddr "$dev" 2>/dev/null)" = "$ADDR" ] && curl -s -m 8 "$SITE/health" | grep -q '"ok": true' && return 0; sleep 5; done
+  [ "$("$PY" -c 'import ipaddress, sys; print(ipaddress.ip_address(sys.argv[1]) in ipaddress.ip_network(sys.argv[2] + "/" + sys.argv[3], strict=False))' "$ADDR" "$router" "$mask" 2>/dev/null)" = True ] \
+    || { WHY="$ADDR isn't in this network (router '$router', mask '$mask')"; return 1; }
+  ping -c 1 -t 2 "$ADDR" >/dev/null 2>&1 && { WHY="something else answers at $ADDR (the old Mac mini still on?)"; return 1; }
+  WHY=$(sudo networksetup -setmanual "$svc" "$ADDR" "$mask" "$router" 2>&1 && sudo networksetup -setdnsservers "$svc" ${dns:-$router} 2>&1) \
+    || { WHY="networksetup refused: $WHY"; sudo networksetup -setdhcp "$svc"; return 1; }
+  # (working is: the address taken, the router answering and the internet reached from it; the site's tunnel finds its way back by itself)
+  for i in {1..24}; do
+    [ "$(ipconfig getifaddr "$dev" 2>/dev/null)" = "$ADDR" ] && ping -c 1 -t 2 "$router" >/dev/null 2>&1 && curl -s -m 8 -o /dev/null "$NETCHK" && return 0
+    sleep 5
+  done
+  WHY="set, but in 2 minutes: address now '$(ipconfig getifaddr "$dev" 2>/dev/null)', router $(ping -c 1 -t 2 "$router" >/dev/null 2>&1 && print answers || print silent), internet $(curl -s -m 8 -o /dev/null "$NETCHK" && print reached || print not reached); put back"
   sudo networksetup -setdhcp "$svc"; sudo networksetup -setdnsservers "$svc" Empty   # (back as it was)
   return 1
 }
+WHY=""
 if setaddr; then note "This Mac mini is at $ADDR, as the old one was."
-else MISS+=(address); note "(the address wasn't changed: this Mac mini isn't at $ADDR yet)"; fi
+else MISS+=(address); note "(the address wasn't changed: this Mac mini isn't at $ADDR yet: $WHY)"; fi
 sharing -l 2>/dev/null | grep -q "$GD" || sudo sharing -a "$GD" -S G-Drive >/dev/null 2>&1
 sharing -l 2>/dev/null | grep -q "$GD" && listening 445 && note "G-Drive shared on the network." || MISS+=(share)
 
