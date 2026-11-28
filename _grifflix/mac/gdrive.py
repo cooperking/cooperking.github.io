@@ -775,23 +775,28 @@ def _run(check):
             if not src['delete'] and key in seen:
                 continue   # (fetched before: TorBox keeps its copy)
             xf = extra_of(path)
+            xep = None
             if xf is not None:   # (an extra: named after its film, the film in that folder of the download, as that is named)
                 film = next((x for x in films if os.path.dirname(x['Path']) == xf), None)
                 if film:
                     f = dict(f, xname=f['Name'], Name=film['Name'], Path=film['Path'])
+                    # (its "film" an episode: an extra of a series, the season's pack's Featurettes, which goes with the series in TV, named as
+                    # its episodes are; Dekalog's 14 waited for a film called Dekalog (1989) that never came, always next in the list: John,
+                    # 28 Nov 2026, "it doesn't seem to be getting them from torbox but always put them next in the list")
+                    xep = EP.search(os.path.splitext(film['Name'])[0])
                 else:
                     f = dict(f, xname=f['Name'], Name=os.path.basename(xf) + '.mkv', Path=xf + '/' + os.path.basename(xf) + '.mkv')
             folder = os.path.dirname(f['Path'])
             ext = os.path.splitext(f.get('xname') or f['Name'])[1].lower()
             m = None if xf is not None else EP.search(os.path.splitext(f['Name'])[0])
-            nkey = folder if (m and folder) else f['Path']   # (an extra: its film's, so the film's own name, if given, is its too)   # (a series' episodes named together: the folder they came in)
+            nkey = folder if ((m or xep) and folder) else f['Path']   # (an extra: its film's, so the film's own name, if given, is its too)   # (a series' episodes named together: the folder they came in)
             if CX & {path, f['Path'], nkey}:
                 continue   # (cancelled by John: left where it is)
             mine = N.get(nkey) or N.get(f['Path'])
             if mine:
                 title, year = '%s (%s)' % (mine['name'], mine['year']) if mine.get('year') else mine['name'], bool(mine.get('year'))
-            elif m:   # (an episode: the show's name before "S01E02", from the file or else its folder)
-                title, year = title_of(f['Name'][:m.start()] or os.path.basename(folder))
+            elif m or xep:   # (an episode, or an extra of a series: the show's name before "S01E02", from the file or else its folder)
+                title, year = title_of(f['Name'][:(m or xep).start()] or os.path.basename(folder))
                 if not year and folder:
                     fm = EP.search(os.path.basename(folder)) or re.search(r'(?:^|[ ._-])(S\d{1,2}|Season)', os.path.basename(folder), re.I)
                     t2, y2 = title_of(os.path.basename(folder)[:fm.start()] if fm else os.path.basename(folder))
@@ -806,12 +811,13 @@ def _run(check):
             series = False if xf is not None else (mine.get('kind') == 'series') if mine else bool(m)
             if series and not R.get('tvshows'):
                 series = False
+            xser = bool(xep) and bool(R.get('tvshows')) and (mine.get('kind') == 'series' if mine else True)   # (an extra of a series)
             tm = None
             if not mine:   # (checked on TMDB: its exact title, when TMDB has one close, from the same year)
-                ck = '%s|%s|%s' % (title, year, series)
+                ck = '%s|%s|%s' % (title, year, series or xser)
                 if ck not in TC:
                     try:
-                        TC[ck] = tmdb_name(title, re.search(r'\((\d{4})\)$', title).group(1) if year else None, series)
+                        TC[ck] = tmdb_name(title, re.search(r'\((\d{4})\)$', title).group(1) if year else None, series or xser)
                     except Exception as e:
                         log('  TMDB didn’t answer for %s: %s' % (title, e))
                 tm = TC.get(ck)
@@ -826,6 +832,9 @@ def _run(check):
                 dest_dir = os.path.join(R['tvshows'], title, 'Season %02d' % sn)
                 epname = '%s S%02dE%02d' % (title, sn, en) if m else title
                 dest = os.path.join(dest_dir, epname + ext)
+            elif xser:   # (an extra of a series: in the series' own folder, beside its seasons, as itself)
+                dest_dir = os.path.join(R['tvshows'], title)
+                dest = os.path.join(dest_dir, 'Extras', re.sub(r'[/:\\]', '-', f['xname']))
             elif xf is not None:   # (beside its film, in Other, as itself)
                 dest_dir = os.path.join(root, title)
                 dest = os.path.join(dest_dir, 'Extras', re.sub(r'[/:\\]', '-', f['xname']))   # (Extras: the name the media server knows; it didn't know Other: 18 Nov 2026)
@@ -857,7 +866,7 @@ def _run(check):
             if check and (os.path.exists(dest + '.adding') or os.path.exists(dest + '.adding.d')):
                 continue   # (coming in now)
             plan.append(dict(src=src, loc=loc, path=path, size=size, key=key, folder=folder, title=title, year=year, ext=ext,
-                             dest_dir=dest_dir, dest=dest, name=f['Name'], subs=subs, series=series, nkey=nkey, named=bool(mine), extra=f.get('xname'),
+                             dest_dir=dest_dir, dest=dest, name=f['Name'], subs=subs, series=series, nkey=nkey, named=bool(mine), extra=f.get('xname'), xser=xser,
                              ep='S%02dE%02d' % (int(m.group(1)), int(m.group(2))) if m else '', tmdb=bool(tm) or bool(mine), replace=replace, tid=str((tm or {}).get('tmdb') or (mine or {}).get('tmdb') or '')))
     try:
         json.dump(TC, open(TMDBC, 'w'))
@@ -1040,7 +1049,10 @@ def _run(check):
         if p.get('extra'):
             if os.path.exists(dest):
                 continue
-            if not (os.path.isdir(dest_dir) and any(n.lower().endswith(VIDEO) for n in os.listdir(dest_dir))):
+            # (its film there first; a series' extra, any of its episodes, in its season folders)
+            if not (os.path.isdir(dest_dir) and any(n.lower().endswith(VIDEO) for n in os.listdir(dest_dir)) or
+                    p.get('xser') and os.path.isdir(dest_dir) and any(n_.lower().endswith(VIDEO) for d_ in os.listdir(dest_dir) if os.path.isdir(os.path.join(dest_dir, d_))
+                                                                       for n_ in os.listdir(os.path.join(dest_dir, d_)))):
                 log('  %s: waiting for %s itself to come first' % (p['extra'], title))
                 continue
         elif not p.get('replace') and (os.path.exists(dest) if p['series'] else os.path.isdir(dest_dir) and any(n.lower().endswith(VIDEO) for n in os.listdir(dest_dir))):
