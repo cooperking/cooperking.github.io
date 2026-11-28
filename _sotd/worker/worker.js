@@ -331,9 +331,9 @@ export default {
       const keys = {}; for (const k of ['lastSong', 'songPushed', 'pushedSongs', 'songsLastPush']) keys[k] = await env.SOTD.get(k);
       await env.MEDIA.put('diag/tarzan.json', JSON.stringify({ log, inbox, keys }, null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(async e => { if (env.MEDIA) await env.MEDIA.put('diag/tarzan.json', JSON.stringify({ error: String(e && (e.stack || e.message) || e) }), { httpMetadata: { contentType: 'application/json' } }).catch(() => {}); }));
-    ctx.waitUntil((async () => {   // once: Tarzan Boy's MP3 and MP4 from the shorter video John chose on 28 Nov 2026
-      if (await env.SOTD.get('tarzanRefetch1')) return;
-      await env.SOTD.put('tarzanRefetch1', String(Date.now()));
+    ctx.waitUntil((async () => {   // once: Tarzan Boy's MP3 and MP4 from the shorter video John chose on 28 Nov 2026 (again: the first time a long upload came, the job's length check since fixed)
+      if (await env.SOTD.get('tarzanRefetch2')) return;
+      await env.SOTD.put('tarzanRefetch2', String(Date.now()));
       await johnRefetch(env, '6FwMGM0Dtmf0vz6BdIc8uP', 'OMi-Q3qI3gw');
     })().catch(e => console.log('tarzanRefetch: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
