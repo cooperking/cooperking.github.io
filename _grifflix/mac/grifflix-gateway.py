@@ -9477,6 +9477,14 @@ def bfi_now(g, only=None):
                 if fp and os.path.exists(fp):   # (whole: a film still being made has no index yet)
                     r = subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src], capture_output=True, text=True, timeout=60)
                     if r.returncode != 0 or not (r.stdout or '').strip():
+                        # (one still unreadable an hour on isn't still coming: its copy never finished. Listed for John, to be put there again,
+                        # not waited on unseen: 78 left empty by a copy from his Mac on 26 Nov 2026 were never on the BFI tab: 28 Nov 2026)
+                        if time.time() - mt > 3600:
+                            nm_, ti_, yr_ = bfi_tidy(os.path.splitext(n)[0])
+                            S['files'][n] = {'name': nm_, 'title': ti_, 'year': yr_, 'guesses': [], 'at': int(time.time()), 'mt': int(mt), 'nf': sig,
+                                             'tmdb': (S.get('tmdb') or {}).get(n), 'broken': True,
+                                             'why': '%s: its copy onto the G-Drive didn’t finish, so put it there again from your Mac' % (
+                                                 'empty (0 bytes)' if os.path.getsize(src) == 0 else 'it can’t be played')}
                         continue
             except OSError:
                 continue
