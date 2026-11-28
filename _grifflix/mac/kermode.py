@@ -249,11 +249,18 @@ def got_write(ids):
 
 
 def names_here(folder):
-    """Every introduction's name here: in the folder, its originals, and BFI Kermode on the G-Drive."""
+    """Every introduction's name here: in the folder, its originals, and BFI Kermode on the G-Drive; not an empty one (a copy that never
+    finished, which isn't one got: 28 Nov 2026)."""
     out = []
     for d in (folder, os.path.join(folder, 'originals'), DEST):
         try:
-            out += [n for n in os.listdir(d) if n.lower().endswith(('.mp4',) + VID) and not n.startswith('.')]
+            for n in os.listdir(d):
+                if n.lower().endswith(('.mp4',) + VID) and not n.startswith('.'):
+                    try:
+                        if os.path.getsize(os.path.join(d, n)) > 0:
+                            out.append(n)
+                    except OSError:
+                        pass
         except OSError:
             pass
     return out
@@ -429,8 +436,17 @@ def move(folder, fresh):
         name = tidy(os.path.splitext(f)[0])[0] + '.mp4'
         dst = os.path.join(DEST, name)
         if os.path.exists(dst):
-            say('Already in BFI Kermode, left here: %s' % f)
-            continue
+            # (one there already, but empty or cut short, is a copy that never finished, put there again: 78 were left at 0 bytes by a copy
+            # in Finder on 26 Nov 2026, and this took any of that name for done, so they were never put right: John, 28 Nov 2026, "I probably
+            # have the originals on my mac")
+            try:
+                dsz = os.path.getsize(dst)
+            except OSError:
+                dsz = -1
+            if not (dsz == 0 or (0 < dsz < os.path.getsize(src) and ff and secs(ff, dst) is None)):
+                say('Already in BFI Kermode, left here: %s' % f)
+                continue
+            say('In BFI Kermode, but %s, so put there again: %s' % ('empty' if dsz == 0 else 'cut short', name))
         src_ = next((os.path.join(folder, x) for x in os.listdir(folder) if x.lower().endswith(VID) and tidy(os.path.splitext(x)[0])[0] + '.mp4' == name), None)
         if src_ or ff and secs(ff, src) is None:   # (its original still waiting to be made into it, or unreadable: stopped part way)
             say('Not whole yet, left here: %s' % f)
@@ -440,7 +456,13 @@ def move(folder, fresh):
             shutil.copyfile(src, tmp)
             if os.path.getsize(tmp) != os.path.getsize(src):
                 raise OSError('the copy came out a different size')
-            os.rename(tmp, dst)
+            try:
+                os.replace(tmp, dst)
+            except OSError:
+                if not os.path.exists(dst):
+                    raise
+                os.remove(dst)   # (an empty one in its place, that the network drive wouldn't let be replaced outright)
+                os.replace(tmp, dst)
             os.remove(src)
             names_add([os.path.splitext(name)[0]])
             n += 1
