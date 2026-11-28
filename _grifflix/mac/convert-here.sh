@@ -185,13 +185,16 @@ if [[ "${1:-}" == "copyback" ]]; then
     else why=$( { /bin/cat "$lt" > "$tmp.copying"; } 2>&1 ) && why=$(mv -f "$tmp.copying" "$tmp" 2>&1) && why=""
       [[ -z "$why" && ! -f "$tmp" ]] && why="the copy didn't reach the G-Drive"
       [[ -z "$why" && "$(stat -f %z "$tmp" 2>/dev/null)" != "$(stat -f %z "$lt" 2>/dev/null)" ]] && { why="the copy on the G-Drive isn't the whole film"; rm -f "$tmp"; }; fi
-    [[ -n "$why" ]] && upload "$lt" "$url" && why=""   # (not allowed onto the drive from here: sent to the Mac mini instead)
+    # (not allowed onto the drive from here, as macOS won't let this helper write to a network drive (19 Nov 2026): sent to the Mac mini instead,
+    # over the home network. When that doesn't work either, that's what's said, not the drive's refusal, which comes every time and is nothing
+    # wrong: it read as the fault when a film's sending was cut off by the Mac mini restarting for an update: 28 Nov 2026)
+    if [[ -n "$why" && -f "$lt" ]]; then upload "$lt" "$url" && why="" || why="it couldn't be sent to the Mac mini (the sending stopped part way, or the Mac mini didn't answer)"; fi
     if [[ -z "$why" ]]; then
       echo copied >> "$rec"
     else
       rm -f "$tmp.copying" 2>/dev/null
       why=${why//$'\n'/ }; why=${why//\"/\'}; why=${why//$HOME\/Grifflix\/out\//}; why=${why//\/Volumes\/G-Drive\/Grifflix\/Grifflix Converting\//}; why=${why:0:240}
-      curl -fsS -m 10 -X POST -H 'Content-Type: application/json' -d "{\"stage\":\"couldn't copy to the G-Drive: $why (tried again between films)\",\"copying\":1}" "$url/progress" >/dev/null 2>&1
+      curl -fsS -m 10 -X POST -H 'Content-Type: application/json' -d "{\"stage\":\"made, not yet on the G-Drive: $why (tried again in 2 minutes)\",\"copying\":1}" "$url/progress" >/dev/null 2>&1
       echo "$(date '+%Y-%m-%d %H:%M') couldn't copy ${lt:t} to the G-Drive ($why): kept on this Mac, tried again in 2 minutes"
       report
       # (tried again by itself every 2 minutes for 3 hours, not only between films (none start while one converts)), the next in line let go meanwhile
