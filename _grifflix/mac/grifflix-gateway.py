@@ -1552,7 +1552,13 @@ def make_handler(g):
                         Q = load(MACQ, []) or []
                         # (the simple repackagings left to the Mac mini, which does them in minutes with the film never leaving the drive, while
                         # its converter runs; John's Mac takes the conversions meanwhile, in the queue's order: John, 25 Nov 2026, "option 1 is fine")
-                        mini_on = bool(conv_alive(load(os.path.expanduser('~/Grifflix/convert-now.json'), {}) or {}))
+                        cn_ = load(os.path.expanduser('~/Grifflix/convert-now.json'), {}) or {}
+                        mini_on = bool(conv_alive(cn_))
+                        # (every MKV first, on the Mac mini, extras too; John's Mac takes nothing new till they're done, then the two share the
+                        # queue: John, 28 Nov 2026, "I want all mkv files converted quickly by the mac mini first, including extras. Then the work
+                        # needs splitting between the two")
+                        if mini_on and (cn_.get('mkv') or 0) > 0:
+                            return self.send_json(200, {'wait': 'the Mac mini is repackaging the MKVs first (%d left)' % cn_['mkv']})
                         at_ = next((i_ for i_, y in enumerate(Q) if not (mini_on and y.get('from') == 'mini' and y.get('kind') == 'remux')), None)
                         if at_ is None:
                             return self.send_json(200, {'wait': 'empty' if not Q else 'the Mac mini is repackaging the rest'})
