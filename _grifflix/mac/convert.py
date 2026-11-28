@@ -1381,7 +1381,8 @@ def to_mac(items):
     # space it saves, the largest first; John's own, those just come in and those put first stay at the top)
     keep_ = lambda y: y.get('from') != 'mini' or y.get('new') or y.get('first')
     head_ = [y for y in Q if keep_(y)]
-    tail_ = sorted([y for y in Q if not keep_(y)] + end, key=lambda y: (0 if y.get('play') else 1, -(y.get('save') or 0)))   # (those that don't play everywhere yet first)
+    mk_ = set(x['id'] for x in items if x.get('mkv'))   # (and of those, the MKVs first: John's Mac takes them first, 28 Nov 2026)
+    tail_ = sorted([y for y in Q if not keep_(y)] + end, key=lambda y: (0 if y.get('play') else 1, 0 if y.get('id') in mk_ else 1, -(y.get('save') or 0)))   # (those that don't play everywhere yet first)
     k = next((i for i, y in enumerate(head_) if not y.get('first')), len(head_))   # (after any John put first)
     Q = head_[:k] + top + moved + head_[k:] + tail_
     queue_write(Q)
@@ -1417,22 +1418,24 @@ def mini_wait(redo=False):
 
 
 def mkv_left(rest):
-    """The MKVs still to do (films, episodes, extras), none John's Mac is at."""
-    return [x for x in rest if x.get('mkv') and not x.get('redo') and not job_claimed(x['id'])]
+    """The MKVs still to repackage (films, episodes, extras), none John's Mac is at: only the quick ones, the picture kept as it is (one whose
+    picture must be made again is on the one queue, where John's Mac takes it first)."""
+    return [x for x in rest if x.get('mkv') and x.get('mode') == 'remux' and not x.get('redo') and not job_claimed(x['id'])]
 
 
 def mini_pick(rest):
     """What the Mac mini takes next (John, 28 Nov 2026, "I want all mkv files converted quickly by the mac mini first, including extras. Then
-    the work needs splitting between the two"): every MKV first, in the queue's order, the quick repackagings before any whose picture an
-    MP4 can't hold as it is, the extras last; then the next on the one queue (one the Mac mini put there) that John's Mac isn't at, whatever
-    it needs. Without SPLIT, as before: only a simple repackaging."""
+    the work needs splitting between the two"): every MKV that's a quick repackaging first, in the queue's order, the extras last; then the
+    next on the one queue (one the Mac mini put there) that John's Mac isn't at, whatever it needs. John's Mac works from the start meanwhile,
+    on the MKVs whose picture must be made again first (John, 28 Nov 2026, "Both Macs from now": 3,685 MKVs, a week on the Mac mini alone, his
+    Mac idle all that time). Without SPLIT, as before: only a simple repackaging."""
     byid = {x['id']: x for x in rest if not x.get('redo')}
     Q = queue_read()
     if SPLIT:
         m = mkv_left(rest)
         if m:
             order = {y.get('id'): i for i, y in enumerate(Q)}
-            m.sort(key=lambda x: (bool(x.get('extra')), x.get('mode') != 'remux', order.get(x['id'], len(order))))
+            m.sort(key=lambda x: (bool(x.get('extra')), order.get(x['id'], len(order))))
             return m[0]
     for y in Q:
         if y.get('from') == 'mini' and y.get('id') in byid and not job_claimed(y['id']):
@@ -2075,7 +2078,7 @@ while rest:
     except Exception as e:
         log('  couldn’t put films on the queue:', e)
     RUN['left'] = {'remux': sum(1 for x in rest if x.get('mode') == 'remux'), 'convert': sum(1 for x in rest if x.get('mode') != 'remux')}
-    RUN['mkv'] = len(mkv_left(rest)) if SPLIT else 0   # (the gateway gives John's Mac nothing new till these are done)
+    RUN['mkv'] = len(mkv_left(rest)) if SPLIT else 0   # (the MKVs the Mac mini repackages first, for the admin page)
     redo_ = [x for x in rest if x.get('redo') and not job_claimed(x['id'])]
     wait_ = mini_wait(bool(redo_))
     it = None if wait_ else (redo_[0] if redo_ else mini_pick(rest))
