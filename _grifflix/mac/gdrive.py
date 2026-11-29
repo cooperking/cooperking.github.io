@@ -601,6 +601,30 @@ def firsts():
         return []
 
 
+def named_now(p, N, R, root):
+    """A download John named on the admin page after this run's list was made: its name, folder and file put right by his name now. The run
+    went on all afternoon (29 Nov 2026), its list made at 10:53, and Gharibeh Va Meh and Mortu Nega came in by the downloads' own names,
+    left unmatched, though he'd named them The Stranger and the Fog and Those Whom Death Refused: John, "I matched them before but that
+    didn't pick up so I just had to do it again from my library". A film's or a series' episode only; an extra goes by its film."""
+    mine = N.get(p.get('nkey') or '') or N.get(p.get('path') or '')
+    if not mine or not mine.get('name') or p.get('extra') or p.get('xser'):
+        return p
+    title = re.sub(r'[/:\\]', '-', '%s (%s)' % (mine['name'], mine['year']) if mine.get('year') else mine['name']).strip(' .')
+    series = mine.get('kind') == 'series' and bool(R.get('tvshows'))
+    if title == p.get('title') and series == bool(p.get('series')):
+        return p
+    if series:
+        m = re.match(r'S(\d+)E(\d+)', p.get('ep') or '')
+        dest_dir = os.path.join(R['tvshows'], title, 'Season %02d' % (int(m.group(1)) if m else 1))
+        dest = os.path.join(dest_dir, ('%s %s' % (title, p['ep']) if p.get('ep') else title) + p['ext'])
+    else:
+        dest_dir = os.path.join(root, title)
+        dest = os.path.join(dest_dir, title + p['ext'])
+    log('  %s: named by you since this run began, so it comes in as %s' % (p.get('title'), title))
+    return dict(p, title=title, year=bool(mine.get('year')), dest_dir=dest_dir, dest=dest, series=series, named=True, tmdb=True,
+                tid=str(mine.get('tmdb') or ''))
+
+
 def in_order(plan):
     f = firsts()
     at = lambda p: f.index(p['path']) if p['path'] in f else f.index(p['nkey']) if p.get('nkey') in f else -1
@@ -1371,6 +1395,8 @@ def _run(check):
         if not plan:
             break
         plan = in_order(plan)   # (John's next, looked at again before each: one he chooses mid-download goes after this one)
+        N_ = names()   # (and his names, looked at again before each: one he gives after the run's list was made used for it, not the download's own)
+        plan = [named_now(q, N_, R, root) for q in plan]
         p = plan.pop(0)
         if not check:
             status(waiting=[dict(wait_entry(q), noroom=shutil.disk_usage(root).free < q['size'] + 20e9) for q in plan])
