@@ -4024,6 +4024,25 @@
 "job":"Song moods and genres",
 "at":"2026-11-28T15:41:37+00:00"
 }
+},
+"4zLfJHBHtyQFBf4Wc0NFuM":{
+"v":1,
+"n":293,
+"title":"Look What You've Done",
+"artist":"Radio Free Alice",
+"album":"Radio Free Alice",
+"artists":[
+"4cCA6V2DRIDqeYDyGIcEoj"
+],
+"song":null,
+"albumPage":null,
+"checked":"2026-11-29",
+"run":{
+"id":46248555862,
+"n":1033,
+"job":"Song moods and genres",
+"at":"2026-11-29T09:41:20+00:00"
+}
 }
 },
 "artists":{
@@ -18278,6 +18297,21 @@
 }
 ],
 "url":"https://musicbrainz.org/artist/a118a83c-6205-4fec-921d-9f38d6b2c2cc"
+}
+},
+"4cCA6V2DRIDqeYDyGIcEoj":{
+"name":"Radio Free Alice",
+"qid":null,
+"found":"spotify link",
+"wiki":null,
+"checked":"2026-11-29",
+"mb":{
+"mbid":"8af999e2-b2f7-4095-af72-ba91b2683a16",
+"name":"Radio Free Alice",
+"type":"Group",
+"beginArea":"Melbourne",
+"ended":false,
+"url":"https://musicbrainz.org/artist/8af999e2-b2f7-4095-af72-ba91b2683a16"
 }
 }
 },

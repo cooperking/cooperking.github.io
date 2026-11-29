@@ -21678,7 +21678,7 @@
     "soul",
     "southern soul"
    ],
-   "checkWhy": "Mellow, but the audio sounds livelier than 90% of the songs",
+   "checkWhy": "Mellow, but the audio sounds livelier than 89% of the songs",
    "check": true
   },
   "6kblAEj0T0312fv5QWsXzo": {
@@ -26491,7 +26491,7 @@
    "moodMix": [
     [
      "Bittersweet",
-     41
+     42
     ],
     [
      "Romantic",
@@ -26509,7 +26509,7 @@
      [
       [
        "Bittersweet",
-       41
+       42
       ],
       [
        "Romantic",
@@ -27109,16 +27109,16 @@
    "title": "We Need a Bigger Dumpster",
    "artist": "Cheekface",
    "moods": [
-    "Energetic",
-    "Joyful"
+    "Joyful",
+    "Energetic"
    ],
    "moodMix": [
     [
-     "Energetic",
+     "Joyful",
      37
     ],
     [
-     "Joyful",
+     "Energetic",
      37
     ],
     [
@@ -27132,11 +27132,11 @@
      100,
      [
       [
-       "Energetic",
+       "Joyful",
        37
       ],
       [
-       "Joyful",
+       "Energetic",
        37
       ],
       [
@@ -27148,8 +27148,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Energetic",
     "Joyful",
+    "Energetic",
     "Playful"
    ],
    "listeners": "none",
@@ -27429,7 +27429,7 @@
      [
       [
        "Romantic",
-       25
+       26
       ],
       [
        "Playful",
@@ -28178,7 +28178,7 @@
    "moodMix": [
     [
      "Energetic",
-     21
+     20
     ],
     [
      "Melancholy",
@@ -28196,7 +28196,7 @@
      [
       [
        "Energetic",
-       21
+       20
       ],
       [
        "Melancholy",
@@ -28315,7 +28315,7 @@
     ],
     [
      "Joyful",
-     17
+     16
     ],
     [
      "Dreamy",
@@ -28333,7 +28333,7 @@
       ],
       [
        "Joyful",
-       17
+       16
       ],
       [
        "Dreamy",
@@ -28725,7 +28725,7 @@
     ],
     [
      "Energetic",
-     12
+     11
     ],
     [
      "Joyful",
@@ -28743,7 +28743,7 @@
       ],
       [
        "Energetic",
-       12
+       11
       ],
       [
        "Joyful",
@@ -29245,7 +29245,7 @@
    "moodMix": [
     [
      "Mellow",
-     43
+     42
     ],
     [
      "Melancholy",
@@ -29263,7 +29263,7 @@
      [
       [
        "Mellow",
-       43
+       42
       ],
       [
        "Melancholy",
@@ -29353,7 +29353,7 @@
     ],
     [
      "Playful",
-     13
+     14
     ]
    ],
    "moodEvidence": [
@@ -29371,7 +29371,7 @@
       ],
       [
        "Playful",
-       13
+       14
       ]
      ]
     ]
@@ -29615,7 +29615,7 @@
     ],
     [
      "Energetic",
-     22
+     21
     ],
     [
      "Joyful",
@@ -29633,7 +29633,7 @@
       ],
       [
        "Energetic",
-       22
+       21
       ],
       [
        "Joyful",
@@ -30669,6 +30669,114 @@
     "new wave",
     "post-punk",
     "rock"
+   ],
+   "check": true
+  },
+  "4zLfJHBHtyQFBf4Wc0NFuM": {
+   "n": 293,
+   "title": "Look What You've Done",
+   "artist": "Radio Free Alice",
+   "moods": [
+    "Energetic",
+    "Joyful"
+   ],
+   "moodMix": [
+    [
+     "Energetic",
+     44
+    ],
+    [
+     "Joyful",
+     23
+    ],
+    [
+     "Playful",
+     13
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Energetic",
+       44
+      ],
+      [
+       "Joyful",
+       23
+      ],
+      [
+       "Playful",
+       13
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Energetic",
+    "Joyful",
+    "Playful"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Power Pop",
+    "Indie Rock",
+    "Brit Pop"
+   ],
+   "genres": [
+    "Indie"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Indie",
+     63
+    ],
+    [
+     "Rock",
+     19
+    ],
+    [
+     "Pop",
+     18
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "Last.fm",
+     60,
+     [
+      [
+       "Indie",
+       89
+      ],
+      [
+       "Rock",
+       11
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     40,
+     [
+      [
+       "Pop",
+       45
+      ],
+      [
+       "Rock",
+       30
+      ],
+      [
+       "Indie",
+       25
+      ]
+     ]
+    ]
    ],
    "check": true
   }
