@@ -1367,7 +1367,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         var nx = tr.nextElementSibling; if (nx && nx.classList.contains('putrow')) { var was = nx.dataset.w; nx.remove(); if (was === 'tm') return; }
         var x = BFT.T.filter(function (t) { return t.file === k; })[0]; if (!x) return;
         var r0 = bfiShown().filter(function (r) { return r.k === k; })[0];
-        tr.insertAdjacentHTML('afterend', '<tr class="putrow" data-w="tm"><td></td><td colspan="6"><div class="state" style="margin:0"><input type="search" class="name bfiq2" placeholder="Its title on TMDB (a year after it if wanted), or a TMDB or IMDb link" autocomplete="off" style="flex:1 1 260px">' +
+        tr.insertAdjacentHTML('afterend', '<tr class="putrow" data-w="tm"><td></td><td colspan="6"><div class="state" style="margin:0"><input type="search" class="name bfiq2" placeholder="Title, or TMDB/IMDb link" title="Its title (a year after it if wanted), or paste a TMDB or IMDb link" autocomplete="off" style="flex:1 1 260px">' +
           '<label class="stat" style="margin:0;display:inline-flex;gap:6px;align-items:center" title="One introduction to two films: a copy goes with each as each comes"><input type="checkbox" class="bfidbl"> A double bill: add the film to it</label></div><div class="bfitmhits" style="margin-top:6px"></div></td></tr>');
         var row = tr.nextElementSibling, inp = row.querySelector('.bfiq2'), hits = row.querySelector('.bfitmhits'), tm;
         var look = function () { var v = inp.value.trim(); if (v.length < 2) { hits.innerHTML = ''; return; }
