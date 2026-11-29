@@ -9660,8 +9660,16 @@ def bfi_now(g, only=None):
                 why = 'the film you chose isn’t in Grifflix now'
             elif not film:
                 film = sure
-                if not film and not year and title and bfi_titles(g, title) > 1:
-                    why = 'its name has no year, and %d films are called that: which is it? (TMDB…)' % bfi_titles(g, title)
+                if not film and tm and tm.get('id') and not tm.get('auto') and not tm.get('films'):
+                    why = 'no film of that name in Grifflix (named from TMDB)'   # (John's own choice of its film)
+                elif not film and not year and title and bfi_titles(g, title) > 1:
+                    # (no year, and several films of that title: John's to say which, the TMDB number given by itself dropped (it took the best
+                    # known, Ridley Scott's Napoleon); and, when none of that title is here, among those not in Grifflix: 29 Nov 2026)
+                    if tm and tm.get('auto'):
+                        S.setdefault('tmdb', {}).pop(n, None)
+                        tm = None
+                    why = ('' if any(fold(title) in f['f'] for f in films) else 'no film of that name in Grifflix; ') + \
+                          'its name has no year, and %d films are called that: which is it? (TMDB…)' % bfi_titles(g, title)
                 elif not film and tm and tm.get('id') and not tm.get('films'):
                     why = 'no film of that name in Grifflix (named from TMDB)'   # (its TMDB film said: the one it's of isn't here, whatever else has its name)
                 elif not film:
