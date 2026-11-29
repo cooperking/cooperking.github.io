@@ -1290,7 +1290,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         return '<li>' + FL(x.film, x.year, x.id) + (x.year ? ' (' + x.year + ')' : '') + '<span class="when">' + esc(x.name) + ' · ' + esc(when(x.at * 1000)) + (x.by ? ' · you chose the film' : '') + '</span></li>'; }).join('');
     };
     BFT.go = go; BFT.put = put; BFT.pick_ = pick;
-    if (!document.querySelector('#bfitodo .bfiq2:focus')) go().then(draw).catch(function (e) { $('#bfisay').textContent = e.message; });
+    if (!document.querySelector('#bfitodo .bfiq2:focus, #bfitodo tr.putrow')) go().then(draw).catch(function (e) { $('#bfisay').textContent = e.message; });   // (not while he's choosing a film or watching one)
     $('#bfiget').onclick = function () { var b = this; b.disabled = true;
       go({ op: 'get' }).then(function () { toast('Checking the playlist on the Mac mini: new ones come in over the next while'); setTimeout(function () { bfiLook(true); }, 3000); })
         .catch(function (e) { b.disabled = false; toast(e.message); }); };
@@ -1329,6 +1329,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     Array.prototype.forEach.call(document.querySelectorAll('[data-bfishow]'), function (b) { b.onclick = function () { BFT.show = b.dataset.bfishow; bfiTable(); }; });
     $('#bfibar').hidden = !T.length;
     $('#bfin').textContent = np ? np + ' ticked' : R.length + ' shown, none ticked: Search Tab Opener takes all shown';
+    var sy = window.scrollY;   // (his place kept as the table's drawn again)
     var hd = function (k, t, c) { return '<th class="' + c + '" data-bs="' + k + '">' + t + (BFT.sort === k ? (BFT.dir > 0 ? ' ↑' : ' ↓') : '') + '</th>'; };
     var all = R.length && R.every(function (r) { return BFT.pick[r.k]; });
     $('#bfitodo').innerHTML = !T.length ? '' : !R.length ? '<p class="stat">None' + (($('#bfiq').value || '').trim() ? ' found.' : '.') + '</p>' :
@@ -1343,6 +1344,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
           '<td class="bc">' + (r.a ? esc(new Date(r.a * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : '') + '</td><td class="ba">' + (x.file && !x.broken ? '<button class="btn small" type="button" data-bfiplay title="Watch the introduction">▶</button> ' : '') +
             (r.nf && x.code && !x.with ? '<a class="btn small" href="https://www.youtube.com/watch?v=' + esc(x.code) + '" target="_blank" rel="noopener" title="Its introduction on YouTube: not on the G-Drive">YouTube</a>' : '') +
             (r.nf || x.broken ? '' : '<button class="btn small" type="button" data-bfitm title="The film it’s of, from TMDB: named by it, and put with it, here or once it comes">TMDB…</button>') + '</td></tr>'; }).join('') + '</tbody></table>';
+    if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy);
     Array.prototype.forEach.call(document.querySelectorAll('#bfitodo th[data-bs]'), function (th) { th.onclick = function () { if (BFT.sort === th.dataset.bs) BFT.dir = -BFT.dir; else { BFT.sort = th.dataset.bs; BFT.dir = th.dataset.bs === 'arr' ? -1 : 1; } bfiTable(); }; });
     var ck = $('#bfickall'); if (ck) ck.onchange = function () { R.forEach(function (r) { if (ck.checked) BFT.pick[r.k] = 1; else delete BFT.pick[r.k]; }); bfiTable(); };
     Array.prototype.forEach.call(document.querySelectorAll('#bfitodo tbody tr[data-k]'), function (tr) {
@@ -1380,7 +1382,11 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
               var dbl = row.querySelector('.bfidbl').checked;
               BFT.go({ op: 'tmdb', file: x.file, tmdb: f.tmdb, kind: f.kind, add: dbl }).then(function (j) {
                 toast(j.double ? 'Added ' + f.title + ' to the double bill: a copy goes with each film as it comes' : 'Named “' + j.name + '”: it goes with its film once that’s in Grifflix');
-                delete BFT.pick[k]; bfiLook(true); setTimeout(function () { bfiLook(true); }, 40000);   // (and again once the Mac mini has looked: put with its film, if it's here)
+                delete BFT.pick[k];
+                // (the row put right at once, where it is: not the whole table fetched and drawn again, which waited on the Mac mini and lost his
+                // place: John, 29 Nov 2026, "it's extremely slow to change. The page also reloads each time"); looked at quietly a minute on
+                if (!j.double) { x.file = j.name + '.mp4'; x.name = j.name; x.title = f.title; x.year = +f.year || null; x.tmdb = { id: String(f.tmdb), kind: f.kind, title: f.title, year: f.year }; x.why = 'no film of that name in Grifflix (named from TMDB)'; x.guesses = []; }
+                bfiTable(); setTimeout(function () { bfiLook(true); }, 60000);
               }).catch(function (e) { Array.prototype.forEach.call(hits.querySelectorAll('.tmhit'), function (o) { o.disabled = false; o.style.opacity = ''; }); say.textContent = e.message; toast(e.message); }); }; });
           }).catch(function (e) { hits.innerHTML = '<span class="stat">' + esc(e.message) + '</span>'; }); };
         inp.value = (r0 ? r0.t + (r0.y ? ' ' + r0.y : '') : ''); inp.focus(); look();
