@@ -1274,7 +1274,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         'Nothing to sort out' + (M.length ? ': every one is with its film.' : j.arriving || j.copying ? '.' : ' yet: none has been put in the folder.') + (j.looked ? ' Last looked ' + esc(when(j.looked * 1000)) + '.' : '')) + arr;
       BFT.T = T; BFT.G = j.gone || []; BFT.H = j.have || []; bfiTable();
       if (j.pln) $('#bfisay').innerHTML += ' The BFI’s playlist has <b>' + j.pln + '</b>: <b>' + BFT.H.length + '</b> in Grifflix with their introductions, <b>' + T.concat(BFT.G).filter(bfiMiss).length + '</b> of their films not in Grifflix' +
-        (BFT.G.length ? ', and <b>' + BFT.G.length + '</b> have no introduction on the G-Drive' : '') + '.';
+        (BFT.G.length ? ', and <b>' + BFT.G.length + '</b> have no introduction on the G-Drive' : '') + '.' +
+        (j.plb ? ' Also listed: <b>' + j.plb + '</b> whose introductions are on BFI Player only, not on YouTube.' : '');
       // (the playlist checked weekly on the Mac mini, and what it found: John, 26 Nov 2026, "I would like the automatic check done on the mac mini")
       var K = j.getter || {}, dd = function (t) { return esc(when(t * 1000)); };
       $('#bfiget-say').innerHTML = K.running ? '<b>Checking the playlist now</b> on the Mac mini, and getting any new ones…' :
@@ -1341,8 +1342,9 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
           // (on a phone, the year, when it went into the playlist, when it came and why it's here, under its name, the columns not shown)
           '<small class="bmob">' + esc([r.y || '', r.pd ? 'added ' + new Date(r.pd + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : r.p ? 'number ' + r.p + ' in the playlist' : '', r.a ? 'came ' + new Date(r.a * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · ')) + '</small><small class="bmob">' + esc(r.w) + '</small></td><td class="by">' + (r.y || '') + '</td>' +
           // (the day it went into the BFI's playlist where its feed says (its newest), else its place there, 1 the newest)
-          '<td class="bp"' + (r.p ? ' title="' + (r.pd ? 'Put out by the BFI on ' + esc(r.pd) + ': ' : '') + 'number ' + r.p + ' in the BFI’s playlist, 1 the newest"' : '') + '>' + (r.pd ? esc(new Date(r.pd + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) : r.p ? '#' + r.p : '') + '</td><td class="bw">' + esc(r.w) + '</td>' +
+          '<td class="bp"' + (x.bfionly ? ' title="Not in the YouTube playlist: its introduction is on BFI Player only"' : '') + (r.p ? ' title="' + (r.pd ? 'Put out by the BFI on ' + esc(r.pd) + ': ' : '') + 'number ' + r.p + ' in the BFI’s playlist, 1 the newest"' : '') + '>' + (r.pd ? esc(new Date(r.pd + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) : r.p ? '#' + r.p : x.bfionly ? 'BFI Player only' : '') + '</td><td class="bw">' + esc(r.w) + '</td>' +
           '<td class="bc">' + (r.a ? esc(new Date(r.a * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : '') + '</td><td class="ba">' + (x.file && !x.broken ? '<button class="btn small" type="button" data-bfiplay title="Watch the introduction">▶</button> ' : '') +
+            (r.nf && x.bfionly && !x.with ? '<a class="btn small" href="https://player.bfi.org.uk/subscription/kermode-introduces" target="_blank" rel="noopener" title="Its introduction is on BFI Player only, not on YouTube">BFI Player</a>' : '') +
             (r.nf && x.code && !x.with ? '<a class="btn small" href="https://www.youtube.com/watch?v=' + esc(x.code) + '" target="_blank" rel="noopener" title="Its introduction on YouTube: not on the G-Drive">YouTube</a>' : '') +
             (r.nf || x.broken ? '' : '<button class="btn small" type="button" data-bfitm title="The film it’s of, from TMDB: named by it, and put with it, here or once it comes">TMDB…</button>') + '</td></tr>'; }).join('') + '</tbody></table>';
     if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy);
