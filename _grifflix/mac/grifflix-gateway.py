@@ -9622,7 +9622,10 @@ def bfi_now(g, only=None):
                 was = S['files'].get(n)
                 if was and not (only or {}).get(n) and was.get('mt') == int(mt) and was.get('nf') == sig != '0:':
                     continue   # (listed already, and nothing changed since, not it nor the films: left as it was)
-                if fp and os.path.exists(fp):   # (whole: a film still being made has no index yet)
+                # (whole: a film still being made has no index yet. Played-tested only when new or changed: every one of nearly 400 tested at each
+                # look, the library changing all night as films were repackaged, held the BFI tab up for minutes: John, 29 Nov 2026, "it's
+                # extremely slow to change")
+                if fp and os.path.exists(fp) and not (was and was.get('mt') == int(mt) and not was.get('broken')):
                     r = subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src], capture_output=True, text=True, timeout=60)
                     if r.returncode != 0 or not (r.stdout or '').strip():
                         # (one still unreadable an hour on isn't still coming: its copy never finished. Listed for John, to be put there again,
@@ -9648,6 +9651,10 @@ def bfi_now(g, only=None):
                     log('BFI introduction %s not renamed: %s' % (n, e))
             if films is None:
                 films = bfi_films_now(g, sig)
+                FIDX = {}
+                for f_ in films:
+                    for x_ in f_['f']:
+                        FIDX.setdefault(x_, []).append(f_)
             want = (only or {}).get(n)
             film = next((f for f in films if f['id'] == want), None) if want else None
             # (the film John gave it from TMDB: the one in Grifflix with that TMDB number, whatever its name here: John, 26 Nov 2026, "allow me
@@ -9691,7 +9698,12 @@ def bfi_now(g, only=None):
                                  'why': 'no film of that name in Grifflix (a double bill%s; still to come: %s)' % ((', with ' + ' and '.join(f_['title'] for f_ in got_) + ' now') if got_ else '',
                                                                                                          ' and '.join('%s (%s)' % (f_['title'], f_['year']) for f_ in left_))}
                 continue
-            sure, guesses = bfi_match(films, title, year, g)
+            if not film and not want and tm and tm.get('id') and not tm.get('films') and year:
+                # (named from TMDB and not here by its number: only the very title and year, from an index, not every film compared)
+                near_ = [f for f in FIDX.get(fold(title)) or [] if f['year'] and abs(f['year'] - year) <= 1]
+                sure, guesses = (near_[0] if len(near_) == 1 else None), []
+            else:
+                sure, guesses = bfi_match(films, title, year, g)
             if sure and not year and not (tm and tm.get('id') and not tm.get('auto')):
                 # (its name with no year, and the only film of that title in Grifflix: not put with it when TMDB knows more than one film of that
                 # title. Night Moves went with Arthur Penn's of 1975, and Napoleon with Ridley Scott's of 2023, not Kelly Reichardt's of 2013 and
@@ -10145,7 +10157,10 @@ def bfi_collect(g, S):
     # (and every film or series with an introduction in its own Extras, however it got there: a series' too. A Personal Journey with Martin
     # Scorsese (TV) and Bong Joon-ho's Mother had theirs, with no note of their being put there, and weren't in the collection: John, 28 Nov
     # 2026, "Is the tv being included in the collection?")
-    for f in films:
+    scan_ = time.time() - (S.get('xscan') or 0) > 3600   # (every film's Extras looked through at most once an hour: 29 Nov 2026)
+    if scan_:
+        S['xscan'] = int(time.time())
+    for f in films if scan_ else []:
         if not f.get('path') or f['id'] in ids:
             continue
         d_ = os.path.join(f['path'] if f.get('kind') == 'series' else os.path.dirname(f['path']), 'Extras')
