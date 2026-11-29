@@ -3730,7 +3730,7 @@ def make_handler(g):
                               why=('Not in Grifflix; ' if not f_ else 'In Grifflix, but ') + 'its introduction here is ' + str(v.get('why') or 'empty'))
                 return o_
             return self.send_json(200, {'folder': 'G-Drive › Grifflix › BFI Kermode', 'there': os.path.isdir(BFI_IN), 'looked': S.get('looked'),
-                                        'todo': [row_(k, v) for k, v in files], 'gone': PL.get('gone') or [], 'have': PL.get('have') or [], 'pln': PL.get('n') or 0,
+                                        'todo': [row_(k, v) for k, v in files], 'gone': PL.get('gone') or [], 'have': PL.get('have') or [], 'pln': PL.get('n') or 0, 'plb': PL.get('bfionly') or 0,
                                         'moved': (S.get('moved') or [])[:200],
                                         'twice': [x for x in (S.get('twice') or []) if os.path.exists(os.path.join(BFI_IN, 'Already got'))][:50],
                                         # (those just put there, not yet looked at (each waits 5 minutes after it arrives), and one coming in now:
@@ -10128,6 +10128,13 @@ def kermode_feed(force=False):
     return D
 
 
+# (films whose Kermode introduction is on BFI Player's own page (player.bfi.org.uk/subscription/kermode-introduces) but not in the YouTube
+# playlist: listed in the BFI tab all the same, as on BFI Player only, for John to get and put in BFI Kermode himself; If I Had Legs I'd Kick
+# You's is with its film already: John, 29 Nov 2026, "add those three to the BFI tab as BFI Player only")
+BFI_ONLY = [('Jeanne Dielman, 23 quai du Commerce, 1080 Bruxelles', 1975), ('The Kingdom', 2024), ('Name Me Lawand', 2022),
+            ("If I Had Legs I'd Kick You", 2025)]
+
+
 def bfi_playlist(g, S):
     """The BFI tab's view of the whole playlist (John, 28 Nov 2026, "I also need to know what remains from the playlist that I don't have yet.
     Even empty you should have a record of this"): every video in the BFI's Kermode playlist, newest first (those the feed has that are newer
@@ -10140,6 +10147,8 @@ def bfi_playlist(g, S):
     have = set(r[0] for r in rows)
     newer = [[i, t] for i, t in (D.get('feed') or []) if i not in have and re.search(r'(?i)kermode', t or '')]
     rows = newer + rows
+    npl = len(rows)   # (the playlist's own; those on BFI Player only after them, with no place in it)
+    rows = rows + [['bfi:' + fold(t_), 'Mark Kermode reviews %s (%d) | BFI Player' % (t_, y_)] for t_, y_ in BFI_ONLY]
     F = S.get('files') or {}
     X_ = load(EXPORT_CACHE, {}) or {}
     k_ = json.dumps([P.get('at'), len(rows), newer[:1], S.get('looked'), S.get('nf'), sorted(F), len(S.get('moved') or []), D.get('at'), X_.get('at')])
@@ -10151,7 +10160,8 @@ def bfi_playlist(g, S):
         for n, v in F.items():
             p_ = place(n) or place(v.get('name') or '')
             if p_:
-                pos[n] = p_
+                if p_ <= npl:
+                    pos[n] = p_
                 taken.setdefault(p_, 'file')
         for m in S.get('moved') or []:
             p_ = place(m.get('name') or '') or (place(m['from']) if m.get('from') else None)
@@ -10204,8 +10214,9 @@ def bfi_playlist(g, S):
             _, t, y = bfi_tidy(str(r[1]))
         except Exception:
             t, y = str(r[1]), None
-        have.append({'k': 'yt:' + r[0], 'code': r[0], 'title': t, 'year': y, 'pl': n, 'pld': dates.get(r[0]), 'miss': False, 'with': True,
-                     'film': name or t, 'fyear': year, 'fid': iid or '', 'why': 'In Grifflix, its introduction with it'})
+        bo_ = n > npl
+        have.append({'k': 'yt:' + r[0], 'code': '' if bo_ else r[0], 'title': t, 'year': y, 'pl': None if bo_ else n, 'pld': dates.get(r[0]), 'miss': False, 'with': True,
+                     'bfionly': bo_, 'film': name or t, 'fyear': year, 'fid': iid or '', 'why': 'In Grifflix, its introduction with it' + (' (on BFI Player only)' if bo_ else '')})
     for n, r in enumerate(rows, 1):
         if isinstance(taken.get(n), tuple):
             with_(n, r, *taken[n][1:])
@@ -10229,12 +10240,14 @@ def bfi_playlist(g, S):
             except OSError:
                 pass
         w = said.get(r[0], '')
-        ph = ('YouTube won’t give its introduction without a sign-in (it’s age-restricted)' if 'confirm your age' in w else
+        bo_ = n > npl
+        ph = ('its introduction is on BFI Player only, not on YouTube: get it there and put it in BFI Kermode' if bo_ else
+              'YouTube won’t give its introduction without a sign-in (it’s age-restricted)' if 'confirm your age' in w else
               'YouTube only has its introduction with copy protection (DRM), so it can’t be downloaded' if 'Requested format is not available' in w and r[0] in drm else
               'the Mac mini couldn’t download its introduction from YouTube' if 'Requested format is not available' in w else
               'YouTube won’t give its introduction: %s' % re.sub(r'\s*(Use --|See  ?https?://).*$', '', w)[:90] if w else
               'its introduction is new in the playlist: the next check gets it' if n <= len(newer) else 'its introduction isn’t on the G-Drive')
-        gone.append({'k': 'yt:' + r[0], 'code': r[0], 'title': t, 'year': y, 'pl': n, 'pld': dates.get(r[0]), 'miss': not f,
+        gone.append({'k': 'yt:' + r[0], 'code': '' if bo_ else r[0], 'title': t, 'year': y, 'pl': None if bo_ else n, 'pld': dates.get(r[0]), 'miss': not f, 'bfionly': bo_,
                      'film': f['name'] if f else None, 'fyear': f['year'] if f else None,
                      'why': ('Not in Grifflix; ' if not f else 'In Grifflix, but ') + ph})
     films = {}
@@ -10242,7 +10255,7 @@ def bfi_playlist(g, S):
         if v.get('broken'):
             f = in_grifflix(v.get('title') or '', v.get('year'))
             films[n] = {'name': f['name'], 'year': f['year']} if f else None
-    out = {'pos': pos, 'gone': gone, 'have': have, 'films': films, 'codes': [r[0] for r in rows], 'dates': dates, 'n': len(rows)}
+    out = {'pos': pos, 'gone': gone, 'have': have, 'films': films, 'codes': [r[0] for r in rows[:npl]], 'dates': dates, 'n': npl, 'bfionly': len(BFI_ONLY)}
     BFIPL[:] = [k_, out]
     return out
 
