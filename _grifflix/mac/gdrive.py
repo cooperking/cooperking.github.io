@@ -727,6 +727,34 @@ GA_DISC3 = [('Extras (2024)', 'Extras (2024)', 1), ('The Comedian (1957) [tmdbid
             ('Days of Wine and Roses (1958) [tmdbid-365499]/Extras', 'extras3', 3), ('Days of Wine and Roses (1958) [tmdbid-365499]/Extras', 'extras4', 4)]
 
 
+# (The Gilded Age's last copy, its one episode, the original download: John deleted the series at 10:08 on 29 Nov 2026, which took one of two
+# copies of S01E07 (two folders), and it still showed; John, "Delete it". Deleted for good once, as Grifflix's own Delete does a series, only
+# if its folder is still just that one file)
+GILDED_GONE = os.path.join(HOME, 'gilded-age-deleted.done')
+
+
+def gilded_gone(R):
+    if os.path.exists(GILDED_GONE) or not R.get('tvshows'):
+        return
+    d = os.path.join(R['tvshows'], 'The Gilded Age')
+    try:
+        if os.path.isdir(d):
+            vids = sorted((os.path.relpath(dp, d), f, os.path.getsize(os.path.join(dp, f))) for dp, _, fs in os.walk(d) for f in fs
+                          if f.lower().endswith(VIDEO) and not f.startswith('.'))
+            if vids != [('Season 01', 'The Gilded Age S01E07.mp4', 2128650110)]:
+                log('The Gilded Age: not deleted, as its folder isn’t as it was when John said to (%s)' % ', '.join(v[1] for v in vids)[:200])
+            else:
+                shutil.rmtree(d)
+                try:
+                    jf('POST', '/Library/Refresh')
+                except Exception:
+                    pass
+                log('Deleted by John, for good: The Gilded Age, its last copy (S01E07), 2.1 GB freed')
+        open(GILDED_GONE, 'w').write(time.strftime('%Y-%m-%d %H:%M'))
+    except Exception as e:
+        log('The Gilded Age: not deleted: %s' % e)
+
+
 def ga_dir(t, y, tid):
     return '%s (%d) [tmdbid-%d]' % (t, y, tid)
 
@@ -866,6 +894,10 @@ def _run(check):
             ga_tidy3(root)
         except Exception as e:
             log('The Golden Age of Television, disc one: %s' % e)
+        try:
+            gilded_gone(R)
+        except Exception as e:
+            log('The Gilded Age: %s' % e)
     if not check:   # (what fetches stopped part way left behind, thrown away: this one holds the lock, so none is coming in now. The Blade's
         # five tries left 30 GB on the G-Drive: John, 17 Nov 2026)
         for top in [root] + ([R['tvshows']] if R.get('tvshows') else []):
