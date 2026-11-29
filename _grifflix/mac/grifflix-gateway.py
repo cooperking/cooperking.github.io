@@ -9470,6 +9470,79 @@ def bfi_move(g, src, film, name, fp=None, copy=False):
     return dst, False
 
 
+BFI_TITLES = {}   # (how many films TMDB has by a title: asked once a day)
+# (put with the wrong film by their titles alone, before the rule below: each taken back to BFI Kermode, named by the right film's year, out of the
+# BFI collection, and left for that film: John, 29 Nov 2026, "Night moves is the wrong film it is the 2013 film the extra should be with"; Napoleon's
+# video is years older than Ridley Scott's film, so it's Abel Gance's)
+BFI_UNDO = [('Night Moves', 1975, 2013), ('Napoleon', 2023, 1927)]
+
+
+def bfi_titles(g, title):
+    """How many films TMDB has by exactly this title (its own or its original), each known enough to count (20 votes or more): more than one, and
+    an introduction with no year in its name can't be put with a film by its title alone. 0 if TMDB didn't answer."""
+    k = fold(title)
+    if not k:
+        return 0
+    c = BFI_TITLES.get(k)
+    if c and time.time() - c[0] < 86400:
+        return c[1]
+    try:
+        r = (tmdb(g, '/search/movie', query=title) or {}).get('results') or []
+    except Exception:
+        return 0
+    n = len(set(x.get('id') for x in r if k in (fold(x.get('title')), fold(x.get('original_title'))) and (x.get('vote_count') or 0) >= 20))
+    BFI_TITLES[k] = (time.time(), n)
+    return n
+
+
+def bfi_undo(g, S):
+    """Those in BFI_UNDO, put with the wrong film, taken back: once each."""
+    import shutil
+    done = S.setdefault('undone', [])
+    todo = [u for u in BFI_UNDO if '%s|%s' % (u[0], u[1]) not in done]
+    if not todo:
+        return
+    films = bfi_films_now(g)
+    box = None
+    for t, wrong, right in todo:
+        f = next((f for f in films if fold(t) in f['f'] and f['year'] == wrong and f.get('kind', 'movie') == 'movie'), None)
+        if f and f.get('path'):
+            src = os.path.join(os.path.dirname(f['path']), 'Extras', 'Mark Kermode introduces %s (%d).mp4' % (t, wrong))
+            nm = 'Mark Kermode introduces %s (%d)' % (t, right)
+            dst = os.path.join(BFI_IN, nm + '.mp4')
+            if os.path.exists(src) and not os.path.exists(dst):
+                shutil.move(src, dst)
+                hit = None
+                try:
+                    hit = tmdb_one(g, t, right)
+                except Exception:
+                    pass
+                if hit:
+                    S.setdefault('tmdb', {})[nm + '.mp4'] = dict(hit, auto=True)
+                record('BFI introduction taken back from the wrong film', file=nm + '.mp4', film='%s (%d)' % (t, wrong), to=dst)
+                log('BFI introduction taken back from %s (%d), the wrong film: in BFI Kermode as %s, for the %d film' % (t, wrong, nm, right))
+                try:
+                    g.jf.call('POST', '/Items/%s/Refresh' % f['id'], query={'Recursive': 'true', 'MetadataRefreshMode': 'Default', 'ImageRefreshMode': 'Default',
+                                                                           'ReplaceAllMetadata': 'false', 'ReplaceAllImages': 'false'})
+                except Exception:
+                    pass
+            S['moved'] = [m for m in S.get('moved') or [] if not (fold(m.get('film') or '') == fold(t) and m.get('year') == wrong)]
+            if f['id'] in (S.get('coll') or []):   # (out of the BFI collection: it was only there for this introduction)
+                if box is None:
+                    sets = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'BoxSet'}) or {}).get('Items') or []
+                    box = next((x['Id'] for x in sets if (x.get('Name') or '').strip().lower() == 'bfi'), '')
+                if box:
+                    g.jf.call('DELETE', '/Collections/%s/Items' % box, query={'Ids': f['id']})
+                S['coll'] = [i for i in S['coll'] if i != f['id']]
+        done.append('%s|%s' % (t, wrong))
+    save(BFIF, S)
+    try:
+        g.forget()
+        g.publish_soon = time.time() + 600
+    except Exception:
+        pass
+
+
 def bfi_now(g, only=None):
     """Mark Kermode's introductions to the BFI's films, put in the folder BFI Kermode on the G-Drive (John, 26 Nov 2026, "I'll need a
     script that moves the mark kermode films to the matching film as an extra. Ones that don't match or aren't there go in a list on a new
@@ -9482,6 +9555,10 @@ def bfi_now(g, only=None):
         S = load(BFIF, {}) or {}
         S.setdefault('files', {})
         S.setdefault('moved', [])
+        try:
+            bfi_undo(g, S)
+        except Exception as e:
+            log('BFI introductions put with the wrong film: not taken back yet: %s' % str(e)[:160])
         ff = crl_ffmpeg(g)
         fp = os.path.join(os.path.dirname(ff), 'ffprobe') if ff else None
         films = None
@@ -9567,12 +9644,27 @@ def bfi_now(g, only=None):
                                                                                                          ' and '.join('%s (%s)' % (f_['title'], f_['year']) for f_ in left_))}
                 continue
             sure, guesses = bfi_match(films, title, year, g)
+            if sure and not year and not (tm and tm.get('id') and not tm.get('auto')):
+                # (its name with no year, and the only film of that title in Grifflix: not put with it when TMDB knows more than one film of that
+                # title. Night Moves went with Arthur Penn's of 1975, and Napoleon with Ridley Scott's of 2023, not Kelly Reichardt's of 2013 and
+                # Abel Gance's of 1927: John, 29 Nov 2026, "Night moves is the wrong film it is the 2013 film the extra should be with")
+                n_ = bfi_titles(g, title)
+                if n_ > 1:
+                    sure = None
+                    tm = None
+                    film = None if not want else film
+                    S.setdefault('tmdb', {}).pop(n, None)
+                    guesses = guesses or []
             why = ''
             if want and not film:
                 why = 'the film you chose isn’t in Grifflix now'
             elif not film:
                 film = sure
-                if not film:
+                if not film and not year and title and bfi_titles(g, title) > 1:
+                    why = 'its name has no year, and %d films are called that: which is it? (TMDB…)' % bfi_titles(g, title)
+                elif not film and tm and tm.get('id') and not tm.get('films'):
+                    why = 'no film of that name in Grifflix (named from TMDB)'   # (its TMDB film said: the one it's of isn't here, whatever else has its name)
+                elif not film:
                     same = [f for f in films if fold(title) in f['f']]
                     why = ('%d films are called that, and its year doesn’t say which' % len(same)) if len(same) > 1 else \
                           ('the film of that name is from %s, not %s' % (same[0]['year'], year)) if same and year else \
@@ -9800,7 +9892,7 @@ def kermode_feed(force=False):
         import html as H
         pid = re.search(r'list=([A-Za-z0-9_-]+)', KERMODE_PL).group(1)
         r = urllib.request.Request('https://www.youtube.com/feeds/videos.xml?playlist_id=' + pid, headers={'User-Agent': 'Mozilla/5.0 (Grifflix)'})
-        t = urllib.request.urlopen(r, timeout=30).read().decode('utf-8', 'replace')
+        t = urllib.request.urlopen(r, timeout=30, context=tls()).read().decode('utf-8', 'replace')
         got = []
         for e in re.finditer(r'<entry>(.*?)</entry>', t, re.S):
             i = re.search(r'<yt:videoId>([A-Za-z0-9_-]{11})</yt:videoId>', e.group(1))
@@ -10074,6 +10166,8 @@ def bfi_tmdb_auto(g, limit=150):
                 if all(got):
                     found[k] = {'films': got, 'title': ' and '.join(x['title'] for x in got), 'auto': True}
                 continue
+            if title and not year and bfi_titles(g, title) > 1:
+                continue   # (no year in its name, and more than one film of that title: John's to say which, Night Moves, Napoleon: 29 Nov 2026)
             if title:
                 hit = tmdb_one(g, title, year)
                 alt = None if hit else bfi_alt(title)   # ("Dario Argento's Suspiria": Suspiria)
