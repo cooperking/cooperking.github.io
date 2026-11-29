@@ -8251,7 +8251,10 @@ def finish_again():
             tmp = (job.get('plan') or {}).get('tmp') or ''
             hdr_ = job.get('state') == 'failed' and 'Mac only' in str(job.get('error') or '')
             stuck_ = job.get('mac') and job.get('state') == 'done' and (job.get('at') or 0) > 1795899600   # (from 28 Nov 2026 21:00)
-            if not (hdr_ or stuck_) or not tmp or not os.path.exists(tmp) or tmp in seen_:
+            # (and one whose putting-in-place the Mac mini's own restart broke off, left "checking" for good: Sweeney Todd, sent whole at
+            # 19:14 on 28 Nov 2026, the Mac mini restarted at 19:26; an hour on, so never one being put in place as this looks)
+            cut_ = job.get('mac') and job.get('state') == 'checking' and time.time() - (job.get('ended') or job.get('at') or 0) > 3600
+            if not (hdr_ or stuck_ or cut_) or not tmp or not os.path.exists(tmp) or tmp in seen_:
                 continue
             seen_.add(tmp)
             job['state'], job['error'] = 'checking', ''
