@@ -3560,6 +3560,10 @@ def make_handler(g):
                     elif mi_:
                         d = tmdb(g, '/find/' + mi_.group(1), external_source='imdb_id') or {}
                         hits = [dict(x, _k='movie') for x in d.get('movie_results') or []] + [dict(x, _k='tv') for x in d.get('tv_results') or []]
+                        if not hits:   # (TMDB has no film for it: the film in Grifflix with that IMDb number, if one is, to put it with by that)
+                            fm_ = next((f for f in bfi_films_now(g) if f.get('imdb') == mi_.group(1)), None)
+                            return self.send_json(200, {'films': [], 'imdb': {'imdb': mi_.group(1), 'here': bool(fm_), 'title': fm_['name'] if fm_ else '',
+                                                                              'year': fm_['year'] if fm_ else None, 'kind': (fm_ or {}).get('kind', 'movie')}})
                     else:
                         m = re.search(r'\s*\(?((?:18|19|20)\d\d)\)?\s*$', w)
                         y = m.group(1) if m and w[:m.start()].strip() else None
@@ -3575,6 +3579,43 @@ def make_handler(g):
                         'orig': x.get('original_title') or x.get('original_name') or '', 'poster': ('https://image.tmdb.org/t/p/w92' + x['poster_path']) if x.get('poster_path') else ''}
                        for x in hits if x.get('id')]
                 return self.send_json(200, {'films': out})
+            if b and b.get('op') == 'imdb' and b.get('file'):
+                # (the film it's of by its IMDb number, where TMDB has no such film: named by the film in Grifflix with that number and put with
+                # it; else its own name kept, and the number, so it goes with that film once it's here: John, 29 Nov 2026)
+                m_ = re.search(r'\b(tt\d{6,10})\b', str(b.get('imdb') or ''))
+                if not m_:
+                    return self.send_json(400, {'error': 'That isn’t an IMDb number (tt and its digits) or link.'})
+                tt_ = m_.group(1)
+                f0 = os.path.basename(str(b['file']))
+                fm_ = next((f for f in bfi_films_now(g) if f.get('imdb') == tt_), None)
+                with BFI_LOCK:
+                    S = load(BFIF, {}) or {}
+                    src = os.path.join(BFI_IN, f0)
+                    if not os.path.exists(src):
+                        return self.send_json(404, {'error': 'It isn’t in BFI Kermode now.'})
+                    old_ = (S.get('files') or {}).pop(f0, None) or {}
+                    name = bfi_tidy('Mark Kermode introduces %s%s' % (fm_['name'], ' (%d)' % fm_['year'] if fm_['year'] else ''))[0] if fm_ else os.path.splitext(f0)[0]
+                    dst = os.path.join(BFI_IN, name + '.mp4')
+                    if dst != src:
+                        if os.path.exists(dst):
+                            S.setdefault('files', {})[f0] = old_
+                            return self.send_json(409, {'error': 'One called “%s” is there already.' % name})
+                        os.rename(src, dst)
+                    (S.get('tmdb') or {}).pop(f0, None)
+                    t_ = fm_['name'] if fm_ else (old_.get('title') or re.sub(r'^Mark Kermode introduces\s+|\s*\(\d{4}\)$', '', name))
+                    y_ = (fm_['year'] if fm_ else old_.get('year')) or None
+                    S.setdefault('tmdb', {})[name + '.mp4'] = {'imdb': tt_, 'kind': 'tv' if (fm_ or {}).get('kind') == 'series' else 'movie', 'title': t_, 'year': str(y_ or '')}
+                    S.setdefault('files', {})[name + '.mp4'] = dict(old_, name=name, title=t_, year=y_, guesses=[], tmdb=S['tmdb'][name + '.mp4'], nf=None,
+                                                                   why='no film in Grifflix has its IMDb number (%s, given by you): it goes with the film once that’s in Grifflix' % tt_)
+                    save(BFIF, S)
+                record('BFI introduction given its film’s IMDb number', file=f0, name=name, imdb=tt_, film=(fm_ or {}).get('name'))
+                def again_i(n_=name + '.mp4'):
+                    try:
+                        bfi_now(g, only={n_: ''})
+                    except Exception as e:
+                        log('BFI introduction %s not looked at again: %s' % (n_, str(e)[:160]))
+                threading.Thread(target=again_i, daemon=True).start()
+                return self.send_json(200, {'ok': True, 'name': name, 'here': bool(fm_), 'title': t_, 'year': y_, 'imdb': tt_})
             if b and b.get('op') == 'tmdb' and str(b.get('tmdb') or '').isdigit() and b.get('file'):
                 # (the film it's of, as John chose it on TMDB: the introduction named by TMDB's own title and year, and that kept, so it goes
                 # with the film once that's in Grifflix, matched by its TMDB number)
@@ -9383,7 +9424,8 @@ def bfi_films(g):
                                                                    'StartIndex': start, 'Limit': 500, 'EnableImages': 'false'}, timeout=120) or {}
             for x in r.get('Items') or []:
                 out.append({'id': x['Id'], 'name': x.get('Name') or '', 'year': x.get('ProductionYear') or 0, 'path': x.get('Path') or '', 'kind': 'series' if typ_ == 'Series' else 'movie',
-                            'f': set(t for t in (fold(x.get('Name')), fold(x.get('OriginalTitle'))) if t), 'tmdb': str((x.get('ProviderIds') or {}).get('Tmdb') or '')})
+                            'f': set(t for t in (fold(x.get('Name')), fold(x.get('OriginalTitle'))) if t), 'tmdb': str((x.get('ProviderIds') or {}).get('Tmdb') or ''),
+                            'imdb': str((x.get('ProviderIds') or {}).get('Imdb') or '')})
             start += 500
             if start >= (r.get('TotalRecordCount') or 0) or not r.get('Items'):
                 break
@@ -9676,6 +9718,10 @@ def bfi_now(g, only=None):
             tm = (S.get('tmdb') or {}).get(n)
             if not film and tm and tm.get('id'):
                 film = next((f for f in films if f.get('tmdb') == str(tm['id']) and f.get('kind', 'movie') == ('series' if tm.get('kind') == 'tv' else 'movie')), None)
+            # (or by its IMDb number, given where TMDB has no such film: the one in Grifflix with that number, as the unmatched films can be kept
+            # by theirs: John, 29 Nov 2026, "I need the ability to match by IMDb - that was set up before but not for the bfi films")
+            if not film and tm and tm.get('imdb') and not tm.get('id'):
+                film = next((f for f in films if f.get('imdb') == tm['imdb']), None)
             if tm and tm.get('films') and not want:
                 # (a double bill, one introduction to two films: a copy put with each as it comes into Grifflix, by its TMDB number, named by
                 # that film; the introduction itself gone once both have it: John, 27 Nov 2026, "Trans-Europ-Express and Successive Slidings of
@@ -9718,7 +9764,7 @@ def bfi_now(g, only=None):
                 sure, guesses = (near_[0] if len(near_) == 1 else None), []
             else:
                 sure, guesses = bfi_match(films, title, year, g)
-            if sure and not year and not (tm and tm.get('id') and not tm.get('auto')):
+            if sure and not year and not (tm and (tm.get('id') or tm.get('imdb')) and not tm.get('auto')):
                 # (its name with no year, and the only film of that title in Grifflix: not put with it when TMDB knows more than one film of that
                 # title. Night Moves went with Arthur Penn's of 1975, and Napoleon with Ridley Scott's of 2023, not Kelly Reichardt's of 2013 and
                 # Abel Gance's of 1927: John, 29 Nov 2026, "Night moves is the wrong film it is the 2013 film the extra should be with")
@@ -9734,7 +9780,9 @@ def bfi_now(g, only=None):
                 why = 'the film you chose isn’t in Grifflix now'
             elif not film:
                 film = sure
-                if not film and tm and tm.get('id') and not tm.get('auto') and not tm.get('films'):
+                if not film and tm and tm.get('imdb') and not tm.get('id'):
+                    why = 'no film in Grifflix has its IMDb number (%s, given by you): it goes with the film once that’s in Grifflix' % tm['imdb']
+                elif not film and tm and tm.get('id') and not tm.get('auto') and not tm.get('films'):
                     why = 'no film of that name in Grifflix (named from TMDB)'   # (John's own choice of its film)
                 elif not film and not year and title and bfi_titles(g, title) > 1:
                     # (no year, and several films of that title: John's to say which, the TMDB number given by itself dropped (it took the best
