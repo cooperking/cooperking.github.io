@@ -3668,7 +3668,7 @@ def make_handler(g):
                               why=('Not in Grifflix; ' if not f_ else 'In Grifflix, but ') + 'its introduction here is ' + str(v.get('why') or 'empty'))
                 return o_
             return self.send_json(200, {'folder': 'G-Drive › Grifflix › BFI Kermode', 'there': os.path.isdir(BFI_IN), 'looked': S.get('looked'),
-                                        'todo': [row_(k, v) for k, v in files], 'gone': PL.get('gone') or [], 'pln': PL.get('n') or 0,
+                                        'todo': [row_(k, v) for k, v in files], 'gone': PL.get('gone') or [], 'have': PL.get('have') or [], 'pln': PL.get('n') or 0,
                                         'moved': (S.get('moved') or [])[:200],
                                         'twice': [x for x in (S.get('twice') or []) if os.path.exists(os.path.join(BFI_IN, 'Already got'))][:50],
                                         # (those just put there, not yet looked at (each waits 5 minutes after it arrives), and one coming in now:
@@ -10004,14 +10004,16 @@ def bfi_playlist(g, S):
         for m in S.get('moved') or []:
             p_ = place(m.get('name') or '') or (place(m['from']) if m.get('from') else None)
             if p_:
-                taken[p_] = 'with'
+                taken[p_] = ('with', m.get('film') or '', m.get('year'), m.get('id'))
         # (and every introduction among a film's extras in the site's last reading of the library, however it got there: Bong Joon-ho's
         # Mother was with its film with no note of its being put there, 28 Nov 2026)
-        for o in (X_.get('items') or {}).values() if isinstance(X_.get('items'), dict) else X_.get('items') or []:
+        XI_ = X_.get('items') if isinstance(X_.get('items'), dict) else {}
+        for o in XI_.values():
             if isinstance(o, dict) and o.get('extra') and o.get('of') and re.search(r'(?i)kermode', str(o.get('name') or '')):
                 p_ = place(str(o.get('name') or ''))
-                if p_:
-                    taken[p_] = 'with'
+                if p_ and not isinstance(taken.get(p_), tuple):
+                    f_ = XI_.get(o['of']) or {}
+                    taken[p_] = ('with', f_.get('name') or '', f_.get('year'), o['of'])
     said = {}   # (what YouTube said of one it wouldn't give, from the Mac mini's own checks of the playlist)
     try:
         with open(os.path.expanduser('~/Grifflix/kermode.log'), 'rb') as f:
@@ -10039,8 +10041,20 @@ def bfi_playlist(g, S):
                 return near[0]
         return None
     dates = D.get('dates') or {}
-    gone = []
+    gone, have = [], []
+
+    def with_(n, r, name, year, iid):   # (one with its film in Grifflix: the film linked from the BFI tab: John, 29 Nov 2026, "Why isn't theorem in
+        # the list?", "Any film that is in the collection I need to be able to link to")
+        try:
+            _, t, y = bfi_tidy(str(r[1]))
+        except Exception:
+            t, y = str(r[1]), None
+        have.append({'k': 'yt:' + r[0], 'code': r[0], 'title': t, 'year': y, 'pl': n, 'pld': dates.get(r[0]), 'miss': False, 'with': True,
+                     'film': name or t, 'fyear': year, 'fid': iid or '', 'why': 'In Grifflix, its introduction with it'})
     for n, r in enumerate(rows, 1):
+        if isinstance(taken.get(n), tuple):
+            with_(n, r, *taken[n][1:])
+            continue
         if n in taken:
             continue
         try:
@@ -10055,6 +10069,7 @@ def bfi_playlist(g, S):
                 d_ = os.path.join(d_ if f.get('kind') == 'series' else os.path.dirname(d_), 'Extras')
                 if d_ != 'Extras' and any(re.search(r'(?i)kermode', x) and not x.startswith('.') and os.path.getsize(os.path.join(d_, x)) > 0
                                           for x in (os.listdir(d_) if os.path.isdir(d_) else [])):
+                    with_(n, r, f['name'], f['year'], f['id'])
                     continue
             except OSError:
                 pass
@@ -10071,7 +10086,7 @@ def bfi_playlist(g, S):
         if v.get('broken'):
             f = in_grifflix(v.get('title') or '', v.get('year'))
             films[n] = {'name': f['name'], 'year': f['year']} if f else None
-    out = {'pos': pos, 'gone': gone, 'films': films, 'codes': [r[0] for r in rows], 'dates': dates, 'n': len(rows)}
+    out = {'pos': pos, 'gone': gone, 'have': have, 'films': films, 'codes': [r[0] for r in rows], 'dates': dates, 'n': len(rows)}
     BFIPL[:] = [k_, out]
     return out
 
