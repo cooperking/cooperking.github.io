@@ -3594,7 +3594,17 @@ def make_handler(g):
                     if not os.path.exists(src):
                         return self.send_json(404, {'error': 'It isn’t in BFI Kermode now.'})
                     old_ = (S.get('files') or {}).pop(f0, None) or {}
-                    name = bfi_tidy('Mark Kermode introduces %s%s' % (fm_['name'], ' (%d)' % fm_['year'] if fm_['year'] else ''))[0] if fm_ else os.path.splitext(f0)[0]
+                    # (none in Grifflix has it: named by the title and year John gives, if he gives them: John, 29 Nov 2026, "the name was wrong -
+                    # it's Dig! XX not Dig!")
+                    gt_ = re.sub(r'\s+', ' ', re.sub(r'[/\\:*?"<>|]', '-', str(b.get('title') or ''))).strip(' .')[:150]
+                    gy_ = str(b.get('year') or '').strip()
+                    gy_ = gy_ if re.match(r'^(18|19|20)\d\d$', gy_) else ''
+                    if fm_:
+                        name = bfi_tidy('Mark Kermode introduces %s%s' % (fm_['name'], ' (%d)' % fm_['year'] if fm_['year'] else ''))[0]
+                    elif gt_:
+                        name = bfi_tidy('Mark Kermode introduces %s%s' % (gt_, ' (%s)' % gy_ if gy_ else ''))[0] or os.path.splitext(f0)[0]
+                    else:
+                        name = os.path.splitext(f0)[0]
                     dst = os.path.join(BFI_IN, name + '.mp4')
                     if dst != src:
                         if os.path.exists(dst):
@@ -3602,8 +3612,8 @@ def make_handler(g):
                             return self.send_json(409, {'error': 'One called “%s” is there already.' % name})
                         os.rename(src, dst)
                     (S.get('tmdb') or {}).pop(f0, None)
-                    t_ = fm_['name'] if fm_ else (old_.get('title') or re.sub(r'^Mark Kermode introduces\s+|\s*\(\d{4}\)$', '', name))
-                    y_ = (fm_['year'] if fm_ else old_.get('year')) or None
+                    t_ = fm_['name'] if fm_ else (gt_ or old_.get('title') or re.sub(r'^Mark Kermode introduces\s+|\s*\(\d{4}\)$', '', name))
+                    y_ = (fm_['year'] if fm_ else (int(gy_) if gy_ else (None if gt_ else old_.get('year')))) or None
                     S.setdefault('tmdb', {})[name + '.mp4'] = {'imdb': tt_, 'kind': 'tv' if (fm_ or {}).get('kind') == 'series' else 'movie', 'title': t_, 'year': str(y_ or '')}
                     S.setdefault('files', {})[name + '.mp4'] = dict(old_, name=name, title=t_, year=y_, guesses=[], tmdb=S['tmdb'][name + '.mp4'], nf=None,
                                                                    why='no film in Grifflix has its IMDb number (%s, given by you): it goes with the film once that’s in Grifflix' % tt_)

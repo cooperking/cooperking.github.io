@@ -1380,17 +1380,25 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
             // for the bfi films")
             if (!F.length && r.imdb) {
               var I = r.imdb;
-              hits.innerHTML = '<span class="stat" style="margin:0 0 6px;display:block">TMDB has no film for ' + esc(I.imdb) + '. ' + (I.here ? 'In Grifflix, <b>' + esc(I.title) + '</b>' + (I.year ? ' (' + esc(I.year) + ')' : '') + ' has that IMDb number.' : 'No film in Grifflix has that IMDb number yet.') + '</span>' +
-                '<button class="btn" type="button" data-bfiimdb>' + (I.here ? 'Put it with ' + esc(I.title) : 'Keep its name, with this IMDb number') + '</button>' + (I.here ? '' : '<span class="stat" style="margin:4px 0 0;display:block">It goes with the film once one with that number is in Grifflix.</span>');
+              // (none in Grifflix has it: its name, as it should be, given here; that's what it's called, not what the file had: John, 29 Nov 2026,
+              // "the name was wrong - it's Dig! XX not Dig!")
+              var tt0 = (x.tmdb && x.tmdb.title) || x.title || String(x.name || '').replace(/^Mark Kermode introduces\s+/i, '').replace(/\s*\(\d{4}\)\s*$/, ''), yy0 = (x.tmdb && x.tmdb.year) || x.year || '';
+              hits.innerHTML = '<span class="stat" style="margin:0 0 6px;display:block">TMDB has no film for ' + esc(I.imdb) + '. ' + (I.here ? 'In Grifflix, <b>' + esc(I.title) + '</b>' + (I.year ? ' (' + esc(I.year) + ')' : '') + ' has that IMDb number.' : 'No film in Grifflix has that IMDb number yet. The film’s name:') + '</span>' +
+                (I.here ? '' : '<span class="state" style="margin:0 0 6px;gap:6px;flex-wrap:wrap"><input type="text" class="name" data-imt placeholder="Title" value="' + esc(tt0) + '" style="flex:1 1 180px"><input type="text" class="name" data-imy inputmode="numeric" placeholder="Year" value="' + esc(yy0) + '" style="width:70px"></span>') +
+                '<button class="btn" type="button" data-bfiimdb>' + (I.here ? 'Put it with ' + esc(I.title) : 'Keep it by this IMDb number') + '</button>' + (I.here ? '' : '<span class="stat" style="margin:4px 0 0;display:block">Named so, it goes with the film once one with that IMDb number is in Grifflix.</span>');
               hits.querySelector('[data-bfiimdb]').onclick = function () {
-                var bt = this; bt.disabled = true; bt.textContent = I.here ? 'Putting it with its film…' : 'Keeping it…';
-                BFT.go({ op: 'imdb', file: x.file, imdb: I.imdb }).then(function (j) {
+                var bt = this, it_ = hits.querySelector('[data-imt]'), iy_ = hits.querySelector('[data-imy]');
+                var nt = it_ ? it_.value.trim() : '', ny = iy_ ? iy_.value.trim() : '';
+                if (it_ && !nt) { toast('Give it the film’s title'); it_.focus(); return; }
+                if (iy_ && ny && !/^(18|19|20)\d\d$/.test(ny)) { toast('The year as four figures, or none'); iy_.focus(); return; }
+                bt.disabled = true; bt.textContent = I.here ? 'Putting it with its film…' : 'Keeping it…';
+                BFT.go({ op: 'imdb', file: x.file, imdb: I.imdb, title: nt, year: ny }).then(function (j) {
                   toast(j.here ? 'Named “' + j.name + '”: putting it with ' + j.title : 'Kept as “' + j.name + '”, with ' + j.imdb + ': it goes with that film once it’s in Grifflix');
                   delete BFT.pick[k];
                   x.file = j.name + '.mp4'; x.name = j.name; x.title = j.title; x.year = +j.year || null; x.tmdb = { imdb: j.imdb, title: j.title, year: j.year ? String(j.year) : '' };
                   x.why = j.here ? 'being put with ' + j.title : 'no film in Grifflix has its IMDb number (' + j.imdb + ', given by you): it goes with the film once that’s in Grifflix'; x.guesses = [];
                   bfiTable(); setTimeout(function () { bfiLook(true); }, j.here ? 20000 : 60000);
-                }).catch(function (e) { bt.disabled = false; bt.textContent = I.here ? 'Put it with ' + I.title : 'Keep its name, with this IMDb number'; toast(e.message); });
+                }).catch(function (e) { bt.disabled = false; bt.textContent = I.here ? 'Put it with ' + I.title : 'Keep it by this IMDb number'; toast(e.message); });
               };
               return;
             }
