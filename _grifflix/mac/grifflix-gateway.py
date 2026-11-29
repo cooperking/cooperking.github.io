@@ -984,6 +984,11 @@ def make_handler(g):
                     if not g.store.d.get('settings', {}).get('downloads'):
                         return self.send_json(403, {'error': 'Downloads are off just now.'})
                     return self.download(u.path[4:], method)
+                if u.path.startswith('/bfiv/'):   # (an introduction waiting in BFI Kermode, watched on the admin page's BFI tab: John, 29 Nov 2026,
+                    # "any film not yet in the collection I need to be able to watch the introduction")
+                    if not check_key(g.st['secret'], q.pop('g', '')):
+                        return self.send_json(403, {'error': 'That link has run out. Reload the page.'})
+                    return self.local_file(os.path.join(BFI_IN, os.path.basename(urllib.parse.unquote(u.path[6:]))), method)
                 if u.path.startswith('/img/') or u.path.startswith('/v/'):
                     uid = check_key(g.st['secret'], q.pop('g', ''))
                     if not uid:
@@ -5640,6 +5645,49 @@ def make_handler(g):
             name = re.sub(r'[^\w .()&,!\'-]+', '', '%s (%s)' % (it.get('Name') or 'Film', it.get('ProductionYear') or '')).strip() or 'Film'
             self.dl_name = '%s.%s' % (name, ext)
             self.passthrough(method, '/Items/%s/Download' % iid)
+
+        def local_file(self, p, method, ctype='video/mp4'):
+            """A video file on this Mac, played from any point (its Range asked for, one piece of it sent)."""
+            if not (p.lower().endswith('.mp4') and os.path.isfile(p) and not os.path.basename(p).startswith('.')):
+                return self.send_json(404, {'error': 'It isn’t there now.'})
+            size = os.path.getsize(p)
+            start, end = 0, size - 1
+            m = re.match(r'^bytes=(\d*)-(\d*)$', (self.headers.get('Range') or '').strip())
+            if m and (m.group(1) or m.group(2)):
+                if m.group(1):
+                    start, end = int(m.group(1)), min(int(m.group(2)) if m.group(2) else size - 1, size - 1)
+                else:
+                    start = max(0, size - int(m.group(2)))
+                if start > end:
+                    self.send_response(416)
+                    self.send_header('Content-Range', 'bytes */%d' % size)
+                    self.send_header('Content-Length', '0')
+                    self.end_headers()
+                    return
+                self.send_response(206)
+                self.send_header('Content-Range', 'bytes %d-%d/%d' % (start, end, size))
+            else:
+                self.send_response(200)
+            self.cors()
+            self.send_header('Content-Type', ctype)
+            self.send_header('Accept-Ranges', 'bytes')
+            self.send_header('Content-Length', str(end - start + 1))
+            self.send_header('Cache-Control', 'private, max-age=3600')
+            self.end_headers()
+            if method == 'HEAD':
+                return
+            try:
+                with open(p, 'rb') as f:
+                    f.seek(start)
+                    left = end - start + 1
+                    while left > 0:
+                        b_ = f.read(min(1048576, left))
+                        if not b_:
+                            break
+                        self.wfile.write(b_)
+                        left -= len(b_)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
         def video(self, rest, q, method):
             if not re.match(r'^[0-9a-f]{32}/[\w./-]+$', rest) or '..' in rest:
