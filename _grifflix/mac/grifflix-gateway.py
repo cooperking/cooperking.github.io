@@ -4868,6 +4868,7 @@ def make_handler(g):
                         'load': ['sysctl', 'vm.loadavg', 'hw.ncpu', 'hw.memsize', 'hw.model', 'machdep.cpu.brand_string'],
                         'network': ['system_profiler', 'SPNetworkDataType'], 'ethernet': ['ifconfig', 'en0'], 'wifi': ['ifconfig', 'en1'],
                         'io': ['iostat', '-d', '-c', '3', '-w', '2'], 'top': ['top', '-l', '1', '-n', '8', '-o', 'cpu', '-stats', 'pid,command,cpu,mem,state'],
+                        'topmem': ['top', '-l', '1', '-n', '12', '-o', 'mem', '-stats', 'pid,command,mem,cpu,state'],
                         'uptime': ['uptime'], 'software_update': ['softwareupdate', '--history'], 'timemachine': ['tmutil', 'destinationinfo']}
                 want = [k for k in (q.get('only') or '').split(',') if k in cmds] or list(cmds)
                 out = {}
@@ -13427,6 +13428,16 @@ def health_run(cmd, t=60):
         return 'couldn’t: %s' % str(e)[:120]
 
 
+def top_memory(n=6):
+    """The programs holding the most memory, biggest first, each as '<size> <name>' (macOS's own top, whose figure counts memory squeezed
+    and put out to swap, as ps's doesn't), and the memory squeezed in all ('373M'): ([], None) if top didn't answer."""
+    out = health_run(['top', '-l', '1', '-n', str(n), '-o', 'mem', '-stats', 'mem,command'], 30)
+    m = re.search(r'PhysMem:[^\n]*?([\d.]+[KMGT]) compressor', out)
+    h = re.search(r'(?m)^MEM\s+COMMAND\s*$', out)
+    rows = [' '.join(l.split())[:60] for l in out[h.end():].strip().splitlines() if l.strip()][:n] if h else []
+    return rows, (m.group(1) if m else None)
+
+
 def mac_hot():
     """The Mac slowing its processors to cool down: the speed it's held to (under 100%), else 0. It was held to 67% a quarter of an hour
     after starting from cold, the night it turned itself off (25 Nov 2026)."""
@@ -13503,6 +13514,10 @@ def health_watch():
             s_['cpulimit'] = int(m.group(1)) if m else None
             s_['thermal'] = bool(re.search(r'(?i)thermal warning level\s*[:=]?\s*\d|warning level set', th)) and 'No thermal warning' not in th
             s_['top'] = [' '.join(l.split()[:2] + [os.path.basename(' '.join(l.split()[2:]))[:40]]) for l in health_run(['ps', '-axro', 'pcpu=,pmem=,comm='], 20).splitlines()[:6]]
+            # what's holding the most memory, counting what's been squeezed and put out to swap (ps's own figure leaves that out): the new
+            # Mac mini's swap grew by about 6 GB an hour from 23:00 on 28 Nov 2026 to 44 GB, and at 05:30 it seized (the old one never
+            # passed 1.4 GB), and nothing said which program it was
+            s_['mem'], s_['compressor'] = top_memory(6)
             fp = os.path.join(HEALTH, time.strftime('%Y-%m-%d') + '.log')   # (.log: one reading a line, readable from afar)
             os.makedirs(HEALTH, exist_ok=True)
             with open(fp, 'a') as f_:
@@ -13513,10 +13528,12 @@ def health_watch():
             strain = [w for w, c in (('load %.0f on %d cores' % (s_['load'][0], ncpu), s_['load'][0] > 3 * ncpu),
                                      ('%s%% memory free' % s_['memfree'], s_['memfree'] is not None and s_['memfree'] < 10),
                                      ('slowed for heat (%s%%)' % s_['cpulimit'], s_['cpulimit'] is not None and s_['cpulimit'] < 100),
-                                     ('a heat warning', s_['thermal'])) if c]
+                                     ('a heat warning', s_['thermal']),
+                                     ('%.0f GB in swap' % ((s_['swapmb'] or 0) / 1000), (s_['swapmb'] or 0) > 8000)) if c]
             if strain and time.time() - warned > 1800:
                 warned = time.time()
-                log('The Mac mini under strain: %s; busiest: %s' % (', '.join(strain), '; '.join(s_['top'][:3])))
+                log('The Mac mini under strain: %s; busiest: %s; most memory: %s' % (', '.join(strain), '; '.join(s_['top'][:3]),
+                                                                                     '; '.join(s_['mem'][:4]) or '?'))
         except Exception as e:
             log('Watching the Mac mini: %s' % str(e)[:160])
         time.sleep(300)
