@@ -715,10 +715,16 @@ GA_PLAYS = [(r'marty', 'Marty', 1953, 409952), (r'pattern', 'Patterns', 1955, 97
             (r'bang|drum', 'Bang the Drum Slowly', 1956, 365498), (r'comedian', 'The Comedian', 1957, 1091037),
             (r'wine|roses', 'Days of Wine and Roses', 1958, 365499)]
 GA_INTRO = 'Introduction (The Golden Age of Television, PBS 1981)'
-GA_XTRA = re.compile(r'(?i)^(?:x|ex)tras?[ ._-]*(\d+)$')
+GA_XTRA = re.compile(r'(?i)^(?:x|ex)tras?[ ._-]*(\d*)$')   # ("extras" with no number too: disc three's, taken for a film of 2024)
 # (disc one, come in on 29 Nov 2026 before the rule above, as six films of the download's own names, Patterns taken for a short of 2006)
 GA_DISC1 = [('1-marty', 0, False), ('2-patterns', 1, False), ('3-no time for sargents', 2, False),
             ('xtras1', 0, True), ('xtras2', 1, True), ('xtras3', 2, True)]
+
+
+# (disc three's extras, if put by the rule before (29 Nov 2026, 10:06): "extras" as a film, Extras (2024); extras2 as The Comedian's
+# introduction; extras3 and 4 with Days of Wine and Roses: each moved where the rule now puts it, with The Comedian by its disc and number)
+GA_DISC3 = [('Extras (2024)', 'Extras (2024)', 1), ('The Comedian (1957) [tmdbid-1091037]/Extras', 'Introduction (The Golden Age of Television, PBS 1981)', 2),
+            ('Days of Wine and Roses (1958) [tmdbid-365499]/Extras', 'extras3', 3), ('Days of Wine and Roses (1958) [tmdbid-365499]/Extras', 'extras4', 4)]
 
 
 def ga_dir(t, y, tid):
@@ -738,15 +744,54 @@ def golden_age(path, paths):
                       key=lambda p_: int(re.match(r'\d*', os.path.basename(p_)).group(0) or 0))
         if not disc:
             return None
-        n = int(x.group(1))
-        pl = play(disc[n - 1]) if 1 <= n <= len(disc) else play(disc[0])
-        extra = GA_INTRO if 1 <= n <= len(disc) else stem
+        n = int(x.group(1) or 1)
+        # (an introduction by its number only where the disc's teleplays are numbered, as disc one's are (1-marty, xtras1, 5 min 43: Marty's);
+        # else, as on disc three (The.Comedian.avi, extras.avi to extras4.avi: four, for two teleplays), which is which isn't known: each with
+        # the disc's first teleplay in the set's order, by its disc and number, for John to say what it is)
+        if all(re.match(r'\d', os.path.basename(p_)) for p_ in disc) and 1 <= n <= len(disc):
+            pl, extra = play(disc[n - 1]), GA_INTRO
+        else:
+            pl = min((play(p_) for p_ in disc), key=GA_PLAYS.index)
+            dn = re.search(r'(?i)disc[ ._-]*(\d+)', path)
+            extra = 'The Golden Age of Television, %sextra %d' % ('disc %s, ' % dn.group(1) if dn else '', n)
     else:
         pl, extra = play(path), None
         if not pl:
             return None
     _, t, y, tid = pl
     return {'dir': ga_dir(t, y, tid), 'mine': {'name': t, 'year': y, 'kind': 'movie', 'tmdb': tid}, 'extra': extra}
+
+
+def ga_tidy3(root):
+    """Disc three's extras, put by the rule before as above, moved to The Comedian's Extras by their disc and number, once whole (none
+    changed in the last ten minutes; a film called Extras only if it's that one: one small file, come today)."""
+    dd = os.path.join(root, ga_dir('The Comedian', 1957, 1091037), 'Extras')
+    for rel, stem, n in GA_DISC3:
+        sd = os.path.join(root, rel)
+        if not os.path.isdir(sd):
+            continue
+        for fn in os.listdir(sd):
+            st_, ext = os.path.splitext(fn)
+            p_ = os.path.join(sd, fn)
+            if st_ != stem or not fn.lower().endswith(VIDEO) or fn.startswith('.') or time.time() - os.path.getmtime(p_) < 600:
+                continue
+            if rel == 'Extras (2024)' and (os.path.getsize(p_) > 1e9 or os.path.getmtime(p_) < 1795939200 or
+                                           any(n_.lower().endswith(VIDEO) and n_ != fn for n_ in os.listdir(sd))):
+                continue
+            new = os.path.join(dd, 'The Golden Age of Television, disc 3, extra %d%s' % (n, ext.lower()))
+            if os.path.exists(new):
+                continue
+            os.makedirs(dd, exist_ok=True)
+            shutil.move(p_, new)
+            log('The Golden Age of Television: disc three’s %s put with The Comedian as its extra %d' % ('extras' if n == 1 else 'extras%d' % n, n))
+            if rel == 'Extras (2024)':
+                for n_ in os.listdir(sd):
+                    if n_.startswith('.') or n_.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.nfo')):
+                        os.remove(os.path.join(sd, n_))
+                try:
+                    os.rmdir(sd)
+                except OSError:
+                    pass
 
 
 def ga_tidy(root):
@@ -818,6 +863,7 @@ def _run(check):
     if not check:
         try:
             ga_tidy(root)
+            ga_tidy3(root)
         except Exception as e:
             log('The Golden Age of Television, disc one: %s' % e)
     if not check:   # (what fetches stopped part way left behind, thrown away: this one holds the lock, so none is coming in now. The Blade's
