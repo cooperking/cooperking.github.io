@@ -6659,7 +6659,12 @@ function sheetBack() {
   if (TV) { var f = si.querySelector('[data-item], [data-r], button, input'); if (f) f.focus({ preventScroll: true }); }
 }
 dlg.addEventListener('close', function () { SHEETBACK = []; });
-dlg.addEventListener('cancel', function (e) { if (SHEETBACK.length && $('#sheetIn > .film')) { e.preventDefault(); sheetBack(); } });   // (Escape, and the remote's Back: back to it first)
+dlg.addEventListener('cancel', function (e) {   // (Escape, and the remote's Back: back to it first; an episode opened from its series, to the series)
+  if (S.sheetCtx && S.sheetCtx.fromSeries && $('#sheetIn > .film') && !S.backItem) { e.preventDefault(); toSeries(S.sheetCtx); }
+  else if (SHEETBACK.length && $('#sheetIn > .film')) { e.preventDefault(); sheetBack(); } });
+function toSeries(ctx) {   // an episode's page, opened from its series: back to the series, on its season, at the episode
+  var f = ctx.fromSeries; itemSheet(f.it, { season: f.season, ep: S.sheetIt && S.sheetIt.id, kept: ctx.kept });
+}
 // the words beside GRIFFLIX: Calendar, Theme and Search, the same three in the same place on the bar and over every pop-up,
 // on a phone, a computer and the TV; the one you're on marked (John, 8 Nov 2026: "Search theme/calendar should always be in
 // the same place no matter what the format")
@@ -7559,7 +7564,7 @@ function itemSheet(it, ctx) {
   $$('#sheetIn [data-dstep]').forEach(function (b) { b.onclick = function () { dayStep(+b.dataset.dstep); }; });
   // (a Back on every film: to the page of films it came from, else closed, back where you were: John, 18 Nov 2026, "Films should have a back
   // on them - there was before, so you're not stuck in a film")
-  var fb = $('#fback'); if (fb) fb.onclick = function () { if (SHEETBACK.length) sheetBack(); else closeSheet(); };
+  var fb = $('#fback'); if (fb) fb.onclick = function () { if (ctx.fromSeries) toSeries(ctx); else if (SHEETBACK.length) sheetBack(); else closeSheet(); };
   (function () { var pi = $('#sheetIn .film .ipost img'), fm = $('#sheetIn .film'); if (!pi || !fm) return;   // (the picture's own shape, for its column)
     var setPa = function () { if (pi.naturalWidth && pi.naturalHeight) fm.style.setProperty('--pa', Math.min(1.2, Math.max(.5, pi.naturalWidth / pi.naturalHeight)).toFixed(3)); };
     if (pi.complete) setPa(); else pi.addEventListener('load', setPa); })();
@@ -7741,9 +7746,9 @@ function wireBody(it, ctx) {
   var on = function (id, f) { var el = $('#' + id); if (el) el.onclick = f; };
   on('aplay', function () {
     if (it.type === 'series') { var nx = (it.episodes || []).filter(function (e) { return e.id === it.next; })[0] || (it.episodes || [])[0]; if (!nx) return toast('No episodes yet.'); var rest = it.episodes.slice(it.episodes.indexOf(nx) + 1); return play(nx, rest); }
-    play(it);
+    play(it, ctx.queue || null);   // (an episode opened from its series: the ones after it next, as when it was played from the list)
   });
-  on('afrom0', function () { play(it, null, true); });
+  on('afrom0', function () { play(it, ctx.queue || null, true); });
   on('aident', function () { identifySheet(it); });
   on('adel', function () {
     var b = $('#adel');
@@ -7798,7 +7803,7 @@ function wireBody(it, ctx) {
     }).catch(oops);
   });
   on('asignin', signInSheet);
-  on('aseries', function () { itemSheet({ id: it.seriesId, name: it.series, type: 'series', poster: it.poster, backdrop: it.backdrop }); });
+  on('aseries', function () { if (ctx.fromSeries) return toSeries(ctx); itemSheet({ id: it.seriesId, name: it.series, type: 'series', poster: it.poster, backdrop: it.backdrop }); });
   on('aheart', function () { api('lists', { op: 'heart', item: it.id }).then(function (L) { it.hearted = L.hearts.some(function (h) { return h.id === it.id; }); $('#aheart').innerHTML = HEART(it.hearted); toast(it.hearted ? 'Saved for later' : 'Taken off My list'); }); });
   on('aaddpl', function () { addToPlaylist(it); });
   on('aaddcal', function () { addToCalendar(it); });
@@ -7806,7 +7811,13 @@ function wireBody(it, ctx) {
   on('ashare', function () { var d = ctx.date && S.cal === 'motd' && S.calData.days[ctx.date] && S.calData.days[ctx.date].id === it.id ? ctx.date : shareDayOf(it); if (d) shareDay(d, it); });   // (only a film on the calendar: anyone may see it)
   $$('[data-season]').forEach(function (b) { b.onclick = function () { ctx.season = b.dataset.season; $('#isbody').innerHTML = bodyHTML(it, ctx); wireBody(it, ctx); }; });
   $$('[data-xt]').forEach(function (b) { b.onclick = function () { var x = LIB && LIB.items[b.dataset.xt]; if (x) play(x); }; });
-  $$('[data-ep]').forEach(function (b) { b.onclick = function () { var i = it.episodes.map(function (e) { return e.id; }).indexOf(b.dataset.ep); play(it.episodes[i], it.episodes.slice(i + 1)); }; });
+  // (an episode's own page, as a film's, not played at once: Play there plays it and the ones after it, as before; Back returns to the series,
+  // on its season, at that episode: John, 29 Nov 2026, "if you go to a tv series and click on the episode it plays immediately rather than
+  // showing the episode page")
+  $$('[data-ep]').forEach(function (b) { b.onclick = function () { var i = it.episodes.map(function (e) { return e.id; }).indexOf(b.dataset.ep); if (i < 0) return;
+    var ep = it.episodes[i];
+    itemSheet(Object.assign({}, ep), { fromSeries: { it: it, season: ctx.season || String(ep.season || '') }, queue: it.episodes.slice(i + 1), kept: ctx.kept }); }; });
+  if (ctx.ep && !ctx.epShown) { var eb = $('#sheetIn [data-ep="' + ctx.ep + '"]'); if (eb) { ctx.epShown = true; eb.scrollIntoView({ block: 'center' }); } }   // (back from it: at it)
   on('osave', function () { api('calendar', { op: 'set', id: S.cal, date: ctx.date, note: $('#onote').value }).then(function (c) { S.calData = c; ctx.note = c.notes[ctx.date]; toast('Saved'); }); });
   on('ochange', function () { pickFor(ctx.date); });
   on('oclear', function () { api('calendar', { op: 'clear', id: S.cal, date: ctx.date }).then(function (c) { S.calData = c; closeSheet(); drawMonth(); }); });
