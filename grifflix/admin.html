@@ -192,7 +192,22 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
 .btab td small { display: block; margin-top: 2px; font-size: 12px; opacity: .65; }
 .btab .ck { width: 22px; padding-right: 0; } .btab tr.on td { background: rgba(var(--kink, 255, 255, 255), .07); } .btab tr.on b { text-decoration: underline; text-underline-offset: 3px; }
 .btab tbody tr { cursor: pointer; } .btab tr.putrow { cursor: default; } .btab tr.putrow td { background: none; }
-@media (max-width: 640px) { .btab .bw, .btab .bc { display: none; } }
+.btab .bmob { display: none; } .btab td.ba { text-align: right; white-space: nowrap; }
+/* (on a phone, each film a card: its name, then its year, when it went into the playlist, when it came and why it's here, and TMDB…; the headings
+   a row of buttons to sort by: John, 29 Nov 2026, "make sure that the table on bfi can be seen properly on mobile") */
+@media (max-width: 640px) {
+  .btab, .btab thead, .btab tbody { display: block; }
+  .btab thead tr { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 10px; }
+  .btab th { position: static; padding: 7px 11px; border: 1px solid var(--line, rgba(255,255,255,.3)); border-radius: 999px; font-size: 10.5px; }
+  .btab th:empty { display: none; } .btab th.ck { border: 0; padding: 7px 2px; }
+  .btab tbody tr { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line, rgba(255,255,255,.12)); }
+  .btab tbody td { display: block; padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
+  .btab td.by, .btab td.bp, .btab td.bw, .btab td.bc { display: none; }
+  .btab td.ck { grid-row: span 2; padding-top: 1px; }
+  .btab td.ba { grid-column: 2; text-align: left; margin-top: 8px; } .btab td.ba:empty { display: none; }
+  .btab .bmob { display: block; } .btab .bpre { margin: 0 0 6px; display: block; width: 96px; height: 54px; }
+  .btab tr.putrow { display: block; padding: 0 0 12px; } .btab tr.putrow td:first-child { display: none; }
+}
 .btab .bpre { width: 64px; height: 36px; object-fit: cover; margin: -4px 10px -10px 0; vertical-align: -4px; }
 .btab .tmtag { margin-left: 6px; padding: 1px 5px; font-size: 10px; font-weight: 700; letter-spacing: .06em; border: 1px solid currentColor; border-radius: 3px; opacity: .75; text-decoration: none; color: inherit; }
 .bfitmhits { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -841,7 +856,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       <section class="card" data-tab="bfi">
         <div class="kicker">To sort out</div>
         <h2>Mark Kermode’s <em>introductions</em></h2>
-        <p class="stat">Put the MP4s in <b>G-Drive › Grifflix › BFI Kermode</b>. Every 10 minutes the Mac mini gives each finished one its right name (“Mark Kermode introduces Kes (1969)”) and puts it in its film’s Extras, but only when it’s sure which film: the same title, and the same year give or take one. The rest wait here, in the table: the films you haven’t got, sorted by a click on a heading, each ticked (or all shown) for your Search Tab Opener. One whose film isn’t in Grifflix yet goes in by itself once the film arrives; one you have under another name, <b>Put with a film…</b>.</p>
+        <p class="stat">Put the MP4s in <b>G-Drive › Grifflix › BFI Kermode</b>. Every 10 minutes the Mac mini gives each finished one its right name (“Mark Kermode introduces Kes (1969)”) and puts it in its film’s Extras, but only when it’s sure which film: the same title, and the same year give or take one. The rest wait here, in the table: the films you haven’t got, sorted by a click on a heading, each ticked (or all shown) for your Search Tab Opener. One whose film isn’t in Grifflix yet goes in by itself once the film arrives. One not yet known (<b>No TMDB</b>), or that you have under another name: <b>TMDB…</b>, and choose its film; it goes with it, now or once it comes.</p>
         <div class="state"><button class="btn" type="button" id="bfilook">Look now</button><button class="btn" type="button" id="bfiget" title="The BFI’s Mark Kermode playlist checked now on the Mac mini, and any new introductions got">Check the playlist now</button></div>
         <p class="stat" id="bfiget-say"></p>
         <p class="stat" id="bfisay">Looking on the Mac mini…</p>
@@ -1290,12 +1305,14 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   // (the BFI Player pictures got ahead for the films named from TMDB, shown beside them: the site's own, kept as the films' pictures will be)
   fetch('/grifflix/img/bfi/index.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { BFT.pre = (j && j.pre) || {}; if (BFT.T.length) bfiTable(); }).catch(function () {});
   var bfiMiss = function (x) { return x.miss === true || (x.miss !== false && /^no film of that name/i.test(x.why || '')); };
-  var bfiAll = function () { return BFT.T.concat(BFT.G); };   // (those in BFI Kermode, and those of the playlist with no introduction on the G-Drive)
+  var bfiAll = function () { return BFT.T.concat(BFT.G); };
+  // (one in BFI Kermode not yet given its film on TMDB, to give it (TMDB…): John, 29 Nov 2026, "I need to filter those missing tmdb")
+  var bfiNoTm = function (x) { return !!x.file && !x.broken && !(x.tmdb && (x.tmdb.id || x.tmdb.films)); };   // (those in BFI Kermode, and those of the playlist with no introduction on the G-Drive)
   function bfiShown() {
     var q = ($('#bfiq').value || '').trim().toLowerCase(), d = BFT.dir, art = function (t) { return String(t).replace(/^(the|a|an)\s+/i, '').toLowerCase(); };
     var R = bfiAll().map(function (x) { var tm = x.tmdb || null; return { x: x, k: x.file || x.k, nf: !x.file, t: (tm && tm.title) || x.title || String(x.name || '').replace(/^Mark Kermode introduces\s+/i, '').replace(/\s*\(\d{4}\)\s*$/, ''), y: +((tm && tm.year) || x.year) || 0, a: x.file ? x.mt || x.at || 0 : 0, tm: tm, p: x.pl || 0, pd: x.pld || '',
       w: bfiMiss(x) && x.file && !x.broken ? 'Not in Grifflix' : String(x.why || '').replace(/^./, function (c) { return c.toUpperCase(); }) }; })
-      .filter(function (r) { return (BFT.show === 'all' || bfiMiss(r.x)) && (!q || (r.t + ' ' + (r.y || '') + ' ' + r.w).toLowerCase().indexOf(q) >= 0); });
+      .filter(function (r) { return (BFT.show === 'all' || (BFT.show === 'notm' ? bfiNoTm(r.x) : bfiMiss(r.x))) && (!q || (r.t + ' ' + (r.y || '') + ' ' + r.w).toLowerCase().indexOf(q) >= 0); });
     R.sort(function (a, b) {
       if (BFT.sort === 'year') { if (!a.y !== !b.y) return a.y ? -1 : 1; return d * (a.y - b.y) || art(a.t).localeCompare(art(b.t)); }
       if (BFT.sort === 'arr') return d * (a.a - b.a) || art(a.t).localeCompare(art(b.t));
@@ -1307,7 +1324,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   }
   function bfiTable() {
     var T = bfiAll(), R = bfiShown(), nm = T.filter(bfiMiss).length, np = Object.keys(BFT.pick).filter(function (k) { return T.some(function (x) { return (x.file || x.k) === k; }); }).length;
-    $('#bfishow').innerHTML = T.length ? '<button class="btn' + (BFT.show === 'miss' ? ' primary' : '') + '" type="button" data-bfishow="miss" title="Every film in the BFI’s playlist that isn’t in Grifflix, its introduction got or not">Not in Grifflix (' + nm + ')</button><button class="btn' + (BFT.show === 'all' ? ' primary' : '') + '" type="button" data-bfishow="all" title="And those whose film you have, but whose introduction isn’t with it">All (' + T.length + ')</button>' : '';
+    $('#bfishow').innerHTML = T.length ? '<button class="btn' + (BFT.show === 'miss' ? ' primary' : '') + '" type="button" data-bfishow="miss" title="Every film in the BFI’s playlist that isn’t in Grifflix, its introduction got or not">Not in Grifflix (' + nm + ')</button><button class="btn' + (BFT.show === 'all' ? ' primary' : '') + '" type="button" data-bfishow="notm" title="Those in BFI Kermode not yet given their film on TMDB: TMDB… beside each">No TMDB (' + T.filter(bfiNoTm).length + ')</button><button class="btn' + (BFT.show === 'all' ? ' primary' : '') + '" type="button" data-bfishow="all" title="And those whose film you have, but whose introduction isn’t with it">All (' + T.length + ')</button>' : '';
     Array.prototype.forEach.call(document.querySelectorAll('[data-bfishow]'), function (b) { b.onclick = function () { BFT.show = b.dataset.bfishow; bfiTable(); }; });
     $('#bfibar').hidden = !T.length;
     $('#bfin').textContent = np ? np + ' ticked' : R.length + ' shown, none ticked: Search Tab Opener takes all shown';
@@ -1317,10 +1334,12 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       '<table class="btab"><thead><tr><th class="ck"><input type="checkbox" class="cbpick" id="bfickall" aria-label="Tick all shown"' + (all ? ' checked' : '') + '></th>' + hd('title', 'Film', 'bt') + hd('year', 'Year', 'by') + hd('pl', 'Added to playlist', 'bp') + hd('why', 'Why it’s here', 'bw') + hd('arr', 'Came', 'bc') + '<th></th></tr></thead><tbody>' +
       R.map(function (r) { var on = !!BFT.pick[r.k], x = r.x;
         return '<tr data-k="' + esc(r.k) + '"' + (on ? ' class="on"' : '') + '><td class="ck"><input type="checkbox" class="cbpick bfipk"' + (on ? ' checked' : '') + ' aria-label="Tick ' + esc(r.t) + '"></td>' +
-          '<td>' + (r.tm && r.tm.films ? '<small style="margin:0 0 2px">A double bill</small>' : '') + (r.tm && r.tm.id && BFT.pre[r.tm.id] ? '<img class="bpre" alt="" loading="lazy" src="/grifflix/img/bfi/pre/' + esc(r.tm.id) + '.jpg" title="Its picture from BFI Player, got ahead">' : '') + '<b>' + esc(r.t) + '</b>' + (r.tm ? (r.tm.films || (r.tm.id ? [r.tm] : [])).map(function (f) { return ' <a class="tmtag" href="https://www.themoviedb.org/' + (f.kind === 'tv' ? 'tv' : 'movie') + '/' + esc(f.id) + '" target="_blank" rel="noopener" title="' + esc((f.title || '') + (f.year ? ' (' + f.year + ')' : '') + (r.tm.auto ? ': found on TMDB by its title and year' : ': chosen by you on TMDB')) + '">TMDB' + (r.tm.films ? ' ' + esc(f.year || '') : '') + '</a>'; }).join('') : '') + (x.file && x.file !== x.name + '.mp4' ? '<small>In the folder as “' + esc(x.file) + '”</small>' : '') + (x.film && !r.nf && x.broken ? '<small>In Grifflix as ' + esc(x.film) + (x.fyear ? ' (' + x.fyear + ')' : '') + '</small>' : '') + (r.nf && x.film ? '<small>In Grifflix as ' + esc(x.film) + (x.fyear ? ' (' + x.fyear + ')' : '') + '</small>' : '') + '</td><td class="by">' + (r.y || '') + '</td>' +
+          '<td>' + (r.tm && r.tm.films ? '<small style="margin:0 0 2px">A double bill</small>' : '') + (r.tm && r.tm.id && BFT.pre[r.tm.id] ? '<img class="bpre" alt="" loading="lazy" src="/grifflix/img/bfi/pre/' + esc(r.tm.id) + '.jpg" title="Its picture from BFI Player, got ahead">' : '') + '<b>' + esc(r.t) + '</b>' + (r.tm ? (r.tm.films || (r.tm.id ? [r.tm] : [])).map(function (f) { return ' <a class="tmtag" href="https://www.themoviedb.org/' + (f.kind === 'tv' ? 'tv' : 'movie') + '/' + esc(f.id) + '" target="_blank" rel="noopener" title="' + esc((f.title || '') + (f.year ? ' (' + f.year + ')' : '') + (r.tm.auto ? ': found on TMDB by its title and year' : ': chosen by you on TMDB')) + '">TMDB' + (r.tm.films ? ' ' + esc(f.year || '') : '') + '</a>'; }).join('') : '') + (x.file && x.file !== x.name + '.mp4' ? '<small>In the folder as “' + esc(x.file) + '”</small>' : '') + (x.film && !r.nf && x.broken ? '<small>In Grifflix as ' + esc(x.film) + (x.fyear ? ' (' + x.fyear + ')' : '') + '</small>' : '') + (r.nf && x.film ? '<small>In Grifflix as ' + esc(x.film) + (x.fyear ? ' (' + x.fyear + ')' : '') + '</small>' : '') +
+          // (on a phone, the year, when it went into the playlist, when it came and why it's here, under its name, the columns not shown)
+          '<small class="bmob">' + esc([r.y || '', r.pd ? 'added ' + new Date(r.pd + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : r.p ? 'number ' + r.p + ' in the playlist' : '', r.a ? 'came ' + new Date(r.a * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · ')) + '</small><small class="bmob">' + esc(r.w) + '</small></td><td class="by">' + (r.y || '') + '</td>' +
           // (the day it went into the BFI's playlist where its feed says (its newest), else its place there, 1 the newest)
           '<td class="bp"' + (r.p ? ' title="' + (r.pd ? 'Put out by the BFI on ' + esc(r.pd) + ': ' : '') + 'number ' + r.p + ' in the BFI’s playlist, 1 the newest"' : '') + '>' + (r.pd ? esc(new Date(r.pd + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) : r.p ? '#' + r.p : '') + '</td><td class="bw">' + esc(r.w) + '</td>' +
-          '<td class="bc">' + (r.a ? esc(new Date(r.a * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : '') + '</td><td style="text-align:right;white-space:nowrap">' + (r.nf || x.broken ? '' : '<button class="btn small" type="button" data-bfitm title="The film it’s of, from TMDB: named by it, and put with it once it’s in Grifflix">TMDB…</button> <button class="btn small" type="button" data-bfiwith title="I have this film: put it with it">Put with…</button>') + '</td></tr>'; }).join('') + '</tbody></table>';
+          '<td class="bc">' + (r.a ? esc(new Date(r.a * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : '') + '</td><td class="ba">' + (r.nf || x.broken ? '' : '<button class="btn small" type="button" data-bfitm title="The film it’s of, from TMDB: named by it, and put with it, here or once it comes">TMDB…</button>') + '</td></tr>'; }).join('') + '</tbody></table>';
     Array.prototype.forEach.call(document.querySelectorAll('#bfitodo th[data-bs]'), function (th) { th.onclick = function () { if (BFT.sort === th.dataset.bs) BFT.dir = -BFT.dir; else { BFT.sort = th.dataset.bs; BFT.dir = th.dataset.bs === 'arr' ? -1 : 1; } bfiTable(); }; });
     var ck = $('#bfickall'); if (ck) ck.onchange = function () { R.forEach(function (r) { if (ck.checked) BFT.pick[r.k] = 1; else delete BFT.pick[r.k]; }); bfiTable(); };
     Array.prototype.forEach.call(document.querySelectorAll('#bfitodo tbody tr[data-k]'), function (tr) {
@@ -1354,18 +1373,6 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
           }).catch(function (e) { hits.innerHTML = '<span class="stat">' + esc(e.message) + '</span>'; }); };
         inp.value = (r0 ? r0.t + (r0.y ? ' ' + r0.y : '') : ''); inp.focus(); look();
         inp.oninput = function () { clearTimeout(tm); tm = setTimeout(look, 400); };
-      };
-      tr.querySelector('[data-bfiwith]').onclick = function () {   // (the film it's for, if he has it after all: found by name, chosen)
-        var nx = tr.nextElementSibling; if (nx && nx.classList.contains('putrow')) { var was = nx.dataset.w; nx.remove(); if (was === 'put') return; }
-        var x = BFT.T.filter(function (t) { return t.file === k; })[0]; if (!x) return;
-        tr.insertAdjacentHTML('afterend', '<tr class="putrow" data-w="put"><td></td><td colspan="6"><div class="state" style="margin:0"><input type="search" class="name bfiq2" placeholder="Its film in Grifflix, by name…" autocomplete="off" style="flex:1 1 220px"></div><div class="state bfihits" style="margin-top:4px"></div></td></tr>');
-        var row = tr.nextElementSibling, inp = row.querySelector('.bfiq2'), hits = row.querySelector('.bfihits'), tm; inp.value = BFT.sel || ''; inp.focus();
-        inp.oninput = function () { clearTimeout(tm); var v = inp.value.trim(); if (v.length < 2) { hits.innerHTML = ''; return; }
-          tm = setTimeout(function () { BFT.go(null, '?q=' + encodeURIComponent(v)).then(function (r) {
-            if (inp.value.trim() !== v) return;
-            hits.innerHTML = (r.films || []).length ? r.films.map(function (f) { return '<button class="btn small" type="button" data-bfiput="' + esc(f.id) + '" data-bfiw="' + esc(BFT.pick_(f)) + '">' + esc(BFT.pick_(f)) + '</button>'; }).join('') : '<span class="stat">No film of that name in Grifflix.</span>';
-            Array.prototype.forEach.call(hits.querySelectorAll('[data-bfiput]'), function (bt) { bt.onclick = function () { BFT.put(bt, x.file, bt.dataset.bfiput, bt.dataset.bfiw); }; });
-          }).catch(function (e) { hits.innerHTML = '<span class="stat">' + esc(e.message) + '</span>'; }); }, 300); };
       };
     });
     bfiStoPrep();
