@@ -704,6 +704,88 @@ def wait_repack(dest, title, t0=None):
 OWN_FILMS = [('Dekalog (1989)', 'A Short Film About Killing 1988', 'A Short Film About Killing (1988)'),
              ('Dekalog (1989)', 'A Short Film About Love 1988', 'A Short Film About Love (1988)')]
 
+# (Criterion's The Golden Age of Television (spine 495): eight live teleplays of 1953-58, each a TV film of its own on TMDB, not the later cinema
+# film of the same name (Marty of 1953, not Marty of 1955). Its discs come as "Golden.Age.of.Television.Disc1" with "1-marty.avi" and so on,
+# and "xtras1.avi" and so on, each the 1981 PBS introduction to the teleplay of its number on that disc (xtras1, 5 min 43, Marty's). Each
+# teleplay in a folder with its TMDB number, so the media server can't take it for the cinema film, its introduction with it: John, 29 Nov 2026,
+# "Has started coming in - disc one. But needs organising correctly")
+GOLDEN_AGE = re.compile(r'(?i)golden[ ._-]*age[ ._-]*of[ ._-]*television')
+GA_PLAYS = [(r'marty', 'Marty', 1953, 409952), (r'pattern', 'Patterns', 1955, 979959), (r'serg|sarg', 'No Time for Sergeants', 1955, 406484),
+            (r'wind', 'A Wind from the South', 1955, 406480), (r'requiem|heavyweight', 'Requiem for a Heavyweight', 1956, 760499),
+            (r'bang|drum', 'Bang the Drum Slowly', 1956, 365498), (r'comedian', 'The Comedian', 1957, 1091037),
+            (r'wine|roses', 'Days of Wine and Roses', 1958, 365499)]
+GA_INTRO = 'Introduction (The Golden Age of Television, PBS 1981)'
+GA_XTRA = re.compile(r'(?i)^(?:x|ex)tras?[ ._-]*(\d+)$')
+# (disc one, come in on 29 Nov 2026 before the rule above, as six films of the download's own names, Patterns taken for a short of 2006)
+GA_DISC1 = [('1-marty', 0, False), ('2-patterns', 1, False), ('3-no time for sargents', 2, False),
+            ('xtras1', 0, True), ('xtras2', 1, True), ('xtras3', 2, True)]
+
+
+def ga_dir(t, y, tid):
+    return '%s (%d) [tmdbid-%d]' % (t, y, tid)
+
+
+def golden_age(path, paths):
+    """One of the set's files (path, among all those of the download, paths): {'dir', 'mine'} for a teleplay, and 'extra' (its name) for an
+    introduction, with its teleplay's; else None. An introduction whose number has no teleplay on its disc goes with the disc's first, as itself."""
+    if not GOLDEN_AGE.search(path):
+        return None
+    play = lambda p_: next((x for x in GA_PLAYS if re.search(x[0], os.path.splitext(os.path.basename(p_))[0], re.I)), None)
+    stem = os.path.splitext(os.path.basename(path))[0]
+    x = GA_XTRA.match(stem.strip())
+    if x:
+        disc = sorted((p_ for p_ in paths if os.path.dirname(p_) == os.path.dirname(path) and not GA_XTRA.match(os.path.splitext(os.path.basename(p_))[0].strip()) and play(p_)),
+                      key=lambda p_: int(re.match(r'\d*', os.path.basename(p_)).group(0) or 0))
+        if not disc:
+            return None
+        n = int(x.group(1))
+        pl = play(disc[n - 1]) if 1 <= n <= len(disc) else play(disc[0])
+        extra = GA_INTRO if 1 <= n <= len(disc) else stem
+    else:
+        pl, extra = play(path), None
+        if not pl:
+            return None
+    _, t, y, tid = pl
+    return {'dir': ga_dir(t, y, tid), 'mine': {'name': t, 'year': y, 'kind': 'movie', 'tmdb': tid}, 'extra': extra}
+
+
+def ga_tidy(root):
+    """Disc one of The Golden Age of Television, come in as six films of the download's own names, put as the set's own (above), once each is
+    made (no file being made in its folder, none changed in the last ten minutes): the teleplay in its folder, its introduction with it, its
+    subtitles with it; what's left in the old folder (the media server's pictures for the wrong match) cleared, and the folder."""
+    SUBS = ('.srt', '.sup', '.ass', '.vtt', '.sub', '.idx')
+    for src_dir, i, extra in GA_DISC1:
+        _, t, y, tid = GA_PLAYS[i]
+        sd = os.path.join(root, src_dir)
+        if not os.path.isdir(sd):
+            continue
+        names_ = os.listdir(sd)
+        vids = [n for n in names_ if n.lower().endswith(VIDEO) and not n.startswith('.')]
+        if len(vids) != 1 or any('.grifflix-' in n or n.endswith('.adding') for n in names_):
+            continue
+        v = os.path.join(sd, vids[0])
+        if time.time() - max(os.path.getmtime(os.path.join(sd, n)) for n in names_) < 600:
+            continue
+        stem, ext = os.path.splitext(vids[0])
+        dd = os.path.join(root, ga_dir(t, y, tid))
+        new = os.path.join('Extras', GA_INTRO) if extra else '%s (%d)' % (t, y)
+        if os.path.exists(os.path.join(dd, new + ext.lower())):
+            continue
+        os.makedirs(os.path.dirname(os.path.join(dd, new)), exist_ok=True)
+        shutil.move(v, os.path.join(dd, new + ext.lower()))
+        for n in names_:   # (its subtitles beside it, named as it is now)
+            if n.startswith(stem) and n.lower().endswith(SUBS) and os.path.isfile(os.path.join(sd, n)):
+                shutil.move(os.path.join(sd, n), os.path.join(dd, new + n[len(stem):]))
+        for n in os.listdir(sd):
+            p_ = os.path.join(sd, n)
+            if os.path.isfile(p_) and (n.startswith('.') or n.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.nfo'))):
+                os.remove(p_)
+        try:
+            os.rmdir(sd)
+        except OSError:
+            pass
+        log('The Golden Age of Television: %s put as %s' % (src_dir, 'the introduction to %s' % t if extra else '%s (%d)' % (t, y)))
+
 
 def _run(check):
     R = roots()
@@ -733,6 +815,11 @@ def _run(check):
                     os.makedirs(os.path.dirname(dst_), exist_ok=True)
                     shutil.move(src_, dst_)
                     log('%s: a film in its own right, not an extra of %s: put with the films' % (film_, show_))
+    if not check:
+        try:
+            ga_tidy(root)
+        except Exception as e:
+            log('The Golden Age of Television, disc one: %s' % e)
     if not check:   # (what fetches stopped part way left behind, thrown away: this one holds the lock, so none is coming in now. The Blade's
         # five tries left 30 GB on the G-Drive: John, 17 Nov 2026)
         for top in [root] + ([R['tvshows']] if R.get('tvshows') else []):
@@ -805,13 +892,17 @@ def _run(check):
                     xep = EP.search(os.path.splitext(film['Name'])[0])
                 else:
                     f = dict(f, xname=f['Name'], Name=os.path.basename(xf) + '.mkv', Path=xf + '/' + os.path.basename(xf) + '.mkv')
+            ga = golden_age(path, [x['Path'] for x in films + xs])   # (Criterion's The Golden Age of Television: each teleplay as itself, above)
+            if ga and ga['extra']:
+                xf = os.path.dirname(path)
+                f = dict(f, xname=ga['extra'] + os.path.splitext(path)[1])
             folder = os.path.dirname(f['Path'])
             ext = os.path.splitext(f.get('xname') or f['Name'])[1].lower()
             m = None if xf is not None else EP.search(os.path.splitext(f['Name'])[0])
             nkey = folder if ((m or xep) and folder) else f['Path']   # (an extra: its film's, so the film's own name, if given, is its too)   # (a series' episodes named together: the folder they came in)
             if CX & {path, f['Path'], nkey}:
                 continue   # (cancelled by John: left where it is)
-            mine = N.get(nkey) or N.get(f['Path'])
+            mine = N.get(nkey) or N.get(f['Path']) or (ga or {}).get('mine')
             if mine:
                 title, year = '%s (%s)' % (mine['name'], mine['year']) if mine.get('year') else mine['name'], bool(mine.get('year'))
             elif m or xep:   # (an episode, or an extra of a series: the show's name before "S01E02", from the file or else its folder)
@@ -860,6 +951,9 @@ def _run(check):
             else:
                 dest_dir = os.path.join(root, title)
                 dest = os.path.join(dest_dir, title + ext)
+            if ga and mine is ga['mine']:   # (in the folder with its TMDB number; John's own name for it, given on the admin page, stays his)
+                dest_dir = os.path.join(root, ga['dir'])
+                dest = os.path.join(dest_dir, os.path.relpath(dest, os.path.join(root, title)))
             replace = None
             if (os.path.exists(dest) if series or xf is not None else os.path.isdir(dest_dir) and any(n.lower().endswith(VIDEO) for n in os.listdir(dest_dir))):
                 # (a film already here: shown on the admin page beside the one here, to replace it with this or ignore it; a series' episode or an
