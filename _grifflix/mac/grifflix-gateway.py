@@ -10220,7 +10220,12 @@ def bfi_collect(g, S):
 # name kept in The Criterion Collection, which the site shows as a Criterion box set, as By Brakhage's: John, 29 Nov 2026, "The theatrical
 # versions of the deploy should be put as films in their own right, but they are also part of the deploy box set so should be in that in
 # criterion")
-CRIT_BOXES = [('Dekalog', [('Dekalog', 1989, 'series'), ('A Short Film About Killing', 1988, 'movie'), ('A Short Film About Love', 1988, 'movie')])]
+CRIT_BOXES = [('Dekalog', [('Dekalog', 1989, 'series'), ('A Short Film About Killing', 1988, 'movie'), ('A Short Film About Love', 1988, 'movie')]),
+              # (spine 495: eight live teleplays, each a TV film of its own (gdrive.py's GA_PLAYS): John, 29 Nov 2026, "needs organising correctly")
+              ('The Golden Age of Television', [('Marty', 1953, 'movie'), ('Patterns', 1955, 'movie'), ('No Time for Sergeants', 1955, 'movie'),
+                                                ('A Wind from the South', 1955, 'movie'), ('Requiem for a Heavyweight', 1956, 'movie'),
+                                                ('Bang the Drum Slowly', 1956, 'movie'), ('The Comedian', 1957, 'movie'),
+                                                ('Days of Wine and Roses', 1958, 'movie')])]
 
 
 def crit_boxes(g, S):
