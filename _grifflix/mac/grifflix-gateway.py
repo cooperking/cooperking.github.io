@@ -10014,7 +10014,7 @@ def bfi_playlist(g, S):
                 if p_ and not isinstance(taken.get(p_), tuple):
                     f_ = XI_.get(o['of']) or {}
                     taken[p_] = ('with', f_.get('name') or '', f_.get('year'), o['of'])
-    said = {}   # (what YouTube said of one it wouldn't give, from the Mac mini's own checks of the playlist)
+    said, drm = {}, set()   # (what YouTube said of one it wouldn't give, from the Mac mini's own checks of the playlist)
     try:
         with open(os.path.expanduser('~/Grifflix/kermode.log'), 'rb') as f:
             f.seek(0, 2)
@@ -10023,6 +10023,9 @@ def bfi_playlist(g, S):
                 m = re.match(r'ERROR: \[youtube\] ([A-Za-z0-9_-]{11}): (.*)', l)
                 if m:
                     said[m.group(1)] = m.group(2)
+                m = re.match(r'WARNING: \[youtube\] ([A-Za-z0-9_-]{11}): .*DRM protected', l)
+                if m:
+                    drm.add(m.group(1))
     except OSError:
         pass
     idx = {}
@@ -10075,6 +10078,7 @@ def bfi_playlist(g, S):
                 pass
         w = said.get(r[0], '')
         ph = ('YouTube won’t give its introduction without a sign-in (it’s age-restricted)' if 'confirm your age' in w else
+              'YouTube only has its introduction with copy protection (DRM), so it can’t be downloaded' if 'Requested format is not available' in w and r[0] in drm else
               'the Mac mini couldn’t download its introduction from YouTube' if 'Requested format is not available' in w else
               'YouTube won’t give its introduction: %s' % re.sub(r'\s*(Use --|See  ?https?://).*$', '', w)[:90] if w else
               'its introduction is new in the playlist: the next check gets it' if n <= len(newer) else 'its introduction isn’t on the G-Drive')
@@ -10091,15 +10095,22 @@ def bfi_playlist(g, S):
     return out
 
 def kermode_loop(g):
-    """Once a week (John, 26 Nov 2026: "once a week for checking is enough"); every 6 hours while there's more to get than one go takes;
-    not while someone's watching."""
+    """Every Saturday morning, from 7 (John, 29 Nov 2026, "Make the playlist check on Saturday morning in future"; once a week was enough:
+    26 Nov 2026); every 6 hours while there's more to get than one go takes; not while someone's watching."""
+    import datetime
     time.sleep(1200)
     while True:
         try:
             st = load(KERMODE_F, {}) or {}
             # (after a go that went wrong, again in an hour, not a week: kermode.py wasn't on the Mac mini till 27 Nov 2026 and the week's
             # wait after that kept the playlist from being looked at)
-            due = (st.get('at') or 0) + (3600 if st.get('error') or not st.get('playlist') or not os.path.exists(KPLAY) else 6 * 3600 if st.get('more') else 7 * 86400)
+            at_ = st.get('at') or 0
+            now_ = datetime.datetime.now()
+            sat_ = (now_ - datetime.timedelta(days=(now_.weekday() - 5) % 7)).replace(hour=7, minute=0, second=0, microsecond=0)
+            if sat_ > now_:
+                sat_ -= datetime.timedelta(days=7)   # (this Saturday's 7 o'clock, or last week's before it)
+            due = at_ + 3600 if st.get('error') or not st.get('playlist') or not os.path.exists(KPLAY) else at_ + 6 * 3600 if st.get('more') else \
+                (sat_.timestamp() if at_ < sat_.timestamp() else float('inf'))
             # (nothing read of the playlist an error too: its first go on the Mac mini, 27 Nov 2026, read none and called it done)
             if time.time() >= due and os.path.isdir(os.path.dirname(BFI_IN)) and not someone_watching(g):
                 kermode_get(g)
@@ -13269,7 +13280,7 @@ def keep_updating(g):
                 r = mac_update(quiet=True)
                 save(os.path.join(APP_DIR, 'update-result.json'), dict(r, auto=True))
                 if r.get('restarting'):
-                    while someone_watching(g) or ACT_RUNNING or (MACPLAN.get('t') and MACPLAN['t'].is_alive()):   # (nor while a film's being planned for John's Mac)   # (nor while something John allowed is being done: a restart 19 s after
+                    while someone_watching(g) or ACT_RUNNING or (MACPLAN.get('t') and MACPLAN['t'].is_alive()) or KERMODE_RUN.locked():   # (nor while the BFI playlist's being checked: 29 Nov 2026)   # (nor while a film's being planned for John's Mac)   # (nor while something John allowed is being done: a restart 19 s after
                         time.sleep(60)                             # his Allow stopped the disk tidy halfway, 19 Nov 2026)
                     log('Update the Mac (by itself): the gateway restarting for its new version')
                     time.sleep(1.5)
