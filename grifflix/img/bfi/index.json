@@ -134,6 +134,7 @@
 "b47ce7d1b193b926ad0686f4db99943d": "https://player.bfi.org.uk/subscription/film/watch-heaven-knows-what-2014-online",
 "b7f785625ce61beec3c6d7e420a948c3": "https://player.bfi.org.uk/subscription/film/watch-the-honeymoon-killers-1969-online",
 "bb67eb620d59ec7833c75bff7506f5bc": "https://player.bfi.org.uk/subscription/film/watch-gods-creatures-2022-online",
+"bb7a58c350e884beaadee815da00810b": "https://player.bfi.org.uk/subscription/film/watch-it-follows-2014-online",
 "bd51abf0d6eca316441a65dd70fcb5e3": "https://player.bfi.org.uk/subscription/film/watch-the-seed-of-the-sacred-fig-2024-online",
 "bdebd324650c9cf543daeb92f44a2cba": "https://player.bfi.org.uk/subscription/film/watch-nouvelle-vague-2025-online",
 "be4d62553c6a71544fdaf8fd17b9fc1d": "https://player.bfi.org.uk/subscription/film/watch-portrait-of-a-lady-on-fire-2019-online",
@@ -149,6 +150,7 @@
 "cbb1a05a41f449a781cfc4eebab78738": "https://player.bfi.org.uk/subscription/film/watch-the-battle-of-algiers-1966-online",
 "ce0c849bfd737efff007b8af64ca792b": "https://player.bfi.org.uk/subscription/film/watch-el-sur-1983-online",
 "cfcdf59476edb599a7ffb831d10e6cf8": "https://player.bfi.org.uk/subscription/film/watch-the-thing-with-feathers-2025-online",
+"d2d33605c576476efe36652f6f30e335": "https://player.bfi.org.uk/subscription/film/watch-ish-2025-online",
 "d775b9078e67442ab68b5ada7e4f647a": "https://player.bfi.org.uk/subscription/film/watch-festen-1998-online",
 "d86ccdd7562c0ebf770a4050508c6fef": "https://player.bfi.org.uk/subscription/film/watch-haxan-1922-online",
 "d9a1baf8121fb64caf7ff538f83213d6": "https://player.bfi.org.uk/subscription/film/watch-weekend-2011-online",
@@ -744,11 +746,6 @@
 "269747": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-catch-me-daddy-2015-online",
 "title": "Catch Me Daddy",
-"year": 2015
-},
-"270303": {
-"page": "https://player.bfi.org.uk/subscription/film/watch-it-follows-2014-online",
-"title": "It Follows",
 "year": 2015
 },
 "27324": {
