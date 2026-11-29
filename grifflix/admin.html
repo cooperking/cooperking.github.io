@@ -1278,10 +1278,10 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       // (the playlist checked weekly on the Mac mini, and what it found: John, 26 Nov 2026, "I would like the automatic check done on the mac mini")
       var K = j.getter || {}, dd = function (t) { return esc(when(t * 1000)); };
       $('#bfiget-say').innerHTML = K.running ? '<b>Checking the playlist now</b> on the Mac mini, and getting any new ones…' :
-        K.at ? 'The Mac mini checks the BFI’s playlist once a week for new introductions and gets them itself. Last checked ' + dd(K.at) + ': ' +
+        K.at ? 'The Mac mini checks the BFI’s playlist every Saturday morning for new introductions and gets them itself. Last checked ' + dd(K.at) + ': ' +
           (K.error ? '<b>it didn’t work</b> (' + esc(K.error) + ').' : (K.new ? K.new + ' new, ' + K.got + ' got, ' + K.put + ' put in BFI Kermode' : 'nothing new') + '.' +
           (K.limited ? ' YouTube asked it to wait, so it carries on in 6 hours.' : K.more ? ' More to get: it carries on in 6 hours.' : '')) :
-        'The Mac mini checks the BFI’s playlist once a week for new introductions and gets them itself: not yet checked.';
+        'The Mac mini checks the BFI’s playlist every Saturday morning for new introductions and gets them itself: not yet checked.';
       $('#bfiget').disabled = !!K.running;
       var TW = j.twice || [];
       $('#bfimsay').innerHTML = (M.length ? '<b>' + M.length + '</b> put in their films’ Extras, newest first. Each is shown with the film’s extras once the site next updates.' : 'None yet.') +
