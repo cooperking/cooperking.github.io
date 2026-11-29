@@ -48,6 +48,7 @@
 "45c96d3417a2f41c71afdce0983f0411": "https://player.bfi.org.uk/subscription/film/watch-things-to-come-1936-online",
 "4740c9c9c71abe8f560e63dbc497bc4f": "https://player.bfi.org.uk/subscription/film/watch-fantastic-planet-1973-online",
 "4ab653335cf95139969cd964ec1c71e3": "https://player.bfi.org.uk/subscription/film/watch-shoah-first-era-1985-online",
+"4e8faa87ec43d83bf7f6535b51bd5ba0": "https://player.bfi.org.uk/subscription/film/watch-invaders-from-mars-1953-online",
 "50ead9f58234ee52f800e07b5c1232be": "https://player.bfi.org.uk/subscription/film/watch-battleship-potemkin-1925-online",
 "51d2b4acf86bc1b078f73c57a8dac879": "https://player.bfi.org.uk/subscription/film/watch-billy-liar-1963-online",
 "538d2547f88ddeff33d99e7f567852c5": "https://player.bfi.org.uk/subscription/film/watch-8-12-1963-online",
@@ -382,6 +383,11 @@
 "page": "https://player.bfi.org.uk/subscription/film/watch-bad-lieutenant-1992-online",
 "title": "Bad Lieutenant",
 "year": 1992
+},
+"12205": {
+"page": "https://player.bfi.org.uk/subscription/film/watch-dark-water-2002-online",
+"title": "Dark Water",
+"year": 2002
 },
 "1233208": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-santosh-2023-online",
@@ -812,6 +818,11 @@
 "page": "https://player.bfi.org.uk/subscription/film/watch-tangerine-2015-online",
 "title": "Tangerine",
 "year": 2015
+},
+"30959": {
+"page": "https://player.bfi.org.uk/subscription/film/watch-kwaidan-1964-online",
+"title": "Kwaidan",
+"year": 1965
 },
 "31032": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-the-death-of-mr-lazarescu-2005-online",
@@ -1277,6 +1288,11 @@
 "page": "https://player.bfi.org.uk/subscription/film/watch-the-green-ray-1986-online",
 "title": "The Green Ray",
 "year": 1986
+},
+"565307": {
+"page": "https://player.bfi.org.uk/subscription/film/watch-clemency-2019-online",
+"title": "Clemency",
+"year": 2019
 },
 "565373": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-koko-di-koko-da-2019-online",
