@@ -1649,7 +1649,10 @@ def make_handler(g):
                                 import subprocess
                                 r = subprocess.run([sys.executable, os.path.join(home, 'convert.py'), 'finish', job['id']], input=json.dumps(job['plan']['item']),
                                                    capture_output=True, text=True, timeout=3600, cwd=home)
-                                res = ([l for l in (r.stdout or '').splitlines() if l.startswith('{')] or ['{}'])[-1]
+                                res = ([l for l in (r.stdout or '').splitlines() if l.startswith('{')] or
+                                       [json.dumps({'error': 'putting it in place stopped: %s' % (((r.stderr or '').strip().splitlines() or ['no word'])[-1])[:200]})])[-1]
+                                # (no word from it a failure, with what it last said, not taken for done: every film from John's Mac taken for
+                                # done and none put in place, 28-29 Nov 2026)
                                 log('Converted on John’s Mac: %s: %s' % (job['plan']['item'].get('name'), res))
                                 try:
                                     rj = json.loads(res)
@@ -8236,19 +8239,26 @@ def subprep_scan_():
 
 def finish_again():
     """A film made on John's Mac whose putting-in-place here was stopped by the rule kept for the Mac mini's own converting ("it's HDR:
-    converted on John's Mac only"), its made file still waiting: put in place now (WALL·E, 20 Nov 2026, "it was converted on my mac")."""
+    converted on John's Mac only"), its made file still waiting: put in place now (WALL·E, 20 Nov 2026, "it was converted on my mac").
+    And one taken for done whose made file is still waiting all the same: the converter's step for it failed with no word, so none was put
+    in place from 28 Nov 21:35 till 29 Nov (83 waiting, 38 GB): each put in place now, the newest first, one at a time."""
     import subprocess
     home = os.path.expanduser('~/Grifflix')
-    for t_, job in list(CONVJOBS.items()):
+    seen_ = set()
+    for t_, job in sorted(CONVJOBS.items(), key=lambda kv: -(kv[1].get('at') or 0)):
         try:
             tmp = (job.get('plan') or {}).get('tmp') or ''
-            if job.get('state') != 'failed' or 'Mac only' not in str(job.get('error') or '') or not tmp or not os.path.exists(tmp):
+            hdr_ = job.get('state') == 'failed' and 'Mac only' in str(job.get('error') or '')
+            stuck_ = job.get('mac') and job.get('state') == 'done' and (job.get('at') or 0) > 1795899600   # (from 28 Nov 2026 21:00)
+            if not (hdr_ or stuck_) or not tmp or not os.path.exists(tmp) or tmp in seen_:
                 continue
+            seen_.add(tmp)
             job['state'], job['error'] = 'checking', ''
             convjobs_save()
             r = subprocess.run([sys.executable, os.path.join(home, 'convert.py'), 'finish', job['id']], input=json.dumps(job['plan']['item']),
                                capture_output=True, text=True, timeout=3600, cwd=home)
-            res = ([l for l in (r.stdout or '').splitlines() if l.startswith('{')] or ['{}'])[-1]
+            res = ([l for l in (r.stdout or '').splitlines() if l.startswith('{')] or
+                   [json.dumps({'error': 'putting it in place stopped: %s' % (((r.stderr or '').strip().splitlines() or ['no word'])[-1])[:200]})])[-1]
             try:
                 rj = json.loads(res)
             except ValueError:
