@@ -917,7 +917,7 @@ def convert(item, ffmpeg, ffprobe, st):
 
     if item.get('plan_only'):   # (for the Mac John's on, which converts it with its own hardware: what to do, not done here)
         return {'cmd': cmd[1:], 'src': src, 'tmp': tmp, 'dur': dur, 'remux': remux}
-    if not remux and HWENC:   # (the Mac mini's own video chip, as John's Mac uses its: 28 Nov 2026)
+    if not remux and HWENC and not item.get('premade'):   # (the Mac mini's own video chip, as John's Mac uses its: 28 Nov 2026)
         cmd = hw_args(cmd, VT_Q if item.get('mode') == 'shrink' and HWENC == 'q' else None)
     t0 = time.time()
     if not item.get('premade'):   # (premade: made already, by that Mac, into tmp; checked and put in place here)
@@ -1500,6 +1500,8 @@ def shrink_item(iid, name=None, mac=False):
             'rating': g(it, 'CommunityRating') or 0, 'gb': round(os.path.getsize(path) / 1e9, 1), 'added': g(it, 'DateCreated') or ''}
 
 
+HWENC = ''   # (the Mac mini's own video chip: tested below, for its own converting only. Planning and putting in place a film made on John's Mac
+# never encode here: before this, every one made there failed to be put in place (HWENC not yet set), 83 left waiting: 29 Nov 2026)
 if CMD in ('plan', 'finish'):   # (John's "Convert on this Mac", 16 Nov 2026: the plan made here, the film made there, put in place here)
     ffmpeg_, ffprobe_ = tools()
     if CMD == 'plan':
@@ -1518,6 +1520,8 @@ if CMD in ('plan', 'finish'):   # (John's "Convert on this Mac", 16 Nov 2026: th
             print(json.dumps(dict(convert(dict(found[0], plan_only=True, urgent=True), ffmpeg_, ffprobe_, st), item=found[0])))
         except (RuntimeError, SystemExit) as e:
             print(json.dumps({'error': str(e)}))
+        except Exception as e:   # (any other fault said, not nothing: 29 Nov 2026)
+            print(json.dumps({'error': '%s: %s' % (type(e).__name__, e)}))
         sys.exit()
     it = json.loads(sys.stdin.read())
     ext = {'done': {}, 'failed': {}, 'remap': {}, 'ask': {}}
@@ -1533,6 +1537,8 @@ if CMD in ('plan', 'finish'):   # (John's "Convert on this Mac", 16 Nov 2026: th
         print(json.dumps({'ok': True}))
     except (RuntimeError, SystemExit) as e:
         print(json.dumps({'error': str(e)}))
+    except Exception as e:   # (any other fault said, not nothing, so it isn't taken for done: 29 Nov 2026)
+        print(json.dumps({'error': '%s: %s' % (type(e).__name__, e)}))
     sys.exit()
 
 merge_ext()
