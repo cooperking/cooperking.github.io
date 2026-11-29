@@ -1253,6 +1253,14 @@ def make_handler(g):
                             return self.send_json(200, {'ok': True})
                         if P.get('_paused') or q.get('home') != '1' or not self.subs_ready():
                             return self.send_json(200, {'wait': 'paused' if P.get('_paused') else 'away'})
+                        # (a film for John's Mac being got ready, or ready and not yet taken: none given, so it takes the film at its next ask, as
+                        # subtitles are only for when it has no film. It asked as Tales from the Crypt S05E01 was being planned, was told
+                        # "planning", took that for nothing, and was given Gibel Otrara's subtitles, the episode waiting behind them: John, 29 Nov
+                        # 2026, "conversions on my mac seem to have stopped")
+                        with MACPLAN_LOCK:
+                            planning_ = bool(MACPLAN.get('t') and MACPLAN['t'].is_alive())
+                        if planning_ or any(j.get('mac') and j.get('state') == 'waiting' and not j.get('ended') for j in CONVJOBS.values()):
+                            return self.send_json(200, {'wait': 'a film to convert first'})
                         # (no blanket stop on a remembered count of downloads left: it went stale, and held every job back, translations and John's own
                         # order too: John, 22 Nov 2026, "the mac is ignoring my ordering". Each step stops by itself when they're really used up)
                         now_ = time.time()
