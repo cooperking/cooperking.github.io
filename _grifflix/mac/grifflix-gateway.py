@@ -9396,6 +9396,50 @@ def bfi_films_now(g, sig=None):
     return films
 
 
+def bfi_mp4(ff, fp, src, dst):
+    """An introduction of another kind of file made an MP4 beside it: its picture copied as it is if H.264 or HEVC (every phone, TV and
+    browser plays those), else made H.264 (a YouTube download's VP9 or AV1 doesn't play on every iPhone); its sound copied if AAC, MP3, AC-3 or E-AC-3, else made AAC; checked to be as long as it was, and the original then
+    deleted. Returns a note of what was done."""
+    import subprocess
+    pr = json.loads(subprocess.run([fp, '-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', src],
+                                   capture_output=True, text=True, timeout=120).stdout or '{}')
+    ss = pr.get('streams') or []
+    v = next((s for s in ss if s.get('codec_type') == 'video' and not (s.get('disposition') or {}).get('attached_pic')), None)
+    if not v:
+        raise RuntimeError('no picture in it')
+    a = next((s for s in ss if s.get('codec_type') == 'audio'), None)
+    dur = float((pr.get('format') or {}).get('duration') or 0)
+    vc, ac = v.get('codec_name') or '', (a or {}).get('codec_name') or ''
+    cmd = [ff, '-v', 'error', '-y', '-i', src, '-map', '0:%d' % v['index']] + (['-map', '0:%d' % a['index']] if a else [])
+    if vc in ('h264', 'hevc'):
+        cmd += ['-c:v', 'copy'] + (['-tag:v', 'hvc1'] if vc == 'hevc' else [])
+    else:
+        cmd += ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p']
+    if a:
+        cmd += ['-c:a', 'copy'] if ac in ('aac', 'mp3', 'ac3', 'eac3') else ['-c:a', 'aac', '-b:a', '192k']
+    part = dst + '.part'
+    cmd += ['-movflags', '+faststart', '-f', 'mp4', part]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
+    try:
+        if r.returncode or not os.path.exists(part):
+            raise RuntimeError((r.stderr or '').strip()[-200:] or 'ffmpeg stopped')
+        d2 = float(json.loads(subprocess.run([fp, '-v', 'error', '-print_format', 'json', '-show_format', part], capture_output=True, text=True,
+                                             timeout=120).stdout or '{}').get('format', {}).get('duration') or 0)
+        if dur and abs(d2 - dur) > 2:
+            raise RuntimeError('it came out %d s long, not %d s' % (d2, dur))
+        os.rename(part, dst)
+    except Exception:
+        try:
+            os.remove(part)
+        except OSError:
+            pass
+        raise
+    os.remove(src)
+    return ' (picture %s, sound %s; %s)' % ('copied' if vc in ('h264', 'hevc') else 'made H.264 from ' + vc,
+                                            ('copied' if ac in ('aac', 'mp3', 'ac3', 'eac3') else 'made AAC from ' + ac) if a else 'none',
+                                            os.path.basename(src) + ' deleted')
+
+
 def bfi_tidy(stem):
     """An introduction's name put right: "Mark Kermode introduces Title (Year)", from whatever it came as (the BFI's YouTube name, its code
     and "｜ BFI Player" left on, two spaces, a year without brackets, "reviews" for "introduces"). Returns (name, title, year): the name
@@ -9683,6 +9727,22 @@ def bfi_now(g, only=None):
             log('BFI introductions put with the wrong film: not taken back yet: %s' % str(e)[:160])
         ff = crl_ffmpeg(g)
         fp = os.path.join(os.path.dirname(ff), 'ffprobe') if ff else None
+        # (an introduction put here as another kind of file, as John put two he got himself (Interior. Leather Bar, The Painted Bird, .mkv):
+        # made an MP4 first, so it's handled as every other; only .mp4 was looked at, and they sat unseen: John, 29 Nov 2026, "there are a
+        # couple of mkv files in the collection added now, they need fixing")
+        if ff and fp:
+            for n in sorted(os.listdir(BFI_IN)):
+                st_, ex_ = os.path.splitext(n)
+                src = os.path.join(BFI_IN, n)
+                if n.startswith('.') or ex_.lower() not in ('.mkv', '.webm', '.mov', '.m4v', '.avi') or not os.path.isfile(src):
+                    continue
+                dst = os.path.join(BFI_IN, st_ + '.mp4')
+                try:
+                    if os.path.exists(dst) or time.time() - os.path.getmtime(src) < 300:
+                        continue
+                    log('BFI introduction made an MP4: %s%s' % (st_, bfi_mp4(ff, fp, src, dst)))
+                except Exception as e:
+                    log('BFI introduction %s not made an MP4: %s' % (n, str(e)[:200]))
         films = None
         names = sorted(n for n in os.listdir(BFI_IN) if n.lower().endswith('.mp4') and not n.startswith('.'))
         moved = []
