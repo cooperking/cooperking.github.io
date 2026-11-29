@@ -9,6 +9,7 @@
 "1250be5218bf3de1da82f2cbbda20439": "https://player.bfi.org.uk/subscription/film/watch-the-wind-that-shakes-the-barley-2006-online",
 "12b0b9a46a6b05efdfe9099391ea9bff": "https://player.bfi.org.uk/subscription/film/watch-all-we-imagine-as-light-2024-online",
 "142af25715659dd594b8907a6409b69d": "https://player.bfi.org.uk/subscription/film/watch-the-devils-backbone-2001-online",
+"16235f5b03f6ef3224e51bae2bdaf8a7": "https://player.bfi.org.uk/subscription/film/watch-the-act-of-killing-2012-online",
 "18e93ee862978e114a9dc524f7162902": "https://player.bfi.org.uk/rentals/film/watch-mulholland-dr-2001-online",
 "19270b9d2738a4567daf01c6814c2495": "https://player.bfi.org.uk/subscription/film/watch-urchin-2025-online",
 "1a6c146cbf659158e0daacf67408386b": "https://player.bfi.org.uk/subscription/film/watch-la-dolce-vita-1960-online",
@@ -32,6 +33,7 @@
 "3a8f7b8784e9d5714690215c54877f13": "https://player.bfi.org.uk/subscription/film/watch-el-sur-1983-online",
 "3c08e6ce8546dc65f021c339b41c3266": "https://player.bfi.org.uk/subscription/film/watch-eyes-without-a-face-1959-online",
 "3dc520d9d073e6c025f4131909cc2398": "https://player.bfi.org.uk/subscription/film/watch-the-teachers-lounge-2023-online",
+"3f299c96f12f9707f0ab27565936e1ca": "https://player.bfi.org.uk/subscription/film/watch-surviving-earth-2025-online",
 "3f9def34ffee03425d9ff2b95cb59e70": "https://player.bfi.org.uk/subscription/film/watch-the-elephant-man-1980-online",
 "40dc8bc32b5af6936761fa8e2caf8d95": "https://player.bfi.org.uk/subscription/film/watch-if-i-had-legs-id-kick-you-2025-online",
 "416ce4ad8d8fbe1904834462d4dc844f": "https://player.bfi.org.uk/subscription/film/watch-minding-the-gap-2018-online",
@@ -106,6 +108,7 @@
 "831157a5dec1b459c5d5f14f03638e63": "https://player.bfi.org.uk/subscription/film/watch-black-narcissus-1947-online",
 "8313692d7d50666ccdb295578dc68c74": "https://player.bfi.org.uk/subscription/film/watch-daisies-1966-online",
 "84deeca2958ad542e1524b6acedd1bb5": "https://player.bfi.org.uk/subscription/film/watch-merry-christmas-mr-lawrence-1983-online",
+"8507bca6eb66356ac8ccb95c3efb4aeb": "https://player.bfi.org.uk/subscription/film/watch-the-love-witch-2016-online",
 "87578366a9400174c59f3314fc2c4b05": "https://player.bfi.org.uk/subscription/film/watch-nosferatu-the-vampyre-1979-online",
 "890c22a5cb62bb32235fac86cb1255d2": "https://player.bfi.org.uk/subscription/film/watch-clouds-of-sils-maria-2014-online",
 "8cd84d8da9018bb397d7ad91d3937657": "https://player.bfi.org.uk/subscription/film/watch-traffic-2000-online",
@@ -157,6 +160,7 @@
 "ce0c849bfd737efff007b8af64ca792b": "https://player.bfi.org.uk/subscription/film/watch-el-sur-1983-online",
 "cfcdf59476edb599a7ffb831d10e6cf8": "https://player.bfi.org.uk/subscription/film/watch-the-thing-with-feathers-2025-online",
 "d2d33605c576476efe36652f6f30e335": "https://player.bfi.org.uk/subscription/film/watch-ish-2025-online",
+"d672c2f19a3095a25fce667b0fe1ce78": "https://player.bfi.org.uk/subscription/film/watch-the-handmaiden-2016-online",
 "d775b9078e67442ab68b5ada7e4f647a": "https://player.bfi.org.uk/subscription/film/watch-festen-1998-online",
 "d86ccdd7562c0ebf770a4050508c6fef": "https://player.bfi.org.uk/subscription/film/watch-haxan-1922-online",
 "d9a1baf8121fb64caf7ff538f83213d6": "https://player.bfi.org.uk/subscription/film/watch-weekend-2011-online",
@@ -187,6 +191,7 @@
 "012a56d98fd79f21108224c5d2450f0a": 1795750109,
 "048355ac950bf1966767103d4fa75964": 1795909820,
 "39140141b11d88e24d7a22a78d8570fa": 1795909021,
+"426660629f374d9ac4aaf28592caa704": 1795975722,
 "59399e336ba63ec450aa54f10c4dc9b6": 1795748449,
 "5ce78b1662ce4968867c9464eeb21306": 1795909011,
 "6e23816048e3aeb465a74869312db5ac": 1795747093,
@@ -380,11 +385,6 @@
 "page": "https://player.bfi.org.uk/subscription/film/watch-santosh-2023-online",
 "title": "Santosh",
 "year": 2024
-},
-"123678": {
-"page": "https://player.bfi.org.uk/subscription/film/watch-the-act-of-killing-2012-online",
-"title": "The Act of Killing",
-"year": 2012
 },
 "12517": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-calvaire-2004-online",
@@ -929,11 +929,6 @@
 "370755": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-paterson-2016-online",
 "title": "Paterson",
-"year": 2016
-},
-"374052": {
-"page": "https://player.bfi.org.uk/subscription/film/watch-the-love-witch-2016-online",
-"title": "The Love Witch",
 "year": 2016
 },
 "3763": {
