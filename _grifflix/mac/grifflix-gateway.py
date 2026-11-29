@@ -9702,6 +9702,10 @@ def bfi_now(g, only=None):
             bfi_collect(g, S)
         except Exception as e:
             log('BFI collection: %s' % str(e)[:160])
+        try:
+            crit_boxes(g, S)
+        except Exception as e:
+            log('Criterion box sets: %s' % str(e)[:160])
         S['nf'] = sig
         S['looked'] = int(time.time())
         save(BFIF, S)
@@ -10099,6 +10103,49 @@ def bfi_collect(g, S):
         g.forget()
         g.publish_soon = time.time() + 300
     S['coll'] = sorted(done | set(new))
+
+
+# (box sets of Criterion's that its list has as one title: their films, each by its title, year (within one) and kind, in a collection of the set's
+# name kept in The Criterion Collection, which the site shows as a Criterion box set, as By Brakhage's: John, 29 Nov 2026, "The theatrical
+# versions of the deploy should be put as films in their own right, but they are also part of the deploy box set so should be in that in
+# criterion")
+CRIT_BOXES = [('Dekalog', [('Dekalog', 1989, 'series'), ('A Short Film About Killing', 1988, 'movie'), ('A Short Film About Love', 1988, 'movie')])]
+
+
+def crit_boxes(g, S):
+    """Each in CRIT_BOXES made, or its films added, once two of them are here; only when what's here has changed."""
+    films, sets, st = None, None, S.setdefault('cboxes', {})
+    for name, want in CRIT_BOXES:
+        films = films or bfi_films_now(g)
+        ids = []
+        for t, y, k in want:
+            f = next((f for f in films if fold(t) in f['f'] and f.get('kind', 'movie') == k and (not f['year'] or abs(f['year'] - y) <= 1)), None)
+            if f:
+                ids.append(f['id'])
+        if len(ids) < 2 or sorted(ids) == st.get(name):   # (one alone isn't a set)
+            continue
+        if sets is None:
+            sets = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'BoxSet'}) or {}).get('Items') or []
+        crit = next((x for x in sets if (x.get('Name') or '').strip().lower() == 'the criterion collection'), None)
+        kept = (S.get('cboxid') or {}).get(name)   # (the one it made, by its number, before any other of that name)
+        box = next((x for x in sets if x.get('Id') == kept), None) or next((x for x in sets if (x.get('Name') or '').strip().lower() == name.lower()), None)
+        if box:
+            g.jf.call('POST', '/Collections/%s/Items' % box['Id'], query={'Ids': ','.join(ids)})
+            bid = box['Id']
+        else:
+            bid = (g.jf.call('POST', '/Collections', query={'Name': name, 'IsLocked': 'true', 'Ids': ','.join(ids)}) or {}).get('Id') or ''
+        if not bid:
+            continue
+        if crit:
+            g.jf.call('POST', '/Collections/%s/Items' % crit['Id'], query={'Ids': bid})
+        st[name] = sorted(ids)
+        S.setdefault('cboxid', {})[name] = bid
+        log('Criterion box set %s: %d of its films in it, kept in The Criterion Collection' % (name, len(ids)))
+        try:
+            g.forget()
+            g.publish_soon = time.time() + 300
+        except Exception:
+            pass
 
 
 # (Mark Kermode's double bills: one introduction to two films, each film's title and year, for TMDB to find: John, 27 Nov 2026)

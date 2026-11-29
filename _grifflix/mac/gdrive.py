@@ -701,6 +701,10 @@ def wait_repack(dest, title, t0=None):
             pass
 
 
+OWN_FILMS = [('Dekalog (1989)', 'A Short Film About Killing 1988', 'A Short Film About Killing (1988)'),
+             ('Dekalog (1989)', 'A Short Film About Love 1988', 'A Short Film About Love (1988)')]
+
+
 def _run(check):
     R = roots()
     root = R.get('movies')
@@ -720,6 +724,15 @@ def _run(check):
         for n_ in os.listdir(STAGE):
             x_ = os.path.join(STAGE, n_)
             shutil.rmtree(x_, ignore_errors=True) if os.path.isdir(x_) else os.remove(x_)
+    if not check and R.get('tvshows'):   # (Dekalog's own films, come in as its extras before the rule above: films in their own right)
+        for show_, stem_, film_ in OWN_FILMS:
+            for ext_ in ('.mkv', '.mp4'):
+                src_ = os.path.join(R['tvshows'], show_, 'Extras', stem_ + ext_)
+                dst_ = os.path.join(root, film_, film_ + ext_)
+                if os.path.isfile(src_) and not os.path.exists(dst_) and time.time() - os.path.getmtime(src_) > 120:
+                    os.makedirs(os.path.dirname(dst_), exist_ok=True)
+                    shutil.move(src_, dst_)
+                    log('%s: a film in its own right, not an extra of %s: put with the films' % (film_, show_))
     if not check:   # (what fetches stopped part way left behind, thrown away: this one holds the lock, so none is coming in now. The Blade's
         # five tries left 30 GB on the G-Drive: John, 17 Nov 2026)
         for top in [root] + ([R['tvshows']] if R.get('tvshows') else []):
@@ -768,13 +781,19 @@ def _run(check):
             TBL[:] = films
         subs = [x for x in items if x['Path'].lower().endswith('.srt')]
         xs = [f for f in films if extra_of(f['Path'])]
-        films = [f for f in films if not extra_of(f['Path'])]
+        # (a whole film among a download's extras, its name with its year and a film's size (a gigabyte or more): a film in its own right, not an
+        # extra. Dekalog's own two films, A Short Film About Killing and A Short Film About Love: John, 29 Nov 2026, "The theatrical versions of
+        # the deploy should be put as films in their own right")
+        own = [f for f in xs if int(f.get('Size') or 0) >= 1e9 and title_of(f['Name'])[1]]
+        xs = [f for f in xs if f not in own]
+        ownp = set(f['Path'] for f in own)
+        films = [f for f in films if not extra_of(f['Path'])] + own
         for f in films + xs:
             path, size = f['Path'], max(0, int(f.get('Size') or 0))
             key = '%s:%s|%d' % (src['remote'], path, size)
             if not src['delete'] and key in seen:
                 continue   # (fetched before: TorBox keeps its copy)
-            xf = extra_of(path)
+            xf = None if path in ownp else extra_of(path)   # (a film in its own right among the extras: a film, as above)
             xep = None
             if xf is not None:   # (an extra: named after its film, the film in that folder of the download, as that is named)
                 film = next((x for x in films if os.path.dirname(x['Path']) == xf), None)
