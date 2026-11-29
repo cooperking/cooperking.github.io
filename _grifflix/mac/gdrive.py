@@ -755,6 +755,144 @@ def gilded_gone(R):
         log('The Gilded Age: not deleted: %s' % e)
 
 
+# (the Audio folder's recordings of films in Grifflix: each moved whole, its recording, pictures and details, into its film's Extras, in a
+# folder of its own, Extras/Audio, for John to decide what's done with them; a note of what went where left in the Audio folder and kept
+# here, and what's left there is audio of films not in Grifflix: John, 29 Nov 2026, "Can any matching audio to a film in my collection be
+# moved to the extras of that folder in the film section. I'll then work out what to do with them. Keep a note of what was moved". The 74
+# below matched a film by the very same folder name, or by its title and year (6), checked on 29 Nov; the other 328 are of films not here)
+AUDIO_TO_FILMS = [
+    ('127 Hours (2010)', '127 Hours (2010)'),
+    ('8MM (1999)', '8MM (1999)'),
+    ('Airplane! (1980)', 'Airplane! (1980)'),
+    ('Alien (1979)', 'Alien (1979)'),
+    ('American Beauty (1999)', 'American Beauty (1999)'),
+    ('Apocalypse Now (1979)', 'Apocalypse Now (1979)'),
+    ('Argo (2012)', 'Argo (2012)'),
+    ('Armageddon (1998)', 'Armageddon (1998)'),
+    ('Back to the Future II (1989)', 'Back to The Future II (1989)'),
+    ('Beverly Hills Cop (1984)', 'Beverly Hills Cop (1984)'),
+    ('Big (1988)', 'Big (1988)'),
+    ('Blade Runner (1982)', 'Blade Runner (1982)'),
+    ('Blazing Saddles (1974)', 'Blazing Saddles (1974)'),
+    ('Boogie Nights (1997)', 'Boogie Nights (1997)'),
+    ('Boyz n the Hood (1991)', 'Boyz n the Hood (1991)'),
+    ('Carnival Of Souls (1962)', 'Carnival of Souls (1962)'),
+    ('Carrie (1976)', 'Carrie (1976)'),
+    ('Chinatown (1974)', 'Chinatown (1974)'),
+    ('City Slickers (1991)', 'City Slickers (1991)'),
+    ('Crash (2005)', 'Crash (2004)'),
+    ('Dazed and Confused (1993)', 'Dazed and Confused (1993)'),
+    ('Dead Ringers (1988)', 'Dead Ringers (1988)'),
+    ('Die Hard (1988)', 'Die Hard (1988)'),
+    ('Donnie Darko (2001)', 'Donnie Darko (2001)'),
+    ('Dracula (1931)', 'Dracula (1931)'),
+    ('Elf (2003)', 'Elf (2003)'),
+    ('Fear and Loathing in Las Vegas (1998)', 'Fear And Loathing In Las Vegas (1998)'),
+    ('Forrest Gump (1994)', 'Forrest Gump (1994)'),
+    ('From Dusk Till Dawn (1996)', 'From Dusk Till Dawn (1996)'),
+    ('Gallipoli (1981)', 'Gallipoli (1981)'),
+    ('Ghostbusters (1984)', 'Ghostbusters (1984)'),
+    ('Gladiator (2000)', 'Gladiator (2000)'),
+    ('Goldfinger (1964)', 'Goldfinger (1964)'),
+    ('Groundhog Day (1993)', 'Groundhog Day (1993)'),
+    ('Halloween (1978)', 'Halloween (1978)'),
+    ('Mona Lisa (1986)', 'Mona Lisa (1986)'),
+    ('My Fair Lady (1964)', 'My Fair Lady (1964)'),
+    ('Network (1976)', 'Network (1976)'),
+    ('Night of the Living Dead (1968)', 'Night of the Living Dead (1968)'),
+    ('One Flew Over the Cuckoos Nest (1975)', 'One Flew Over The Cuckoos Nest (1975)'),
+    ('Patton (1970)', 'Patton (1970)'),
+    ('Psycho (1960)', 'Psycho (1960)'),
+    ('RoboCop (1987)', 'RoboCop (1987)'),
+    ('Rocky (1976)', 'Rocky (1976)'),
+    ('Signs (2002)', 'Signs (2002)'),
+    ('Star Wars - Episode IV - A New Hope (1977)', 'Star Wars Episode IV A New Hope (1977)'),
+    ('Starman (1984)', 'Starman (1984)'),
+    ('Targets (1968)', 'Targets (1968)'),
+    ('Taxi Driver (1976)', 'Taxi Driver (1976)'),
+    ('Terminator 2 - Judgment Day (1991)', 'Terminator 2 Judgment Day (1991)'),
+    ('The Deer Hunter (1978)', 'The Deer Hunter (1978)'),
+    ('The Departed (2006)', 'The Departed (2006)'),
+    ('The Exorcist (1973)', 'The Exorcist (1973)'),
+    ('The Fugitive (1993)', 'The Fugitive (1993)'),
+    ('The Game (1997)', 'The Game (1997)'),
+    ('The Godfather (1972)', 'The Godfather (1972)'),
+    ('The Godfather Part II (1974)', 'The Godfather Part II (1974)'),
+    ('The Graduate (1967)', 'The Graduate (1967)'),
+    ('The King of Comedy (1982)', 'The King of Comedy (1982)'),
+    ('The Lord of the Rings - The Fellowship of the Ring (2001)', 'The Lord of the Rings The Fellowship of the Ring (2001)'),
+    ('The Matrix (1999)', 'The Matrix (1999)'),
+    ('The Neverending Story (1984)', 'The NeverEnding Story (1984)'),
+    ('The Omen (1976)', 'The Omen (1976)'),
+    ('The Princess Bride (1987)', 'The Princess Bride (1987)'),
+    ('The Sound of Music (1965)', 'The Sound of Music (1965)'),
+    ('The Unbearable Lightness of Being (1988)', 'The Unbearable Lightness Of Being (1988)'),
+    ('This is Spinal Tap (1984)', 'This is Spinal Tap (1984)'),
+    ('Trainspotting (1996)', 'Trainspotting (1996)'),
+    ('Tron (1982)', 'Tron (1982)'),
+    ('True Stories (1986)', 'True Stories (1986)'),
+    ('WALL·E (2008)', 'WALL-E (2008)'),
+    ('Who Framed Roger Rabbit (1988)', 'Who Framed Roger Rabbit (1988)'),
+    ('Willow (1988)', 'Willow (1988)'),
+    ('Willy Wonka and the Chocolate Factory (1971)', 'Willy Wonka & The Chocolate Factory (1971)'),
+]
+AUDIO_MOVED = os.path.join(HOME, 'audio-moved.json')
+
+
+def audio_to_films(root):
+    """Once: each of AUDIO_TO_FILMS moved from Audio to its film's Extras/Audio, never over a file already there; its folder (and the drive's
+    hidden "._" companion of it) gone once empty. What was moved, and what wasn't and why, kept in audio-moved.json and in a note in Audio."""
+    if os.path.exists(AUDIO_MOVED):
+        return
+    src_root = os.path.join(os.path.dirname(root.rstrip('/')), 'Audio')
+    if not os.path.isdir(src_root):
+        return
+    hidden = lambda n: n.startswith('._') or n == '.DS_Store'
+    moved, kept = [], []
+    for a, film in AUDIO_TO_FILMS:
+        s_ = os.path.join(src_root, a)
+        fd = os.path.join(root, film)
+        if not os.path.isdir(s_):
+            kept.append({'audio': a, 'film': film, 'why': 'not in Audio now'})
+            continue
+        if not os.path.isdir(fd) or not any(n.lower().endswith(VIDEO) and not hidden(n) for n in os.listdir(fd)):
+            kept.append({'audio': a, 'film': film, 'why': 'the film’s folder isn’t there now'})
+            continue
+        dd = os.path.join(fd, 'Extras', 'Audio')
+        os.makedirs(dd, exist_ok=True)
+        got, there = [], []
+        for n in sorted(os.listdir(s_)):
+            if hidden(n):
+                continue
+            if os.path.exists(os.path.join(dd, n)):
+                there.append(n)
+                continue
+            shutil.move(os.path.join(s_, n), os.path.join(dd, n))
+            got.append(n)
+        if not [n for n in os.listdir(s_) if not hidden(n)]:
+            shutil.rmtree(s_, ignore_errors=True)
+            try:
+                os.remove(os.path.join(src_root, '._' + a))
+            except OSError:
+                pass
+        moved.append({'audio': a, 'film': film, 'to': dd, 'files': got, 'already_there': there})
+        log('Audio: %s moved to %s/Extras/Audio (%d files%s)' % (a, film, len(got), ', %d already there left in Audio' % len(there) if there else ''))
+    left = sorted(n for n in os.listdir(src_root) if os.path.isdir(os.path.join(src_root, n)) and not hidden(n))
+    note = ['The audio of films in Grifflix, moved on %s, each folder whole into its film’s Extras, in a folder called Audio:' % time.strftime('%d %b %Y %H:%M'), '']
+    note += ['%s  →  Movies/%s/Extras/Audio%s' % (m['audio'], m['film'], ' (%d of its files were there already, so left here)' % len(m['already_there']) if m['already_there'] else '') for m in moved]
+    if kept:
+        note += ['', 'Not moved:'] + ['%s (%s)' % (k['audio'], k['why']) for k in kept]
+    note += ['', 'Left here: %d folders, audio of films not in Grifflix.' % len(left)]
+    try:
+        with open(os.path.join(src_root, 'Moved to their films (%s).txt' % time.strftime('%d %b %Y')), 'w', encoding='utf-8') as f_:
+            f_.write('\n'.join(note) + '\n')
+    except OSError as e:
+        log('Audio: the note couldn’t be written: %s' % e)
+    with open(AUDIO_MOVED, 'w', encoding='utf-8') as f_:
+        json.dump({'at': time.strftime('%Y-%m-%d %H:%M'), 'moved': moved, 'not_moved': kept, 'left': left}, f_, ensure_ascii=False, indent=1)
+    log('Audio: %d moved to their films’ Extras, %d not moved, %d left in Audio (films not in Grifflix)' % (len(moved), len(kept), len(left)))
+
+
 def ga_dir(t, y, tid):
     return '%s (%d) [tmdbid-%d]' % (t, y, tid)
 
@@ -898,6 +1036,10 @@ def _run(check):
             gilded_gone(R)
         except Exception as e:
             log('The Gilded Age: %s' % e)
+        try:
+            audio_to_films(root)
+        except Exception as e:
+            log('Audio: %s' % e)
     if not check:   # (what fetches stopped part way left behind, thrown away: this one holds the lock, so none is coming in now. The Blade's
         # five tries left 30 GB on the G-Drive: John, 17 Nov 2026)
         for top in [root] + ([R['tvshows']] if R.get('tvshows') else []):
