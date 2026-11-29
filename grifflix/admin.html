@@ -1308,7 +1308,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   var bfiMiss = function (x) { return x.miss === true || (x.miss !== false && /^no film of that name/i.test(x.why || '')); };
   var bfiAll = function () { return BFT.T.concat(BFT.G, BFT.H); };   // (those in BFI Kermode, those of the playlist with no introduction on the G-Drive, and those with their films)
   // (one in BFI Kermode not yet given its film on TMDB, to give it (TMDB…): John, 29 Nov 2026, "I need to filter those missing tmdb")
-  var bfiNoTm = function (x) { return !!x.file && !x.broken && !(x.tmdb && (x.tmdb.id || x.tmdb.films)); };   // (those in BFI Kermode, and those of the playlist with no introduction on the G-Drive)
+  var bfiNoTm = function (x) { return !!x.file && !x.broken && !(x.tmdb && (x.tmdb.id || x.tmdb.films || x.tmdb.imdb)); };   // (those in BFI Kermode, and those of the playlist with no introduction on the G-Drive)
   function bfiShown() {
     var q = ($('#bfiq').value || '').trim().toLowerCase(), d = BFT.dir, art = function (t) { return String(t).replace(/^(the|a|an)\s+/i, '').toLowerCase(); };
     var R = bfiAll().map(function (x) { var tm = x.tmdb || null; return { x: x, k: x.file || x.k, nf: !x.file, t: (tm && tm.title) || x.title || String(x.name || '').replace(/^Mark Kermode introduces\s+/i, '').replace(/\s*\(\d{4}\)\s*$/, ''), y: +((tm && tm.year) || x.year) || 0, a: x.file ? x.mt || x.at || 0 : 0, tm: tm, p: x.pl || 0, pd: x.pld || '',
@@ -1336,7 +1336,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       '<table class="btab"><thead><tr><th class="ck"><input type="checkbox" class="cbpick" id="bfickall" aria-label="Tick all shown"' + (all ? ' checked' : '') + '></th>' + hd('title', 'Film', 'bt') + hd('year', 'Year', 'by') + hd('pl', 'Added to playlist', 'bp') + hd('why', 'Why it’s here', 'bw') + hd('arr', 'Came', 'bc') + '<th></th></tr></thead><tbody>' +
       R.map(function (r) { var on = !!BFT.pick[r.k], x = r.x;
         return '<tr data-k="' + esc(r.k) + '"' + (on ? ' class="on"' : '') + '><td class="ck"><input type="checkbox" class="cbpick bfipk"' + (on ? ' checked' : '') + ' aria-label="Tick ' + esc(r.t) + '"></td>' +
-          '<td>' + (r.tm && r.tm.films ? '<small style="margin:0 0 2px">A double bill</small>' : '') + (r.tm && r.tm.id && BFT.pre[r.tm.id] ? '<img class="bpre" alt="" loading="lazy" src="/grifflix/img/bfi/pre/' + esc(r.tm.id) + '.jpg" title="Its picture from BFI Player, got ahead">' : '') + '<b>' + esc(r.t) + '</b>' + (r.tm ? (r.tm.films || (r.tm.id ? [r.tm] : [])).map(function (f) { return ' <a class="tmtag" href="https://www.themoviedb.org/' + (f.kind === 'tv' ? 'tv' : 'movie') + '/' + esc(f.id) + '" target="_blank" rel="noopener" title="' + esc((f.title || '') + (f.year ? ' (' + f.year + ')' : '') + (r.tm.auto ? ': found on TMDB by its title and year' : ': chosen by you on TMDB')) + '">TMDB' + (r.tm.films ? ' ' + esc(f.year || '') : '') + '</a>'; }).join('') : '') + (x.file && x.file !== x.name + '.mp4' ? '<small>In the folder as “' + esc(x.file) + '”</small>' : '') + (x.film && (r.nf || x.broken) ? '<small>In Grifflix as ' + FL(x.film, x.fyear, x.fid) + (x.fyear ? ' (' + x.fyear + ')' : '') + '</small>' : '') +   // (its film's page, where it's here)
+          '<td>' + (r.tm && r.tm.films ? '<small style="margin:0 0 2px">A double bill</small>' : '') + (r.tm && r.tm.id && BFT.pre[r.tm.id] ? '<img class="bpre" alt="" loading="lazy" src="/grifflix/img/bfi/pre/' + esc(r.tm.id) + '.jpg" title="Its picture from BFI Player, got ahead">' : '') + '<b>' + esc(r.t) + '</b>' + (r.tm ? (r.tm.films || (r.tm.id ? [r.tm] : [])).map(function (f) { return ' <a class="tmtag" href="https://www.themoviedb.org/' + (f.kind === 'tv' ? 'tv' : 'movie') + '/' + esc(f.id) + '" target="_blank" rel="noopener" title="' + esc((f.title || '') + (f.year ? ' (' + f.year + ')' : '') + (r.tm.auto ? ': found on TMDB by its title and year' : ': chosen by you on TMDB')) + '">TMDB' + (r.tm.films ? ' ' + esc(f.year || '') : '') + '</a>'; }).join('') : '') +
+            (r.tm && r.tm.imdb && !r.tm.id ? ' <a class="tmtag" href="https://www.imdb.com/title/' + esc(r.tm.imdb) + '/" target="_blank" rel="noopener" title="Given by you by its IMDb number: TMDB has no such film">IMDb</a>' : '') + (x.file && x.file !== x.name + '.mp4' ? '<small>In the folder as “' + esc(x.file) + '”</small>' : '') + (x.film && (r.nf || x.broken) ? '<small>In Grifflix as ' + FL(x.film, x.fyear, x.fid) + (x.fyear ? ' (' + x.fyear + ')' : '') + '</small>' : '') +   // (its film's page, where it's here)
           // (on a phone, the year, when it went into the playlist, when it came and why it's here, under its name, the columns not shown)
           '<small class="bmob">' + esc([r.y || '', r.pd ? 'added ' + new Date(r.pd + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : r.p ? 'number ' + r.p + ' in the playlist' : '', r.a ? 'came ' + new Date(r.a * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · ')) + '</small><small class="bmob">' + esc(r.w) + '</small></td><td class="by">' + (r.y || '') + '</td>' +
           // (the day it went into the BFI's playlist where its feed says (its newest), else its place there, 1 the newest)
@@ -1374,6 +1375,25 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
           BFT.go(null, '?tmdb=' + encodeURIComponent(v)).then(function (r) {
             if (inp.value.trim() !== v) return;
             var F = r.films || [];
+            // (an IMDb link TMDB has no film for: put with the film in Grifflix that has that IMDb number, else kept by it till that film
+            // comes, as the unmatched films can be: John, 29 Nov 2026, "I need the ability to match by IMDb - that was set up before but not
+            // for the bfi films")
+            if (!F.length && r.imdb) {
+              var I = r.imdb;
+              hits.innerHTML = '<span class="stat" style="margin:0 0 6px;display:block">TMDB has no film for ' + esc(I.imdb) + '. ' + (I.here ? 'In Grifflix, <b>' + esc(I.title) + '</b>' + (I.year ? ' (' + esc(I.year) + ')' : '') + ' has that IMDb number.' : 'No film in Grifflix has that IMDb number yet.') + '</span>' +
+                '<button class="btn" type="button" data-bfiimdb>' + (I.here ? 'Put it with ' + esc(I.title) : 'Keep its name, with this IMDb number') + '</button>' + (I.here ? '' : '<span class="stat" style="margin:4px 0 0;display:block">It goes with the film once one with that number is in Grifflix.</span>');
+              hits.querySelector('[data-bfiimdb]').onclick = function () {
+                var bt = this; bt.disabled = true; bt.textContent = I.here ? 'Putting it with its film…' : 'Keeping it…';
+                BFT.go({ op: 'imdb', file: x.file, imdb: I.imdb }).then(function (j) {
+                  toast(j.here ? 'Named “' + j.name + '”: putting it with ' + j.title : 'Kept as “' + j.name + '”, with ' + j.imdb + ': it goes with that film once it’s in Grifflix');
+                  delete BFT.pick[k];
+                  x.file = j.name + '.mp4'; x.name = j.name; x.title = j.title; x.year = +j.year || null; x.tmdb = { imdb: j.imdb, title: j.title, year: j.year ? String(j.year) : '' };
+                  x.why = j.here ? 'being put with ' + j.title : 'no film in Grifflix has its IMDb number (' + j.imdb + ', given by you): it goes with the film once that’s in Grifflix'; x.guesses = [];
+                  bfiTable(); setTimeout(function () { bfiLook(true); }, j.here ? 20000 : 60000);
+                }).catch(function (e) { bt.disabled = false; bt.textContent = I.here ? 'Put it with ' + I.title : 'Keep its name, with this IMDb number'; toast(e.message); });
+              };
+              return;
+            }
             hits.innerHTML = F.length ? F.map(function (f, i) { return '<button class="tmhit" type="button" data-i="' + i + '">' + (f.poster ? '<img alt="" src="' + esc(f.poster) + '">' : '<span class="np"></span>') +
               '<span><b>' + esc(f.title) + '</b>' + (f.year ? ' (' + esc(f.year) + ')' : '') + (f.kind === 'tv' ? ' · TV' : '') + (f.orig && f.orig !== f.title ? '<small>' + esc(f.orig) + '</small>' : '') + '</span></button>'; }).join('') : '<span class="stat">Nothing on TMDB called that.</span>';
             Array.prototype.forEach.call(hits.querySelectorAll('.tmhit'), function (bt) { bt.onclick = function () {
