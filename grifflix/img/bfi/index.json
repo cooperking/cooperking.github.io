@@ -1,6 +1,7 @@
 {
 "have": {
 "00716627af6057ededf9ddd4710415b9": "https://player.bfi.org.uk/subscription/film/watch-lynchoz-2022-online",
+"0282c52a4b34b5a573d930a88959fd07": "https://player.bfi.org.uk/subscription/film/watch-jeanne-dielman-23-quai-du-commerce-1080-bruxelles-1975-online",
 "05a17e39a52042f2b9b415bdf7bee7cb": "https://player.bfi.org.uk/subscription/film/watch-ghost-world-2001-online",
 "08715d3f1c628d099fed02adef7fc9c0": "https://player.bfi.org.uk/subscription/film/watch-body-double-1984-online",
 "0a9a87de7afa43fb365881270978ef68": "https://player.bfi.org.uk/subscription/film/watch-la-haine-1995-online",
@@ -154,6 +155,7 @@
 "c3561754f793b116e90605455c1c1d0b": "https://player.bfi.org.uk/subscription/film/watch-crash-1996-online",
 "c3aa03bd26581f73852fe655c49bf2be": "https://player.bfi.org.uk/subscription/film/watch-bad-timing-1980-online",
 "c4409d99b844949e7e78f95c860c95de": "https://player.bfi.org.uk/subscription/film/watch-brief-encounter-1945-online",
+"c4b5f584faa0d40e715f31150d67ed9a": "https://player.bfi.org.uk/subscription/film/watch-maitresse-1976-online",
 "c4e1d21e29e1d64c0d3610b8e022750b": "https://player.bfi.org.uk/subscription/film/watch-parasite-2019-online",
 "c98fe4e4a80262b42c7b465c4db50fd0": "https://player.bfi.org.uk/subscription/film/watch-rose-of-nevada-2025-online",
 "c9eb4eb7381b7e007cb9ce58d657cd0d": "https://player.bfi.org.uk/subscription/film/watch-nosferatu-the-vampyre-1979-online",
@@ -223,6 +225,11 @@
 "1019184": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-inland-2022-online",
 "title": "Inland",
+"year": 2023
+},
+"1019185": {
+"page": "https://player.bfi.org.uk/subscription/film/watch-name-me-lawand-2022-online",
+"title": "Name Me Lawand",
 "year": 2023
 },
 "1023732": {
@@ -378,6 +385,11 @@
 "11906": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-suspiria-1977-online",
 "title": "Suspiria",
+"year": 1977
+},
+"11935": {
+"page": "https://player.bfi.org.uk/subscription/film/watch-capricorn-one-1977-online",
+"title": "Capricorn One",
 "year": 1977
 },
 "12143": {
@@ -795,6 +807,11 @@
 "title": "The Goob",
 "year": 2014
 },
+"290802": {
+"page": "https://player.bfi.org.uk/subscription/film/watch-night-will-fall-2014-online",
+"title": "Night Will Fall",
+"year": 2014
+},
 "290815": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-court-2014-online",
 "title": "Court",
@@ -1059,6 +1076,11 @@
 "page": "https://player.bfi.org.uk/subscription/film/watch-loveless-2017-online",
 "title": "Loveless",
 "year": 2017
+},
+"43346": {
+"page": "https://player.bfi.org.uk/subscription/film/watch-genevieve-1953-online",
+"title": "Genevieve",
+"year": 1953
 },
 "436245": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-daphne-2017-online",
