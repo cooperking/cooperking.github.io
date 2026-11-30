@@ -2051,7 +2051,12 @@ def make_handler(g):
                                 if not (d_ or t_) and key == 'movies':
                                     y_ = i.get('ProductionYear') or 0
                                     fn_ = fold(re.sub(r'\s*\((19|20)\d\d\)\s*$', '', os.path.basename(os.path.dirname(i.get('Path') or '')).strip()))   # (its folder's name too, where the media server named it otherwise: Anthem taken for "Echo Anthem")
-                                    d_, c_, t_, s_, sl0_ = next((CT[(n_, y_ + dy)] for n_ in (fold(i.get('Name')), fn_) for dy in (0, 1, -1) if (n_, y_ + dy) in CT), None) or CTT.get(str((i.get('ProviderIds') or {}).get('Tmdb') or '-')) or ('', '', [], [], '')
+                                    # (and its folder's year too, where TMDB dates it otherwise: The Woman with the Knife is 1969 in its folder and
+                                    # at Criterion, 2010 on TMDB, and was shown missing from World Cinema Project No. 6: John, 30 Nov 2026, "it says
+                                    # one to get on the Scorsese World cinema project in box sets, but I have the film")
+                                    fy_ = re.search(r'\(((?:19|20)\d\d)\)', os.path.basename(os.path.dirname(i.get('Path') or '')))
+                                    ys_ = [y_] + ([int(fy_.group(1))] if fy_ and int(fy_.group(1)) != y_ else [])
+                                    d_, c_, t_, s_, sl0_ = next((CT[(n_, yy_ + dy)] for yy_ in ys_ for n_ in (fold(i.get('Name')), fn_) for dy in (0, 1, -1) if (n_, yy_ + dy) in CT), None) or CTT.get(str((i.get('ProviderIds') or {}).get('Tmdb') or '-')) or ('', '', [], [], '')
                                 if not (d_ or t_) and key == 'tv':
                                     # (a series by its name and year, as a film is (Agnès de ci de là Varda, one of Criterion's films, in The Complete
                                     # Films of Agnès Varda); or a series that is a box set of Criterion's whole, its episodes Criterion's films (Small
