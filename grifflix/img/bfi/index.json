@@ -11,6 +11,7 @@
 "0d6e647a0328abc06025a9c3ca072595": "https://player.bfi.org.uk/subscription/film/watch-les-amants-du-pont-neuf-1991-online",
 "0f3b3f11a6a3348ed18f6c034d98e274": "https://player.bfi.org.uk/subscription/film/watch-stan-ollie-2019-online",
 "1250be5218bf3de1da82f2cbbda20439": "https://player.bfi.org.uk/subscription/film/watch-the-wind-that-shakes-the-barley-2006-online",
+"12938fe1ee3a8d505675d3702dceffe9": "https://player.bfi.org.uk/subscription/film/watch-hundreds-of-beavers-2024-online",
 "12b0b9a46a6b05efdfe9099391ea9bff": "https://player.bfi.org.uk/subscription/film/watch-all-we-imagine-as-light-2024-online",
 "142af25715659dd594b8907a6409b69d": "https://player.bfi.org.uk/subscription/film/watch-the-devils-backbone-2001-online",
 "16235f5b03f6ef3224e51bae2bdaf8a7": "https://player.bfi.org.uk/subscription/film/watch-the-act-of-killing-2012-online",
@@ -274,6 +275,11 @@
 "title": "Scala!!!",
 "year": 2024
 },
+"103663": {
+"page": "https://player.bfi.org.uk/subscription/film/watch-the-hunt-2012-online",
+"title": "The Hunt",
+"year": 2012
+},
 "104": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-run-lola-run-1998-online",
 "title": "Run Lola Run",
@@ -498,6 +504,11 @@
 "page": "https://player.bfi.org.uk/subscription/film/watch-the-proposition-2006-online",
 "title": "The Proposition",
 "year": 2005
+},
+"16665": {
+"page": "https://player.bfi.org.uk/subscription/film/watch-whisky-galore-1949-online",
+"title": "Whisky Galore!",
+"year": 1949
 },
 "1678": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-godzilla-1954-online",
@@ -874,6 +885,11 @@
 "title": "Orion: The Man Who Would Be King",
 "year": 2015
 },
+"33431": {
+"page": "https://player.bfi.org.uk/subscription/film/watch-a-snake-of-june-2002-online",
+"title": "A Snake of June",
+"year": 2003
+},
 "33592": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-white-of-the-eye-1987-online",
 "title": "White of the Eye",
@@ -948,6 +964,11 @@
 "page": "https://player.bfi.org.uk/subscription/film/watch-land-and-freedom-1995-online",
 "title": "Land and Freedom",
 "year": 1995
+},
+"39043": {
+"page": "https://player.bfi.org.uk/subscription/film/watch-countess-dracula-1970-online",
+"title": "Countess Dracula",
+"year": 1971
 },
 "39269": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-out-of-the-blue-1980-online",
@@ -1039,6 +1060,11 @@
 "title": "Loveless",
 "year": 2017
 },
+"43028": {
+"page": "https://player.bfi.org.uk/subscription/film/watch-victim-1961-online",
+"title": "Victim",
+"year": 1961
+},
 "43346": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-genevieve-1953-online",
 "title": "Genevieve",
@@ -1098,6 +1124,11 @@
 "page": "https://player.bfi.org.uk/subscription/film/watch-a-cambodian-spring-2018-online",
 "title": "A Cambodian Spring",
 "year": 2018
+},
+"462785": {
+"page": "https://player.bfi.org.uk/subscription/film/watch-london-symphony-2017-online",
+"title": "London Symphony",
+"year": 2017
 },
 "46581": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-immoral-tales-1974-online",
