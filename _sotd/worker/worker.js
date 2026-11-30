@@ -337,6 +337,22 @@ export default {
       await env.SOTD.put('tarzanRefetch2', String(Date.now()));
       await johnRefetch(env, '6FwMGM0Dtmf0vz6BdIc8uP', 'OMi-Q3qI3gw');
     })().catch(e => console.log('tarzanRefetch: ' + (e && e.message))));
+    ctx.waitUntil((async () => {   // once: 29 Nov 2026's song (Look What You've Done) published as its facts were written, with no notification (John, 30 Nov 2026: "yesterday's song should be published with no notifications")
+      if (await env.SOTD.get('pub293')) return;
+      await env.SOTD.put('pub293', String(Date.now()));
+      const t = '4zLfJHBHtyQFBf4Wc0NFuM', sent = (await env.SOTD.get('pushSent', 'json')) || [];
+      if (!sent.includes(t)) await env.SOTD.put('pushSent', JSON.stringify(sent.concat(t).slice(-60)));   // (never notified)
+      const pend = await (await fetch(SITE_SONGS + 'facts-pending.json?t=' + Date.now(), { cf: { cacheTtl: 0 } })).json(), e = ((pend || {}).songs || {})[t];
+      const out = { at: new Date().toISOString() };
+      if (e) {
+        const signed = (await env.SOTD.get('factsSigned', 'json')) || {};
+        const a = {}; for (const [k, v] of Object.entries(e.a || {})) a[k] = { name: String(v.name || '').slice(0, 200), f: (v.f || []).map(cleanFact).filter(Boolean) };
+        signed[t] = { at: out.at, s: (e.s || []).map(cleanFact).filter(Boolean), a };
+        await env.SOTD.put('factsSigned', JSON.stringify(signed));
+        out.job = await startFactsJob(env, out.at); out.s = signed[t].s.length;
+      } else out.none = true;
+      if (env.MEDIA) await env.MEDIA.put('diag/pub293.json', JSON.stringify(out, null, 1), { httpMetadata: { contentType: 'application/json' } });
+    })().catch(async e => { if (env.MEDIA) await env.MEDIA.put('diag/pub293.json', JSON.stringify({ error: String(e && (e.stack || e.message) || e) }), { httpMetadata: { contentType: 'application/json' } }).catch(() => {}); }));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
       await env.SOTD.put('diagCollab4', String(Date.now()));
