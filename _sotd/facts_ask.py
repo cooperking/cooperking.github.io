@@ -38,6 +38,19 @@ def said(ok, songs, text, session=''):   # how this call went, for the Status ta
     return 0 if ok else 1
 
 
+def on_calendar():
+    """The songs on John's calendar now (the Worker's songs.json), or None if it can't be read: a song he took off his Spotify
+    playlist stays in sources.json, and wasn't to have facts written again (John, 30 Nov 2026: "i buried my brain in el segundo",
+    taken off, had its facts written a second time)."""
+    import urllib.request
+    try:
+        req = urllib.request.Request('https://sotd-playlists.cooperking.workers.dev/songs.json', headers={'User-Agent': 'SongOfTheDayCalendar/1.0'})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return set(x['id'] for x in json.loads(r.read()).get('songs') or [] if x.get('id'))
+    except Exception:
+        return None
+
+
 def fold(t):   # a title folded: " - Remastered 2011", brackets, case and punctuation not counting
     t = re.sub(r'\s+-\s+.*$', '', t or '')
     t = re.sub(r'\s*[(\[][^)\]]*[)\]]', '', t)
@@ -97,8 +110,9 @@ def main():
         save_carried(live, pending)
         for tid, oid, how in moved:
             print('facts carried over (%s): %s from the version it replaced, %s' % (how, tid, oid))
+    cal = on_calendar()
     need = sorted((s['n'], tid, s['title'], s['artist']) for tid, s in S['songs'].items()
-                  if (tid not in theirs if s.get('upl') else ((tid not in live.get('songs', {}) and tid not in live.get('signed', {})) or tid in redo) and tid not in pending['songs']))
+                  if (tid not in theirs if s.get('upl') else ((tid not in live.get('songs', {}) and tid not in live.get('signed', {})) or tid in redo) and tid not in pending['songs'] and (cal is None or tid in cal)))
     asked = load(ASKED, {})
     now = datetime.datetime.now(datetime.timezone.utc)
     fresh = [x for x in need if not (x[1] in asked and now - datetime.datetime.fromisoformat(asked[x[1]]) < AGAIN_AFTER)]
