@@ -10,7 +10,8 @@ Two things make them line up:
     amount (a version with a different opening, say). If it can't be sure, the timing is left as it came.
 A line still a touch out can be moved half a second at a time in the player, for everyone.
 
-Only the standard library (the 2010 Mac mini's Python), and the media server's own ffmpeg to hear the film.
+Only the standard library (written for the 2010 Mac mini's Python, Grifflix's till 28 Nov 2026), and the media server's own
+ffmpeg to hear the film.
 """
 import json, math, os, re, struct, subprocess, time, urllib.error, urllib.parse, urllib.request
 

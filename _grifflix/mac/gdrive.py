@@ -17,7 +17,8 @@ media server and the site then pick it up by themselves.
     python3 ~/Grifflix/gdrive.py tidy      folders fetched with a website's or squashed name put right
     python3 ~/Grifflix/gdrive.py again ghosts   ones fetched before, whose names have this in them, fetched again next time
 
-It uses rclone 1.63.1 (the last version that runs on macOS 10.13), kept in ~/Grifflix with its own settings.
+It uses rclone, kept in ~/Grifflix with its own settings: on Apple silicon (the Mac mini since 28 Nov 2026) the current one,
+else 1.63.1, the last for macOS 10.13 (the 2010 Mac mini's).
 """
 import json, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request, zipfile
 

@@ -10,6 +10,13 @@ John's rule (19 Nov 2026): "changes to the site go to drafts unless I say otherw
 - An earlier general "go live" from John does not cover later changes: ask about each one.
 - The same applies to other parts of the site with a draft and a live copy: change the draft, leave live to John.
 
+## The Mac mini
+
+Since 28 Nov 2026 Grifflix runs on a new Mac mini: Apple M6, 16 GB, macOS 27, Jellyfin 12.4. Anything in the code, its
+comments or `_grifflix/README.md` about "the old Mac", "the 2010 Mac mini", High Sierra, 4 GB or an old macOS is about the
+one before, and its limits don't apply now; check the look endpoint's `sys` rather than assume. Its ffmpeg is Jellyfin's
+own (`/Applications/Jellyfin.app/Contents/MacOS/ffmpeg`), not on the path: tell any tool that needs it where it is.
+
 ## If the site ever moves to a new repository
 
 John's wish (26 Nov 2026): start the new repository from the current files only, without the old history (the old history still holds,

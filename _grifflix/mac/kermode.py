@@ -50,7 +50,7 @@ VID = ('.mkv', '.webm')
 HALF = re.compile(r'\.(part|ytdl|temp)(\.|$)|\.f\d+\.\w+$|^\.')
 AUTO = '--auto' in sys.argv   # (run by launchd: quiet, polite to YouTube, never asking anything)
 ON_MINI = os.environ.get('KERMODE_HOST') == 'mini'   # (run by the gateway on the Mac mini, the G-Drive its own)
-VENV = os.path.join(G, 'ytdlp')   # (the Mac mini's yt-dlp, in a folder of its own: pip's, so it runs on its older macOS)
+VENV = os.path.join(G, 'ytdlp')   # (the Mac mini's yt-dlp, in a folder of its own: pip's, chosen for the 2010 Mac mini's old macOS; kept on the new one, 28 Nov 2026 on, where it works as well)
 LABEL = 'io.github.cooperking.grifflix-kermode'
 AGENT = os.path.join(HOME, 'Library', 'LaunchAgents', LABEL + '.plist')
 LOGF = os.path.join(G, 'kermode.log')
@@ -106,7 +106,7 @@ def key(name):
     return fold(title), year
 
 
-def tool(name):
+def tool(name):   # (ffmpeg and ffprobe on the Mac mini are Jellyfin's, in its app, not on the path: yt-dlp is told where, 30 Nov 2026)
     for p in [os.path.join(VENV, 'bin', name), os.path.join(HOME, 'bin', name), '/opt/homebrew/bin/' + name, '/usr/local/bin/' + name, shutil.which(name)] + \
              sorted(glob.glob(os.path.join(HOME, 'Library/Python/*/bin', name))) + \
              (['/Applications/Jellyfin.app/Contents/MacOS/' + name] if name in ('ffmpeg', 'ffprobe') else []):
@@ -129,7 +129,7 @@ def ytdlp():
     their own GitHub pages; no administrator rights)."""
     y = tool('yt-dlp')
     if ON_MINI:   # (always its own, pip's, in a folder of its own, kept up to date: another yt-dlp found on the Mac mini read nothing of the
-        # playlist, 27 Nov 2026; and the standalone one needs a newer macOS than the 2010 Mac mini's)
+        # playlist, 27 Nov 2026; and the standalone one needed a newer macOS than the 2010 Mac mini's, Grifflix's till 28 Nov 2026)
         y = os.path.join(VENV, 'bin', 'yt-dlp')
         if not (os.path.isfile(y) and os.access(y, os.X_OK)):
             say('Putting yt-dlp on the Mac mini (once), in %s …' % VENV)
@@ -162,7 +162,8 @@ def ytdlp():
 
 
 def deno():
-    """Deno's path, if it's here and runs (the 2010 Mac mini's macOS may be too old for it)."""
+    """Deno's path, if it's here and runs (an old Mac's macOS may be too old for it, as the 2010 Mac mini's was; the new one's,
+    28 Nov 2026 on, runs it)."""
     for d in (tool('deno'), os.path.join(HOME, '.deno', 'bin', 'deno')):
         if d and os.path.exists(d):
             try:

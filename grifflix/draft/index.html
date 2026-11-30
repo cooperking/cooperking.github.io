@@ -2921,7 +2921,7 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: 'ddf9bde84da0' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: 'acc34517c7ea' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -8270,7 +8270,7 @@ function clock(s) { s = Math.round(s); var h = Math.floor(s / 3600), m = Math.fl
 
 /* ------------------------------------------------------------------ the player */
 /* can this device play HEVC (H.265) itself? iPhones, iPads, Macs' Safari, Apple TV, Fire TV: yes; most Chrome and Firefox: no.
-   If it can, those films are only repackaged; if not, the old Mac would have to convert them (too slow). */
+   If it can, those films are only repackaged; if not, they're converted (too slow on the old Mac, 2010, till 28 Nov 2026). */
 var HW = (function () {   // (the Fire TV app asks the stick's own hardware: its browser view says no to HEVC it can play: John, 11 Nov 2026)
   try { if (window.GRIFFLIXTV && GRIFFLIXTV.codecs && store.get('grifflix-hwhevc') !== 'bad') return JSON.parse(GRIFFLIXTV.codecs()) || null; } catch (e) {}
   return null;
