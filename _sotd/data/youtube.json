@@ -7238,6 +7238,50 @@
 ],
 "embed":true,
 "secs":194
+},
+"2Cq60npcpfq6YAlh0Nndkt":{
+"n":294,
+"checked":"2026-11-30",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"NqIiPwr7Q8E",
+"title":"i buried my brain in el segundo",
+"channel":"Tikhet - Topic",
+"score":103
+},
+{
+"id":"MIGcuZOVo4w",
+"title":"Tikhet x Sepalot x Angela Aux - i buried my brain in el segundo",
+"channel":"Ezella",
+"score":65
+},
+{
+"id":"gvdQ9q_fKIc",
+"title":"萬萬沒想到，玄門老祖歸來，被神獸崽子們瘋狂團寵#現代 #搞笑",
+"channel":"小小看劇",
+"score":-70
+},
+{
+"id":"w5j4koVUJ_U",
+"title":"【🔥Eng DUB】She Can Hear What Babies Feel—Then Saves a Hollywood Star’s Son",
+"channel":"VowReel Studio",
+"score":-70
+}
+],
+"id":"NqIiPwr7Q8E",
+"title":"i buried my brain in el segundo",
+"channel":"Tikhet - Topic",
+"kind":"audio",
+"score":103,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":189
 }
 }
 }

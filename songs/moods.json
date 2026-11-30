@@ -6081,7 +6081,7 @@
    "sound": [
     "Mellow",
     "Energetic",
-    "Dreamy"
+    "Melancholy"
    ],
    "claude": [
     "Dark",
@@ -11639,8 +11639,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Dreamy",
     "Mellow",
+    "Dreamy",
     "Romantic"
    ],
    "claude": [
@@ -27109,16 +27109,16 @@
    "title": "We Need a Bigger Dumpster",
    "artist": "Cheekface",
    "moods": [
-    "Joyful",
-    "Energetic"
+    "Energetic",
+    "Joyful"
    ],
    "moodMix": [
     [
-     "Joyful",
+     "Energetic",
      37
     ],
     [
-     "Energetic",
+     "Joyful",
      37
     ],
     [
@@ -27132,11 +27132,11 @@
      100,
      [
       [
-       "Joyful",
+       "Energetic",
        37
       ],
       [
-       "Energetic",
+       "Joyful",
        37
       ],
       [
@@ -27148,8 +27148,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Joyful",
     "Energetic",
+    "Joyful",
     "Playful"
    ],
    "listeners": "none",
@@ -27814,7 +27814,7 @@
     ],
     [
      "Melancholy",
-     27
+     28
     ],
     [
      "Dark",
@@ -27832,7 +27832,7 @@
       ],
       [
        "Melancholy",
-       27
+       28
       ],
       [
        "Dark",
@@ -28063,7 +28063,7 @@
     ],
     [
      "Dreamy",
-     14
+     13
     ]
    ],
    "moodEvidence": [
@@ -28081,7 +28081,7 @@
       ],
       [
        "Dreamy",
-       14
+       13
       ]
      ]
     ]
@@ -28311,7 +28311,7 @@
    "moodMix": [
     [
      "Mellow",
-     32
+     33
     ],
     [
      "Joyful",
@@ -28329,7 +28329,7 @@
      [
       [
        "Mellow",
-       32
+       33
       ],
       [
        "Joyful",
@@ -28721,7 +28721,7 @@
    "moodMix": [
     [
      "Dark",
-     85
+     86
     ],
     [
      "Energetic",
@@ -28739,7 +28739,7 @@
      [
       [
        "Dark",
-       85
+       86
       ],
       [
        "Energetic",
@@ -28864,7 +28864,7 @@
    "moodMix": [
     [
      "Melancholy",
-     25
+     26
     ],
     [
      "Dark",
@@ -28882,7 +28882,7 @@
      [
       [
        "Melancholy",
-       25
+       26
       ],
       [
        "Dark",
@@ -30774,6 +30774,99 @@
       [
        "Indie",
        25
+      ]
+     ]
+    ]
+   ],
+   "check": true
+  },
+  "2Cq60npcpfq6YAlh0Nndkt": {
+   "n": 294,
+   "title": "i buried my brain in el segundo",
+   "artist": "Tikhet, Sepalot, Angela Aux",
+   "moods": [
+    "Dreamy"
+   ],
+   "moodMix": [
+    [
+     "Dreamy",
+     62
+    ],
+    [
+     "Mellow",
+     10
+    ],
+    [
+     "Joyful",
+     9
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Dreamy",
+       62
+      ],
+      [
+       "Mellow",
+       10
+      ],
+      [
+       "Joyful",
+       9
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Dreamy",
+    "Mellow",
+    "Joyful"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Downtempo",
+    "House",
+    "Deep House"
+   ],
+   "genres": [
+    "Electronic"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Electronic",
+     78
+    ],
+    [
+     "Soul & R&B",
+     15
+    ],
+    [
+     "Indie",
+     7
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Electronic",
+       78
+      ],
+      [
+       "Soul & R&B",
+       15
+      ],
+      [
+       "Indie",
+       7
       ]
      ]
     ]

@@ -4043,6 +4043,26 @@
 "job":"Song moods and genres",
 "at":"2026-11-29T09:41:20+00:00"
 }
+},
+"2Cq60npcpfq6YAlh0Nndkt":{
+"v":1,
+"n":294,
+"title":"i buried my brain in el segundo",
+"artist":"Tikhet, Sepalot, Angela Aux",
+"album":"mixtape suite",
+"artists":[
+"0WsCF8nSwGdlOHOv6KbYuh",
+"3sZWrl2jYnPP1vw9cIqDZV"
+],
+"song":null,
+"albumPage":null,
+"checked":"2026-11-30",
+"run":{
+"id":46385132473,
+"n":1036,
+"job":"Song moods and genres",
+"at":"2026-11-30T08:51:44+00:00"
+}
 }
 },
 "artists":{
@@ -18312,6 +18332,37 @@
 "beginArea":"Melbourne",
 "ended":false,
 "url":"https://musicbrainz.org/artist/8af999e2-b2f7-4095-af72-ba91b2683a16"
+}
+},
+"0WsCF8nSwGdlOHOv6KbYuh":{
+"name":"Tikhet",
+"qid":null,
+"found":"spotify link",
+"wiki":null,
+"checked":"2026-11-30",
+"mb":{
+"mbid":"3afbc6af-8e19-4434-a9e4-5d7e7620d687",
+"name":"Tikhet",
+"type":"Group",
+"ended":false,
+"disambiguation":"Sepalot & Angela Aux",
+"url":"https://musicbrainz.org/artist/3afbc6af-8e19-4434-a9e4-5d7e7620d687"
+}
+},
+"3sZWrl2jYnPP1vw9cIqDZV":{
+"name":"Sepalot",
+"qid":null,
+"found":"spotify link",
+"wiki":null,
+"checked":"2026-11-30",
+"mb":{
+"mbid":"7769477c-81f2-442f-93c2-b9a32f9e3415",
+"name":"Sepalot",
+"type":"Person",
+"gender":"Male",
+"country":"Germany",
+"ended":false,
+"url":"https://musicbrainz.org/artist/7769477c-81f2-442f-93c2-b9a32f9e3415"
 }
 }
 },
