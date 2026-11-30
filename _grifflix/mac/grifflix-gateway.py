@@ -10155,12 +10155,25 @@ def kermode_feed(force=False):
 # (films whose Kermode introduction is on BFI Player's own page (player.bfi.org.uk/subscription/kermode-introduces) but not in the YouTube
 # playlist: listed in the BFI tab all the same, as on BFI Player only, for John to get and put in BFI Kermode himself; If I Had Legs I'd Kick
 # You's is with its film already: John, 29 Nov 2026, "add those three to the BFI tab as BFI Player only"; and the ten more his own check of
-# every subscription film's page found with one, none of them on YouTube (years as BFI Player has them): John, 30 Nov 2026, "yes, add them")
-BFI_ONLY = [('Jeanne Dielman, 23 quai du Commerce, 1080 Bruxelles', 1975), ('The Kingdom', 2024), ('Name Me Lawand', 2022),
-            ("If I Had Legs I'd Kick You", 2025),
-            ('Assault on Precinct 13', 1976), ('Earwig', 2021), ('Evil Does Not Exist', 2023), ('Hive', 2020), ('Pretty Red Dress', 2022),
-            ('The Eight Mountains', 2022), ('The New Girlfriend', 2014), ('The Souvenir', 2018), ('The Tribe', 2014),
-            ('Valerie and Her Week of Wonders', 1970)]
+# every subscription film's page found with one, none of them on YouTube (years as BFI Player has them): John, 30 Nov 2026, "yes, add them";
+# and the thirteen more the BFI's own catalogue marks as having one, two subscription films his check missed and eleven rentals, none of them
+# on YouTube either: John, 30 Nov 2026, "yes, add them to the BFI-only list". Each with its film's page on BFI Player, the BFI tab's button
+# going there: the rentals aren't on the subscription Kermode page)
+BFI_ONLY = [('Jeanne Dielman, 23 quai du Commerce, 1080 Bruxelles', 1975, 'subscription/film/watch-jeanne-dielman-23-quai-du-commerce-1080-bruxelles-1975-online'),
+            ('The Kingdom', 2024, 'subscription/film/watch-the-kingdom-2024-online'), ('Name Me Lawand', 2022, 'subscription/film/watch-name-me-lawand-2022-online'),
+            ("If I Had Legs I'd Kick You", 2025, 'subscription/film/watch-if-i-had-legs-id-kick-you-2025-online'),
+            ('Assault on Precinct 13', 1976, 'subscription/film/watch-assault-on-precinct-13-1976-online'), ('Earwig', 2021, 'subscription/film/watch-earwig-2021-online'),
+            ('Evil Does Not Exist', 2023, 'subscription/film/watch-evil-does-not-exist-2023-online'), ('Hive', 2020, 'subscription/film/watch-hive-2020-online'),
+            ('Pretty Red Dress', 2022, 'subscription/film/watch-pretty-red-dress-2022-online'), ('The Eight Mountains', 2022, 'subscription/film/watch-the-eight-mountains-2022-online'),
+            ('The New Girlfriend', 2014, 'subscription/film/watch-the-new-girlfriend-2014-online'), ('The Souvenir', 2018, 'subscription/film/watch-the-souvenir-2018-online'),
+            ('The Tribe', 2014, 'subscription/film/watch-the-tribe-2014-online'), ('Valerie and Her Week of Wonders', 1970, 'subscription/film/watch-valerie-and-her-week-of-wonders-1970-online'),
+            ('Totally F***ed Up', 1993, 'subscription/film/watch-totally-fed-up-1993-online'), ('Flames of Passion', 1989, 'subscription/film/watch-flames-of-passion-1989-online'),
+            ('45 Years', 2015, 'rentals/film/watch-45-years-2015-online'), ('Black Mountain Poets', 2016, 'rentals/film/watch-black-mountain-poets-2016-online'),
+            ('The Blossoming of Maximo Oliveras', 2005, 'rentals/film/watch-the-blossoming-of-maximo-oliveras-2005-online'),
+            ('The Comedian', 2013, 'rentals/film/watch-the-comedian-2013-online'), ('Departure', 2016, 'rentals/film/watch-departure-2016-online'),
+            ('Greek Pete', 2009, 'rentals/film/watch-greek-pete-2009-online'), ('Keep the Lights On', 2012, 'rentals/film/watch-keep-the-lights-on-2012-online'),
+            ('Luxor', 2020, 'rentals/film/watch-luxor-2020-online'), ('North of Vortex', 1992, 'rentals/film/watch-north-of-vortex-1992-online'),
+            ('Poem', 1971, 'rentals/film/watch-poem-1971-online'), ('Ran', 1985, 'rentals/film/watch-ran-1985-online')]
 
 
 # (introductions waiting in BFI Kermode given their years, where their names had none or not their film's: with no year a title several films
@@ -10216,7 +10229,8 @@ def bfi_playlist(g, S):
     newer = [[i, t] for i, t in (D.get('feed') or []) if i not in have and re.search(r'(?i)kermode', t or '')]
     rows = newer + rows
     npl = len(rows)   # (the playlist's own; those on BFI Player only after them, with no place in it)
-    rows = rows + [['bfi:' + fold(t_), 'Mark Kermode reviews %s (%d) | BFI Player' % (t_, y_)] for t_, y_ in BFI_ONLY]
+    rows = rows + [['bfi:' + fold(t_), 'Mark Kermode reviews %s (%d) | BFI Player' % (t_, y_)] for t_, y_, _ in BFI_ONLY]
+    page_ = {'bfi:' + fold(t_): p_ for t_, _, p_ in BFI_ONLY}   # (its film's page on BFI Player, for the BFI tab's button)
     F = S.get('files') or {}
     X_ = load(EXPORT_CACHE, {}) or {}
     k_ = json.dumps([P.get('at'), len(rows), newer[:1], S.get('looked'), S.get('nf'), sorted(F), len(S.get('moved') or []), D.get('at'), X_.get('at')])
@@ -10316,7 +10330,7 @@ def bfi_playlist(g, S):
               'YouTube won’t give its introduction: %s' % re.sub(r'\s*(Use --|See  ?https?://).*$', '', w)[:90] if w else
               'its introduction is new in the playlist: the next check gets it' if n <= len(newer) else 'its introduction isn’t on the G-Drive')
         gone.append({'k': 'yt:' + r[0], 'code': '' if bo_ else r[0], 'title': t, 'year': y, 'pl': None if bo_ else n, 'pld': dates.get(r[0]), 'miss': not f, 'bfionly': bo_,
-                     'film': f['name'] if f else None, 'fyear': f['year'] if f else None,
+                     'page': page_.get(r[0]) if bo_ else None, 'film': f['name'] if f else None, 'fyear': f['year'] if f else None,
                      'why': ('Not in Grifflix; ' if not f else 'In Grifflix, but ') + ph})
     films = {}
     for n, v in F.items():
