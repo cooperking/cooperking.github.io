@@ -291,6 +291,49 @@ def names_add(names):
             pass
 
 
+# (two got once whose files then went missing, neither waiting in BFI Kermode nor put with its film: taken off the lists of those got, once
+# only, so the next check gets them again: John, 30 Nov 2026, "can the mac mini get the two missing and run its latest check now - it should
+# have got them already". Each by its YouTube code, with its name)
+REGET = {'InznY630uyo': 'A Separation (2011)', '-AOM4ah471k': 'Girls Girls Girls (2022)'}
+REGOT = os.path.join(G, 'kermode-reget.txt')   # (the codes let go already, so none is got again more than the once)
+
+
+def reget(folder):
+    """Those in REGET not let go before, and still not here by name, taken off the lists of codes and of names got, here and on the G-Drive."""
+    try:
+        done = {l.strip() for l in open(REGOT, encoding='utf-8') if l.strip()}
+    except OSError:
+        done = set()
+    todo = {i: t for i, t in REGET.items() if i not in done}
+    if not todo:
+        return
+    here = {key(n)[0] for n in names_here(folder)}
+    go = {i: t for i, t in todo.items() if key('Mark Kermode introduces ' + t)[0] not in here}
+    titles = {key('Mark Kermode introduces ' + t)[0] for t in go.values()}
+    for f, drop in ((GOT, lambda l: len(l.split()) == 2 and l.split()[1] in go), (os.path.join(DEST, '.got.txt'), lambda l: len(l.split()) == 2 and l.split()[1] in go),
+                    (NAMES, lambda l: key(l.strip())[0] in titles), (os.path.join(DEST, '.names.txt'), lambda l: key(l.strip())[0] in titles)):
+        try:
+            ls = open(f, encoding='utf-8').read().splitlines()
+        except OSError:
+            continue
+        keep = [l for l in ls if not drop(l)]
+        if len(keep) == len(ls):
+            continue
+        try:
+            open(f + '.new', 'w', encoding='utf-8').write(''.join(l + '\n' for l in keep))
+            os.replace(f + '.new', f)
+        except OSError as e:
+            say('Couldn’t take them off the list in %s: %s' % (f, e))
+            return   # (tried again next time)
+    try:
+        with open(REGOT, 'a', encoding='utf-8') as f:
+            f.write(''.join(i + '\n' for i in todo))
+    except OSError:
+        pass
+    if go:
+        say('To be got again, their files gone missing: %s' % ', '.join(go.values()))
+
+
 def good_url(u):
     """A whole address: not one with "…" in it for the playlist's code, as in an example (John, 26 Nov 2026)."""
     return bool(re.match(r'https?://\S+$', u)) and '…' not in u and '...' not in u and \
@@ -608,6 +651,7 @@ def main(a):
     say('Folder: %s' % folder)
     os.chdir(folder)
     drive()
+    reget(folder)
 
     # 1. what's been got: the codes in the names here, and those kept
     ids = set()
