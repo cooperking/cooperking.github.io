@@ -9720,7 +9720,7 @@ def bfi_now(g, only=None):
     BFI tab in admin. A best guess would help me work out the film but don't move unless sure. Clean up obvious mistakes from the mp4 names"):
     each MP4 (whole, and not touched for five minutes: still being copied or made, left) given its right name; put in its film's Extras
     when sure which film it's of; else listed for John, with the likeliest films."""
-    import subprocess
+    import subprocess, unicodedata
     with BFI_LOCK:
         os.makedirs(BFI_IN, exist_ok=True)
         S = load(BFIF, {}) or {}
@@ -9748,6 +9748,25 @@ def bfi_now(g, only=None):
                     log('BFI introduction made an MP4: %s%s' % (st_, bfi_mp4(ff, fp, src, dst)))
                 except Exception as e:
                     log('BFI introduction %s not made an MP4: %s' % (n, str(e)[:200]))
+        for a_, b_ in BFI_RENAMES.items():   # (given their years, so TMDB finds each one's film: 30 Nov 2026)
+            n_ = 'Mark Kermode introduces %s.mp4' % b_
+            o_ = next((x_ for x_ in (unicodedata.normalize(f_, 'Mark Kermode introduces %s.mp4' % a_) for f_ in ('NFD', 'NFC'))
+                       if os.path.isfile(os.path.join(BFI_IN, x_))), None)   # (a Mac's names have their accents in pieces: Le Mépris)
+            src_, dst_ = os.path.join(BFI_IN, o_ or ''), os.path.join(BFI_IN, n_)
+            if not o_ or os.path.exists(dst_):
+                continue
+            try:
+                os.rename(src_, dst_)
+            except OSError as e:
+                log('BFI introduction %s not given its year: %s' % (o_, e))
+                continue
+            for x_ in {o_, unicodedata.normalize('NFC', o_), unicodedata.normalize('NFD', o_)}:
+                S['files'].pop(x_, None)
+                if x_ in (S.get('tmdb') or {}):
+                    S['tmdb'][n_] = S['tmdb'].pop(x_)
+                (S.get('tmdbtry') or {}).pop(x_, None)
+            record('BFI introduction given its year', file=n_, to=dst_, **{'from': o_})   # (its place in the playlist kept by its name before)
+            log('BFI introduction given its year: %s -> %s' % (o_, n_))
         films = None
         names = sorted(n for n in os.listdir(BFI_IN) if n.lower().endswith('.mp4') and not n.startswith('.'))
         moved = []
@@ -10142,6 +10161,43 @@ BFI_ONLY = [('Jeanne Dielman, 23 quai du Commerce, 1080 Bruxelles', 1975), ('The
             ('Assault on Precinct 13', 1976), ('Earwig', 2021), ('Evil Does Not Exist', 2023), ('Hive', 2020), ('Pretty Red Dress', 2022),
             ('The Eight Mountains', 2022), ('The New Girlfriend', 2014), ('The Souvenir', 2018), ('The Tribe', 2014),
             ('Valerie and Her Week of Wonders', 1970)]
+
+
+# (introductions waiting in BFI Kermode given their years, where their names had none or not their film's: with no year a title several films
+# share wasn't looked up on TMDB at all, so it would never go with its film when that came; with its year, TMDB finds the one film and it
+# goes with it by that film's number. The year is TMDB's where TMDB had already found the film, else the BFI's own for it, from BFI Player's
+# page for the film; Underground and The Fall of the House of Usher left for John, the BFI having two films of each name: John, 30 Nov 2026,
+# "can the videos be renamed correctly, so we have a match when it comes in". Each name as it was here, and as it's to be, after "Mark
+# Kermode introduces ")
+BFI_RENAMES = {
+    'A Hijacking': 'A Hijacking (2012)', 'A Snake Of June (2009)': 'A Snake Of June (2002)',
+    'Amour Fou': 'Amour Fou (2014)', 'Audition': 'Audition (1999)',
+    'Blancanieves': 'Blancanieves (2012)', 'Brick Lane': 'Brick Lane (2007)',
+    'By Our Selves': 'By Our Selves (2015)', 'By the Time It Gets Dark': 'By the Time It Gets Dark (2016)',
+    'Carancho': 'Carancho (2010)', 'Countess Dracula and Ingrid Pitt': 'Countess Dracula (1970)',
+    'Court': 'Court (2015)', 'Delicatessen': 'Delicatessen (1991)',
+    'Distant Voices, Still Lives': 'Distant Voices, Still Lives (1988)', 'Edith Walks': 'Edith Walks (2017)',
+    'Electricity': 'Electricity (2014)', 'For Those in Peril': 'For Those in Peril (2013)',
+    'Frozen River': 'Frozen River (2008)', 'Further Beyond': 'Further Beyond (2016)',
+    'Hadewijch': 'Hadewijch (2009)', 'Half Nelson': 'Half Nelson (2006)',
+    'Hands of the Ripper': 'Hands of the Ripper (1971)', 'Immoral Tales': 'Immoral Tales (1974)',
+    'In a Better World': 'In a Better World (2010)', "Ken Loach's Land and Freedom": 'Land and Freedom (1995)',
+    "L'Age d'Or": "L'Age d'Or (1930)", 'Las Acacias': 'Las Acacias (2011)',
+    'Le Mépris': 'Le Mépris (1963)', 'London Symphony': 'London Symphony (2017)',
+    'Love and Death on Long Island': 'Love and Death on Long Island (1998)', 'Mademoiselle Chambon': 'Mademoiselle Chambon (2009)',
+    'My Brother The Devil': 'My Brother The Devil (2012)', 'Mystery Road': 'Mystery Road (2013)',
+    'Rare Beasts (2019)': 'Rare Beasts (2021)', 'Rose Plays Julie (2019)': 'Rose Plays Julie (2021)',
+    'Short Term 12': 'Short Term 12 (2013)', 'Symptoms': 'Symptoms (1974)',
+    'The Arbor': 'The Arbor (2010)', 'The Bird with the Crystal Plumage': 'The Bird with the Crystal Plumage (1970)',
+    'The Goob': 'The Goob (2014)', 'The Headless Woman': 'The Headless Woman (2008)',
+    'The Hunt': 'The Hunt (2012)', 'The Ipcress File': 'The Ipcress File (1965)',
+    'The Passion of Joan of Arc': 'The Passion of Joan of Arc (1928)', 'The Railway Children': 'The Railway Children (1970)',
+    'The Reflecting Skin': 'The Reflecting Skin (1990)', 'The Shout': 'The Shout (1978)',
+    'This Filthy Earth': 'This Filthy Earth (2001)', 'Tucked (2017)': 'Tucked (2019)',
+    'Unrelated': 'Unrelated (2008)', 'Victim': 'Victim (1961)',
+    'Whisky Galore!': 'Whisky Galore! (1949)', 'White of the Eye': 'White of the Eye (1987)',
+    'Within Our Gates': 'Within Our Gates (1920)',
+}
 
 
 def bfi_playlist(g, S):
