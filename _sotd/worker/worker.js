@@ -7868,15 +7868,17 @@ async function timerSongs(env, ctx, now) {
 }
 
 async function afterLook(env, items) {
-  const today = londonDay();
-  if (jobDay === today) return;
+  // (the day's run done for this list of songs; a list changed since, a song taken off and another put on, runs again: John, 30 Nov
+  // 2026, the replacement for a song he took off had no facts asked for, the day's run already done)
+  const today = londonDay(), sig0 = items.length ? await sha256hex(items.map(i => i.id).join(',')) : '';
+  if (jobDay === today + '|' + sig0) return;
   const job = (await env.SOTD.get('job', 'json')) || {};
   const chores = [];
   if ((await env.SOTD.get('choresDay')) !== today && await kvSoft(env, 'choresDay', today)) {   // the first look of the day
     chores.push(cleanup(env), tagNewSongs(env, items, 3));
   }
-  if (job.at && londonDay(job.at) === today && job.newest === today) {
-    jobDay = today;   // today's song has been through the job
+  if (job.at && londonDay(job.at) === today && job.newest === today && job.sig === sig0) {
+    jobDay = today + '|' + sig0;   // today's song has been through the job
   } else if (items.length) {
     const sig = await sha256hex(items.map(i => i.id).join(','));
     // a start GitHub refused is tried again after 10 minutes
@@ -7913,7 +7915,7 @@ async function startJob(env, sig, job, songs, newest, justRun) {
     }).catch(e => ({ status: 0, text: async () => String(e) }));
     if (r.status === 204) {
       Object.assign(rec, { sig, at: new Date().toISOString(), songs, newest });
-      if (newest === londonDay()) jobDay = newest;   // today's song is in: no more looking today
+      if (newest === londonDay()) jobDay = newest + '|' + sig;   // today's song is in: no more looking today, unless the list changes
       delete rec.err;
     } else {
       rec.err = 'GitHub answered ' + r.status + ': ' + (await r.text()).slice(0, 200);
