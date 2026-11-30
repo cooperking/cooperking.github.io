@@ -98,6 +98,7 @@ export default {
       if (url.pathname === '/facts/signed') return await factsSigned(env);
       if (url.pathname === '/facts/signoff') return await factsSignoff(request, env);
       if (url.pathname === '/facts/video') return await factsSignoff(request, env, true);
+      if (url.pathname === '/facts/reread') return await factsSignoff(request, env, 'reread', ctx);   // (John's Spotify playlist read again now: a song he took off it gone)
       if (url.pathname === '/facts/picks') return new Response((await env.SOTD.get('videoPicks')) || '{}', { headers: factsHeaders('*') });
       if (url.pathname === '/facts/redo') return await factsRedo(request, env);
       if (url.pathname.startsWith('/g/')) return await grifflix(request, url, env);
@@ -1025,7 +1026,7 @@ async function factsRedo(request, env) {
   if (r.status !== 204) return answer(502, { error: 'GitHub answered ' + r.status + ': ' + (await r.text()).slice(0, 160) });
   return answer(200, { ok: true });
 }
-async function factsSignoff(request, env, videoOnly) {   // (videoOnly: /facts/video, a song's video saved on its own, its facts still waiting: John, 5 Nov 2026)
+async function factsSignoff(request, env, videoOnly, ctx) {   // (videoOnly: /facts/video, a song's video saved on its own, its facts still waiting: John, 5 Nov 2026)
   const h = factsHeaders(appOrigin(request));
   const answer = (status, body) => new Response(JSON.stringify(body), { status, headers: h });
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
@@ -1041,6 +1042,12 @@ async function factsSignoff(request, env, videoOnly) {   // (videoOnly: /facts/v
     return answer(401, { error: 'Wrong password.' });
   }
   const body = await request.json().catch(() => null);
+  if (videoOnly === 'reread') {   // (John, 30 Nov 2026: "I've removed it from the spotify playlist but I don't have a way to delete it without it being published first")
+    const t = String((body && body.track) || '');
+    const { at, songs } = await readPlaylist(env, ctx || { waitUntil() {} });
+    await caches.default.delete(new Request(new URL('/songs.json?v=5', request.url).toString())).catch(() => {});
+    return answer(200, { ok: true, at, n: songs.length, gone: !!t && !songs.some(x => x.id === t) });
+  }
   if (videoOnly) {
     const t = String((body && body.track) || ''), v = String((body && body.video) || '');
     if (!ID_RE.test(t) || !/^([\w-]{11})?$/.test(v)) return answer(400, { error: 'Which song, and which video?' });
@@ -7843,7 +7850,14 @@ async function timerSongs(env, ctx, now) {
   const today = londonDay(now), haveToday = !!newest && londonDay(newest) === today;
   const once = !(await env.SOTD.get('readGB1'));   // (once: read again as the UK sees it, for the album covers: John, 9 Nov 2026)
   if (once) await env.SOTD.put('readGB1', String(Date.now()));
-  if (!once && list.length && (haveToday || londonHour(now) < TIMER_FROM_HOUR)) return list;
+  // (today's song in, it isn't read again till tomorrow; but while the newest isn't signed off yet, every 15 minutes, so a song John
+  // takes off the Spotify playlist before it's out goes: John, 30 Nov 2026)
+  if (!once && list.length && (haveToday || londonHour(now) < TIMER_FROM_HOUR)) {
+    const nw = list.reduce((m, x) => (!m || x.a > m.a ? x : m), null), signed = haveToday && nw ? (await env.SOTD.get('factsSigned', 'json')) || {} : {};
+    const last = Number(await env.SOTD.get('reReadAt')) || 0;
+    if (!(haveToday && nw && !signed[nw.id] && Date.now() - last > 15 * 60e3)) return list;
+    await env.SOTD.put('reReadAt', String(Date.now()));
+  }
   try {
     return (await readPlaylist(env, ctx)).songs;
   } catch (e) {   // Spotify says wait: the kept list (for the notification), Spotify asked nothing more until the wait is over

@@ -684,6 +684,19 @@ a.srchpill { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--li
       });
       foot.appendChild(vb);
     }
+    if (!s.m && !isOut(s.id)) {   // not out yet: taken off the Spotify playlist, gone from here, never published (John, 30 Nov 2026: "I don't
+      // have a way to delete it without it being published first")
+      var rr = el('button', 'btn', 'Taken off Spotify? Check now'); rr.type = 'button';
+      rr.addEventListener('click', function () {
+        rr.disabled = true; rr.textContent = 'Reading your Spotify playlist…';
+        api('/facts/reread', { track: s.id }).then(function (j) {
+          if (!j.ok) { rr.disabled = false; rr.textContent = 'Taken off Spotify? Check now'; toast(j.error || 'Not read: the Worker said ' + j.status); return; }
+          if (j.gone) { songs = songs.filter(function (x) { return x.id !== s.id; }); delete edits[s.id]; saveEdits(); toast('Gone: “' + s.title + '” isn’t on your Spotify playlist, so it won’t be published'); render(); counts(); return; }
+          rr.disabled = false; rr.textContent = 'Taken off Spotify? Check now'; toast('It’s still on your Spotify playlist: take it off there first');
+        }).catch(function () { rr.disabled = false; rr.textContent = 'Taken off Spotify? Check now'; toast('Couldn’t reach the Worker.'); });
+      });
+      foot.appendChild(rr);
+    }
     if (edits[s.id]) {
       var undo = el('button', 'btn', 'Discard changes'); undo.type = 'button';
       undo.addEventListener('click', function () { delete edits[s.id]; saveEdits(); redraw(s); counts(); });
