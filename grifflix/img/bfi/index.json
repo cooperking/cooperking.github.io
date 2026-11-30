@@ -7,6 +7,7 @@
 "0a9a87de7afa43fb365881270978ef68": "https://player.bfi.org.uk/subscription/film/watch-la-haine-1995-online",
 "0c85303c081ed9231c40166bc5f35e1f": "https://player.bfi.org.uk/subscription/film/watch-the-seventh-seal-1957-online",
 "0d6e647a0328abc06025a9c3ca072595": "https://player.bfi.org.uk/subscription/film/watch-les-amants-du-pont-neuf-1991-online",
+"0f3b3f11a6a3348ed18f6c034d98e274": "https://player.bfi.org.uk/subscription/film/watch-stan-ollie-2019-online",
 "1250be5218bf3de1da82f2cbbda20439": "https://player.bfi.org.uk/subscription/film/watch-the-wind-that-shakes-the-barley-2006-online",
 "12b0b9a46a6b05efdfe9099391ea9bff": "https://player.bfi.org.uk/subscription/film/watch-all-we-imagine-as-light-2024-online",
 "142af25715659dd594b8907a6409b69d": "https://player.bfi.org.uk/subscription/film/watch-the-devils-backbone-2001-online",
@@ -152,6 +153,7 @@
 "bdebd324650c9cf543daeb92f44a2cba": "https://player.bfi.org.uk/subscription/film/watch-nouvelle-vague-2025-online",
 "be4d62553c6a71544fdaf8fd17b9fc1d": "https://player.bfi.org.uk/subscription/film/watch-portrait-of-a-lady-on-fire-2019-online",
 "bf0d37338583a96789cc66fa5b2569c3": "https://player.bfi.org.uk/subscription/film/watch-parasite-2019-online",
+"bf9cedcacb0ca776be448bd7ef6b3693": "https://player.bfi.org.uk/subscription/film/watch-in-my-skin-2002-online",
 "c219e4655ef1c9f5ae740b2d540ea8f7": "https://player.bfi.org.uk/rentals/film/watch-the-lodger-a-story-of-the-london-fog-1926-online",
 "c3561754f793b116e90605455c1c1d0b": "https://player.bfi.org.uk/subscription/film/watch-crash-1996-online",
 "c3aa03bd26581f73852fe655c49bf2be": "https://player.bfi.org.uk/subscription/film/watch-bad-timing-1980-online",
@@ -990,11 +992,6 @@
 "page": "https://player.bfi.org.uk/subscription/film/watch-harmonium-2016-online",
 "title": "Harmonium",
 "year": 2016
-},
-"394741": {
-"page": "https://player.bfi.org.uk/subscription/film/watch-stan-ollie-2019-online",
-"title": "Stan & Ollie",
-"year": 2018
 },
 "395982": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-prevenge-2017-online",
