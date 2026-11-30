@@ -6081,7 +6081,7 @@
    "sound": [
     "Mellow",
     "Energetic",
-    "Melancholy"
+    "Dreamy"
    ],
    "claude": [
     "Dark",
@@ -11639,8 +11639,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Mellow",
     "Dreamy",
+    "Mellow",
     "Romantic"
    ],
    "claude": [
@@ -22930,8 +22930,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Joyful",
-    "Playful",
-    "Romantic"
+    "Romantic",
+    "Playful"
    ],
    "claude": [
     "Playful",
@@ -26386,7 +26386,7 @@
     ],
     [
      "Energetic",
-     20
+     19
     ],
     [
      "Dark",
@@ -26404,7 +26404,7 @@
       ],
       [
        "Energetic",
-       20
+       19
       ],
       [
        "Dark",
@@ -26607,7 +26607,7 @@
     ],
     [
      "Uplifting",
-     15
+     16
     ]
    ],
    "moodEvidence": [
@@ -26625,7 +26625,7 @@
       ],
       [
        "Uplifting",
-       15
+       16
       ]
      ]
     ]
@@ -26725,7 +26725,7 @@
     ],
     [
      "Dark",
-     14
+     15
     ],
     [
      "Playful",
@@ -26743,7 +26743,7 @@
       ],
       [
        "Dark",
-       14
+       15
       ],
       [
        "Playful",
@@ -27109,16 +27109,16 @@
    "title": "We Need a Bigger Dumpster",
    "artist": "Cheekface",
    "moods": [
-    "Energetic",
-    "Joyful"
+    "Joyful",
+    "Energetic"
    ],
    "moodMix": [
     [
-     "Energetic",
+     "Joyful",
      37
     ],
     [
-     "Joyful",
+     "Energetic",
      37
     ],
     [
@@ -27132,11 +27132,11 @@
      100,
      [
       [
-       "Energetic",
+       "Joyful",
        37
       ],
       [
-       "Joyful",
+       "Energetic",
        37
       ],
       [
@@ -27148,8 +27148,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Energetic",
     "Joyful",
+    "Energetic",
     "Playful"
    ],
    "listeners": "none",
@@ -27433,7 +27433,7 @@
       ],
       [
        "Playful",
-       23
+       22
       ],
       [
        "Joyful",
@@ -27814,7 +27814,7 @@
     ],
     [
      "Melancholy",
-     28
+     27
     ],
     [
      "Dark",
@@ -27832,7 +27832,7 @@
       ],
       [
        "Melancholy",
-       28
+       27
       ],
       [
        "Dark",
@@ -28063,7 +28063,7 @@
     ],
     [
      "Dreamy",
-     13
+     14
     ]
    ],
    "moodEvidence": [
@@ -28081,7 +28081,7 @@
       ],
       [
        "Dreamy",
-       13
+       14
       ]
      ]
     ]
@@ -28306,7 +28306,7 @@
    "artist": "Breastfist",
    "moods": [
     "Mellow",
-    "Joyful"
+    "Dreamy"
    ],
    "moodMix": [
     [
@@ -28314,11 +28314,11 @@
      33
     ],
     [
-     "Joyful",
+     "Dreamy",
      16
     ],
     [
-     "Dreamy",
+     "Joyful",
      16
     ]
    ],
@@ -28332,11 +28332,11 @@
        33
       ],
       [
-       "Joyful",
+       "Dreamy",
        16
       ],
       [
-       "Dreamy",
+       "Joyful",
        16
       ]
      ]
@@ -28345,8 +28345,8 @@
    "moodFrom": "Weighed up",
    "sound": [
     "Mellow",
-    "Joyful",
-    "Dreamy"
+    "Dreamy",
+    "Joyful"
    ],
    "listeners": "none",
    "styles": [
@@ -29245,7 +29245,7 @@
    "moodMix": [
     [
      "Mellow",
-     42
+     43
     ],
     [
      "Melancholy",
@@ -29263,7 +29263,7 @@
      [
       [
        "Mellow",
-       42
+       43
       ],
       [
        "Melancholy",
@@ -29353,7 +29353,7 @@
     ],
     [
      "Playful",
-     14
+     13
     ]
    ],
    "moodEvidence": [
@@ -29371,7 +29371,7 @@
       ],
       [
        "Playful",
-       14
+       13
       ]
      ]
     ]
@@ -29611,7 +29611,7 @@
    "moodMix": [
     [
      "Dark",
-     54
+     55
     ],
     [
      "Energetic",
@@ -29629,7 +29629,7 @@
      [
       [
        "Dark",
-       54
+       55
       ],
       [
        "Energetic",
@@ -30549,7 +30549,7 @@
    "moodMix": [
     [
      "Uplifting",
-     27
+     28
     ],
     [
      "Playful",
@@ -30567,7 +30567,7 @@
      [
       [
        "Uplifting",
-       27
+       28
       ],
       [
        "Playful",
@@ -30780,25 +30780,26 @@
    ],
    "check": true
   },
-  "2Cq60npcpfq6YAlh0Nndkt": {
+  "1T539mc2zltEgyHv2uZVkB": {
    "n": 294,
-   "title": "i buried my brain in el segundo",
-   "artist": "Tikhet, Sepalot, Angela Aux",
+   "title": "Cool Bottle Water Park",
+   "artist": "Long Fling",
    "moods": [
-    "Dreamy"
+    "Playful",
+    "Energetic"
    ],
    "moodMix": [
     [
-     "Dreamy",
-     62
+     "Playful",
+     48
     ],
     [
-     "Mellow",
-     10
+     "Energetic",
+     24
     ],
     [
      "Joyful",
-     9
+     16
     ]
    ],
    "moodEvidence": [
@@ -30807,69 +30808,96 @@
      100,
      [
       [
-       "Dreamy",
-       62
+       "Playful",
+       48
       ],
       [
-       "Mellow",
-       10
+       "Energetic",
+       24
       ],
       [
        "Joyful",
-       9
+       16
       ]
      ]
     ]
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Dreamy",
-    "Mellow",
+    "Playful",
+    "Energetic",
     "Joyful"
    ],
    "listeners": "none",
    "styles": [
-    "Downtempo",
-    "House",
-    "Deep House"
+    "Synth-pop",
+    "Indie Rock",
+    "Brit Pop"
    ],
    "genres": [
-    "Electronic"
+    "Indie"
    ],
    "genreFrom": "Weighed up",
    "genreMix": [
     [
-     "Electronic",
-     78
-    ],
-    [
-     "Soul & R&B",
-     15
-    ],
-    [
      "Indie",
-     7
+     84
+    ],
+    [
+     "Pop",
+     11
+    ],
+    [
+     "Rock",
+     5
     ]
    ],
    "genreEvidence": [
     [
-     "Audio",
-     100,
+     "MusicBrainz",
+     50,
      [
       [
-       "Electronic",
-       78
+       "Indie",
+       100
+      ]
+     ]
+    ],
+    [
+     "Last.fm",
+     30,
+     [
+      [
+       "Indie",
+       95
       ],
       [
-       "Soul & R&B",
-       15
+       "Rock",
+       5
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     20,
+     [
+      [
+       "Pop",
+       56
       ],
       [
        "Indie",
-       7
+       27
+      ],
+      [
+       "Rock",
+       18
       ]
      ]
     ]
+   ],
+   "musicbrainz": [
+    "indie rock"
    ],
    "check": true
   }
