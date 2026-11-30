@@ -334,6 +334,68 @@ def reget(folder):
         say('To be got again, their files gone missing: %s' % ', '.join(go.values()))
 
 
+# (those the Mac mini got small, at 360p, before yt-dlp was told where its ffmpeg is: each set aside in BFI Kermode › Small copies (not
+# deleted) and, but for the second copy of Girls Girls Girls (the one John had already, as Girl Picture, is whole), got again: once, and
+# only where there's an ffmpeg to get them whole with: John, 30 Nov 2026, "why did Girls Girls Girls and the spearations come through so
+# small today?". Each by its YouTube code: (its name, where it is on the G-Drive under Grifflix, whether it's got again))
+REGET_HD = {'Rq0uaEnSsAo': ('Ish (2025)', 'Movies/Ish (2026)/Extras/Mark Kermode introduces Ish (2026).mp4', True),
+            'InznY630uyo': ('A Separation (2011)', 'BFI Kermode/Mark Kermode introduces A Separation (2011).mp4', True),
+            '-AOM4ah471k': ('Girls Girls Girls (2022)', 'BFI Kermode/Mark Kermode introduces Girls Girls Girls (2022).mp4', False)}
+REGOT_HD = os.path.join(G, 'kermode-reget-hd.txt')
+SMALL = 15e6   # (a 360p one of a few minutes is under this; whole, they're 20 MB and up)
+
+
+def reget_hd():
+    """REGET_HD's small copies set aside and those to be got again taken off the lists of codes and names got, once each."""
+    if not tool('ffmpeg') or not os.path.isdir(DEST):
+        return
+    try:
+        done = {l.strip() for l in open(REGOT_HD, encoding='utf-8') if l.strip()}
+    except OSError:
+        done = set()
+    todo = {i: v for i, v in REGET_HD.items() if i not in done}
+    if not todo:
+        return
+    aside = os.path.join(DEST, 'Small copies')
+    again = {}
+    for i, (t, rel, get) in todo.items():
+        src = os.path.join(GD, 'Grifflix', rel)
+        try:
+            if os.path.isfile(src) and os.path.getsize(src) < SMALL:
+                os.makedirs(aside, exist_ok=True)
+                shutil.move(src, os.path.join(aside, os.path.basename(src)))
+                say('Set aside, as it came small (360p): %s' % os.path.basename(src))
+            elif os.path.isfile(src):
+                continue   # (whole already: left, and not got again)
+        except OSError as e:
+            say('Couldn’t set aside %s: %s' % (os.path.basename(src), e))
+            return   # (tried again next time)
+        if get:
+            again[i] = t
+    titles = {key('Mark Kermode introduces ' + t)[0] for t in again.values()}
+    for f, drop in ((GOT, lambda l: len(l.split()) == 2 and l.split()[1] in again), (os.path.join(DEST, '.got.txt'), lambda l: len(l.split()) == 2 and l.split()[1] in again),
+                    (NAMES, lambda l: key(l.strip())[0] in titles), (os.path.join(DEST, '.names.txt'), lambda l: key(l.strip())[0] in titles)):
+        try:
+            ls = open(f, encoding='utf-8').read().splitlines()
+        except OSError:
+            continue
+        keep = [l for l in ls if not drop(l)]
+        if len(keep) != len(ls):
+            try:
+                open(f + '.new', 'w', encoding='utf-8').write(''.join(l + '\n' for l in keep))
+                os.replace(f + '.new', f)
+            except OSError as e:
+                say('Couldn’t take them off the list in %s: %s' % (f, e))
+                return
+    try:
+        with open(REGOT_HD, 'a', encoding='utf-8') as f:
+            f.write(''.join(i + '\n' for i in todo))
+    except OSError:
+        pass
+    if again:
+        say('To be got again whole: %s' % ', '.join(again.values()))
+
+
 def good_url(u):
     """A whole address: not one with "…" in it for the playlist's code, as in an example (John, 26 Nov 2026)."""
     return bool(re.match(r'https?://\S+$', u)) and '…' not in u and '...' not in u and \
@@ -652,6 +714,7 @@ def main(a):
     os.chdir(folder)
     drive()
     reget(folder)
+    reget_hd()
 
     # 1. what's been got: the codes in the names here, and those kept
     ids = set()
@@ -695,7 +758,11 @@ def main(a):
             keep_fresh(y)
             # (gently: yt-dlp's own "-t sleep" pauses, as YouTube asked when it stopped a run of hundreds for an hour, 26 Nov 2026; and by
             # itself, at most PER_RUN each time, the rest next time)
-            subprocess.run([y] + solver(y) + ['--download-archive', GOT, '--ignore-errors', '--no-overwrites', '--match-filters', "title~='(?i)kermode'",
+            # (and told where ffmpeg is, to put YouTube's HD picture and its sound together: the Mac mini's is in Jellyfin, not on yt-dlp's
+            # path, so it took YouTube's only ready-made one, 360p: A Separation, Girls Girls Girls and Ish came in small: John, 30 Nov 2026,
+            # "why did Girls Girls Girls and the spearations come through so small today?")
+            ffl = tool('ffmpeg')
+            subprocess.run([y] + solver(y) + (['--ffmpeg-location', ffl] if ffl else []) + ['--download-archive', GOT, '--ignore-errors', '--no-overwrites', '--match-filters', "title~='(?i)kermode'",
                             '-S', 'vcodec:h264,res:1080,acodec:m4a', '--merge-output-format', 'mkv', '-o', '%(title)s [%(id)s].%(ext)s',
                             '--sleep-requests', '0.75', '--sleep-interval', '10', '--max-sleep-interval', '20', '--print-to-file', 'after_move:filepath', done]
                            + (['--max-downloads', str(PER_RUN), '--no-progress'] if AUTO else []) + C['urls'], env=env())
