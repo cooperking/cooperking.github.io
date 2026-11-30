@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Makes every film and episode stream smoothly from the Mac mini, on the Mac mini itself, a few at a time.
 
-The 2010 Mac mini can't convert a film's picture while someone watches (it would buffer), and very big files are hard
-to send smoothly over Wi-Fi and to phones. So, ahead of time, this converts the ones that need it:
+Written for the 2010 Mac mini (Grifflix's till 28 Nov 2026), which couldn't convert a film's picture while someone watched
+(it would buffer); the new one (Apple M6) can, but converting ahead of time is kept: very big files are hard to send
+smoothly over Wi-Fi and to phones. So, ahead of time, this converts the ones that need it:
   * a format browsers can't play (XviD/DivX, MPEG-2, VC-1, AV1, VP9, 10-bit H.264...)
   * too big: bigger than 1080p (John, 7 Nov 2026: "1080p is big enough for me"), or over 20 Mbps
 into H.264 at up to 1080p (quality 20, at most 8 Mbps and never more than the original), with sound that plays everywhere (AAC stereo, and the

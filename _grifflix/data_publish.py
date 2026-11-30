@@ -210,7 +210,7 @@ def pictures(s3, bucket, snap):
             s3.put_object(Bucket=bucket, Key='grifflix/p/%s/%s-%d.jpg' % (i, k, w), Body=body, ContentType='image/jpeg')
         return i + '/' + k, mark(k, t)
     done = fails = 0
-    with concurrent.futures.ThreadPoolExecutor(4) as ex:   # (4 at once: the old Mac resizes each)
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:   # (4 at once: set for the old Mac, 2010, till 28 Nov 2026, which resized each)
         for n, f in enumerate(concurrent.futures.as_completed([ex.submit(one, j) for j in todo])):
             try:
                 key, tag = f.result()

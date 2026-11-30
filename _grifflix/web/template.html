@@ -8270,7 +8270,7 @@ function clock(s) { s = Math.round(s); var h = Math.floor(s / 3600), m = Math.fl
 
 /* ------------------------------------------------------------------ the player */
 /* can this device play HEVC (H.265) itself? iPhones, iPads, Macs' Safari, Apple TV, Fire TV: yes; most Chrome and Firefox: no.
-   If it can, those films are only repackaged; if not, the old Mac would have to convert them (too slow). */
+   If it can, those films are only repackaged; if not, they're converted (too slow on the old Mac, 2010, till 28 Nov 2026). */
 var HW = (function () {   // (the Fire TV app asks the stick's own hardware: its browser view says no to HEVC it can play: John, 11 Nov 2026)
   try { if (window.GRIFFLIXTV && GRIFFLIXTV.codecs && store.get('grifflix-hwhevc') !== 'bad') return JSON.parse(GRIFFLIXTV.codecs()) || null; } catch (e) {}
   return null;

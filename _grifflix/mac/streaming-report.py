@@ -2,8 +2,8 @@
 """Which films and episodes stream best from the Mac mini: each one's format, from Jellyfin, sorted into how much
 work the Mac has to do to play it. Reads only. Writes ~/Grifflix/streaming.csv and prints a summary.
 
-The 2010 Mac mini (Core 2 Duo, no video chip help) can repackage and convert sound freely, but can't convert HD
-video as it plays. So:
+Written for the 2010 Mac mini (Core 2 Duo, no video chip help; Grifflix's till 28 Nov 2026), which could repackage and
+convert sound freely, but couldn't convert HD video as it played (the new one, Apple M6, can). So:
   plays as it is        MP4/M4V/MOV with H.264 video and AAC/MP3 sound: straight to any device
   repackaged (light)    H.264 in MKV or AVI, or sound needing conversion (AC3, DTS...): Jellyfin copies the
                         picture into a new wrapper; everywhere, at no real cost

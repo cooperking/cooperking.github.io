@@ -35,7 +35,7 @@ VERSION = '1'
 FIELDS = ('Overview,Genres,OfficialRating,CommunityRating,ProductionYear,PremiereDate,RunTimeTicks,ImageTags,'
           'BackdropImageTags,ParentBackdropImageTags,SeriesPrimaryImageTag,ChildCount,RecursiveItemCount,MediaSources,'
           'People,Taglines,Studios,ProductionLocations,DateCreated,Width,Height,RemoteTrailers,Path')
-# lists (rows, Browse, collections, calendars) need only this much: the old Mac answers far faster without each film's
+# lists (rows, Browse, collections, calendars) need only this much: the old Mac (2010, till 28 Nov 2026) answered far faster without each film's
 # files and cast (a film's own pop-up asks for everything)
 LIST_FIELDS = ('Overview,Genres,OfficialRating,CommunityRating,ProductionYear,PremiereDate,RunTimeTicks,ImageTags,'
                'BackdropImageTags,ParentBackdropImageTags,SeriesPrimaryImageTag,ChildCount,RecursiveItemCount,DateCreated,Path')
@@ -273,7 +273,7 @@ def setup(args):
             lib_ids[key] = lib['ItemId']
             log('Library %s (Jellyfin’s “%s”): %s' % (key, lib['Name'], ', '.join((lib.get('Locations') or []) + ([path] if path and path not in (lib.get('Locations') or []) else []))))
     try:   # the Mac's own video chip for converting (VideoToolbox): Apple silicon, or --hwaccel yes on an Intel Mac that has
-        # it (2012 on). The 2010 Mac mini's chip can't, and converting is left to the processor (and mostly avoided).
+        # it (2012 on). The 2010 Mac mini's chip couldn't (Grifflix's till 28 Nov 2026); the new one, Apple silicon, does.
         import platform
         enc = jf.call('GET', '/System/Configuration/encoding')
         if sys.platform == 'darwin' and (platform.machine() == 'arm64' or opts.get('--hwaccel') == 'yes') and enc.get('HardwareAccelerationType') != 'videotoolbox':
@@ -608,7 +608,7 @@ class Gateway:
 
     # --- Jellyfin helpers
     def items(self, **q):
-        """Jellyfin's lists, kept for up to 6 hours: the old Mac takes seconds to list 2,000 films, and they rarely
+        """Jellyfin's lists, kept for up to 6 hours: the old Mac (2010, till 28 Nov 2026) took seconds to list 2,000 films, and they rarely
         change (John, 7 Nov 2026: "is it necessary to load them fresh like that every time?"). Forgotten at once by the
         page's Refresh button, when a collection is changed here, or files are converted."""
         q.setdefault('Fields', LIST_FIELDS)
