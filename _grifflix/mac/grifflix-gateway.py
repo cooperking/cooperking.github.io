@@ -10166,10 +10166,12 @@ BFI_ONLY = [('Jeanne Dielman, 23 quai du Commerce, 1080 Bruxelles', 1975), ('The
 # (introductions waiting in BFI Kermode given their years, where their names had none or not their film's: with no year a title several films
 # share wasn't looked up on TMDB at all, so it would never go with its film when that came; with its year, TMDB finds the one film and it
 # goes with it by that film's number. The year is TMDB's where TMDB had already found the film, else the BFI's own for it, from BFI Player's
-# page for the film; Underground and The Fall of the House of Usher left for John, the BFI having two films of each name: John, 30 Nov 2026,
-# "can the videos be renamed correctly, so we have a match when it comes in". Each name as it was here, and as it's to be, after "Mark
-# Kermode introduces ")
+# page for the film; Underground left for John, the BFI having two films of that name: John, 30 Nov 2026, "can the videos be renamed
+# correctly, so we have a match when it comes in"; and The Fall of the House of Usher 1982, not 1980 as YouTube has it: John, 30 Nov 2026,
+# "The youtube title for Fall of the House of User is wrong - it's 1982". Each name as it was here, and as it's to be, after "Mark Kermode
+# introduces ")
 BFI_RENAMES = {
+    'The Fall of the House of Usher (1980)': 'The Fall of the House of Usher (1982)',
     'A Hijacking': 'A Hijacking (2012)', 'A Snake Of June (2009)': 'A Snake Of June (2002)',
     'Amour Fou': 'Amour Fou (2014)', 'Audition': 'Audition (1999)',
     'Blancanieves': 'Blancanieves (2012)', 'Brick Lane': 'Brick Lane (2007)',
