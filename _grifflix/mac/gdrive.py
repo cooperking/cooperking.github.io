@@ -470,6 +470,12 @@ def torbox_pending():
     return out[:60]
 
 
+def tb_norm(n):
+    """A TorBox download's name by its letters and numbers alone, as its own list and its WebDAV both have it."""
+    import unicodedata
+    return re.sub(r'[^0-9a-z]+', '', unicodedata.normalize('NFKD', str(n or '')).encode('ascii', 'ignore').decode().lower())
+
+
 def torbox_tidy(listing):
     """Each TorBox download whose films and extras have all come whole into Grifflix, deleted from TorBox through its own API (its WebDAV
     is read-only), when John has switched it on (John, 17 Nov 2026: "can films be deleted from torbox automatically when downloaded?").
@@ -502,6 +508,12 @@ def torbox_tidy(listing):
         for it in mine if isinstance(mine, list) else []:
             names = {str(it.get('name') or '')} | {str(x.get('name') or '').split('/')[0] for x in it.get('files') or []}
             t = next((t for t in ready if t in names), None)
+            if not t:
+                # (or by its letters and numbers alone: TorBox's own name has what its WebDAV leaves out, "Stan & Ollie (2018) …" there
+                # "Stan  Ollie (2018) …", so it was never deleted: John, 30 Nov 2026, "Stan & Ollie wasn't deleted from torbox")
+                nn = {tb_norm(n_) for n_ in names}
+                c_ = [t_ for t_ in ready if tb_norm(t_) in nn]
+                t = c_[0] if len(c_) == 1 else None
             if not t or t in gone:
                 continue
             try:
