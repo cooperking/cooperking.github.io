@@ -12,6 +12,7 @@
 "12b0b9a46a6b05efdfe9099391ea9bff": "https://player.bfi.org.uk/subscription/film/watch-all-we-imagine-as-light-2024-online",
 "142af25715659dd594b8907a6409b69d": "https://player.bfi.org.uk/subscription/film/watch-the-devils-backbone-2001-online",
 "16235f5b03f6ef3224e51bae2bdaf8a7": "https://player.bfi.org.uk/subscription/film/watch-the-act-of-killing-2012-online",
+"186144dc95ccc05c70d86d21aa543ba8": "https://player.bfi.org.uk/subscription/film/watch-showgirls-1995-online",
 "18e93ee862978e114a9dc524f7162902": "https://player.bfi.org.uk/rentals/film/watch-mulholland-dr-2001-online",
 "19270b9d2738a4567daf01c6814c2495": "https://player.bfi.org.uk/subscription/film/watch-urchin-2025-online",
 "1a6c146cbf659158e0daacf67408386b": "https://player.bfi.org.uk/subscription/film/watch-la-dolce-vita-1960-online",
@@ -59,6 +60,7 @@
 "56ed19d2e82f4d14ad4c389dcfcc577f": "https://player.bfi.org.uk/subscription/film/watch-mona-lisa-1986-online",
 "5753dd9daa9c5bf961150281e31114f6": "https://player.bfi.org.uk/subscription/film/watch-picnic-at-hanging-rock-1975-online",
 "57e9699d52faf9e2836c8fe415f5d75a": "https://player.bfi.org.uk/subscription/film/watch-belle-de-jour-1967-online",
+"57f3d3e3baaf3cffd78e54d0dd455ed6": "https://player.bfi.org.uk/subscription/film/watch-sister-midnight-2024-online",
 "57f47e0f9575c7a50a810887222e86c9": "https://player.bfi.org.uk/subscription/film/watch-punch-drunk-love-2002-online",
 "5879a18845ded7dae37f4b289a3aa970": "https://player.bfi.org.uk/subscription/film/watch-gomorrah-2008-online",
 "58994a208be385f38d1344dc7c2963b9": "https://player.bfi.org.uk/subscription/film/watch-dogtooth-2009-online",
@@ -293,11 +295,6 @@
 "title": "Tell No One",
 "year": 2006
 },
-"10802": {
-"page": "https://player.bfi.org.uk/subscription/film/watch-showgirls-1995-online",
-"title": "Showgirls",
-"year": 1995
-},
 "10831": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-the-draughtsmans-contract-1982-online",
 "title": "The Draughtsman's Contract",
@@ -422,11 +419,6 @@
 "page": "https://player.bfi.org.uk/subscription/film/watch-the-host-2006-online",
 "title": "The Host",
 "year": 2006
-},
-"1275248": {
-"page": "https://player.bfi.org.uk/subscription/film/watch-sister-midnight-2024-online",
-"title": "Sister Midnight",
-"year": 2025
 },
 "127846": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-a-hijacking-2012-online",
