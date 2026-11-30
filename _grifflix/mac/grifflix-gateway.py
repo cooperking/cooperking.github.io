@@ -10135,9 +10135,13 @@ def kermode_feed(force=False):
 
 # (films whose Kermode introduction is on BFI Player's own page (player.bfi.org.uk/subscription/kermode-introduces) but not in the YouTube
 # playlist: listed in the BFI tab all the same, as on BFI Player only, for John to get and put in BFI Kermode himself; If I Had Legs I'd Kick
-# You's is with its film already: John, 29 Nov 2026, "add those three to the BFI tab as BFI Player only")
+# You's is with its film already: John, 29 Nov 2026, "add those three to the BFI tab as BFI Player only"; and the ten more his own check of
+# every subscription film's page found with one, none of them on YouTube (years as BFI Player has them): John, 30 Nov 2026, "yes, add them")
 BFI_ONLY = [('Jeanne Dielman, 23 quai du Commerce, 1080 Bruxelles', 1975), ('The Kingdom', 2024), ('Name Me Lawand', 2022),
-            ("If I Had Legs I'd Kick You", 2025)]
+            ("If I Had Legs I'd Kick You", 2025),
+            ('Assault on Precinct 13', 1976), ('Earwig', 2021), ('Evil Does Not Exist', 2023), ('Hive', 2020), ('Pretty Red Dress', 2022),
+            ('The Eight Mountains', 2022), ('The New Girlfriend', 2014), ('The Souvenir', 2018), ('The Tribe', 2014),
+            ('Valerie and Her Week of Wonders', 1970)]
 
 
 def bfi_playlist(g, S):
