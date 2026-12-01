@@ -71,7 +71,8 @@ SOFTWARE = [('grifflix-gateway.py', os.path.join(APP_DIR, 'grifflix-gateway.py')
             ('duplicates.py', os.path.expanduser('~/Grifflix/duplicates.py'), 'Set aside'),   # (films John has two copies of: 16 Nov 2026)   # (every Criterion cover: 16 Nov 2026)
             ('gdrive.py', os.path.expanduser('~/Grifflix/gdrive.py'), 'Google Drive'),   # (films from Google Drive, by themselves: 15 Nov 2026)
             ('picsubs.py', os.path.expanduser('~/Grifflix/picsubs.py'), 'picture subtitles'),
-            ('kermode.py', os.path.expanduser('~/Grifflix/kermode.py'), 'Mark Kermode')]   # (the BFI playlist checked weekly here: 26 Nov 2026)   # (picture subtitles read into text, for when the Mac mini runs it: 26 Nov 2026)   # (films from Google Drive, by themselves: 15 Nov 2026)   # what John's last Update sent (so the next reads only what's new)
+            ('kermode.py', os.path.expanduser('~/Grifflix/kermode.py'), 'Mark Kermode'),   # (the BFI playlist checked weekly here: 26 Nov 2026)   # (picture subtitles read into text, for when the Mac mini runs it: 26 Nov 2026)   # (films from Google Drive, by themselves: 15 Nov 2026)   # what John's last Update sent (so the next reads only what's new)
+            ('bfi_kermode.py', os.path.join(APP_DIR, 'bfi_kermode.py'), 'KERMODE')]   # (each Kermode introduction's day on BFI Player, and its film's page: 1 Dec 2026)
 LIBS = {'movies': ('Movies', 'movies'), 'tv': ('TV', 'tvshows'), 'home': ('Home videos', 'homevideos')}
 
 
@@ -1811,6 +1812,12 @@ def make_handler(g):
                          for s in ms.get('MediaStreams', []) if s.get('Type') == 'Subtitle' and s.get('IsTextSubtitleStream')]
             o['hearted'] = o['id'] in user['hearts']
             o.update(afi_of(str((it.get('ProviderIds') or {}).get('Imdb') or '')))   # (AFI's details, for members only: never in the site's own files)
+            try:   # (and a BFI film's own words from the BFI Catalogue, likewise: 1 Dec 2026)
+                p_ = bfi_film_pages().get(o['id'])
+                if p_ and bfi_catalogue().get(p_):
+                    o['bsyn'] = bfi_catalogue()[p_]
+            except Exception:
+                pass
             if me.get('owner') and it.get('Type') in ('Movie', 'Episode'):   # (John, 13 Nov 2026: "a convert now option to films if I need them sooner")
                 o['conv'] = conv_why(ms)
                 cr_ = (load(os.path.join(CRL, 'result.json'), {}) or {}).get(it['Id'])   # (Criterion's own release or not: John's alone)
@@ -2298,6 +2305,16 @@ def make_handler(g):
                         o_['kp'] = kp_[k_]
             except Exception as e:
                 log('BFI playlist order on the site: %s' % str(e)[:200])
+            try:   # (and each one's introduction's day on BFI Player: the BFI page's Latest picks and its latest pick by it, 1 Dec 2026)
+                kd_ = bfi_kd(items)
+                for k_, o_ in items.items():
+                    o_.pop('kd', None)
+                    if (kd_.get(k_) or (None,))[0]:
+                        o_['kd'] = kd_[k_][0]
+                BFIPAGES[:] = [int(time.time()), {k_: v_[1] for k_, v_ in kd_.items() if v_[1]}]
+                bfi_catalogue()   # (the BFI's own words got ready for members, if the Mac's copy is old or not there yet)
+            except Exception as e:
+                log('Kermode days on the site: %s' % str(e)[:200])
             try:
                 bw = {}
                 for v0 in ((load(BFIF, {}) or {}).get('tmdb') or {}).values():
@@ -3407,6 +3424,13 @@ def make_handler(g):
             L = [{k: v for k, v in x.items() if k != 'files'} for x in (load(ACTIONS_AT, []) or [])]
             return self.send_json(200, {'asks': L[-30:], 'plex_off': bool(g.st.get('plex_off'))})
 
+        def api_bfisyn(self, me, user, q, b):
+            """Members only: the BFI's own few words about each BFI film in Grifflix, from the BFI Catalogue kept on the Mac (bfi_catalogue), never
+            in the site's own files: {'syn': {film id: words}} (John, 1 Dec 2026, "for the BFI synopsis from the database to be used only when
+            using Grifflix"). For the BFI page's films, its latest pick and a BFI film's page opened from it."""
+            C = bfi_catalogue()
+            return self.send_json(200, {'syn': {i: C[p] for i, p in bfi_film_pages().items() if C.get(p)}})
+
         def api_afi(self, me, user, q, b):
             """John's only: AFI Catalog pages found by his own browser on AFI's site (the admin page's bookmark), for any film
             that Wikidata and Wikipedia gave none for (John, 21 Nov 2026, "A bookmarklet would be the best solution"). GET: those films, for
@@ -3725,7 +3749,7 @@ def make_handler(g):
             pos_, cod_, dat_, fm_ = PL.get('pos') or {}, PL.get('codes') or [], PL.get('dates') or {}, PL.get('films') or {}
 
             def row_(k, v):
-                o_ = dict(v, file=k)
+                o_ = dict(v, file=k, kd=bfi_kday(v.get('name') or k))   # (its introduction's day on BFI Player: 1 Dec 2026)
                 p_ = pos_.get(k)
                 if p_:
                     o_.update(pl=p_, pld=dat_.get(cod_[p_ - 1]) if p_ <= len(cod_) else None)
@@ -10110,6 +10134,161 @@ def bfi_kp(items):
     return out
 
 
+# (each introduction's day on BFI Player and its film's page there, from bfi_kermode.py, brought from GitHub with the gateway: the BFI's own list of
+# its introductions' videos, John, 1 Dec 2026, "These are the correct Kermode dates and video links" and "can we replace the added to playlist with
+# the correct Kermode date in admin now")
+BFIKV_F = os.path.join(APP_DIR, 'bfi_kermode.py')
+BFIKV = [None, [], None]   # (the file's time, its list, its matcher with what that was made from)
+BFIPAGES = [0, {}]   # (when, and each BFI film's page on BFI Player by the site's id for it, from the site's last update)
+
+
+def bfi_kv():
+    """Mark Kermode's introductions on BFI Player, newest first: [(the film as the BFI names it, its year, the day the introduction went up on
+    BFI Player or None, the film's page after player.bfi.org.uk/)], from bfi_kermode.py, read again when it changes."""
+    try:
+        m = os.path.getmtime(BFIKV_F)
+    except OSError:
+        return []
+    if BFIKV[0] != m:
+        ns = {}
+        with open(BFIKV_F, encoding='utf-8') as f:
+            exec(compile(f.read(), 'bfi_kermode.py', 'exec'), ns)
+        BFIKV[:] = [m, [tuple(x) for x in ns.get('KERMODE') or [] if len(x) >= 4], None]
+    return BFIKV[1]
+
+
+def bfi_kv_place():
+    """place(name): an introduction's entry in bfi_kv(), by its name or a name it had before, as near as can be (bfi_placer's ways, as for the
+    playlist); None if it isn't there. Made again when the list or the record of names changes."""
+    kv = bfi_kv()
+    try:
+        rs = os.path.getsize(os.path.expanduser('~/Grifflix/record.jsonl'))
+    except OSError:
+        rs = 0
+    k = (BFIKV[0], rs)
+    if BFIKV[2] and BFIKV[2][0] == k:
+        return BFIKV[2][1]
+    rows, at = [], []   # (each name the matcher knows, and which introduction it's of: its own, and any other it's gone by here)
+    for n, x in enumerate(kv):
+        for t in [x[0] + (' (%d)' % x[1] if x[1] else '')] + list(x[4] if len(x) > 4 else ()):
+            rows.append(['kv:%d' % n, 'Mark Kermode reviews %s | BFI Player' % t])
+            at.append(n)
+    pl = bfi_placer(rows) if rows else None
+
+    def place(name):
+        n = pl(name) if callable(pl) else None
+        return kv[at[n - 1]] if n else None
+    BFIKV[2] = (k, place)
+    return place
+
+
+def bfi_kday(name):
+    """The day an introduction went up on BFI Player, 'YYYY-MM-DD', by its name ("Mark Kermode introduces Title (Year)"); None if not known."""
+    try:
+        e = bfi_kv_place()(name)
+        return e[2] if e else None
+    except Exception:
+        return None
+
+
+def bfi_kd(items):
+    """Each BFI film's introduction's day on BFI Player and the film's page there, by the introduction among its extras: {film id: (day or None,
+    page)}. For the BFI page's order and latest pick, and the BFI's own words about the film (bfi_catalogue)."""
+    place, out = bfi_kv_place(), {}
+    for o in items.values():
+        if not (o.get('extra') and o.get('of') and re.search(r'(?i)kermode', str(o.get('name') or ''))):
+            continue
+        n, f = str(o.get('name') or ''), items.get(o['of']) or {}
+        if f.get('year') and not re.search(r'\((?:18|19|20)\d\d\)\s*$', n):
+            n += ' (%s)' % f['year']   # (its film's year where its name has none: The Beast, 1975, isn't Beast, 2017)
+        e = place(n)
+        if e and (o['of'] not in out or (e[2] and not out[o['of']][0])):
+            out[o['of']] = (e[2], e[3])
+    return out
+
+
+def bfi_film_pages():
+    """Each BFI film's page on BFI Player by the site's id for it: from the site's last update, or worked out from the export kept on the Mac
+    when the gateway's only just started."""
+    if BFIPAGES[1]:
+        return BFIPAGES[1]
+    try:
+        kd_ = bfi_kd((load(EXPORT_CACHE, {}) or {}).get('items') or {})
+        BFIPAGES[:] = [int(time.time()), {k: v[1] for k, v in kd_.items() if v[1]}]
+    except Exception as e:
+        log('BFI films’ pages: %s' % str(e)[:200])
+    return BFIPAGES[1]
+
+
+# (the BFI's own words about each of its films, from the BFI Catalogue, John's Google Sheet, got from his Google Drive by the Mac itself (rclone,
+# signed in for gdrive.py) and kept here: members only, never in the site's own files: John, 1 Dec 2026, "for the BFI synopsis from the database
+# to be used only when using Grifflix", as AFI's details are)
+BFICAT_ID = '16CMM7hKEkhE50iRMtQxL6uE_wlXd2kxzruABwzhyjGo'
+BFICAT_F = os.path.expanduser('~/Grifflix/bfi-catalogue.json')
+BFICAT_LOCK = threading.Lock()
+
+
+BFICAT = [None, {}, 0, 0]   # (the copy's time on disk, its synopses, when it was got, when last tried)
+
+
+def bfi_catalogue():
+    """{film's page after player.bfi.org.uk/: the BFI's synopsis}, from the copy kept on the Mac (read again when it changes); a fresh one fetched
+    in the background when it's a week old or not there yet (tried again at most every 6 hours)."""
+    try:
+        m = os.path.getmtime(BFICAT_F)
+    except OSError:
+        m = None
+    if m != BFICAT[0]:
+        C = load(BFICAT_F, {}) or {}
+        BFICAT[:] = [m, C.get('syn') or {}, C.get('at') or 0, C.get('tried') or 0]
+    if time.time() - BFICAT[2] > 7 * 86400 and time.time() - BFICAT[3] > 6 * 3600 and not BFICAT_LOCK.locked():
+        BFICAT[3] = int(time.time())
+        threading.Thread(target=bfi_catalogue_fetch, daemon=True).start()
+    return BFICAT[1]
+
+
+def bfi_catalogue_fetch():
+    """The BFI Catalogue from John's Google Drive, as a CSV, by its id (or by its name among what's shared with him): each film's synopsis kept by
+    its BFI Player page in bfi-catalogue.json."""
+    import csv, shutil, subprocess, tempfile
+    if not BFICAT_LOCK.acquire(blocking=False):
+        return
+    d = tempfile.mkdtemp(prefix='bficat-')
+    try:
+        C = load(BFICAT_F, {}) or {}
+        C['tried'] = int(time.time())
+        save(BFICAT_F, C)
+        rc_, conf = os.path.expanduser('~/Grifflix/rclone'), os.path.expanduser('~/Grifflix/rclone.conf')
+        if not (os.path.exists(rc_) and os.path.exists(conf)):
+            return log('BFI Catalogue: rclone isn’t signed in to Google Drive on this Mac (python3 ~/Grifflix/gdrive.py setup)')
+        said = ''
+        for cmd in ([rc_, '--config', conf, 'backend', 'copyid', 'gdrive:', BFICAT_ID, d + '/', '--drive-export-formats', 'csv'],
+                    [rc_, '--config', conf, 'copy', 'gdrive:', d, '--drive-shared-with-me', '--drive-export-formats', 'csv', '--include', 'BFI Catalogue.csv']):
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+            fs = [os.path.join(d, n) for n in os.listdir(d) if n.lower().endswith('.csv')]
+            if fs:
+                break
+            said = (r.stderr or '').strip()[-200:]
+        else:
+            return log('BFI Catalogue: not got from Google Drive: %s' % (said or 'nothing came'))
+        syn = {}
+        with open(fs[0], encoding='utf-8-sig', newline='') as f:
+            for x in csv.DictReader(f):
+                m = re.match(r'https?://player\.bfi\.org\.uk/(.+?)/?$', str(x.get('BFI URL') or '').strip())
+                t = re.sub(r'\s+', ' ', str(x.get('Synopsis') or '')).strip()
+                if m and t:
+                    syn[m.group(1)] = t
+        if len(syn) < 100:
+            return log('BFI Catalogue: only %d synopses in what came: the copy kept as it was' % len(syn))
+        save(BFICAT_F, {'at': int(time.time()), 'tried': int(time.time()), 'syn': syn})
+        log('BFI Catalogue: %d films’ synopses, from John’s Google Drive' % len(syn))
+    except Exception as e:
+        log('BFI Catalogue: %s' % str(e)[:200])
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+        BFICAT_LOCK.release()
+
+
 KDATES = os.path.expanduser('~/Grifflix/kermode-dates.json')   # (the day each newest video went into the BFI's Kermode playlist, from its feed)
 KFEED_LOCK = threading.Lock()
 BFIPL = [None, None]   # (the BFI tab's playlist, kept while nothing it's made from has changed)
@@ -10233,7 +10412,7 @@ def bfi_playlist(g, S):
     page_ = {'bfi:' + fold(t_): p_ for t_, _, p_ in BFI_ONLY}   # (its film's page on BFI Player, for the BFI tab's button)
     F = S.get('files') or {}
     X_ = load(EXPORT_CACHE, {}) or {}
-    k_ = json.dumps([P.get('at'), len(rows), newer[:1], S.get('looked'), S.get('nf'), sorted(F), len(S.get('moved') or []), D.get('at'), X_.get('at')])
+    k_ = json.dumps([P.get('at'), len(rows), newer[:1], S.get('looked'), S.get('nf'), sorted(F), len(S.get('moved') or []), D.get('at'), X_.get('at'), BFIKV[0]])
     if BFIPL[0] == k_:
         return BFIPL[1]
     place = bfi_placer(rows)
@@ -10298,6 +10477,7 @@ def bfi_playlist(g, S):
             t, y = str(r[1]), None
         bo_ = n > npl
         have.append({'k': 'yt:' + r[0], 'code': '' if bo_ else r[0], 'title': t, 'year': y, 'pl': None if bo_ else n, 'pld': dates.get(r[0]), 'miss': False, 'with': True,
+                     'kd': bfi_kday('Mark Kermode introduces %s%s' % (t, ' (%s)' % y if y else '')),
                      'bfionly': bo_, 'film': name or t, 'fyear': year, 'fid': iid or '', 'why': 'In Grifflix, its introduction with it' + (' (on BFI Player only)' if bo_ else '')})
     for n, r in enumerate(rows, 1):
         if isinstance(taken.get(n), tuple):
@@ -10331,6 +10511,7 @@ def bfi_playlist(g, S):
               'its introduction is new in the playlist: the next check gets it' if n <= len(newer) else 'its introduction isn’t on the G-Drive')
         gone.append({'k': 'yt:' + r[0], 'code': '' if bo_ else r[0], 'title': t, 'year': y, 'pl': None if bo_ else n, 'pld': dates.get(r[0]), 'miss': not f, 'bfionly': bo_,
                      'page': page_.get(r[0]) if bo_ else None, 'film': f['name'] if f else None, 'fyear': f['year'] if f else None,
+                     'kd': bfi_kday('Mark Kermode introduces %s%s' % (t, ' (%s)' % y if y else '')),
                      'why': ('Not in Grifflix; ' if not f else 'In Grifflix, but ') + ph})
     films = {}
     for n, v in F.items():
@@ -13510,7 +13691,7 @@ UPDATE_NOW = threading.Event()   # (Claude's word that something's just gone ont
 
 
 # (the scripts an update may put on this Mac for the first time; any other a script John hasn't got here, which stays away)
-FIRST_TIME = ('grifflix-gateway.py', 'convert.py', 'subtitles.py', 'poster-add.py', 'criterion.py', 'criterion-covers.py', 'duplicates.py', 'gdrive.py', 'kermode.py')
+FIRST_TIME = ('grifflix-gateway.py', 'convert.py', 'subtitles.py', 'poster-add.py', 'criterion.py', 'criterion-covers.py', 'duplicates.py', 'gdrive.py', 'kermode.py', 'bfi_kermode.py')
 
 
 def keep_updating(g):

@@ -3165,7 +3165,9 @@ function sfSort(items, key, dir) {
   }
   if (key === 'year' && SPINEOK) return items.slice().sort(function (a, b) { var x = sfYear(a), y = sfYear(b); if (!x && y) return 1; if (x && !y) return -1; return dir * (x - y) || nameKey(a).localeCompare(nameKey(b)); });
   var v = { year: function (i) { var p = Date.parse(i.premiere || ''); return p || (sfYear(i) ? Date.UTC(sfYear(i), 6, 1) : 0); }, added: function (i) { return Date.parse(i.added || '') || 0; }, name: null, rating: function (i) { return +i.rating || 0; }, mins: sfLen, spine: function (i) { return +i.spine || 0; },
-    kp: function (i) { return i.kp ? -i.kp : 0; } }[key];   // (its place in the BFI's Kermode playlist, 1 the newest: newest first going down)
+    // (the day its Mark Kermode introduction went up on BFI Player, newest first going down; those the BFI's list has no day for last: John, 1 Dec
+    // 2026, "we should use the date for ordering by critic pick". Was its place in the BFI's YouTube playlist)
+    kp: function (i) { return i.kd ? Date.parse(i.kd) || 0 : 0; } }[key];
   return items.slice().sort(function (a, b) {
     if (!v) return dir * nameKey(a).localeCompare(nameKey(b));
     var x = v(a), y = v(b); if (key !== 'spine') { if (!x && y) return 1; if (x && !y) return -1; }   // (those without one last, either way; a spine number: none counts as 0, so they sort first or last with the order: John, 16 Nov 2026)
@@ -7015,6 +7017,15 @@ function bfiFonts() {   // (Calibre, if John keeps it; Figtree stands in)
   keptFonts([[/^calibre/, 'BFISans']]);
   var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap'; document.head.appendChild(l);
 }
+// (the BFI's own few words about each of its films, a member's only, from the Mac (the BFI Catalogue kept there), never in the site's own files: in
+// place of TMDB's on the BFI page's films, its latest pick and a BFI film's own page: John, 1 Dec 2026, "for the BFI synopsis from the database to
+// be used only when using Grifflix")
+var BSYN = null;
+function bfiSyn(it) { return (BSYN && it && BSYN[it.id]) || ''; }
+function bfiSynLoad(then) {
+  if (BSYN !== null || PUBLIC || DEMO || !GW) return;
+  BSYN = {}; soon(mac('bfisyn'), 10000).then(function (j) { BSYN = (j && j.syn) || {}; if (then) then(); }).catch(function () { BSYN = null; });
+}
 var BFIIMG = {}; (function () { var p = 0; window.bfiImgs = function () { if (p) return; p = 1; getJSON('/grifflix/img/bfi/index.json').then(function (j) { Object.keys((j && j.have) || {}).forEach(function (id) { BFIIMG[id] = 1; }); }).catch(function () { p = 0; }); }; })();
 setTimeout(function () { try { bfiImgs(); } catch (e) {} }, 2500);   // (its list ready before a BFI film's page is opened)
 function bfiPic(it, w, kind) {   // (BFI Player's own picture of the film, where it has one; else Grifflix's)
@@ -7034,6 +7045,10 @@ function bfiDraw(g, items, fq) {   // (BFI Player's grid, as its Kermode Introdu
   // wide, as there: "the page I gave you had four across when wide")
   if (!bfiDraw.w && Object.keys(BFIIMG).length === 0) { bfiDraw.w = 1; getJSON('/grifflix/img/bfi/index.json').then(function (j) { Object.keys((j && j.have) || {}).forEach(function (id) { BFIIMG[id] = 1; }); if (g.isConnected) bfiDraw(g, items, fq); }).catch(function () {}); }
   var NEW = Date.now() - 30 * 864e5;
+  bfiSynLoad(function () {   // (the BFI's own words, once they come: in the latest pick's band now, and in each film's as it's pointed at)
+    var pk_ = $('#bfipick'), dd_ = pk_ && pk_.querySelector('.bpd'); if (dd_ && pk_._it && bfiSyn(pk_._it)) dd_.textContent = bfiSyn(pk_._it);
+    $$('.bfif', g).forEach(function (b) { var w = bfiSyn({ id: b.dataset.item }); if (w && b._d) b.querySelector('.d').textContent = w; });
+  });
   var pk = $('#bfipick'); if (pk && pk._it) { pk.hidden = !!fq; if (fq) bfiPickStop(); }   // (Kermode's latest pick out of the way while a film's being found)
   items = sfSort(items.filter(sfFits(SF.f)), sfKey(), sfDirOf());   // (in the order and with the filters chosen on its right, as every shelf)
   g.className = 'gridcards bfigrid';
@@ -7050,7 +7065,7 @@ function bfiDraw(g, items, fq) {   // (BFI Player's grid, as its Kermode Introdu
       if (b._d) return; b._d = 1; var it = by[b.dataset.item]; if (!it) return;
       details(it).then(function (d) {
         var o = String(d.overview || '').replace(/\s+/g, ' ').trim(), m = /^.{30,230}?[.!?](?=\s|$)/.exec(o);
-        b.querySelector('.d').textContent = m ? m[0] : o.length > 200 ? o.slice(0, 200).replace(/\s+\S*$/, '') + '…' : (o || d.tagline || '');
+        b.querySelector('.d').textContent = bfiSyn(it) || (m ? m[0] : o.length > 200 ? o.slice(0, 200).replace(/\s+\S*$/, '') + '…' : (o || d.tagline || ''));
         if (!it.cdir && d.directors && d.directors[0]) b.querySelector('.tags').insertAdjacentHTML('beforeend', '<i>' + esc(d.directors[0]) + '</i>');
       }).catch(function () {});
     };
@@ -7062,7 +7077,9 @@ function bfiPick(el, items) {   // Kermode's latest pick: the newest in the BFI'
   // playlist (that we have) be put as the latest pick ... Use the pink band for this space. Just show the film in here, with the ability to play the
   // Kermode introduction in the space")
   if (!el) return;
-  var it = (items || []).filter(function (i) { return i.kp && kermodeOf(i); }).sort(function (a, b) { return a.kp - b.kp; })[0];
+  // (the newest by the day its introduction went up on BFI Player; by its place in the YouTube playlist where none has a day: 1 Dec 2026)
+  var it = (items || []).filter(function (i) { return i.kd && kermodeOf(i); }).sort(function (a, b) { return b.kd.localeCompare(a.kd); })[0] ||
+    (items || []).filter(function (i) { return i.kp && kermodeOf(i); }).sort(function (a, b) { return a.kp - b.kp; })[0];
   if (!it) { el.hidden = true; el._it = null; return; }
   var src = bfiPic(it, 1280), km = kermodeOf(it), meta = [it.year, it.mins ? (it.mins >= 60 ? Math.floor(it.mins / 60) + 'h ' : '') + (it.mins % 60 ? it.mins % 60 + 'm' : '') : '', it.cdir || (it.directors || [])[0]].filter(Boolean);
   el._it = it; el.hidden = false;
@@ -7076,7 +7093,7 @@ function bfiPick(el, items) {   // Kermode's latest pick: the newest in the BFI'
   details(it).then(function (d) {   // (a few words about it, as BFI Player's band has)
     var o = String(d.overview || '').replace(/\s+/g, ' ').trim(), m = /^.{40,300}?[.!?](?=\s|$)/.exec(o);
     var t = m ? m[0] : o.length > 280 ? o.slice(0, 280).replace(/\s+\S*$/, '') + '…' : (o || d.tagline || '');
-    var dd = el.querySelector('.bpd'); if (dd && el._it === it) dd.textContent = t;
+    var dd = el.querySelector('.bpd'); if (dd && el._it === it) dd.textContent = bfiSyn(it) || t;
     if (!it.cdir && !(it.directors || [])[0] && d.directors && d.directors[0] && el._it === it) el.querySelector('.bpm').insertAdjacentHTML('beforeend', '<span>' + esc(d.directors[0]) + '</span>');
   }).catch(function () {});
   var v = el.querySelector('video'), btn = el.querySelector('#bpintro'), lab = btn.querySelector('span'), msg = el.querySelector('.bpmsg'), seen = false, hls = null, asked = false;
@@ -7572,7 +7589,7 @@ function itemSheet(it, ctx) {
   var mine = function (full) { if (PUBLIC || DEMO || !full.id) return full;   // (the member's own: from the Mac, if it's on)
     own('lists').then(function (L) { var h = L.hearts.some(function (x) { return x.id === it.id; }); if (h !== !!it.hearted) { it.hearted = full.hearted = h; var b = $('#aheart'); if (b && dlg.open) b.innerHTML = HEART(h); } }).catch(function () {});
     // (and AFI's details, a member's only, from the Mac: never in the site's own files: John, 22 Nov 2026, "Can any afi information be for members only")
-    return soon(mac('item?id=' + it.id), 6000).then(function (m) { ['pos', 'next', 'subs', 'afi', 'afig', 'afisub', 'afisubm', 'afiprod', 'afidist', 'afih'].forEach(function (k) { if (m[k] != null) full[k] = m[k]; });
+    return soon(mac('item?id=' + it.id), 6000).then(function (m) { ['pos', 'next', 'subs', 'afi', 'afig', 'afisub', 'afisubm', 'afiprod', 'afidist', 'afih', 'bsyn'].forEach(function (k) { if (m[k] != null) full[k] = m[k]; });
       var at = {}; (m.episodes || []).forEach(function (e) { if (e.pos) at[e.id] = e.pos; }); (full.episodes || []).forEach(function (e) { if (at[e.id]) e.pos = at[e.id]; }); return full; }, function () { return full; }); };
   var drawFull = function (full) { if (!dlg.open) return; Object.assign(it, full); var had = document.activeElement && document.activeElement.id; $('#isbody').innerHTML = bodyHTML(it, ctx); wireBody(it, ctx); if (TV) { var back = had && dlg._moved && !/^(asignin|aplay|atrailer)$/.test(had) && $('#' + had); if (back) back.focus({ preventScroll: true }); else tvStart(); }   /* (the trailer arrives with the details: chosen then, unless something else was) */  setTimeout(tvFit, 30); };   // (the site's details at once; the Mac's own for this member when it answers, without waiting for it: John, 8 Nov 2026)
   if (!it.ext) api('item?id=' + it.id).then(function (full) { drawFull(full); return mine(full); }).then(function (full) { if (full && dlg.open && S.sheetItem === it.id) drawFull(full); }).catch(function () {});
@@ -7602,7 +7619,9 @@ function bodyHTML(it, ctx) {
   var resume = it.pos && it.pos > 30, isSeries = it.type === 'series';
   var h = '<div class="meta">' + meta.join('<span>·</span>') + '</div>';
   if (it.tagline) h += '<p class="tag">' + esc(it.tagline) + '</p>';
-  if (it.overview) h += '<p class="ov">' + esc(it.overview) + '</p>';
+  // (a BFI film's own words from the BFI, where the Mac has them for a member, in place of TMDB's: 1 Dec 2026)
+  var ov_ = (it.bsyn && filmHouse(it) === 'bfi' ? it.bsyn : '') || it.overview;
+  if (ov_) h += '<p class="ov">' + esc(ov_) + '</p>';
   if (NOTES && ctx.note) h += '<div class="note"><b>' + (S.calData && S.calData.id !== 'motd' ? esc(S.calData.ownerName) + ' says' : 'John says') + '</b>' + esc(ctx.note) + '</div>';
   if (it.genres && it.genres.length) h += '<div class="chips">' + it.genres.map(function (g) { return '<span>' + esc(g) + '</span>'; }).join('') + '</div>';
   if ((it.directors && it.directors.length) || (it.cast && it.cast.length)) h += '<div class="people">' + (it.directors && it.directors.length ? '<b>Directed by</b> ' + esc(it.directors.join(', ')) + '. ' : '') + (it.cast && it.cast.length ? '<b>With</b> ' + esc(it.cast.join(', ')) + '.' : '') + '</div>';
