@@ -459,6 +459,9 @@ def got_ok(key=None):
     return g_
 
 
+TB_OTHER = []   # (what torbox_pending saw in TorBox's own list that isn't a film or subtitles: John's booklets and inserts among them)
+
+
 def torbox_pending():
     """What TorBox is still getting, not ready to bring in yet: its file view, which this reads, shows only what it has finished, so the
     admin page's Next showed three while more were on their way (John, 20 Nov 2026, "why does download only show the next 3?"). From its own
@@ -471,6 +474,7 @@ def torbox_pending():
         return []
     hd = {'Authorization': 'Bearer ' + conf['key'], 'User-Agent': 'Grifflix'}
     out = []
+    del TB_OTHER[:]
     for kind in ('torrents', 'usenet', 'webdl'):
         try:
             req = urllib.request.Request('https://api.torbox.app/v1/api/%s/mylist?bypass_cache=true' % kind, headers=hd)
@@ -478,6 +482,13 @@ def torbox_pending():
         except Exception:
             continue
         for x in mine if isinstance(mine, list) else []:
+            # (every file in it that isn't a film or subtitles, finished or not, as TorBox's own list has them: its file view, which the
+            # fetching reads, showed none of John's Criterion booklets, though TorBox has them: John, 1 Dec 2026, "it is in torbox, I can see it")
+            for f_ in x.get('files') or []:
+                n_ = str(f_.get('name') or f_.get('short_name') or '')
+                if n_ and not n_.lower().endswith(VIDEO + ('.srt',)):
+                    TB_OTHER.append({'download': str(x.get('name') or '?')[:200], 'kind': kind, 'id': x.get('id'), 'file': f_.get('id'), 'name': n_[:300],
+                                     'size': int(f_.get('size') or 0), 'done': bool(x.get('download_finished') or x.get('download_present')), 'booklet': is_booklet(n_)})
             if x.get('download_finished') or x.get('download_present'):
                 continue
             out.append({'name': str(x.get('name') or '?')[:160], 'pct': round(float(x.get('progress') or 0) * 100), 'state': str(x.get('download_state') or '')[:40],
@@ -534,6 +545,8 @@ def torbox_tidy(listing, keep=()):
                 t = c_[0] if len(c_) == 1 else None
             if not t or t in gone:
                 continue
+            if any(is_booklet(str(x.get('name') or '')) for x in it.get('files') or []):
+                continue   # (a booklet or insert in it, as TorBox's own list has its files: kept till that has come too, 1 Dec 2026)
             try:
                 r = call('/%s/%s' % (kind, ctl), {idk: it.get('id'), 'operation': 'delete'})
                 if r.get('success') is False:
@@ -1270,7 +1283,7 @@ def _run(check):
         status(peek={'at': int(time.time()), 'trouble': trouble, 'upgrades': UPG, 'attorbox': torbox_pending(),
                      'waiting': [dict(wait_entry(p), noroom=free0 < p['size'] + 20e9) for p in plan]})
     else:
-        status(checked=int(time.time()), trouble=trouble, upgrades=UPG, attorbox=torbox_pending(), waiting=[dict(wait_entry(p), noroom=free0 < p['size'] + 20e9) for p in plan], now=None, peek=None)
+        status(checked=int(time.time()), trouble=trouble, upgrades=UPG, attorbox=torbox_pending(), tbother=TB_OTHER[:1500], waiting=[dict(wait_entry(p), noroom=free0 < p['size'] + 20e9) for p in plan], now=None, peek=None)
     HELD = []   # (downloaded whole on the Mac's own disk, waiting to go onto the G-Drive till the film before is repackaged)
 
     def land(p, work, part, said):
