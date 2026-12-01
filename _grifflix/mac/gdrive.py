@@ -308,6 +308,57 @@ def fetch(loc, path, part, show=False, streams=16):
         shutil.rmtree(tmpd, ignore_errors=True)
 
 
+CB = os.path.join(HOME, 'criterion-booklets.json')   # (John's Criterion covers, inserts and booklets: got, unpacked, and what's in them)
+CB_TB = 'Criterion Collection - Covers inserts and booklets/Criterion Collection - Covers inserts and booklets.zip'
+
+
+def criterion_booklets(root):
+    """John's Criterion covers, inserts and booklets, one zip of 2 GB in TorBox, got onto the G-Drive beside the films (Grifflix › Criterion
+    booklets) and unpacked there, with a list of what's in it kept in criterion-booklets.json, to be put with each film next (John, 1 Dec 2026,
+    "I have Criterion inserts and booklets which should go in the extras of the correct film. They were in torbox" and "it is in torbox, I can
+    see it": the fetching took only films, and a zip wasn't one). Done once."""
+    import zipfile
+    try:
+        st = json.load(open(CB))
+    except (OSError, ValueError):
+        st = {}
+    if st.get('unpacked'):
+        return
+    base = os.path.join(os.path.dirname(root.rstrip('/')), 'Criterion booklets')
+    os.makedirs(base, exist_ok=True)
+    zp = os.path.join(base, os.path.basename(CB_TB))
+    if not os.path.exists(zp):
+        log('Criterion booklets: getting them from TorBox (2 GB)')
+        fetch(lambda p_: 'torbox:' + p_, CB_TB, zp + '.part')
+        os.replace(zp + '.part', zp)
+        log('Criterion booklets: got (%.1f GB)' % (os.path.getsize(zp) / 1e9))
+    out = os.path.join(base, 'Unpacked')
+    top = os.path.realpath(out)
+    bad = re.compile(r'[:*?"<>|\\]')   # (what the G-Drive's file system can't have in a name)
+    listing, n = [], 0
+    with zipfile.ZipFile(zp) as z:
+        for i in z.infolist():
+            nm = i.filename.replace('\\', '/')
+            parts = [bad.sub('-', x).strip() for x in nm.split('/') if x and x not in ('.', '..')]
+            if i.is_dir() or not parts or parts[0] == '__MACOSX' or parts[-1].startswith('._') or parts[-1] == '.DS_Store':
+                continue
+            dst = os.path.join(out, *parts)
+            if not os.path.realpath(dst).startswith(top + os.sep):
+                continue
+            listing.append({'name': '/'.join(parts), 'size': i.file_size})
+            if os.path.exists(dst) and os.path.getsize(dst) == i.file_size:
+                continue
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with z.open(i) as f_, open(dst + '.part', 'wb') as g_:
+                shutil.copyfileobj(f_, g_, 1 << 20)
+            os.replace(dst + '.part', dst)
+            n += 1
+    st.update(unpacked=int(time.time()), folder=out, files=len(listing), listing=listing)
+    json.dump(st, open(CB + '.tmp', 'w'))
+    os.replace(CB + '.tmp', CB)
+    log('Criterion booklets: %d files unpacked (%d new) into %s' % (len(listing), n, out))
+
+
 def films_root():
     """The films folder, from the media server (as the Mac's own scripts find it)."""
     s = json.load(open(os.path.join(APP, 'settings.json')))
@@ -1107,6 +1158,10 @@ def _run(check):
             audio_to_films(root)
         except Exception as e:
             log('Audio: %s' % e)
+        try:
+            criterion_booklets(root)
+        except Exception as e:
+            log('Criterion booklets: %s' % str(e)[:300])
     if not check:   # (what fetches stopped part way left behind, thrown away: this one holds the lock, so none is coming in now. The Blade's
         # five tries left 30 GB on the G-Drive: John, 17 Nov 2026)
         for top in [root] + ([R['tvshows']] if R.get('tvshows') else []):
