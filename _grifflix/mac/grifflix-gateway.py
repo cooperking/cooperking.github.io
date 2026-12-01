@@ -3794,6 +3794,41 @@ def make_handler(g):
                                         'copying': next((n[len('.copying-'):] for n in (os.listdir(BFI_IN) if os.path.isdir(BFI_IN) else []) if n.startswith('.copying-')), None),
                                         'getter': dict(load(KERMODE_F, {}) or {}, running=KERMODE_RUN.locked())})
 
+        def api_vpn(self, me, user, q, b):
+            """John's only: the VPN proxy (keep_vpn). GET: how it is; POST {op: 'config', text}: Proton's WireGuard config saved as ~/vpn/wg.conf
+            (readable by this account alone; never sent back); {op: 'on'} / {op: 'off'}; {op: 'check'}: its country looked at now."""
+            if not me.get('owner'):
+                return self.send_json(403, {'error': 'Only John.'})
+            op = str((b or {}).get('op') or '')
+            try:
+                if op == 'config':
+                    t = str(b.get('text') or '').replace('\r\n', '\n')
+                    if len(t) > 8000 or not all(re.search(p, t, re.I | re.M) for p in (r'^\s*\[Interface\]', r'^\s*PrivateKey\s*=\s*\S', r'^\s*\[Peer\]', r'^\s*PublicKey\s*=\s*\S', r'^\s*Endpoint\s*=\s*\S')):
+                        return self.send_json(400, {'error': 'That isn’t a WireGuard config: it should have [Interface] with a PrivateKey, and [Peer] with a PublicKey and an Endpoint.'})
+                    os.makedirs(VPN_DIR, exist_ok=True)
+                    os.chmod(VPN_DIR, 0o700)
+                    part = os.path.join(VPN_DIR, 'wg.conf.part')
+                    fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                    with os.fdopen(fd, 'w') as f:
+                        f.write(t if t.endswith('\n') else t + '\n')
+                    os.replace(part, os.path.join(VPN_DIR, 'wg.conf'))
+                    log('VPN proxy: a new WireGuard config saved')
+                    with VPN_LOCK:
+                        if vpn_listening():   # (the new one used now)
+                            vpn_stop()
+                            vpn_start()
+                        elif g.st.get('vpn_on'):
+                            vpn_start()
+                elif op in ('on', 'off'):
+                    g.st['vpn_on'] = op == 'on'
+                    save(SETTINGS, g.st)
+                    with VPN_LOCK:
+                        ok = vpn_start() if op == 'on' else vpn_stop()
+                    log('VPN proxy: %s by John%s' % ('on' if op == 'on' else 'off', '' if ok else ' (it didn’t %s)' % ('start' if op == 'on' else 'stop')))
+                return self.send_json(200, vpn_state(g, fresh=op in ('on', 'check', 'config')))
+            except Exception as e:
+                return self.send_json(200, dict(vpn_state(g), error=str(e)[:200]))
+
         def api_picsubs(self, me, user, q, b):
             """John's only: films whose picture subtitles were saved beside them when converted (convert.py, picture-subs.json), waiting to be
             turned into text as a job of their own (John, 20 Nov 2026)."""
@@ -8435,6 +8470,144 @@ def keep_plex_off(g):
         except Exception as e:
             log('Keeping Plex off:', str(e)[:150])
         time.sleep(300)
+
+
+# A VPN for the programs pointed at it only, as John's own document has it ("No-admin VPN proxy on macOS (wireproxy + Proton
+# WireGuard)", 1 Dec 2026): wireproxy 1.1.3 in ~/vpn, a WireGuard connection to Proton as a SOCKS5 proxy at 127.0.0.1:25344. Nothing else on
+# the Mac mini goes through it (Jellyfin, the gateway, the Cloudflare tunnel, Google Drive, TorBox), so the service isn't touched: John, 1 Dec
+# 2026, "Can I apply this to the Mac mini so it won't effect the service?". Its WireGuard config (with its private key) comes only from the
+# admin page, is kept readable by this account alone, and is never sent back or logged. Kept running while John has it on, after a restart too.
+VPN_DIR = os.path.expanduser('~/vpn')
+VPN_PORT = 25344
+VPN_VER = '1.1.3'
+VPN_URL = 'https://github.com/pufferffish/wireproxy/releases/download/v1.1.3/wireproxy_darwin_all.tar.gz'
+VPN_LOCK = threading.Lock()
+VPN_SEEN = {}   # (the exit country, when last looked)
+
+
+def vpn_listening():
+    import socket
+    try:
+        with socket.create_connection(('127.0.0.1', VPN_PORT), timeout=1.5):
+            return True
+    except OSError:
+        return False
+
+
+def vpn_version():
+    b = os.path.join(VPN_DIR, 'wireproxy')
+    if not os.path.isfile(b):
+        return ''
+    try:
+        m = re.search(r'version\s+(\S+)', _run([b, '-v'], 20)[1])
+        return m.group(1) if m else ''
+    except Exception:
+        return ''
+
+
+def vpn_install():
+    """wireproxy 1.1.3 got from its GitHub release into ~/vpn (its one program only), if it isn't there already; its version checked."""
+    import tarfile, io
+    if vpn_version() == VPN_VER:
+        return VPN_VER
+    os.makedirs(VPN_DIR, exist_ok=True)
+    with urllib.request.urlopen(urllib.request.Request(VPN_URL, headers={'User-Agent': 'Grifflix'}), timeout=120) as r:
+        raw = r.read(60 * 1048576)
+    with tarfile.open(fileobj=io.BytesIO(raw), mode='r:gz') as t:
+        m = next((x for x in t.getmembers() if x.isfile() and os.path.basename(x.name) == 'wireproxy'), None)
+        if not m:
+            raise RuntimeError('no wireproxy in its download')
+        data = t.extractfile(m).read()
+    part = os.path.join(VPN_DIR, 'wireproxy.part')
+    with open(part, 'wb') as f:
+        f.write(data)
+    os.chmod(part, 0o755)
+    os.replace(part, os.path.join(VPN_DIR, 'wireproxy'))
+    v = vpn_version()
+    if v != VPN_VER:
+        raise RuntimeError('wireproxy says it is version %s' % (v or 'nothing'))
+    return v
+
+
+def vpn_start():
+    """wireproxy started on its own (in a session of its own, so the gateway restarting doesn't stop it), its output in ~/vpn/wireproxy.log;
+    True once it's taking connections."""
+    import subprocess
+    wg = os.path.join(VPN_DIR, 'wg.conf')
+    if not os.path.isfile(wg):
+        raise RuntimeError('there’s no WireGuard config yet: choose it on the admin page')
+    vpn_install()
+    conf = os.path.join(VPN_DIR, 'wireproxy.conf')
+    with open(conf, 'w') as f:
+        f.write('WGConfig = %s\n\n[Socks5]\nBindAddress = 127.0.0.1:%d\n' % (wg, VPN_PORT))
+    if vpn_listening():
+        return True
+    with open(os.path.join(VPN_DIR, 'wireproxy.log'), 'w') as lf:
+        subprocess.Popen([os.path.join(VPN_DIR, 'wireproxy'), '-c', conf], cwd=VPN_DIR, stdin=subprocess.DEVNULL, stdout=lf, stderr=lf, start_new_session=True)
+    for _ in range(20):
+        time.sleep(0.5)
+        if vpn_listening():
+            VPN_SEEN.clear()
+            return True
+    return False
+
+
+def vpn_stop():
+    _run(['pkill', '-x', 'wireproxy'], 15)
+    VPN_SEEN.clear()
+    for _ in range(10):
+        if not vpn_listening():
+            return True
+        time.sleep(0.5)
+    return not vpn_listening()
+
+
+def vpn_country(fresh=False):
+    """The two-letter country its traffic comes out in (ipinfo.io asked through it), looked at most every 10 minutes; '' if it didn't answer."""
+    if not fresh and VPN_SEEN.get('at', 0) > time.time() - 600:
+        return VPN_SEEN.get('c', '')
+    c = ''
+    if vpn_listening():
+        try:
+            out = _run(['curl', '-s', '-m', '10', '--socks5-hostname', '127.0.0.1:%d' % VPN_PORT, 'https://ipinfo.io/country'], 20)[1].strip()
+            c = out if re.match(r'^[A-Z]{2}$', out) else ''
+        except Exception:
+            c = ''
+    VPN_SEEN.update(at=time.time(), c=c)
+    return c
+
+
+def vpn_state(g, fresh=False):
+    tail = ''
+    try:
+        with open(os.path.join(VPN_DIR, 'wireproxy.log'), errors='replace') as f:
+            tail = ' '.join(l.strip() for l in f.readlines()[-3:] if 'key' not in l.lower())[-300:]   # (never a line about its keys)
+    except OSError:
+        pass
+    run_ = vpn_listening()
+    return {'on': bool(g.st.get('vpn_on')), 'config': os.path.isfile(os.path.join(VPN_DIR, 'wg.conf')), 'version': vpn_version(), 'running': run_,
+            'country': vpn_country(fresh) if run_ else '', 'port': VPN_PORT, 'log': '' if run_ else tail}
+
+
+def keep_vpn(g):
+    """While John has the proxy on: started again if it isn't running (after the Mac mini restarts, or if it stopped), every 2 minutes."""
+    time.sleep(90)
+    said = 0
+    while True:
+        try:
+            if g.st.get('vpn_on') and os.path.isfile(os.path.join(VPN_DIR, 'wg.conf')) and not vpn_listening():
+                with VPN_LOCK:
+                    ok = vpn_start()
+                if ok:
+                    log('VPN proxy: started (port %d)' % VPN_PORT)
+                elif time.time() - said > 3600:
+                    said = time.time()
+                    log('VPN proxy: wouldn’t start; tried again in 2 minutes')
+        except Exception as e:
+            if time.time() - said > 3600:
+                said = time.time()
+                log('VPN proxy:', str(e)[:200])
+        time.sleep(120)
 
 
 WALKC = {}   # (folder → (its date, what's in it), for files_under)
@@ -14309,6 +14482,7 @@ def serve():
     threading.Thread(target=keep_disk_health, daemon=True).start()
     threading.Thread(target=keep_backup, args=(g,), daemon=True).start()
     threading.Thread(target=keep_plex_off, args=(g,), daemon=True).start()
+    threading.Thread(target=keep_vpn, args=(g,), daemon=True).start()   # (John's VPN proxy, for the programs pointed at it only: 1 Dec 2026)
     threading.Thread(target=keep_extras, args=(g,), daemon=True).start()
     threading.Thread(target=keep_films_checked, args=(g,), daemon=True).start()
     threading.Thread(target=keep_covers, daemon=True).start()   # (every Criterion film its cover, hourly)

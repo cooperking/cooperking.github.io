@@ -886,6 +886,15 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         <div class="state"><button class="btn primary" id="lookmake">Make a key</button><button class="btn" id="lookoff" hidden>Turn it off</button></div>
         <div id="lookkey" hidden><p class="stat">Copy this now (it’s shown only once) and paste it into the form Claude shows you, as the key for <b>media.grifflix.co.uk</b>. Don’t paste it into the chat.</p><div class="state"><input type="text" id="lookval" readonly style="flex:1 1 260px;font-family:ui-monospace,monospace"><button class="btn" id="lookcopy">Copy</button></div></div>
       </section>
+      <!-- (a VPN for the programs pointed at it only, on the Mac mini, as John's own document has it: John, 1 Dec 2026, "Can I apply this to
+           the Mac mini so it won't effect the service?") -->
+      <section class="card" data-tab="mac" id="vpncard">
+        <div class="kicker">VPN proxy</div>
+        <h2 id="vpnhead">VPN <em>proxy</em></h2>
+        <p class="stat">Proton VPN through wireproxy, as in your document: a proxy at <b>127.0.0.1:25344</b> on the Mac mini that only programs pointed at it use (<code>curl --socks5-hostname 127.0.0.1:25344 …</code>, <code>yt-dlp --proxy=socks5://127.0.0.1:25344 …</code>). Grifflix itself, the media server, the Cloudflare connection, Google Drive and TorBox never go through it. It starts again by itself after the Mac mini restarts.</p>
+        <p class="stat" id="vpnsay">Looking on the Mac mini…</p>
+        <div class="state"><label class="btn" for="vpnfile" id="vpnpick">Choose the WireGuard config (.conf)</label><input type="file" id="vpnfile" accept=".conf,text/plain" hidden><button class="btn primary" id="vpnon" type="button" hidden>Turn on</button><button class="btn" id="vpnoff" type="button" hidden>Turn off</button><button class="btn" id="vpncheck" type="button" hidden>Check it</button></div>
+      </section>
       <section class="card" data-tab="calendar">
         <div class="kicker">Fonts</div>
         <h2 id="fonthead">Fonts</h2>
@@ -1256,6 +1265,38 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     if (!once) setTimeout(picSubs, 120000);
   }
   picSubs();
+  // ---- the VPN proxy on the Mac mini (John's document, "No-admin VPN proxy on macOS", 1 Dec 2026): its Proton WireGuard config chosen here
+  // and sent straight to the Mac mini (kept readable by its own account only, never sent back); on, off, and where its traffic comes out
+  function vpnLook(body) {
+    if (!TOKEN || !GW) { if (!body) setTimeout(vpnLook, 5000); return Promise.resolve(); }
+    var say = $('#vpnsay'); if (!say) return Promise.resolve();
+    return fetch(GW + '/api/vpn', body ? { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' })
+      .then(function (r) { if (r.status === 404) throw new Error('old'); return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'no'); return j; }); }).then(function (j) {
+        var land = function (c) { try { return new Intl.DisplayNames(['en-GB'], { type: 'region' }).of(c) + ' (' + c + ')'; } catch (e) { return c; } };
+        $('#vpnhead').innerHTML = 'VPN proxy: <em>' + (j.running ? 'on' : 'off') + '</em>';
+        say.textContent = j.error ? 'It didn’t work: ' + j.error + '.' :
+          !j.config ? 'No WireGuard config yet. Make a new one for the Mac mini at account.protonvpn.com (Downloads › WireGuard configuration: pick a server, Create, then Download), then choose the file here. It goes straight to the Mac mini and nowhere else.' :
+          j.running ? (j.country ? 'On: traffic sent through it comes out in ' + land(j.country) + '.' : 'Running, but nothing has come back through it yet: Proton may not be answering, or this config may be in use on another device at the same time.') :
+          j.on ? 'On, but not running yet' + (j.log ? ': ' + j.log : ': it’s tried again every 2 minutes.') :
+          'Off. Programs pointed at it get a connection error while it’s off (they don’t go out the normal way instead).';
+        $('#vpnpick').textContent = j.config ? 'Choose another config' : 'Choose the WireGuard config (.conf)';
+        $('#vpnon').hidden = !j.config || (j.on && j.running); $('#vpnoff').hidden = !j.on && !j.running; $('#vpncheck').hidden = !j.running;
+        ['vpnon', 'vpnoff', 'vpncheck'].forEach(function (id) { $('#' + id).disabled = false; });
+        return j;
+      }).catch(function (e) { ['vpnon', 'vpnoff', 'vpncheck'].forEach(function (id) { $('#' + id).disabled = false; });
+        say.textContent = !e || e.message === 'no' ? 'The Mac mini didn’t answer.' : e.message === 'old' ? 'The Mac mini hasn’t got this yet: it updates itself within a few minutes.' : e.message; return null; });
+  }
+  vpnLook();
+  [['vpnon', 'on', 'Starting it…'], ['vpnoff', 'off', 'Stopping it…'], ['vpncheck', 'check', 'Looking where it comes out…']].forEach(function (x) {
+    var b = $('#' + x[0]); if (!b) return;
+    b.onclick = function () { b.disabled = true; $('#vpnsay').textContent = x[2]; vpnLook({ op: x[1] }); };
+  });
+  if ($('#vpnfile')) $('#vpnfile').onchange = function () {
+    var f = this.files && this.files[0]; this.value = '';
+    if (!f) return;
+    if (f.size > 8000) return toast('That file is too big to be a WireGuard config');
+    f.text().then(function (t) { $('#vpnsay').textContent = 'Sending it to the Mac mini…'; return vpnLook({ op: 'config', text: t }); }).then(function (j) { if (j && j.config && !j.error) toast('WireGuard config saved on the Mac mini'); });
+  };
   // ---- Mark Kermode's introductions (the BFI tab): those waiting, with the likeliest films to put each with, or another found by name
   function bfiLook(once) {
     if (!TOKEN || !GW) { if (!once) setTimeout(bfiLook, 5000); return; }
