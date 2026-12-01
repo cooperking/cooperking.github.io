@@ -1,18 +1,18 @@
 {
- "date": "2026-11-30",
- "day": "Monday 30 November",
- "slug": "30-11-2026",
- "track": "1T539mc2zltEgyHv2uZVkB",
- "title": "Cool Bottle Water Park",
- "artist": "Long Fling",
- "cover": "https://sotd-playlists.cooperking.workers.dev/sp/c/ab67616d00001e025ce1113ddf2c4ceaa86d7b4d.jpg",
- "card": "https://cooperking.github.io/songs/30-11-2026/card.jpg",
+ "date": "2026-12-01",
+ "day": "Tuesday 1 December",
+ "slug": "01-12-2026",
+ "track": "4h353NA1DtRdqABuGwe9JL",
+ "title": "Humdrum",
+ "artist": "Home Counties",
+ "cover": "https://sotd-playlists.cooperking.workers.dev/sp/c/ab67616d00001e0252fa9984907a01263e561d98.jpg",
+ "card": "https://cooperking.github.io/songs/01-12-2026/card.jpg",
  "url": "https://cooperking.github.io/songs/?do=today",
- "ground": "#09696d",
+ "ground": "#ec13c1",
  "glow": [
-  "#009e77",
-  "#0094d4",
-  "#00a150",
-  "#198cff"
+  "#ff3399",
+  "#dd33ff",
+  "#ff3366",
+  "#aa33ff"
  ]
 }
