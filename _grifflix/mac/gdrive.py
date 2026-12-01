@@ -31,6 +31,20 @@ LOCK = os.path.join(HOME, 'gdrive.lock')
 REMOTE, FOLDER = 'gdrive', 'Grifflix'
 VERSION = '1.63.1'
 VIDEO = ('.mp4', '.mkv', '.m4v', '.mov', '.avi')
+# (a release's printed matter: Criterion's booklets and inserts, as PDFs or scanned pages: John, 1 Dec 2026, "I have Criterion inserts and booklets
+# which should go in the extras of the correct film. They were in torbox, but not sure if they downloaded". Only films and subtitles were ever
+# fetched, so none of these came; and a download was deleted from TorBox once its films had, these with it)
+DOCS = ('.pdf', '.epub', '.cbz', '.cbr')
+PICS = ('.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff')
+BOOKLET = r'(?i)booklet|insert|leaflet|liner.?notes|essay|scans?\b|artwork|criterion'
+
+
+def is_booklet(path):
+    """A document, or a picture that's a page of a booklet or insert (by its own name or its folder's), not a download's cover or a site's logo."""
+    p_ = str(path or '').lower()
+    if p_.endswith(DOCS):
+        return True
+    return p_.endswith(PICS) and bool(re.search(BOOKLET, path)) and not re.search(r'(?i)\b(yts|yify|rarbg|www\.)', os.path.basename(path))
 JUNK = r'(480p|576p|720p|1080p|2160p|4k|uhd|hdr|bluray|blu-ray|brrip|bdrip|webrip|web-dl|webdl|web|hdtv|dvdrip|dvd|x264|x265|h264|h265|hevc|xvid|10bit|aac|ac3|dts|ddp\S*|remux|proper|repack|extended|yify|yts)'
 
 
@@ -477,7 +491,7 @@ def tb_norm(n):
     return re.sub(r'[^0-9a-z]+', '', unicodedata.normalize('NFKD', str(n or '')).encode('ascii', 'ignore').decode().lower())
 
 
-def torbox_tidy(listing):
+def torbox_tidy(listing, keep=()):
     """Each TorBox download whose films and extras have all come whole into Grifflix, deleted from TorBox through its own API (its WebDAV
     is read-only), when John has switched it on (John, 17 Nov 2026: "can films be deleted from torbox automatically when downloaded?").
     One whose film was already in Grifflix, or was cancelled, or didn't come, is left."""
@@ -489,6 +503,9 @@ def torbox_tidy(listing):
         return
     tops = {}
     for f in listing:
+        tops.setdefault(f['Path'].split('/')[0], []).append('torbox:%s|%d' % (f['Path'], max(0, int(f.get('Size') or 0))))
+    # (a download with a booklet or insert in it isn't "all of it in Grifflix" until that has come too: 1 Dec 2026)
+    for f in keep:
         tops.setdefault(f['Path'].split('/')[0], []).append('torbox:%s|%d' % (f['Path'], max(0, int(f.get('Size') or 0))))
     have = got_ok()
     ready = [t for t, ks in tops.items() if ks and all(k in have for k in ks)]
@@ -1108,7 +1125,7 @@ def _run(check):
         except OSError:
             pass
     done, plan, trouble = 0, [], []
-    TBL, UPG, UPG_CHOICE = [], [], upgrades()
+    TBL, TBD, UPG, UPG_CHOICE = [], [], [], upgrades()
     CX = cancelled()
     for src in SOURCES:
         if src['remote'] not in have:
@@ -1123,6 +1140,10 @@ def _run(check):
         films = [x for x in items if x['Path'].lower().endswith(VIDEO) and 'sample' not in x['Name'].lower()]
         if src['remote'] == 'torbox':
             TBL[:] = films
+            # (each booklet or insert waiting there, for the admin page and the Mac's status, and kept from being deleted with its download)
+            TBD[:] = [x for x in items if is_booklet(x['Path'])]
+            status(booklets=[{'path': x['Path'], 'size': int(x.get('Size') or 0)} for x in TBD][:3000],
+                   pics=len([x for x in items if x['Path'].lower().endswith(PICS)]))
         subs = [x for x in items if x['Path'].lower().endswith('.srt')]
         xs = [f for f in films if extra_of(f['Path'])]
         # (a whole film among a download's extras, its name with its year and a film's size (a gigabyte or more): a film in its own right, not an
@@ -1493,7 +1514,7 @@ def _run(check):
         pass
     if not check and TBL:
         try:
-            torbox_tidy(TBL)
+            torbox_tidy(TBL, TBD)
         except Exception as e:
             log('TorBox: tidying up didn’t work (%s)' % str(e)[:160])
     if done:
