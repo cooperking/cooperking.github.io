@@ -10406,13 +10406,23 @@ def bfi_kd(items):
     return out
 
 
+def export_items(X=None):
+    """The site's last reading of the library, as kept on the Mac (EXPORT_CACHE): {id: item}. Each is kept there with its etag, as {'e': etag,
+    'o': item}: read as the item itself, the BFI tab never found an introduction among a film's extras, and A Personal Journey with Martin
+    Scorsese, put with the series by hand, stayed "Not in Grifflix": John, 1 Dec 2026, "A Personal Journey with Martin Scorsese is still
+    showing in the admin as not in Grifflix - the is the tv one"."""
+    X = (load(EXPORT_CACHE, {}) or {}) if X is None else X
+    I = X.get('items') if isinstance(X, dict) and isinstance(X.get('items'), dict) else {}
+    return {k: v['o'] if isinstance(v, dict) and isinstance(v.get('o'), dict) else v for k, v in I.items()}
+
+
 def bfi_film_pages():
     """Each BFI film's page on BFI Player by the site's id for it: from the site's last update, or worked out from the export kept on the Mac
     when the gateway's only just started."""
     if BFIPAGES[1]:
         return BFIPAGES[1]
     try:
-        kd_ = bfi_kd((load(EXPORT_CACHE, {}) or {}).get('items') or {})
+        kd_ = bfi_kd(export_items())
         BFIPAGES[:] = [int(time.time()), {k: v[1] for k, v in kd_.items() if v[1]}]
     except Exception as e:
         log('BFI films’ pages: %s' % str(e)[:200])
@@ -10628,13 +10638,16 @@ def bfi_playlist(g, S):
             if p_:
                 taken[p_] = ('with', m.get('film') or '', m.get('year'), m.get('id'))
         # (and every introduction among a film's extras in the site's last reading of the library, however it got there: Bong Joon-ho's
-        # Mother was with its film with no note of its being put there, 28 Nov 2026)
-        XI_ = X_.get('items') if isinstance(X_.get('items'), dict) else {}
+        # Mother was with its film with no note of its being put there, 28 Nov 2026; each item itself, not the note kept of it, as
+        # export_items has it: none was found here till 1 Dec 2026)
+        XI_ = export_items(X_)
         for o in XI_.values():
             if isinstance(o, dict) and o.get('extra') and o.get('of') and re.search(r'(?i)kermode', str(o.get('name') or '')):
-                p_ = place(str(o.get('name') or ''))
+                n_, f_ = str(o.get('name') or ''), XI_.get(o['of']) or {}
+                if f_.get('year') and not re.search(r'\((?:18|19|20)\d\d\)\s*$', n_):
+                    n_ += ' (%s)' % f_['year']   # (its film's year where its name has none, as bfi_kd: The Beast, 1975, isn't Beast, 2017, nor Flame, 1975, Flames of Passion)
+                p_ = place(n_)
                 if p_ and not isinstance(taken.get(p_), tuple):
-                    f_ = XI_.get(o['of']) or {}
                     taken[p_] = ('with', f_.get('name') or '', f_.get('year'), o['of'])
     said, drm = {}, set()   # (what YouTube said of one it wouldn't give, from the Mac mini's own checks of the playlist)
     try:
@@ -10664,6 +10677,15 @@ def bfi_playlist(g, S):
             near = [f for f in idx.get(fold(c)) or [] if not y or not f['year'] or abs(f['year'] - y) <= 1]
             if near:
                 return near[0]
+        # (else the start of its full title, and most of it, and the only one, as bfi_guess has it: the playlist's "A Personal Journey with
+        # Martin Scorsese" is the series A Personal Journey with Martin Scorsese Through American Movies, in Grifflix with its introduction:
+        # John, 1 Dec 2026, "A Personal Journey with Martin Scorsese is still showing in the admin as not in Grifflix - the is the tv one")
+        ft = fold(t)
+        if len(ft) >= 20:
+            pre = {f['id']: f for x, fs in idx.items() if x.startswith(ft) and len(ft) >= .6 * len(x)
+                   for f in fs if not (y and f['year'] and abs(f['year'] - y) > 1)}
+            if len(pre) == 1:
+                return list(pre.values())[0]
         return None
     dates = D.get('dates') or {}
     gone, have = [], []
