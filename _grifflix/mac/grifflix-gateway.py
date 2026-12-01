@@ -72,7 +72,8 @@ SOFTWARE = [('grifflix-gateway.py', os.path.join(APP_DIR, 'grifflix-gateway.py')
             ('gdrive.py', os.path.expanduser('~/Grifflix/gdrive.py'), 'Google Drive'),   # (films from Google Drive, by themselves: 15 Nov 2026)
             ('picsubs.py', os.path.expanduser('~/Grifflix/picsubs.py'), 'picture subtitles'),
             ('kermode.py', os.path.expanduser('~/Grifflix/kermode.py'), 'Mark Kermode'),   # (the BFI playlist checked weekly here: 26 Nov 2026)   # (picture subtitles read into text, for when the Mac mini runs it: 26 Nov 2026)   # (films from Google Drive, by themselves: 15 Nov 2026)   # what John's last Update sent (so the next reads only what's new)
-            ('bfi_kermode.py', os.path.join(APP_DIR, 'bfi_kermode.py'), 'KERMODE')]   # (each Kermode introduction's day on BFI Player, and its film's page: 1 Dec 2026)
+            ('bfi_kermode.py', os.path.join(APP_DIR, 'bfi_kermode.py'), 'KERMODE'),   # (each Kermode introduction's day on BFI Player, and its film's page: 1 Dec 2026)
+            ('criterion_extras.py', os.path.join(APP_DIR, 'criterion_extras.py'), 'CRITERION')]   # (which Criterion cover, insert and booklet goes with which film: 1 Dec 2026)
 LIBS = {'movies': ('Movies', 'movies'), 'tv': ('TV', 'tvshows'), 'home': ('Home videos', 'homevideos')}
 
 
@@ -990,6 +991,24 @@ def make_handler(g):
                     if not check_key(g.st['secret'], q.pop('g', '')):
                         return self.send_json(403, {'error': 'That link has run out. Reload the page.'})
                     return self.local_file(os.path.join(BFI_IN, os.path.basename(urllib.parse.unquote(u.path[6:]))), method)
+                if u.path.startswith('/crit/'):   # (a film's Criterion cover, insert or booklet, from its Extras: members only, by a signed link: 1 Dec 2026)
+                    if not check_key(g.st['secret'], q.pop('g', '')):
+                        return self.send_json(403, {'error': 'That link has run out. Reload the page.'})
+                    m_ = re.match(r'^/crit/([0-9a-f]{32})/([^/]+)$', u.path)
+                    n_ = urllib.parse.unquote(m_.group(2)) if m_ else ''
+                    ext_ = os.path.splitext(n_)[1].lower()
+                    if not re.match(r'^Criterion [\w ]+\.\w+$', n_) or ext_ not in CRITX_EXT:
+                        return self.send_json(404, {'error': 'Not here.'})
+                    try:
+                        path_ = (g.one(g.now_id(m_.group(1))) or {}).get('Path') or ''
+                    except Exception:
+                        path_ = ''
+                    p_ = os.path.join(os.path.dirname(path_), 'Extras', n_) if path_ else ''
+                    if ext_ != '.pdf' and str(q.get('w') or '') in ('480', '1600') and os.path.isfile(p_):
+                        sm_ = critx_small(p_, int(q['w']))
+                        if sm_:
+                            return self.local_file(sm_, method, 'image/jpeg', exts=('.jpg',), cache='private, max-age=86400')
+                    return self.local_file(p_, method, CRITX_EXT[ext_], exts=tuple(CRITX_EXT), cache='private, max-age=86400')
                 if u.path.startswith('/img/') or u.path.startswith('/v/'):
                     uid = check_key(g.st['secret'], q.pop('g', ''))
                     if not uid:
@@ -1818,6 +1837,13 @@ def make_handler(g):
                     o['bsyn'] = bfi_catalogue()[p_]
             except Exception:
                 pass
+            if it.get('Type') == 'Movie':   # (its Criterion covers, inserts and booklet, from its Extras, members only: 1 Dec 2026)
+                try:
+                    cb_ = critx_list(it.get('Path'), o['id'], make_key(g.st['secret'], me['uid']))
+                    if cb_:
+                        o['cbook'] = cb_
+                except Exception:
+                    pass
             if me.get('owner') and it.get('Type') in ('Movie', 'Episode'):   # (John, 13 Nov 2026: "a convert now option to films if I need them sooner")
                 o['conv'] = conv_why(ms)
                 cr_ = (load(os.path.join(CRL, 'result.json'), {}) or {}).get(it['Id'])   # (Criterion's own release or not: John's alone)
@@ -5738,9 +5764,9 @@ def make_handler(g):
             self.dl_name = '%s.%s' % (name, ext)
             self.passthrough(method, '/Items/%s/Download' % iid)
 
-        def local_file(self, p, method, ctype='video/mp4'):
-            """A video file on this Mac, played from any point (its Range asked for, one piece of it sent)."""
-            if not (p.lower().endswith('.mp4') and os.path.isfile(p) and not os.path.basename(p).startswith('.')):
+        def local_file(self, p, method, ctype='video/mp4', exts=('.mp4',), cache='private, max-age=3600'):
+            """A video file on this Mac, played from any point (its Range asked for, one piece of it sent); or another kind of file (exts)."""
+            if not (p and p.lower().endswith(exts) and os.path.isfile(p) and not os.path.basename(p).startswith('.')):
                 return self.send_json(404, {'error': 'It isn’t there now.'})
             size = os.path.getsize(p)
             start, end = 0, size - 1
@@ -5764,7 +5790,7 @@ def make_handler(g):
             self.send_header('Content-Type', ctype)
             self.send_header('Accept-Ranges', 'bytes')
             self.send_header('Content-Length', str(end - start + 1))
-            self.send_header('Cache-Control', 'private, max-age=3600')
+            self.send_header('Cache-Control', cache)
             self.end_headers()
             if method == 'HEAD':
                 return
@@ -10776,6 +10802,168 @@ def bfi_loop(g):
         time.sleep(600)
 
 
+# John's Criterion covers, inserts and booklets (gdrive.py gets the zip from TorBox and unpacks it), each put in its film's Extras, and shown on
+# the film's page to members: John, 1 Dec 2026, "I have Criterion inserts and booklets which should go in the extras of the correct film"
+CRITX_F = os.path.join(APP_DIR, 'criterion_extras.py')   # (which file goes with which films)
+CRITX_S = os.path.expanduser('~/Grifflix/criterion-extras.json')   # (what's been put where)
+CRITX_CB = os.path.expanduser('~/Grifflix/criterion-booklets.json')   # (gdrive.py's: where they were unpacked)
+CRITX_SMALL = os.path.expanduser('~/Grifflix/criterion-small')   # (smaller copies of the pictures, for the film's page)
+CRITX = [None, '', []]
+CRITX_ORDER = ('booklet', 'cover', 'box cover', 'inside cover', 'inlay', 'disc', 'supplements cover')
+CRITX_EXT = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.pdf': 'application/pdf'}
+CRITX_LOCK = threading.Lock()
+
+
+def critx_data():
+    """(the unpacked zip's own top folder, [(path in it, what it is, spines, ((title, year), …))]), from criterion_extras.py, read again when
+    it changes."""
+    try:
+        m = os.path.getmtime(CRITX_F)
+    except OSError:
+        return '', []
+    if CRITX[0] != m:
+        ns = {}
+        with open(CRITX_F, encoding='utf-8') as f:
+            exec(compile(f.read(), 'criterion_extras.py', 'exec'), ns)
+        CRITX[:] = [m, ns.get('TOP') or '', [tuple(x) for x in ns.get('CRITERION') or [] if len(x) >= 4]]
+    return CRITX[1], CRITX[2]
+
+
+def critx_small(p, w):
+    """A smaller copy of a picture (its longer side w), made once by macOS's own sips and kept; None if it can't be made."""
+    import subprocess
+    try:
+        st = os.stat(p)
+        if st.st_size < 300000:
+            return None   # (small already)
+        k = hashlib.sha1(('%s|%d|%d|%d' % (p, st.st_size, int(st.st_mtime), w)).encode()).hexdigest()
+        out = os.path.join(CRITX_SMALL, k + '.jpg')
+        if os.path.exists(out):
+            return out
+        os.makedirs(CRITX_SMALL, exist_ok=True)
+        part = os.path.join(CRITX_SMALL, k + '.part.jpg')
+        r = subprocess.run(['sips', '-Z', str(w), '-s', 'format', 'jpeg', '-s', 'formatOptions', '82', p, '--out', part], capture_output=True, timeout=120)
+        if r.returncode == 0 and os.path.exists(part) and os.path.getsize(part) > 0:
+            os.replace(part, out)
+            return out
+    except Exception:
+        pass
+    return None
+
+
+def critx_now(g):
+    """Each Criterion cover, insert and booklet put in its film's Extras, as "Criterion cover.jpg", "Criterion booklet.pdf" and so on (a second
+    of a kind numbered: "Criterion cover 2.jpg"); its film by its spine (every film here of that number: a box set's cover with each of its
+    films) or by its title and year. Linked, not copied, where the G-Drive allows (no room taken twice); the unpacked folder left as it is. A
+    folder that holds other films than its own isn't given one (it would show with those). Those of films not here yet wait for them."""
+    import shutil
+    cb = load(CRITX_CB, {}) or {}
+    top, rows = critx_data()
+    base = os.path.join(str(cb.get('folder') or ''), top)
+    if not cb.get('unpacked') or not rows or not top or not os.path.isdir(base):
+        return 0
+    with CRITX_LOCK:
+        films = [f for f in bfi_films_now(g) if f.get('kind') == 'movie' and f.get('path')]
+        bysp, byty, indir = {}, {}, {}
+        for f in films:
+            sp_ = spine_of(f['path'])
+            if sp_:
+                bysp.setdefault(int(sp_), []).append(f)
+            for t_ in f['f']:
+                byty.setdefault((t_, f['year']), []).append(f)
+            indir.setdefault(os.path.dirname(f['path']), set()).add(f['id'])
+        libs = set(os.path.realpath(l).rstrip('/') for v in g.jf.call('GET', '/Library/VirtualFolders') or [] for l in v.get('Locations') or [])
+        S = load(CRITX_S, {}) or {}
+        done, skipped = S.setdefault('done', {}), {}
+        put, films_put = 0, set()
+        for p, kind, sps, tys in rows:
+            src = os.path.join(base, re.sub(r'[:*?"<>|\\]', '-', p))
+            if not os.path.isfile(src):
+                continue
+            ext = os.path.splitext(p)[1].lower()
+            ext = '.jpg' if ext == '.jpeg' else ext
+            if ext not in CRITX_EXT:
+                continue
+            tg = {}
+            for s_ in sps:
+                for f in bysp.get(int(s_), []):
+                    tg[f['id']] = f
+            for t_, y_ in tys:
+                for f in byty.get((fold(t_), y_), []):
+                    tg[f['id']] = f
+            ids_ = set(tg)
+            for d in dict.fromkeys(os.path.dirname(f['path']) for f in tg.values()):
+                key = p + '|' + d
+                if done.get(key) and os.path.exists(done[key]):
+                    continue
+                if not os.path.isdir(d) or os.path.realpath(d).rstrip('/') in libs:
+                    skipped[d] = 'not a folder of its own'
+                    continue
+                if not indir.get(d, set()) <= ids_:
+                    skipped[d] = 'other films in its folder'
+                    continue
+                x = os.path.join(d, 'Extras')
+                stem = 'Criterion ' + kind
+                have = [n for n in (os.listdir(x) if os.path.isdir(x) else []) if re.match(re.escape(stem) + r'( \d+)?' + re.escape(ext) + '$', n, re.I)]
+                same = next((n for n in have if os.path.getsize(os.path.join(x, n)) == os.path.getsize(src)), None)
+                if same:   # (put there before)
+                    done[key] = os.path.join(x, same)
+                    continue
+                n_, dst = 1, os.path.join(x, stem + ext)
+                while os.path.exists(dst):
+                    n_ += 1
+                    dst = os.path.join(x, '%s %d%s' % (stem, n_, ext))
+                try:
+                    os.makedirs(x, exist_ok=True)
+                    try:
+                        os.link(src, dst)
+                    except OSError:
+                        shutil.copyfile(src, dst + '.part')
+                        os.replace(dst + '.part', dst)
+                except OSError as e:
+                    skipped[d] = str(e)[:120]
+                    continue
+                done[key] = dst
+                put += 1
+                films_put.add(d)
+                if ext != '.pdf':
+                    critx_small(dst, 480)   # (ready for the film's page)
+        S.update(at=int(time.time()), skipped=skipped, films=len(set(k.split('|', 1)[1] for k in done)))
+        save(CRITX_S, S)
+        if put:
+            log('Criterion covers, inserts and booklets: %d put in %d films’ Extras (%d films have them now)' % (put, len(films_put), S['films']))
+        return put
+
+
+def critx_loop(g):
+    """critx_now 5 minutes after the start, then hourly: those of a film that's come in since put with it."""
+    time.sleep(300)
+    while True:
+        try:
+            critx_now(g)
+        except Exception as e:
+            log('Criterion covers, inserts and booklets: %s' % str(e)[:200])
+        time.sleep(3600)
+
+
+def critx_list(path, iid, key):
+    """A film's Criterion covers, inserts and booklet, from its Extras, for its page: [{k: what it is, t: 'pdf' or 'pic', u: its link}], the
+    booklet first, then its covers."""
+    x = os.path.join(os.path.dirname(path or ''), 'Extras')
+    try:
+        names = os.listdir(x) if path else []
+    except OSError:
+        return []
+    out = []
+    for n in names:
+        m = re.match(r'^Criterion (.+?)(?: (\d+))?(\.(?:jpe?g|png|pdf))$', n, re.I)
+        if not m or n.startswith('.') or m.group(1).lower() not in CRITX_ORDER:
+            continue
+        out.append((CRITX_ORDER.index(m.group(1).lower()), int(m.group(2) or 1), n, m.group(1), m.group(3).lower()))
+    out.sort()
+    return [{'k': k[0].upper() + k[1:], 't': 'pdf' if e == '.pdf' else 'pic', 'u': '/crit/%s/%s?g=%s' % (iid, urllib.parse.quote(n), key)} for _, _, n, k, e in out]
+
+
 def auto_match(g):
     """Films the media server has taken for another film put right by themselves (John, 16 Nov 2026: "you can fix these and they should
     be fixed automatically" ... "you should be able to match better by using a tmdb check"). A film looks wrong when its folder's title
@@ -13691,7 +13879,7 @@ UPDATE_NOW = threading.Event()   # (Claude's word that something's just gone ont
 
 
 # (the scripts an update may put on this Mac for the first time; any other a script John hasn't got here, which stays away)
-FIRST_TIME = ('grifflix-gateway.py', 'convert.py', 'subtitles.py', 'poster-add.py', 'criterion.py', 'criterion-covers.py', 'duplicates.py', 'gdrive.py', 'kermode.py', 'bfi_kermode.py')
+FIRST_TIME = ('grifflix-gateway.py', 'convert.py', 'subtitles.py', 'poster-add.py', 'criterion.py', 'criterion-covers.py', 'duplicates.py', 'gdrive.py', 'kermode.py', 'bfi_kermode.py', 'criterion_extras.py')
 
 
 def keep_updating(g):
@@ -14114,6 +14302,7 @@ def serve():
     threading.Thread(target=one_percent_once, args=(g,), daemon=True).start()   # (once: 1% (Outlaws) put right: 26 Nov 2026)
     threading.Thread(target=pic_local, args=(g,), daemon=True).start()
     threading.Thread(target=bfi_loop, args=(g,), daemon=True).start()
+    threading.Thread(target=critx_loop, args=(g,), daemon=True).start()   # (John's Criterion covers, inserts and booklets put with their films: 1 Dec 2026)
     threading.Thread(target=kermode_loop, args=(g,), daemon=True).start()   # (the BFI playlist checked weekly here, not on John's Mac: 26 Nov 2026)   # (Mark Kermode's introductions put with their films: 26 Nov 2026)   # (picture subtitles into text on the Mac mini, when John chooses it: 26 Nov 2026)
     threading.Thread(target=crl_scan, args=(g,), daemon=True).start()   # (which Criterion films are Criterion's own release: 24 Nov 2026)   # (and the box set covers on the films released only in a set: 24 Nov 2026)   # (and once each start: any A24 film come in before this, Tony and Misty Green, put in)   # (the Mac's own files kept up to date by themselves: John, 17 Nov 2026)
     threading.Thread(target=fanny_series, args=(g,), daemon=True).start()
