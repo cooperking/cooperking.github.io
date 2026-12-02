@@ -6081,7 +6081,7 @@
    "sound": [
     "Mellow",
     "Energetic",
-    "Dreamy"
+    "Melancholy"
    ],
    "claude": [
     "Dark",
@@ -8710,8 +8710,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Energetic",
     "Dark",
+    "Energetic",
     "Uplifting"
    ],
    "claude": [
@@ -18548,8 +18548,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Uplifting",
     "Dreamy",
+    "Uplifting",
     "Mellow"
    ],
    "claude": [
@@ -26011,7 +26011,7 @@
       ],
       [
        "Joyful",
-       23
+       22
       ],
       [
        "Romantic",
@@ -26278,7 +26278,7 @@
     ],
     [
      "Dreamy",
-     12
+     13
     ]
    ],
    "moodEvidence": [
@@ -26296,7 +26296,7 @@
       ],
       [
        "Dreamy",
-       12
+       13
       ]
      ]
     ]
@@ -26495,7 +26495,7 @@
     ],
     [
      "Romantic",
-     27
+     28
     ],
     [
      "Melancholy",
@@ -26513,7 +26513,7 @@
       ],
       [
        "Romantic",
-       27
+       28
       ],
       [
        "Melancholy",
@@ -26599,7 +26599,7 @@
    "moodMix": [
     [
      "Playful",
-     33
+     32
     ],
     [
      "Joyful",
@@ -26617,7 +26617,7 @@
      [
       [
        "Playful",
-       33
+       32
       ],
       [
        "Joyful",
@@ -26721,11 +26721,11 @@
    "moodMix": [
     [
      "Energetic",
-     76
+     75
     ],
     [
      "Dark",
-     15
+     16
     ],
     [
      "Playful",
@@ -26739,11 +26739,11 @@
      [
       [
        "Energetic",
-       76
+       75
       ],
       [
        "Dark",
-       15
+       16
       ],
       [
        "Playful",
@@ -27814,7 +27814,7 @@
     ],
     [
      "Melancholy",
-     27
+     28
     ],
     [
      "Dark",
@@ -27832,7 +27832,7 @@
       ],
       [
        "Melancholy",
-       27
+       28
       ],
       [
        "Dark",
@@ -28055,7 +28055,7 @@
    "moodMix": [
     [
      "Mellow",
-     24
+     25
     ],
     [
      "Romantic",
@@ -28073,7 +28073,7 @@
      [
       [
        "Mellow",
-       24
+       25
       ],
       [
        "Romantic",
@@ -28315,7 +28315,7 @@
     ],
     [
      "Dreamy",
-     16
+     17
     ],
     [
      "Joyful",
@@ -28333,7 +28333,7 @@
       ],
       [
        "Dreamy",
-       16
+       17
       ],
       [
        "Joyful",
@@ -28446,11 +28446,11 @@
     ],
     [
      "Joyful",
-     18
+     17
     ],
     [
      "Energetic",
-     15
+     14
     ]
    ],
    "moodEvidence": [
@@ -28464,11 +28464,11 @@
       ],
       [
        "Joyful",
-       18
+       17
       ],
       [
        "Energetic",
-       15
+       14
       ]
      ]
     ]
@@ -28584,11 +28584,11 @@
    "moodMix": [
     [
      "Joyful",
-     26
+     25
     ],
     [
      "Uplifting",
-     14
+     15
     ],
     [
      "Playful",
@@ -28602,11 +28602,11 @@
      [
       [
        "Joyful",
-       26
+       25
       ],
       [
        "Uplifting",
-       14
+       15
       ],
       [
        "Playful",
@@ -29128,7 +29128,7 @@
     ],
     [
      "Mellow",
-     16
+     17
     ],
     [
      "Energetic",
@@ -29146,7 +29146,7 @@
       ],
       [
        "Mellow",
-       16
+       17
       ],
       [
        "Energetic",
@@ -29245,7 +29245,7 @@
    "moodMix": [
     [
      "Mellow",
-     42
+     43
     ],
     [
      "Melancholy",
@@ -29263,7 +29263,7 @@
      [
       [
        "Mellow",
-       42
+       43
       ],
       [
        "Melancholy",
@@ -30275,7 +30275,7 @@
    "moodMix": [
     [
      "Joyful",
-     41
+     40
     ],
     [
      "Energetic",
@@ -30293,7 +30293,7 @@
      [
       [
        "Joyful",
-       41
+       40
       ],
       [
        "Energetic",
@@ -30549,7 +30549,7 @@
    "moodMix": [
     [
      "Uplifting",
-     28
+     29
     ],
     [
      "Playful",
@@ -30567,7 +30567,7 @@
      [
       [
        "Uplifting",
-       28
+       29
       ],
       [
        "Playful",
@@ -30687,7 +30687,7 @@
     ],
     [
      "Joyful",
-     24
+     23
     ],
     [
      "Playful",
@@ -30705,7 +30705,7 @@
       ],
       [
        "Joyful",
-       24
+       23
       ],
       [
        "Playful",
@@ -31019,6 +31019,100 @@
    ],
    "musicbrainz": [
     "crank wave;uk post-punk revival"
+   ],
+   "check": true
+  },
+  "10i0ca82dMZqITRO3GoofK": {
+   "n": 296,
+   "title": "Be My Forever",
+   "artist": "Don't Thank Me, Spank Me!",
+   "moods": [
+    "Energetic",
+    "Playful"
+   ],
+   "moodMix": [
+    [
+     "Energetic",
+     34
+    ],
+    [
+     "Playful",
+     29
+    ],
+    [
+     "Joyful",
+     24
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Energetic",
+       34
+      ],
+      [
+       "Playful",
+       29
+      ],
+      [
+       "Joyful",
+       24
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Energetic",
+    "Playful",
+    "Joyful"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Indie Rock",
+    "Alternative Rock",
+    "Pop Rock"
+   ],
+   "genres": [
+    "Indie"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Indie",
+     58
+    ],
+    [
+     "Pop",
+     19
+    ],
+    [
+     "Electronic",
+     17
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Indie",
+       58
+      ],
+      [
+       "Pop",
+       19
+      ],
+      [
+       "Electronic",
+       17
+      ]
+     ]
+    ]
    ],
    "check": true
   }

@@ -4101,6 +4101,25 @@
 "job":"Song moods and genres",
 "at":"2026-12-01T09:11:33+00:00"
 }
+},
+"10i0ca82dMZqITRO3GoofK":{
+"v":1,
+"n":296,
+"title":"Be My Forever",
+"artist":"Don't Thank Me, Spank Me!",
+"album":"Don't Thank Me, Spank Me!",
+"artists":[
+"6GXrEmp5DyTRQRY6nP25Fk"
+],
+"song":null,
+"albumPage":null,
+"checked":"2026-12-02",
+"run":{
+"id":46853347898,
+"n":1050,
+"job":"Song moods and genres",
+"at":"2026-12-02T09:41:26+00:00"
+}
 }
 },
 "artists":{
@@ -18433,6 +18452,45 @@
 "beginArea":"Bristol",
 "ended":false,
 "url":"https://musicbrainz.org/artist/557f0eee-6413-4752-81bb-992b2ef061af"
+}
+},
+"6GXrEmp5DyTRQRY6nP25Fk":{
+"name":"Don't Thank Me, Spank Me!",
+"qid":null,
+"found":"spotify link",
+"wiki":null,
+"checked":"2026-12-02",
+"mb":{
+"mbid":"ed7e7e6e-11ec-4dd8-8c6a-58cbdc6a479f",
+"name":"Don't Thank Me, Spank Me!",
+"type":"Group",
+"country":"Melbourne",
+"beginArea":"Melbourne",
+"begin":"2017",
+"ended":false,
+"members":[
+{
+"name":"Nitida Atkinson",
+"from":"2017",
+"to":null,
+"ended":false,
+"roles":[
+"lead vocals",
+"original"
+]
+},
+{
+"name":"Nitida Atkinson",
+"from":"2017",
+"to":null,
+"ended":false,
+"roles":[
+"electric guitar",
+"original"
+]
+}
+],
+"url":"https://musicbrainz.org/artist/ed7e7e6e-11ec-4dd8-8c6a-58cbdc6a479f"
 }
 }
 },
