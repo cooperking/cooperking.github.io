@@ -4120,6 +4120,25 @@
 "job":"Song moods and genres",
 "at":"2026-12-02T09:41:26+00:00"
 }
+},
+"5pnfFPTAFvj1F9AGrtEzFh":{
+"v":1,
+"n":297,
+"title":"Shame It's Not Now",
+"artist":"Girl and Girl",
+"album":"Shame It's Not Now",
+"artists":[
+"6tRT8DibGiNSkXViROkIBn"
+],
+"song":null,
+"albumPage":null,
+"checked":"2026-12-03",
+"run":{
+"id":47068640770,
+"n":1055,
+"job":"Song moods and genres",
+"at":"2026-12-03T08:41:33+00:00"
+}
 }
 },
 "artists":{
@@ -18491,6 +18510,21 @@
 }
 ],
 "url":"https://musicbrainz.org/artist/ed7e7e6e-11ec-4dd8-8c6a-58cbdc6a479f"
+}
+},
+"6tRT8DibGiNSkXViROkIBn":{
+"name":"Girl and Girl",
+"qid":null,
+"found":"spotify link",
+"wiki":null,
+"checked":"2026-12-03",
+"mb":{
+"mbid":"e46bfd13-f271-494e-a4e9-f535c76a70f0",
+"name":"Girl and Girl",
+"type":"Group",
+"country":"Australia",
+"ended":false,
+"url":"https://musicbrainz.org/artist/e46bfd13-f271-494e-a4e9-f535c76a70f0"
 }
 }
 },

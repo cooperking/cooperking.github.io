@@ -5464,8 +5464,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Bittersweet",
-    "Uplifting",
-    "Romantic"
+    "Romantic",
+    "Uplifting"
    ],
    "claude": [
     "Playful",
@@ -6081,7 +6081,7 @@
    "sound": [
     "Mellow",
     "Energetic",
-    "Melancholy"
+    "Dreamy"
    ],
    "claude": [
     "Dark",
@@ -6367,7 +6367,7 @@
    "sound": [
     "Uplifting",
     "Joyful",
-    "Playful"
+    "Dreamy"
    ],
    "claude": [
     "Romantic",
@@ -21023,7 +21023,7 @@
    "sound": [
     "Melancholy",
     "Mellow",
-    "Bittersweet"
+    "Dreamy"
    ],
    "claude": [
     "Joyful",
@@ -27393,7 +27393,7 @@
    "moodMix": [
     [
      "Joyful",
-     66
+     65
     ],
     [
      "Romantic",
@@ -28182,7 +28182,7 @@
     ],
     [
      "Melancholy",
-     19
+     20
     ],
     [
      "Joyful",
@@ -28200,7 +28200,7 @@
       ],
       [
        "Melancholy",
-       19
+       20
       ],
       [
        "Joyful",
@@ -28305,8 +28305,7 @@
    "title": "A Lickin",
    "artist": "Breastfist",
    "moods": [
-    "Mellow",
-    "Dreamy"
+    "Mellow"
    ],
    "moodMix": [
     [
@@ -28436,8 +28435,7 @@
    "title": "A Little Respect",
    "artist": "Erasure",
    "moods": [
-    "Dreamy",
-    "Joyful"
+    "Dreamy"
    ],
    "moodMix": [
     [
@@ -28588,10 +28586,10 @@
     ],
     [
      "Uplifting",
-     15
+     14
     ],
     [
-     "Playful",
+     "Romantic",
      10
     ]
    ],
@@ -28606,10 +28604,10 @@
       ],
       [
        "Uplifting",
-       15
+       14
       ],
       [
-       "Playful",
+       "Romantic",
        10
       ]
      ]
@@ -28619,7 +28617,7 @@
    "sound": [
     "Joyful",
     "Uplifting",
-    "Playful"
+    "Romantic"
    ],
    "listeners": "none",
    "styles": [
@@ -30022,7 +30020,7 @@
     ],
     [
      "Romantic",
-     12
+     13
     ],
     [
      "Uplifting",
@@ -30040,7 +30038,7 @@
       ],
       [
        "Romantic",
-       12
+       13
       ],
       [
        "Uplifting",
@@ -31113,6 +31111,124 @@
       ]
      ]
     ]
+   ],
+   "check": true
+  },
+  "5pnfFPTAFvj1F9AGrtEzFh": {
+   "n": 297,
+   "title": "Shame It's Not Now",
+   "artist": "Girl and Girl",
+   "moods": [
+    "Uplifting",
+    "Bittersweet"
+   ],
+   "moodMix": [
+    [
+     "Uplifting",
+     19
+    ],
+    [
+     "Bittersweet",
+     19
+    ],
+    [
+     "Joyful",
+     17
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Uplifting",
+       19
+      ],
+      [
+       "Bittersweet",
+       19
+      ],
+      [
+       "Joyful",
+       17
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Uplifting",
+    "Bittersweet",
+    "Joyful"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Alternative Rock",
+    "Brit Pop",
+    "Punk"
+   ],
+   "genres": [
+    "Rock"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Rock",
+     59
+    ],
+    [
+     "Indie",
+     21
+    ],
+    [
+     "Pop",
+     18
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     71,
+     [
+      [
+       "Rock",
+       71
+      ],
+      [
+       "Indie",
+       14
+      ],
+      [
+       "Pop",
+       14
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     29,
+     [
+      [
+       "Indie",
+       39
+      ],
+      [
+       "Rock",
+       28
+      ],
+      [
+       "Pop",
+       28
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "garage rock",
+    "indie rock",
+    "pop",
+    "rock"
    ],
    "check": true
   }

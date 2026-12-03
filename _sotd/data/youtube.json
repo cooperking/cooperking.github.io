@@ -7381,6 +7381,50 @@
 "embed":true,
 "kind":"audio",
 "secs":225
+},
+"5pnfFPTAFvj1F9AGrtEzFh":{
+"n":297,
+"checked":"2026-12-03",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"iTkzdLH_zx0",
+"title":"Shame It's Not Now",
+"channel":"Girl and Girl - Topic",
+"score":103
+},
+{
+"id":"ZPISeTaV_aA",
+"title":"Girl and Girl - Shame It’s Not Now - Sebright Arms, London - 3rd November 2023",
+"channel":"Big Sharpie",
+"score":65
+},
+{
+"id":"OEbgWrMjW6Q",
+"title":"Girl and Girl return with new single ‘Shame It’s Not Now’",
+"channel":"Aus Music Scene",
+"score":65
+},
+{
+"id":"vT35TFZNrlc",
+"title":"Shame It's Not Now, Girl And Girl",
+"channel":"Kevin Dornan",
+"score":65
+}
+],
+"id":"iTkzdLH_zx0",
+"title":"Shame It's Not Now",
+"channel":"Girl and Girl - Topic",
+"kind":"audio",
+"score":103,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":209
 }
 }
 }
