@@ -1,4 +1,80 @@
 {
- "songs": {},
+ "songs": {
+  "6ms27uDg2sVdHG6jKY5uW2": {
+   "n": 298,
+   "title": "Dizzy",
+   "artist": "Tchotchke",
+   "written": "2026-12-04T13:13:06+00:00",
+   "s": [
+    {
+     "t": "Tchotchke recorded ‘Dizzy’, their debut single, in the basement of the Long Island home of Brian and Michael D’Addario’s parents; the brothers, the Lemon Twigs, produced it.",
+     "u": "https://mokbpresents.com/artist//tchotchke/",
+     "src": "MOKB Presents: Tchotchke (band biography)",
+     "q": "The band’s debut single, “Dizzy,” was recorded on Long Island in Brian and Michael D’addario’s (aka The Lemon Twigs) parents’ basement. The Twigs produced the track and it’s the first of many recordings made with them."
+    },
+    {
+     "t": "Tchotchke shot the ‘Dizzy’ video on Super 8 as a bloody boxing match at Heavy Hitter Gym in Jersey City, after the gym’s owner, Big J, gave them a lesson.",
+     "u": "https://mokbpresents.com/artist//tchotchke/",
+     "src": "MOKB Presents: Tchotchke (band biography)",
+     "q": "The band filmed the “Dizzy” video in Super 8 with help from friend Hilla Eden. The video features Anastasia, Eva and Emily, in a bloody boxing match cut with additional performance shots from inside the ring. ... It was shot at Heavy Hitter Gym in Jersey City, New Jersey. The gym’s owner Big J gave the band a boxing lesson before the shoot."
+    },
+    {
+     "t": "The ring card man in Tchotchke’s boxing-match video for ‘Dizzy’ is bassist Eva Chambers’s own grandfather, ‘Papi’.",
+     "u": "https://theduckclub.com/show/tchotchke/",
+     "src": "The Duck Club: Tchotchke (band biography)",
+     "q": "The video features Anastasia, Eva and Emily, in a bloody boxing match cut with additional performance shots from inside the ring. The video co-stars Chambers’ grandfather “Papi” as the ring card man."
+    },
+    {
+     "t": "Tchotchke’s drummer Anastasia Sanchez said ‘Dizzy’ is about old flames, and the idea that a relationship could be more exciting the second time around.",
+     "u": "https://mokbpresents.com/artist//tchotchke/",
+     "src": "MOKB Presents: Tchotchke (band biography)",
+     "q": "“It’s a song about old flames and the notion that a relationship could be more exciting ‘the second time around,’” Sanchez said."
+    }
+   ],
+   "a": {
+    "6DZl3jeTkvDHNspf3X9hKG": {
+     "name": "Tchotchke",
+     "f": [
+      {
+       "t": "Eva Chambers formed a covers band with her sisters at seven; they played ‘Head over Heels’ down the phone to the Go-Go’s Kathy Valentine: “That was great, girls!”",
+       "u": "https://www.pastemagazine.com/music/tchotchke/tchotchke-the-best-of-whats-next",
+       "src": "Paste: Tchotchke: The Best of What’s Next (Matt Mitchell, 2025)",
+       "q": "When she was seven years old, Eva Chambers formed a covers band with her three sisters and began playing the bass guitar. Their instructor ... recommended they learn “Head over Heels,” which led to them ... playing the song for Kathy Valentine over the phone. “She was like, ‘That was great, girls!’”"
+      },
+      {
+       "t": "Before Tchotchke, Eva Chambers and Anastasia Sanchez wrote songs as Shirō Ishii, named after the Japanese father of biological warfare. “That was a bad name,” Chambers admits.",
+       "u": "https://www.pastemagazine.com/music/tchotchke/tchotchke-the-best-of-whats-next",
+       "src": "Paste: Tchotchke: The Best of What’s Next (Matt Mitchell, 2025)",
+       "q": "writing songs under the banners of Honeycreeper and Shirō Ishii—the latter named after a Japanese microbiologist who became the father of biological warfare, or just “some guy who experimented on people,” Chambers says, laughing. “That was a bad name.”"
+      },
+      {
+       "t": "Recording their debut album at the Lemon Twigs’ family home, Eva Chambers and Anastasia Sanchez said thank you by repainting the living room and organising the entire basement.",
+       "u": "https://admitone.com/artist/tchotke",
+       "src": "Creem: You Are What You Eat! (Grace Scott, Issue 3, 2023)",
+       "q": "“—and their parents for two months on Long Island, and recorded everything in their basement,” says Eva. ... Eva and Anastasia thought it might be nice to do something as a thank-you. ... “But it turned into repainting the living room, getting rid of furniture.... We, like, redecorated their house. Organized the entire basement.”"
+      },
+      {
+       "t": "Eva Chambers and Anastasia Sanchez met in a school PE class when Chambers admired Sanchez’s grey David Bowie T-shirt, then taught her Paul and Linda McCartney’s ‘Ram On’ on ukulele.",
+       "u": "https://www.pastemagazine.com/music/tchotchke/tchotchke-the-best-of-whats-next",
+       "src": "Paste: Tchotchke: The Best of What’s Next (Matt Mitchell, 2025)",
+       "q": "In a PE class a decade ago, Chambers noticed Sanchez’s gray David Bowie shirt and told her how much she liked it. Then, they started hanging out together, and Chambers taught Sanchez how to play Paul and Linda McCartney’s “Ram On” on the ukulele."
+      },
+      {
+       "t": "Eva Chambers and Anastasia Sanchez’s earlier garage band, Pinky Pinky, had already won over Dave Grohl as a fan before releasing its 2019 album Turkey Dinner.",
+       "u": "https://www.pastemagazine.com/music/tchotchke/tchotchke-the-best-of-whats-next",
+       "src": "Paste: Tchotchke: The Best of What’s Next (Matt Mitchell, 2025)",
+       "q": "Then it was Pinky Pinky, and the “three girls in a garage” even made a fan out of Dave Grohl before releasing Turkey Dinner in 2019."
+      }
+     ]
+    }
+   },
+   "nf": {
+    "t": "Its video is a bloody boxing match, with the bassist’s grandfather as ring card man.",
+    "u": "https://theduckclub.com/show/tchotchke/",
+    "src": "The Duck Club: Tchotchke (band biography)",
+    "q": "The video features Anastasia, Eva and Emily, in a bloody boxing match cut with additional performance shots from inside the ring. The video co-stars Chambers’ grandfather “Papi” as the ring card man."
+   }
+  }
+ },
  "about": "Song facts written and checked, waiting for John to sign them off on the Songs tab of songs/admin.html. Each fact: t the fact, u and src its source, q the words in the source that back it."
 }
