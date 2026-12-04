@@ -49,6 +49,16 @@ def on_calendar():
         return None
 
 
+def swapped_out(tid, S, cal):
+    """A song taken off John's calendar for another on the same day: the list has another song of that day's number and not this one
+    (John, 30 Nov 2026: el segundo). A song merely missing from the list isn't counted out: the Worker's copy of the list can be a day
+    behind, and Dizzy, just added, was skipped for that (4 Dec 2026)."""
+    if not cal or tid in cal:
+        return False
+    n = (S['songs'].get(tid) or {}).get('n')
+    return any(k != tid and k in cal and (v or {}).get('n') == n and not v.get('upl') for k, v in S['songs'].items())
+
+
 def main(out):
     S = load(os.path.join(HERE, 'data', 'sources.json'), {'songs': {}, 'artists': {}, 'pages': {}})
     live = load(os.path.join(ROOT, 'songs', 'facts.json'), {'songs': {}, 'artists': {}})
@@ -61,7 +71,7 @@ def main(out):
     def has_live(tid):   # on the calendar already, even with no facts (nothing could be found): not tried again, unless John asks
         return (tid in live['songs'] or tid in live.get('signed', {})) and tid not in redo
     cal = on_calendar()
-    todo = sorted((s for tid, s in S['songs'].items() if (tid not in theirs if s.get('upl') else not has_live(tid) and tid not in pending['songs'] and (cal is None or tid in cal))), key=lambda s: s['n'])
+    todo = sorted((s for tid, s in S['songs'].items() if (tid not in theirs if s.get('upl') else not has_live(tid) and tid not in pending['songs'] and not swapped_out(tid, S, cal))), key=lambda s: s['n'])
     os.makedirs(os.path.join(out, 'pages'), exist_ok=True)
     lines = []
     for s in todo:

@@ -97,6 +97,16 @@ def save_carried(live, pending):
         open(p, 'w', encoding='utf-8').write(json.dumps(pending, ensure_ascii=False, **kw) + ('\n' if raw.endswith('\n') else ''))
 
 
+def swapped_out(tid, S, cal):
+    """A song taken off John's calendar for another on the same day: the list has another song of that day's number and not this one
+    (John, 30 Nov 2026: el segundo). A song merely missing from the list isn't counted out: the Worker's copy of the list can be a day
+    behind, and Dizzy, just added, was skipped for that (4 Dec 2026)."""
+    if not cal or tid in cal:
+        return False
+    n = (S['songs'].get(tid) or {}).get('n')
+    return any(k != tid and k in cal and (v or {}).get('n') == n and not v.get('upl') for k, v in S['songs'].items())
+
+
 def main():
     url, token = os.environ.get('FACTS_TASK_URL', '').strip(), os.environ.get('FACTS_TASK_TOKEN', '').strip()
     force = os.environ.get('FORCE', '').lower() == 'true'
@@ -112,7 +122,7 @@ def main():
             print('facts carried over (%s): %s from the version it replaced, %s' % (how, tid, oid))
     cal = on_calendar()
     need = sorted((s['n'], tid, s['title'], s['artist']) for tid, s in S['songs'].items()
-                  if (tid not in theirs if s.get('upl') else ((tid not in live.get('songs', {}) and tid not in live.get('signed', {})) or tid in redo) and tid not in pending['songs'] and (cal is None or tid in cal)))
+                  if (tid not in theirs if s.get('upl') else ((tid not in live.get('songs', {}) and tid not in live.get('signed', {})) or tid in redo) and tid not in pending['songs'] and not swapped_out(tid, S, cal)))
     asked = load(ASKED, {})
     now = datetime.datetime.now(datetime.timezone.utc)
     fresh = [x for x in need if not (x[1] in asked and now - datetime.datetime.fromisoformat(asked[x[1]]) < AGAIN_AFTER)]
