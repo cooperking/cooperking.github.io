@@ -840,8 +840,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Bittersweet",
-    "Energetic",
-    "Dark"
+    "Dark",
+    "Energetic"
    ],
    "claude": [
     "Playful",
@@ -3187,8 +3187,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Uplifting",
-    "Joyful",
-    "Playful"
+    "Playful",
+    "Joyful"
    ],
    "claude": [
     "Joyful",
@@ -6081,7 +6081,7 @@
    "sound": [
     "Mellow",
     "Energetic",
-    "Dreamy"
+    "Melancholy"
    ],
    "claude": [
     "Dark",
@@ -17832,8 +17832,8 @@
    ],
    "moodFrom": "Claude",
    "sound": [
-    "Joyful",
     "Energetic",
+    "Joyful",
     "Romantic"
    ],
    "claude": [
@@ -22829,7 +22829,7 @@
    "sound": [
     "Uplifting",
     "Dreamy",
-    "Joyful"
+    "Playful"
    ],
    "claude": [
     "Joyful",
@@ -26382,7 +26382,7 @@
    "moodMix": [
     [
      "Romantic",
-     24
+     25
     ],
     [
      "Energetic",
@@ -26400,7 +26400,7 @@
      [
       [
        "Romantic",
-       24
+       25
       ],
       [
        "Energetic",
@@ -26599,7 +26599,7 @@
    "moodMix": [
     [
      "Playful",
-     32
+     33
     ],
     [
      "Joyful",
@@ -26617,7 +26617,7 @@
      [
       [
        "Playful",
-       32
+       33
       ],
       [
        "Joyful",
@@ -26721,7 +26721,7 @@
    "moodMix": [
     [
      "Energetic",
-     75
+     76
     ],
     [
      "Dark",
@@ -26739,7 +26739,7 @@
      [
       [
        "Energetic",
-       75
+       76
       ],
       [
        "Dark",
@@ -26994,7 +26994,7 @@
     ],
     [
      "Melancholy",
-     20
+     21
     ],
     [
      "Mellow",
@@ -27012,7 +27012,7 @@
       ],
       [
        "Melancholy",
-       20
+       21
       ],
       [
        "Mellow",
@@ -27123,7 +27123,7 @@
     ],
     [
      "Playful",
-     18
+     19
     ]
    ],
    "moodEvidence": [
@@ -27141,7 +27141,7 @@
       ],
       [
        "Playful",
-       18
+       19
       ]
      ]
     ]
@@ -27689,7 +27689,7 @@
     ],
     [
      "Romantic",
-     17
+     18
     ],
     [
      "Energetic",
@@ -27707,7 +27707,7 @@
       ],
       [
        "Romantic",
-       17
+       18
       ],
       [
        "Energetic",
@@ -31035,7 +31035,7 @@
     ],
     [
      "Playful",
-     29
+     30
     ],
     [
      "Joyful",
@@ -31053,7 +31053,7 @@
       ],
       [
        "Playful",
-       29
+       30
       ],
       [
        "Joyful",
@@ -31119,16 +31119,16 @@
    "title": "Shame It's Not Now",
    "artist": "Girl and Girl",
    "moods": [
-    "Uplifting",
-    "Bittersweet"
+    "Bittersweet",
+    "Uplifting"
    ],
    "moodMix": [
     [
-     "Uplifting",
+     "Bittersweet",
      19
     ],
     [
-     "Bittersweet",
+     "Uplifting",
      19
     ],
     [
@@ -31142,11 +31142,11 @@
      100,
      [
       [
-       "Uplifting",
+       "Bittersweet",
        19
       ],
       [
-       "Bittersweet",
+       "Uplifting",
        19
       ],
       [
@@ -31158,8 +31158,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Uplifting",
     "Bittersweet",
+    "Uplifting",
     "Joyful"
    ],
    "listeners": "none",
@@ -31229,6 +31229,126 @@
     "indie rock",
     "pop",
     "rock"
+   ],
+   "check": true
+  },
+  "6ms27uDg2sVdHG6jKY5uW2": {
+   "n": 298,
+   "title": "Dizzy",
+   "artist": "Tchotchke",
+   "moods": [
+    "Joyful",
+    "Uplifting"
+   ],
+   "moodMix": [
+    [
+     "Joyful",
+     43
+    ],
+    [
+     "Uplifting",
+     29
+    ],
+    [
+     "Playful",
+     12
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Joyful",
+       43
+      ],
+      [
+       "Uplifting",
+       29
+      ],
+      [
+       "Playful",
+       12
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Joyful",
+    "Uplifting",
+    "Playful"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Indie Rock",
+    "Alternative Rock",
+    "House"
+   ],
+   "genres": [
+    "Rock",
+    "Indie"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Rock",
+     38
+    ],
+    [
+     "Indie",
+     32
+    ],
+    [
+     "Pop",
+     23
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     71,
+     [
+      [
+       "Rock",
+       53
+      ],
+      [
+       "Indie",
+       27
+      ],
+      [
+       "Pop",
+       20
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     29,
+     [
+      [
+       "Indie",
+       47
+      ],
+      [
+       "Pop",
+       30
+      ],
+      [
+       "Electronic",
+       23
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "baroque pop",
+    "indie rock",
+    "rock",
+    "rock and roll",
+    "shoegaze"
    ],
    "check": true
   }

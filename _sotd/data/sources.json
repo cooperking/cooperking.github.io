@@ -4139,6 +4139,25 @@
 "job":"Song moods and genres",
 "at":"2026-12-03T08:41:33+00:00"
 }
+},
+"6ms27uDg2sVdHG6jKY5uW2":{
+"v":1,
+"n":298,
+"title":"Dizzy",
+"artist":"Tchotchke",
+"album":"Tchotchke",
+"artists":[
+"6DZl3jeTkvDHNspf3X9hKG"
+],
+"song":null,
+"albumPage":null,
+"checked":"2026-12-04",
+"run":{
+"id":47314970724,
+"n":1065,
+"job":"Song moods and genres",
+"at":"2026-12-04T10:21:32+00:00"
+}
 }
 },
 "artists":{
@@ -18526,6 +18545,22 @@
 "ended":false,
 "url":"https://musicbrainz.org/artist/e46bfd13-f271-494e-a4e9-f535c76a70f0"
 }
+},
+"6DZl3jeTkvDHNspf3X9hKG":{
+"name":"Tchotchke",
+"qid":"Q130541306",
+"found":"wikidata",
+"wiki":"Tchotchke (band)",
+"checked":"2026-12-04",
+"mb":{
+"mbid":"4043b173-d0ed-470d-92d9-f39e313965f7",
+"name":"Tchotchke",
+"type":"Group",
+"country":"New York",
+"ended":false,
+"disambiguation":"New York rock band",
+"url":"https://musicbrainz.org/artist/4043b173-d0ed-470d-92d9-f39e313965f7"
+}
 }
 },
 "pages":{
@@ -21312,6 +21347,12 @@
 "url":"https://en.wikipedia.org/wiki/Brigitte_Calls_Me_Baby",
 "rev":1386260406,
 "text":"Brigitte Calls Me Baby is an American alternative rock band formed in Chicago, Illinois, in 2021. The band consists of lead singer Wes Leavins, guitarist Jack Fluegel, bassist Devin Wessels, and drummer Jeremy Benshish. The name comes from Leavins' teenaged pen-pal correspondence with French actress Brigitte Bardot.\nPrior to the release of any of their music, Brigitte Calls Me Baby had their first gig in 2022, opening for Irish rock band Inhaler, and later opening for English rock band Muse. Following their performance at the Austin South by Southwest music festival in 2023, they caught the attention of ATO records, who signed them and oversaw the release of their EP This House is Made of Corners. In 2024, Brigitte Calls Me Baby released their debut album The Future is Our Way Out.\nBrigitte Calls Me Baby's musical style was described by SPIN as \"a smattering of upbeat new wave-style synths, jangly post-punk guitar and tight, punchy arrangements\".\n\n=== Formation and early performances: 2021–2023 ===\nOriginally from Nederland, Texas, Wes Leavins (born Jacob Rowley) moved to Chicago, Illinois in 2016 to play Elvis Presley in Million Dollar Quartet and connect with potential bandmates he found online. During this time, he also fronted alternative rock band The Juvenescent with some members that eventually joined Brigitte Calls Me Baby. After being noticed by film director Baz Luhrmann for his performance as Elvis, Leavins was asked to work on the biopic Elvis to be the voice of Elvis Presley. When Luhrmann found out Austin Butler could emulate Elvis's voice, Wes continued to help by playing acoustic guitar in pre-production. While working on the set, Leavins met producer Dave Cobb, who he later reconnected with in 2021 to produce a full-length solo album with some of these songs later featured on 2023 debut EP This House Is Made of Corners and their 2024 debut album The Future Is Our Way Out.\nWith this fully-produced album in hand, he linked up with guitarists Jack Fluegel and Trevor Lynch, bassist Zach Lentino, keyboardist Devin Wessels, and drummer Jeremy Benshish, all Chicago locals, and form the initial lineup of Brigitte Calls Me Baby in 2022.\nEarly-on performances prior to the band's signing began with gigs in 2022, including opening for Irish rock band Inhaler and English rock band Muse. The band independently released singles \"Impressively Average\" and \"Eddie My Love\" in September 2022 and January 2023, respectively. They then released their debut EP This House Is Made of Corners independently in June 2023. Their breakout performance was at the 2023 South by Southwest music festival in Austin, Texas. There, they caught the attention of ATO Records.\n\n=== ATO Records: 2023–present ===\nAfter signing with ATO Records, the band removed \"Impressively Average\" and This House Is Made of Corners from streaming services to be rereleased in November 2023 under the label. In August 2023, Brigitte Calls Me Baby played their first international show at the All Points East festival in London, England, where they opened for the Strokes. The band had their first nationally televised performance in March 2024, performing on CBS Saturday Morning. Their debut album The Future Is Our Way Out was released in August 2024, which saw the release of more songs Dave Cobb produced in 2021, as well as songs the band produced themselves in 2023. The band went on to support Morrissey on three of his 2025 UK and Europe tour dates, including for Morrissey's homecoming show in Manchester at the Co-op Live Arena.\nOn January 13, 2026, the band released their first single for the album Irreversible, \"Slumber Party\". The album is set to release on March 17, 2026. The album's second single, \"I Danced With Another Love In My Dream\", was released on February 11, 2026. A third single, \"I Can Take the Sun Out of the Sky\", was issued on March 7, 2026.\nThe band will be supported by the British indie rock band The Vaccines on the British dates of their 2026 tour.\n\n== Musical style and influences ==\nBrigitte Calls Me Baby's music has been described as new wave, jangle pop, post-punk and alternative rock. Their music had been compared by NME to bands such as the Smiths and the Strokes. Leavins' vocals have been likened to artists Elvis Presley, Roy Orbison, and Morrissey (whom the band opened for in 2025) for his crooner style of singing. Primary inspirations cited by Leavins include Orbison, Presley and Frank Sinatra, with other stylistic influences including Radiohead, the Strokes, Arctic Monkeys, LCD Soundsystem, Echo & the Bunnymen, Dead or Alive and OMD."
+},
+"Tchotchke (band)":{
+"title":"Tchotchke (band)",
+"url":"https://en.wikipedia.org/wiki/Tchotchke_%28band%29",
+"rev":1332137156,
+"text":"Tchotchke is an American rock band formed in New York City in 2020. The band is known for its 1960s-style pop sound and collaborations with the Lemon Twigs.\n\n== History ==\nEva Chambers (daughter of actor Justin Chambers, born 1999) and Anastasia Sanchez (born c. 1999) grew up in Los Angeles and met in high school, where they bonded over classic rock and formed a series of bands with a changing cast of guitarists. As Pinky Pinky, they self-released two EPs and a 2019 full-length album, Turkey Dinner, on Bandcamp. The band moved to New York and recruited Emily Tooraen as a guitarist for their tour of Europe in 2020, soon renaming themselves Tchotchke.\nTchotchke's self-titled debut album, released in 2022, was mostly recorded before Tooraen joined. Their follow-up album, Playin' Dumb, featured all three members throughout and was released in 2025.\n\n=== Lemon Twigs collaborations ===\nThe members of Tchotchke have close personal and working relationships with another New York–based rock band with pronounced roots in retro rock: the Lemon Twigs, composed of brothers Brian D'Addario (Sanchez's boyfriend) and Michael D'Addario (Chambers's boyfriend). The D'Addarios have produced both of Tchotchke's albums and contributed backing instrumentation to songs. Chambers, meanwhile, designed the cover art for the Twigs' 2023 and 2024 albums, Everything Harmony and A Dream Is All We Know (as well as Tchotchke's Playin' Dumb). She also contributed bass and backing vocals to the Twigs' November 2025 single, \"Friday (I'm Gonna Love You)\".\nTchotchke has played as the opening act for the Lemon Twigs during joint tours of the United States (2022) and Europe (2023).\nOn December 17, 2025, Tchotchke and the Lemon Twigs released a Christmas single they recorded together called \"Tchotchkes\".\n\n== Style and influences ==\nTchotchke has acknowledged a strong influence from 1960s pop music, citing groups like the Beach Boys, the Ronettes, and the Shangri-Las as major sources of inspiration for their 2025 album, Playin' Dumb. Tchotchke typically employs girl group–style harmony vocals and records using analog methods, contributing a \"vintage\" sonic aesthetic. A reviewer for Under the Radar noted of Playin' Dumb, \"Tchotchke feel like a secret unearthed from a dusty record crate, so much so that you almost expect to hear the faint crackle of vintage vinyl bleeding through the speakers.\" The reviewer noted that the band's \"sugar sweet\" harmonies are balanced by \"sharp, witty lyrics\". Their debut album was also noted for having art rock and power pop influences."
 }
 },
 "about":"What the song facts are written from. pages: English Wikipedia articles, CC BY-SA 4.0, trimmed (each with its address and revision). artists[].mb: MusicBrainz (CC0). Made by _sotd/about.py."

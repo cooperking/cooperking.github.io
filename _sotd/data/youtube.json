@@ -7425,6 +7425,51 @@
 ],
 "embed":true,
 "secs":209
+},
+"6ms27uDg2sVdHG6jKY5uW2":{
+"n":298,
+"checked":"2026-12-04",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"YbV1BAp5hdM",
+"title":"Tchotchke - \"Dizzy\" (Official Video)",
+"channel":"TCHOTCHKE",
+"score":115
+},
+{
+"id":"ITwbcRJ_ynw",
+"title":"Tchotchke - Dizzy",
+"channel":"cool music for cool people",
+"score":65
+},
+{
+"id":"nM00tuc7M7M",
+"title":"Tchotchke - Dizzy",
+"channel":"Phone Sex",
+"score":65
+},
+{
+"id":"uDHmmBC5Qu8",
+"title":"Tchotchke w/ \"Dizzy\" at the Grog Shop in Cleveland Heights OH on Monday, 05/11/26",
+"channel":"Chef C.L. Videos",
+"score":65
+}
+],
+"id":"YbV1BAp5hdM",
+"title":"Tchotchke - \"Dizzy\" (Official Video)",
+"channel":"TCHOTCHKE",
+"kind":"video",
+"score":115,
+"why":[
+"title",
+"artist",
+"official channel",
+"official video"
+],
+"embed":true,
+"secs":183
 }
 }
 }
