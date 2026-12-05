@@ -2337,6 +2337,17 @@ def make_handler(g):
                     o_.pop('kd', None)
                     if (kd_.get(k_) or (None,))[0]:
                         o_['kd'] = kd_[k_][0]
+                # (one newer than BFI Player's own list of days (bfi_kermode.py): the day its video went into the BFI's YouTube playlist,
+                # from the playlist's feed, so the newest is the latest pick and first among the Latest picks, not last for having no day:
+                # John, 5 Dec 2026, "Latest Picks should have updated on BFI", Opera (1987), in the playlist on 4 Dec, after Ish)
+                try:
+                    pl_, fd_ = (load(KPLAY, {}) or {}).get('list') or [], (kermode_feed() or {}).get('dates') or {}
+                    for o_ in items.values():
+                        n_ = o_.get('kp')
+                        if n_ and not o_.get('kd') and 0 < n_ <= len(pl_) and fd_.get(str(pl_[n_ - 1][0])):
+                            o_['kd'] = fd_[str(pl_[n_ - 1][0])]
+                except Exception as e:
+                    log('Kermode days from the playlist’s feed: %s' % str(e)[:200])
                 BFIPAGES[:] = [int(time.time()), {k_: v_[1] for k_, v_ in kd_.items() if v_[1]}]
                 bfi_catalogue()   # (the BFI's own words got ready for members, if the Mac's copy is old or not there yet)
             except Exception as e:
