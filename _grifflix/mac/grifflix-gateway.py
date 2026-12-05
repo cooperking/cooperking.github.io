@@ -11160,6 +11160,8 @@ def bfi_loop(g):
                     bfi_now(g)   # (those found by their TMDB number put with their films now, if they're here)
         except Exception as e:
             log('BFI introductions: %s' % str(e)[:200])
+        if time.time() - BFISHEET[0] > 6 * 3600:   # (John's BFI spreadsheet, every six hours too: an introduction put with its film, or come in)
+            bfi_sheet_now()
         if time.time() - BFIPICS_AT[0] > 3600:   # (at most once an hour: a film newly in the BFI collection gets its picture on the site first)
             BFIPICS_AT[0] = time.time()
             try:
@@ -11781,6 +11783,24 @@ def tmdb_once():
                 covers_now()
     except Exception as e:
         log('Criterion sheet, every TMDB link:', e)
+
+
+BFISHEET = [0]
+
+
+def bfi_sheet_now():
+    """John's BFI spreadsheet's In Grifflix column brought up to date (criterion.py bfi go, with the Criterion sheet's Google sign-in): after
+    the site's automatic update, once what came in has been read, and every six hours; at most every ten minutes (John, 5 Dec 2026, "It
+    should update automatically when films are added"). Quiet unless it marked something or went wrong."""
+    if time.time() - BFISHEET[0] < 600 or not os.path.exists(os.path.expanduser('~/Grifflix/criterion.py')):
+        return
+    BFISHEET[0] = time.time()
+    try:
+        r, out = criterion_run(['bfi', 'go'], 900)
+        if 'Marked ' in out or r.returncode:
+            log('BFI sheet: %s' % ' '.join(l.strip() for l in out.strip().splitlines()[-8:])[:700])
+    except Exception as e:
+        log('BFI sheet: %s' % e)
 
 
 def sheet_now():
@@ -14356,6 +14376,8 @@ def keep_scanning(g):
                     try:
                         c = site_update(g, 'new films')
                         log('The site updated by itself: %d new, %d changed, %d gone' % (c.get('new', 0), c.get('changed', 0), c.get('removed', 0)))
+                        if c.get('new') or c.get('changed') or c.get('removed'):   # (John's BFI spreadsheet follows, from the reading just made)
+                            threading.Thread(target=bfi_sheet_now, daemon=True).start()
                     except Exception as e:
                         log('The site’s automatic update didn’t work:', e)
                         g.st['auto_update_last'] = {'at': int(time.time()), 'error': str(e)[-200:]}   # (shown on the admin page, not only in the log)
