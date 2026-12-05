@@ -14,7 +14,7 @@ the old scripts folder on the G-Drive. Needs: python3 -m pip install --user goog
 
 (Updated from scripts/criterion.py: John, 12 Nov 2026.)
 """
-import json, os, pickle, re, sys, unicodedata, urllib.parse
+import json, os, pickle, re, sys, time, unicodedata, urllib.parse
 
 GO = 'go' in sys.argv[1:]
 BASE = os.environ.get('GRIFFLIX_MEDIA') or '/Volumes/G-Drive/Grifflix'
@@ -57,11 +57,18 @@ def sheet_id():
     return c['sheet']
 
 
-def google():
-    tok = os.path.join(KEYS, 'token.pickle')
+TOK = os.path.join(KEYS, 'token.pickle')
+# (a sign-in begun on the admin page and not yet finished: Google's check of it (its state, and the PKCE code it was asked with), kept
+# readable by this account only till the address the browser ended on comes back: John, 5 Dec 2026, Terminal on the new Mac mini not let read
+# the G-Drive, "can that be done from ssh", "it's not letting me screenshare")
+SIGNIN = os.path.expanduser('~/Grifflix/.criterion-signin.json')
+
+
+def creds_now():
+    """The sign-in kept, brought up to date if it can be; None if there's none, or it needs doing again."""
     creds = None
-    if os.path.exists(tok):
-        with open(tok, 'rb') as f:
+    if os.path.exists(TOK):
+        with open(TOK, 'rb') as f:
             creds = pickle.load(f)
     if creds and creds.expired and creds.refresh_token:
         try:
@@ -69,23 +76,87 @@ def google():
         except Exception as e:   # (Google ends sign-ins it hasn't seen used for a while, or for apps still "in testing" after 7 days)
             print('Google’s sign-in had run out (%s): signing in again.' % str(e)[:80])
             creds = None
-    if not creds or not creds.valid:
+    return creds if creds and creds.valid else None
+
+
+def creds_keep(creds):
+    with open(TOK, 'wb') as f:
+        pickle.dump(creds, f)
+
+
+def flow_new():
+    """Google's sign-in for the sheet, with the Google app file the old script used."""
+    secret = sorted(f for f in os.listdir(KEYS) if f.startswith('client_secret') and f.endswith('.json')) if os.path.isdir(KEYS) else []
+    if not secret:
+        sys.exit('No client_secret_….json in %s (the Google app file the old script used).' % KEYS)
+    flow = InstalledAppFlow.from_client_secrets_file(os.path.join(KEYS, secret[0]), SCOPES)
+    flow.redirect_uri = 'http://localhost'
+    return flow
+
+
+def code_of(got):
+    return urllib.parse.parse_qs(urllib.parse.urlparse(got).query).get('code', [got])[0]   # (the whole address, or just its code)
+
+
+def google():
+    creds = creds_now()
+    if not creds:
         if not sys.stdin or not sys.stdin.isatty():   # (run by Grifflix itself, with no one to sign in: said, not waited on)
-            sys.exit('Google’s sign-in for the sheet needs doing again: run python3 ~/Grifflix/criterion.py on the Mac mini once.')
-        secret = sorted(f for f in os.listdir(KEYS) if f.startswith('client_secret') and f.endswith('.json')) if os.path.isdir(KEYS) else []
-        if not secret:
-            sys.exit('No client_secret_….json in %s (the Google app file the old script used).' % KEYS)
-        flow = InstalledAppFlow.from_client_secrets_file(os.path.join(KEYS, secret[0]), SCOPES)
-        flow.redirect_uri = 'http://localhost'
+            sys.exit('Google’s sign-in for the sheet needs doing again: on the admin page, Criterion tab, Sign in to Google (or run python3 ~/Grifflix/criterion.py on the Mac mini once).')
+        flow = flow_new()
         url, _ = flow.authorization_url(prompt='consent', access_type='offline')
         print('\nOpen this, choose your Google account and allow:\n\n%s\n' % url)
         got = input('Then paste the address the browser ends on (it starts http://localhost, the page won’t load): ').strip()
-        code = urllib.parse.parse_qs(urllib.parse.urlparse(got).query).get('code', [got])[0]   # (the whole address, or just its code)
-        flow.fetch_token(code=code)
+        flow.fetch_token(code=code_of(got))
         creds = flow.credentials
-    with open(tok, 'wb') as f:
-        pickle.dump(creds, f)
+    creds_keep(creds)
     return build('sheets', 'v4', credentials=creds, cache_discovery=False).spreadsheets()
+
+
+def signin(step):
+    """The sign-in done from the admin page, through the gateway (which reads the G-Drive where it's kept), one JSON line out each time:
+    check   whether it's signed in now ({"ok": …});
+    url     Google's page to open ({"url": …}), the sign-in begun kept in SIGNIN;
+    finish  the address the browser ended on, given on stdin: the sign-in kept ({"ok": true}) or why not ({"error": …})."""
+    if step == 'check':
+        creds = creds_now()
+        if creds:
+            creds_keep(creds)
+        return print(json.dumps({'ok': bool(creds)}))
+    if step == 'url':
+        flow = flow_new()
+        url, state = flow.authorization_url(prompt='consent', access_type='offline')
+        fd = os.open(SIGNIN + '.new', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, 'w') as f:
+            json.dump({'state': state, 'cv': getattr(flow, 'code_verifier', None), 'at': int(time.time())}, f)
+        os.replace(SIGNIN + '.new', SIGNIN)
+        return print(json.dumps({'url': url}))
+    if step == 'finish':
+        got = sys.stdin.read().strip()
+        try:
+            P = json.load(open(SIGNIN))
+        except (OSError, ValueError):
+            return print(json.dumps({'error': 'No sign-in begun: press Sign in to Google first.'}))
+        if time.time() - (P.get('at') or 0) > 3600:
+            return print(json.dumps({'error': 'That sign-in was begun over an hour ago: press Sign in to Google again.'}))
+        st = urllib.parse.parse_qs(urllib.parse.urlparse(got).query).get('state', [None])[0]
+        if st and st != P.get('state'):
+            return print(json.dumps({'error': 'That address is from an earlier go: press Sign in to Google again and use the address that one ends on.'}))
+        if 'error=' in got and 'code=' not in got:
+            return print(json.dumps({'error': 'Google said no (%s).' % (urllib.parse.parse_qs(urllib.parse.urlparse(got).query).get('error', ['?'])[0])}))
+        flow = flow_new()
+        if P.get('cv'):
+            flow.code_verifier = P['cv']
+        try:
+            flow.fetch_token(code=code_of(got))
+        except Exception as e:
+            return print(json.dumps({'error': 'Google wouldn’t take it (%s): press Sign in to Google again.' % str(e)[:120]}))
+        creds_keep(flow.credentials)
+        try:
+            os.remove(SIGNIN)
+        except OSError:
+            pass
+        return print(json.dumps({'ok': True}))
 
 
 APP = os.environ.get('GRIFFLIX_DIR') or os.path.expanduser('~/Library/Application Support/Grifflix')
@@ -325,6 +396,8 @@ def missing_sheet(rows_file):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] in ('signin-check', 'signin-url', 'signin-finish'):   # (the admin page's sign-in, through the gateway)
+        return signin(sys.argv[1][7:])
     if len(sys.argv) > 2 and sys.argv[1] == 'missing':
         return missing_sheet(sys.argv[2])
     if not os.path.isdir(MOVIES):
