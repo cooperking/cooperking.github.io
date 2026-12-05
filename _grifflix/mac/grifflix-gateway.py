@@ -10201,6 +10201,22 @@ def kermode_get(g):
         if os.path.isdir(BFI_IN):   # (John's Mac, set to do it by itself, stops when it sees this)
             open(os.path.join(BFI_IN, '.mini-gets'), 'w').write(time.strftime('%Y-%m-%d %H:%M'))
         script = os.path.join(home, 'kermode.py')
+        # (those YouTube wouldn't give before whose introduction Grifflix has anyway, with its film or waiting in BFI Kermode, left out of this
+        # check (kermode.py's SKIP), so what it couldn't get is only what's really missing: John, 5 Dec 2026, "I have those intros anyway, even
+        # though I can't get them on youtube", "yes". Only those YouTube refused: one it gives is never left out on a match by name)
+        skip_ = []
+        try:
+            PL_ = bfi_playlist(g, load(BFIF, {}) or {})
+            cod_ = PL_.get('codes') or []
+            have_ = {h.get('code') for h in PL_.get('have') or [] if h.get('code')} | {cod_[p_ - 1] for p_ in (PL_.get('pos') or {}).values() if 0 < p_ <= len(cod_)}
+            skip_ = sorted(have_ & set(PL_.get('refused') or []))
+        except Exception as e:
+            log('BFI playlist: those Grifflix has anyway not worked out: %s' % str(e)[:160])
+        try:
+            with open(os.path.join(home, 'kermode-skip.txt'), 'w', encoding='utf-8') as f_:
+                f_.write(''.join('%s\n' % i for i in skip_))
+        except OSError:
+            pass
         if not os.path.exists(script):
             raise RuntimeError('kermode.py isn’t on the Mac mini yet (it comes with the next update)')
         cmd = ['nice', '-n', '15', sys.executable, script, '--auto']
@@ -10220,7 +10236,7 @@ def kermode_get(g):
         limited = len(re.findall(r'(?i)rate-limited', out))
         failed = [l for l in out.splitlines() if l.startswith('ERROR:') and 'rate-limited' not in l]
         st = {'at': int(time.time()), 'playlist': int(m.group(1)) if m else None, 'new': int(m.group(3)) if m else 0, 'got': int(got.group(1)) if got else 0,
-              'put': int(put.group(2)) if put else 0, 'limited': limited, 'failed': len(failed),
+              'put': int(put.group(2)) if put else 0, 'limited': limited, 'failed': len(failed), 'skipped': len(skip_),
               'error': '' if (m or put) and not r.returncode else ((out.strip().splitlines() or ['it stopped'])[-1][:200])}   # (kermode.py stopping
         # with a reason, as when it read nothing of the playlist, 27 Nov 2026, an error too)
         # (as many as one go takes (40, kermode.py's PER_RUN), so maybe more, or YouTube said wait: again in 6 hours, not a week)
@@ -10230,7 +10246,7 @@ def kermode_get(g):
         except OSError:
             pass
         st['more'] = st['got'] >= 40 or bool(limited)   # (not one gone from YouTube for good: that would be every 6 hours for ever)
-        log('BFI playlist checked on the Mac mini: %s new, %s got, %s put in BFI Kermode%s%s' % (st['new'], st['got'], st['put'], '; YouTube asked it to wait (%d)' % limited if limited else '',
+        log('BFI playlist checked on the Mac mini: %s new, %s got, %s put in BFI Kermode%s%s%s' % (st['new'], st['got'], st['put'], '; %d YouTube won’t give left out (Grifflix has them)' % len(skip_) if skip_ else '', '; YouTube asked it to wait (%d)' % limited if limited else '',
                                                                                                 '; ' + st['error'] if st['error'] else ''))
     except Exception as e:
         st = dict(st, at=int(time.time()), error=str(e)[:200], more=False)
@@ -10739,7 +10755,8 @@ def bfi_playlist(g, S):
         if v.get('broken'):
             f = in_grifflix(v.get('title') or '', v.get('year'))
             films[n] = {'name': f['name'], 'year': f['year']} if f else None
-    out = {'pos': pos, 'gone': gone, 'have': have, 'films': films, 'codes': [r[0] for r in rows[:npl]], 'dates': dates, 'n': npl, 'bfionly': len(BFI_ONLY)}
+    out = {'pos': pos, 'gone': gone, 'have': have, 'films': films, 'codes': [r[0] for r in rows[:npl]], 'dates': dates, 'n': npl, 'bfionly': len(BFI_ONLY),
+           'refused': sorted(said)}   # (those YouTube wouldn't give, for kermode_get: 5 Dec 2026)
     BFIPL[:] = [k_, out]
     return out
 
