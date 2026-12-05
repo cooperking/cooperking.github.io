@@ -404,14 +404,28 @@ def bfi_mark(sheet, go):
     """John's BFI spreadsheet's In Grifflix column (E) on its Subscription and Rentals tabs kept up to date as films come in: Film where the
     film is in Grifflix, Intro only where its Mark Kermode introduction is (waiting in BFI Kermode) but not the film, Film and intro for both
     (John, 5 Dec 2026, "It should update automatically when films are added"). A row is the film whose BFI picture is kept for its BFI Player
-    page, else the film of its title, a year either way (The Devils is BFI Player's 1972, Grifflix's 1971). It only ever adds to what a row
+    page, else the film of its title, a year either way (The Devils is BFI Player's 1972, Grifflix's 1971), from the library as the site has
+    it. It only ever adds to what a row
     says: those matched by hand when the column was made (BFI Player's titles not Grifflix's: Hidden, Ginger Rosa, Napoleon Pt 1) are kept."""
     import ssl, urllib.request
     try:
-        X = json.load(open(os.path.join(APP, 'export-cache.json')))
-    except (OSError, ValueError):
-        sys.exit('No reading of the library kept here yet (the site’s update makes one).')
-    I = {k: (v['o'] if isinstance(v, dict) and isinstance(v.get('o'), dict) else v) for k, v in (X.get('items') or {}).items()}
+        import certifi
+        ctx = ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        ctx = None
+    site = lambda p: json.loads(urllib.request.urlopen(urllib.request.Request('https://cooperking.github.io/grifflix/' + p, headers={'User-Agent': 'Grifflix'}),
+                                                       timeout=120, context=ctx).read())
+    # (the library as the site has it: every film with its extras, those in its Extras folder too, which the Mac's own last reading doesn't
+    # keep (Evil Does Not Exist's introduction, put there 30 Nov 2026, wasn't seen); that reading only if the site can't be reached)
+    try:
+        I = site('data/library.json').get('items') or {}
+    except Exception as e:
+        print('(the site’s library not read: %s; the Mac’s own reading used)' % str(e)[:80])
+        try:
+            X = json.load(open(os.path.join(APP, 'export-cache.json')))
+        except (OSError, ValueError):
+            sys.exit('No reading of the library here either.')
+        I = {k: (v['o'] if isinstance(v, dict) and isinstance(v.get('o'), dict) else v) for k, v in (X.get('items') or {}).items()}
     films = {}
     for k, v in I.items():
         if isinstance(v, dict) and v.get('type') == 'movie' and not v.get('extra'):   # (a series only by its BFI page: Scenes from a Marriage on
@@ -420,14 +434,7 @@ def bfi_mark(sheet, go):
     kerm = {v['of'] for v in I.values() if isinstance(v, dict) and v.get('extra') and v.get('of') and re.search(r'(?i)kermode', str(v.get('name') or ''))}
     pages = {}
     try:   # (the BFI Player page of each BFI film, by the film's number, as the site keeps its picture)
-        try:
-            import certifi
-            ctx = ssl.create_default_context(cafile=certifi.where())
-        except Exception:
-            ctx = None
-        with urllib.request.urlopen(urllib.request.Request('https://cooperking.github.io/grifflix/img/bfi/index.json', headers={'User-Agent': 'Grifflix'}),
-                                    timeout=60, context=ctx) as r:
-            pages = {str(pg).rstrip('/'): k for k, pg in (json.loads(r.read()).get('have') or {}).items() if k in I}
+        pages = {str(pg).rstrip('/'): k for k, pg in (site('img/bfi/index.json').get('have') or {}).items() if k in I}
     except Exception as e:
         print('(the BFI pictures’ pages not read: %s; by title only)' % str(e)[:80])
     wait = {}
