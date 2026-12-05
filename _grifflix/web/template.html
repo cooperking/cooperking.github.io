@@ -1338,6 +1338,11 @@ html.tv #bsin .tabs .pill { min-height: 56px; font-size: 16px !important; paddin
 #sheet .sheet:has(.film) { width: 100% !important; height: 100%; max-height: none; border: 0; border-radius: 0; box-shadow: none; background: var(--bg) !important; overflow: auto; }
 .film { position: relative; min-height: 100%; color: var(--fg); }
 .film .heroimg::after { display: none !important; }
+.film .fcbg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.film .fcbg img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+.film .fcbg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 52%, transparent) 0%, color-mix(in srgb, var(--bg) 80%, transparent) 38%, color-mix(in srgb, var(--bg) 90%, transparent) 100%); }
+.film.hascbg > :not(.fcbg):not(.fback):not(.close) { position: relative; z-index: 1; }   /* (the page above it; Back and the close stay where they're fixed) */
+html.phone .film .fcbg { display: none; }   /* (a phone: the scan across the top instead) */
 .film .heroimg img { opacity: 1 !important; object-fit: cover; }
 .film .in { margin: 0 !important; max-width: none !important; }
 .film h2 { font-size: clamp(38px, 4.6vw, 76px) !important; line-height: 1.02 !important; margin: 10px 0 14px !important; overflow-wrap: break-word; }
@@ -7603,6 +7608,19 @@ function filmHouse(it) {
   if (inC(/^bfi$/i)) return 'bfi';   // (BFI at Grifflix: John, 26 Nov 2026)
   return '';
 }
+function critBg(it, hse) {   // (a Criterion film's own cover scan, from its Extras, as its page's background, smaller first: 5 Dec 2026)
+  var f = $('#sheetIn > .film'); if (!f || hse !== 'crit' || PUBLIC || DEMO || !GW || !(it.cbook || []).length || f.querySelector('.fcbg')) return;
+  var pics = it.cbook.filter(function (x) { return x.t === 'pic'; }), c = pics.filter(function (x) { return x.k === 'Cover'; })[0] || pics.filter(function (x) { return /cover/i.test(x.k); })[0] || pics[0];
+  if (!c) return;
+  var src = GW + c.u + '&w=1600', im = new Image();
+  im.onload = function () {   // (only once it's here: no empty box while it comes)
+    if (!dlg.open || $('#sheetIn > .film') !== f) return;
+    f.classList.add('hascbg');
+    f.insertAdjacentHTML('afterbegin', '<div class="fcbg" aria-hidden="true"><img alt="" src="' + esc(src) + '"></div>');
+    var h = f.querySelector('.heroimg img'); if (h && document.documentElement.classList.contains('phone')) { h.src = src; h.style.visibility = ''; }   // (shown again if its own picture hadn't come)   // (a phone: across the top)
+  };
+  im.src = src;
+}
 function itemSheet(it, ctx) {
   S.sheetNow = S.sheetNowNext || { k: 'film', id: it && it.id }; S.sheetNowNext = null;
   bfiPickStop();   // (Kermode's latest pick's introduction paused as a film's page opens over it)
@@ -7634,7 +7652,7 @@ function itemSheet(it, ctx) {
     // (and AFI's details, a member's only, from the Mac: never in the site's own files: John, 22 Nov 2026, "Can any afi information be for members only")
     return soon(mac('item?id=' + it.id), 6000).then(function (m) { ['pos', 'next', 'subs', 'afi', 'afig', 'afisub', 'afisubm', 'afiprod', 'afidist', 'afih', 'bsyn', 'cbook'].forEach(function (k) { if (m[k] != null) full[k] = m[k]; });
       var at = {}; (m.episodes || []).forEach(function (e) { if (e.pos) at[e.id] = e.pos; }); (full.episodes || []).forEach(function (e) { if (at[e.id]) e.pos = at[e.id]; }); return full; }, function () { return full; }); };
-  var drawFull = function (full) { if (!dlg.open) return; Object.assign(it, full); var had = document.activeElement && document.activeElement.id; $('#isbody').innerHTML = bodyHTML(it, ctx); wireBody(it, ctx); if (TV) { var back = had && dlg._moved && !/^(asignin|aplay|atrailer)$/.test(had) && $('#' + had); if (back) back.focus({ preventScroll: true }); else tvStart(); }   /* (the trailer arrives with the details: chosen then, unless something else was) */  setTimeout(tvFit, 30); };   // (the site's details at once; the Mac's own for this member when it answers, without waiting for it: John, 8 Nov 2026)
+  var drawFull = function (full) { if (!dlg.open) return; Object.assign(it, full); var had = document.activeElement && document.activeElement.id; $('#isbody').innerHTML = bodyHTML(it, ctx); wireBody(it, ctx); critBg(it, hse); if (TV) { var back = had && dlg._moved && !/^(asignin|aplay|atrailer)$/.test(had) && $('#' + had); if (back) back.focus({ preventScroll: true }); else tvStart(); }   /* (the trailer arrives with the details: chosen then, unless something else was) */  setTimeout(tvFit, 30); };   // (the site's details at once; the Mac's own for this member when it answers, without waiting for it: John, 8 Nov 2026)
   if (!it.ext) api('item?id=' + it.id).then(function (full) { drawFull(full); return mine(full); }).then(function (full) { if (full && dlg.open && S.sheetItem === it.id) drawFull(full); }).catch(function () {});
   S.sheetItem = it.id;
 }
