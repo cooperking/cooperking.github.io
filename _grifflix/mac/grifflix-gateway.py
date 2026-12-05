@@ -991,6 +991,23 @@ def make_handler(g):
                     if not check_key(g.st['secret'], q.pop('g', '')):
                         return self.send_json(403, {'error': 'That link has run out. Reload the page.'})
                     return self.local_file(os.path.join(BFI_IN, os.path.basename(urllib.parse.unquote(u.path[6:]))), method)
+                if u.path.startswith('/critspare/'):   # (a spare Criterion cover, insert or booklet, from John's unpacked zip, for his admin page:
+                    # by a link only its list makes, 5 Dec 2026)
+                    if not str(check_key(g.st['secret'], q.pop('g', '')) or '').startswith('critspare:'):
+                        return self.send_json(403, {'error': 'That link has run out. Reload the page.'})
+                    m_, cb_ = re.match(r'^/critspare/(\d+)$', u.path), load(CRITX_CB, {}) or {}
+                    top_, rows_ = critx_data()
+                    if not m_ or not top_ or int(m_.group(1)) >= len(rows_):
+                        return self.send_json(404, {'error': 'Not here.'})
+                    p_ = os.path.join(str(cb_.get('folder') or ''), top_, re.sub(r'[:*?"<>|\\]', '-', rows_[int(m_.group(1))][0]))
+                    ext_ = os.path.splitext(p_)[1].lower()
+                    if ext_ not in CRITX_EXT:
+                        return self.send_json(404, {'error': 'Not here.'})
+                    if ext_ != '.pdf' and str(q.get('w') or '') in ('480', '1600') and os.path.isfile(p_):
+                        sm_ = critx_small(p_, int(q['w']))
+                        if sm_:
+                            return self.local_file(sm_, method, 'image/jpeg', exts=('.jpg',), cache='private, max-age=86400')
+                    return self.local_file(p_, method, CRITX_EXT[ext_], exts=tuple(CRITX_EXT), cache='private, max-age=86400')
                 if u.path.startswith('/crit/'):   # (a film's Criterion cover, insert or booklet, from its Extras: members only, by a signed link: 1 Dec 2026)
                     if not check_key(g.st['secret'], q.pop('g', '')):
                         return self.send_json(403, {'error': 'That link has run out. Reload the page.'})
@@ -3804,6 +3821,18 @@ def make_handler(g):
                                         'arriving': len([n for n in (os.listdir(BFI_IN) if os.path.isdir(BFI_IN) else []) if n.lower().endswith('.mp4') and not n.startswith('.') and n not in (S.get('files') or {})]),
                                         'copying': next((n[len('.copying-'):] for n in (os.listdir(BFI_IN) if os.path.isdir(BFI_IN) else []) if n.startswith('.copying-')), None),
                                         'getter': dict(load(KERMODE_F, {}) or {}, running=KERMODE_RUN.locked())})
+
+        def api_critspares(self, me, user, q, b):
+            """John's only: the spare Criterion covers, inserts and booklets (critx_spares), each with a signed link to see it, for the admin page's
+            Criterion tab (5 Dec 2026)."""
+            if not me.get('owner'):
+                return self.send_json(403, {'error': 'Only John.'})
+            base, out = critx_spares()
+            key = make_key(g.st['secret'], 'critspare:' + me['uid'])   # (a link only for these: /critspare checks it's one of them)
+            for x in out:
+                x['u'] = '/critspare/%d?g=%s' % (x['n'], key)
+            shown = base.replace(os.environ.get('GRIFFLIX_MEDIA') or '/Volumes/G-Drive/Grifflix', 'G-Drive › Grifflix', 1).replace('/', ' › ')
+            return self.send_json(200, {'folder': shown, 'spares': out, 'placed': len((load(CRITX_S, {}) or {}).get('done') or {})})
 
         def api_gsignin(self, me, user, q, b):
             """John's only: the Criterion Google Sheet's sign-in to Google, done from the admin page through the Mac mini (criterion.py
@@ -11160,8 +11189,6 @@ def bfi_loop(g):
                     bfi_now(g)   # (those found by their TMDB number put with their films now, if they're here)
         except Exception as e:
             log('BFI introductions: %s' % str(e)[:200])
-        if time.time() - BFISHEET[0] > 6 * 3600:   # (John's BFI spreadsheet, every six hours too: an introduction put with its film, or come in)
-            bfi_sheet_now()
         if time.time() - BFIPICS_AT[0] > 3600:   # (at most once an hour: a film newly in the BFI collection gets its picture on the site first)
             BFIPICS_AT[0] = time.time()
             try:
@@ -11218,6 +11245,36 @@ def critx_small(p, w):
     except Exception:
         pass
     return None
+
+
+def critx_spares():
+    """The Criterion covers, inserts and booklets of John's zip (unpacked on the G-Drive) not put with any film: those of films not in Grifflix,
+    each with its film from Criterion's own list (by its spine; else the title the zip names), for the admin page's Criterion tab (John, 5 Dec
+    2026, "where are the spare criterion covers and inserts and what am I missing from it? Can you put a tab on the criterion admin for them").
+    One goes with its film by itself once the film comes in (critx_loop). (the folder, [spare])"""
+    cb = load(CRITX_CB, {}) or {}
+    top, rows = critx_data()
+    base = os.path.join(str(cb.get('folder') or ''), top) if top else ''
+    placed = {k.split('|')[0] for k in ((load(CRITX_S, {}) or {}).get('done') or {})}
+    bysp = {}
+    for f in load(os.path.expanduser('~/Grifflix/criterion-list.json'), []) or []:
+        if str(f.get('spine') or '').isdigit():
+            bysp.setdefault(int(f['spine']), []).append(f)
+    out = []
+    for n, (p, kind, sps, tys) in enumerate(rows if base and os.path.isdir(base) else []):
+        if p in placed:
+            continue
+        src = os.path.join(base, re.sub(r'[:*?"<>|\\]', '-', p))
+        if not os.path.isfile(src):
+            continue
+        fs = [{'title': f.get('title'), 'year': str(f.get('year') or ''), 'director': f.get('director') or '', 'country': f.get('country') or '',
+               'link': f.get('link') or '', 'spine': str(f.get('spine') or '')} for s_ in sps for f in bysp.get(int(s_), [])]
+        # (else the titles the zip names; else its file's own name: 212-Ingmar bergman Makes A Movie.jpg, a spine Criterion's list hasn't)
+        fs = fs or [{'title': t, 'year': str(y or ''), 'director': '', 'country': '', 'link': '', 'spine': ''} for t, y in tys] or \
+            [{'title': re.sub(r'[_ ]+', ' ', re.sub(r'^\d+[-_ ]*', '', os.path.splitext(os.path.basename(p))[0])).strip(), 'year': '', 'director': '', 'country': '',
+              'link': '', 'spine': ', '.join(str(x) for x in sps)}]
+        out.append({'n': n, 'file': p, 'kind': kind, 'spines': [int(x) for x in sps], 'size': os.path.getsize(src), 'films': fs})
+    return base, out
 
 
 def critx_now(g):
@@ -11790,7 +11847,8 @@ BFISHEET = [0]
 
 def bfi_sheet_now():
     """John's BFI spreadsheet's In Grifflix column brought up to date (criterion.py bfi go, with the Criterion sheet's Google sign-in): after
-    the site's automatic update, once the site has what came in (seven minutes on), and every six hours; at most every ten minutes (John, 5 Dec 2026, "It
+    the site's automatic update, once the site has what came in (seven minutes on), only then (not every six hours as well: John, 5 Dec 2026,
+    "it doesn't need the six hour check, just after the films come in"); at most every ten minutes (John, 5 Dec 2026, "It
     should update automatically when films are added"). Quiet unless it marked something or went wrong."""
     if time.time() - BFISHEET[0] < 600 or not os.path.exists(os.path.expanduser('~/Grifflix/criterion.py')):
         return
