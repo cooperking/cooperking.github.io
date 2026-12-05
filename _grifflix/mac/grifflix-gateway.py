@@ -3794,6 +3794,43 @@ def make_handler(g):
                                         'copying': next((n[len('.copying-'):] for n in (os.listdir(BFI_IN) if os.path.isdir(BFI_IN) else []) if n.startswith('.copying-')), None),
                                         'getter': dict(load(KERMODE_F, {}) or {}, running=KERMODE_RUN.locked())})
 
+        def api_gsignin(self, me, user, q, b):
+            """John's only: the Criterion Google Sheet's sign-in to Google, done from the admin page through the Mac mini (criterion.py
+            signin-…), which reads the G-Drive where the sign-in is kept: Terminal on the new Mac mini wasn't let read it, and Screen Sharing
+            wouldn't let him in to allow it (John, 5 Dec 2026: "can that be done from ssh", "it's not letting me screenshare"). GET: whether
+            it's signed in. POST {op: 'start'}: Google's page to open. POST {op: 'finish', url}: the address the browser ended on; the sheet
+            then brought up to date."""
+            if not me.get('owner'):
+                return self.send_json(403, {'error': 'Only John.'})
+            import subprocess
+            home = os.path.expanduser('~/Grifflix')
+            if not os.path.exists(os.path.join(home, 'criterion.py')):
+                return self.send_json(503, {'error': 'The Mac mini hasn’t criterion.py yet: it comes with its next update.'})
+
+            def last_json(out):
+                for l_ in reversed((out or '').splitlines()):
+                    if l_.startswith('{'):
+                        try:
+                            return json.loads(l_)
+                        except ValueError:
+                            pass
+                return {'error': ((out or '').strip().splitlines() or ['it didn’t say why'])[-1][:200]}
+            op = (b or {}).get('op')
+            if op == 'finish':
+                addr = str(b.get('url') or '').strip()[:4000]
+                if not addr:
+                    return self.send_json(400, {'error': 'Paste the address the browser ended on.'})
+                r = subprocess.run([sys.executable, '-u', os.path.join(home, 'criterion.py'), 'signin-finish'], input=addr, capture_output=True, text=True,
+                                   timeout=120, cwd=home)   # (the address on stdin, not in the list of what's running)
+                j = last_json((r.stdout or '') + '\n' + (r.stderr or ''))
+                if j.get('ok'):
+                    log('Criterion sheet: signed in to Google again, from the admin page')
+                    threading.Thread(target=sheet_now, daemon=True).start()   # (the sheet brought up to date now, not in six hours)
+                return self.send_json(200 if j.get('ok') else 400, j)
+            r, out = criterion_run(['signin-url' if op == 'start' else 'signin-check'], 120)
+            j = last_json(out)
+            return self.send_json(200 if (j.get('url') or 'ok' in j) else 502, j)
+
         def api_vpn(self, me, user, q, b):
             """John's only: the VPN proxy (keep_vpn). GET: how it is; POST {op: 'config', text}: Proton's WireGuard config saved as ~/vpn/wg.conf
             (readable by this account alone; never sent back); {op: 'on'} / {op: 'off'}; {op: 'check'}: its country looked at now."""

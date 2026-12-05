@@ -793,6 +793,21 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         <p class="stat" id="cfnote">Each box set’s special features, as Criterion lists them, that aren’t among the extras of its films here.</p>
         <div class="mlist" id="cfmiss"><p class="stat">Looking…</p></div>
       </section>
+      <!-- (the Criterion Google Sheet's sign-in to Google, done here through the Mac mini, which reads the G-Drive where it's kept: Terminal on the
+           new Mac mini wasn't let read it, and Screen Sharing wouldn't let John in to allow it: John, 5 Dec 2026, "it's not letting me screenshare") -->
+      <section class="card" data-tab="criterion" id="gsigncard">
+        <div class="kicker">Criterion sheet</div>
+        <h2 id="gsignhead">Google <em>sign-in</em></h2>
+        <p class="stat" id="gsignsay">Looking on the Mac mini…</p>
+        <div class="state"><button class="btn primary" id="gsigngo" type="button" hidden>Sign in to Google</button></div>
+        <div id="gsignstep" hidden>
+          <ol class="csteps">
+            <li><a id="gsignopen" href="#" target="_blank" rel="noopener">Google’s page</a> is open in a new tab: choose your Google account and allow.</li>
+            <li>The tab then ends on a page starting <b>http://localhost</b> that won’t load. That’s expected: copy its whole address from the address bar.</li>
+            <li>Paste it here: <div class="state"><input type="url" id="gsignurl" placeholder="http://localhost/?state=…&amp;code=…" autocomplete="off" style="flex:1 1 260px"><button class="btn primary" id="gsigndone" type="button">Finish</button></div></li>
+          </ol>
+        </div>
+      </section>
       <section class="card" data-tab="criterion">
         <div class="kicker">Covers</div>
         <h2>Criterion’s <em>covers</em></h2>
@@ -1296,6 +1311,42 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     if (!f) return;
     if (f.size > 8000) return toast('That file is too big to be a WireGuard config');
     f.text().then(function (t) { $('#vpnsay').textContent = 'Sending it to the Mac mini…'; return vpnLook({ op: 'config', text: t }); }).then(function (j) { if (j && j.config && !j.error) toast('WireGuard config saved on the Mac mini'); });
+  };
+  // ---- the Criterion Google Sheet's sign-in to Google, done here through the Mac mini (John, 5 Dec 2026: Terminal on the Mac mini wasn't let
+  // read the G-Drive where it's kept, and Screen Sharing wouldn't let him in to allow it): Google's page opened in a new tab, the address it ends
+  // on pasted back, and the sheet brought up to date
+  function gsLook(body, tab) {
+    if (!TOKEN || !GW) { if (!body) setTimeout(gsLook, 5000); return Promise.resolve(); }
+    var say = $('#gsignsay'), go = $('#gsigngo'); if (!say) return Promise.resolve();
+    return fetch(GW + '/api/gsignin', body ? { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' })
+      .then(function (r) { if (r.status === 404) throw new Error('old'); return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'no'); return j; }); }).then(function (j) {
+        go.disabled = false; $('#gsigndone').disabled = false;
+        if (j.url) {   // (begun: Google's page in the tab opened when he pressed, or a link to it if that was stopped)
+          $('#gsignopen').href = j.url; $('#gsignstep').hidden = false; $('#gsignurl').value = '';
+          if (tab && !tab.closed) tab.location.href = j.url; else window.open(j.url, '_blank', 'noopener');
+          say.textContent = 'Signing in: follow the steps below.'; go.textContent = 'Start again';
+          return j;
+        }
+        if (body && body.op === 'finish') { $('#gsignstep').hidden = true; toast('Signed in to Google'); }
+        $('#gsignhead').innerHTML = 'Google sign-in: <em>' + (j.ok ? 'working' : 'needed') + '</em>';
+        say.textContent = j.ok ? (body && body.op === 'finish' ? 'Signed in. The Criterion sheet is being brought up to date now, and keeps itself up to date from here.' : 'The Criterion sheet is signed in to Google and keeps itself up to date.') :
+          'Google’s sign-in for the Criterion sheet has run out, so the sheet isn’t being kept up to date. Sign in again here (no Terminal needed).';
+        go.hidden = false; go.textContent = j.ok ? 'Sign in again' : 'Sign in to Google'; go.classList.toggle('primary', !j.ok);
+        return j;
+      }).catch(function (e) { go.disabled = false; $('#gsigndone').disabled = false; if (tab && !tab.closed) tab.close();
+        say.textContent = !e || e.message === 'no' ? 'The Mac mini didn’t answer.' : e.message === 'old' ? 'The Mac mini hasn’t got this yet: it updates itself within a few minutes.' : e.message;
+        if (e && e.message === 'old') setTimeout(gsLook, 60000); return null; });
+  }
+  gsLook();
+  if ($('#gsigngo')) $('#gsigngo').onclick = function () {
+    this.disabled = true; $('#gsignsay').textContent = 'Asking Google for its page…';
+    var tab = null; try { tab = window.open('', '_blank'); if (tab) tab.opener = null; } catch (e) {}   // (opened now, while it's his press: a tab opened after the answer comes is often stopped)
+    gsLook({ op: 'start' }, tab);
+  };
+  if ($('#gsigndone')) $('#gsigndone').onclick = function () {
+    var v = ($('#gsignurl').value || '').trim();
+    if (!/code=/.test(v)) return toast('Paste the whole address the tab ended on: it has code= in it');
+    this.disabled = true; $('#gsignsay').textContent = 'Signing in…'; gsLook({ op: 'finish', url: v });
   };
   // ---- Mark Kermode's introductions (the BFI tab): those waiting, with the likeliest films to put each with, or another found by name
   function bfiLook(once) {
