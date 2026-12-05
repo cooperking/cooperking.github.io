@@ -803,9 +803,11 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       <!-- (the Criterion covers, inserts and booklets of John's zip not put with any film, so the films he hasn't got: John, 5 Dec 2026, "where are
            the spare criterion covers and inserts and what am I missing from it? Can you put a tab on the criterion admin for them") -->
       <section class="card" data-tab="criterion" id="cspcard">
-        <div class="kicker">Spare covers</div>
+        <div class="kicker">Covers &amp; inserts</div>
         <h2 id="csphead">Spare covers <em>and inserts</em></h2>
         <p class="stat" id="cspsay">Looking on the Mac mini…</p>
+        <!-- (and those put with their films already, to see too: John, 5 Dec 2026, "Can I also see the covers and inserts that have been added already") -->
+        <div class="state" id="cspviews" hidden><button class="btn primary" type="button" data-cspview="spare">Spare</button><button class="btn" type="button" data-cspview="added">With their films</button></div>
         <div class="state" id="cspbar" hidden><input type="search" id="cspq" placeholder="Find a film, director or spine" aria-label="Find a spare" autocomplete="off" style="flex:1 1 220px"><button class="btn" type="button" id="cspcsv">Download the list</button></div>
         <div class="cspgrid" id="cspgrid"></div>
       </section>
@@ -1367,7 +1369,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   // ---- the spare Criterion covers, inserts and booklets: those of John's zip with no film here, so the films he hasn't got, each seen from the
   // Mac mini by a signed link; one goes with its film by itself once the film comes in (John, 5 Dec 2026, "where are the spare criterion covers
   // and inserts and what am I missing from it? Can you put a tab on the criterion admin for them")
-  var CSP = { all: [] };
+  var CSP = { all: [], added: [], view: 'spare', j: null };
   function cspLook() {
     if (!TOKEN || !GW) return setTimeout(cspLook, 5000);
     fetch(GW + '/api/critspares', { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' })
@@ -1380,17 +1382,27 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
           by[k].items.push(x); kinds[x.kind] = (kinds[x.kind] || 0) + 1;
         });
         CSP.all = order.map(function (k) { return by[k]; }).sort(function (a, b) { return (a.spines[0] || 1e9) - (b.spines[0] || 1e9); });
+        // (those with their films, by the film or series they're with, as its folder's named)
+        var ab = {}, ao = [];
+        (j.added || []).forEach(function (x) { (x.to || []).forEach(function (t) {
+          if (!ab[t]) { ab[t] = { films: x.films, spines: x.spines, items: [], to: t }; ao.push(t); }
+          ab[t].items.push(x);
+        }); });
+        CSP.added = ao.map(function (k) { return ab[k]; }).sort(function (a, b) { return (a.spines[0] || 1e9) - (b.spines[0] || 1e9) || a.to.localeCompare(b.to); });
+        CSP.j = j; $('#cspviews').hidden = !CSP.added.length;
+        $('#cspviews [data-cspview="added"]').textContent = 'With their films (' + CSP.added.length + ')';
+        $('#cspviews [data-cspview="spare"]').textContent = 'Spare (' + (j.spares || []).length + ')';
         var n = (j.spares || []).length, kl = Object.keys(kinds).sort(function (a, b) { return kinds[b] - kinds[a]; }).map(function (k) { return kinds[k] + ' ' + k + (kinds[k] === 1 ? '' : k === 'cover' || k === 'booklet' ? 's' : ''); });
         $('#csphead').innerHTML = 'Spare covers <em>and inserts</em>' + (n ? ' (' + n + ')' : '');
         $('#cspsay').innerHTML = n ? '<b>' + n + '</b> from your Criterion zip (' + esc(kl.join(', ')) + ') aren’t with any film, because these <b>' + CSP.all.length + '</b> films aren’t in Grifflix. Each goes with its film by itself when the film comes in. ' +
           'They’re in <b>' + esc(j.folder || 'the unpacked zip') + '</b> (the booklets in its Scanned Booklets (.PDF) folder). ' + (j.placed ? j.placed + ' others are with their films.' : '') :
           'None spare: every cover, insert and booklet in your Criterion zip is with its film.';
-        $('#cspbar').hidden = !n; cspDraw();
+        $('#cspbar').hidden = !n && !CSP.added.length; cspDraw();
       }).catch(function (e) { $('#cspsay').textContent = e && e.message === 'old' ? 'The Mac mini hasn’t got this yet: it updates itself within a few minutes.' : 'The Mac mini didn’t answer.'; if (e && e.message === 'old') setTimeout(cspLook, 60000); });
   }
   function cspShown() {
     var q = ($('#cspq').value || '').trim().toLowerCase();
-    return CSP.all.filter(function (g) { return !q || (g.spines.join(' ') + ' ' + g.films.map(function (f) { return [f.title, f.year, f.director, f.country].join(' '); }).join(' ')).toLowerCase().indexOf(q) >= 0; });
+    return (CSP.view === 'added' ? CSP.added : CSP.all).filter(function (g) { return !q || ((g.to || '') + ' ' + g.spines.join(' ') + ' ' + g.films.map(function (f) { return [f.title, f.year, f.director, f.country].join(' '); }).join(' ')).toLowerCase().indexOf(q) >= 0; });
   }
   function cspDraw() {
     var L = cspShown();
@@ -1401,19 +1413,31 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         return /\.pdf$/i.test(x.file) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener" title="' + esc(x.file) + '"><span class="pdf">' + esc(lab) + '<br>PDF</span></a>' :
           '<a href="' + esc(u) + '" target="_blank" rel="noopener" title="' + esc(lab + ': ' + x.file) + '"><img loading="lazy" alt="' + esc(lab) + '" src="' + esc(u + '&w=480') + '"></a>';
       }).join('');
-      var names = g.films.map(function (f) { return esc(f.title || '') + (f.year ? ' (' + esc(f.year) + ')' : ''); }).join(', ');
+      var names = g.to ? esc(g.to) : g.films.map(function (f) { return esc(f.title || '') + (f.year ? ' (' + esc(f.year) + ')' : ''); }).join(', ');
       var meta = [g.spines.length ? 'Spine ' + g.spines.join(', ') : '', f0.director || ''].filter(Boolean).map(esc).join(' · ');
       return '<div class="csp"><div class="pics">' + pics + '</div><b>' + names + '</b><div class="m">' + meta + '</div>' +
         '<div class="m">' + esc(g.items.map(function (x) { return x.kind; }).join(', ')) + (f0.link ? ' · <a href="' + esc(f0.link) + '" target="_blank" rel="noopener">Criterion</a>' : '') + '</div></div>';
-    }).join('') || (CSP.all.length ? '<p class="stat">None of them is called that.</p>' : '');
+    }).join('') || ((CSP.view === 'added' ? CSP.added : CSP.all).length ? '<p class="stat">None of them is called that.</p>' : '');
+    if (CSP.view === 'added' && CSP.j) $('#cspsay').innerHTML = '<b>' + CSP.added.length + '</b> films and series have covers, inserts or booklets from your Criterion zip in their Extras (' + (CSP.j.placed || 0) + ' files): each shows on its page in Grifflix, for members.';
   }
+  [].forEach.call(document.querySelectorAll('#cspviews [data-cspview]'), function (b) { b.onclick = function () {
+    CSP.view = b.dataset.cspview;
+    [].forEach.call(document.querySelectorAll('#cspviews [data-cspview]'), function (o) { o.classList.toggle('primary', o === b); });
+    $('#csphead').innerHTML = CSP.view === 'added' ? 'Covers <em>and inserts with their films</em>' : 'Spare covers <em>and inserts</em>' + ((CSP.j && CSP.j.spares || []).length ? ' (' + CSP.j.spares.length + ')' : '');
+    if (CSP.view === 'spare') cspLook(); else cspDraw();
+  }; });
+  // (a picture that didn't come, asked for once more a moment later: the Mac mini makes each small copy the first time it's asked for)
+  if ($('#cspgrid')) $('#cspgrid').addEventListener('error', function (e) {
+    var im = e.target; if (!im || im.tagName !== 'IMG' || im.dataset.again) return;
+    im.dataset.again = 1; setTimeout(function () { im.src = im.src + '&again=1'; }, 4000);
+  }, true);
   if ($('#cspq')) $('#cspq').oninput = cspDraw;
   if ($('#cspcsv')) $('#cspcsv').onclick = function () {
     var q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-    var rows = [['Spine', 'Film', 'Year', 'Director', 'Country', 'Spare', 'File', 'Criterion page']];
-    cspShown().forEach(function (g) { g.films.forEach(function (f) { rows.push([g.spines.join(', '), f.title, f.year, f.director, f.country, g.items.map(function (x) { return x.kind; }).join(', '), g.items.map(function (x) { return x.file; }).join('; '), f.link]); }); });
+    var rows = [['Spine', 'Film', 'Year', 'Director', 'Country', CSP.view === 'added' ? 'With' : 'Spare', 'File', 'Criterion page'].concat(CSP.view === 'added' ? ['In the Extras of'] : [])];
+    cspShown().forEach(function (g) { g.films.forEach(function (f) { rows.push([g.spines.join(', '), f.title, f.year, f.director, f.country, g.items.map(function (x) { return x.kind; }).join(', '), g.items.map(function (x) { return x.file; }).join('; '), f.link].concat(CSP.view === 'added' ? [g.to] : [])); }); });
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n')], { type: 'text/csv' }));
-    a.download = 'Criterion films with spare covers ' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    a.download = (CSP.view === 'added' ? 'Criterion covers with their films ' : 'Criterion films with spare covers ') + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
   };
   cspLook();
   // ---- Mark Kermode's introductions (the BFI tab): those waiting, with the likeliest films to put each with, or another found by name
