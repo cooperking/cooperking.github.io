@@ -4577,7 +4577,15 @@ def make_handler(g):
                 pic = open(lp, 'rb').read()
                 g.jf.raw('POST', '/Items/%s/Images/%s' % (iid, kind), base64.b64encode(pic), 'image/png' if pic[:4] == b'\x89PNG' else 'image/webp' if pic[8:12] == b'WEBP' else 'image/jpeg')
             else:
-                g.jf.call('POST', '/Items/%s/RemoteImages/Download' % iid, query={'type': kind, 'imageUrl': url})
+                try:
+                    g.jf.call('POST', '/Items/%s/RemoteImages/Download' % iid, query={'type': kind, 'imageUrl': url})
+                except Exception as e:   # (not a picture the media server could get: the picture itself got here, or the page's own picture,
+                    # or why not, said to John: John, 5 Dec 2026, IMDb's picture page pasted for DIG! XX's poster, and nothing seemed to happen)
+                    why, pic = picture_at(url)
+                    if not pic:
+                        log('A %s for %s not used: %s (%s)' % (kind.lower(), iid, why[:120], str(e)[:120]))
+                        return self.send_json(400, {'error': why})
+                    g.jf.raw('POST', '/Items/%s/Images/%s' % (iid, kind), base64.b64encode(pic), 'image/png' if pic[:4] == b'\x89PNG' else 'image/webp' if pic[8:12] == b'WEBP' else 'image/jpeg')
             g.forget()
             g.publish_soon = time.time() + 60
             log('A new %s chosen by John for %s' % (kind.lower(), iid))
@@ -9141,6 +9149,43 @@ PEEK = {}   # (admin's Check TorBox: the look-only check running, if one is)
 GDRIVE_NOW = threading.Event()   # (admin's Look now: a look straight away, not at the next quarter hour)
 GDRIVE_NEXT = [0]
 GDRIVE_ERR = ['']   # (why the last look didn't work, for the admin page)
+
+
+def picture_at(url):
+    """The picture at an address John gave for a poster or background: (why not, None), or ('', the picture). The picture itself, or, where
+    the address is a web page, the picture the page names as its own (og:image). IMDb's picture page is named for what it is: IMDb won't give
+    its pages to the Mac mini (John, 5 Dec 2026, its mediaviewer page pasted for DIG! XX's poster)."""
+    import html as H
+    if re.search(r'(?i)^https?://([a-z]+\.)?imdb\.com/', url) and not re.search(r'(?i)\.(jpe?g|png|webp)(\?|$)', url):
+        return ('That’s IMDb’s page for the picture, not the picture itself: on that page, right-click the picture (on a phone, press and hold '
+                'it), choose Copy Image Address, and paste that here. It starts https://m.media-amazon.com/', None)
+
+    def fetch(u):
+        with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (Grifflix)', 'Accept': 'image/*,text/html;q=0.8,*/*;q=0.5'}),
+                                    timeout=30, context=tls()) as r:
+            return (r.headers.get('Content-Type') or '').lower(), r.read(20000000)
+    is_pic = lambda ct, d: len(d) > 2000 and (ct.startswith('image/') or d[:3] == b'\xff\xd8\xff' or d[:4] == b'\x89PNG' or d[8:12] == b'WEBP')
+    try:
+        ct, data = fetch(url)
+    except Exception as e:
+        return ('That site wouldn’t give the picture to the Mac mini (%s): try the picture’s own address (right-click the picture, Copy Image '
+                'Address)' % str(e)[:80], None)
+    if is_pic(ct, data):
+        return '', data
+    if 'html' in ct or data[:200].lstrip().lower().startswith((b'<!doctype', b'<html')):
+        t = data.decode('utf-8', 'replace')
+        m = (re.search(r'<meta[^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\'][^>]*content=["\']([^"\']+)', t) or
+             re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\'](?:og:image|twitter:image)', t))
+        if m:
+            try:
+                ct2, d2 = fetch(urllib.parse.urljoin(url, H.unescape(m.group(1))))
+                if is_pic(ct2, d2):
+                    return '', d2
+            except Exception:
+                pass
+        return ('That address is a web page, not a picture: right-click the picture itself (on a phone, press and hold it), choose Copy Image '
+                'Address, and paste that here.', None)
+    return ('That address isn’t a picture the Mac mini can use (it’s %s): right-click the picture itself, Copy Image Address' % (ct.split(';')[0] or 'not a picture'), None)
 
 
 def folder_pics(g, iid):
