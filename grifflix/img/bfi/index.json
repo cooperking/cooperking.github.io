@@ -70,6 +70,7 @@
 "4e8faa87ec43d83bf7f6535b51bd5ba0": "https://player.bfi.org.uk/subscription/film/watch-invaders-from-mars-1953-online",
 "50ead9f58234ee52f800e07b5c1232be": "https://player.bfi.org.uk/subscription/film/watch-battleship-potemkin-1925-online",
 "51d2b4acf86bc1b078f73c57a8dac879": "https://player.bfi.org.uk/subscription/film/watch-billy-liar-1963-online",
+"52211b7c8cb4bd01ac9c3c4e0c00f67a": "https://player.bfi.org.uk/subscription/film/watch-layla-2024-online",
 "538d2547f88ddeff33d99e7f567852c5": "https://player.bfi.org.uk/subscription/film/watch-8-12-1963-online",
 "541f8e05e6eccdd82e054dee10b057ad": "https://player.bfi.org.uk/subscription/film/watch-blithe-spirit-1945-online",
 "55d9522e5c2aa054d9843f7966553cb9": "https://player.bfi.org.uk/subscription/film/watch-sunset-song-2015-online",
@@ -192,6 +193,7 @@
 "c98fe4e4a80262b42c7b465c4db50fd0": "https://player.bfi.org.uk/subscription/film/watch-rose-of-nevada-2025-online",
 "c9eb4eb7381b7e007cb9ce58d657cd0d": "https://player.bfi.org.uk/subscription/film/watch-nosferatu-the-vampyre-1979-online",
 "caad95c54118cd84a7f4113d11ad3b3d": "https://player.bfi.org.uk/subscription/film/watch-blood-simple-1983-online",
+"cb5f7f8c39392e7fc0503d304957b896": "https://player.bfi.org.uk/subscription/film/watch-a-syrian-love-story-2015-online",
 "cbb1a05a41f449a781cfc4eebab78738": "https://player.bfi.org.uk/subscription/film/watch-the-battle-of-algiers-1966-online",
 "ce0c849bfd737efff007b8af64ca792b": "https://player.bfi.org.uk/subscription/film/watch-el-sur-1983-online",
 "cfcdf59476edb599a7ffb831d10e6cf8": "https://player.bfi.org.uk/subscription/film/watch-the-thing-with-feathers-2025-online",
@@ -460,11 +462,6 @@
 "page": "https://player.bfi.org.uk/subscription/film/watch-man-on-wire-2008-online",
 "title": "Man on Wire",
 "year": 2008
-},
-"1435316": {
-"page": "https://player.bfi.org.uk/subscription/film/watch-layla-2024-online",
-"title": "Layla",
-"year": 2024
 },
 "146": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-crouching-tiger-hidden-dragon-2000-online",
@@ -965,11 +962,6 @@
 "page": "https://player.bfi.org.uk/subscription/film/watch-underground-1928-online",
 "title": "Underground",
 "year": 1928
-},
-"359204": {
-"page": "https://player.bfi.org.uk/subscription/film/watch-a-syrian-love-story-2015-online",
-"title": "A Syrian Love Story",
-"year": 2015
 },
 "370755": {
 "page": "https://player.bfi.org.uk/subscription/film/watch-paterson-2016-online",
