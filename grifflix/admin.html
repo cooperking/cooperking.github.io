@@ -176,6 +176,9 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
 .csp .pics img { width: 100%; height: 100%; object-fit: contain; object-position: left bottom; }
 .csp .pdf { width: 100%; height: 74%; display: grid; place-items: center; border: 1px solid var(--line); font: 600 11px/1.3 var(--sans, sans-serif); letter-spacing: .12em; text-transform: uppercase; text-align: center; padding: 8px; }
 .csp b { display: block; font-weight: 600; overflow-wrap: anywhere; } .csp .m { opacity: .72; } .csp .m a { color: inherit; }
+.csp .ck { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; } .csp .ck input { margin: 3px 0 0; flex: none; width: 16px; height: 16px; accent-color: var(--fg); }
+.csp.on .pics { outline: 2px solid var(--fg); outline-offset: 3px; }
+#cspcard .state[hidden], #cspcard pre[hidden] { display: none; }   /* (.state is flex, which would show a hidden bar) */
 .tmonths { list-style: none; margin: 14px 0 6px; padding: 0; display: grid; gap: 6px; }
 .tmonths li { display: grid; grid-template-columns: 6.2em 18px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 14px; }
 .tmonths .mn { font-weight: 600; color: var(--fg); }
@@ -809,6 +812,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         <!-- (and those put with their films already, to see too: John, 5 Dec 2026, "Can I also see the covers and inserts that have been added already") -->
         <div class="state" id="cspviews" hidden><button class="btn primary" type="button" data-cspview="spare">Spare</button><button class="btn" type="button" data-cspview="added">With their films</button></div>
         <div class="state" id="cspbar" hidden><input type="search" id="cspq" placeholder="Find a film, director or spine" aria-label="Find a spare" autocomplete="off" style="flex:1 1 220px"><button class="btn" type="button" id="cspcsv">Download the list</button></div>
+        <div class="state" id="cspstobar" hidden><button class="btn primary" type="button" id="cspsto">Search Tab Opener</button><button class="btn" type="button" id="csptext">Select as text</button><button class="btn" type="button" id="cspall">Tick all shown</button><span class="stat" id="cspn" style="margin:0"></span></div>
+        <pre id="cspbox" hidden style="white-space:pre-wrap;user-select:text;-webkit-user-select:text;max-height:320px;overflow:auto;margin:10px 0;padding:10px 12px;border:1px solid var(--line, rgba(255,255,255,.2));border-radius:8px;font:14px/1.5 ui-monospace,Menlo,monospace"></pre>
         <div class="cspgrid" id="cspgrid"></div>
       </section>
       <!-- (the Criterion Google Sheet's sign-in to Google, done here through the Mac mini, which reads the G-Drive where it's kept: Terminal on the
@@ -1369,7 +1374,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   // ---- the spare Criterion covers, inserts and booklets: those of John's zip with no film here, so the films he hasn't got, each seen from the
   // Mac mini by a signed link; one goes with its film by itself once the film comes in (John, 5 Dec 2026, "where are the spare criterion covers
   // and inserts and what am I missing from it? Can you put a tab on the criterion admin for them")
-  var CSP = { all: [], added: [], view: 'spare', j: null };
+  var CSP = { all: [], added: [], view: 'spare', j: null, pick: {} }, PSTO = { url: '', csv: '', name: '', n: 0 };
   function cspLook() {
     if (!TOKEN || !GW) return setTimeout(cspLook, 5000);
     fetch(GW + '/api/critspares', { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' })
@@ -1381,7 +1386,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
           if (!by[k]) { by[k] = { films: x.films, spines: x.spines, items: [] }; order.push(k); }
           by[k].items.push(x); kinds[x.kind] = (kinds[x.kind] || 0) + 1;
         });
-        CSP.all = order.map(function (k) { return by[k]; }).sort(function (a, b) { return (a.spines[0] || 1e9) - (b.spines[0] || 1e9); });
+        CSP.all = order.map(function (k) { by[k].k = k; return by[k]; }).sort(function (a, b) { return (a.spines[0] || 1e9) - (b.spines[0] || 1e9); });
+        Object.keys(CSP.pick).forEach(function (k) { if (!by[k]) delete CSP.pick[k]; });   // (one that's gone with its film since: unticked)
         // (those with their films, by the film or series they're with, as its folder's named)
         var ab = {}, ao = [];
         (j.added || []).forEach(function (x) { (x.to || []).forEach(function (t) {
@@ -1415,9 +1421,16 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       }).join('');
       var names = g.to ? esc(g.to) : g.films.map(function (f) { return esc(f.title || '') + (f.year ? ' (' + esc(f.year) + ')' : ''); }).join(', ');
       var meta = [g.spines.length ? 'Spine ' + g.spines.join(', ') : '', f0.director || ''].filter(Boolean).map(esc).join(' · ');
-      return '<div class="csp"><div class="pics">' + pics + '</div><b>' + names + '</b><div class="m">' + meta + '</div>' +
+      var tick = CSP.view === 'spare' && g.k, on = tick && CSP.pick[g.k];
+      return '<div class="csp' + (on ? ' on' : '') + '"><div class="pics">' + pics + '</div>' + (tick ? '<label class="ck"><input type="checkbox" class="csppick" data-k="' + esc(g.k) + '"' + (on ? ' checked' : '') + '><b>' + names + '</b></label>' : '<b>' + names + '</b>') + '<div class="m">' + meta + '</div>' +
         '<div class="m">' + esc(g.items.map(function (x) { return x.kind; }).join(', ')) + (f0.link ? ' · <a href="' + esc(f0.link) + '" target="_blank" rel="noopener">Criterion</a>' : '') + '</div></div>';
     }).join('') || ((CSP.view === 'added' ? CSP.added : CSP.all).length ? '<p class="stat">None of them is called that.</p>' : '');
+    [].forEach.call(document.querySelectorAll('#cspgrid .csppick'), function (c) { c.onchange = function () {
+      if (c.checked) CSP.pick[c.dataset.k] = 1; else delete CSP.pick[c.dataset.k];
+      c.closest('.csp').classList.toggle('on', c.checked); cspCount(); cspStoPrep();
+    }; });
+    $('#cspstobar').hidden = CSP.view !== 'spare' || !CSP.all.length; if (CSP.view !== 'spare') $('#cspbox').hidden = true;
+    cspCount(); cspStoPrep();
     if (CSP.view === 'added' && CSP.j) $('#cspsay').innerHTML = '<b>' + CSP.added.length + '</b> films and series have covers, inserts or booklets from your Criterion zip in their Extras (' + (CSP.j.placed || 0) + ' files): each shows on its page in Grifflix, for members.';
   }
   [].forEach.call(document.querySelectorAll('#cspviews [data-cspview]'), function (b) { b.onclick = function () {
@@ -1426,6 +1439,50 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     $('#csphead').innerHTML = CSP.view === 'added' ? 'Covers <em>and inserts with their films</em>' : 'Spare covers <em>and inserts</em>' + ((CSP.j && CSP.j.spares || []).length ? ' (' + CSP.j.spares.length + ')' : '');
     if (CSP.view === 'spare') cspLook(); else cspDraw();
   }; });
+  function cspCount() {
+    var n = Object.keys(CSP.pick).length, R = cspShown();
+    $('#cspn').textContent = n ? n + ' ticked' : 'none ticked: Search Tab Opener and Select as text take all ' + R.length + ' shown';
+    $('#cspall').textContent = R.length && R.every(function (g) { return CSP.pick[g.k]; }) ? 'Untick all shown' : 'Tick all shown';
+  }
+  function cspChosen() { var R = cspShown(), P = R.filter(function (g) { return CSP.pick[g.k]; }); return { P: P.length ? P : R, ch: P.length }; }
+  // (in the shape of the box sets' list (Box set, Set spine, Film, Year, Spine, Director, Country), so his settings there work for these too)
+  function cspStoPrep() {
+    if (CSP.view !== 'spare') return;
+    var o = cspChosen(), rows = [['Box set', 'Set spine', 'Film', 'Year', 'Spine', 'Director', 'Country']];
+    o.P.forEach(function (g) { g.films.forEach(function (f) { rows.push(['', '', f.title || '', f.year || '', f.spine || g.spines.join(', '), f.director || '', f.country || '']); }); });
+    var csv = '\ufeff' + rows.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\r\n');
+    var nm = (o.ch ? 'Criterion films chosen ' : 'Criterion films with spare covers ') + new Date().toISOString().slice(0, 10), base = 'https://cooperking.github.io/search-tab-opener/#from=grifflix&name=' + encodeURIComponent(nm);
+    var b64 = btoa(unescape(encodeURIComponent(csv)));
+    PSTO = { url: base + (b64.length < 24000 ? '&csv=' + encodeURIComponent('data:text/csv;base64,' + b64) : ''), csv: csv, name: nm, n: rows.length - 1, ch: o.ch };
+    if (typeof CompressionStream === 'undefined') return;
+    var mine = PSTO;
+    new Response(new Blob([csv]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer().then(function (ab) {
+      var u = new Uint8Array(ab), bin = ''; for (var i = 0; i < u.length; i += 8192) bin += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
+      if (PSTO === mine) mine.url = base + '&csvz=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }).catch(function () {});
+  }
+  if ($('#cspsto')) $('#cspsto').onclick = function () {
+    if (!PSTO.n) { cspStoPrep(); if (!PSTO.n) return toast('Nothing shown to open'); }
+    var o = PSTO, w;
+    if (navigator.standalone && /iPhone|iPad|iPod/.test(navigator.userAgent)) { location.href = 'x-safari-' + o.url; toast(o.n + ' film' + (o.n === 1 ? '' : 's') + (o.ch ? ' chosen' : '') + ' opened in Safari'); return; }
+    w = window.open(o.url, '_blank');
+    var hand = function (e) { if (e.origin !== 'https://cooperking.github.io' || !e.data || e.data.type !== 'sto-ready' || !w || e.source !== w) return; window.removeEventListener('message', hand); w.postMessage({ type: 'sto-csv', csv: o.csv, name: o.name }, 'https://cooperking.github.io'); };
+    window.addEventListener('message', hand); setTimeout(function () { window.removeEventListener('message', hand); }, 60000);
+    toast(o.n + ' film' + (o.n === 1 ? '' : 's') + (o.ch ? ' chosen' : '') + (w === null ? ': if no tab opened, allow pop-ups for this page' : ' to your Search Tab Opener'));
+  };
+  if ($('#csptext')) $('#csptext').onclick = function () {
+    var o = cspChosen(), L = [];
+    o.P.forEach(function (g) { g.films.forEach(function (f) { L.push((f.title || '') + (f.year ? ' ' + f.year : '')); }); });
+    // (ordinary page text, selected: an extension reading what's selected on the page sees it, as it can't inside a text box)
+    var box = $('#cspbox'); box.textContent = L.join('\n'); box.hidden = false;
+    try { var sel = window.getSelection(); sel.removeAllRanges(); var rg = document.createRange(); rg.selectNodeContents(box); sel.addRange(rg); } catch (e) {}
+    box.scrollIntoView({ block: 'nearest' });
+    toast(L.length + ' film' + (L.length === 1 ? '' : 's') + ' selected: open them with your Search Tab Opener');
+  };
+  if ($('#cspall')) $('#cspall').onclick = function () {
+    var R = cspShown(), all = R.every(function (g) { return CSP.pick[g.k]; });
+    R.forEach(function (g) { if (all) delete CSP.pick[g.k]; else CSP.pick[g.k] = 1; }); cspDraw();
+  };
   // (a picture that didn't come, asked for once more a moment later: the Mac mini makes each small copy the first time it's asked for)
   if ($('#cspgrid')) $('#cspgrid').addEventListener('error', function (e) {
     var im = e.target; if (!im || im.tagName !== 'IMG' || im.dataset.again) return;
