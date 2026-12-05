@@ -840,8 +840,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Bittersweet",
-    "Dark",
-    "Energetic"
+    "Energetic",
+    "Dark"
    ],
    "claude": [
     "Playful",
@@ -6081,7 +6081,7 @@
    "sound": [
     "Mellow",
     "Energetic",
-    "Melancholy"
+    "Dreamy"
    ],
    "claude": [
     "Dark",
@@ -17832,8 +17832,8 @@
    ],
    "moodFrom": "Claude",
    "sound": [
-    "Energetic",
     "Joyful",
+    "Energetic",
     "Romantic"
    ],
    "claude": [
@@ -31349,6 +31349,101 @@
     "rock",
     "rock and roll",
     "shoegaze"
+   ],
+   "check": true
+  },
+  "0ZF4jWuPJWX5i7AsOOrnyn": {
+   "n": 299,
+   "title": "Billy",
+   "artist": "Sports Team",
+   "moods": [
+    "Dark",
+    "Energetic"
+   ],
+   "moodMix": [
+    [
+     "Dark",
+     30
+    ],
+    [
+     "Energetic",
+     25
+    ],
+    [
+     "Bittersweet",
+     10
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Dark",
+       30
+      ],
+      [
+       "Energetic",
+       25
+      ],
+      [
+       "Bittersweet",
+       10
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Dark",
+    "Energetic",
+    "Bittersweet"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Alternative Rock",
+    "Indie Rock",
+    "Brit Pop"
+   ],
+   "genres": [
+    "Indie",
+    "Rock"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Indie",
+     45
+    ],
+    [
+     "Rock",
+     33
+    ],
+    [
+     "Pop",
+     22
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Indie",
+       45
+      ],
+      [
+       "Rock",
+       33
+      ],
+      [
+       "Pop",
+       22
+      ]
+     ]
+    ]
    ],
    "check": true
   }
