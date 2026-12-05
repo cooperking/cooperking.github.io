@@ -3828,12 +3828,17 @@ def make_handler(g):
             Criterion tab (5 Dec 2026)."""
             if not me.get('owner'):
                 return self.send_json(403, {'error': 'Only John.'})
-            base, out = critx_spares()
+            base, out = critx_spares(True)
             key = make_key(g.st['secret'], 'critspare:' + me['uid'])   # (a link only for these: /critspare checks it's one of them)
             for x in out:
                 x['u'] = '/critspare/%d?g=%s' % (x['n'], key)
+            if not CRITX_AHEAD.get('t') or not CRITX_AHEAD['t'].is_alive():   # (each picture's small copy made now, so the page's come at once)
+                ps_ = [os.path.join(base, re.sub(r'[:*?"<>|\\]', '-', x['file'])) for x in out if not x['file'].lower().endswith('.pdf')]
+                CRITX_AHEAD['t'] = threading.Thread(target=lambda: [critx_small(p_, 480) for p_ in ps_], daemon=True)
+                CRITX_AHEAD['t'].start()
             shown = base.replace(os.environ.get('GRIFFLIX_MEDIA') or '/Volumes/G-Drive/Grifflix', 'G-Drive › Grifflix', 1).replace('/', ' › ')
-            return self.send_json(200, {'folder': shown, 'spares': out, 'placed': len((load(CRITX_S, {}) or {}).get('done') or {})})
+            return self.send_json(200, {'folder': shown, 'spares': [x for x in out if not x.get('to')], 'added': [x for x in out if x.get('to')],
+                                        'placed': len((load(CRITX_S, {}) or {}).get('done') or {})})
 
         def api_gsignin(self, me, user, q, b):
             """John's only: the Criterion Google Sheet's sign-in to Google, done from the admin page through the Mac mini (criterion.py
@@ -11226,6 +11231,9 @@ def critx_data():
     return CRITX[1], CRITX[2]
 
 
+CRITX_SIPS = threading.BoundedSemaphore(3)   # (a few made at a time: a page asking for a hundred at once had some fail: John, 5 Dec 2026)
+
+
 def critx_small(p, w):
     """A smaller copy of a picture (its longer side w), made once by macOS's own sips and kept; None if it can't be made."""
     import subprocess
@@ -11238,8 +11246,11 @@ def critx_small(p, w):
         if os.path.exists(out):
             return out
         os.makedirs(CRITX_SMALL, exist_ok=True)
-        part = os.path.join(CRITX_SMALL, k + '.part.jpg')
-        r = subprocess.run(['sips', '-Z', str(w), '-s', 'format', 'jpeg', '-s', 'formatOptions', '82', p, '--out', part], capture_output=True, timeout=120)
+        part = os.path.join(CRITX_SMALL, k + '.%d.part.jpg' % threading.get_ident())
+        with CRITX_SIPS:
+            if os.path.exists(out):   # (made by another while this waited)
+                return out
+            r = subprocess.run(['sips', '-Z', str(w), '-s', 'format', 'jpeg', '-s', 'formatOptions', '82', p, '--out', part], capture_output=True, timeout=120)
         if r.returncode == 0 and os.path.exists(part) and os.path.getsize(part) > 0:
             os.replace(part, out)
             return out
@@ -11248,7 +11259,7 @@ def critx_small(p, w):
     return None
 
 
-def critx_spares():
+def critx_spares(with_placed=False):
     """The Criterion covers, inserts and booklets of John's zip (unpacked on the G-Drive) not put with any film: those of films not in Grifflix,
     each with its film from Criterion's own list (by its spine; else the title the zip names), for the admin page's Criterion tab (John, 5 Dec
     2026, "where are the spare criterion covers and inserts and what am I missing from it? Can you put a tab on the criterion admin for them").
@@ -11256,14 +11267,15 @@ def critx_spares():
     cb = load(CRITX_CB, {}) or {}
     top, rows = critx_data()
     base = os.path.join(str(cb.get('folder') or ''), top) if top else ''
-    placed = {k.split('|')[0] for k in ((load(CRITX_S, {}) or {}).get('done') or {})}
+    done = (load(CRITX_S, {}) or {}).get('done') or {}
+    placed = {k.split('|')[0] for k in done}
     bysp = {}
     for f in load(os.path.expanduser('~/Grifflix/criterion-list.json'), []) or []:
         if str(f.get('spine') or '').isdigit():
             bysp.setdefault(int(f['spine']), []).append(f)
     out = []
     for n, (p, kind, sps, tys) in enumerate(rows if base and os.path.isdir(base) else []):
-        if p in placed:
+        if p in placed and not with_placed:
             continue
         src = os.path.join(base, re.sub(r'[:*?"<>|\\]', '-', p))
         if not os.path.isfile(src):
@@ -11274,7 +11286,10 @@ def critx_spares():
         fs = fs or [{'title': t, 'year': str(y or ''), 'director': '', 'country': '', 'link': '', 'spine': ''} for t, y in tys] or \
             [{'title': re.sub(r'[_ ]+', ' ', re.sub(r'^\d+[-_ ]*', '', os.path.splitext(os.path.basename(p))[0])).strip(), 'year': '', 'director': '', 'country': '',
               'link': '', 'spine': ', '.join(str(x) for x in sps)}]
-        out.append({'n': n, 'file': p, 'kind': kind, 'spines': [int(x) for x in sps], 'size': os.path.getsize(src), 'films': fs})
+        o_ = {'n': n, 'file': p, 'kind': kind, 'spines': [int(x) for x in sps], 'size': os.path.getsize(src), 'films': fs}
+        if p in placed:   # (and where it went: each film or series folder it's in the Extras of, by name)
+            o_['to'] = sorted({os.path.basename(k.split('|', 1)[1].rstrip('/')) for k in done if k.split('|', 1)[0] == p})
+        out.append(o_)
     return base, out
 
 
@@ -11848,6 +11863,7 @@ def tmdb_once():
 
 
 BFISHEET = [0]
+CRITX_AHEAD = {}
 
 
 def bfi_sheet_now():
