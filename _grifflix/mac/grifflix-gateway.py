@@ -11790,7 +11790,7 @@ BFISHEET = [0]
 
 def bfi_sheet_now():
     """John's BFI spreadsheet's In Grifflix column brought up to date (criterion.py bfi go, with the Criterion sheet's Google sign-in): after
-    the site's automatic update, once what came in has been read, and every six hours; at most every ten minutes (John, 5 Dec 2026, "It
+    the site's automatic update, once the site has what came in (seven minutes on), and every six hours; at most every ten minutes (John, 5 Dec 2026, "It
     should update automatically when films are added"). Quiet unless it marked something or went wrong."""
     if time.time() - BFISHEET[0] < 600 or not os.path.exists(os.path.expanduser('~/Grifflix/criterion.py')):
         return
@@ -14376,8 +14376,11 @@ def keep_scanning(g):
                     try:
                         c = site_update(g, 'new films')
                         log('The site updated by itself: %d new, %d changed, %d gone' % (c.get('new', 0), c.get('changed', 0), c.get('removed', 0)))
-                        if c.get('new') or c.get('changed') or c.get('removed'):   # (John's BFI spreadsheet follows, from the reading just made)
-                            threading.Thread(target=bfi_sheet_now, daemon=True).start()
+                        if c.get('new') or c.get('changed') or c.get('removed'):   # (John's BFI spreadsheet follows, once the site has what was just
+                            # read: its files are put up a few minutes after)
+                            t_ = threading.Timer(420, bfi_sheet_now)
+                            t_.daemon = True
+                            t_.start()
                     except Exception as e:
                         log('The site’s automatic update didn’t work:', e)
                         g.st['auto_update_last'] = {'at': int(time.time()), 'error': str(e)[-200:]}   # (shown on the admin page, not only in the log)
