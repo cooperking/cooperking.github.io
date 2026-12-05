@@ -42,6 +42,10 @@ CONF = os.path.join(G, 'kermode.json')
 GOT = os.path.join(G, 'kermode-got.txt')
 ORDER = os.path.join(G, 'kermode-playlist.json')   # (the playlist's own order, newest first, each time it's read: for the BFI page's order and its latest pick, 27 Nov 2026)
 NAMES = os.path.join(G, 'kermode-names.txt')   # (the name of every one put on the G-Drive, so one the playlist has under another code isn't got again)
+# (the codes of those YouTube wouldn't give before whose introduction Grifflix has anyway, with its film or waiting in BFI Kermode, as the gateway
+# on the Mac mini works out before each check: not asked for again that time, so what the check couldn't get is only what's really missing.
+# Not counted as got: worked out afresh each time. John, 5 Dec 2026, "I have those intros anyway, even though I can't get them on youtube")
+SKIP = os.path.join(G, 'kermode-skip.txt')
 GD = os.environ.get('GRIFFLIX_GD') or '/Volumes/G-Drive'
 DEST = os.path.join(GD, 'Grifflix', 'BFI Kermode')
 MINI = '192.168.68.125'   # (the Mac mini, as convert-here.sh has it)
@@ -247,6 +251,14 @@ def got_write(ids):
         except OSError as e:
             say('Couldn’t keep the list in %s: %s' % (f, e))
     return have
+
+
+def skip_read():
+    """The codes not to ask YouTube for this time (SKIP); none if it isn't there."""
+    try:
+        return {l.strip() for l in open(SKIP, encoding='utf-8') if re.match(r'^[A-Za-z0-9_-]{11}$', l.strip())}
+    except OSError:
+        return set()
 
 
 def names_here(folder):
@@ -749,6 +761,10 @@ def main(a):
                 have = got_write({i for i, _ in already})
                 say('%d already here by name, added to the list of those got.' % len(already))
             new = [(i, t) for i, t in new if i not in have]
+        skip = skip_read() & {i for i, _ in new}
+        if skip:
+            new = [(i, t) for i, t in new if i not in skip]
+            say('%d YouTube wouldn’t give before, whose introductions Grifflix has anyway: not asked for this time.' % len(skip))
         say('%d in the playlist%s with Kermode in the name; %d got before; %d new.' % (len(L), '' if len(C['urls']) == 1 else 's', len(L) - len(new), len(new)))
         for _, t in new:
             say('  new: %s' % t)
@@ -763,7 +779,12 @@ def main(a):
             # path, so it took YouTube's only ready-made one, 360p: A Separation, Girls Girls Girls and Ish came in small: John, 30 Nov 2026,
             # "why did Girls Girls Girls and the spearations come through so small today?")
             ffl = tool('ffmpeg')
-            subprocess.run([y] + solver(y) + (['--ffmpeg-location', ffl] if ffl else []) + ['--download-archive', GOT, '--ignore-errors', '--no-overwrites', '--match-filters', "title~='(?i)kermode'",
+            arch = GOT
+            if skip:   # (those not asked for given to yt-dlp as got, in a copy of the list, not the list itself: those it gets put back in it after)
+                arch = os.path.join(os.path.dirname(done), 'got.txt')
+                with open(arch, 'w', encoding='utf-8') as f:
+                    f.write(''.join('youtube %s\n' % i for i in sorted(got_read() | skip)))
+            subprocess.run([y] + solver(y) + (['--ffmpeg-location', ffl] if ffl else []) + ['--download-archive', arch, '--ignore-errors', '--no-overwrites', '--match-filters', "title~='(?i)kermode'",
                             '-S', 'vcodec:h264,res:1080,acodec:m4a', '--merge-output-format', 'mkv', '-o', '%(title)s [%(id)s].%(ext)s',
                             '--sleep-requests', '0.75', '--sleep-interval', '10', '--max-sleep-interval', '20', '--print-to-file', 'after_move:filepath', done]
                            + (['--max-downloads', str(PER_RUN), '--no-progress'] if AUTO else []) + C['urls'], env=env())
@@ -771,6 +792,11 @@ def main(a):
                 fresh = {os.path.join(folder, os.path.basename(l.strip())) for l in open(done, encoding='utf-8') if l.strip()}
             except OSError:
                 pass
+            if arch != GOT:   # (those yt-dlp got, from its copy of the list, put in the list itself; not those not asked for)
+                try:
+                    got_write({p[1] for l in open(arch, encoding='utf-8') for p in [l.split()] if len(p) == 2} - skip)
+                except OSError as e:
+                    say('Couldn’t read what yt-dlp got: %s' % e)
             got_write(set())   # (yt-dlp's additions copied to the G-Drive's list too)
             say('Got %d.' % len(fresh))
     # 3. MP4s made; 4. put on the G-Drive
