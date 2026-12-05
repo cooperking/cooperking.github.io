@@ -11048,6 +11048,62 @@ def bfi_tmdb_auto(g, limit=150):
     return len(found)
 
 
+BFIPICS_AT = [0]
+
+
+def bfi_pictures(g):
+    """BFI Player's own picture of a film in the BFI collection (the one the site keeps, grifflix/img/bfi/<id>.jpg, got by bfi_stills.py)
+    given to it where it has no pictures of its own: as its background where it has none, and as its poster too where the media server only
+    made one from a frame of the film (wide), or has none. One with TMDB's pictures is left as it is, and one given a background isn't
+    looked at again, so a poster John chooses after stays. The poster it had is kept first, so Put back the one before undoes it (John,
+    5 Dec 2026, DIG! XX, with nothing on TMDB: "bfi films images should be used automatically")."""
+    sets = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'BoxSet'}) or {}).get('Items') or []
+    box = next((x for x in sets if (x.get('Name') or '').strip().lower() == 'bfi'), None)
+    if not box:
+        return 0
+    r = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': box['Id'], 'EnableImageTypes': 'Primary,Backdrop', 'Limit': 5000}) or {}
+    done = 0
+    for it in r.get('Items') or []:
+        if it.get('BackdropImageTags') or it.get('Type') not in ('Movie', 'Series'):
+            continue
+        iid = str(it.get('Id') or '')
+        if not re.match(r'^[0-9a-f]{32}$', iid):
+            continue
+        try:   # (none got yet: the site's next full update gets it, and it's given then)
+            with urllib.request.urlopen(urllib.request.Request('https://cooperking.github.io/grifflix/img/bfi/%s.jpg' % iid, headers={'User-Agent': 'Grifflix gateway'}),
+                                        timeout=60, context=tls()) as r_:
+                pic = r_.read()
+        except Exception:
+            continue
+        if pic[:3] != b'\xff\xd8\xff' or len(pic) < 5000:
+            continue
+        kinds = ['Backdrop']
+        try:
+            pr = next((x for x in g.jf.call('GET', '/Items/%s/Images' % iid) or [] if x.get('ImageType') == 'Primary'), None)
+            if not pr or (pr.get('Width') or 0) > (pr.get('Height') or 0):
+                kinds.append('Primary')
+        except Exception as e:
+            log('  (%s’s poster not looked at: %s)' % (it.get('Name'), str(e)[:120]))
+        for kind in kinds:
+            if kind == 'Primary':
+                try:   # (the one it had, kept as the film page's picture chooser keeps it, so Put back the one before undoes this)
+                    old = g.jf.raw('GET', '/Items/%s/Images/Primary' % iid)
+                    if old:
+                        keep = os.path.join(APP_DIR, 'pictures-before')
+                        os.makedirs(keep, exist_ok=True)
+                        open(os.path.join(keep, '%s-%s-%d.%s' % (iid, kind, time.time(), 'png' if old[:4] == b'\x89PNG' else 'jpg')), 'wb').write(old)
+                except Exception:
+                    pass
+            g.jf.raw('POST', '/Items/%s/Images/%s' % (iid, kind), base64.b64encode(pic), 'image/jpeg')
+        log('BFI Player’s picture given to %s (%s) as its %s: it had none of its own' % (it.get('Name'), it.get('ProductionYear') or '?',
+                                                                                         'background and poster' if len(kinds) > 1 else 'background'))
+        done += 1
+    if done:
+        g.forget()
+        g.publish_soon = time.time() + 120   # (the site shows them within a few minutes)
+    return done
+
+
 def bfi_loop(g):
     time.sleep(180)
     while True:
@@ -11059,6 +11115,12 @@ def bfi_loop(g):
                     bfi_now(g)   # (those found by their TMDB number put with their films now, if they're here)
         except Exception as e:
             log('BFI introductions: %s' % str(e)[:200])
+        if time.time() - BFIPICS_AT[0] > 3600:   # (at most once an hour: a film newly in the BFI collection gets its picture on the site first)
+            BFIPICS_AT[0] = time.time()
+            try:
+                bfi_pictures(g)
+            except Exception as e:
+                log('BFI pictures: %s' % str(e)[:200])
         time.sleep(600)
 
 
