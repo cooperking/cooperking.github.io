@@ -178,6 +178,27 @@ def main():
             used.append(f.get('name') or '')
     if used:
         print('BFI pictures got ahead, now used: %s' % ', '.join(used)[:600])
+    # (a film the media server has given a new number (its folder renamed, matched again, its file converted): the picture it had under its
+    # old number moved to the new, found by its BFI Player page, not looked for on BFI Player again, where it may have gone since: John, 5 Dec
+    # 2026, DIG! XX numbered three times in a day, "BFI collection films should show the BFI site images automatically when viewing the
+    # collection")
+    ids, kept = set(f['id'] for f in films), []
+    for f in films:
+        if f['id'] in have and os.path.exists(os.path.join(OUT, f['id'] + '.jpg')):
+            continue
+        y, s, given = int(f.get('year') or 0), slug(f.get('name')), PAGES.get(fold(f.get('name')))
+        for k, pg in sorted(have.items()):
+            if k in ids or not os.path.exists(os.path.join(OUT, k + '.jpg')):
+                continue
+            m = re.search(r'/watch-(.+?)(?:-(\d{4}))?-online/?$', pg or '')
+            if (given and pg == given) or (m and m.group(1) == s and (not y or not m.group(2) or abs(int(m.group(2)) - y) <= 1)):
+                os.replace(os.path.join(OUT, k + '.jpg'), os.path.join(OUT, f['id'] + '.jpg'))
+                have[f['id']] = have.pop(k)
+                miss.pop(f['id'], None)
+                kept.append(f.get('name') or '')
+                break
+    if kept:
+        print('BFI pictures kept for films with new numbers: %s' % ', '.join(kept)[:600])
     todo = [f for f in films if not (f['id'] in have and os.path.exists(os.path.join(OUT, f['id'] + '.jpg')))
             and (time.time() - (miss.get(f['id']) or 0) > 7 * 86400 or fold(f.get('name')) in PAGES)]
     names = set(fold(f.get('name')) for f in films)
