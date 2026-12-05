@@ -395,9 +395,91 @@ def missing_sheet(rows_file):
     print(json.dumps({'url': 'https://docs.google.com/spreadsheets/d/%s/edit' % sid, 'rows': len(rows)}))
 
 
+BFI_SHEET = '1XliBmRB9aivYkfQ48H0faAVJZb1-PxFhNVoxH21YVtQ'   # (John's BFI Player spreadsheet, as the admin page's BFI tab opens it)
+BFI_TABS = ('Subscription', 'Rentals')
+BFI_VALS = ('', 'Film', 'Intro only', 'Film and intro')
+
+
+def bfi_mark(sheet, go):
+    """John's BFI spreadsheet's In Grifflix column (E) on its Subscription and Rentals tabs kept up to date as films come in: Film where the
+    film is in Grifflix, Intro only where its Mark Kermode introduction is (waiting in BFI Kermode) but not the film, Film and intro for both
+    (John, 5 Dec 2026, "It should update automatically when films are added"). A row is the film whose BFI picture is kept for its BFI Player
+    page, else the film of its title, a year either way (The Devils is BFI Player's 1972, Grifflix's 1971). It only ever adds to what a row
+    says: those matched by hand when the column was made (BFI Player's titles not Grifflix's: Hidden, Ginger Rosa, Napoleon Pt 1) are kept."""
+    import ssl, urllib.request
+    try:
+        X = json.load(open(os.path.join(APP, 'export-cache.json')))
+    except (OSError, ValueError):
+        sys.exit('No reading of the library kept here yet (the site’s update makes one).')
+    I = {k: (v['o'] if isinstance(v, dict) and isinstance(v.get('o'), dict) else v) for k, v in (X.get('items') or {}).items()}
+    films = {}
+    for k, v in I.items():
+        if isinstance(v, dict) and v.get('type') == 'movie' and not v.get('extra'):   # (a series only by its BFI page: Scenes from a Marriage on
+            # BFI Player is the film of 1974, Grifflix's the series of 1973)
+            films.setdefault(key(v.get('name') or ''), []).append((int(v.get('year') or 0), k))
+    kerm = {v['of'] for v in I.values() if isinstance(v, dict) and v.get('extra') and v.get('of') and re.search(r'(?i)kermode', str(v.get('name') or ''))}
+    pages = {}
+    try:   # (the BFI Player page of each BFI film, by the film's number, as the site keeps its picture)
+        try:
+            import certifi
+            ctx = ssl.create_default_context(cafile=certifi.where())
+        except Exception:
+            ctx = None
+        with urllib.request.urlopen(urllib.request.Request('https://cooperking.github.io/grifflix/img/bfi/index.json', headers={'User-Agent': 'Grifflix'}),
+                                    timeout=60, context=ctx) as r:
+            pages = {str(pg).rstrip('/'): k for k, pg in (json.loads(r.read()).get('have') or {}).items() if k in I}
+    except Exception as e:
+        print('(the BFI pictures’ pages not read: %s; by title only)' % str(e)[:80])
+    wait = {}
+    try:   # (the introductions waiting in BFI Kermode, by their films' titles and years)
+        S = json.load(open(os.path.expanduser('~/Grifflix/bfi.json')))
+    except (OSError, ValueError):
+        S = {}
+    for v in (S.get('files') or {}).values():
+        if isinstance(v, dict) and not v.get('broken'):
+            for t, y in ((v.get('title'), v.get('year')), ((v.get('tmdb') or {}).get('title'), (v.get('tmdb') or {}).get('year'))):
+                if t:
+                    wait.setdefault(key(str(t)), []).append(int(y or 0) if str(y or '').isdigit() else 0)
+    near = lambda a, b: not a or not b or abs(a - b) <= 1
+    total = []
+    for tab in BFI_TABS:
+        head = (sheet.values().get(spreadsheetId=BFI_SHEET, range="'%s'!A1:H1" % tab).execute().get('values') or [[]])[0]
+        if len(head) < 8 or head[4] != 'In Grifflix' or 'page' not in head[7].lower():   # (its columns moved: left alone, not marked wrong)
+            print('%s: its columns aren’t as they were (In Grifflix in E, the BFI Player page in H): left alone.' % tab)
+            continue
+        rows = sheet.values().get(spreadsheetId=BFI_SHEET, range="'%s'!A2:H" % tab).execute().get('values') or []
+        out = []
+        for i, r in enumerate(rows, 2):
+            r = list(r) + [''] * (8 - len(r))
+            t, y, cur = r[0], int(r[1]) if str(r[1]).isdigit() else 0, r[4]
+            if not t or cur not in BFI_VALS:
+                continue
+            fid = pages.get(r[7].strip().rstrip('/'))
+            if not fid:
+                c = [k for yy, k in films.get(key(t)) or [] if near(yy, y)]
+                fid = c[0] if c else None
+            intro = (fid in kerm) if fid else False
+            intro = intro or any(near(yy, y) for yy in wait.get(key(t)) or [])
+            f_ = bool(fid) or cur in ('Film', 'Film and intro')
+            i_ = intro or cur in ('Intro only', 'Film and intro')
+            new = 'Film and intro' if f_ and i_ else 'Film' if f_ else 'Intro only' if i_ else ''
+            if new != cur:
+                out.append(("'%s'!E%d" % (tab, i), new, '%s (%s): %s' % (t, r[1], new)))
+        if out and go:
+            sheet.values().batchUpdate(spreadsheetId=BFI_SHEET, body={'valueInputOption': 'RAW', 'data': [{'range': a, 'values': [[b]]} for a, b, _ in out]}).execute()
+        total += [(tab, x[2]) for x in out]
+    for tab, what in total[:60]:
+        print('  %s: %s' % (tab, what))
+    if len(total) > 60:
+        print('  … and %d more' % (len(total) - 60))
+    print('BFI sheet: %s %d row(s).' % ('Marked' if go else 'Would mark', len(total)) if total else 'BFI sheet: nothing to mark.')
+
+
 def main():
     if len(sys.argv) > 1 and sys.argv[1] in ('signin-check', 'signin-url', 'signin-finish'):   # (the admin page's sign-in, through the gateway)
         return signin(sys.argv[1][7:])
+    if len(sys.argv) > 1 and sys.argv[1] == 'bfi':   # (John's BFI spreadsheet's In Grifflix column: python3 criterion.py bfi go)
+        return bfi_mark(google(), GO)
     if len(sys.argv) > 2 and sys.argv[1] == 'missing':
         return missing_sheet(sys.argv[2])
     if not os.path.isdir(MOVIES):
