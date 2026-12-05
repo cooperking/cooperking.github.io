@@ -11318,6 +11318,22 @@ def critx_now(g):
                 if t_:
                     byty.setdefault((t_, f['year']), []).append(f)
             indir.setdefault(fdir(f), set()).add(f['id'])
+        # (each film's box sets by their spines, from the site's last reading of the library: a set's own scan, numbered by the set (387 La
+        # Jetée/Sans Soleil, 169 Jimi Plays Monterey & Shake! Otis at Monterey, 124 Carl Theodor Dreyer), with each of its films here too, not
+        # only one whose own number it is: John, 5 Dec 2026, "Some of the images and excerpts are box set covers - include those too")
+        # (and each film's own spine as the site has it, where the folder's isn't known: Jimi Plays Monterey, Shake! Otis at Monterey, La Jetée)
+        byid, inset = {f['id']: f for f in films}, {}
+        try:
+            for i_, o_ in export_items().items():
+                if not isinstance(o_, dict) or i_ not in byid:
+                    continue
+                for sp_ in o_.get('csetsp') or []:
+                    if str(sp_).isdigit():
+                        inset.setdefault(int(sp_), set()).add(i_)
+                if str(o_.get('spine') or '').isdigit() and byid[i_] not in bysp.get(int(o_['spine']), []):
+                    bysp.setdefault(int(o_['spine']), []).append(byid[i_])
+        except Exception as e:
+            log('Criterion covers, inserts and booklets: the box sets couldn’t be read: %s' % str(e)[:160])
         libs = set(os.path.realpath(l).rstrip('/') for v in g.jf.call('GET', '/Library/VirtualFolders') or [] for l in v.get('Locations') or [])
         S = load(CRITX_S, {}) or {}
         done, skipped = S.setdefault('done', {}), {}
@@ -11337,6 +11353,10 @@ def critx_now(g):
             for t_, y_ in tys:
                 for f in byty.get((fold(t_), y_), []):
                     tg[f['id']] = f
+            own_ = set(tg)   # (the films it's numbered or named for)
+            for s_ in sps:
+                for i_ in inset.get(int(s_), ()):
+                    tg.setdefault(i_, byid[i_])
             ids_ = set(tg)
             for d in dict.fromkeys(fdir(f) for f in tg.values()):
                 key = p + '|' + d
@@ -11349,7 +11369,7 @@ def critx_now(g):
                     skipped[d] = 'other films in its folder'
                     continue
                 x = os.path.join(d, 'Extras')
-                stem = 'Criterion ' + kind
+                stem = 'Criterion ' + ('box cover' if kind == 'cover' and not indir.get(d, set()) & own_ else kind)
                 have = [n for n in (os.listdir(x) if os.path.isdir(x) else []) if re.match(re.escape(stem) + r'( \d+)?' + re.escape(ext) + '$', n, re.I)]
                 same = next((n for n in have if os.path.getsize(os.path.join(x, n)) == os.path.getsize(src)), None)
                 if same:   # (put there before)
