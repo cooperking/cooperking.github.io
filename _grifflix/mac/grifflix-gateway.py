@@ -1017,10 +1017,11 @@ def make_handler(g):
                     if not re.match(r'^Criterion [\w ]+\.\w+$', n_) or ext_ not in CRITX_EXT:
                         return self.send_json(404, {'error': 'Not here.'})
                     try:
-                        path_ = (g.one(g.now_id(m_.group(1))) or {}).get('Path') or ''
+                        it_ = g.one(g.now_id(m_.group(1))) or {}
+                        path_ = it_.get('Path') or ''
                     except Exception:
-                        path_ = ''
-                    p_ = os.path.join(os.path.dirname(path_), 'Extras', n_) if path_ else ''
+                        it_, path_ = {}, ''
+                    p_ = os.path.join(path_.rstrip('/') if it_.get('Type') == 'Series' else os.path.dirname(path_), 'Extras', n_) if path_ else ''
                     if ext_ != '.pdf' and str(q.get('w') or '') in ('480', '1600') and os.path.isfile(p_):
                         sm_ = critx_small(p_, int(q['w']))
                         if sm_:
@@ -1854,9 +1855,9 @@ def make_handler(g):
                     o['bsyn'] = bfi_catalogue()[p_]
             except Exception:
                 pass
-            if it.get('Type') == 'Movie':   # (its Criterion covers, inserts and booklet, from its Extras, members only: 1 Dec 2026)
+            if it.get('Type') in ('Movie', 'Series'):   # (its Criterion covers, inserts and booklet, from its Extras, members only: 1 Dec 2026; a series' too, 5 Dec)
                 try:
-                    cb_ = critx_list(it.get('Path'), o['id'], make_key(g.st['secret'], me['uid']))
+                    cb_ = critx_list(it.get('Path'), o['id'], make_key(g.st['secret'], me['uid']), it.get('Type') == 'Series')
                     if cb_:
                         o['cbook'] = cb_
                 except Exception:
@@ -11289,15 +11290,19 @@ def critx_now(g):
     if not cb.get('unpacked') or not rows or not top or not os.path.isdir(base):
         return 0
     with CRITX_LOCK:
-        films = [f for f in bfi_films_now(g) if f.get('kind') == 'movie' and f.get('path')]
+        # (and a series, by its own folder: Fishing with John, Scenes from a Marriage, Tanner '88 and Berlin Alexanderplatz are television,
+        # their covers left spare: John, 5 Dec 2026, "Fishing with John is televsion - make sure you check against that too")
+        films = [f for f in bfi_films_now(g) if f.get('kind') in ('movie', 'series') and f.get('path')]
+        fdir = lambda f: f['path'].rstrip('/') if f.get('kind') == 'series' else os.path.dirname(f['path'])
         bysp, byty, indir = {}, {}, {}
         for f in films:
-            sp_ = spine_of(f['path'])
+            sp_ = spine_of(f['path'], folder=f.get('kind') == 'series')
             if sp_:
                 bysp.setdefault(int(sp_), []).append(f)
-            for t_ in f['f']:
-                byty.setdefault((t_, f['year']), []).append(f)
-            indir.setdefault(os.path.dirname(f['path']), set()).add(f['id'])
+            for t_ in set(f['f']) | {fold(re.sub(r'\s*\(\d{4}\)\s*$', '', f.get('name') or ''))}:   # ("Fishing with John (1992)", the series' name)
+                if t_:
+                    byty.setdefault((t_, f['year']), []).append(f)
+            indir.setdefault(fdir(f), set()).add(f['id'])
         libs = set(os.path.realpath(l).rstrip('/') for v in g.jf.call('GET', '/Library/VirtualFolders') or [] for l in v.get('Locations') or [])
         S = load(CRITX_S, {}) or {}
         done, skipped = S.setdefault('done', {}), {}
@@ -11318,7 +11323,7 @@ def critx_now(g):
                 for f in byty.get((fold(t_), y_), []):
                     tg[f['id']] = f
             ids_ = set(tg)
-            for d in dict.fromkeys(os.path.dirname(f['path']) for f in tg.values()):
+            for d in dict.fromkeys(fdir(f) for f in tg.values()):
                 key = p + '|' + d
                 if done.get(key) and os.path.exists(done[key]):
                     continue
@@ -11372,10 +11377,10 @@ def critx_loop(g):
         time.sleep(3600)
 
 
-def critx_list(path, iid, key):
+def critx_list(path, iid, key, series=False):
     """A film's Criterion covers, inserts and booklet, from its Extras, for its page: [{k: what it is, t: 'pdf' or 'pic', u: its link}], the
-    booklet first, then its covers."""
-    x = os.path.join(os.path.dirname(path or ''), 'Extras')
+    booklet first, then its covers. A series': from the Extras in its own folder."""
+    x = os.path.join((path or '').rstrip('/') if series else os.path.dirname(path or ''), 'Extras')
     try:
         names = os.listdir(x) if path else []
     except OSError:
