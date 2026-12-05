@@ -335,6 +335,22 @@ html.tv .sheet .people a.afi { display: none; }   /* (no browsing out from the T
 .xtras .xrow .s { flex: none; font: 500 12px/1 var(--kfont); letter-spacing: .12em; color: var(--muted); }
 .xtras .xrow:hover .t, .xtras .xrow:focus-visible .t { text-decoration: underline; text-underline-offset: 3px; }
 .xtras .xrow .bar { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--fg); }
+.xtras a.xrow { text-decoration: none; }
+.xtras .cbpics { display: flex; gap: 14px; overflow-x: auto; padding: 14px 2px 8px; scrollbar-width: thin; }
+.xtras .cbp { flex: none; padding: 0; border: 0; background: none; color: var(--muted); font: 500 11px/1.3 var(--kfont); letter-spacing: .12em; text-transform: uppercase; text-align: left; cursor: pointer; }
+.xtras .cbp img { display: block; height: 132px; width: auto; min-width: 60px; max-width: 260px; object-fit: contain; margin-bottom: 7px; background: rgba(var(--kink), .06); border-radius: 3px; }
+.xtras .cbp:hover img, .xtras .cbp:focus-visible img { outline: 2px solid var(--fg); outline-offset: 2px; }
+dialog.cbgal { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; margin: 0; background: rgba(8, 8, 8, .95); color: #f2efe8; overflow: hidden; }
+dialog.cbgal::backdrop { background: rgba(0, 0, 0, .5); backdrop-filter: none; -webkit-backdrop-filter: none; }
+dialog.cbgal figure { position: absolute; inset: 52px 64px 20px; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+dialog.cbgal img { max-width: 100%; max-height: calc(100% - 40px); object-fit: contain; }
+dialog.cbgal figcaption { display: flex; gap: 18px; margin-top: 14px; font: 500 12px/1.3 var(--kfont); letter-spacing: .16em; text-transform: uppercase; }
+dialog.cbgal figcaption a { color: inherit; opacity: .7; }
+dialog.cbgal .cbx { position: absolute; top: 6px; right: 10px; z-index: 1; width: 44px; height: 44px; border: 0; background: none; color: inherit; font: 300 34px/1 var(--kfont); cursor: pointer; }
+dialog.cbgal .cbn { position: absolute; top: 50%; z-index: 1; width: 52px; height: 88px; margin-top: -44px; border: 0; background: none; color: inherit; font: 200 52px/1 var(--kfont); cursor: pointer; opacity: .8; }
+dialog.cbgal .cbl { left: 6px; } dialog.cbgal .cbr { right: 6px; }
+dialog.cbgal button:hover, dialog.cbgal button:focus-visible { opacity: 1; outline: none; text-shadow: 0 0 12px rgba(255, 255, 255, .5); }
+@media (max-width: 640px) { dialog.cbgal figure { inset: 52px 8px 64px; } dialog.cbgal .cbn { top: auto; bottom: 4px; margin-top: 0; height: 60px; } }
 .xtras .xh { margin: 0 0 12px; font: 500 12px/1 var(--kfont); letter-spacing: .26em; text-transform: uppercase; color: var(--muted); }
 .ep { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: start; width: 100%; padding: 10px; border: 0; background: none; text-align: left; }
 .ep .pic { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: rgba(255, 255, 255, .08); }
@@ -2921,7 +2937,7 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: false, v: 'acc34517c7ea' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: false, v: 'd49fa6144cf7' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -3056,6 +3072,29 @@ function featHTML(list, names, title, mine) {
   var had = 0, n = 0, li = list.map(function (f) { if (/^§ /.test(f)) return '<li class="fh"><span>' + esc(f.slice(2)) + '</span></li>'; n++; var h = names.length && featHas(f, names); if (h) had++; return '<li' + (h ? ' class="have"' : '') + (TV ? ' tabindex="0"' : '') + '><i>' + (h ? '✓' : '·') + '</i><span>' + esc(f) + '</span></li>'; }).join('');
   return '<div class="cfeat"><h3>' + esc(title || 'Criterion’s special features') + ' <small>' + (names.length ? had + ' of ' + n + ' here' : n) + '</small></h3><ul>' + li + '</ul></div>';
 }
+function cbGal(pics, n) {   // (a film's Criterion covers and inserts, one at a time and as large as fits, over its page: arrows, a swipe, or a key
+  // for the next; Escape, the cross or a tap beside it to close; each one's full size in a tab of its own)
+  if (!pics.length) return;
+  var d = document.createElement('dialog'); d.className = 'cbgal';
+  d.innerHTML = '<button class="cbx" aria-label="Close">×</button>' + (pics.length > 1 ? '<button class="cbn cbl" aria-label="Previous">‹</button><button class="cbn cbr" aria-label="Next">›</button>' : '') +
+    '<figure><img alt=""><figcaption><span></span><a target="_blank" rel="noopener">Full size</a></figcaption></figure>';
+  document.body.appendChild(d);
+  var im = d.querySelector('img'), cap = d.querySelector('figcaption span'), full = d.querySelector('figcaption a');
+  var show = function (i) {
+    n = (i + pics.length) % pics.length;
+    im.src = GW + pics[n].u + '&w=1600'; im.alt = 'Criterion ' + pics[n].k.toLowerCase();
+    cap.textContent = pics[n].k + (pics.length > 1 ? ' · ' + (n + 1) + ' of ' + pics.length : ''); full.href = GW + pics[n].u;
+  };
+  d.querySelector('.cbx').onclick = function () { d.close(); };
+  $$('.cbn', d).forEach(function (b) { b.onclick = function () { show(n + (b.classList.contains('cbl') ? -1 : 1)); }; });
+  d.addEventListener('click', function (e) { if (e.target === d || e.target.tagName === 'FIGURE') d.close(); });
+  d.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); show(n + (e.key === 'ArrowLeft' ? -1 : 1)); } });
+  var x0 = null;
+  d.addEventListener('touchstart', function (e) { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+  d.addEventListener('touchend', function (e) { if (x0 == null || pics.length < 2) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) show(n + (dx > 0 ? -1 : 1)); });
+  d.addEventListener('close', function () { d.parentNode && d.parentNode.removeChild(d); });
+  show(n); d.showModal();
+}
 function extraName(i) { return String(i.name || '').replace(/-[A-Za-z0-9]+$/, '').replace(/[._]+/g, ' ').trim(); }
 function library() {
   var take = function (L) {
@@ -3165,7 +3204,9 @@ function sfSort(items, key, dir) {
   }
   if (key === 'year' && SPINEOK) return items.slice().sort(function (a, b) { var x = sfYear(a), y = sfYear(b); if (!x && y) return 1; if (x && !y) return -1; return dir * (x - y) || nameKey(a).localeCompare(nameKey(b)); });
   var v = { year: function (i) { var p = Date.parse(i.premiere || ''); return p || (sfYear(i) ? Date.UTC(sfYear(i), 6, 1) : 0); }, added: function (i) { return Date.parse(i.added || '') || 0; }, name: null, rating: function (i) { return +i.rating || 0; }, mins: sfLen, spine: function (i) { return +i.spine || 0; },
-    kp: function (i) { return i.kp ? -i.kp : 0; } }[key];   // (its place in the BFI's Kermode playlist, 1 the newest: newest first going down)
+    // (the day its Mark Kermode introduction went up on BFI Player, newest first going down; those the BFI's list has no day for last: John, 1 Dec
+    // 2026, "we should use the date for ordering by critic pick". Was its place in the BFI's YouTube playlist)
+    kp: function (i) { return i.kd ? Date.parse(i.kd) || 0 : 0; } }[key];
   return items.slice().sort(function (a, b) {
     if (!v) return dir * nameKey(a).localeCompare(nameKey(b));
     var x = v(a), y = v(b); if (key !== 'spine') { if (!x && y) return 1; if (x && !y) return -1; }   // (those without one last, either way; a spine number: none counts as 0, so they sort first or last with the order: John, 16 Nov 2026)
@@ -7015,6 +7056,15 @@ function bfiFonts() {   // (Calibre, if John keeps it; Figtree stands in)
   keptFonts([[/^calibre/, 'BFISans']]);
   var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap'; document.head.appendChild(l);
 }
+// (the BFI's own few words about each of its films, a member's only, from the Mac (the BFI Catalogue kept there), never in the site's own files: in
+// place of TMDB's on the BFI page's films, its latest pick and a BFI film's own page: John, 1 Dec 2026, "for the BFI synopsis from the database to
+// be used only when using Grifflix")
+var BSYN = null;
+function bfiSyn(it) { return (BSYN && it && BSYN[it.id]) || ''; }
+function bfiSynLoad(then) {
+  if (BSYN !== null || PUBLIC || DEMO || !GW) return;
+  BSYN = {}; soon(mac('bfisyn'), 10000).then(function (j) { BSYN = (j && j.syn) || {}; if (then) then(); }).catch(function () { BSYN = null; });
+}
 var BFIIMG = {}; (function () { var p = 0; window.bfiImgs = function () { if (p) return; p = 1; getJSON('/grifflix/img/bfi/index.json').then(function (j) { Object.keys((j && j.have) || {}).forEach(function (id) { BFIIMG[id] = 1; }); }).catch(function () { p = 0; }); }; })();
 setTimeout(function () { try { bfiImgs(); } catch (e) {} }, 2500);   // (its list ready before a BFI film's page is opened)
 function bfiPic(it, w, kind) {   // (BFI Player's own picture of the film, where it has one; else Grifflix's)
@@ -7034,6 +7084,10 @@ function bfiDraw(g, items, fq) {   // (BFI Player's grid, as its Kermode Introdu
   // wide, as there: "the page I gave you had four across when wide")
   if (!bfiDraw.w && Object.keys(BFIIMG).length === 0) { bfiDraw.w = 1; getJSON('/grifflix/img/bfi/index.json').then(function (j) { Object.keys((j && j.have) || {}).forEach(function (id) { BFIIMG[id] = 1; }); if (g.isConnected) bfiDraw(g, items, fq); }).catch(function () {}); }
   var NEW = Date.now() - 30 * 864e5;
+  bfiSynLoad(function () {   // (the BFI's own words, once they come: in the latest pick's band now, and in each film's as it's pointed at)
+    var pk_ = $('#bfipick'), dd_ = pk_ && pk_.querySelector('.bpd'); if (dd_ && pk_._it && bfiSyn(pk_._it)) dd_.textContent = bfiSyn(pk_._it);
+    $$('.bfif', g).forEach(function (b) { var w = bfiSyn({ id: b.dataset.item }); if (w && b._d) b.querySelector('.d').textContent = w; });
+  });
   var pk = $('#bfipick'); if (pk && pk._it) { pk.hidden = !!fq; if (fq) bfiPickStop(); }   // (Kermode's latest pick out of the way while a film's being found)
   items = sfSort(items.filter(sfFits(SF.f)), sfKey(), sfDirOf());   // (in the order and with the filters chosen on its right, as every shelf)
   g.className = 'gridcards bfigrid';
@@ -7050,7 +7104,7 @@ function bfiDraw(g, items, fq) {   // (BFI Player's grid, as its Kermode Introdu
       if (b._d) return; b._d = 1; var it = by[b.dataset.item]; if (!it) return;
       details(it).then(function (d) {
         var o = String(d.overview || '').replace(/\s+/g, ' ').trim(), m = /^.{30,230}?[.!?](?=\s|$)/.exec(o);
-        b.querySelector('.d').textContent = m ? m[0] : o.length > 200 ? o.slice(0, 200).replace(/\s+\S*$/, '') + '…' : (o || d.tagline || '');
+        b.querySelector('.d').textContent = bfiSyn(it) || (m ? m[0] : o.length > 200 ? o.slice(0, 200).replace(/\s+\S*$/, '') + '…' : (o || d.tagline || ''));
         if (!it.cdir && d.directors && d.directors[0]) b.querySelector('.tags').insertAdjacentHTML('beforeend', '<i>' + esc(d.directors[0]) + '</i>');
       }).catch(function () {});
     };
@@ -7062,7 +7116,9 @@ function bfiPick(el, items) {   // Kermode's latest pick: the newest in the BFI'
   // playlist (that we have) be put as the latest pick ... Use the pink band for this space. Just show the film in here, with the ability to play the
   // Kermode introduction in the space")
   if (!el) return;
-  var it = (items || []).filter(function (i) { return i.kp && kermodeOf(i); }).sort(function (a, b) { return a.kp - b.kp; })[0];
+  // (the newest by the day its introduction went up on BFI Player; by its place in the YouTube playlist where none has a day: 1 Dec 2026)
+  var it = (items || []).filter(function (i) { return i.kd && kermodeOf(i); }).sort(function (a, b) { return b.kd.localeCompare(a.kd); })[0] ||
+    (items || []).filter(function (i) { return i.kp && kermodeOf(i); }).sort(function (a, b) { return a.kp - b.kp; })[0];
   if (!it) { el.hidden = true; el._it = null; return; }
   var src = bfiPic(it, 1280), km = kermodeOf(it), meta = [it.year, it.mins ? (it.mins >= 60 ? Math.floor(it.mins / 60) + 'h ' : '') + (it.mins % 60 ? it.mins % 60 + 'm' : '') : '', it.cdir || (it.directors || [])[0]].filter(Boolean);
   el._it = it; el.hidden = false;
@@ -7076,7 +7132,7 @@ function bfiPick(el, items) {   // Kermode's latest pick: the newest in the BFI'
   details(it).then(function (d) {   // (a few words about it, as BFI Player's band has)
     var o = String(d.overview || '').replace(/\s+/g, ' ').trim(), m = /^.{40,300}?[.!?](?=\s|$)/.exec(o);
     var t = m ? m[0] : o.length > 280 ? o.slice(0, 280).replace(/\s+\S*$/, '') + '…' : (o || d.tagline || '');
-    var dd = el.querySelector('.bpd'); if (dd && el._it === it) dd.textContent = t;
+    var dd = el.querySelector('.bpd'); if (dd && el._it === it) dd.textContent = bfiSyn(it) || t;
     if (!it.cdir && !(it.directors || [])[0] && d.directors && d.directors[0] && el._it === it) el.querySelector('.bpm').insertAdjacentHTML('beforeend', '<span>' + esc(d.directors[0]) + '</span>');
   }).catch(function () {});
   var v = el.querySelector('video'), btn = el.querySelector('#bpintro'), lab = btn.querySelector('span'), msg = el.querySelector('.bpmsg'), seen = false, hls = null, asked = false;
@@ -7572,7 +7628,7 @@ function itemSheet(it, ctx) {
   var mine = function (full) { if (PUBLIC || DEMO || !full.id) return full;   // (the member's own: from the Mac, if it's on)
     own('lists').then(function (L) { var h = L.hearts.some(function (x) { return x.id === it.id; }); if (h !== !!it.hearted) { it.hearted = full.hearted = h; var b = $('#aheart'); if (b && dlg.open) b.innerHTML = HEART(h); } }).catch(function () {});
     // (and AFI's details, a member's only, from the Mac: never in the site's own files: John, 22 Nov 2026, "Can any afi information be for members only")
-    return soon(mac('item?id=' + it.id), 6000).then(function (m) { ['pos', 'next', 'subs', 'afi', 'afig', 'afisub', 'afisubm', 'afiprod', 'afidist', 'afih'].forEach(function (k) { if (m[k] != null) full[k] = m[k]; });
+    return soon(mac('item?id=' + it.id), 6000).then(function (m) { ['pos', 'next', 'subs', 'afi', 'afig', 'afisub', 'afisubm', 'afiprod', 'afidist', 'afih', 'bsyn', 'cbook'].forEach(function (k) { if (m[k] != null) full[k] = m[k]; });
       var at = {}; (m.episodes || []).forEach(function (e) { if (e.pos) at[e.id] = e.pos; }); (full.episodes || []).forEach(function (e) { if (at[e.id]) e.pos = at[e.id]; }); return full; }, function () { return full; }); };
   var drawFull = function (full) { if (!dlg.open) return; Object.assign(it, full); var had = document.activeElement && document.activeElement.id; $('#isbody').innerHTML = bodyHTML(it, ctx); wireBody(it, ctx); if (TV) { var back = had && dlg._moved && !/^(asignin|aplay|atrailer)$/.test(had) && $('#' + had); if (back) back.focus({ preventScroll: true }); else tvStart(); }   /* (the trailer arrives with the details: chosen then, unless something else was) */  setTimeout(tvFit, 30); };   // (the site's details at once; the Mac's own for this member when it answers, without waiting for it: John, 8 Nov 2026)
   if (!it.ext) api('item?id=' + it.id).then(function (full) { drawFull(full); return mine(full); }).then(function (full) { if (full && dlg.open && S.sheetItem === it.id) drawFull(full); }).catch(function () {});
@@ -7602,7 +7658,9 @@ function bodyHTML(it, ctx) {
   var resume = it.pos && it.pos > 30, isSeries = it.type === 'series';
   var h = '<div class="meta">' + meta.join('<span>·</span>') + '</div>';
   if (it.tagline) h += '<p class="tag">' + esc(it.tagline) + '</p>';
-  if (it.overview) h += '<p class="ov">' + esc(it.overview) + '</p>';
+  // (a BFI film's own words from the BFI, where the Mac has them for a member, in place of TMDB's: 1 Dec 2026)
+  var ov_ = (it.bsyn && filmHouse(it) === 'bfi' ? it.bsyn : '') || it.overview;
+  if (ov_) h += '<p class="ov">' + esc(ov_) + '</p>';
   if (NOTES && ctx.note) h += '<div class="note"><b>' + (S.calData && S.calData.id !== 'motd' ? esc(S.calData.ownerName) + ' says' : 'John says') + '</b>' + esc(ctx.note) + '</div>';
   if (it.genres && it.genres.length) h += '<div class="chips">' + it.genres.map(function (g) { return '<span>' + esc(g) + '</span>'; }).join('') + '</div>';
   if ((it.directors && it.directors.length) || (it.cast && it.cast.length)) h += '<div class="people">' + (it.directors && it.directors.length ? '<b>Directed by</b> ' + esc(it.directors.join(', ')) + '. ' : '') + (it.cast && it.cast.length ? '<b>With</b> ' + esc(it.cast.join(', ')) + '.' : '') + '</div>';
@@ -7678,13 +7736,22 @@ function bodyHTML(it, ctx) {
   // (its soundtracks and commentaries, from the Mac mini, a commentary played from here: John, 18 Nov 2026, "Audio tracks need to be listed on a titles page too")
   if (!PUBLIC && !it.ext && !DEMO && (it.type === 'movie' || it.type === 'episode' || it.type === 'video')) h += '<div class="incoll asound" id="asound" hidden></div>';
   var xs = !PUBLIC && LIB && it.extras ? it.extras.map(function (id) { return LIB.items[id]; }).filter(Boolean) : [];
-  if (xs.length) {   // (the film's extras, members only: John, 11 Nov 2026: "features/extras should be viewable from the film page")
+  // (and its Criterion booklet, covers and inserts, from its Extras on the Mac, members only: the booklet opened to read, the pictures one at a
+  // time, full size: John, 1 Dec 2026, "I have Criterion inserts and booklets which should go in the extras of the correct film". Not on a TV)
+  var cb = !PUBLIC && !TV && !DEMO && GW && it.cbook ? it.cbook : [], cbp = cb.filter(function (x) { return x.t === 'pic'; });
+  if (xs.length || cb.length) {   // (the film's extras, members only: John, 11 Nov 2026: "features/extras should be viewable from the film page")
     h += '<div class="eps xtras"><h3 class="xh">Extras</h3>';
     // (a list, no pictures: each extra had only its film's own cover, the same one over and over: John, 20 Nov 2026, "I don't like the
     // repeated covers on Extras")
     xs.forEach(function (x) {
       h += '<button class="xrow" data-xt="' + x.id + '"><span class="xpl" aria-hidden="true">▶\uFE0E</span><span class="t">' + esc(extraName(x)) + '</span><span class="s">' + (x.mins ? x.mins + ' min' : '') + '</span>' + progBar(x) + '</button>';
     });
+    cb.filter(function (x) { return x.t === 'pdf'; }).forEach(function (x) {
+      h += '<a class="xrow" href="' + esc(GW + x.u) + '" target="_blank" rel="noopener"><span class="xpl" aria-hidden="true">▤\uFE0E</span><span class="t">Criterion ' + esc(x.k.toLowerCase()) + '</span><span class="s">PDF</span></a>';
+    });
+    if (cbp.length) h += '<div class="cbpics">' + cbp.map(function (x, n) {
+      return '<button class="cbp" data-cbp="' + n + '"><img loading="lazy" alt="" src="' + esc(GW + x.u + '&w=480') + '"><span>' + esc(x.k) + '</span></button>';
+    }).join('') + '</div>';
     h += '</div>';
   }
   if (!PUBLIC && it.spine) h += '<div id="cfeatf"></div>';
@@ -7811,6 +7878,7 @@ function wireBody(it, ctx) {
   on('ashare', function () { var d = ctx.date && S.cal === 'motd' && S.calData.days[ctx.date] && S.calData.days[ctx.date].id === it.id ? ctx.date : shareDayOf(it); if (d) shareDay(d, it); });   // (only a film on the calendar: anyone may see it)
   $$('[data-season]').forEach(function (b) { b.onclick = function () { ctx.season = b.dataset.season; $('#isbody').innerHTML = bodyHTML(it, ctx); wireBody(it, ctx); }; });
   $$('[data-xt]').forEach(function (b) { b.onclick = function () { var x = LIB && LIB.items[b.dataset.xt]; if (x) play(x); }; });
+  $$('#sheetIn [data-cbp]').forEach(function (b) { b.onclick = function () { cbGal((it.cbook || []).filter(function (x) { return x.t === 'pic'; }), +b.dataset.cbp); }; });
   // (an episode's own page, as a film's, not played at once: Play there plays it and the ones after it, as before; Back returns to the series,
   // on its season, at that episode: John, 29 Nov 2026, "if you go to a tv series and click on the episode it plays immediately rather than
   // showing the episode page")
