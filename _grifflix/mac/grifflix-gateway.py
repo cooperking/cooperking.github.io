@@ -3843,6 +3843,35 @@ def make_handler(g):
                                         'copying': next((n[len('.copying-'):] for n in (os.listdir(BFI_IN) if os.path.isdir(BFI_IN) else []) if n.startswith('.copying-')), None),
                                         'getter': dict(load(KERMODE_F, {}) or {}, running=KERMODE_RUN.locked())})
 
+        def api_jobs(self, me, user, q, b):
+            """John's only: the Mac's own Criterion jobs started now from the admin page, not at their time (John, 6 Dec 2026, "Add a start
+            now option to the admin page as suggested"), and how each stands. GET: how they stand. POST {op: 'run', job: 'critsheet' (the
+            Criterion sheet's update) or 'critbook' (the booklets' reading)}."""
+            if not me.get('owner'):
+                return self.send_json(403, {'error': 'Only John.'})
+            if b and b.get('op') == 'run':
+                job = str(b.get('job') or '')
+                if job == 'critsheet':
+                    if not SHEET_ST['on']:
+                        threading.Thread(target=sheet_now, daemon=True).start()
+                        log('Criterion sheet: started now by John, from the admin page')
+                        time.sleep(0.3)
+                elif job == 'critbook':
+                    if not CRITBOOK_ST['on']:
+                        CRITBOOK_NOW.set()
+                        log('Criterion booklets: started now by John, from the admin page')
+                        time.sleep(0.5)
+                else:
+                    return self.send_json(400, {'error': 'Which job?'})
+            sl = ''
+            try:
+                out_ = open(os.path.expanduser('~/Grifflix/criterion-sheet.log'), encoding='utf-8', errors='replace').read().strip().splitlines()
+                sl = next((l_.strip() for l_ in out_ if 'Criterion films on the sheet' in l_), '') + (' ' + out_[-1].strip() if out_ and out_[-1].startswith(('Marked', 'The sheet is up to date')) else '')
+            except OSError:
+                pass
+            return self.send_json(200, {'critsheet': {'on': SHEET_ST['on'], 'at': SHEET_ST['at'] or int(os.path.getmtime(os.path.expanduser('~/Grifflix/criterion-sheet.log'))) if os.path.exists(os.path.expanduser('~/Grifflix/criterion-sheet.log')) else SHEET_ST['at'], 'line': sl[:400]},
+                                        'critbook': critbook_state()})
+
         def api_critspares(self, me, user, q, b):
             """John's only: the spare Criterion covers, inserts and booklets (critx_spares), each with a signed link to see it, for the admin page's
             Criterion tab (5 Dec 2026)."""
@@ -11566,24 +11595,59 @@ def critbook_dir(pdf):
     return d if os.path.isfile(os.path.join(d, 'book.json')) else None
 
 
+CRITBOOK_NOW = threading.Event()   # (the booklets read now: John's Start now on the admin page)
+CRITBOOK_ST = {'on': False, 'at': 0, 'line': ''}   # (how the booklets' reading stands, for the admin page)
+
+
 def critbook_loop(g):
-    """critbook.py 15 minutes after the start, then hourly: each Criterion booklet put with its film not read yet, read (John, 6 Dec 2026,
-    "The pdfs that have been attached to criterion aren't readable as they are because they are just scans" ... "the writing is often
-    sideways"). In a process of its own, so nothing it does can stop the gateway."""
+    """critbook.py 15 minutes after the start, then hourly, or at once when John presses Start now on the admin page: each Criterion
+    booklet put with its film not read yet, read (John, 6 Dec 2026, "The pdfs that have been attached to criterion aren't readable as they
+    are because they are just scans" ... "the writing is often sideways"). In a process of its own, so nothing it does can stop the gateway;
+    each line it says, as it says it, kept for the admin page."""
     import subprocess
-    time.sleep(900)
+    CRITBOOK_NOW.wait(900)
     while True:
+        CRITBOOK_NOW.clear()
         try:
             if os.path.exists(CRITBOOKS[0]):
-                r = subprocess.run([sys.executable, CRITBOOKS[0], 'run'], capture_output=True, text=True, timeout=4 * 3600)
-                for line in (r.stdout or '').splitlines():
-                    if 'Criterion booklet' in line or 'install' in line or 'couldn' in line:
-                        log(line[9:] if re.match(r'^\d\d:\d\d:\d\d ', line) else line)
-                if r.returncode:
-                    log('Criterion booklets: %s' % (r.stderr or r.stdout or '').strip()[-400:])
+                CRITBOOK_ST.update(on=True, at=int(time.time()), line='Starting…')
+                pr = subprocess.Popen([sys.executable, '-u', CRITBOOKS[0], 'run'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                t0 = time.time()
+                for line in pr.stdout:
+                    line = line.rstrip()
+                    if not line:
+                        continue
+                    line = line[9:] if re.match(r'^\d\d:\d\d:\d\d ', line) else line
+                    CRITBOOK_ST['line'] = line[:300]
+                    if 'Criterion booklet' in line or 'install' in line or 'couldn' in line or 'won’t load' in line:
+                        log(line)
+                    if time.time() - t0 > 4 * 3600:
+                        pr.kill()
+                        log('Criterion booklets: stopped after four hours (what was read is kept)')
+                        break
+                if pr.wait() and not CRITBOOK_ST['line'].startswith('Criterion booklets:'):
+                    log('Criterion booklets: it stopped (%s)' % CRITBOOK_ST['line'][:200])
         except Exception as e:
             log('Criterion booklets: %s' % str(e)[:200])
-        time.sleep(3600)
+        CRITBOOK_ST.update(on=False, at=int(time.time()))
+        CRITBOOK_NOW.wait(3600)
+
+
+def critbook_state():
+    """The booklets put with their films and how many are read, and how the reading stands."""
+    S = load(CRITX_S, {}) or {}
+    pdfs, seen = [], set()
+    for dst in (S.get('done') or {}).values():
+        if str(dst).lower().endswith('.pdf') and os.path.isfile(dst):
+            try:
+                st = os.stat(dst)
+            except OSError:
+                continue
+            k = (st.st_dev, st.st_ino)
+            if k not in seen:
+                seen.add(k)
+                pdfs.append(dst)
+    return {'on': CRITBOOK_ST['on'], 'at': CRITBOOK_ST['at'], 'line': CRITBOOK_ST['line'], 'total': len(pdfs), 'read': sum(1 for p_ in pdfs if critbook_dir(p_))}
 
 
 def auto_match(g):
@@ -12058,10 +12122,23 @@ def bfi_sheet_now():
         log('BFI sheet: %s' % e)
 
 
+SHEET_ST = {'on': False, 'at': 0}   # (the Criterion sheet's update: running now, and when it last ran, for the admin page)
+
+
 def sheet_now():
     """John's Criterion sheet kept up to date by itself, every six hours: which films are in Grifflix and which have extras in "Other"
     (John, 16 Nov 2026: "the criterion collection google sheet should be updating the section when it's on Grifflix, and the Extras if
-    it's got Extras in Others"). Only once criterion.py has been signed in to Google; quiet unless it changed something."""
+    it's got Extras in Others"). Only once criterion.py has been signed in to Google; quiet unless it changed something. Never two at once."""
+    if SHEET_ST['on']:
+        return
+    SHEET_ST.update(on=True, at=int(time.time()))
+    try:
+        _sheet_now()
+    finally:
+        SHEET_ST.update(on=False, at=int(time.time()))
+
+
+def _sheet_now():
     home = os.path.expanduser('~/Grifflix')
     cr = os.path.join(home, 'criterion.py')
     if not os.path.exists(cr) or not os.path.exists(os.path.join(home, 'criterion.json')) or not os.path.isdir(os.path.join(os.environ.get('GRIFFLIX_MEDIA') or '/Volumes/G-Drive/Grifflix', 'Movies')):
