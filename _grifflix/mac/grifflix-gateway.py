@@ -9717,6 +9717,81 @@ def apply_match(g, iid, pick):
         log('  (its own pictures couldn’t be put back: %s)' % e)
 
 
+NAMED_TMDB = os.path.expanduser('~/Grifflix/named-tmdb-done.json')
+
+
+def named_tmdb_now(g):
+    """Each download John named from TMDB on the admin page, once it's come in and the media server has it, put on that very TMDB film,
+    whatever the media server made of its folder's name (Masculin Féminin came in on 6 Dec 2026 named by John, TMDB 4710, and the media
+    server left it unmatched), then looked at again a few times in case its own look-up, finishing later, puts its guess over it. Returns
+    how many are still waiting for the media server to have them (the library is looked at again soon while any are)."""
+    st = load(os.path.expanduser('~/Grifflix/fetch-status.json'), {}) or {}
+    done = load(NAMED_TMDB, {}) or {}
+    # (only those John named himself: by the note of it, or (noted before that was kept) his TMDB number among his names)
+    mine = {str((v or {}).get('tmdb') or '') for v in (load(os.path.expanduser('~/Grifflix/fetch-names.json'), {}) or {}).values() if isinstance(v, dict)}
+    todo = []
+    for r in st.get('recent') or []:
+        tid, to = str(r.get('tid') or ''), str(r.get('to') or '')
+        if not r.get('ok') or not tid.isdigit() or ' · extra' in to or time.time() - (r.get('at') or 0) > 7 * 86400:
+            continue
+        if not (r.get('named') or ('named' not in r and tid in mine)):
+            continue
+        k = '%s|%s' % (r.get('dir') or to, tid)
+        if k not in done:
+            todo.append((k, r, tid, to))
+    if not todo:
+        return 0
+    films = bfi_films_now(g)
+    movies = ((g.st.get('libraries') or {}).get('movies_path') or '')
+    if not movies:
+        try:
+            movies = next((v.get('Locations') or [''])[0] for v in g.jf.call('GET', '/Library/VirtualFolders') or [] if v.get('CollectionType') == 'movies')
+        except Exception:
+            movies = ''
+    waiting, changed = 0, False
+    for k, r, tid, to in todo:
+        d = os.path.realpath((r.get('dir') or os.path.join(movies, to)).rstrip('/'))
+        series = r.get('kind') == 'series'
+        f = next((x for x in films if (x.get('kind') == 'series') == series and os.path.realpath(x['path'].rstrip('/') if series else os.path.dirname(x['path'])) == d), None)
+        if not f:
+            if time.time() - (r.get('at') or 0) > 86400:
+                done[k] = int(time.time())   # (a day on and still not there: renamed or gone since; not looked for again)
+                changed = True
+            elif time.time() - (r.get('at') or 0) < 1800:
+                waiting += 1   # (looked for again within a minute for its first half hour; after that at the library's usual look)
+            continue
+        try:
+            have = str(((g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, f['id'])) or {}).get('ProviderIds') or {}).get('Tmdb') or '')
+            if have != tid:
+                m_ = re.match(r'^(.*?)\s*\((\d{4})\)$', to)
+                pick = {'Name': m_.group(1) if m_ else to, 'ProviderIds': {'Tmdb': tid}, 'SearchProviderName': 'TheMovieDb'}
+                if m_:
+                    pick['ProductionYear'] = int(m_.group(2))
+                apply_match(g, f['id'], pick)
+                log('Downloads: %s put on your TMDB match (%s)%s' % (to, tid, ', not the media server’s ' + have if have else ''))
+
+                def recheck(iid=f['id'], pick=pick, to=to, tid=tid):   # (the media server's own look-up can finish after, and put its guess over it)
+                    for w_ in (90, 180, 300, 600):
+                        time.sleep(w_)
+                        try:
+                            h_ = str(((g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, iid)) or {}).get('ProviderIds') or {}).get('Tmdb') or '')
+                            if h_ != tid:
+                                apply_match(g, iid, pick)
+                                log('Downloads: %s: the media server had put its own match on it; yours put back' % to)
+                                g.publish_soon = time.time() + 60
+                        except Exception:
+                            pass
+                threading.Thread(target=recheck, daemon=True).start()
+                g.publish_soon = time.time() + 60   # (the site follows within a minute or two)
+            done[k] = int(time.time())
+            changed = True
+        except Exception as e:
+            log('Downloads: %s couldn’t be put on your TMDB match: %s' % (to, str(e)[:160]))
+    if changed:
+        save(NAMED_TMDB, {k: v for k, v in done.items() if time.time() - v < 30 * 86400})
+    return waiting
+
+
 ROMAN = {'ii': '2', 'iii': '3', 'iv': '4', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'xi': '11', 'xii': '12', 'xiii': '13', 'xiv': '14', 'xv': '15', 'xvi': '16', 'xvii': '17', 'xviii': '18', 'xix': '19', 'xx': '20'}
 
 
@@ -13591,7 +13666,8 @@ def rename_to(g, iid, name, year, pick=None, keep_name=None, keep_year=None):
                         pass
                 n = g.remap(m) if m else 0
                 log('  %s: the media server has it under its new name; calendars, lists, hearts and places followed it (%d changed)' % (new, n))
-                g.publish_soon = time.time() + 120
+                g.publish_soon = time.time() + 20   # (the site follows at once: John, 6 Dec 2026, "It should update immediately")
+                SCAN_NOW.set()
                 return
             except Exception as e:
                 log('  following the rename of %s: %s' % (new, e))
@@ -14412,7 +14488,7 @@ def keep_scanning(g):
     # (a site update already due kept across a restart (the Mac's own updates restart it): two of John's Allows on 18 Nov 2026 were
     # never shown, each update due forgotten when the Mac updated itself minutes later ("By Brakhage still not showing up properly"))
     pub_f = os.path.expanduser('~/Grifflix/site-update-due.json')
-    publish_at, matched_at = float(load(pub_f, 0) or 0), time.time() - 6 * 3600 + 600   # (films put right by their folders: 10 minutes after starting, then every 6 hours)
+    publish_at, matched_at, later_at, named_wait = float(load(pub_f, 0) or 0), time.time() - 6 * 3600 + 600, 0, 0   # (films put right by their folders: 10 minutes after starting, then every 6 hours)
     if publish_at:
         publish_at = max(publish_at, time.time() + 120)
     elif not os.path.exists(pub_f):   # (the first start with this: one update, for what was due and lost)
@@ -14467,10 +14543,22 @@ def keep_scanning(g):
                     # (the site updated once the media server has read them, about 10 minutes on, but not put back by each film after: films
                     # came every few minutes on 21 Nov 2026 and the update, put back each time, never ran from 10:47; those after it, the next)
                     publish_at = publish_at or time.time() + 540
-            if getattr(g, 'publish_soon', 0) and not publish_at:   # (John put a film's details right: the site follows)
-                publish_at, g.publish_soon = g.publish_soon, 0
+            try:   # (a download John named from TMDB: put on his match once the media server has it)
+                named_wait = named_tmdb_now(g)
+            except Exception as e:
+                named_wait = 0
+                log('Downloads, your TMDB matches:', str(e)[:200])
+            # (John put a film's details right: the site follows when that's due, even if films that came in have an update due later; that
+            # later one still made after, so they're shown once the media server has read them: John, 6 Dec 2026, "It should update immediately")
+            if getattr(g, 'publish_soon', 0):
+                if not publish_at or g.publish_soon < publish_at:
+                    later_at = publish_at if publish_at > g.publish_soon else later_at
+                    publish_at = g.publish_soon
+                g.publish_soon = 0
             if publish_at and time.time() >= publish_at:
                 publish_at = 0
+                if later_at > time.time():   # (the films' own update, still to come after this one)
+                    publish_at, later_at = later_at, 0
                 if g.st.get('worker_token'):
                     try:
                         c = site_update(g, 'new films')
@@ -14502,7 +14590,9 @@ def keep_scanning(g):
                             log('Grifflix Bin: %s gone for good (30 days)' % n)
         except Exception as e:
             log('Looking for new films:', e)
-        SCAN_NOW.wait(600)
+        due_ = [t_ for t_ in (publish_at, getattr(g, 'publish_soon', 0)) if t_]
+        wait_ = min([600] + [max(5, t_ - time.time()) for t_ in due_] + ([60] if named_wait else []))
+        SCAN_NOW.wait(wait_)
         SCAN_NOW.clear()
 
 

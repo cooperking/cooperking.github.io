@@ -1384,7 +1384,7 @@ def _run(check):
         nonlocal done
         src, loc, path, size, key, folder, title, year, ext, dest_dir, dest, subs = (p[k] for k in
             ('src', 'loc', 'path', 'size', 'key', 'folder', 'title', 'year', 'ext', 'dest_dir', 'dest', 'subs'))
-        came = lambda ok, why='', title=title + (' · extra: ' + os.path.splitext(p['extra'])[0] if p.get('extra') else ''), src=src, size=size: status(now=None, came={'tid': p.get('tid') or '', 'to': title, 'from': src['name'], 'gb': round(size / 1e9, 1), 'at': int(time.time()), 'ok': ok, 'why': why})
+        came = lambda ok, why='', title=title + (' · extra: ' + os.path.splitext(p['extra'])[0] if p.get('extra') else ''), src=src, size=size: status(now=None, came={'tid': p.get('tid') or '', 'to': title, 'dir': os.path.dirname(dest_dir) if p.get('series') else dest_dir, 'kind': 'series' if p.get('series') else 'movie', 'named': bool(p.get('named')), 'from': src['name'], 'gb': round(size / 1e9, 1), 'at': int(time.time()), 'ok': ok, 'why': why})
         if work and os.path.exists(work):   # (onto the G-Drive whole, in one go)
             status(now={'from': src['name'], 'file': path, 'to': title, 'extra': p.get('extra'), 'size': size, 'part': part, 'since': int(time.time()), 'moving': True})
             try:
@@ -1587,7 +1587,7 @@ def _run(check):
             said = fetch(loc, path, work or part, show=sys.stdout.isatty(), streams=16 if work else 0)
         except Exception as e:
             log('  the download failed (%s): left in %s' % (e, src['name']))
-            status(now=None, came={'tid': p.get('tid') or '', 'to': title, 'from': src['name'], 'gb': round(size / 1e9, 1), 'at': int(time.time()), 'ok': False, 'why': 'the download failed: left in %s' % src['name']})
+            status(now=None, came={'tid': p.get('tid') or '', 'to': title, 'dir': os.path.dirname(dest_dir) if p.get('series') else dest_dir, 'kind': 'series' if p.get('series') else 'movie', 'named': bool(p.get('named')), 'from': src['name'], 'gb': round(size / 1e9, 1), 'at': int(time.time()), 'ok': False, 'why': 'the download failed: left in %s' % src['name']})
             for x_ in ([work] if work else []) + [part]:
                 try:
                     os.remove(x_)
