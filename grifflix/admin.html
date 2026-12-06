@@ -831,6 +831,15 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
           </ol>
         </div>
       </section>
+      <!-- (the Mac's own Criterion jobs started now, not at their time, and how each stands: John, 6 Dec 2026, "Add a start now option to the
+           admin page as suggested") -->
+      <section class="card" data-tab="criterion" id="jobscard">
+        <div class="kicker">Start now</div>
+        <h2>Criterion <em>jobs</em></h2>
+        <p class="stat">These run by themselves: the sheet after films come in, the booklets hourly. Start one now rather than wait.</p>
+        <div class="state" style="align-items:flex-start"><button class="btn primary" type="button" data-job="critsheet">Update the Criterion sheet</button><span class="stat" id="job-critsheet" style="margin:6px 0 0;flex:1 1 260px"></span></div>
+        <div class="state" style="align-items:flex-start"><button class="btn primary" type="button" data-job="critbook">Read the booklets</button><span class="stat" id="job-critbook" style="margin:6px 0 0;flex:1 1 260px"></span></div>
+      </section>
       <section class="card" data-tab="criterion">
         <div class="kicker">Covers</div>
         <h2>Criterion’s <em>covers</em></h2>
@@ -1371,6 +1380,28 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     if (!/code=/.test(v)) return toast('Paste the whole address the tab ended on: it has code= in it');
     this.disabled = true; $('#gsignsay').textContent = 'Signing in…'; gsLook({ op: 'finish', url: v });
   };
+  // ---- the Mac's own Criterion jobs, started now, and how each stands (John, 6 Dec 2026, "Add a start now option to the admin page as suggested")
+  var jobsT = 0;
+  function jobsLook(body) {
+    if (!TOKEN || !GW) { if (!body) setTimeout(jobsLook, 5000); return; }
+    fetch(GW + '/api/jobs', body ? { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' })
+      .then(function (r) { if (r.status === 404) throw new Error('old'); return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'no'); return j; }); })
+      .then(function (j) {
+        var when = function (t) { return t ? new Date(t * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
+        var s = j.critsheet || {}, b = j.critbook || {};
+        $('#job-critsheet').textContent = s.on ? 'Updating the sheet now…' : (s.at ? 'Last updated ' + when(s.at) + (s.line ? ': ' + s.line : '') : 'Not run since the Mac mini started.');
+        $('#job-critbook').textContent = (b.total ? b.read + ' of ' + b.total + ' booklets read. ' : '') + (b.on ? 'Reading now: ' + (b.line || 'starting…') : b.at ? 'Last run ' + when(b.at) + (b.line ? ': ' + b.line : '') : 'It runs within the hour.');
+        [].forEach.call(document.querySelectorAll('#jobscard [data-job]'), function (x) { var on = (j[x.dataset.job] || {}).on; x.disabled = !!on; x.textContent = x.dataset.job === 'critsheet' ? (on ? 'Updating…' : 'Update the Criterion sheet') : (on ? 'Reading…' : 'Read the booklets'); });
+        clearTimeout(jobsT); if (s.on || b.on) jobsT = setTimeout(jobsLook, 5000);
+        if (body) toast(body.job === 'critsheet' ? 'The Criterion sheet is being updated' : 'The booklets are being read');
+      }).catch(function (e) {
+        $('#job-critsheet').textContent = $('#job-critbook').textContent = e.message === 'old' ? 'The Mac mini hasn’t got this yet: it updates itself within a few minutes.' : 'The Mac mini didn’t answer.';
+        [].forEach.call(document.querySelectorAll('#jobscard [data-job]'), function (x) { x.disabled = false; });
+        if (e.message === 'old') setTimeout(jobsLook, 60000);
+      });
+  }
+  jobsLook();
+  [].forEach.call(document.querySelectorAll('#jobscard [data-job]'), function (x) { x.onclick = function () { x.disabled = true; jobsLook({ op: 'run', job: x.dataset.job }); }; });
   // ---- the spare Criterion covers, inserts and booklets: those of John's zip with no film here, so the films he hasn't got, each seen from the
   // Mac mini by a signed link; one goes with its film by itself once the film comes in (John, 5 Dec 2026, "where are the spare criterion covers
   // and inserts and what am I missing from it? Can you put a tab on the criterion admin for them")
