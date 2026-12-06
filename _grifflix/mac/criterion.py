@@ -317,6 +317,32 @@ def mark(sid, sheet, go):
             for f in os.scandir(root):
                 if f.is_dir() and not f.name.startswith('.'):
                     folders.setdefault(key(f.name), f.path)
+                    # (and without the TMDB or IMDb number a folder may carry: "The Beast (2023) [tmdbid-914206]")
+                    folders.setdefault(key(re.sub(r'\s*\[(?:tmdbid|imdbid|tvdbid)-[^\]]*\]', '', f.name)), f.path)
+    # (and the films as the site has them: a film whose folder isn't named as Criterion names it ("Totally Fucked Up", "Madadayo - Il
+    # compleanno"), found by its spine or by the media server's title and year; and each box set's films, by the set's spine: John, 6 Dec
+    # 2026, "The criterion sheet hasn't been updated for box sets or for recent films")
+    I = site_items()
+    lib_sp, lib_t, sets, smiss = {}, {}, {}, {}
+    plain = lambda t: re.sub(r'^(the|a|an)(?=[a-z0-9])', '', key(t))
+    for v in I.values():
+        if not isinstance(v, dict) or v.get('type') not in ('movie', 'series') or v.get('extra'):
+            continue
+        if str(v.get('spine') or '').isdigit():
+            lib_sp.setdefault(str(v['spine']), []).append(v)
+        for t_ in {key(v.get('name') or ''), plain(v.get('name') or '')}:
+            if t_:
+                lib_t.setdefault(t_, []).append(v)
+        names_ = v.get('cset') or []
+        for n_, sp_ in enumerate(v.get('csetsp') or []):
+            if str(sp_).isdigit():
+                st_ = sets.setdefault(str(sp_), {'films': [], 'names': set()})
+                st_['films'].append(v)
+                if n_ < len(names_):
+                    st_['names'].add(names_[n_])
+        for nm_, ms_ in (v.get('csetmiss') or {}).items():
+            if isinstance(ms_, list):
+                smiss[nm_] = ms_
     by_spine = {}
     sp_ = {}
     for fn in ('criterion-spines.json', 'criterion-spines-own.json'):   # (the hand-set ones over the matched)
@@ -348,10 +374,22 @@ def mark(sid, sheet, go):
             found = [folder] if folder else []
         e = 'Yes' if found else 'No'
         f = 'Yes' if any(has_extras(fo) or any(has_extras(os.path.join(fo, x)) for x in os.listdir(fo) if re.match(r'^(season|series)\b', x, re.I) and os.path.isdir(os.path.join(fo, x))) for fo in found) else 'No'
+        if not found and spine in sets and not lib_sp.get(spine):   # (a box set's own row: its films here, by the set's spine)
+            fs_ = sets[spine]['films']
+            miss_ = next((smiss[n_] for n_ in sets[spine]['names'] if n_ in smiss), None)
+            e = 'Yes' if not miss_ else '%d of %d' % (len(fs_), len(fs_) + len(miss_))
+            f = 'Yes' if any(v.get('extras') for v in fs_) else 'No'
+            found = [None]
+        elif not found:   # (a film here whose folder is named otherwise: by its spine, or by the media server's title and a year either way)
+            y_ = int(year) if re.match(r'^\d{4}$', year) else 0
+            hit = (lib_sp.get(spine) if re.match(r'^\d+$', spine) else None) or \
+                [v for v in lib_t.get(key(title), []) + lib_t.get(plain(title), []) if not y_ or abs(int(v.get('year') or 0) - y_) <= 1]
+            if hit:
+                e, f, found = 'Yes', ('Yes' if any(v.get('extras') for v in hit) or row[5].strip() == 'Yes' else 'No'), [None]
         have += bool(found); extras += f == 'Yes'
         if (row[4].strip(), row[5].strip()) != (e, f):   # (only what's changed)
             updates.append({'range': 'Criterion Films!E%d:F%d' % (i, i), 'values': [[e, f]]})
-            changed.append('%s (%s): %s%s' % (title, year, 'in Grifflix' if found else 'not in Grifflix', ', with extras' if f == 'Yes' else ''))
+            changed.append('%s (%s): %s%s' % (title, year, ('in Grifflix' if e == 'Yes' else e + ' of its films in Grifflix') if found else 'not in Grifflix', ', with extras' if f == 'Yes' else ''))
     print('%d Criterion films on the sheet; %d in Grifflix, %d of them with extras.' % (len(rows), have, extras))
     for c in changed[:60]:
         print('  ' + c)
@@ -400,6 +438,27 @@ BFI_TABS = ('Subscription', 'Rentals')
 BFI_VALS = ('', 'Film', 'Intro only', 'Film and intro')
 
 
+def site_items():
+    """The library as the site has it ({id: item}): every film with its extras, its spine number and its box sets; the Mac's own last reading
+    if the site can't be reached."""
+    import ssl, urllib.request
+    try:
+        import certifi
+        ctx = ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        ctx = None
+    try:
+        return json.loads(urllib.request.urlopen(urllib.request.Request('https://cooperking.github.io/grifflix/data/library.json', headers={'User-Agent': 'Grifflix'}),
+                                                 timeout=120, context=ctx).read()).get('items') or {}
+    except Exception as e:
+        print('(the site’s library not read: %s; the Mac’s own reading used)' % str(e)[:80])
+    try:
+        X = json.load(open(os.path.join(APP, 'export-cache.json')))
+    except (OSError, ValueError):
+        return {}
+    return {k: (v['o'] if isinstance(v, dict) and isinstance(v.get('o'), dict) else v) for k, v in (X.get('items') or {}).items()}
+
+
 def bfi_mark(sheet, go):
     """John's BFI spreadsheet's In Grifflix column (E) on its Subscription and Rentals tabs kept up to date as films come in: Film where the
     film is in Grifflix, Intro only where its Mark Kermode introduction is (waiting in BFI Kermode) but not the film, Film and intro for both
@@ -417,15 +476,9 @@ def bfi_mark(sheet, go):
                                                        timeout=120, context=ctx).read())
     # (the library as the site has it: every film with its extras, those in its Extras folder too, which the Mac's own last reading doesn't
     # keep (Evil Does Not Exist's introduction, put there 30 Nov 2026, wasn't seen); that reading only if the site can't be reached)
-    try:
-        I = site('data/library.json').get('items') or {}
-    except Exception as e:
-        print('(the site’s library not read: %s; the Mac’s own reading used)' % str(e)[:80])
-        try:
-            X = json.load(open(os.path.join(APP, 'export-cache.json')))
-        except (OSError, ValueError):
-            sys.exit('No reading of the library here either.')
-        I = {k: (v['o'] if isinstance(v, dict) and isinstance(v.get('o'), dict) else v) for k, v in (X.get('items') or {}).items()}
+    I = site_items()
+    if not I:
+        sys.exit('No reading of the library here either.')
     films = {}
     for k, v in I.items():
         if isinstance(v, dict) and v.get('type') == 'movie' and not v.get('extra'):   # (a series only by its BFI page: Scenes from a Marriage on

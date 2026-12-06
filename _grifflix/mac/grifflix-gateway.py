@@ -14649,6 +14649,11 @@ def keep_scanning(g):
                             t_ = threading.Timer(420, bfi_sheet_now)
                             t_.daemon = True
                             t_.start()
+                            # (and the Criterion sheet: a film that came in with no extras was only marked when something else set it going:
+                            # John, 6 Dec 2026, "The criterion sheet hasn't been updated for box sets or for recent films")
+                            t2_ = threading.Timer(480, sheet_now)
+                            t2_.daemon = True
+                            t2_.start()
                     except Exception as e:
                         log('The site’s automatic update didn’t work:', e)
                         g.st['auto_update_last'] = {'at': int(time.time()), 'error': str(e)[-200:]}   # (shown on the admin page, not only in the log)
@@ -14965,7 +14970,10 @@ def serve():
     threading.Thread(target=pic_local, args=(g,), daemon=True).start()
     threading.Thread(target=bfi_loop, args=(g,), daemon=True).start()
     threading.Thread(target=critx_loop, args=(g,), daemon=True).start()
-    threading.Thread(target=critbook_loop, args=(g,), daemon=True).start()   # (each Criterion booklet's words read, its pages upright: 6 Dec 2026)   # (John's Criterion covers, inserts and booklets put with their films: 1 Dec 2026)
+    threading.Thread(target=critbook_loop, args=(g,), daemon=True).start()
+    t_cs = threading.Timer(600, sheet_now)   # (the Criterion sheet brought up to date 10 minutes after starting: 6 Dec 2026)
+    t_cs.daemon = True
+    t_cs.start()   # (each Criterion booklet's words read, its pages upright: 6 Dec 2026)   # (John's Criterion covers, inserts and booklets put with their films: 1 Dec 2026)
     threading.Thread(target=kermode_loop, args=(g,), daemon=True).start()   # (the BFI playlist checked weekly here, not on John's Mac: 26 Nov 2026)   # (Mark Kermode's introductions put with their films: 26 Nov 2026)   # (picture subtitles into text on the Mac mini, when John chooses it: 26 Nov 2026)
     threading.Thread(target=crl_scan, args=(g,), daemon=True).start()   # (which Criterion films are Criterion's own release: 24 Nov 2026)   # (and the box set covers on the films released only in a set: 24 Nov 2026)   # (and once each start: any A24 film come in before this, Tony and Misty Green, put in)   # (the Mac's own files kept up to date by themselves: John, 17 Nov 2026)
     threading.Thread(target=fanny_series, args=(g,), daemon=True).start()
