@@ -4177,6 +4177,26 @@
 "job":"Song moods and genres",
 "at":"2026-12-05T18:08:30+00:00"
 }
+},
+"0R0QQMC6StQ78L2LKeVozG":{
+"v":1,
+"n":300,
+"title":"Modern Chemistry",
+"artist":"Okey Dokey, Liz Cooper",
+"album":"Tell All Your Friend",
+"artists":[
+"3hSFS64223jyO9Ck66rLOf",
+"58irgKwXTjCCuYQB58aXeH"
+],
+"song":null,
+"albumPage":null,
+"checked":"2026-12-06",
+"run":{
+"id":47624818255,
+"n":1120,
+"job":"Song moods and genres",
+"at":"2026-12-06T07:58:50+00:00"
+}
 }
 },
 "artists":{
@@ -18595,6 +18615,48 @@
 "begin":"2017",
 "ended":false,
 "url":"https://musicbrainz.org/artist/bf5931bd-4cf6-4c64-8c1b-140242238507"
+}
+},
+"3hSFS64223jyO9Ck66rLOf":{
+"name":"Okey Dokey",
+"qid":null,
+"found":"spotify link",
+"wiki":null,
+"checked":"2026-12-06",
+"mb":{
+"mbid":"e43d0728-df9e-4c26-ac3b-a98a91e2f314",
+"name":"Okey Dokey",
+"type":"Group",
+"country":"Nashville",
+"begin":"2016",
+"ended":false,
+"disambiguation":"2010s psych soul",
+"members":[
+{
+"name":"Local Opener",
+"from":null,
+"to":null,
+"ended":false,
+"roles":[]
+}
+],
+"url":"https://musicbrainz.org/artist/e43d0728-df9e-4c26-ac3b-a98a91e2f314"
+}
+},
+"58irgKwXTjCCuYQB58aXeH":{
+"name":"Liz Cooper",
+"qid":null,
+"found":"spotify link",
+"wiki":null,
+"checked":"2026-12-06",
+"mb":{
+"mbid":"699a5d91-d4a1-458d-8406-ec9c94cf6c4d",
+"name":"Liz Cooper",
+"type":"Person",
+"gender":"Female",
+"country":"Brooklyn",
+"ended":false,
+"url":"https://musicbrainz.org/artist/699a5d91-d4a1-458d-8406-ec9c94cf6c4d"
 }
 }
 },

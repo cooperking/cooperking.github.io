@@ -840,8 +840,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Bittersweet",
-    "Energetic",
-    "Dark"
+    "Dark",
+    "Energetic"
    ],
    "claude": [
     "Playful",
@@ -3090,8 +3090,8 @@
    "moodFrom": "Claude",
    "sound": [
     "Dreamy",
-    "Playful",
-    "Mellow"
+    "Mellow",
+    "Playful"
    ],
    "claude": [
     "Playful",
@@ -22115,8 +22115,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Romantic",
     "Melancholy",
+    "Romantic",
     "Bittersweet"
    ],
    "claude": [
@@ -26137,7 +26137,7 @@
      9
     ],
     [
-     "Bittersweet",
+     "Dreamy",
      6
     ]
    ],
@@ -26155,7 +26155,7 @@
        9
       ],
       [
-       "Bittersweet",
+       "Dreamy",
        6
       ]
      ]
@@ -26165,7 +26165,7 @@
    "sound": [
     "Dark",
     "Melancholy",
-    "Bittersweet"
+    "Dreamy"
    ],
    "listeners": "none",
    "styles": [
@@ -26382,7 +26382,7 @@
    "moodMix": [
     [
      "Romantic",
-     25
+     24
     ],
     [
      "Energetic",
@@ -26400,7 +26400,7 @@
      [
       [
        "Romantic",
-       25
+       24
       ],
       [
        "Energetic",
@@ -26495,7 +26495,7 @@
     ],
     [
      "Romantic",
-     28
+     27
     ],
     [
      "Melancholy",
@@ -26513,7 +26513,7 @@
       ],
       [
        "Romantic",
-       28
+       27
       ],
       [
        "Melancholy",
@@ -27689,7 +27689,7 @@
     ],
     [
      "Romantic",
-     18
+     17
     ],
     [
      "Energetic",
@@ -27707,7 +27707,7 @@
       ],
       [
        "Romantic",
-       18
+       17
       ],
       [
        "Energetic",
@@ -29881,7 +29881,7 @@
    "moodMix": [
     [
      "Mellow",
-     20
+     21
     ],
     [
      "Melancholy",
@@ -29899,7 +29899,7 @@
      [
       [
        "Mellow",
-       20
+       21
       ],
       [
        "Melancholy",
@@ -30020,7 +30020,7 @@
     ],
     [
      "Romantic",
-     13
+     12
     ],
     [
      "Uplifting",
@@ -30038,7 +30038,7 @@
       ],
       [
        "Romantic",
-       13
+       12
       ],
       [
        "Uplifting",
@@ -31119,16 +31119,16 @@
    "title": "Shame It's Not Now",
    "artist": "Girl and Girl",
    "moods": [
-    "Bittersweet",
-    "Uplifting"
+    "Uplifting",
+    "Bittersweet"
    ],
    "moodMix": [
     [
-     "Bittersweet",
+     "Uplifting",
      19
     ],
     [
-     "Uplifting",
+     "Bittersweet",
      19
     ],
     [
@@ -31142,11 +31142,11 @@
      100,
      [
       [
-       "Bittersweet",
+       "Uplifting",
        19
       ],
       [
-       "Uplifting",
+       "Bittersweet",
        19
       ],
       [
@@ -31158,8 +31158,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Bittersweet",
     "Uplifting",
+    "Bittersweet",
     "Joyful"
    ],
    "listeners": "none",
@@ -31251,7 +31251,7 @@
     ],
     [
      "Playful",
-     12
+     11
     ]
    ],
    "moodEvidence": [
@@ -31269,7 +31269,7 @@
       ],
       [
        "Playful",
-       12
+       11
       ]
      ]
     ]
@@ -31444,6 +31444,128 @@
       ]
      ]
     ]
+   ],
+   "check": true
+  },
+  "0R0QQMC6StQ78L2LKeVozG": {
+   "n": 300,
+   "title": "Modern Chemistry",
+   "artist": "Okey Dokey, Liz Cooper",
+   "moods": [
+    "Romantic",
+    "Joyful"
+   ],
+   "moodMix": [
+    [
+     "Romantic",
+     31
+    ],
+    [
+     "Joyful",
+     21
+    ],
+    [
+     "Playful",
+     17
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Romantic",
+       31
+      ],
+      [
+       "Joyful",
+       21
+      ],
+      [
+       "Playful",
+       17
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Romantic",
+    "Joyful",
+    "Playful"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Alternative Rock",
+    "Brit Pop",
+    "Indie Rock"
+   ],
+   "genres": [
+    "Pop",
+    "Indie"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Pop",
+     64
+    ],
+    [
+     "Indie",
+     28
+    ],
+    [
+     "Rock",
+     8
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     71,
+     [
+      [
+       "Pop",
+       74
+      ],
+      [
+       "Indie",
+       17
+      ],
+      [
+       "Rock",
+       9
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     29,
+     [
+      [
+       "Indie",
+       55
+      ],
+      [
+       "Pop",
+       40
+      ],
+      [
+       "Rock",
+       5
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "alternative rock",
+    "dream pop",
+    "indie pop",
+    "indie rock",
+    "indie surf",
+    "pop",
+    "rock"
    ],
    "check": true
   }

@@ -7515,6 +7515,50 @@
 ],
 "embed":true,
 "secs":161
+},
+"0R0QQMC6StQ78L2LKeVozG":{
+"n":300,
+"checked":"2026-12-06",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"8P5zE6mJKUw",
+"title":"Okey Dokey ft. Liz Cooper - Modern Chemistry",
+"channel":"Okey Dokey",
+"score":95
+},
+{
+"id":"oeB6zz7rsuQ",
+"title":"Okey Dokey - Modern Chemistry",
+"channel":"Gonkii",
+"score":65
+},
+{
+"id":"E-YgXRqsNK0",
+"title":"Okey Dokey ft. Liz Cooper - Modern Chemistry",
+"channel":"Barzán Bazaar",
+"score":65
+},
+{
+"id":"k1utlRIr_F8",
+"title":"Okey Dokey modern chemistry sub",
+"channel":"umi kat",
+"score":65
+}
+],
+"id":"8P5zE6mJKUw",
+"title":"Okey Dokey ft. Liz Cooper - Modern Chemistry",
+"channel":"Okey Dokey",
+"kind":"other",
+"score":95,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":231
 }
 }
 }
