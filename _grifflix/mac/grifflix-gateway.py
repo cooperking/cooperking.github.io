@@ -4829,7 +4829,9 @@ def make_handler(g):
                 # (and each film's special features, read from the same page: a film read before they were wanted is read again: John,
                 # 18 Nov 2026, "I need this for all criterion films too. I have extras for some")
                 fchk = (load(os.path.join(home, 'criterion-features.json'), {}) or {}).get('checked') or {}
-                need = lambda sl: not pages.get('https://www.criterion.com/films/' + sl) or sl not in fchk
+                # (and its essays' links, from the same page: each film read again once for them: John, 6 Dec 2026, "Yes extend the bookmark")
+                echk = (load(os.path.join(home, 'criterion-essays.json'), {}) or {}).get('checked') or {}
+                need = lambda sl: not pages.get('https://www.criterion.com/films/' + sl) or sl not in fchk or sl not in echk
                 mine = sorted(set(sl for _, sl in pairs if need(sl)))
                 rest = []
                 for f in load(os.path.join(home, 'criterion-list.json'), []) or []:
@@ -4837,6 +4839,25 @@ def make_handler(g):
                     if sl and '/' not in sl and re.match(r'^[\w-]{3,160}$', sl) and need(sl) and sl not in mine and sl not in rest:
                         rest.append(sl)
                 return self.send_json(200, {'want': mine + rest, 'mine': len(mine), 'have': len(pages), 'films': len(pairs)})
+            if b and isinstance(b.get('essays'), dict):   # (each film page's links to its essays on criterion.com, read with its synopsis: kept
+                # here only, nothing done with them yet: John, 6 Dec 2026, "Yes extend the bookmark. Don't do anything else with it at the moment")
+                ef = os.path.join(home, 'criterion-essays.json')
+                E_ = load(ef, {}) or {}
+                EF, EC = E_.setdefault('films', {}), E_.setdefault('checked', {})
+                for k, v in b['essays'].items():
+                    k = str(k)
+                    if re.match(r'^[\w-]{3,160}$', k) and isinstance(v, list):
+                        L_ = [{'t': re.sub(r'\s+', ' ', str(x.get('t') or '')).strip()[:300], 'u': str(x.get('u') or ''), 'e': 1 if x.get('e') else 0}
+                              for x in v if isinstance(x, dict) and re.match(r'^https://www\.criterion\.com/current/posts/\d+[\w-]*$', str(x.get('u') or ''))][:40]
+                        if L_:
+                            EF[k] = L_
+                        else:
+                            EF.pop(k, None)
+                        EC[k] = int(time.time())
+                save(ef, E_)
+                log('Criterion essays: %d films read, %d with links to their essays' % (len(b['essays']), sum(1 for v in b['essays'].values() if v)))
+                if not isinstance(b.get('synopses'), dict) and not isinstance(b.get('features'), dict):
+                    return self.send_json(200, syn_state())
             if b and isinstance(b.get('features'), dict):   # (each film's special features, read with its synopsis)
                 ff = os.path.join(home, 'criterion-features.json')
                 F_ = load(ff, {}) or {}

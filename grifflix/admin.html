@@ -4322,6 +4322,21 @@ var feats = function (doc) {
         });
         return out.slice(0, 200);
       };
+      var essays = function (doc) {
+        var out = [], seen = {};
+        [].forEach.call(doc.querySelectorAll('a[href*="/current/posts/"]'), function (a) {
+          if (a.closest('header, footer, nav')) return;
+          var m = (a.getAttribute('href') || '').match(/\/current\/posts\/(\d+)(-[\w-]*)?/);
+          if (!m) return;
+          var u = 'https://www.criterion.com/current/posts/' + m[1] + (m[2] || '');
+          if (seen[m[1]]) return;
+          var t = (a.textContent || a.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+          var box = a.closest('section, article') || a.closest('ul, ol') || a.parentElement, near = box ? (box.textContent || '').slice(0, 400) : '';
+          seen[m[1]] = 1;
+          out.push({ t: t.slice(0, 300), u: u, e: /essay/i.test(near) ? 1 : 0 });
+        });
+        return out.slice(0, 40);
+      };
             var K = 'grifflix-synopses', st = null;
       try { st = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
       if (st && st.left && st.left.length && confirm('Carry on reading Criterion’s synopses? ' + st.left.length + ' films left, ' + Object.keys(st.out).length + ' read so far. (Cancel to paste a new list.)')) {}
@@ -4330,9 +4345,9 @@ var feats = function (doc) {
         var L; try { L = JSON.parse(t); } catch (e) { alert('That isn’t the list: press Copy your list on the admin page again.'); return; }
         st = { left: L, out: {}, feat: {}, miss: 0 };
       }
-      st.feat = st.feat || {};
+      st.feat = st.feat || {}; st.ess = st.ess || {};
       var save = function () { try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) {} };
-      var file = function () { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.assign({}, st.out, { __features__: st.feat }))], { type: 'application/json' })); a.download = 'criterion-synopses.json'; document.body.appendChild(a); a.click(); };
+      var file = function () { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.assign({}, st.out, { __features__: st.feat, __essays__: st.ess }))], { type: 'application/json' })); a.download = 'criterion-synopses.json'; document.body.appendChild(a); a.click(); };
       var host_ = document.createElement('div'); host_.style.cssText = 'all:initial;position:fixed;z-index:2147483647;top:0;right:0'; var sh_ = host_.attachShadow ? host_.attachShadow({ mode: 'open' }) : host_; sh_.innerHTML = '<style>:host{all:initial}.p{position:fixed;top:12px;right:12px;max-width:360px;box-sizing:border-box;background:#fff;color:#1a1a1a;padding:14px 18px;font:15px/1.45 -apple-system,BlinkMacSystemFont,Helvetica Neue,Arial,sans-serif;border:1px solid #c9c9c9;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.28);text-align:left}.p b{color:#000;font-weight:700}.p small{color:#4a4a4a;font-size:13px;opacity:1 !important}.p a{color:#0b57d0}.p button{font:600 14px/1.2 -apple-system,BlinkMacSystemFont,Helvetica Neue,Arial,sans-serif;margin:10px 8px 0 0;padding:7px 14px;border-radius:6px;border:1px solid #1a1a1a;background:#1a1a1a;color:#fff;cursor:pointer}.p button+button{background:#fff;color:#1a1a1a}</style>'; var d = document.createElement('div'); d.className = 'p'; sh_.appendChild(d); document.body.appendChild(host_);   /* (in a shadow of its own, dark on white: the site's own styles made it grey, hard to read: John, 22 Nov 2026) */
       var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
       var total = st.left.length + Object.keys(st.out).length + st.miss;
@@ -4356,11 +4371,12 @@ var feats = function (doc) {
           if (!syn) { var m = doc.querySelector('meta[property="og:description"], meta[name="description"]'); syn = m ? m.content.trim() : ''; }
           if (syn.length > 40) st.out[slug] = syn; else st.miss++;
           st.feat[slug] = feats(doc);
+          st.ess[slug] = essays(doc);
           st.left.shift(); save();
           await wait(2500 + Math.random() * 1500);
         }
         file(); localStorage.removeItem(K);
-        d.textContent = 'Grifflix: done. ' + Object.keys(st.out).length + ' synopses and ' + Object.keys(st.feat).filter(function (k) { return st.feat[k].length; }).length + ' special features lists saved as criterion-synopses.json in your Downloads' + (st.miss ? ' (' + st.miss + ' pages had no synopsis)' : '') + '. Choose it on the admin page.';
+        d.textContent = 'Grifflix: done. ' + Object.keys(st.out).length + ' synopses and ' + Object.keys(st.feat).filter(function (k) { return st.feat[k].length; }).length + ' special features lists and ' + Object.keys(st.ess).filter(function (k) { return st.ess[k].length; }).length + ' films\u2019 essay links saved as criterion-synopses.json in your Downloads' + (st.miss ? ' (' + st.miss + ' pages had no synopsis)' : '') + '. Choose it on the admin page.';
       })();
     };
     $('#synbm').href = 'javascript:' + encodeURIComponent('(' + BM.toString() + ')();void 0');   // (encoded, its line breaks kept: taken out, a // note ended the bookmark there: 20 Nov 2026)
@@ -4392,9 +4408,10 @@ var feats = function (doc) {
       var f = this.files[0]; this.value = ''; if (!f) return;
       f.text().then(function (t) { var o = JSON.parse(t); if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('That isn’t the synopses file.');
         if (!GW) throw new Error('The Mac mini isn’t answering.');
-        var F = o.__features__; delete o.__features__;
-        $('#synstate').textContent = 'Sending ' + Object.keys(o).length + ' synopses' + (F ? ' and ' + Object.keys(F).length + ' films’ special features' : '') + ' to the Mac mini…';
-        return critCall(F ? { synopses: o, features: F } : { synopses: o }).then(function (j) { toast('The Mac mini has them'); synPaint(j); }); })
+        var F = o.__features__, E = o.__essays__; delete o.__features__; delete o.__essays__;   // (and each film's essay links: 6 Dec 2026)
+        $('#synstate').textContent = 'Sending ' + Object.keys(o).length + ' synopses' + (F ? ', ' + Object.keys(F).length + ' films’ special features' : '') + (E ? ' and ' + Object.keys(E).length + ' films’ essay links' : '') + ' to the Mac mini…';
+        var body = { synopses: o }; if (F) body.features = F; if (E) body.essays = E;
+        return critCall(body).then(function (j) { toast('The Mac mini has them'); synPaint(j); }); })
         .catch(function (e) { toast(e.message || 'That didn’t work.'); $('#synstate').textContent = 'Not sent: ' + (e.message || 'that didn’t work') + '. Choose the file again.'; });
     };
   })();
