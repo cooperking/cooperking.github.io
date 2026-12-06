@@ -250,13 +250,22 @@ def read(img, fast=False):
 
 
 def save_jpeg(img, path, q=0.8):
-    import Quartz
-    from Foundation import NSURL
+    """The picture written as a JPEG, by AppKit's own (ImageIO's, with its quality as a key, stopped every booklet on the Mac mini, 6 Dec 2026:
+    "NSInvalidArgumentException - key does not exist"); ImageIO's plainly, with no settings, if AppKit can't."""
     part = path + '.part.jpg'
-    d = Quartz.CGImageDestinationCreateWithURL(NSURL.fileURLWithPath_(part), 'public.jpeg', 1, None)
-    Quartz.CGImageDestinationAddImage(d, img, {Quartz.kCGImageDestinationLossyCompressionQuality: q})
-    if not Quartz.CGImageDestinationFinalize(d):
-        raise RuntimeError('couldn’t write ' + os.path.basename(path))
+    try:
+        from AppKit import NSBitmapImageRep, NSBitmapImageFileTypeJPEG, NSImageCompressionFactor
+        rep = NSBitmapImageRep.alloc().initWithCGImage_(img)
+        data = rep.representationUsingType_properties_(NSBitmapImageFileTypeJPEG, {NSImageCompressionFactor: q})
+        if not data or not data.writeToFile_atomically_(part, True):
+            raise RuntimeError('AppKit wrote nothing')
+    except Exception as e:
+        import Quartz
+        from Foundation import NSURL
+        d = Quartz.CGImageDestinationCreateWithURL(NSURL.fileURLWithPath_(part), 'public.jpeg', 1, None)
+        Quartz.CGImageDestinationAddImage(d, img, None)
+        if not Quartz.CGImageDestinationFinalize(d):
+            raise RuntimeError('couldn’t write %s (%s)' % (os.path.basename(path), str(e)[:120]))
     os.replace(part, path)
 
 
@@ -354,7 +363,10 @@ def main():
             say('Criterion booklet read: %s: %d pages (%d turned the right way up, %d spreads split), %d paragraphs, in %ds' % (
                 os.path.basename(os.path.dirname(os.path.dirname(b))), n, tu, sp, p, time.time() - t0))
         except Exception as e:
-            say('Criterion booklet not read: %s: %s' % (os.path.basename(os.path.dirname(os.path.dirname(b))), str(e)[:300]))
+            import traceback
+            at = [f for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith('critbook.py')][-1:]   # (where in here it stopped)
+            say('Criterion booklet not read: %s: %s%s' % (os.path.basename(os.path.dirname(os.path.dirname(b))), str(e)[:300],
+                                                         ' (at line %d, %s: %s)' % (at[0].lineno, at[0].name, (at[0].line or '')[:120]) if at else ''))
     say('Criterion booklets: %d of %d read' % (good, len(todo)))
     return 0
 
