@@ -2033,7 +2033,8 @@ html.phone #sheetIn .film.fa24 h2 { font-size: clamp(30px, 10vw, 42px) !importan
 #sheetIn .film.fa24 .ov, #sheetIn .film.fa24 .people, #sheetIn .film.fa24 .cred, #sheetIn .film.fa24 .credits, #sheetIn .film.fa24 .incoll, #sheetIn .film.fa24 .eps .t, #sheetIn .film.fa24 .eps .s, #sheetIn .film.fa24 h3, #sheetIn .film.fa24 .xh { font-family: var(--a24-sans) !important; font-style: normal !important; letter-spacing: -.005em !important; text-transform: none !important; }
 #sheetIn .film.fa24 .ov { font-size: 16px !important; line-height: 1.55 !important; }
 #sheetIn .film.fa24 .meta, #sheetIn .film.fa24 .date, #sheetIn .film.fa24 .incoll span, #sheetIn .film.fa24 .pill { font-family: var(--a24-mono) !important; font-weight: 400 !important; text-transform: uppercase !important; letter-spacing: .04em !important; }
-#editbadge { position: fixed; z-index: 95; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); background: var(--bg) !important; box-shadow: 0 4px 18px rgba(0,0,0,.25); }
+#editbadge { position: fixed; z-index: 95; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); background: #1e1e1e !important; color: #fff !important; border-color: #1e1e1e !important; opacity: 1 !important; box-shadow: 0 4px 18px rgba(0,0,0,.25); }   /* (its own colours: it took the month's pale ink on a light page: John, 6 Dec 2026) */
+body:has(.sfpop:not([hidden])) #editbadge { display: none; }   /* (not over a filter panel's Show button) */
 body { font-size: 14px; } .film h2 { font-size: clamp(34px, 4.1vw, 68px) !important; } html.phone .film h2 { font-size: clamp(27px, 9vw, 36px) !important; }
 .card .t, .tracks .tt, .day .cap .t { font-size: .92em; } .film .people, .profp { font-size: 13.5px !important; }
 /* the logo: GRIFFLIX drawn from Grifflix Display, heavier, each letter a solid cut-out with a fine line inside its edge, as Saul
@@ -2104,7 +2105,7 @@ html.phone .vtog span { padding: 6px 8px 5px; letter-spacing: .13em; text-indent
    too ... an intro screen"; then, from Criterion's own list page: "can the criterion C not have the circle in the middle - could GRIFFLIX look like
    the white outlined logo ... Could the colours of the collection be more like the website - and the little icon match the colour of the page it's
    on ... It should be The Criterion Collection at GRIFFLIX"). Criterion's site: a pale grey page, white panels, near-black type, grey details */
-:root { --gc-page: #f6f6f6; --gc-panel: #fff; --gc-ink: #252525; --gc-grey: #8e8e8e; --gc-line: #ececec; --gc-gold: #b4841e; --gc-pale: #cdcdcb; --gc-logo: #231f20; }   /* (criterion.com's own: John, 20 Nov 2026) */
+:root { --gc-page: #f6f6f6; --gc-panel: #fff; --gc-ink: #252525; --gc-grey: #8e8e8e; --gc-line: #ececec; --gc-gold: #b4841e; --gc-pale: #cdcdcb; --gc-label: #707070; --gc-logo: #231f20; }   /* (--gc-label: its pale grey's words made readable, 4.9 to 1 on white: John, 6 Dec 2026, "More unreadable white on white writing") */   /* (criterion.com's own: John, 20 Nov 2026) */
 /* the switch: only the side you're on, in words (John: "only needs to show which toggle is on, rather than both words") */
 #barnav button.vtog, #shnav button.vtog { grid-template-columns: 1fr; }
 .vtog::before { width: calc(100% - 6px) !important; transform: none !important; }
@@ -2280,7 +2281,7 @@ html.gcrit #cbody .gctitle .gcws svg { width: 6.2em; height: auto; display: bloc
 html.gcrit #cbody .gctitle .gctm path { fill: var(--gc-logo); }
 @media (max-width: 600px) { html.gcrit #cbody .colltitle.gctitle { font-size: 26px !important; } html.gcrit #cbody .gctitle .gcws svg { width: 6.6em; } }
 html.gcrit #cbody .collhead { background: var(--gc-page) !important; }
-html.gcrit #cbody .cstats { color: var(--gc-pale) !important; } html.gcrit #cbody .cstats b { color: var(--gc-ink) !important; }
+html.gcrit #cbody .cstats { color: var(--gc-label) !important; } html.gcrit #cbody .cstats b { color: var(--gc-ink) !important; }
 html.gcrit #cbody .collhead + .tabs, html.gcrit #cbody #cgrid { background: #fff !important; }
 html.gcrit #cbody .collhead + .tabs { border-top: 2px solid var(--gc-line) !important; }
 html.gcrit #cbody .pill, html.gcrit #cbody .sfb { background: #fff !important; color: var(--gc-ink) !important; border: 2px solid var(--gc-page) !important; border-radius: 0 !important; box-shadow: none !important; }
@@ -2297,10 +2298,10 @@ html.gcrit #cbody .clrow .cls, html.gcrit #cbody .clrow .clt { color: var(--gc-i
 html.gcrit #cbody .clrow .cld, html.gcrit #cbody .clrow .clc, html.gcrit #cbody .clrow .cly { color: var(--gc-grey) !important; opacity: 1 !important; }
 html.gcrit #cbody .card .t { color: var(--gc-ink) !important; } html.gcrit #cbody .card .s { color: var(--gc-grey) !important; } html.gcrit #cbody .card:hover .t { color: var(--gc-gold) !important; }
 html.gcrit .sfpop { background: #fff !important; color: var(--gc-ink) !important; border: 2px solid var(--gc-page) !important; border-radius: 0 !important; }
-html.gcrit .sfpop .sfh, html.gcrit #cbody .sfpop .sfh { color: var(--gc-pale) !important; } html.gcrit .sfpop .sfl, html.gcrit #cbody .sfpop .sfl { color: var(--gc-ink) !important; opacity: 1 !important; }
-html.gcrit .sfpop { --fg: var(--gc-ink); --fg-2: var(--gc-pale); }   /* (the filters readable whatever the month's colours: John, 6 Dec 2026, "filters aren't readable on the criterion collection") */
+html.gcrit .sfpop .sfh, html.gcrit #cbody .sfpop .sfh { color: var(--gc-label) !important; } html.gcrit .sfpop .sfl, html.gcrit #cbody .sfpop .sfl { color: var(--gc-ink) !important; opacity: 1 !important; }
+html.gcrit .sfpop { --fg: var(--gc-ink); --fg-2: var(--gc-label); }   /* (the filters readable whatever the month's colours: John, 6 Dec 2026, "filters aren't readable on the criterion collection") */
 html.gcrit .sfpop .sfg .pill, html.gcrit #cbody .sfpop .sfg .pill { background: #fff !important; color: var(--gc-ink) !important; border: 2px solid var(--gc-page) !important; border-radius: 0 !important; }
-html.gcrit .sfpop .sfg .pill small, html.gcrit #cbody .sfpop .sfg .pill small { color: var(--gc-pale) !important; opacity: 1 !important; }
+html.gcrit .sfpop .sfg .pill small, html.gcrit #cbody .sfpop .sfg .pill small { color: var(--gc-label) !important; opacity: 1 !important; }
 html.gcrit .sfpop .sfg .pill.on, html.gcrit #cbody .sfpop .sfg .pill.on { background: var(--gc-ink) !important; border-color: var(--gc-ink) !important; color: #fff !important; }
 html.gcrit .sfpop #sfdone, html.gcrit #cbody .sfpop #sfdone { background: var(--gc-gold) !important; border: 2px solid var(--gc-gold) !important; color: #fff !important; }
 html.gcrit .sfpop #sfdone:hover, html.gcrit #cbody .sfpop #sfdone:hover { background: var(--gc-ink) !important; border-color: var(--gc-ink) !important; }
@@ -2317,7 +2318,7 @@ html.gcrit .sfpop input { background: var(--gc-page); border: 2px solid var(--gc
 #sheetIn .film.fcrit .meta, #sheetIn .film.fcrit .chips, #sheetIn .film.fcrit .chips *, #sheetIn .film.fcrit .eps .s { color: var(--gc-grey) !important; }
 #sheetIn .film.fcrit .meta .c { border-color: var(--gc-pale) !important; color: var(--gc-grey) !important; }
 #sheetIn .film.fcrit .people, #sheetIn .film.fcrit .cred { color: var(--gc-ink) !important; }
-#sheetIn .film.fcrit .people b, #sheetIn .film.fcrit .cred b, #sheetIn .film.fcrit .incoll span { color: var(--gc-pale) !important; opacity: 1 !important; }
+#sheetIn .film.fcrit .people b, #sheetIn .film.fcrit .cred b, #sheetIn .film.fcrit .incoll span { color: var(--gc-label) !important; opacity: 1 !important; }
 #sheetIn .film.fcrit .incoll a { color: var(--gc-gold) !important; text-decoration-color: rgba(180, 132, 30, .4) !important; } #sheetIn .film.fcrit .incoll a:hover { color: var(--gc-ink) !important; }
 #sheetIn .film.fcrit .pill, #sheetIn .film.fcrit .ico, #sheetIn .film.fcrit .fback { background: #fff !important; color: var(--gc-ink) !important; border: 2px solid var(--gc-page) !important; border-radius: 0 !important; box-shadow: none !important; }
 #sheetIn .film.fcrit .pill:hover, #sheetIn .film.fcrit .ico:hover, #sheetIn .film.fcrit .fback:hover { background: var(--gc-ink) !important; border-color: var(--gc-ink) !important; color: #fff !important; }
@@ -2944,7 +2945,7 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '0f2f3e3c5eeb' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '6ea1c37a0550' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
