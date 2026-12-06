@@ -2298,6 +2298,8 @@ html.gcrit #cbody .clrow .cld, html.gcrit #cbody .clrow .clc, html.gcrit #cbody 
 html.gcrit #cbody .card .t { color: var(--gc-ink) !important; } html.gcrit #cbody .card .s { color: var(--gc-grey) !important; } html.gcrit #cbody .card:hover .t { color: var(--gc-gold) !important; }
 html.gcrit .sfpop { background: #fff !important; color: var(--gc-ink) !important; border: 2px solid var(--gc-page) !important; border-radius: 0 !important; }
 html.gcrit .sfpop .sfh, html.gcrit #cbody .sfpop .sfh { color: var(--gc-pale) !important; } html.gcrit .sfpop .sfl, html.gcrit #cbody .sfpop .sfl { color: var(--gc-ink) !important; opacity: 1 !important; }
+html.gcrit .sfpop { --fg: var(--gc-ink); --fg-2: var(--gc-pale); }   /* (the filters readable whatever the month's colours: John, 6 Dec 2026, "filters aren't readable on the criterion collection") */
+html.gcrit .sfpop .sfg .pill, html.gcrit #cbody .sfpop .sfg .pill { background: #fff !important; color: var(--gc-ink) !important; border: 2px solid var(--gc-page) !important; border-radius: 0 !important; }
 html.gcrit .sfpop .sfg .pill small, html.gcrit #cbody .sfpop .sfg .pill small { color: var(--gc-pale) !important; opacity: 1 !important; }
 html.gcrit .sfpop .sfg .pill.on, html.gcrit #cbody .sfpop .sfg .pill.on { background: var(--gc-ink) !important; border-color: var(--gc-ink) !important; color: #fff !important; }
 html.gcrit .sfpop #sfdone, html.gcrit #cbody .sfpop #sfdone { background: var(--gc-gold) !important; border: 2px solid var(--gc-gold) !important; color: #fff !important; }
@@ -2964,8 +2966,13 @@ function editBadge() {
   else b.onclick = function () { store.set('grifflix-edit', ''); b.remove(); if (typeof route === 'function') route(); };
   document.body.appendChild(b);
 }
-var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-              set: function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} } };
+// (the draft's own view settings, apart from the main site's: the two are one site to the phone, which keeps one set of settings for both, so
+// a sort, a view or the box sets chosen in the draft changed the main site's grid of posters too: John, 6 Dec 2026, "Yes do that". The sign-in,
+// the sound, subtitles and the like stay shared)
+var DRAFTKEYS = /^grifflix-(sf|sfc|sfb|clist|csets|csort|a24sort|a24dir|tvview|themes)$/;
+var store = { k: function (k) { return BUILD.draft && DRAFTKEYS.test(k) ? 'grifflix-draft-' + k.slice(9) : k; },
+              get: function (k) { try { return localStorage.getItem(store.k(k)); } catch (e) { return null; } },
+              set: function (k, v) { try { k = store.k(k); if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} } };
 try { if (/[?&]edit=1\b/.test(location.search)) { store.set('grifflix-edit', '1'); history.replaceState(null, '', location.pathname + location.hash); } } catch (e) {}
 if (Q.has('gateway')) store.set('grifflix-gateway', Q.get('gateway') || null);
 store.set('grifflix-demo', null);   // (no demo any more, and none left switched on from before: John, 9 Nov 2026: "grifflix seems to be redirecting me to a demo")
@@ -3232,6 +3239,7 @@ function sfFits(f) {
     if (f.dirs && f.dirs.length && !sfDirs(i).some(function (x) { return f.dirs.indexOf(x) >= 0; })) return false;
     if (f.ctys && f.ctys.length && f.ctys.indexOf(i.ccty || '') < 0) return false;
     if (f.csets && f.csets.length && !(i.cset || []).some(function (x) { return f.csets.indexOf(x) >= 0; })) return false;
+    if (f.spine === 'yes' && !i.spine) return false;   // (only those with a spine number: John, 6 Dec 2026)
     return true;
   };
   return function (i) {
@@ -3249,7 +3257,7 @@ function sfFits(f) {
   };
 }
 function sfDirs(i) { return (i.cdir || '').split(/\s*(?:,|\band\b|&)\s*/).map(function (x) { return x.trim(); }).filter(Boolean); }
-function sfCount(f) { if (SPINEOK) return ['cats', 'cgen', 'csets', 'decades', 'dirs', 'ctys'].filter(function (k) { return (f[k] || []).length; }).length;
+function sfCount(f) { if (SPINEOK) return ['cats', 'cgen', 'csets', 'decades', 'dirs', 'ctys'].filter(function (k) { return (f[k] || []).length; }).length + (f.spine === 'yes' ? 1 : 0);
   return ['genres', 'decades', 'certs'].reduce(function (n, k) { return n + ((f[k] || []).length ? 1 : 0); }, 0) + ['len', 'min', 'added'].filter(function (k) { return f[k]; }).length; }
 var SFICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>';
 var FFICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>';
@@ -3298,6 +3306,8 @@ function sfWire(root, items, redraw) {   // the icons' panels: items are what's 
         var dl = Object.keys(dc2).sort(function (a, b) { return a.localeCompare(b); }), DEC = [];
         for (var d0 = 1900; d0 <= Math.floor(new Date().getFullYear() / 10) * 10; d0 += 10) DEC.push(d0);
         pop.innerHTML = '<div class="sfh">Filters' + (sfCount(SF.f) ? '<button class="sfclear" id="sfclear">Clear all</button>' : '') + '</div>' +
+          // (only the films with a spine number: John, 6 Dec 2026, "it should also have a way to show only those with spine numbers")
+          '<div class="sfg"><div class="sfl">Spine number</div>' + chips('spine', [['yes', 'With a spine number', items.filter(function (i) { return i.spine; }).length]]) + '</div>' +
           '<div class="sfg"><div class="sfl">Popular searches</div>' + chips('cats', CPOP.map(function (c) { return [c, c, tc[c] || 0]; }), true) + '</div>' +
           '<div class="sfg"><div class="sfl">Genres</div>' + chips('cgen', CGEN.map(function (c) { return [c, c, tc[c] || 0]; }), true) + '</div>' +
           // (no Box set filter: the Box sets view is for that: John, 20 Nov 2026, "We don't need box set in the filters")
@@ -7622,7 +7632,11 @@ function critBg(it, hse) {   // (a Criterion film's own cover scan, from its Ext
     if (bt > 0 && bt < 200) f.querySelector('.fcbg').style.top = bt + 'px';
     var h = f.querySelector('.heroimg img'); if (h && document.documentElement.classList.contains('phone')) {   // (a phone: across the top, all of it)
       h.src = src; h.style.visibility = ''; h.style.objectFit = 'contain';   // (shown again if its own picture hadn't come)
-      var gp = bt - h.parentNode.getBoundingClientRect().top; if (gp > 0 && gp < 60) { h.style.boxSizing = 'border-box'; h.style.paddingTop = Math.ceil(gp) + 'px'; }
+      // (the box the scan's own shape, so all of it is seen at the phone's full width, no bars; a tall one no taller than most of the screen:
+      // John, 6 Dec 2026, with his phone's Grand Illusion, "I've also added where I meant that the entire image should be seen")
+      var hb = h.parentNode, gp = bt - hb.getBoundingClientRect().top;
+      if (im.naturalWidth && im.naturalHeight) { hb.style.setProperty('aspect-ratio', im.naturalWidth + ' / ' + im.naturalHeight, 'important'); hb.style.maxHeight = '78vh'; hb.style.setProperty('background', 'var(--bg)', 'important'); }
+      if (gp > 0 && gp < 60) hb.style.setProperty('margin-top', (parseFloat(getComputedStyle(hb).marginTop) || 0) + Math.ceil(gp) + 'px', 'important');
     }
   };
   im.src = src;
