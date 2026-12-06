@@ -73,7 +73,8 @@ SOFTWARE = [('grifflix-gateway.py', os.path.join(APP_DIR, 'grifflix-gateway.py')
             ('picsubs.py', os.path.expanduser('~/Grifflix/picsubs.py'), 'picture subtitles'),
             ('kermode.py', os.path.expanduser('~/Grifflix/kermode.py'), 'Mark Kermode'),   # (the BFI playlist checked weekly here: 26 Nov 2026)   # (picture subtitles read into text, for when the Mac mini runs it: 26 Nov 2026)   # (films from Google Drive, by themselves: 15 Nov 2026)   # what John's last Update sent (so the next reads only what's new)
             ('bfi_kermode.py', os.path.join(APP_DIR, 'bfi_kermode.py'), 'KERMODE'),   # (each Kermode introduction's day on BFI Player, and its film's page: 1 Dec 2026)
-            ('criterion_extras.py', os.path.join(APP_DIR, 'criterion_extras.py'), 'CRITERION')]   # (which Criterion cover, insert and booklet goes with which film: 1 Dec 2026)
+            ('criterion_extras.py', os.path.join(APP_DIR, 'criterion_extras.py'), 'CRITERION'),   # (which Criterion cover, insert and booklet goes with which film: 1 Dec 2026)
+            ('critbook.py', os.path.expanduser('~/Grifflix/critbook.py'), 'Criterion booklets made readable')]   # (each booklet's words read, its pages upright: 6 Dec 2026)   # (which Criterion cover, insert and booklet goes with which film: 1 Dec 2026)
 LIBS = {'movies': ('Movies', 'movies'), 'tv': ('TV', 'tvshows'), 'home': ('Home videos', 'homevideos')}
 
 
@@ -1008,6 +1009,25 @@ def make_handler(g):
                         if sm_:
                             return self.local_file(sm_, method, 'image/jpeg', exts=('.jpg',), cache='private, max-age=86400')
                     return self.local_file(p_, method, CRITX_EXT[ext_], exts=tuple(CRITX_EXT), cache='private, max-age=86400')
+                if u.path.startswith('/critbook/'):   # (a booklet's words and its pages upright, read by critbook.py: members only, as its PDF: 6 Dec 2026)
+                    if not check_key(g.st['secret'], q.pop('g', '')):
+                        return self.send_json(403, {'error': 'That link has run out. Reload the page.'})
+                    m_ = re.match(r'^/critbook/([0-9a-f]{32})/([^/]+)$', u.path)
+                    n_ = urllib.parse.unquote(m_.group(2)) if m_ else ''
+                    if not re.match(r'^Criterion [\w ]+\.pdf$', n_, re.I):
+                        return self.send_json(404, {'error': 'Not here.'})
+                    try:
+                        it_ = g.one(g.now_id(m_.group(1))) or {}
+                        path_ = it_.get('Path') or ''
+                    except Exception:
+                        it_, path_ = {}, ''
+                    bk_ = critbook_dir(os.path.join(path_.rstrip('/') if it_.get('Type') == 'Series' else os.path.dirname(path_), 'Extras', n_)) if path_ else None
+                    if not bk_:
+                        return self.send_json(404, {'error': 'Not read yet.'})
+                    if str(q.get('p') or '').isdigit():
+                        return self.local_file(os.path.join(bk_, 'p%03d.jpg' % int(q['p'])), method, 'image/jpeg', exts=('.jpg',), cache='private, max-age=86400')
+                    b_ = load(os.path.join(bk_, 'book.json'), {}) or {}
+                    return self.send_json(200, {'pages': [{'n': i + 1, 'w': x_.get('w'), 'h': x_.get('h'), 'paras': x_.get('paras') or []} for i, x_ in enumerate(b_.get('pages') or [])]})
                 if u.path.startswith('/crit/'):   # (a film's Criterion cover, insert or booklet, from its Extras: members only, by a signed link: 1 Dec 2026)
                     if not check_key(g.st['secret'], q.pop('g', '')):
                         return self.send_json(403, {'error': 'That link has run out. Reload the page.'})
@@ -11502,7 +11522,47 @@ def critx_list(path, iid, key, series=False):
             continue
         out.append((CRITX_ORDER.index(m.group(1).lower()), int(m.group(2) or 1), n, m.group(1), m.group(3).lower()))
     out.sort()
-    return [{'k': k[0].upper() + k[1:], 't': 'pdf' if e == '.pdf' else 'pic', 'u': '/crit/%s/%s?g=%s' % (iid, urllib.parse.quote(n), key)} for _, _, n, k, e in out]
+    res = [{'k': k[0].upper() + k[1:], 't': 'pdf' if e == '.pdf' else 'pic', 'u': '/crit/%s/%s?g=%s' % (iid, urllib.parse.quote(n), key)} for _, _, n, k, e in out]
+    for r_, (_, _, n, k, e) in zip(res, out):   # (a booklet read by critbook.py: its words and its pages upright, by the same kind of link)
+        if e == '.pdf':
+            bk_ = critbook_dir(os.path.join(x, n))
+            if bk_:
+                r_['r'] = '/critbook/%s/%s?g=%s' % (iid, urllib.parse.quote(n), key)
+                r_['np'] = len([f for f in os.listdir(bk_) if re.match(r'^p\d+\.jpg$', f)])
+    return res
+
+
+CRITBOOKS = os.path.expanduser('~/Grifflix/critbook.py'), os.path.expanduser('~/Grifflix/criterion-books')
+
+
+def critbook_dir(pdf):
+    """Where critbook.py kept a booklet's words and pages (by the file itself), if it has read it."""
+    try:
+        st = os.stat(pdf)
+    except OSError:
+        return None
+    d = os.path.join(CRITBOOKS[1], hashlib.sha1(('%d|%d|%d' % (st.st_dev, st.st_ino, st.st_size)).encode()).hexdigest()[:20])
+    return d if os.path.isfile(os.path.join(d, 'book.json')) else None
+
+
+def critbook_loop(g):
+    """critbook.py 15 minutes after the start, then hourly: each Criterion booklet put with its film not read yet, read (John, 6 Dec 2026,
+    "The pdfs that have been attached to criterion aren't readable as they are because they are just scans" ... "the writing is often
+    sideways"). In a process of its own, so nothing it does can stop the gateway."""
+    import subprocess
+    time.sleep(900)
+    while True:
+        try:
+            if os.path.exists(CRITBOOKS[0]):
+                r = subprocess.run([sys.executable, CRITBOOKS[0], 'run'], capture_output=True, text=True, timeout=4 * 3600)
+                for line in (r.stdout or '').splitlines():
+                    if 'Criterion booklet' in line or 'install' in line or 'couldn' in line:
+                        log(line[9:] if re.match(r'^\d\d:\d\d:\d\d ', line) else line)
+                if r.returncode:
+                    log('Criterion booklets: %s' % (r.stderr or r.stdout or '').strip()[-400:])
+        except Exception as e:
+            log('Criterion booklets: %s' % str(e)[:200])
+        time.sleep(3600)
 
 
 def auto_match(g):
@@ -14441,7 +14501,7 @@ UPDATE_NOW = threading.Event()   # (Claude's word that something's just gone ont
 
 
 # (the scripts an update may put on this Mac for the first time; any other a script John hasn't got here, which stays away)
-FIRST_TIME = ('grifflix-gateway.py', 'convert.py', 'subtitles.py', 'poster-add.py', 'criterion.py', 'criterion-covers.py', 'duplicates.py', 'gdrive.py', 'kermode.py', 'bfi_kermode.py', 'criterion_extras.py')
+FIRST_TIME = ('grifflix-gateway.py', 'convert.py', 'subtitles.py', 'poster-add.py', 'criterion.py', 'criterion-covers.py', 'duplicates.py', 'gdrive.py', 'kermode.py', 'bfi_kermode.py', 'criterion_extras.py', 'critbook.py')
 
 
 def keep_updating(g):
@@ -14883,7 +14943,8 @@ def serve():
     threading.Thread(target=one_percent_once, args=(g,), daemon=True).start()   # (once: 1% (Outlaws) put right: 26 Nov 2026)
     threading.Thread(target=pic_local, args=(g,), daemon=True).start()
     threading.Thread(target=bfi_loop, args=(g,), daemon=True).start()
-    threading.Thread(target=critx_loop, args=(g,), daemon=True).start()   # (John's Criterion covers, inserts and booklets put with their films: 1 Dec 2026)
+    threading.Thread(target=critx_loop, args=(g,), daemon=True).start()
+    threading.Thread(target=critbook_loop, args=(g,), daemon=True).start()   # (each Criterion booklet's words read, its pages upright: 6 Dec 2026)   # (John's Criterion covers, inserts and booklets put with their films: 1 Dec 2026)
     threading.Thread(target=kermode_loop, args=(g,), daemon=True).start()   # (the BFI playlist checked weekly here, not on John's Mac: 26 Nov 2026)   # (Mark Kermode's introductions put with their films: 26 Nov 2026)   # (picture subtitles into text on the Mac mini, when John chooses it: 26 Nov 2026)
     threading.Thread(target=crl_scan, args=(g,), daemon=True).start()   # (which Criterion films are Criterion's own release: 24 Nov 2026)   # (and the box set covers on the films released only in a set: 24 Nov 2026)   # (and once each start: any A24 film come in before this, Tony and Misty Green, put in)   # (the Mac's own files kept up to date by themselves: John, 17 Nov 2026)
     threading.Thread(target=fanny_series, args=(g,), daemon=True).start()

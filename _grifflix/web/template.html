@@ -340,6 +340,21 @@ html.tv .sheet .people a.afi { display: none; }   /* (no browsing out from the T
 .xtras .cbp { flex: none; padding: 0; border: 0; background: none; color: var(--muted); font: 500 11px/1.3 var(--kfont); letter-spacing: .12em; text-transform: uppercase; text-align: left; cursor: pointer; }
 .xtras .cbp img { display: block; height: 132px; width: auto; min-width: 60px; max-width: 260px; object-fit: contain; margin-bottom: 7px; background: rgba(var(--kink), .06); border-radius: 3px; }
 .xtras .cbp:hover img, .xtras .cbp:focus-visible img { outline: 2px solid var(--fg); outline-offset: 2px; }
+dialog.cbread { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #f7f4ee; color: #1d1b18; overflow: auto; }   /* (a Criterion booklet's words to read: John, 6 Dec 2026) */
+dialog.cbread::backdrop { background: rgba(0, 0, 0, .5); }
+dialog.cbread .cbrbar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 14px 10px; background: #f7f4ee; border-bottom: 1px solid #ddd6ca; }
+dialog.cbread .cbrt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12px/1.3 var(--kfont); letter-spacing: .14em; text-transform: uppercase; color: #5f5a52; }
+dialog.cbread .pill { color: #1d1b18 !important; border-color: #bdb5a8 !important; background: #fff !important; min-height: 34px; padding: 0 12px; letter-spacing: .08em !important; }
+dialog.cbread .cbx { width: 40px; height: 40px; border: 0; background: none; color: #1d1b18; font: 300 32px/1 var(--kfont); cursor: pointer; }
+dialog.cbread .cbrtext { max-width: 36em; margin: 0 auto; padding: 22px 20px 80px; font-family: Georgia, 'Times New Roman', serif; line-height: 1.6; }
+dialog.cbread .cbrtext p { margin: 0 0 1em; overflow-wrap: break-word; }
+dialog.cbread .cbrpg { margin: 1.6em 0 .8em; text-align: center; font: 500 11px/1 var(--kfont); letter-spacing: .2em; color: #9a9286; }
+dialog.cbread .cbrpg::before, dialog.cbread .cbrpg::after { content: ' — '; }
+dialog.cbread .cbrwait { color: #6f685e; font-style: italic; }
+.xrow.cbrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; cursor: default; }
+.xrow.cbrow .t { flex: 1; min-width: 8em; }
+.xrow.cbrow .cbacts { display: flex; gap: 8px; flex-wrap: wrap; }
+.xrow.cbrow .cbacts .pill { min-height: 34px; padding: 0 12px; }
 dialog.cbgal { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; margin: 0; background: rgba(8, 8, 8, .95); color: #f2efe8; overflow: hidden; }
 dialog.cbgal::backdrop { background: rgba(0, 0, 0, .5); backdrop-filter: none; -webkit-backdrop-filter: none; }
 dialog.cbgal figure { position: absolute; inset: 52px 64px 20px; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -3109,6 +3124,31 @@ function cbGal(pics, n) {   // (a film's Criterion covers and inserts, one at a 
   d.addEventListener('touchend', function (e) { if (x0 == null || pics.length < 2) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) show(n + (dx > 0 ? -1 : 1)); });
   d.addEventListener('close', function () { d.parentNode && d.parentNode.removeChild(d); });
   show(n); d.showModal();
+}
+function cbRead(x, it) {   // (a booklet's words, as the Mac mini read them from its pages, set out to read: the size of its words changeable, kept)
+  var d = document.createElement('dialog'); d.className = 'cbread';
+  var sz = +(store.get('grifflix-readsize') || 19);
+  d.innerHTML = '<div class="cbrbar"><span class="cbrt">Criterion ' + esc(x.k.toLowerCase()) + ' · ' + esc(it.name || '') + '</span>' +
+    '<button type="button" class="pill" data-rs="-2" aria-label="Smaller words">A−</button><button type="button" class="pill" data-rs="2" aria-label="Larger words">A+</button>' +
+    '<button type="button" class="pill" data-rp="1">Pages</button><button type="button" class="cbx" aria-label="Close">×</button></div>' +
+    '<article class="cbrtext"><p class="cbrwait">Opening the booklet…</p></article>';
+  document.body.appendChild(d);
+  var art = d.querySelector('article'), size = function () { art.style.fontSize = sz + 'px'; store.set('grifflix-readsize', String(sz)); };
+  size();
+  $$('[data-rs]', d).forEach(function (b) { b.onclick = function () { sz = Math.max(14, Math.min(34, sz + +b.dataset.rs)); size(); }; });
+  d.querySelector('[data-rp]').onclick = function () { var L = []; for (var n = 1; n <= (x.np || 0); n++) L.push({ u: x.r + '&p=' + n, k: 'Page ' + n }); cbGal(L, 0); };
+  d.querySelector('.cbx').onclick = function () { d.close(); };
+  d.addEventListener('close', function () { d.parentNode && d.parentNode.removeChild(d); });
+  d.showModal();
+  fetch(GW + x.r).then(function (r) { return r.ok ? r.json() : Promise.reject(new Error(r.status === 403 ? 'That link has run out: close this and open the film again.' : 'The Mac mini hasn’t read this booklet yet.')); }).then(function (b) {
+    var h = '', any = false;
+    (b.pages || []).forEach(function (pg) {
+      if (!(pg.paras || []).length) return;
+      any = true;
+      h += '<div class="cbrpg" aria-hidden="true">' + pg.n + '</div>' + pg.paras.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('');
+    });
+    art.innerHTML = any ? h : '<p class="cbrwait">No words could be read from its pages: see Pages for the scans themselves.</p>';
+  }).catch(function (e) { art.innerHTML = '<p class="cbrwait">' + esc(e.message || 'It didn’t open.') + '</p>'; });
 }
 function extraName(i) { return String(i.name || '').replace(/-[A-Za-z0-9]+$/, '').replace(/[._]+/g, ' ').trim(); }
 function library() {
@@ -7789,8 +7829,13 @@ function bodyHTML(it, ctx) {
     xs.forEach(function (x) {
       h += '<button class="xrow" data-xt="' + x.id + '"><span class="xpl" aria-hidden="true">▶\uFE0E</span><span class="t">' + esc(extraName(x)) + '</span><span class="s">' + (x.mins ? x.mins + ' min' : '') + '</span>' + progBar(x) + '</button>';
     });
-    cb.filter(function (x) { return x.t === 'pdf'; }).forEach(function (x) {
-      h += '<a class="xrow" href="' + esc(GW + x.u) + '" target="_blank" rel="noopener"><span class="xpl" aria-hidden="true">▤\uFE0E</span><span class="t">Criterion ' + esc(x.k.toLowerCase()) + '</span><span class="s">PDF</span></a>';
+    cb.filter(function (x) { return x.t === 'pdf'; }).forEach(function (x, i) {
+      // (read by the Mac mini: its words to read and its pages upright, beside the scan itself: John, 6 Dec 2026, "The pdfs ... aren't
+      // readable as they are because they are just scans" ... "the writing is often sideways")
+      if (x.r) h += '<div class="xrow cbrow"><span class="xpl" aria-hidden="true">▤\uFE0E</span><span class="t">Criterion ' + esc(x.k.toLowerCase()) + '</span>' +
+        '<span class="cbacts"><button type="button" class="pill" data-cbread="' + i + '">Read</button><button type="button" class="pill" data-cbpages="' + i + '">Pages' + (x.np ? ' <small>' + x.np + '</small>' : '') + '</button>' +
+        '<a class="pill" href="' + esc(GW + x.u) + '" target="_blank" rel="noopener">PDF</a></span></div>';
+      else h += '<a class="xrow" href="' + esc(GW + x.u) + '" target="_blank" rel="noopener"><span class="xpl" aria-hidden="true">▤\uFE0E</span><span class="t">Criterion ' + esc(x.k.toLowerCase()) + '</span><span class="s">PDF</span></a>';
     });
     if (cbp.length) h += '<div class="cbpics">' + cbp.map(function (x, n) {
       return '<button class="cbp" data-cbp="' + n + '"><img loading="lazy" alt="" src="' + esc(GW + x.u + '&w=480') + '"><span>' + esc(x.k) + '</span></button>';
@@ -7922,6 +7967,11 @@ function wireBody(it, ctx) {
   $$('[data-season]').forEach(function (b) { b.onclick = function () { ctx.season = b.dataset.season; $('#isbody').innerHTML = bodyHTML(it, ctx); wireBody(it, ctx); }; });
   $$('[data-xt]').forEach(function (b) { b.onclick = function () { var x = LIB && LIB.items[b.dataset.xt]; if (x) play(x); }; });
   $$('#sheetIn [data-cbp]').forEach(function (b) { b.onclick = function () { cbGal((it.cbook || []).filter(function (x) { return x.t === 'pic'; }), +b.dataset.cbp); }; });
+  var cbpdf = (it.cbook || []).filter(function (x) { return x.t === 'pdf'; });
+  $$('#sheetIn [data-cbread]').forEach(function (b) { b.onclick = function () { cbRead(cbpdf[+b.dataset.cbread], it); }; });
+  $$('#sheetIn [data-cbpages]').forEach(function (b) { b.onclick = function () { var x = cbpdf[+b.dataset.cbpages], L = [];
+    for (var n = 1; n <= (x.np || 0); n++) L.push({ u: x.r + '&p=' + n, k: 'Page ' + n });
+    cbGal(L, 0); }; });
   // (an episode's own page, as a film's, not played at once: Play there plays it and the ones after it, as before; Back returns to the series,
   // on its season, at that episode: John, 29 Nov 2026, "if you go to a tv series and click on the episode it plays immediately rather than
   // showing the episode page")

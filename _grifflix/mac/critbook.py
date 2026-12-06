@@ -1,0 +1,363 @@
+#!/usr/bin/env python3
+"""Criterion booklets made readable (John, 6 Dec 2026: "The pdfs that have been attached to criterion aren't readable as they are because
+they are just scans. What can we do to fix that" ... "It's the format that also needs adjusting as the writing is often sideways").
+
+Each booklet PDF put in a film's Extras (criterion-extras.json) is read here, on the Mac mini, with macOS's own text recognition (Vision, as
+Live Text): each page drawn large, turned the right way up (the way its words read best of the four), a two-page spread split at its gutter,
+and its words read in order (column by column, top to bottom) and joined into paragraphs. Kept in ~/Grifflix/criterion-books/<its key>/:
+book.json (each page's paragraphs) and p001.jpg… (each page upright), for the film's page on the site (members only, by a signed link, as
+the PDF: Criterion's words, never put on GitHub or the public site). A booklet done once isn't done again (its key: the file itself).
+
+    python3 critbook.py run [limit]      every booklet not done yet (at most limit of them)
+    python3 critbook.py one <file.pdf>   one booklet, done afresh
+
+Needs Apple's Vision and Quartz for Python (pyobjc): installed for this user the first time, by Python's own installer."""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser('~/Grifflix')
+OUT = os.path.join(HOME, 'criterion-books')
+EXTRAS = os.path.join(HOME, 'criterion-extras.json')
+V = 2   # (the way it's done: a booklet done an older way is done again)
+
+
+def say(*a):
+    print(time.strftime('%H:%M:%S'), *a, flush=True)
+
+
+def book_key(path):
+    """The file itself, wherever it's linked (one booklet in several films' Extras is read once)."""
+    st = os.stat(path)
+    return hashlib.sha1(('%d|%d|%d' % (st.st_dev, st.st_ino, st.st_size)).encode()).hexdigest()[:20]
+
+
+# --- the words in order: pure, so it can be tried anywhere ---------------------------------------------------------------------------
+# a line: (text, confidence, x, y, w, h), its box from 0 to 1 across its page, y up from the bottom (Vision's own)
+
+def columns(lines):
+    """The page's lines in columns, left to right: a column where no line crosses an upright gap between 25% and 75% across."""
+    if len(lines) < 6:
+        return [lines]
+    cover = [0] * 100
+    for t, c, x, y, w, h in lines:
+        for i in range(max(0, int(x * 100)), min(100, int((x + w) * 100) + 1)):
+            cover[i] += 1
+    gaps, run = [], None
+    for i in range(25, 76):
+        if cover[i] == 0:
+            run = run if run is not None else i
+        elif run is not None:
+            gaps.append((run, i))
+            run = None
+    if run is not None:
+        gaps.append((run, 76))
+    gaps = [g for g in gaps if g[1] - g[0] >= 2]
+    if not gaps:
+        return [lines]
+    a, b = max(gaps, key=lambda g: g[1] - g[0])
+    mid = (a + b) / 200.0
+    left = [l for l in lines if l[2] + l[4] / 2 < mid]
+    right = [l for l in lines if l[2] + l[4] / 2 >= mid]
+    if len(left) < 3 or len(right) < 3:
+        return [lines]
+    return columns(left) + columns(right)
+
+
+def paragraphs(lines):
+    """A column's lines, top to bottom, joined into paragraphs: a new one after a wider gap than the lines' own, or after a line ending
+    well short of the column's width with a full stop; a word broken at a line's end by a hyphen joined again."""
+    ls = sorted((l for l in lines if l[0].strip()), key=lambda l: (-(l[3] + l[5]), l[2]))
+    if not ls:
+        return []
+    hs = sorted(l[5] for l in ls)
+    lh = hs[len(hs) // 2] or 0.01
+    right = max(l[2] + l[4] for l in ls)
+    left = min(l[2] for l in ls)
+    width = max(right - left, 0.01)
+    out, cur, prev = [], '', None
+    for l in ls:
+        t = re.sub(r'\s+', ' ', l[0]).strip()
+        if prev is not None:
+            gap = prev[3] - (l[3] + l[5])
+            short = (prev[2] + prev[4]) < right - 0.12 * width and re.search(r'[.!?:"”’)]$', cur)
+            indent = l[2] - left > 0.03 and abs(prev[2] - left) < 0.02 and re.search(r'[.!?"”’]$', cur)
+            if gap > 0.9 * lh or short or indent:
+                out.append(cur)
+                cur = ''
+        if not cur:
+            cur = t
+        elif re.search(r'[a-z]-$', cur) and re.match(r'[a-z]', t):
+            cur = cur[:-1] + t
+        else:
+            cur += ' ' + t
+        prev = l
+    if cur:
+        out.append(cur)
+    return [p for p in out if not re.fullmatch(r'[\W\d_]{0,3}', p)]   # (not a page number or a stray mark on its own)
+
+
+def page_text(lines):
+    paras = []
+    for col in columns([l for l in lines if l[1] >= 0.3]):
+        paras += paragraphs(col)
+    return paras
+
+
+def score(lines):
+    """How well a page reads this way up: its words read with confidence."""
+    return sum(c * len(t) for t, c, x, y, w, h in lines if c >= 0.5 and re.search(r'[A-Za-z]{3}', t))
+
+
+def is_spread(lines, aspect):
+    """Two pages side by side: wider than tall, words either side of the middle, hardly any crossing it."""
+    if aspect < 1.15 or len(lines) < 8:
+        return False
+    cross = [l for l in lines if l[2] < 0.47 and l[2] + l[4] > 0.53]
+    lft = [l for l in lines if l[2] + l[4] <= 0.53]
+    rgt = [l for l in lines if l[2] >= 0.47]
+    return len(cross) <= 0.1 * len(lines) and len(lft) >= 3 and len(rgt) >= 3
+
+
+# --- macOS's own: drawing, turning, reading ------------------------------------------------------------------------------------------
+
+def need_vision():
+    try:
+        import Vision  # noqa: F401
+        import Quartz  # noqa: F401
+        return True
+    except ImportError:
+        pass
+    say('Apple’s text recognition for Python: installing it for this user (once)…')
+    r = subprocess.run([sys.executable, '-m', 'pip', 'install', '--user', '--quiet', '--disable-pip-version-check',
+                        'pyobjc-framework-Vision', 'pyobjc-framework-Quartz'], capture_output=True, text=True, timeout=3600)
+    if r.returncode:
+        say('couldn’t install it:', (r.stderr or r.stdout or '').strip()[-600:])
+        return False
+    import importlib
+    import site
+    importlib.invalidate_caches()
+    us = site.getusersitepackages()
+    if us not in sys.path:
+        sys.path.append(us)
+    try:
+        import Vision  # noqa: F401
+        import Quartz  # noqa: F401
+        say('installed')
+        return True
+    except ImportError as e:
+        say('installed, but it won’t load:', e)
+        return False
+
+
+def _ctx(W, H):
+    import Quartz
+    cs = Quartz.CGColorSpaceCreateDeviceRGB()
+    ctx = Quartz.CGBitmapContextCreate(None, int(W), int(H), 8, 0, cs, Quartz.kCGImageAlphaNoneSkipLast)
+    Quartz.CGContextSetRGBFillColor(ctx, 1, 1, 1, 1)
+    Quartz.CGContextFillRect(ctx, Quartz.CGRectMake(0, 0, W, H))
+    Quartz.CGContextSetInterpolationQuality(ctx, Quartz.kCGInterpolationHigh)
+    return ctx
+
+
+def render(page, long_side):
+    """A PDF page drawn as a picture, its longer side long_side, as its own rotation says (a scan's own way up is found after)."""
+    import Quartz
+    box = Quartz.CGPDFPageGetBoxRect(page, Quartz.kCGPDFCropBox)
+    ox, oy, w, h = box.origin.x, box.origin.y, box.size.width, box.size.height
+    rot = Quartz.CGPDFPageGetRotationAngle(page) % 360
+    s = float(long_side) / max(w, h, 1)
+    W, H = (h * s, w * s) if rot in (90, 270) else (w * s, h * s)
+    ctx = _ctx(round(W), round(H))
+    if rot == 90:
+        t = Quartz.CGAffineTransformMake(0, -s, s, 0, -s * oy, s * (w + ox))
+    elif rot == 180:
+        t = Quartz.CGAffineTransformMake(-s, 0, 0, -s, s * (w + ox), s * (h + oy))
+    elif rot == 270:
+        t = Quartz.CGAffineTransformMake(0, s, -s, 0, s * (h + oy), -s * ox)
+    else:
+        t = Quartz.CGAffineTransformMake(s, 0, 0, s, -s * ox, -s * oy)
+    Quartz.CGContextConcatCTM(ctx, t)
+    Quartz.CGContextDrawPDFPage(ctx, page)
+    return Quartz.CGBitmapContextCreateImage(ctx)
+
+
+def turn(img, quarter):
+    """A picture turned clockwise by quarter turns."""
+    import Quartz
+    q = quarter % 4
+    if not q:
+        return img
+    Wi, Hi = Quartz.CGImageGetWidth(img), Quartz.CGImageGetHeight(img)
+    W, H = (Hi, Wi) if q % 2 else (Wi, Hi)
+    ctx = _ctx(W, H)
+    if q == 1:
+        t = Quartz.CGAffineTransformMake(0, -1, 1, 0, 0, Wi)
+    elif q == 2:
+        t = Quartz.CGAffineTransformMake(-1, 0, 0, -1, Wi, Hi)
+    else:
+        t = Quartz.CGAffineTransformMake(0, 1, -1, 0, Hi, 0)
+    Quartz.CGContextConcatCTM(ctx, t)
+    Quartz.CGContextDrawImage(ctx, Quartz.CGRectMake(0, 0, Wi, Hi), img)
+    return Quartz.CGBitmapContextCreateImage(ctx)
+
+
+def scaled(img, long_side):
+    import Quartz
+    Wi, Hi = Quartz.CGImageGetWidth(img), Quartz.CGImageGetHeight(img)
+    s = float(long_side) / max(Wi, Hi)
+    if s >= 1:
+        return img
+    W, H = max(1, round(Wi * s)), max(1, round(Hi * s))
+    ctx = _ctx(W, H)
+    Quartz.CGContextDrawImage(ctx, Quartz.CGRectMake(0, 0, W, H), img)
+    return Quartz.CGBitmapContextCreateImage(ctx)
+
+
+def half(img, right):
+    import Quartz
+    Wi, Hi = Quartz.CGImageGetWidth(img), Quartz.CGImageGetHeight(img)
+    m = Wi // 2
+    return Quartz.CGImageCreateWithImageInRect(img, Quartz.CGRectMake(m if right else 0, 0, Wi - m if right else m, Hi))
+
+
+def read(img, fast=False):
+    """Its lines, as Vision reads them: [(text, confidence, x, y, w, h)]."""
+    import Vision
+    req = Vision.VNRecognizeTextRequest.alloc().init()
+    req.setRecognitionLevel_(Vision.VNRequestTextRecognitionLevelFast if fast else Vision.VNRequestTextRecognitionLevelAccurate)
+    req.setUsesLanguageCorrection_(not fast)
+    try:
+        req.setAutomaticallyDetectsLanguage_(True)
+    except Exception:
+        pass
+    hd = Vision.VNImageRequestHandler.alloc().initWithCGImage_options_(img, {})
+    ok = hd.performRequests_error_([req], None)
+    if isinstance(ok, tuple) and not ok[0]:
+        return []
+    out = []
+    for o in req.results() or []:
+        cs = o.topCandidates_(1)
+        if not cs:
+            continue
+        b = o.boundingBox()
+        out.append((str(cs[0].string()), float(cs[0].confidence()), float(b.origin.x), float(b.origin.y), float(b.size.width), float(b.size.height)))
+    return out
+
+
+def save_jpeg(img, path, q=0.8):
+    import Quartz
+    from Foundation import NSURL
+    part = path + '.part.jpg'
+    d = Quartz.CGImageDestinationCreateWithURL(NSURL.fileURLWithPath_(part), 'public.jpeg', 1, None)
+    Quartz.CGImageDestinationAddImage(d, img, {Quartz.kCGImageDestinationLossyCompressionQuality: q})
+    if not Quartz.CGImageDestinationFinalize(d):
+        raise RuntimeError('couldn’t write ' + os.path.basename(path))
+    os.replace(part, path)
+
+
+def do_book(pdf):
+    """One booklet: its pages upright, spreads split, its words read; kept in OUT/<key>/. Returns (pages, paragraphs)."""
+    import Quartz
+    from Foundation import NSURL
+    key = book_key(pdf)
+    dst = os.path.join(OUT, key)
+    tmp = dst + '.part'
+    import shutil
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(tmp)
+    doc = Quartz.CGPDFDocumentCreateWithURL(NSURL.fileURLWithPath_(pdf))
+    if not doc:
+        raise RuntimeError('not a PDF that opens')
+    n = Quartz.CGPDFDocumentGetNumberOfPages(doc)
+    pages, turned, split = [], 0, 0
+    for i in range(1, n + 1):
+        pg = Quartz.CGPDFDocumentGetPage(doc, i)
+        big = render(pg, 2400)
+        small = scaled(big, 1100)
+        best, bq = -1, 0
+        for q in range(4):   # (the way up its words read best)
+            sc = score(read(turn(small, q), fast=True))
+            if sc > best * 1.15 + 5:
+                best, bq = sc, q
+        up = turn(big, bq)
+        turned += bool(bq)
+        lines = read(up)
+        W, H = Quartz.CGImageGetWidth(up), Quartz.CGImageGetHeight(up)
+        parts = [up]
+        if is_spread(lines, float(W) / H):
+            parts = [half(up, False), half(up, True)]
+            split += 1
+        for k, im in enumerate(parts):
+            ls = lines if len(parts) == 1 else read(im)
+            name = 'p%03d.jpg' % (len(pages) + 1)
+            out = scaled(im, 1600)
+            save_jpeg(out, os.path.join(tmp, name))
+            pages.append({'img': name, 'w': int(Quartz.CGImageGetWidth(out)), 'h': int(Quartz.CGImageGetHeight(out)), 'from': i,
+                          'paras': page_text(ls)})
+    book = {'v': V, 'pdf': pdf, 'key': key, 'at': int(time.time()), 'pages': pages, 'turned': turned, 'spreads': split}
+    with open(os.path.join(tmp, 'book.json'), 'w', encoding='utf-8') as f:
+        json.dump(book, f, ensure_ascii=False)
+    shutil.rmtree(dst, ignore_errors=True)
+    os.replace(tmp, dst)
+    return len(pages), sum(len(p['paras']) for p in pages), turned, split
+
+
+def booklets():
+    """Each booklet PDF in a film's Extras, once each (the same file in several films' Extras: once)."""
+    try:
+        done = (json.load(open(EXTRAS)) or {}).get('done') or {}
+    except (OSError, ValueError):
+        done = {}
+    seen, out = set(), []
+    for dst in sorted(set(done.values())):
+        if not dst.lower().endswith('.pdf') or not os.path.isfile(dst):
+            continue
+        k = book_key(dst)
+        if k not in seen:
+            seen.add(k)
+            out.append(dst)
+    return out
+
+
+def is_done(pdf):
+    try:
+        return (json.load(open(os.path.join(OUT, book_key(pdf), 'book.json'))) or {}).get('v') == V
+    except (OSError, ValueError):
+        return False
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ''
+    if cmd not in ('run', 'one'):
+        print(__doc__)
+        return 2
+    todo = [sys.argv[2]] if cmd == 'one' else [b for b in booklets() if not is_done(b)]
+    if cmd == 'run' and len(sys.argv) > 2 and sys.argv[2].isdigit():
+        todo = todo[:int(sys.argv[2])]
+    if not todo:
+        say('Criterion booklets: every one read already')
+        return 0
+    if not need_vision():
+        return 1
+    os.makedirs(OUT, exist_ok=True)
+    good = 0
+    for b in todo:
+        t0 = time.time()
+        try:
+            n, p, tu, sp = do_book(b)
+            good += 1
+            say('Criterion booklet read: %s: %d pages (%d turned the right way up, %d spreads split), %d paragraphs, in %ds' % (
+                os.path.basename(os.path.dirname(os.path.dirname(b))), n, tu, sp, p, time.time() - t0))
+        except Exception as e:
+            say('Criterion booklet not read: %s: %s' % (os.path.basename(os.path.dirname(os.path.dirname(b))), str(e)[:300]))
+    say('Criterion booklets: %d of %d read' % (good, len(todo)))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
