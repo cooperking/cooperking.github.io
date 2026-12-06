@@ -235,7 +235,10 @@ def read(img, fast=False):
         req.setAutomaticallyDetectsLanguage_(True)
     except Exception:
         pass
-    hd = Vision.VNImageRequestHandler.alloc().initWithCGImage_options_(img, {})
+    from Foundation import NSDictionary
+    # (its options a real NSDictionary, not a Python one: macOS looked keys up in that and stopped every booklet, 6 Dec 2026, "NSInvalidArgumentException
+    # - key does not exist")
+    hd = Vision.VNImageRequestHandler.alloc().initWithCGImage_options_(img, NSDictionary.dictionary())
     ok = hd.performRequests_error_([req], None)
     if isinstance(ok, tuple) and not ok[0]:
         return []
@@ -255,8 +258,9 @@ def save_jpeg(img, path, q=0.8):
     part = path + '.part.jpg'
     try:
         from AppKit import NSBitmapImageRep, NSBitmapImageFileTypeJPEG, NSImageCompressionFactor
+        from Foundation import NSDictionary, NSNumber
         rep = NSBitmapImageRep.alloc().initWithCGImage_(img)
-        data = rep.representationUsingType_properties_(NSBitmapImageFileTypeJPEG, {NSImageCompressionFactor: q})
+        data = rep.representationUsingType_properties_(NSBitmapImageFileTypeJPEG, NSDictionary.dictionaryWithObject_forKey_(NSNumber.numberWithDouble_(q), NSImageCompressionFactor))
         if not data or not data.writeToFile_atomically_(part, True):
             raise RuntimeError('AppKit wrote nothing')
     except Exception as e:
