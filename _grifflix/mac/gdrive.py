@@ -124,6 +124,41 @@ def extra_of(path):
     return None
 
 
+# (an extra in the film's own folder, not in one of the above: its name says so, or it's one of a disc's other titles, smaller than a film;
+# never the folder's biggest video. Bob le Flambeur's "Extra - Journal d'un Malfrat.mkv" and Le Million's "title01.mkv" were each offered
+# as a copy of their film already here: John, 6 Dec 2026, "There's an already here notice on a few films that are actually extras")
+XNAME = re.compile(r'^\s*(?:(?:extras?|bonus(?: features?)?|featurettes?|supplements?|special features?)\b|(?:interviews?|trailers?|teasers?|deleted scenes?|behind the scenes|'
+                   r'(?:the )?making of|commentary|introduction|intro|outtakes?)\s*[-–—:._]|.*[-_](?:behindthescenes|deleted|featurette|interview|scene|short|trailer|other|extra)$)', re.I)
+DISCT = re.compile(r'^(?:title|t)[ _]?\d{1,3}$|_t\d{1,3}$', re.I)   # (MakeMKV's names for a disc's titles: title01, B1_t01)
+
+
+def side_extras(films):
+    """{path: the folder}: each video of a download that's an extra beside its film in the film's own folder (XNAME, DISCT)."""
+    by = {}
+    for f in films:
+        by.setdefault(os.path.dirname(f['Path']), []).append(f)
+    out = {}
+    for d, fs in by.items():
+        if len(fs) < 2 or not d:
+            continue
+        big = max(fs, key=lambda f: int(f.get('Size') or 0))
+        for f in fs:
+            stem = os.path.splitext(f['Name'])[0]
+            if f is not big and not EP.search(stem) and (XNAME.match(re.sub(r'[._]+', ' ', stem)) or XNAME.match(stem) or (DISCT.search(stem) and int(f.get('Size') or 0) < 1e9)):
+                out[f['Path']] = d
+    return out
+
+
+def side_name(name):
+    """Its name in the film's Extras: "Extra - Journal d'un Malfrat.mkv" is "Journal d'un Malfrat.mkv"; a disc's "title01.mkv" is "Disc extra 1.mkv"."""
+    stem, ext = os.path.splitext(name)
+    m = DISCT.search(stem)
+    if m:
+        return 'Disc extra %d%s' % (int(re.sub(r'\D', '', m.group(0)) or 0), ext)
+    t = re.sub(r'^\s*(?:extras?|bonus(?: features?)?|special features?)\s*[-–—:._]+\s*', '', stem, flags=re.I).strip()
+    return (t or stem) + ext
+
+
 EP = re.compile(r'(?:^|[ ._\-\[(])[Ss](\d{1,2})[ ._\-]?[Ee](\d{1,3})(?:[ ._\-]?[Ee]\d{1,3})?(?=$|[ ._\-\])])')
 NAMES = os.path.join(HOME, 'fetch-names.json')   # (John's: the right name for a download, found on TMDB from the admin page: John, 15 Nov 2026,
                                                  # "I should be able to use TMDB in the upcoming so it gets added correctly")
@@ -1214,24 +1249,26 @@ def _run(check):
                    pics=len([x for x in items if x['Path'].lower().endswith(PICS)]))
         subs = [x for x in items if x['Path'].lower().endswith('.srt')]
         xs = [f for f in films if extra_of(f['Path'])]
+        SIDE = side_extras([f for f in films if not extra_of(f['Path'])])   # (and an extra beside its film in its own folder)
+        xs += [f for f in films if f['Path'] in SIDE]
         # (a whole film among a download's extras, its name with its year and a film's size (a gigabyte or more): a film in its own right, not an
         # extra. Dekalog's own two films, A Short Film About Killing and A Short Film About Love: John, 29 Nov 2026, "The theatrical versions of
         # the deploy should be put as films in their own right")
         own = [f for f in xs if int(f.get('Size') or 0) >= 1e9 and title_of(f['Name'])[1]]
         xs = [f for f in xs if f not in own]
         ownp = set(f['Path'] for f in own)
-        films = [f for f in films if not extra_of(f['Path'])] + own
+        films = [f for f in films if not extra_of(f['Path']) and f['Path'] not in SIDE] + own
         for f in films + xs:
             path, size = f['Path'], max(0, int(f.get('Size') or 0))
             key = '%s:%s|%d' % (src['remote'], path, size)
             if not src['delete'] and key in seen:
                 continue   # (fetched before: TorBox keeps its copy)
-            xf = None if path in ownp else extra_of(path)   # (a film in its own right among the extras: a film, as above)
+            xf = None if path in ownp else (extra_of(path) or SIDE.get(path))   # (a film in its own right among the extras: a film, as above)
             xep = None
             if xf is not None:   # (an extra: named after its film, the film in that folder of the download, as that is named)
                 film = next((x for x in films if os.path.dirname(x['Path']) == xf), None)
                 if film:
-                    f = dict(f, xname=f['Name'], Name=film['Name'], Path=film['Path'])
+                    f = dict(f, xname=side_name(f['Name']) if path in SIDE else f['Name'], Name=film['Name'], Path=film['Path'])
                     # (its "film" an episode: an extra of a series, the season's pack's Featurettes, which goes with the series in TV, named as
                     # its episodes are; Dekalog's 14 waited for a film called Dekalog (1989) that never came, always next in the list: John,
                     # 28 Nov 2026, "it doesn't seem to be getting them from torbox but always put them next in the list")
