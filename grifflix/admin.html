@@ -1801,6 +1801,11 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       (un.length ? ' <b>' + un.length + '</b> not sure which film (see Not sure).' : '') +
       (j.arriving ? ' <b>' + j.arriving + '</b> not looked at yet: each waits 5 minutes after it comes, so it’s whole.' : '') +
       (j.running ? ' Looking now…' : j.looked ? ' Last looked ' + esc(when(j.looked * 1000)) + '.' : '');
+    // (the one-off fetch of the introductions Grifflix hadn't, from YouTube and the Internet Archive: John, 7 Dec 2026, "it can be a one off")
+    var G = j.get || {};
+    if (G.running) $('#mdsay').innerHTML += ' <b>Getting ' + (G.want || '') + ' introductions from YouTube now</b>, a pause between each.';
+    else if (G.at) $('#mdsay').innerHTML += ' The one-off fetch from YouTube (' + esc(when(G.at * 1000)) + '): <b>' + (G.got || 0) + '</b> of ' + (G.want || 0) + ' got' +
+      ((G.failed || []).length ? ', ' + G.failed.length + ' YouTube wouldn’t give' : '') + (G.limited ? '; YouTube asked it to wait, so the rest in three hours' : '') + (G.error ? '; it stopped: ' + esc(G.error) : '') + '.';
     mdTable(); mdUnsure(un); mdMoved();
   }
   var mdArt = function (t) { return String(t).replace(/^(the|a|an)\s+/i, '').replace(/^\.+/, '').toLowerCase(); };
