@@ -2331,6 +2331,9 @@ html.gcrit .sfpop input { background: var(--gc-page); border: 2px solid var(--gc
 #sheetIn .film.fcrit .pill:hover, #sheetIn .film.fcrit .ico:hover, #sheetIn .film.fcrit .fback:hover { background: var(--gc-ink) !important; border-color: var(--gc-ink) !important; color: #fff !important; }
 #sheetIn .film.fcrit .pill.go#aplay { background: var(--gc-gold) !important; border-color: var(--gc-gold) !important; color: #fff !important; }
 #sheetIn .film.fcrit .pill.go#aplay:hover { background: var(--gc-ink) !important; border-color: var(--gc-ink) !important; }
+/* (the series chosen, as it looks pointed at (John, 21 Nov 2026): the theme's chosen pill (white writing) on the white above had left
+   "Series 1" white on white, as BFI's was black on black: John, 7 Dec 2026, "unreadable black on black writing") */
+html #sheetIn .film.fcrit .pill.on { background: var(--gc-ink) !important; border-color: var(--gc-ink) !important; color: #fff !important; }
 #sheetIn .film.fcrit .pill.danger { color: #b3261e !important; }
 /* the collection's cover, in the same design (John: "could we also change the Collection picture to the Criterion at Grifflix design") */
 .card.coll .ccov.gcc { background: var(--gc-page); color: var(--gc-ink); border-color: var(--gc-line); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8% 7%; }
@@ -2405,6 +2408,9 @@ html:not(.phone) #sheetIn .film.fbfi .pill { min-height: 48px !important; paddin
 html:not(.phone) #sheetIn .film.fbfi .ico { width: 48px !important; height: 48px !important; }
 #sheetIn .film.fbfi .pill.go#aplay { background: #783df6 !important; border-color: #783df6 !important; color: #fff !important; }
 #sheetIn .film.fbfi .pill.go#aplay:hover { background: #6a2fe6 !important; border-color: #6a2fe6 !important; }
+/* (the series chosen, white with black writing as BFI's chosen buttons are: the theme's chosen pill (black writing) won over the white above and
+   left "Series 1" black on black: John, 7 Dec 2026, "unreadable black on black writing", A Personal Journey with Martin Scorsese) */
+html #sheetIn .film.fbfi .pill.on { background: #fff !important; color: #000 !important; border-color: #fff !important; }
 /* (laid out as BFI Player's own film page, Shackle's: the picture across the top, the title and Play over its foot, nothing else on it; under it,
    as wide as BFI Player's page, on the left the genre, year and length, who directed it, then each detail under its heading; on the right its
    words, the first line white: John, 26 Nov 2026. Shaped by bfiShape; one column on a phone, its words first) */
@@ -2952,7 +2958,7 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: false, v: '83ee20546dd4' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: false, v: '72a70be257df' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -7781,7 +7787,9 @@ function bodyHTML(it, ctx) {
   if (!PUBLIC && !it.ext && it.trailers && it.trailers.length) h += '<button class="pill" id="atrailer">' + TR + 'Trailer</button>';
   // (on a BFI film's page, Mark Kermode's introduction to it, beside the trailer, as BFI Player's own film page has it: John, 26 Nov 2026, "Can we
   // put a Kermode introduced button next to the trailer button on the BFI fil pages")
-  if (!PUBLIC && !it.ext && it.type === 'movie' && filmHouse(it) === 'bfi' && kermodeOf(it)) h += '<button class="pill" id="akermode">Kermode Introduces</button>';
+  // (a series too: A Personal Journey with Martin Scorsese Through American Movies is three episodes, its introduction the series' own extra:
+  // John, 7 Dec 2026, "The Mark Kermode intro is not showing on A Personal Journey with Martin Scorsese")
+  if (!PUBLIC && !it.ext && (it.type === 'movie' || it.type === 'series') && filmHouse(it) === 'bfi' && kermodeOf(it)) h += '<button class="pill" id="akermode">Kermode Introduces</button>';
   if (it.type === 'episode' && it.seriesId) h += '<button class="pill" id="aseries">All episodes</button>';
   if (!PUBLIC && !it.ext) {   // (none of these for a film Grifflix hasn't)
     h += '<button class="ico" id="aheart" aria-label="Save for later">' + HEART(it.hearted) + '</button>';
@@ -8552,7 +8560,11 @@ function play(it, queue, fromStart) {
   // skip it too")
   var km = null;
   if (P.skipPre === it.id) P.skipPre = null;
-  else if (it.type === 'movie' && S.view === 'collection' && document.documentElement.classList.contains('gbfi') && (fromStart || !(it.pos > 30))) km = kermodeOf(it);
+  else if (S.view === 'collection' && document.documentElement.classList.contains('gbfi') && (fromStart || !(it.pos > 30))) {
+    if (it.type === 'movie') km = kermodeOf(it);
+    // (a series' first episode, played from the start: the series' own introduction first (A Personal Journey with Martin Scorsese: 7 Dec 2026))
+    else if (it.type === 'episode' && it.seriesId && (+it.season || 1) === 1 && +it.ep === 1) km = kermodeOf(LIB && LIB.items[it.seriesId]);
+  }
   if (km) { P.skipPre = it.id; queue = [it].concat(queue || []); it = km; fromStart = true; }
   P.pre = !!km;
   if (dlg.open) playFrom(); else if (!P.el.classList.contains('on')) P.from = null;
