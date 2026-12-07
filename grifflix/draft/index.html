@@ -2952,7 +2952,7 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '83ee20546dd4' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '6f439bc75b1a' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -7781,7 +7781,9 @@ function bodyHTML(it, ctx) {
   if (!PUBLIC && !it.ext && it.trailers && it.trailers.length) h += '<button class="pill" id="atrailer">' + TR + 'Trailer</button>';
   // (on a BFI film's page, Mark Kermode's introduction to it, beside the trailer, as BFI Player's own film page has it: John, 26 Nov 2026, "Can we
   // put a Kermode introduced button next to the trailer button on the BFI fil pages")
-  if (!PUBLIC && !it.ext && it.type === 'movie' && filmHouse(it) === 'bfi' && kermodeOf(it)) h += '<button class="pill" id="akermode">Kermode Introduces</button>';
+  // (a series too: A Personal Journey with Martin Scorsese Through American Movies is three episodes, its introduction the series' own extra:
+  // John, 7 Dec 2026, "The Mark Kermode intro is not showing on A Personal Journey with Martin Scorsese")
+  if (!PUBLIC && !it.ext && (it.type === 'movie' || it.type === 'series') && filmHouse(it) === 'bfi' && kermodeOf(it)) h += '<button class="pill" id="akermode">Kermode Introduces</button>';
   if (it.type === 'episode' && it.seriesId) h += '<button class="pill" id="aseries">All episodes</button>';
   if (!PUBLIC && !it.ext) {   // (none of these for a film Grifflix hasn't)
     h += '<button class="ico" id="aheart" aria-label="Save for later">' + HEART(it.hearted) + '</button>';
@@ -8552,7 +8554,11 @@ function play(it, queue, fromStart) {
   // skip it too")
   var km = null;
   if (P.skipPre === it.id) P.skipPre = null;
-  else if (it.type === 'movie' && S.view === 'collection' && document.documentElement.classList.contains('gbfi') && (fromStart || !(it.pos > 30))) km = kermodeOf(it);
+  else if (S.view === 'collection' && document.documentElement.classList.contains('gbfi') && (fromStart || !(it.pos > 30))) {
+    if (it.type === 'movie') km = kermodeOf(it);
+    // (a series' first episode, played from the start: the series' own introduction first (A Personal Journey with Martin Scorsese: 7 Dec 2026))
+    else if (it.type === 'episode' && it.seriesId && (+it.season || 1) === 1 && +it.ep === 1) km = kermodeOf(LIB && LIB.items[it.seriesId]);
+  }
   if (km) { P.skipPre = it.id; queue = [it].concat(queue || []); it = km; fromStart = true; }
   P.pre = !!km;
   if (dlg.open) playFrom(); else if (!P.el.classList.contains('on')) P.from = null;
