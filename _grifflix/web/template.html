@@ -2615,7 +2615,7 @@ html.public .mdbtn { display: none !important; }
 @media (max-width: 389px) { .mdbtn { width: 28px; height: 28px; } .mdbtn svg { width: 18px; height: 18px; } }
 /* (room for it on a phone: the bar's house buttons, Search and the gaps between them a little narrower, so the sound and the profile stay where
    they were; on the smallest phones (an iPhone SE or mini), whose bar was full already, not there: Moviedrome from a computer or the TV) */
-@media (max-width: 440px) and (min-width: 381px) {
+@media (max-width: 440px) and (min-width: 430px) {
   html .bar-top nav#barnav, html body div#shnav { gap: 4px !important; }
   html .bar-top .critbtn, html #shnav .critbtn { width: 26px; }
   html .bar-top .a24btn, html #shnav .a24btn { padding: 0 3px !important; }
@@ -2623,7 +2623,27 @@ html.public .mdbtn { display: none !important; }
   html .bar-top .bfibtn .bfim, html #shnav .bfibtn .bfim { font-size: 18px; } html .bar-top .mdbtn svg, html #shnav .mdbtn svg { width: 18px; height: 18px; }
   html .bar-top #barnav button[data-nv="search"], html #shnav button[data-nv="search"] { width: 24px; }
 }
-@media (max-width: 380px) { html .mdbtn { display: none !important; } }
+/* (the four as one menu button where they don't all fit, below 430 wide: the iPhone 13's profile was off the edge of the screen, and the
+   iPhone mini's and SE's buttons on top of each other: John, 7 Dec 2026, "if it doesn't fit on a small phone we need a hamburger option") */
+.houses { display: contents; }
+.hmb { display: none; }
+html.public .hmb { display: none !important; }
+@media (max-width: 429px) {
+  html .bar-top .houses, html #shnav .houses { display: none; }
+  html .bar-top .hmb, html #shnav .hmb { flex: none; display: inline-grid; place-items: center; width: 30px; height: 28px; padding: 0 !important; margin: 0;
+    border: 1px solid var(--gc-c, rgba(var(--kink), .45)) !important; background: transparent !important; color: var(--gc-c, var(--fg)) !important; cursor: pointer; }
+  html .hmb svg { width: 18px; height: 18px; display: block; }
+  html .hmb[aria-expanded="true"], html.gcrit .bar-top .hmb, html.ga24 .bar-top .hmb, html.gbfi .bar-top .hmb, html.gmd .bar-top .hmb { background: var(--gc-c, rgb(var(--kink))) !important; color: var(--bg) !important; }
+}
+#hpanel { position: fixed; z-index: 2147483000; width: 260px; max-width: calc(100vw - 32px); padding: 6px; background: var(--bg, #0b0b0e); color: var(--fg, #f2f2f2);
+  border: 1px solid rgba(var(--kink, 255, 255, 255), .35); border-radius: 12px; box-shadow: 0 18px 40px rgba(0, 0, 0, .55); }
+#hpanel .hrow { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 8px 12px; margin: 0; border: 0; border-radius: 8px; background: transparent;
+  color: inherit; font: 500 13px/1.2 var(--kfont, inherit); letter-spacing: .16em; text-transform: uppercase; text-align: left; cursor: pointer; }
+#hpanel .hrow + .hrow { margin-top: 2px; }
+#hpanel .hrow:hover, #hpanel .hrow:focus-visible { background: rgba(var(--kink, 255, 255, 255), .12); outline: none; }
+#hpanel .hico { flex: none; display: inline-grid; place-items: center; width: 40px; height: 34px; border: 1px solid rgba(var(--kink, 255, 255, 255), .4); border-radius: 4px; }
+#hpanel .hico svg { width: 22px; height: 22px; display: block; fill: currentColor; } #hpanel .hr-moviedrome .hico svg { fill: none; }
+#hpanel .hico .a24m svg { width: 30px; height: 12px; } #hpanel .hico .bfim svg { width: 24px; height: 24px; }
 html.gmd .bar-top .mdbtn { background: var(--md-ink) !important; color: var(--md-bg) !important; border-color: var(--md-ink) !important; }
 /* the wordmark: heavy, leaning, its colours not quite on top of each other, as a worn copy's are; under it the four stripes of an old tape's box */
 .mdw { display: inline-block; font: 400 clamp(30px, 5.2vw, 60px)/1 var(--md-disp); letter-spacing: .03em; color: var(--md-ink); text-shadow: -2px 0 rgba(255, 40, 80, .8), 2px 0 rgba(0, 210, 255, .75); transform: skewX(-7deg); white-space: nowrap; }
@@ -7001,15 +7021,48 @@ function toSeries(ctx) {   // an episode's page, opened from its series: back to
 // the words beside GRIFFLIX: Calendar, Theme and Search, the same three in the same place on the bar and over every pop-up,
 // on a phone, a computer and the TV; the one you're on marked (John, 8 Nov 2026: "Search theme/calendar should always be in
 // the same place no matter what the format")
+// (the house buttons' list, from the menu button on a phone: each house's mark and its name, a full row to tap; shut by a tap outside, Escape,
+// or choosing one)
+var HOUSES = function () { return [['criterion', gcMark(), 'The Criterion Collection'], ['a24', a24Mark(), 'A24'], ['bfi', bfiMark(), 'BFI'], ['moviedrome', MDTAPE, 'Moviedrome']]; };
+function hmbShut() { var p = $('#hpanel'); if (p) p.remove(); $$('.hmb[aria-expanded="true"]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); }
+function hmbOpen(b) {
+  if ($('#hpanel')) return hmbShut();
+  var r = b.getBoundingClientRect(), el = document.createElement('div');
+  el.id = 'hpanel'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Collections');
+  el.innerHTML = HOUSES().map(function (h) { return '<button type="button" role="menuitem" class="hrow hr-' + h[0] + '" data-hv="' + h[0] + '"><span class="hico">' + h[1] + '</span><span class="hlab">' + h[2] + '</span></button>'; }).join('');
+  el.style.top = Math.round(r.bottom + 10) + 'px';
+  el.style.left = Math.round(Math.max(16, Math.min(r.left - 12, innerWidth - 16 - 260))) + 'px';
+  document.body.appendChild(el); b.setAttribute('aria-expanded', 'true');
+  $$('.hrow', el).forEach(function (x) { x.onclick = function (e) { e.stopPropagation(); hmbShut(); navGo(x.dataset.hv); }; });
+  var f = el.querySelector('.hrow'); if (f) f.focus();
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.hmb');
+  if (b) { e.preventDefault(); return hmbOpen(b); }
+  if ($('#hpanel') && !e.target.closest('#hpanel')) hmbShut();
+}, true);
+document.addEventListener('keydown', function (e) {
+  var p = $('#hpanel'); if (!p) return;
+  if (e.key === 'Escape') { e.preventDefault(); hmbShut(); var b = $$('.hmb').filter(function (x) { return x.offsetParent; })[0]; if (b) b.focus(); return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {   // (and moved through with the arrows, a TV's remote or a keyboard)
+    var L = $$('.hrow', p), i = L.indexOf(document.activeElement); e.preventDefault();
+    L[(i + (e.key === 'ArrowDown' ? 1 : L.length - 1)) % L.length].focus();
+  }
+}, true);
+addEventListener('resize', hmbShut); addEventListener('scroll', hmbShut, { passive: true });
 function navWords(on) {
   // (Calendar and Theme one switch, as you see one or the other (John, 10 Nov 2026: "calendar and theme should be a toggle as you only
   // see one or the other"); its other side what a press takes you to; Search beside it)
   var base = on === 'calendar' || on === 'theme' ? on : VIEW() === 'themes' && !S.mcal ? 'theme' : 'calendar';
   return '<button type="button" class="vtog ' + (base === 'theme' ? 'vt-thm' : 'vt-cal') + '" role="switch" aria-checked="' + (base === 'theme') + '" aria-label="Calendar or theme" data-nv="' + (base === 'theme' ? 'calendar' : 'theme') + '"><span>Calendar</span><span>Theme</span></button>' +
-    (PUBLIC && !DEMO ? '' : '<button type="button" class="critbtn" data-nv="criterion" aria-label="The Criterion Collection at Grifflix" title="The Criterion Collection at Grifflix">' + gcMark() + '</button>' +
+    (PUBLIC && !DEMO ? '' : '<span class="houses"><button type="button" class="critbtn" data-nv="criterion" aria-label="The Criterion Collection at Grifflix" title="The Criterion Collection at Grifflix">' + gcMark() + '</button>' +
       '<button type="button" class="a24btn" data-nv="a24" aria-label="A24 at Grifflix" title="A24 at Grifflix">' + a24Mark() + '</button>' +   // (A24's beside it: John, 19 Nov 2026)
       '<button type="button" class="bfibtn" data-nv="bfi" aria-label="BFI at Grifflix" title="BFI at Grifflix">' + bfiMark() + '</button>' +   // (and the BFI's: 26 Nov 2026)
-      '<button type="button" class="mdbtn" data-nv="moviedrome" aria-label="Moviedrome at Grifflix" title="Moviedrome at Grifflix">' + MDTAPE + '</button>') +   // (and Moviedrome's, a tape: 7 Dec 2026)
+      '<button type="button" class="mdbtn" data-nv="moviedrome" aria-label="Moviedrome at Grifflix" title="Moviedrome at Grifflix">' + MDTAPE + '</button></span>' +   // (and Moviedrome's, a tape: 7 Dec 2026)
+      // (on a phone, where they don't all fit, one button for the four, opening a list of them: John, 7 Dec 2026, "if it doesn't fit on a small
+      // phone we need a hamburger option")
+      '<button type="button" class="hmb" aria-label="Collections: Criterion, A24, BFI and Moviedrome" aria-haspopup="true" aria-expanded="false" title="Collections">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>') +
     // (named for what it finds, Film & TV; on a phone, its magnifying glass as before: John, 18 Nov 2026)
     // (Film and TV, each its own: its page, out of Criterion's or A24's look: John, 19 Nov 2026, "The Film & TV link at the top of the screen
     // should be separate - film showing film, tv showing tv")
@@ -8928,7 +8981,9 @@ function play(it, queue, fromStart) {
     else if (it.type === 'episode' && it.seriesId && (+it.season || 1) === 1 && +it.ep === 1) km = kermodeOf(LIB && LIB.items[it.seriesId]);
   }
   // (and from Moviedrome's page, its Moviedrome introduction first, as BBC2 had it before the film, Skip there too: John, 7 Dec 2026)
-  else if (S.view === 'collection' && document.documentElement.classList.contains('gmd') && (fromStart || !(it.pos > 30))) {
+  // (whether it's started or part watched: Alex Cox first, then the film from where it was left: John, 7 Dec 2026, "Tapes should automatically play
+  // the intro first if watched via the moviedrome page")
+  else if (S.view === 'collection' && document.documentElement.classList.contains('gmd')) {
     if (it.type === 'movie') km = moviedromeOf(it);
     else if (it.type === 'episode' && it.seriesId && (+it.season || 1) === 1 && +it.ep === 1) km = moviedromeOf(LIB && LIB.items[it.seriesId]);
   }
