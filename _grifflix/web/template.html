@@ -1343,11 +1343,6 @@ html.tv #bsin .tabs .pill { min-height: 56px; font-size: 16px !important; paddin
 #sheet .sheet:has(.film) { width: 100% !important; height: 100%; max-height: none; border: 0; border-radius: 0; box-shadow: none; background: var(--bg) !important; overflow: auto; }
 .film { position: relative; min-height: 100%; color: var(--fg); }
 .film .heroimg::after { display: none !important; }
-.film .fcbg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.film .fcbg img { width: 100%; height: 100%; object-fit: contain; object-position: center; display: block; }   /* (all of it, not cut to fill the screen: John, 6 Dec 2026, "They should be displayed so you can see the whole picture") */
-.film .fcbg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 52%, transparent) 0%, color-mix(in srgb, var(--bg) 80%, transparent) 38%, color-mix(in srgb, var(--bg) 90%, transparent) 100%); }
-.film.hascbg > :not(.fcbg):not(.fback):not(.close) { position: relative; z-index: 1; }   /* (the page above it; Back and the close stay where they're fixed) */
-html.phone .film .fcbg { display: none; }   /* (a phone: the scan across the top instead) */
 .film .heroimg img { opacity: 1 !important; object-fit: cover; }
 .film .in { margin: 0 !important; max-width: none !important; }
 .film h2 { font-size: clamp(38px, 4.6vw, 76px) !important; line-height: 1.02 !important; margin: 10px 0 14px !important; overflow-wrap: break-word; }
@@ -2265,6 +2260,13 @@ html.gcrit .sfpop .sfclear, html.gcrit .sfpop #sfdone, html.gcrit #cbody .sfpop 
 #sheetIn .film.fcrit .date { font: 700 13px/1.15 var(--cgn) !important; letter-spacing: 1px !important; text-transform: uppercase !important; }
 #sheetIn .film.fcrit h2 { font: 400 clamp(32px, 3.4vw, 44px)/1.1 var(--cmd) !important; letter-spacing: -.4px !important; text-transform: none !important; }
 html.phone #sheetIn .film.fcrit h2 { font-size: clamp(28px, 8.4vw, 36px) !important; }
+/* (a Criterion film as Criterion's own site shows one: its cover on the page, all of it; on a phone across the top with the page's margins,
+   below Back, in place of the wide picture; its description led in by a short rule: John, 7 Dec 2026, with Criterion's page for Jay Kelly) */
+html.phone #sheetIn .film.fcrit.hasposter > .heroimg, html.phone #sheetIn .film.fcrit.hasposter > .noimg-top { display: none !important; }
+html.phone #sheetIn .film.fcrit.hasposter > .ipost { display: block; margin: calc(env(safe-area-inset-top) + 112px) 20px 0; }
+html.phone #sheetIn .film.fcrit.hasposter > .ipost img { display: block; width: 100%; height: auto; max-height: none; }
+html.phone #sheetIn .film.fcrit.hasposter .in { padding-top: 26px !important; }
+#sheetIn .film.fcrit .ov::before { content: ""; display: inline-block; width: 64px; height: 1px; margin: 0 14px 0 0; vertical-align: middle; background: #c9c9c9; }
 #sheetIn .film.fcrit h2 i { font: italic 400 .6em/1.2 var(--cmt) !important; letter-spacing: 0 !important; }
 #sheetIn .film.fcrit .tag { font: italic 400 18px/1.6 var(--cmt) !important; letter-spacing: -.1px !important; }
 #sheetIn .film.fcrit .ov { font: 400 18px/1.6 var(--cmt) !important; letter-spacing: -.1px !important; }
@@ -7676,29 +7678,6 @@ function filmHouse(it) {
   if (inC(/^bfi$/i)) return 'bfi';   // (BFI at Grifflix: John, 26 Nov 2026)
   return '';
 }
-function critBg(it, hse) {   // (a Criterion film's own cover scan, from its Extras, as its page's background, smaller first: 5 Dec 2026)
-  var f = $('#sheetIn > .film'); if (!f || hse !== 'crit' || PUBLIC || DEMO || !GW || !(it.cbook || []).length || f.querySelector('.fcbg')) return;
-  var pics = it.cbook.filter(function (x) { return x.t === 'pic'; }), c = pics.filter(function (x) { return x.k === 'Cover'; })[0] || pics.filter(function (x) { return /cover/i.test(x.k); })[0] || pics[0];
-  if (!c) return;
-  var src = GW + c.u + '&w=1600', im = new Image();
-  im.onload = function () {   // (only once it's here: no empty box while it comes)
-    if (!dlg.open || $('#sheetIn > .film') !== f) return;
-    f.classList.add('hascbg');
-    f.insertAdjacentHTML('afterbegin', '<div class="fcbg" aria-hidden="true"><img alt="" src="' + esc(src) + '"></div>');
-    // (all of it seen: below the band at the top of the page, not under it)
-    var bd = $('#shband'), bt = bd && !bd.hidden ? Math.round(bd.getBoundingClientRect().bottom) : 0;
-    if (bt > 0 && bt < 200) f.querySelector('.fcbg').style.top = bt + 'px';
-    var h = f.querySelector('.heroimg img'); if (h && document.documentElement.classList.contains('phone')) {   // (a phone: across the top, all of it)
-      h.src = src; h.style.visibility = ''; h.style.objectFit = 'contain';   // (shown again if its own picture hadn't come)
-      // (the box the scan's own shape, so all of it is seen at the phone's full width, no bars; a tall one no taller than most of the screen:
-      // John, 6 Dec 2026, with his phone's Grand Illusion, "I've also added where I meant that the entire image should be seen")
-      var hb = h.parentNode, gp = bt - hb.getBoundingClientRect().top;
-      if (im.naturalWidth && im.naturalHeight) { hb.style.setProperty('aspect-ratio', im.naturalWidth + ' / ' + im.naturalHeight, 'important'); hb.style.maxHeight = '78vh'; hb.style.setProperty('background', 'var(--bg)', 'important'); }
-      if (gp > 0 && gp < 60) hb.style.setProperty('margin-top', (parseFloat(getComputedStyle(hb).marginTop) || 0) + Math.ceil(gp) + 'px', 'important');
-    }
-  };
-  im.src = src;
-}
 function itemSheet(it, ctx) {
   S.sheetNow = S.sheetNowNext || { k: 'film', id: it && it.id }; S.sheetNowNext = null;
   bfiPickStop();   // (Kermode's latest pick's introduction paused as a film's page opens over it)
@@ -7713,10 +7692,14 @@ function itemSheet(it, ctx) {
   S.sheetIt = it; S.sheetCtx = ctx;
   var kept = sheetKeep() || (($('#sheetIn > .film') || S.backItem) && SHEETBACK.length) || ctx.kept;   // (from a page of films: that page kept, and a way back to it)
   var hse = filmHouse(it); if (hse === 'a24') a24Fonts(); if (hse === 'crit') critFonts(); if (hse === 'bfi') bfiFonts();
+  // (a Criterion film: its director above its title, in gold, as Criterion's own page for a film has it; its spine with its year below: John,
+  // 7 Dec 2026, "Use the same layout as criterion does for the films")
+  var critBy = hse === 'crit' && !ctx.date ? String(it.cdir || '').trim() : '';
+  ctx.critSpine = !!critBy;
   // (a BFI film: BFI Player's own picture of it across the top, as its page there has it: John, 26 Nov 2026, "Can each film's background
   // and picture be the same as the site")
   if (hse === 'bfi' && BFIIMG[it.id]) top = '<div class="heroimg"><img alt="" src="/grifflix/img/bfi/' + it.id + '.jpg"></div>';
-  openSheet('<div class="film' + (hse ? ' f' + hse : '') + (pst ? ' hasposter' : '') + (it.type === 'series' ? ' series' : '') + '">' + (!TV ? '<button type="button" class="fback" id="fback" aria-label="Back">‹ Back</button>' : '') + top + (pst ? '<div class="ipost"><img alt="" src="' + esc(pst) + '"></div>' : '') + '<div class="in"><div class="date">' + (ctx.date ? dnav(-1) + '<span>' + esc(longDate(ctx.date)) + '</span>' + dnav(1) : esc(typeName(it)) + (it.spine ? ' · Criterion no. ' + esc(String(it.spine)) : '') + (inSet(it, /^bfi$/i) ? ' · BFI' : '')) + '</div><h2>' + esc(showName(it)) + '</h2><div id="isbody">' + bodyHTML(it, ctx) + '</div></div></div>');
+  openSheet('<div class="film' + (hse ? ' f' + hse : '') + (pst ? ' hasposter' : '') + (it.type === 'series' ? ' series' : '') + '">' + (!TV ? '<button type="button" class="fback" id="fback" aria-label="Back">‹ Back</button>' : '') + top + (pst ? '<div class="ipost"><img alt="" src="' + esc(pst) + '"></div>' : '') + '<div class="in"><div class="date">' + (ctx.date ? dnav(-1) + '<span>' + esc(longDate(ctx.date)) + '</span>' + dnav(1) : critBy ? esc(critBy) : esc(typeName(it)) + (it.spine ? ' · Criterion no. ' + esc(String(it.spine)) : '') + (inSet(it, /^bfi$/i) ? ' · BFI' : '')) + '</div><h2>' + esc(showName(it)) + '</h2><div id="isbody">' + bodyHTML(it, ctx) + '</div></div></div>');
   $$('#sheetIn [data-dstep]').forEach(function (b) { b.onclick = function () { dayStep(+b.dataset.dstep); }; });
   // (a Back on every film: to the page of films it came from, else closed, back where you were: John, 18 Nov 2026, "Films should have a back
   // on them - there was before, so you're not stuck in a film")
@@ -7730,7 +7713,7 @@ function itemSheet(it, ctx) {
     // (and AFI's details, a member's only, from the Mac: never in the site's own files: John, 22 Nov 2026, "Can any afi information be for members only")
     return soon(mac('item?id=' + it.id), 6000).then(function (m) { ['pos', 'next', 'subs', 'afi', 'afig', 'afisub', 'afisubm', 'afiprod', 'afidist', 'afih', 'bsyn', 'cbook'].forEach(function (k) { if (m[k] != null) full[k] = m[k]; });
       var at = {}; (m.episodes || []).forEach(function (e) { if (e.pos) at[e.id] = e.pos; }); (full.episodes || []).forEach(function (e) { if (at[e.id]) e.pos = at[e.id]; }); return full; }, function () { return full; }); };
-  var drawFull = function (full) { if (!dlg.open) return; Object.assign(it, full); var had = document.activeElement && document.activeElement.id; $('#isbody').innerHTML = bodyHTML(it, ctx); wireBody(it, ctx); critBg(it, hse); if (TV) { var back = had && dlg._moved && !/^(asignin|aplay|atrailer)$/.test(had) && $('#' + had); if (back) back.focus({ preventScroll: true }); else tvStart(); }   /* (the trailer arrives with the details: chosen then, unless something else was) */  setTimeout(tvFit, 30); };   // (the site's details at once; the Mac's own for this member when it answers, without waiting for it: John, 8 Nov 2026)
+  var drawFull = function (full) { if (!dlg.open) return; Object.assign(it, full); var had = document.activeElement && document.activeElement.id; $('#isbody').innerHTML = bodyHTML(it, ctx); wireBody(it, ctx); if (TV) { var back = had && dlg._moved && !/^(asignin|aplay|atrailer)$/.test(had) && $('#' + had); if (back) back.focus({ preventScroll: true }); else tvStart(); }   /* (the trailer arrives with the details: chosen then, unless something else was) */  setTimeout(tvFit, 30); };   // (the site's details at once; the Mac's own for this member when it answers, without waiting for it: John, 8 Nov 2026)
   if (!it.ext) api('item?id=' + it.id).then(function (full) { drawFull(full); return mine(full); }).then(function (full) { if (full && dlg.open && S.sheetItem === it.id) drawFull(full); }).catch(function () {});
   S.sheetItem = it.id;
 }
@@ -7751,6 +7734,7 @@ function crSay(c) { return c.v === 'yes' ? 'Criterion’s own ✓ (' + c.how + '
 function bodyHTML(it, ctx) {
   var meta = [];
   if (it.type === 'episode') meta.push('Series ' + (it.season || 0) + ', episode ' + (it.ep || 0) + ' · ' + esc(it.name));
+  if (ctx && ctx.critSpine && it.spine) meta.push('Spine #' + esc(String(it.spine)));   // (Criterion's page: its spine with the film's details)
   if (it.year) meta.push(it.year);
   if (it.mins) meta.push(it.mins >= 60 ? Math.floor(it.mins / 60) + ' h ' + (it.mins % 60) + ' min' : it.mins + ' min');
   if (it.cert) meta.push('<span class="c">' + esc(it.cert) + '</span>');
