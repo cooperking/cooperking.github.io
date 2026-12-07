@@ -3990,7 +3990,7 @@ def make_handler(g):
                              'film': f and {'id': f['id'], 'name': f['name'], 'year': f['year']},
                              'intro': 'placed' if k in placed or ex_ else 'waiting' if k in waiting else '', 'file': waiting.get(k)})
             names = sorted(n for n in (os.listdir(MD_IN) if os.path.isdir(MD_IN) else []) if not n.startswith('.') and os.path.splitext(n)[1].lower() in MD_VIDEO)
-            return self.send_json(200, {'folder': 'G-Drive › Grifflix › Moviedrome', 'there': os.path.isdir(MD_IN), 'looked': S.get('looked'), 'running': MD_LOCK.locked(),
+            return self.send_json(200, {'folder': 'G-Drive › Grifflix › Moviedrome', 'there': os.path.isdir(MD_IN), 'looked': S.get('looked'), 'running': MD_LOCK.locked(), 'get': load(MDGET_F, {}) or {},
                                         'films': rows, 'todo': [dict(v, file=k) for k, v in sorted((S.get('files') or {}).items())],
                                         'arriving': len([n for n in names if n not in (S.get('files') or {})]), 'moved': (S.get('moved') or [])[:300]})
 
@@ -12116,14 +12116,122 @@ def md_kd(items):
         who = m.group(1).strip() if m else ''
         es = [e for e in idx.get(fold(f.get('name')), []) if not f.get('year') or abs(int(f['year']) - e[1]) <= 1]
         es = [e for e in es if who and e[3] == who] or es
-        if es:
+        if es and not (o['of'] in out and out[o['of']][0] and es[0][2] and out[o['of']][0] < es[0][2]):   # (introduced twice: its first showing)
             out[o['of']] = (es[0][2], es[0][3] or who)
         elif who and o['of'] not in out:
             out[o['of']] = (None, who)
     return out
 
 
+MDGET_F = os.path.expanduser('~/Grifflix/moviedrome-get.json')
+# (introductions on the Internet Archive, not YouTube, by the programme's film: yt-dlp gets those too)
+MD_ARCHIVE = {'The Thing from Another World|1951|1989-05-28': 'https://archive.org/details/moviedrome-presents-the-thing-from-another-world-intro'}
+
+
+def md_get_once(g, tries=1):
+    """Once: every introduction of the programme's that Grifflix hasn't, got from YouTube (and the Internet Archive) by the Mac mini, as
+    the BFI's Kermode ones are, with kermode.py's own yt-dlp (kept up to date, and told where ffmpeg is, for the HD picture): into a folder
+    on the Mac's own disk, each whole one then put in G-Drive › Grifflix › Moviedrome, where md_now names it, makes it an MP4 and puts it
+    with its film (John, 7 Dec 2026, "can you add a job to download the rest of the moviedrome intros from youtube", "it can be a one off").
+    Gently, a pause between each; those YouTube asked it to wait for tried again in three hours, three times at most."""
+    import importlib.util, shutil, subprocess
+    mk = os.path.expanduser('~/Grifflix/moviedrome-get.done')
+    if os.path.exists(mk):
+        return
+    st = load(MDGET_F, {}) or {}
+    try:
+        home = os.path.expanduser('~/Grifflix')
+        kp = os.path.join(home, 'kermode.py')
+        if not os.path.exists(kp):
+            raise RuntimeError('kermode.py isn’t on the Mac mini (yt-dlp comes with it)')
+        was = os.environ.get('KERMODE_HOST')
+        os.environ['KERMODE_HOST'] = 'mini'
+        try:
+            spec = importlib.util.spec_from_file_location('kermode_md', kp)
+            K = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(K)
+        finally:
+            if was is None:
+                os.environ.pop('KERMODE_HOST', None)
+            else:
+                os.environ['KERMODE_HOST'] = was
+        # (what Grifflix has: with its film, waiting in Moviedrome, or a file there by its code)
+        S = load(MDF, {}) or {}
+        L, AKA = md_list()
+        have = set(m.get('key') for m in S.get('moved') or [] if m.get('key'))
+        for v in (S.get('files') or {}).values():
+            have.update(r.get('key') for r in v.get('films') or [])
+        here = ' '.join(os.listdir(MD_IN)) if os.path.isdir(MD_IN) else ''
+        want = []
+        for e in L:
+            k = md_key(e)
+            if k in have:
+                continue
+            if e[4] and not any('[%s]' % c in here for c in e[4]):
+                want.append((k, 'https://www.youtube.com/watch?v=%s' % e[4][0]))
+            elif not e[4] and k in MD_ARCHIVE and 'thing from another world' not in here.lower():
+                want.append((k, MD_ARCHIVE[k]))
+        st.update(running=True, started=int(time.time()), want=len(want), tries=tries)
+        save(MDGET_F, st)
+        if not want:
+            st.update(running=False, at=int(time.time()), got=0, failed=[], error='')
+            save(MDGET_F, st)
+            open(mk, 'w').write(time.strftime('%Y-%m-%d %H:%M'))
+            return
+        y = K.ytdlp()
+        K.keep_fresh(y)
+        ffl = K.tool('ffmpeg')
+        work = os.path.join(home, 'moviedrome-work')
+        os.makedirs(work, exist_ok=True)
+        done = os.path.join(work, 'done.txt')
+        open(done, 'w').close()
+        log('Moviedrome introductions: getting %d from YouTube and the Internet Archive, once' % len(want))
+        cmd = [y] + K.solver(y) + (['--ffmpeg-location', ffl] if ffl else []) + [
+            '--ignore-errors', '--no-overwrites', '-S', 'vcodec:h264,res:1080,acodec:m4a', '--merge-output-format', 'mkv',
+            '-o', os.path.join(work, '%(title)s [%(id)s].%(ext)s'), '--sleep-requests', '0.75', '--sleep-interval', '10', '--max-sleep-interval', '20',
+            '--print-to-file', 'after_move:filepath', done, '--no-progress'] + [u for _, u in want]
+        if os.path.exists('/usr/sbin/taskpolicy'):
+            cmd = ['/usr/sbin/taskpolicy', '-b'] + cmd
+        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=8 * 3600, env=K.env(), cwd=work)
+        out = r.stdout or ''
+        with open(os.path.join(home, 'moviedrome-get.log'), 'a', encoding='utf-8') as lf:
+            lf.write('\n%s\n%s' % (time.strftime('%Y-%m-%d %H:%M'), out))
+        # (each whole one into Moviedrome: copied in under a hidden name first, so md_now never takes one half there)
+        got = []
+        for l in open(done, encoding='utf-8'):
+            f = l.strip()
+            if not f or not os.path.isfile(f):
+                continue
+            n = os.path.basename(f)
+            tmp = os.path.join(MD_IN, '.copying-' + n)
+            try:
+                shutil.copyfile(f, tmp)
+                os.replace(tmp, os.path.join(MD_IN, n))
+                os.remove(f)
+                got.append(n)
+            except OSError as e:
+                log('Moviedrome introduction %s not put in Moviedrome: %s' % (n, e))
+        limited = bool(re.search(r'(?i)rate.?limit|try again later|sign in to confirm', out))
+        failed = [l[:200] for l in out.splitlines() if l.startswith('ERROR:')]
+        st.update(running=False, at=int(time.time()), got=len(got), failed=failed[:60], limited=limited, error='')
+        log('Moviedrome introductions got: %d of %d%s' % (len(got), len(want), '; %d YouTube wouldn’t give' % len(failed) if failed else ''))
+        if got:
+            record('Moviedrome introductions got from YouTube', files=got)
+        if limited and tries < 3:   # (YouTube asked it to wait: the rest in three hours)
+            t_ = threading.Timer(3 * 3600, md_get_once, args=(g, tries + 1))
+            t_.daemon = True
+            t_.start()
+        else:
+            open(mk, 'w').write(time.strftime('%Y-%m-%d %H:%M'))
+    except (Exception, SystemExit) as e:   # (kermode.py stops with SystemExit when it can't put yt-dlp on the Mac)
+        st.update(running=False, at=int(time.time()), error=str(e)[:200])
+        log('Moviedrome introductions not got: %s' % str(e)[:200])
+    finally:
+        save(MDGET_F, st)
+
+
 def md_loop(g):
+    threading.Timer(600, md_get_once, args=(g,)).start()   # (once: the introductions Grifflix hasn't, got from YouTube: 7 Dec 2026)
     time.sleep(240)
     while True:
         try:
