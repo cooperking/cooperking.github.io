@@ -13,6 +13,8 @@ the PDF: Criterion's words, never put on GitHub or the public site). A booklet d
 
     python3 critbook.py run [limit]      every booklet not done yet (at most limit of them)
     python3 critbook.py one <file.pdf>   one booklet, done afresh
+    python3 critbook.py pictures         the Criterion pictures only: each on its side or upside down given a copy turned the right way
+                                         ("run" does them too, after the booklets)
 
 Needs Apple's Vision and Quartz for Python (pyobjc): installed for this user the first time, by Python's own installer."""
 import hashlib
@@ -28,6 +30,10 @@ OUT = os.path.join(HOME, 'criterion-books')
 EXTRAS = os.path.join(HOME, 'criterion-extras.json')
 SCANS = os.path.join(HOME, 'criterion-booklets.json')   # (where the Criterion scans were unpacked: gdrive.py's)
 PRINTS = os.path.join(OUT, 'prints.json')   # (each booklet's file, as it last was, and what's in it: fingerprint)
+PICS = os.path.join(HOME, 'criterion-pictures.json')   # (each Criterion picture looked at: which way up; those turned, and their copies)
+TURNED = os.path.join(HOME, 'criterion-turned')   # (the copies turned the right way, by what's in the picture)
+PIC_EXT = ('.jpg', '.jpeg', '.png')
+PV = 1   # (the way the pictures are looked at: looked at again when it changes)
 V = 6   # (the way it's done: a booklet done an older way is done again. 3: columns found past a heading across them; English first, 7 Dec 2026.
 # 4: a page upside down found by how its lines run, not by how well its words read; 5: and first by Vision's own corners; 6: a cover's
 # few lines enough, 7 Dec 2026)
@@ -382,9 +388,9 @@ def half(img, right):
     return Quartz.CGImageCreateWithImageInRect(img, Quartz.CGRectMake(m if right else 0, 0, Wi - m if right else m, Hi))
 
 
-def read(img, fast=False, dirs=None):
+def read(img, fast=False, dirs=None, weigh=False):
     """Its lines, as Vision reads them: [(text, confidence, x, y, w, h)]. dirs, if given: how many lines Vision's own corners say run left to
-    right ('up'), right to left ('over'), up the page ('rise') or down it ('fall')."""
+    right ('up'), right to left ('over'), up the page ('rise') or down it ('fall'); weigh: how many letters, not lines."""
     import Vision
     req = Vision.VNRecognizeTextRequest.alloc().init()
     req.setRecognitionLevel_(Vision.VNRequestTextRecognitionLevelFast if fast else Vision.VNRequestTextRecognitionLevelAccurate)
@@ -414,7 +420,7 @@ def read(img, fast=False, dirs=None):
                 bl, br = o.bottomLeft(), o.bottomRight()
                 dx, dy = (br.x - bl.x) * Wi, (br.y - bl.y) * Hi
                 k = 'up' if dx > abs(dy) else 'over' if -dx > abs(dy) else 'rise' if dy > 0 else 'fall'
-                dirs[k] = dirs.get(k, 0) + 1
+                dirs[k] = dirs.get(k, 0) + (len(str(cs[0].string()).strip()) if weigh else 1)
             except Exception:
                 pass
         b = o.boundingBox()
@@ -604,15 +610,146 @@ def is_done(pdf):
         return False
 
 
+def picture_turn(d):
+    """Which way a picture wants turning (quarter turns clockwise), by how many of its letters Vision's corners say run which way: most up
+    or down it, on its side (a case's back laid on its side, Walker's: its spine's few words across); most right to left, upside down."""
+    u, o, r, f = (d.get(k, 0) for k in ('up', 'over', 'rise', 'fall'))
+    if r + f >= 20 and r + f > 2 * (u + o):
+        return 1 if r >= f else 3
+    if o >= 20 and o > 2 * (u + r + f):
+        return 2
+    return 0
+
+
+def reads_across(d):
+    """Its letters, most of them, running left to right."""
+    u = d.get('up', 0)
+    return u >= 20 and u > 2 * (d.get('over', 0) + d.get('rise', 0) + d.get('fall', 0))
+
+
+def load_picture(path, long_side):
+    """A picture as it's shown (its own turn, if its file has one, done), its longer side at most long_side."""
+    import Quartz
+    from Foundation import NSURL, NSDictionary, NSNumber
+    src = Quartz.CGImageSourceCreateWithURL(NSURL.fileURLWithPath_(path), None)
+    if not src:
+        raise RuntimeError('not a picture that opens')
+    opts = NSDictionary.dictionaryWithObjects_forKeys_(
+        [NSNumber.numberWithBool_(True), NSNumber.numberWithBool_(True), NSNumber.numberWithInt_(int(long_side))],
+        [Quartz.kCGImageSourceCreateThumbnailFromImageAlways, Quartz.kCGImageSourceCreateThumbnailWithTransform, Quartz.kCGImageSourceThumbnailMaxPixelSize])
+    img = Quartz.CGImageSourceCreateThumbnailAtIndex(src, 0, opts)
+    if not img:
+        raise RuntimeError('not a picture that opens')
+    return img
+
+
+def picture_files():
+    """Every Criterion picture: those in the unpacked scans, then their copies in films' Extras."""
+    out = []
+    try:
+        top = str((json.load(open(SCANS)) or {}).get('folder') or '')
+        for d, dirs, files in (os.walk(top) if top and os.path.isdir(top) else ()):
+            dirs[:] = sorted(x for x in dirs if not x.startswith('.'))
+            out += [os.path.join(d, f) for f in sorted(files) if f.lower().endswith(PIC_EXT) and not f.startswith('.')]
+    except (OSError, ValueError):
+        pass
+    try:
+        done = (json.load(open(EXTRAS)) or {}).get('done') or {}
+    except (OSError, ValueError):
+        done = {}
+    out += sorted(set(d for d in done.values() if str(d).lower().endswith(PIC_EXT)))
+    return [f for f in dict.fromkeys(out) if os.path.isfile(f)]
+
+
+def pictures(cache):
+    """Each Criterion picture not looked at yet, looked at (once, by what's in it: a copy in a film's Extras is the scan's), and one on its
+    side or upside down given a copy turned the right way (TURNED), checked to read across then; criterion-pictures.json: which, by each
+    file's own path, for the gateway to show in its place."""
+    files = picture_files()
+    try:
+        st = json.load(open(PICS)) or {}
+    except (OSError, ValueError):
+        st = {}
+    if st.get('v') != PV:
+        st = {'v': PV, 'seen': {}, 'turned': {}}
+    seen, fps = st['seen'], {}
+    for f in files:
+        try:
+            fps[f] = fingerprint(f, cache)
+        except OSError:
+            pass
+    todo = [f for f in dict.fromkeys(f for f in files if f in fps) if fps[f] not in seen]
+    todo = list({fps[f]: f for f in reversed(todo)}.values())[::-1]   # (each picture once, by the first file of it: the scan's own)
+
+    def keep():
+        st['turned'] = {f: {'file': os.path.join(TURNED, fp.replace(':', '-') + '.jpg'), 'q': seen[fp]['q']} for f, fp in fps.items()
+                        if (seen.get(fp) or {}).get('q') and os.path.isfile(os.path.join(TURNED, fp.replace(':', '-') + '.jpg'))}
+        st['at'] = int(time.time())
+        with open(PICS + '.part', 'w', encoding='utf-8') as fh:
+            json.dump(st, fh, ensure_ascii=False)
+        os.replace(PICS + '.part', PICS)
+
+    if todo:
+        if not need_vision():
+            return 1
+        os.makedirs(TURNED, exist_ok=True)
+        say('Criterion pictures: %d to look at' % len(todo))
+    turned, t0 = [], time.time()
+    for n, f in enumerate(todo):
+        fp = fps[f]
+        try:
+            img = load_picture(f, 1600)
+            d = {}
+            read(img, dirs=d, weigh=True)
+            q, got = picture_turn(d), 0
+            for qt in ([q, 4 - q] if q in (1, 3) else [q] if q else []):   # (checked: it reads across, turned that way)
+                d2 = {}
+                read(turn(img, qt), dirs=d2, weigh=True)
+                if reads_across(d2):
+                    got = qt
+                    break
+            if got:
+                out = os.path.join(TURNED, fp.replace(':', '-') + '.jpg')
+                save_jpeg(turn(load_picture(f, 30000), got), out, q=0.9)
+                turned.append(os.path.basename(f))
+            seen[fp] = {'q': got, 'd': d, 'name': os.path.basename(f)}
+        except Exception as e:
+            say('Criterion picture not looked at: %s: %s' % (os.path.basename(f), str(e)[:200]))
+            seen[fp] = {'q': 0, 'error': str(e)[:200], 'name': os.path.basename(f)}
+        if n % 25 == 24:
+            keep()
+            say('Criterion pictures: %d of %d looked at' % (n + 1, len(todo)))
+    keep()
+    try:
+        with open(PRINTS + '.part', 'w') as fh:
+            json.dump(cache, fh)
+        os.replace(PRINTS + '.part', PRINTS)
+    except OSError:
+        pass
+    n_on = sum(1 for v in seen.values() if v.get('q'))
+    if todo:
+        say('Criterion pictures: %d looked at, in %ds; %d of them on their side or upside down, turned the right way%s (%d of all %d)' % (
+            len(todo), time.time() - t0, len(turned), (': ' + ', '.join(turned)) if turned else '', n_on, len(seen)))
+    return 0
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
-    if cmd not in ('run', 'one'):
+    if cmd not in ('run', 'one', 'pictures'):
         print(__doc__)
         return 2
     try:
         cache = json.load(open(PRINTS)) or {}
     except (OSError, ValueError):
         cache = {}
+    rc = 0 if cmd == 'pictures' else books(cmd, cache)
+    if cmd in ('run', 'pictures') and rc == 0:
+        rc = pictures(cache)
+    return rc
+
+
+def books(cmd, cache):
+    """The booklets: each not read yet, read (or what was read for the same booklet, taken over)."""
     todo = [sys.argv[2]] if cmd == 'one' else [b for b in booklets(cache) if not is_done(b)]
     good = 0
     if cmd == 'run' and todo:   # (one read already, by what's in it: taken over, not read again)
