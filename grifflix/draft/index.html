@@ -3176,7 +3176,7 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: 'b043d0e1b435' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '61f67a0ddecd' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -7640,18 +7640,20 @@ function mdDraw(g, items, fq) {   // (the tapes, in the order they were shown, o
 function mdPick(el, items) {   // tonight on Moviedrome: the film shown on this day of the year (or the nearest day to it), its introduction played in
   // the band on the old copy, a television's corners round it; then the film itself
   if (!el) return;
-  var now = new Date(), doy = function (m, d) { return Math.round((Date.UTC(2001, m - 1, d) - Date.UTC(2001, 0, 1)) / 864e5); }, today = doy(now.getMonth() + 1, now.getDate());
-  var gap = function (i) { var m = /^\d{4}-(\d\d)-(\d\d)/.exec(i.mdd || ''); if (!m) return 999; var a = Math.abs(doy(+m[1], +m[2]) - today); return Math.min(a, 365 - a); };
-  var cand = (items || []).filter(function (i) { return moviedromeOf(i); });
-  var it = cand.slice().sort(function (a, b) { return gap(a) - gap(b) || String(a.mdd || '9').localeCompare(String(b.mdd || '9')); })[0];
+  // (a different tape each day, through them all in the order they were shown, then round again: the same one all day, on every screen; it was
+  // the one shown nearest today's date, which in winter, the programme a summer one, stayed the same late-September film for weeks: John,
+  // 7 Dec 2026, "yes, just roll through the films daily")
+  var now = new Date(), day = Math.floor((now.getTime() - now.getTimezoneOffset() * 6e4) / 864e5);
+  var cand = (items || []).filter(function (i) { return moviedromeOf(i); }).sort(function (a, b) { return String(a.mdd || '9').localeCompare(String(b.mdd || '9')) || String(a.name).localeCompare(String(b.name)); });
+  var it = cand.length ? cand[day % cand.length] : null;
   if (!it) { el.hidden = true; el._it = null; return; }
-  var gp = gap(it), src = img(it.backdrop || it.thumb || it.poster, it.backdrop ? 'Backdrop' : (it.thumb ? 'Thumb' : 'Primary'), 1280), km = moviedromeOf(it), d = mdDate(it.mdd, true);
+  var src = img(it.backdrop || it.thumb || it.poster, it.backdrop ? 'Backdrop' : (it.thumb ? 'Thumb' : 'Primary'), 1280), km = moviedromeOf(it), d = mdDate(it.mdd, true);
   var meta = [d ? d : '', 'Introduced by ' + mdWho(it), it.year, it.mins ? (it.mins >= 60 ? Math.floor(it.mins / 60) + 'H ' : '') + (it.mins % 60 ? it.mins % 60 + 'M' : '') : ''].filter(Boolean);
   el._it = it; el.hidden = false;
   el.innerHTML = '<div class="tvset"><div class="scr"><button type="button" class="mpi" tabindex="-1" aria-label="Play the introduction">' + (src ? '<img alt="" src="' + esc(src) + '">' : '') + '</button>' +
     '<span class="trk" aria-hidden="true"></span><span class="mpp" aria-hidden="true">PLAY ▶</span>' + (it.mdd ? '<span class="mpd8" aria-hidden="true">' + mdDate(it.mdd) + '</span>' : '') +
     '<video playsinline preload="none" hidden></video><div class="pvhs" aria-hidden="true"><i class="vo vplay">PLAY ▶</i><i class="vo vdate">' + esc(mdDate(it.mdd)) + '</i></div></div></div>' +
-    '<div class="mpt"><h3 class="mpk"><span class="rec" aria-hidden="true">▶</span> ' + (gp === 0 ? 'Tonight on Moviedrome' : gp <= 7 ? 'This week on Moviedrome' : 'From the Moviedrome tapes') + '</h3>' +
+    '<div class="mpt"><h3 class="mpk"><span class="rec" aria-hidden="true">▶</span> ' + 'Tonight on Moviedrome' + '</h3>' +
     '<h2 class="mph"><button type="button" class="mpn" data-item="' + it.id + '">' + esc(showName(it)) + '</button></h2>' +
     '<p class="mpm">' + meta.map(function (x) { return '<span>' + esc(String(x)) + '</span>'; }).join('') + '</p><p class="mpd"></p>' +
     '<div class="mpb"><button type="button" class="mpgo" id="mpintro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg><span>Play the introduction</span></button>' +
