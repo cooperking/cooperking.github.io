@@ -15626,6 +15626,34 @@ def serve():
         except Exception as e:
             log('By Brakhage into The Criterion Collection:', e)
     threading.Thread(target=brak_into_criterion, daemon=True).start()
+
+    def misericordia_name():   # (once: Emma Dante's Misericordia (2023), in its folder "Misericordia (2023)", named Mercy from TMDB and so found
+        # by neither "Misery" nor "Misericordia": named so it is, with her name, as two films are told apart ("It's a Wonderful Life (Colour)"),
+        # and not paired with Criterion's Misericordia (Alain Guiraudie, 2024), which John hasn't (John, 7 Dec 2026, "it doesn't come up in
+        # grifflix on a search for Misery or Misericordia"). His own name for it, from its page, wins after.
+        mk = os.path.expanduser('~/Grifflix/misericordia-name.done')
+        if os.path.exists(mk):
+            return
+        time.sleep(45)
+        try:
+            iid = '161a0eecbcbd0709061ec2182ca7186b'
+            full = g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, iid)) or {}
+            if not full or 'Misericordia (2023)' not in (full.get('Path') or ''):
+                log('Misericordia: not in the library as it was')
+                open(mk, 'w').write('not found')
+                return
+            if full.get('Name') == 'Mercy':
+                full['Name'] = 'Misericordia (Emma Dante)'
+                full['LockedFields'] = sorted(set((full.get('LockedFields') or []) + ['Name']))
+                g.jf.call('POST', '/Items/%s' % iid, full)
+                record('renamed', film='Mercy', id=iid, to='Misericordia (Emma Dante)', by='John (7 Dec 2026)')
+                log('Misericordia: Mercy (2023) named Misericordia (Emma Dante)')
+                g.forget()
+                g.publish_soon = time.time() + 30
+            open(mk, 'w').write(time.strftime('%Y-%m-%d %H:%M'))
+        except Exception as e:
+            log('Misericordia: %s' % str(e)[:200])
+    threading.Thread(target=misericordia_name, daemon=True).start()
     try:   # (once: the film lost before the fix in /macagent/next, put back first)
         mk = os.path.expanduser('~/Grifflix/macq-lost3.done')   # (again, after the planning bug of 18 Nov 2026 passed it over, and the test run held it up)
         if not os.path.exists(mk):
