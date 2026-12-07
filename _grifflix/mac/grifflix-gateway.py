@@ -1004,10 +1004,13 @@ def make_handler(g):
                     ext_ = os.path.splitext(p_)[1].lower()
                     if ext_ not in CRITX_EXT:
                         return self.send_json(404, {'error': 'Not here.'})
-                    if ext_ != '.pdf' and str(q.get('w') or '') in ('480', '1600') and os.path.isfile(p_):
-                        sm_ = critx_small(p_, int(q['w']))
+                    tn_ = critx_turned(p_)[0] if ext_ != '.pdf' and p_ else None   # (one on its side: its copy turned the right way)
+                    if ext_ != '.pdf' and str(q.get('w') or '') in ('480', '1600') and os.path.isfile(tn_ or p_):
+                        sm_ = critx_small(tn_ or p_, int(q['w']))
                         if sm_:
                             return self.local_file(sm_, method, 'image/jpeg', exts=('.jpg',), cache='private, max-age=86400')
+                    if tn_:
+                        return self.local_file(tn_, method, 'image/jpeg', exts=('.jpg',), cache='private, max-age=86400')
                     return self.local_file(p_, method, CRITX_EXT[ext_], exts=tuple(CRITX_EXT), cache='private, max-age=86400')
                 if u.path.startswith('/critbook/'):   # (a booklet's words and its pages upright, read by critbook.py: members only, as its PDF: 6 Dec 2026)
                     if not check_key(g.st['secret'], q.pop('g', '')):
@@ -1042,10 +1045,13 @@ def make_handler(g):
                     except Exception:
                         it_, path_ = {}, ''
                     p_ = os.path.join(path_.rstrip('/') if it_.get('Type') == 'Series' else os.path.dirname(path_), 'Extras', n_) if path_ else ''
-                    if ext_ != '.pdf' and str(q.get('w') or '') in ('480', '1600') and os.path.isfile(p_):
-                        sm_ = critx_small(p_, int(q['w']))
+                    tn_ = critx_turned(p_)[0] if ext_ != '.pdf' and p_ else None   # (one on its side: its copy turned the right way)
+                    if ext_ != '.pdf' and str(q.get('w') or '') in ('480', '1600') and os.path.isfile(tn_ or p_):
+                        sm_ = critx_small(tn_ or p_, int(q['w']))
                         if sm_:
                             return self.local_file(sm_, method, 'image/jpeg', exts=('.jpg',), cache='private, max-age=86400')
+                    if tn_:
+                        return self.local_file(tn_, method, 'image/jpeg', exts=('.jpg',), cache='private, max-age=86400')
                     return self.local_file(p_, method, CRITX_EXT[ext_], exts=tuple(CRITX_EXT), cache='private, max-age=86400')
                 if u.path.startswith('/img/') or u.path.startswith('/v/'):
                     uid = check_key(g.st['secret'], q.pop('g', ''))
@@ -11373,6 +11379,21 @@ CRITX_SMALL = os.path.expanduser('~/Grifflix/criterion-small')   # (smaller copi
 CRITX = [None, '', []]
 CRITX_ORDER = ('booklet', 'cover', 'box cover', 'inside cover', 'inlay', 'disc', 'supplements cover')
 CRITX_EXT = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.pdf': 'application/pdf'}
+CRITX_TURN = os.path.expanduser('~/Grifflix/criterion-pictures.json')   # (critbook.py's: the pictures on their side, and their copies turned)
+CRITX_TN = [None, {}]
+
+
+def critx_turned(p):
+    """A Criterion picture's copy turned the right way, and its quarter turns, if it was on its side or upside down (critbook.py looks:
+    Walker's cover was a case laid on its side: John, 7 Dec 2026); else (None, 0)."""
+    try:
+        m = os.path.getmtime(CRITX_TURN)
+        if CRITX_TN[0] != m:
+            CRITX_TN[:] = [m, (load(CRITX_TURN, {}) or {}).get('turned') or {}]
+    except OSError:
+        return None, 0
+    t = CRITX_TN[1].get(p) or {}
+    return (t['file'], int(t.get('q') or 0)) if t.get('file') and os.path.isfile(t['file']) else (None, 0)
 CRITX_LOCK = threading.Lock()
 
 
@@ -11590,7 +11611,9 @@ def critx_list(path, iid, key, series=False):
             continue
         out.append((CRITX_ORDER.index(m.group(1).lower()), int(m.group(2) or 1), n, m.group(1), m.group(3).lower()))
     out.sort()
-    res = [{'k': k[0].upper() + k[1:], 't': 'pdf' if e == '.pdf' else 'pic', 'u': '/crit/%s/%s?g=%s' % (iid, urllib.parse.quote(n), key)} for _, _, n, k, e in out]
+    res = [{'k': k[0].upper() + k[1:], 't': 'pdf' if e == '.pdf' else 'pic', 'u': '/crit/%s/%s?g=%s' % (iid, urllib.parse.quote(n), key) +
+            ('&r=%d' % critx_turned(os.path.join(x, n))[1] if e != '.pdf' and critx_turned(os.path.join(x, n))[0] else '')} for _, _, n, k, e in out]
+    # (&r: one turned the right way has a link of its own, so a phone that kept it on its side shows it afresh)
     for r_, (_, _, n, k, e) in zip(res, out):   # (a booklet read by critbook.py: its words and its pages upright, by the same kind of link)
         if e == '.pdf':
             bk_ = critbook_dir(os.path.join(x, n))
@@ -11637,7 +11660,7 @@ def critbook_loop(g):
                         continue
                     line = line[9:] if re.match(r'^\d\d:\d\d:\d\d ', line) else line
                     CRITBOOK_ST['line'] = line[:300]
-                    if 'Criterion booklet' in line or 'install' in line or 'couldn' in line or 'won’t load' in line:
+                    if 'Criterion booklet' in line or 'Criterion picture' in line or 'install' in line or 'couldn' in line or 'won’t load' in line:
                         log(line)
                     if time.time() - t0 > 4 * 3600:
                         pr.kill()
