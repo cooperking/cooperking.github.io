@@ -153,6 +153,9 @@ def main():
     # "The criterion cover run should be very simple and quick?")
     ONLY = set(json.loads(os.environ.get('GRIFFLIX_ONLY') or '[]'))
     folders = [f for f in (sorted(ONLY) if ONLY else os.listdir(MOVIES)) if not f.startswith('.') and os.path.isdir(os.path.join(MOVIES, f)) and has_film(os.path.join(MOVIES, f))]
+    # (each folder once, however its accents are written: "La Bête Humaine (1938)" came twice, as macOS writes the ê (e and its accent apart)
+    # and as the download's name had it (one letter), and its cover was left as "… or …", unsure which: John, 7 Dec 2026)
+    folders = list({unicodedata.normalize('NFC', f): f for f in reversed(folders)}.values())[::-1]
     if ONLY and not folders:
         return print('None of the films just come in has a folder of its own here.')
     exact, near, byname = {}, {}, {}
