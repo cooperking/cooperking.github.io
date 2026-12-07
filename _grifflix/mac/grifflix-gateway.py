@@ -12676,7 +12676,7 @@ def dist_tags(g, items):
     lid = (g.st.get('libraries') or {}).get('movies')
     mine, start = [], 0
     while lid:
-        r = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': lid, 'Recursive': 'true', 'IncludeItemTypes': 'Movie', 'Fields': 'ProviderIds,OriginalTitle',
+        r = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': lid, 'Recursive': 'true', 'IncludeItemTypes': 'Movie', 'Fields': 'ProviderIds,OriginalTitle,Path',
                                                                'StartIndex': start, 'Limit': 500, 'EnableImages': 'false'}, timeout=120) or {}
         mine += r.get('Items') or []
         start += 500
@@ -12687,7 +12687,7 @@ def dist_tags(g, items):
         imdb[it['Id']] = str((it.get('ProviderIds') or {}).get('Imdb') or '')
         for k in {key(it.get('Name')), key(it.get('OriginalTitle'))} - {''}:
             by.setdefault(k, []).append(it)
-    libs = {}
+    libs, nots = {}, crit_not()
     for dn, L in (DLIBS['d'] or {}).items():
         w = [x for x in dn.lower().split() if x != 'the'][0]
         for title, year in L:
@@ -12698,6 +12698,9 @@ def dist_tags(g, items):
                 c = []
             if not year:
                 c = [x for x in c if w in (D.get(imdb.get(x['Id'])) or '').lower()]
+            if dn.lower().startswith('janus'):   # (not a film John has said isn't Criterion's: Janus Films is Criterion's own; Emma Dante's
+                # Misericordia (2023) was given it for Alain Guiraudie's (2024) on Janus's list: 7 Dec 2026)
+                c = [x for x in c if not not_crit(x.get('Path'), nots)]
             for x in c:
                 if dn not in libs.setdefault(x['Id'], []):
                     libs[x['Id']].append(dn)
