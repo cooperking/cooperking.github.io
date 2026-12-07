@@ -207,6 +207,16 @@ def collect():
         print('\nThe Criterion Collection: not changed (%s).' % e)
 
 
+def not_criterion():
+    """The film folders John has said aren't Criterion's film of their name (criterion-not.json, {folder: why}), never given its cover, spine,
+    synopsis or place in The Criterion Collection: Emma Dante's Misericordia (2023), taken for Criterion's (Alain Guiraudie, 2024) by its
+    name and a year out (John, 7 Dec 2026, "Make sure image is put back and it's out of the criterion collecton")."""
+    try:
+        return set(unicodedata.normalize('NFC', str(x)) for x in json.load(open(os.path.join(HOME, 'criterion-not.json'))))
+    except (OSError, ValueError):
+        return set()
+
+
 def has_film(folder):   # (as poster-add.py: a film in it, not only extras)
     for d, dirs, files in os.walk(folder):
         dirs[:] = [x for x in dirs if x.lower() not in ('other', 'extras', 'featurettes', 'trailers', 'interviews', 'shorts') and not x.startswith('.')]
@@ -461,8 +471,10 @@ def spines(films):
     movies = os.path.join(BASE, 'Movies')
     k = lambda t: (lambda x: x[3:] if x.startswith('the') and len(x) > 7 else x)(re.sub(r'[^a-z0-9]', '', plain(t).lower()))
     folders = {}
+    nots = not_criterion()
     for f in os.listdir(movies):
-        if not f.startswith('.') and os.path.isdir(os.path.join(movies, f)) and has_film(os.path.join(movies, f)):   # (not a folder left empty)
+        if not f.startswith('.') and os.path.isdir(os.path.join(movies, f)) and has_film(os.path.join(movies, f)) \
+                and unicodedata.normalize('NFC', f) not in nots:   # (not a folder left empty, nor one John has said isn't Criterion's film)
             folders.setdefault(k(f), f)
     parts_index = []   # (folders whose names say part, volume or chapter, with their years: the only ones a film in parts can be)
     for fk, fn in folders.items():
