@@ -5464,8 +5464,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Bittersweet",
-    "Romantic",
-    "Uplifting"
+    "Uplifting",
+    "Romantic"
    ],
    "claude": [
     "Playful",
@@ -13769,8 +13769,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Energetic",
-    "Joyful",
-    "Playful"
+    "Playful",
+    "Joyful"
    ],
    "claude": [
     "Energetic",
@@ -17832,8 +17832,8 @@
    ],
    "moodFrom": "Claude",
    "sound": [
-    "Joyful",
     "Energetic",
+    "Joyful",
     "Romantic"
    ],
    "claude": [
@@ -26868,7 +26868,7 @@
     ],
     [
      "Joyful",
-     28
+     27
     ],
     [
      "Playful",
@@ -26886,7 +26886,7 @@
       ],
       [
        "Joyful",
-       28
+       27
       ],
       [
        "Playful",
@@ -27119,7 +27119,7 @@
     ],
     [
      "Energetic",
-     36
+     37
     ],
     [
      "Playful",
@@ -27137,7 +27137,7 @@
       ],
       [
        "Energetic",
-       36
+       37
       ],
       [
        "Playful",
@@ -28723,7 +28723,7 @@
     ],
     [
      "Energetic",
-     11
+     10
     ],
     [
      "Joyful",
@@ -28741,7 +28741,7 @@
       ],
       [
        "Energetic",
-       11
+       10
       ],
       [
        "Joyful",
@@ -29129,7 +29129,7 @@
      17
     ],
     [
-     "Energetic",
+     "Dreamy",
      12
     ]
    ],
@@ -29147,7 +29147,7 @@
        17
       ],
       [
-       "Energetic",
+       "Dreamy",
        12
       ]
      ]
@@ -29157,7 +29157,7 @@
    "sound": [
     "Joyful",
     "Mellow",
-    "Energetic"
+    "Dreamy"
    ],
    "listeners": "none",
    "styles": [
@@ -31039,7 +31039,7 @@
     ],
     [
      "Joyful",
-     24
+     23
     ]
    ],
    "moodEvidence": [
@@ -31057,7 +31057,7 @@
       ],
       [
        "Joyful",
-       24
+       23
       ]
      ]
     ]
@@ -31119,16 +31119,16 @@
    "title": "Shame It's Not Now",
    "artist": "Girl and Girl",
    "moods": [
-    "Uplifting",
-    "Bittersweet"
+    "Bittersweet",
+    "Uplifting"
    ],
    "moodMix": [
     [
-     "Uplifting",
+     "Bittersweet",
      19
     ],
     [
-     "Bittersweet",
+     "Uplifting",
      19
     ],
     [
@@ -31142,11 +31142,11 @@
      100,
      [
       [
-       "Uplifting",
+       "Bittersweet",
        19
       ],
       [
-       "Bittersweet",
+       "Uplifting",
        19
       ],
       [
@@ -31158,8 +31158,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Uplifting",
     "Bittersweet",
+    "Uplifting",
     "Joyful"
    ],
    "listeners": "none",
@@ -31243,7 +31243,7 @@
    "moodMix": [
     [
      "Joyful",
-     43
+     42
     ],
     [
      "Uplifting",
@@ -31251,7 +31251,7 @@
     ],
     [
      "Playful",
-     11
+     12
     ]
    ],
    "moodEvidence": [
@@ -31261,7 +31261,7 @@
      [
       [
        "Joyful",
-       43
+       42
       ],
       [
        "Uplifting",
@@ -31269,7 +31269,7 @@
       ],
       [
        "Playful",
-       11
+       12
       ]
      ]
     ]
@@ -31565,6 +31565,125 @@
     "indie rock",
     "indie surf",
     "pop",
+    "rock"
+   ],
+   "check": true
+  },
+  "2Ly7WVOfCeu4RnAmV3MzrF": {
+   "n": 301,
+   "title": "I Wish That I Could See You Soon",
+   "artist": "Herman Düne",
+   "moods": [
+    "Joyful"
+   ],
+   "moodMix": [
+    [
+     "Joyful",
+     34
+    ],
+    [
+     "Playful",
+     13
+    ],
+    [
+     "Mellow",
+     13
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Joyful",
+       34
+      ],
+      [
+       "Playful",
+       13
+      ],
+      [
+       "Mellow",
+       13
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Joyful",
+    "Playful",
+    "Mellow"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Pop Rock",
+    "Éntekhno",
+    "Folk Rock"
+   ],
+   "genres": [
+    "Folk",
+    "Indie"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Folk",
+     46
+    ],
+    [
+     "Indie",
+     25
+    ],
+    [
+     "Rock",
+     11
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     71,
+     [
+      [
+       "Folk",
+       55
+      ],
+      [
+       "Indie",
+       30
+      ],
+      [
+       "Rock",
+       15
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     29,
+     [
+      [
+       "World",
+       36
+      ],
+      [
+       "Folk",
+       24
+      ],
+      [
+       "Pop",
+       18
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "anti-folk",
+    "folk rock",
+    "indie",
+    "indie rock",
     "rock"
    ],
    "check": true

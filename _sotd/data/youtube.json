@@ -7559,6 +7559,50 @@
 ],
 "embed":true,
 "secs":231
+},
+"2Ly7WVOfCeu4RnAmV3MzrF":{
+"n":301,
+"checked":"2026-12-07",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"dYZJkVbxUYQ",
+"title":"I Wish That I Could See You Soon",
+"channel":"Herman Dune - Topic",
+"score":103
+},
+{
+"id":"PK38JYhhOoo",
+"title":"Herman Dune - I Wish That I Could See You Soon",
+"channel":"Warner Music France",
+"score":65
+},
+{
+"id":"REwZmJyJ8L0",
+"title":"Herman Dune I Wish That I Could See You Soon Estrella Damm",
+"channel":"Parlophone Music Spain",
+"score":65
+},
+{
+"id":"XaLW8Gt2xbo",
+"title":"Herman Dune - I wish that i could see you soon (Audio Oficial) (Letra) (La Casa De Papel)",
+"channel":"ALEX LEDEZMA - MUSICAS",
+"score":65
+}
+],
+"id":"dYZJkVbxUYQ",
+"title":"I Wish That I Could See You Soon",
+"channel":"Herman Dune - Topic",
+"kind":"audio",
+"score":103,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":185
 }
 }
 }
