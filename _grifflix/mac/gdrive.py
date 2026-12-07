@@ -20,7 +20,7 @@ media server and the site then pick it up by themselves.
 It uses rclone, kept in ~/Grifflix with its own settings: on Apple silicon (the Mac mini since 28 Nov 2026) the current one,
 else 1.63.1, the last for macOS 10.13 (the 2010 Mac mini's).
 """
-import json, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request, zipfile
+import json, os, re, shutil, subprocess, sys, time, unicodedata, urllib.parse, urllib.request, zipfile
 
 HOME = os.path.expanduser('~/Grifflix')
 APP = os.environ.get('GRIFFLIX_DIR') or os.path.expanduser('~/Library/Application Support/Grifflix')
@@ -144,17 +144,43 @@ def side_extras(films):
         big = max(fs, key=lambda f: int(f.get('Size') or 0))
         for f in fs:
             stem = os.path.splitext(f['Name'])[0]
-            if f is not big and not EP.search(stem) and (XNAME.match(re.sub(r'[._]+', ' ', stem)) or XNAME.match(stem) or (DISCT.search(stem) and int(f.get('Size') or 0) < 1e9)):
+            if f is not big and not EP.search(stem) and (XNAME.match(re.sub(r'[._]+', ' ', stem)) or XNAME.match(stem) or (DISCT.search(stem) and int(f.get('Size') or 0) < 1e9)
+                                                         or titled_extra(stem, big, d, int(f.get('Size') or 0))):
                 out[f['Path']] = d
     return out
 
 
-def side_name(name):
-    """Its name in the film's Extras: "Extra - Journal d'un Malfrat.mkv" is "Journal d'un Malfrat.mkv"; a disc's "title01.mkv" is "Disc extra 1.mkv"."""
+# (an extra named after its film: "The Wind - Images.avi", "The Wind - Introduction by Lillian Gish.avi" beside "The Wind (1928).avi", each
+# offered as a copy of the film, and so never fetched: John, 7 Dec 2026, "it's refusing to download some extras for the wind". Not a part
+# of the film or another version of it, which come named the same way: "Part 2", "CD2", "Director's Cut", "1080p", or a film's size)
+XVER = re.compile(r'\b(?:part|pt|cd|dis[ck]|reel|side)\s*\.?\s*(?:\d+|[a-d]|one|two|three|four|i{1,3}|iv)\b|\b\d{3,4}p\b|\b(?:cut|version|edition|extended|theatrical|'
+                  r'unrated|uncut|remaster(?:ed)?|restored|colori[sz]ed|dubbed|original|alternate|alt)\b', re.I)
+
+
+def titled_extra(stem, big, folder, size):
+    """Whether a video beside its film is one of its extras by its name: the film's title (as the film or its folder has it), with no
+    year, " - ", then what it is; under a quarter of the film's size and a gigabyte, and not a part or version of the film (XVER)."""
+    m = re.match(r'^(.+?)\s+[-–—]\s+(\S.*)$', re.sub(r'[._]+', ' ', stem))
+    if not m or XVER.search(m.group(2)) or size >= min(1e9, int(big.get('Size') or 0) / 4):
+        return False
+    if re.search(r'\b(?:19|20)\d\d\b', m.group(1)):   # ("Film (Year) - Label" is how the media server names another version of a film)
+        return False
+    plain = lambda t: re.sub(r'[^a-z0-9]', '', re.sub(r'\(?\b(?:19|20)\d\d\b\)?', '', unicodedata.normalize('NFKD', t or '').encode('ascii', 'ignore').decode().lower()))
+    head = plain(m.group(1))
+    return bool(head) and head in (plain(title_of(big['Name'])[0]), plain(title_of(os.path.basename(folder))[0]))
+
+
+def side_name(name, film=None):
+    """Its name in the film's Extras: "Extra - Journal d'un Malfrat.mkv" is "Journal d'un Malfrat.mkv"; a disc's "title01.mkv" is "Disc extra 1.mkv";
+    "The Wind - Images.avi", beside the film "The Wind (1928).avi", is "Images.avi"."""
     stem, ext = os.path.splitext(name)
     m = DISCT.search(stem)
     if m:
         return 'Disc extra %d%s' % (int(re.sub(r'\D', '', m.group(0)) or 0), ext)
+    if film and not XNAME.match(stem) and not XNAME.match(re.sub(r'[._]+', ' ', stem)):
+        t = re.match(r'^(.+?)\s+[-–—]\s+(\S.*)$', re.sub(r'[._]+', ' ', stem))
+        if t:
+            return t.group(2).strip() + ext
     t = re.sub(r'^\s*(?:extras?|bonus(?: features?)?|special features?)\s*[-–—:._]+\s*', '', stem, flags=re.I).strip()
     return (t or stem) + ext
 
@@ -1302,7 +1328,7 @@ def _run(check):
             if xf is not None:   # (an extra: named after its film, the film in that folder of the download, as that is named)
                 film = next((x for x in films if os.path.dirname(x['Path']) == xf), None)
                 if film:
-                    f = dict(f, xname=side_name(f['Name']) if path in SIDE else f['Name'], Name=film['Name'], Path=film['Path'])
+                    f = dict(f, xname=side_name(f['Name'], film['Name']) if path in SIDE else f['Name'], Name=film['Name'], Path=film['Path'])
                     # (its "film" an episode: an extra of a series, the season's pack's Featurettes, which goes with the series in TV, named as
                     # its episodes are; Dekalog's 14 waited for a film called Dekalog (1989) that never came, always next in the list: John,
                     # 28 Nov 2026, "it doesn't seem to be getting them from torbox but always put them next in the list")
