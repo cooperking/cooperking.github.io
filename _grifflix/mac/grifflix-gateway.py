@@ -12897,6 +12897,21 @@ def crl_chan(H, ids, logo, neg):
 
 def crl_classify(g):
     """Each film of the Criterion Collection looked at: Criterion's logo found at its start, or its name says Criterion, or neither."""
+    # (once: the earlier versions of the logo in his logo history video looked for again, not only the main one from 2:11 on: John, 7 Dec 2026,
+    # "A lot of films which it says aren't criterion in the logo checker probably are but were released under their earlier logo". A picture
+    # of it that films outside the Criterion Collection have too (a black screen, a title) is left out by crl_learn, as before)
+    ol_ = os.path.join(CRL, 'old-logos-1.done')
+    if not os.path.exists(ol_):
+        gf_ = os.path.join(CRL, 'given.json')
+        G_ = load(gf_, []) or []
+        n_ = 0
+        for x in G_:
+            if x.get('off') and 'logo history' in str(x.get('src') or '').lower():
+                x['off'] = False
+                n_ += 1
+        save(gf_, G_)
+        save(ol_, {'at': int(time.time()), 'on': n_})
+        log('Criterion releases: the earlier logos in your logo history video looked for too (%d pictures of them back on)' % n_)
     H = {k: v for k, v in crl_hashes().items() if v.get('v') == CRL_V}   # (those read the old way: not looked at yet, till read again)
     R = load(os.path.join(CRL, 'result.json'), {}) or {}
     films = CRL_STATE.get('films') or {}
