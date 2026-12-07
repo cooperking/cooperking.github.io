@@ -452,7 +452,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   <div id="app" hidden>
     <div class="top"><button type="button" class="reload" id="reload" aria-label="Reload" title="Reload" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button><h1>Grifflix <em>admin</em></h1><p class="sub" id="hello"></p></div>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Admin">
-      <button type="button" role="tab" data-go="updates">Home</button><button type="button" role="tab" data-go="downloads">Downloads</button><button type="button" role="tab" data-go="convert">Conversions</button><button type="button" role="tab" data-go="library">Library</button><button type="button" role="tab" data-go="criterion">Criterion</button><button type="button" role="tab" data-go="a24">A24</button><button type="button" role="tab" data-go="bfi">BFI</button><button type="button" role="tab" data-go="tocheck">To check</button><button type="button" role="tab" data-go="calendar">Calendar</button><button type="button" role="tab" data-go="members">Members</button><button type="button" role="tab" data-go="mac">Mac mini</button><button type="button" role="tab" data-go="dupes" id="dupetab" hidden>Copies</button>
+      <button type="button" role="tab" data-go="updates">Home</button><button type="button" role="tab" data-go="downloads">Downloads</button><button type="button" role="tab" data-go="convert">Conversions</button><button type="button" role="tab" data-go="library">Library</button><button type="button" role="tab" data-go="criterion">Criterion</button><button type="button" role="tab" data-go="a24">A24</button><button type="button" role="tab" data-go="bfi">BFI</button><button type="button" role="tab" data-go="moviedrome">Moviedrome</button><button type="button" role="tab" data-go="tocheck">To check</button><button type="button" role="tab" data-go="calendar">Calendar</button><button type="button" role="tab" data-go="members">Members</button><button type="button" role="tab" data-go="mac">Mac mini</button><button type="button" role="tab" data-go="dupes" id="dupetab" hidden>Copies</button>
     </nav>
     <nav class="subtabs" id="subtabs" aria-label="In this tab" hidden></nav>
     <div class="cards">
@@ -925,6 +925,32 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         <h2>Put with <em>their films</em></h2>
         <p class="stat" id="bfimsay">Each one in its film’s Extras folder, shown with the film’s extras.</p>
         <ul class="changes" id="bfimoved"></ul>
+      </section>
+      <!-- (Moviedrome, BBC2's cult films, 1988-2000: Alex Cox's introductions put with their films by the Mac mini, and the programme's films
+           missing from Grifflix, as the BFI tab has Kermode's: John, 7 Dec 2026, "Rename and convert all the files into mp4 and place them with
+           exras to their films. Just like BFI create an admin tab with ones missing") -->
+      <section class="card" data-tab="moviedrome">
+        <div class="kicker">Films</div>
+        <h2>Moviedrome’s <em>films</em></h2>
+        <p class="stat">Put Alex Cox’s introductions (any video: MKV, WebM or MP4, as YouTube gives them) in <b>G-Drive › Grifflix › Moviedrome</b>. Every 10 minutes the Mac mini works out each one’s film, by its YouTube code, the day in its name or its title; makes it an MP4 that plays everywhere; names it “Moviedrome - Alex Cox introduces Detour (1945)”; and puts it in its film’s Extras, and the film in the Moviedrome collection. One whose film isn’t in Grifflix waits in the folder and goes with it when the film comes.</p>
+        <div class="state"><button class="btn" type="button" id="mdlook">Look now</button><a class="btn" href="https://docs.google.com/spreadsheets/d/1BG-0UKFdfTm_j7kMz0prScBinaWBLhWfUGwGL9P8nno/edit" target="_blank" rel="noopener">The Moviedrome sheet</a></div>
+        <p class="stat" id="mdsay">Looking on the Mac mini…</p>
+        <div class="state"><input type="search" id="mdq" placeholder="Find a title, year or presenter" style="flex:1 1 220px"><span id="mdshow" class="state" style="margin:0"></span></div>
+        <div class="state" id="mdbar" hidden><button class="btn primary" type="button" id="mdsto">Search Tab Opener</button><button class="btn" type="button" id="mdtext">Select as text</button><button class="btn" type="button" id="mdcsv">Download (CSV)</button><span class="stat" id="mdn" style="margin:0"></span></div>
+        <pre id="mdbox" hidden style="white-space:pre-wrap;user-select:text;-webkit-user-select:text;max-height:320px;overflow:auto;margin:10px 0;padding:10px 12px;border:1px solid var(--line, rgba(255,255,255,.2));border-radius:8px;font:14px/1.5 ui-monospace,Menlo,monospace"></pre>
+        <div id="mdtable" class="btabw"></div>
+      </section>
+      <section class="card" data-tab="moviedrome">
+        <div class="kicker">Not sure</div>
+        <h2>Not sure <em>which film</em></h2>
+        <p class="stat" id="mdusay">Files in the folder the Mac mini can’t place by their code, day or title: say which of the programme’s films each is, and it’s named and put with that film (now, or when the film comes).</p>
+        <div id="mdunsure"></div>
+      </section>
+      <section class="card" data-tab="moviedrome">
+        <div class="kicker">Put with films</div>
+        <h2>Put with <em>their films</em></h2>
+        <p class="stat" id="mdmsay">Each one in its film’s Extras folder, shown with the film’s extras.</p>
+        <ul class="changes" id="mdmoved"></ul>
       </section>
       <section class="card" data-tab="mac">
         <div class="kicker">Claude</div>
@@ -1750,6 +1776,177 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'bfi-kermode-films-missing.csv'; document.body.appendChild(a); a.click(); a.remove();
   };
   $('#bfiq').addEventListener('input', function () { bfiTable(); });
+  // ---- Moviedrome (BBC2's cult films, 1988-2000): every film of the programme, whether Grifflix has it and where its introduction is; the
+  // files the Mac mini isn't sure of, each given its film here; and those put with their films (John, 7 Dec 2026, "Just like BFI create an
+  // admin tab with ones missing"). As the BFI's table: sortable by its headings, ticked, and the ticked (or all shown) to his Search Tab Opener
+  var MDT = { F: [], T: [], M: [], sort: 'day', dir: 1, show: 'miss', pick: {} }, MSTO = { url: '', csv: '', name: '', n: 0 };
+  var mdGo = function (body) {
+    return fetch(GW + '/api/moviedrome', body ? { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || (r.status === 404 ? 'The Mac mini hasn’t this yet: it gets it at its next update.' : 'The Mac mini didn’t answer.')); return j; }); });
+  };
+  var mdDay = function (d) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
+  var mdHow = { code: 'by its YouTube code', day: 'by the day in its name', title: 'by its title', kept: '', John: 'you chose the film' };
+  function mdLook(once) {
+    if (!TOKEN || !GW) { if (!once) setTimeout(function () { mdLook(); }, 5000); return; }
+    if (document.querySelector('#mdunsure select:focus, #mdtable tr.putrow')) return;   // (not while he's choosing a film or watching one)
+    mdGo().then(mdDraw).catch(function (e) { $('#mdsay').textContent = e.message; });
+  }
+  function mdDraw(j) {
+    MDT.F = j.films || []; MDT.T = j.todo || []; MDT.M = j.moved || [];
+    var F = MDT.F, have = F.filter(function (f) { return f.film; }).length, intro = F.filter(function (f) { return f.intro === 'placed'; }).length,
+      wait = F.filter(function (f) { return f.intro === 'waiting'; }).length, un = MDT.T.filter(function (t) { return !(t.films || []).length; });
+    $('#mdsay').innerHTML = !j.there ? 'The folder isn’t there yet: put it in the G-Drive’s Grifflix folder, named Moviedrome.' :
+      '<b>' + have + '</b> of the programme’s <b>' + F.length + '</b> films are in Grifflix, <b>' + intro + '</b> of them with their introductions' +
+      (wait ? '; <b>' + wait + '</b> introduction' + (wait === 1 ? '' : 's') + ' wait in the folder for their films' : '') + '.' +
+      (un.length ? ' <b>' + un.length + '</b> not sure which film (see Not sure).' : '') +
+      (j.arriving ? ' <b>' + j.arriving + '</b> not looked at yet: each waits 5 minutes after it comes, so it’s whole.' : '') +
+      (j.running ? ' Looking now…' : j.looked ? ' Last looked ' + esc(when(j.looked * 1000)) + '.' : '');
+    mdTable(); mdUnsure(un); mdMoved();
+  }
+  var mdArt = function (t) { return String(t).replace(/^(the|a|an)\s+/i, '').replace(/^\.+/, '').toLowerCase(); };
+  var mdIs = {
+    miss: function (f) { return !f.film; },
+    wait: function (f) { return f.intro === 'waiting'; },
+    none: function (f) { return !!f.film && !f.intro; },
+    with: function (f) { return !!f.film && f.intro === 'placed'; },
+    all: function () { return true; }
+  };
+  function mdShown() {
+    var q = ($('#mdq').value || '').trim().toLowerCase(), d = MDT.dir;
+    var R = MDT.F.filter(mdIs[MDT.show] || mdIs.all).filter(function (f) { return !q || [f.title, f.year, f.by, mdDay(f.day), f.film ? 'in grifflix' : 'not in grifflix'].join(' ').toLowerCase().indexOf(q) >= 0; });
+    R.sort(function (a, b) {
+      if (MDT.sort === 'title') return d * mdArt(a.title).localeCompare(mdArt(b.title)) || a.year - b.year;
+      if (MDT.sort === 'year') return d * (a.year - b.year) || mdArt(a.title).localeCompare(mdArt(b.title));
+      if (MDT.sort === 'by') return d * String(a.by || '~').localeCompare(String(b.by || '~')) || String(a.day || '9').localeCompare(String(b.day || '9'));
+      if (!a.day !== !b.day) return a.day ? -1 : 1;   // (never shown: last, whichever way)
+      return d * String(a.day || '').localeCompare(String(b.day || '')) || mdArt(a.title).localeCompare(mdArt(b.title));
+    });
+    return R;
+  }
+  function mdTable() {
+    var F = MDT.F, R = mdShown(), n = function (k) { return F.filter(mdIs[k]).length; };
+    $('#mdshow').innerHTML = !F.length ? '' : [['miss', 'Not in Grifflix', 'The programme’s films not in Grifflix'], ['wait', 'Introduction waiting', 'Its introduction is in the folder, its film isn’t in Grifflix yet'],
+      ['none', 'No introduction', 'In Grifflix, but no introduction of it here: on YouTube where there’s a link'], ['with', 'With introductions', 'In Grifflix, with Alex Cox’s (or Mark Cousins’s) introduction'], ['all', 'All', 'Every film of the programme']].map(function (s) {
+      return '<button class="btn' + (MDT.show === s[0] ? ' primary' : '') + '" type="button" data-mdshow="' + s[0] + '" title="' + esc(s[2]) + '">' + s[1] + ' (' + n(s[0]) + ')</button>'; }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mdshow]'), function (b) { b.onclick = function () { MDT.show = b.dataset.mdshow; mdTable(); }; });
+    $('#mdbar').hidden = !F.length;
+    var np = R.filter(function (f) { return MDT.pick[f.key]; }).length;
+    $('#mdn').textContent = np ? np + ' ticked' : R.length + ' shown, none ticked: Search Tab Opener takes all shown';
+    var sy = window.scrollY, hd = function (k, t, c) { return '<th class="' + c + '" data-ms="' + k + '">' + t + (MDT.sort === k ? (MDT.dir > 0 ? ' ↑' : ' ↓') : '') + '</th>'; };
+    var all = R.length && R.every(function (f) { return MDT.pick[f.key]; });
+    $('#mdtable').innerHTML = !F.length ? '' : !R.length ? '<p class="stat">None' + (($('#mdq').value || '').trim() ? ' found.' : '.') + '</p>' :
+      '<table class="btab"><thead><tr><th class="ck"><input type="checkbox" class="cbpick" id="mdckall" aria-label="Tick all shown"' + (all ? ' checked' : '') + '></th>' +
+      hd('day', 'Shown', 'bp') + hd('title', 'Film', 'bt') + hd('year', 'Year', 'by') + hd('by', 'Introduced by', 'bw') + '<th class="bw">In Grifflix</th><th class="bw">Introduction</th><th></th></tr></thead><tbody>' +
+      R.map(function (f) {
+        var on = !!MDT.pick[f.key], it = f.intro === 'placed' ? 'With the film' : f.intro === 'waiting' ? 'In the folder, waiting for the film' : f.yt ? 'On YouTube' : 'None found';
+        return '<tr data-k="' + esc(f.key) + '"' + (on ? ' class="on"' : '') + '><td class="ck"><input type="checkbox" class="cbpick mdpk"' + (on ? ' checked' : '') + ' aria-label="Tick ' + esc(f.title) + '"></td>' +
+          '<td class="bp">' + (f.day ? esc(mdDay(f.day)) : 'Never shown') + '</td>' +
+          '<td><b>' + esc(f.title) + '</b><small class="bmob">' + esc([f.year, f.day ? 'shown ' + mdDay(f.day) : 'never shown', f.by].filter(Boolean).join(' · ')) + '</small><small class="bmob">' +
+            esc((f.film ? 'In Grifflix' : 'Not in Grifflix') + ' · ' + it) + '</small></td>' +
+          '<td class="by">' + esc(String(f.year || '')) + '</td><td class="bw">' + esc(f.by || '–') + '</td>' +
+          '<td class="bw">' + (f.film ? FL(f.film.name, f.film.year, f.film.id) : 'Not in Grifflix') + '</td><td class="bw">' + esc(it) + '</td>' +
+          '<td class="ba">' + (f.file ? '<button class="btn small" type="button" data-mdplay title="Watch the introduction waiting in the folder">▶</button> ' : '') +
+            (f.yt && f.intro !== 'placed' && !f.file ? '<a class="btn small" href="https://www.youtube.com/watch?v=' + esc(f.yt) + '" target="_blank" rel="noopener" title="Its introduction on YouTube: not in Grifflix">YouTube</a>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy);
+    Array.prototype.forEach.call(document.querySelectorAll('#mdtable th[data-ms]'), function (th) { th.onclick = function () { if (MDT.sort === th.dataset.ms) MDT.dir = -MDT.dir; else { MDT.sort = th.dataset.ms; MDT.dir = 1; } mdTable(); }; });
+    var ck = $('#mdckall'); if (ck) ck.onchange = function () { R.forEach(function (f) { if (ck.checked) MDT.pick[f.key] = 1; else delete MDT.pick[f.key]; }); mdTable(); };
+    Array.prototype.forEach.call(document.querySelectorAll('#mdtable tbody tr[data-k]'), function (tr) {
+      var k = tr.dataset.k, cb = tr.querySelector('.mdpk'), f = MDT.F.filter(function (x) { return x.key === k; })[0];
+      var set = function (v) { if (v) MDT.pick[k] = 1; else delete MDT.pick[k]; cb.checked = v; tr.classList.toggle('on', v); var n_ = R.filter(function (x) { return MDT.pick[x.key]; }).length;
+        $('#mdn').textContent = n_ ? n_ + ' ticked' : R.length + ' shown, none ticked: Search Tab Opener takes all shown'; var a_ = $('#mdckall'); if (a_) a_.checked = R.every(function (x) { return MDT.pick[x.key]; }); mdStoPrep(); };
+      cb.onchange = function () { set(cb.checked); };
+      tr.onclick = function (e) { if (e.target.closest('input, button, a')) return; set(!cb.checked); };   // (the whole row ticks it)
+      var pb = tr.querySelector('[data-mdplay]');
+      if (pb && f) pb.onclick = function () { mdPlay(tr, f.file, 7); };
+    });
+    mdStoPrep();
+  }
+  function mdPlay(tr, file, cols) {   // (an introduction waiting in the folder, watched under its row, from the Mac mini, as the BFI tab's)
+    var nx = tr.nextElementSibling; if (nx && nx.classList.contains('putrow')) { nx.remove(); return; }
+    bfiKey().then(function (key) {
+      tr.insertAdjacentHTML('afterend', '<tr class="putrow"><td></td><td colspan="' + cols + '"><video class="bfivid" controls autoplay playsinline preload="metadata" src="' + esc(GW + '/mdv/' + encodeURIComponent(file) + '?g=' + encodeURIComponent(key)) + '"></video></td></tr>');
+    }).catch(function (e) { toast(e.message || 'The Mac mini didn’t answer'); });
+  }
+  function mdUnsure(un) {
+    $('#mdusay').innerHTML = un.length ? '<b>' + un.length + '</b> file' + (un.length === 1 ? '' : 's') + ' the Mac mini can’t place by their code, day or title. Say which of the programme’s films each is, and it’s named and put with that film (now, or when the film comes).' :
+      'Nothing: every file in the folder is known by its code, day or title.';
+    var opts = MDT.F.slice().sort(function (a, b) { return String(a.day || '9').localeCompare(String(b.day || '9')); }).map(function (f) {
+      return '<option value="' + esc(f.key) + '">' + esc(f.title + ' (' + f.year + ')' + (f.day ? ', shown ' + mdDay(f.day) : '')) + '</option>'; }).join('');
+    $('#mdunsure').innerHTML = un.map(function (t, i) {
+      return '<div class="mdun" data-i="' + i + '" style="margin:14px 0;padding:12px 14px;border:1px solid var(--line, rgba(255,255,255,.15));border-radius:10px">' +
+        '<div><b>' + esc(t.file) + '</b></div><p class="stat" style="margin:4px 0 8px">' + esc(String(t.why || '').replace(/^./, function (c) { return c.toUpperCase(); })) + '</p>' +
+        '<div class="state" style="margin:0">' + (/\.mp4$/i.test(t.file) ? '<button class="btn small" type="button" data-mdwatch>▶ Watch</button>' : '') +
+        (t.guesses || []).map(function (gx) { return '<button class="btn small primary" type="button" data-mdis="' + esc(gx.key) + '">It’s ' + esc(gx.title + ' (' + gx.year + ')') + (gx.day ? ', shown ' + esc(mdDay(gx.day)) : '') + '</button>'; }).join('') +
+        '<select class="mdsel" aria-label="Which of the programme’s films it is" style="max-width:100%"><option value="">Another of the programme’s films…</option>' + opts + '</select></div><div class="mdv"></div></div>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('#mdunsure .mdun'), function (box) {
+      var t = un[+box.dataset.i];
+      var is = function (key, b) {
+        if (b) b.disabled = true;
+        mdGo({ op: 'is', file: t.file, key: key }).then(function () {
+          var f = MDT.F.filter(function (x) { return x.key === key; })[0];
+          toast('Named as ' + (f ? f.title : 'that film') + (f && f.film ? ': put with it in a moment' : ': it goes with the film when that comes'));
+          box.remove(); setTimeout(function () { mdLook(true); }, 15000);
+        }).catch(function (e) { if (b) b.disabled = false; toast(e.message); });
+      };
+      Array.prototype.forEach.call(box.querySelectorAll('[data-mdis]'), function (b) { b.onclick = function () { is(b.dataset.mdis, b); }; });
+      box.querySelector('.mdsel').onchange = function () { if (this.value) is(this.value, this); };
+      var w = box.querySelector('[data-mdwatch]');
+      if (w) w.onclick = function () {
+        var v = box.querySelector('.mdv'); if (v.innerHTML) { v.innerHTML = ''; return; }
+        bfiKey().then(function (key) { v.innerHTML = '<video class="bfivid" controls autoplay playsinline preload="metadata" style="margin-top:10px;max-width:100%" src="' + esc(GW + '/mdv/' + encodeURIComponent(t.file) + '?g=' + encodeURIComponent(key)) + '"></video>'; })
+          .catch(function (e) { toast(e.message || 'The Mac mini didn’t answer'); });
+      };
+    });
+  }
+  function mdMoved() {
+    var M = MDT.M;
+    $('#mdmsay').innerHTML = M.length ? '<b>' + M.length + '</b> put in their films’ Extras, newest first. Each is shown with the film’s extras once the site next updates.' : 'None yet.';
+    $('#mdmoved').innerHTML = M.map(function (x) {
+      return '<li>' + FL(x.film, x.year, x.id) + (x.year ? ' (' + x.year + ')' : '') + '<span class="when">' + esc(x.name) + ' · ' + esc(when(x.at * 1000)) + (x.day ? ' · shown ' + esc(mdDay(x.day)) : '') + (mdHow[x.how] ? ' · ' + mdHow[x.how] : '') + '</span></li>'; }).join('');
+  }
+  function mdChosen() { var R = mdShown(), P = R.filter(function (f) { return MDT.pick[f.key]; }); return { P: P.length ? P : R, ch: P.length }; }
+  function mdStoPrep() {   // (ready before the click, as the BFI's: the tab must open in the click itself)
+    var c = mdChosen(), P = c.P;
+    var rows = [['Box set', 'Set spine', 'Film', 'Year', 'Spine', 'Director', 'Country']].concat(P.map(function (f) { return ['', '', f.title, f.year || '', '', '', '']; }));
+    var csv = '﻿' + rows.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n');
+    var nm = (c.ch ? 'Moviedrome films chosen ' : 'Moviedrome films ' + (MDT.show === 'miss' ? 'missing ' : '')) + new Date().toISOString().slice(0, 10), base = 'https://cooperking.github.io/search-tab-opener/#from=grifflix&name=' + encodeURIComponent(nm);
+    var b64 = btoa(unescape(encodeURIComponent(csv)));
+    MSTO = { url: base + (b64.length < 24000 ? '&csv=' + encodeURIComponent('data:text/csv;base64,' + b64) : ''), csv: csv, name: nm, n: P.length, ch: c.ch };
+    if (typeof CompressionStream === 'undefined') return;
+    var mine = MSTO;
+    new Response(new Blob([csv]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer().then(function (ab) {
+      var u = new Uint8Array(ab), bin = ''; for (var i = 0; i < u.length; i += 8192) bin += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
+      if (MSTO === mine) mine.url = base + '&csvz=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }).catch(function () {});
+  }
+  $('#mdsto').onclick = function () {
+    if (!MSTO.n) { mdStoPrep(); if (!MSTO.n) return toast('Nothing shown to open'); }
+    var o = MSTO, w;
+    if (navigator.standalone && /iPhone|iPad|iPod/.test(navigator.userAgent)) { location.href = 'x-safari-' + o.url; toast(o.n + ' film' + (o.n === 1 ? '' : 's') + (o.ch ? ' chosen' : '') + ' opened in Safari'); return; }
+    w = window.open(o.url, '_blank');
+    var hand = function (e) { if (e.origin !== 'https://cooperking.github.io' || !e.data || e.data.type !== 'sto-ready' || !w || e.source !== w) return; window.removeEventListener('message', hand); w.postMessage({ type: 'sto-csv', csv: o.csv, name: o.name }, 'https://cooperking.github.io'); };
+    window.addEventListener('message', hand); setTimeout(function () { window.removeEventListener('message', hand); }, 60000);
+    toast(o.n + ' film' + (o.n === 1 ? '' : 's') + (o.ch ? ' chosen' : '') + ' to your Search Tab Opener');
+  };
+  $('#mdtext').onclick = function () {
+    var P = mdChosen().P, box = $('#mdbox');
+    box.textContent = P.map(function (f) { return f.title + (f.year ? ' ' + f.year : ''); }).join('\n'); box.hidden = false;
+    try { var sel = window.getSelection(); sel.removeAllRanges(); var rg = document.createRange(); rg.selectNodeContents(box); sel.addRange(rg); } catch (e) {}
+    box.scrollIntoView({ block: 'nearest' });
+    toast(P.length + ' film' + (P.length === 1 ? '' : 's') + ' selected: open them with your Search Tab Opener');
+  };
+  $('#mdcsv').onclick = function () {
+    var c = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }, P = mdChosen().P;
+    var csv = ['Film,Year,Shown on Moviedrome,Introduced by,In Grifflix,Introduction,YouTube'].concat(P.map(function (f) {
+      return [f.title, f.year || '', f.day || 'Never shown', f.by || '', f.film ? 'Yes' : 'No', f.intro === 'placed' ? 'With the film' : f.intro === 'waiting' ? 'Waiting in the folder' : '', f.yt ? 'https://www.youtube.com/watch?v=' + f.yt : ''].map(c).join(','); })).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'moviedrome-films' + (MDT.show === 'miss' ? '-missing' : '') + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+  };
+  $('#mdq').addEventListener('input', function () { mdTable(); });
+  $('#mdlook').onclick = function () { var b = this; b.disabled = true; b.textContent = 'Looking…';
+    mdGo({ op: 'look' }).then(function () { toast('Looking now: the list follows in a minute'); setTimeout(function () { b.disabled = false; b.textContent = 'Look now'; mdLook(true); }, 20000); })
+      .catch(function (e) { b.disabled = false; b.textContent = 'Look now'; toast(e.message); }); };
   // ---- English subtitles made ready on John's Mac (subprep.py), timed by Whisper: John, 20 Nov 2026, "pre-prepare"
   // (what it did for a film, in full: the subtitle chosen, how it was moved and how sure, each part of the film listened to, the others tried:
   // John, 21 Nov 2026, "I still need to know what the fix chose to do - if it moved them - what subtitles it chose, etc")
@@ -5017,7 +5214,7 @@ var feats = function (doc) {
   (function () {   // ---- the tabs: one group of cards at a time, the last one chosen kept (and #themes etc. in the address)
     // (each kind of thing in a tab of its own, so nothing needs scrolling for: John, 18 Nov 2026, "Can you tidy up admin putting everything
     // into clear findable tabs, so I don't have to always scroll to find things"; the old tabs' names lead to the new)
-    var TABS = ['updates', 'downloads', 'convert', 'library', 'criterion', 'a24', 'bfi', 'tocheck', 'calendar', 'members', 'mac', 'dupes'], OLD = { films: 'library', themes: 'calendar', requests: 'downloads' };
+    var TABS = ['updates', 'downloads', 'convert', 'library', 'criterion', 'a24', 'bfi', 'moviedrome', 'tocheck', 'calendar', 'members', 'mac', 'dupes'], OLD = { films: 'library', themes: 'calendar', requests: 'downloads' };
     function show(t, push) {
       t = OLD[t] || t;
       if (TABS.indexOf(t) < 0) t = 'updates';
@@ -5033,6 +5230,7 @@ var feats = function (doc) {
       store.set('grifflix-admintab', t);
       if (t === 'criterion' && GW && typeof cmfLook === 'function' && !CMF.rows) cmfLook();
       if (t === 'bfi' && typeof bfiLook === 'function') bfiLook(true);
+      if (t === 'moviedrome' && typeof mdLook === 'function') mdLook(true);
       if (push) { try { history.replaceState(null, '', '#' + t); } catch (e) {} }
       dispatchEvent(new Event('resize'));   // (the theme explorer's preview, sized now it can be seen)
     }
@@ -5074,7 +5272,7 @@ var feats = function (doc) {
     fetch('/grifflix/config.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) {
       var gw = String(c.gateway || '').replace(/\/$/, ''), t0 = Date.now();
       if (!gw) { $('#machead').textContent = 'Not connected'; return; }
-      GW = gw; saLoad(); a24Look(); crLook(); if (store.get('grifflix-admintab') === 'criterion') cmfLook(); convert(); fetching(); software(); dlLook(); hhLoad(); autoState(); lbAuto(); originals().then(orLine).catch(function () {});
+      GW = gw; saLoad(); a24Look(); crLook(); if (store.get('grifflix-admintab') === 'criterion') cmfLook(); if (store.get('grifflix-admintab') === 'moviedrome') mdLook(true); convert(); fetching(); software(); dlLook(); hhLoad(); autoState(); lbAuto(); originals().then(orLine).catch(function () {});
       return fetch(gw + '/api/me', { headers: { Authorization: 'Bearer ' + TOKEN } }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (me) {
         var L = me.libraries || {};
         $('#machead').innerHTML = 'Answering <em>(' + (Date.now() - t0) + ' ms)</em>';
