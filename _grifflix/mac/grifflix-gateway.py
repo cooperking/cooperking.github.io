@@ -12211,7 +12211,9 @@ def md_get_once(g, tries=1):
                 got.append(n)
             except OSError as e:
                 log('Moviedrome introduction %s not put in Moviedrome: %s' % (n, e))
-        limited = bool(re.search(r'(?i)rate.?limit|try again later|sign in to confirm', out))
+        # (YouTube asking it to wait, not one age-restricted ("Sign in to confirm your age"), private or removed, which waiting won't change:
+        # Exotica's, age-restricted, was taken for being asked to wait, and the six it couldn't get tried again for nothing: 7 Dec 2026)
+        limited = bool(re.search(r"(?i)rate.?limit|try again later|confirm (?:that )?you.?re not a bot", out))
         failed = [l[:200] for l in out.splitlines() if l.startswith('ERROR:')]
         st.update(running=False, at=int(time.time()), got=len(got), failed=failed[:60], limited=limited, error='')
         log('Moviedrome introductions got: %d of %d%s' % (len(got), len(want), '; %d YouTube wouldn’t give' % len(failed) if failed else ''))
