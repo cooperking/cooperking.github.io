@@ -9638,8 +9638,9 @@ def crit_missing_now():
 
 def crit_owned(g, by_spine, by_ty):
     """The Criterion pages of the films Grifflix has: by Criterion's list matched to them, by TMDB number, by spine in a folder's name, and
-    by title and year (a year either side)."""
-    owned = set(sl for _, sl in crit_pairs(g))
+    by title and year (a year either side), and by director (crit_by_director)."""
+    rest = []
+    owned = set(sl for _, sl in crit_pairs(g, rest))
     try:
         its = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'Movie,Series', 'Fields': 'Path,ProductionYear,ProviderIds'}, timeout=180).get('Items') or []
         by_t = crit_tmdb_slugs()
@@ -9656,7 +9657,48 @@ def crit_owned(g, by_spine, by_ty):
                     break
     except Exception as e:
         log('Criterion missing:', e)
+    try:
+        crit_by_director(g, rest, owned)
+    except Exception as e:
+        log('Criterion missing, by director:', e)
     return owned
+
+
+def crit_by_director(g, rest, owned):
+    """Criterion's pages had in Grifflix by another name, found by director: a film of The Criterion Collection not paired with any page
+    (`rest`, from crit_pairs) claims a page not yet had of the same director, of its year (a year either side) or naming it; and a page
+    without a year, a set of films (Scorsese Shorts, The Kennedy Films of Robert Drew & Associates), by any of them. Added to `owned`.
+    (John, 7 Dec 2026, "crierion films in the admin tab are showing films that I have": 1984 is Nineteen Eighty-Four here, Les Blank:
+    Always for Pleasure is its film Always for Pleasure, and the short films of Scorsese Shorts and the Kennedy films are here each by its
+    own name.)"""
+    if not rest:
+        return
+    dirs = {}
+    ids = [it['Id'] for it in rest]
+    for i in range(0, len(ids), 40):
+        for it in (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Ids': ','.join(ids[i:i + 40]), 'Fields': 'People'}, timeout=60) or {}).get('Items') or []:
+            dirs[it['Id']] = set(fold(p.get('Name')) for p in it.get('People') or [] if p.get('Type') == 'Director' and p.get('Name'))
+    n = 0
+    for f in load(os.path.expanduser('~/Grifflix/criterion-list.json'), []) or []:
+        link = str(f.get('link') or '')
+        if '/films/' not in link:
+            continue
+        sl = link.replace('https://www.criterion.com/films/', '')
+        if not sl or sl in owned:
+            continue
+        ds = set(fold(d) for d in re.split(r',|&|\band\b', str(f.get('director') or '')) if d.strip())
+        if not ds:
+            continue
+        y, ft = str(f.get('year') or ''), fold(f.get('title'))
+        for it in rest:
+            if not ds & dirs.get(it['Id'], set()):
+                continue
+            nm = fold(it.get('Name'))
+            if not re.match(r'^\d{4}$', y) or abs(int(y) - int(it.get('ProductionYear') or 0)) <= 1 or (len(nm) >= 6 and nm in ft):
+                owned.add(sl)
+                n += 1
+                break
+    return n
 
 
 def give_countries(g):
@@ -9715,9 +9757,9 @@ def crit_tmdb_slugs():
     return out
 
 
-def crit_pairs(g):
+def crit_pairs(g, rest=None):
     """The films of The Criterion Collection, each with its page on criterion.com (from Criterion's list John last gave: its title and
-    year, a year either side allowed): [(item id, page)]."""
+    year, a year either side allowed): [(item id, page)]. Those not paired are added to `rest`, when given."""
     lst = load(os.path.expanduser('~/Grifflix/criterion-list.json'), []) or []
     by = {}
     for f in lst:
@@ -9737,6 +9779,8 @@ def crit_pairs(g):
             by_t.get(str((it.get('ProviderIds') or {}).get('Tmdb') or ''))   # (or by its TMDB number, its year another)
         if sl:
             out.append((it['Id'], sl))
+        elif rest is not None:
+            rest.append(it)
     return out
 
 
@@ -9777,10 +9821,14 @@ def new_follow_up(paths=()):
     covers going over the whole drive: 42 runs that day, the media server too busy to answer (John, 21 Nov 2026, "The converter shouldn't be
     putting that much pressure on the server")."""
     now_ = time.time()
+    came_ = set()
     for p_ in paths or ():   # (each one's own folder in Movies, for the covers)
         rel_ = os.path.relpath(str(p_), os.path.join(os.environ.get('GRIFFLIX_MEDIA') or '/Volumes/G-Drive/Grifflix', 'Movies'))
         if not rel_.startswith('..') and rel_ != '.':   # (one way of writing its accents: the same folder came twice, 7 Dec 2026)
-            NEW_FU['folders'].add(unicodedata.normalize('NFC', rel_.split(os.sep)[0]))
+            came_.add(unicodedata.normalize('NFC', rel_.split(os.sep)[0]))
+    NEW_FU['folders'].update(came_)
+    if came_:
+        crit_quick_soon(came_)   # (its place in The Criterion Collection in a few minutes, not after the wait below)
     if NEW_FU['t']:
         NEW_FU['t'].cancel()
     else:
@@ -9799,6 +9847,113 @@ def new_follow_up(paths=()):
     NEW_FU['t'] = threading.Timer(wait_, run)
     NEW_FU['t'].daemon = True
     NEW_FU['t'].start()
+
+
+CRIT_Q = {'t': None, 'folders': set(), 'tries': {}}
+
+
+def crit_quick_soon(folders, wait=180):
+    """A film just come in put in The Criterion Collection three minutes on (the media server has it by then), on its own, while its cover
+    and the rest wait for films to stop coming in (new_follow_up): Bim, the Little Donkey and Xala waited for that, a quarter of an hour,
+    before they were Criterion films on the site (John, 7 Dec 2026, "Bim isn't added to the collection")."""
+    CRIT_Q['folders'].update(folders)
+    if CRIT_Q['t']:
+        CRIT_Q['t'].cancel()
+    CRIT_Q['t'] = threading.Timer(wait, crit_quick)
+    CRIT_Q['t'].daemon = True
+    CRIT_Q['t'].start()
+
+
+def crit_quick():
+    CRIT_Q['t'] = None
+    want, CRIT_Q['folders'] = CRIT_Q['folders'], set()
+    g = G_REF[0] if G_REF else None
+    if not g or not want:
+        return
+    try:
+        waiting = crit_quick_put(g, want)
+    except Exception as e:
+        log('Criterion, straight away: %s' % str(e)[:160])
+        return
+    # (a folder whose film the media server hasn't yet: looked at again in four minutes, twice at most)
+    again = set()
+    for f in waiting:
+        CRIT_Q['tries'][f] = CRIT_Q['tries'].get(f, 0) + 1
+        if CRIT_Q['tries'][f] <= 2:
+            again.add(f)
+        else:
+            CRIT_Q['tries'].pop(f, None)
+    for f in set(want) - set(waiting):
+        CRIT_Q['tries'].pop(f, None)
+    if again:
+        crit_quick_soon(again, 240)
+
+
+def crit_cover_name(title, year):
+    """The file name of a Criterion cover, as criterion-covers.py names it (thefreshman_1925.jpg)."""
+    ex = {'ø': 'o', 'Ø': 'O', 'æ': 'ae', 'Æ': 'AE', 'œ': 'oe', 'Œ': 'OE', 'ß': 'ss', 'ł': 'l', 'Ł': 'L', 'đ': 'd', 'Đ': 'D', 'þ': 'th', 'ð': 'd'}
+    plain = lambda t: unicodedata.normalize('NFKD', ''.join(ex.get(c, c) for c in str(t or ''))).encode('ascii', 'ignore').decode()
+    t, y = re.sub(r'[^a-zA-Z0-9]', '', plain(title)).lower(), re.sub(r'[^a-zA-Z0-9]', '', plain(year)).lower()
+    return '%s_%s.jpg' % (t, y) if y else '%s.jpg' % t
+
+
+def crit_quick_put(g, want):
+    """The films in these Movies folders that are Criterion's (by TMDB number, or title and year as crit_pairs) and have their Criterion
+    cover on the drive (John, 16 Nov 2026: "they must have a proper criterion image to go in the collection") put in The Criterion
+    Collection. Gives back the folders whose film the media server hasn't yet."""
+    media = os.environ.get('GRIFFLIX_MEDIA') or '/Volumes/G-Drive/Grifflix'
+    movies = os.path.join(media, 'Movies')
+    XD = ('other', 'others', 'extras', 'extra', 'featurettes', 'behind the scenes', 'deleted scenes', 'interviews', 'trailers', 'shorts', 'scenes', 'bonus')
+    its = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'Movie', 'Fields': 'Path,ProviderIds,ProductionYear',
+                                                            'SortBy': 'DateCreated', 'SortOrder': 'Descending', 'Limit': '100'}, timeout=60) or {}).get('Items') or []
+    mine = {}
+    for it in its:
+        rel = os.path.relpath(it.get('Path') or '/', movies)
+        parts = rel.split(os.sep)
+        if rel.startswith('..') or len(parts) < 2 or (len(parts) > 2 and parts[1].lower() in XD):
+            continue
+        f = unicodedata.normalize('NFC', parts[0])
+        if f in want:
+            mine.setdefault(f, []).append(it)
+    waiting = set(want) - set(mine)
+    if not mine:
+        return waiting
+    ent, by = {}, {}
+    for f in load(os.path.expanduser('~/Grifflix/criterion-list.json'), []) or []:
+        sl = str(f.get('link') or '').replace('https://www.criterion.com/films/', '')
+        if sl and '/' not in sl:
+            ent[sl] = f
+            if re.match(r'^\d{4}$', str(f.get('year') or '')):
+                by.setdefault((fold(f.get('title')), int(f['year'])), sl)
+    if not ent:
+        return set()
+    by_t = crit_tmdb_slugs()
+    sets = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'BoxSet'}) or {}).get('Items') or []
+    box = next((x for x in sets if (x.get('Name') or '').strip().lower() == 'the criterion collection'), None)
+    if not box:
+        return set()
+    held = set(x['Id'] for x in (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': box['Id']}) or {}).get('Items') or [])
+    covers = os.path.join(media, 'Criterion covers')
+    put = []
+    for its_ in mine.values():
+        for it in its_:
+            if it['Id'] in held:
+                continue
+            y = it.get('ProductionYear') or 0
+            sl = by_t.get(str((it.get('ProviderIds') or {}).get('Tmdb') or '')) or \
+                next((by[(fold(it.get('Name')), y + d)] for d in (0, 1, -1) if (fold(it.get('Name')), y + d) in by), None)
+            if not sl:
+                continue
+            c = crit_cover_name(ent[sl].get('title'), ent[sl].get('year'))
+            if not any(os.path.exists(p) and os.path.getsize(p) > 5000 for p in (os.path.join(covers, c), os.path.join(covers, c[:-4] + '.png'))):
+                continue
+            put.append((it['Id'], it.get('Name')))
+    if put:
+        g.jf.call('POST', '/Collections/%s/Items' % box['Id'], query={'Ids': ','.join(i for i, _ in put)})
+        log('Criterion, straight away: in The Criterion Collection: %s' % ', '.join(n or '?' for _, n in put)[:300])
+        g.forget()
+        g.publish_soon = time.time() + 60
+    return waiting
 
 
 def after_fixes():
