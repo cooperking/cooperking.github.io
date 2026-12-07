@@ -174,6 +174,9 @@ html.tv .pic.odd::before { filter: brightness(.35); inset: 0; }
 .pic.odd img { object-fit: contain !important; }
 /* (the themes: such a poster whole, wherever a theme shows it, on the theme's own ground: John, 16 Nov 2026) */
 .th:not(.th-picture) .vday.podd, .tday.podd, .hday.podd, .th .vday.podd u, .th .vday.podd .ph, .th .vday.podd .pp, .th .podd .np u, .codepic.podd, .cposter.podd, .mposter.podd { background-size: contain !important; background-repeat: no-repeat !important; background-position: center !important; }
+.cwrow.cwedit .strip [data-item] .pic { outline: 2px dashed var(--fg-2, rgba(255,255,255,.6)); outline-offset: 3px; }   /* (Carry on watching in Edit: each one to take off: 7 Dec 2026) */
+.cwrow.cwedit .strip [data-item] .pic::after { content: '\00d7'; position: absolute; top: 6px; right: 6px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; background: rgba(0, 0, 0, .78); color: #fff; font: 400 22px/30px var(--sans, sans-serif); text-align: center; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
+.cwrow .cwgoing { opacity: .35; pointer-events: none; }
 .card .bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--fg); }
 .card .t { margin-top: 8px; font: 600 15px/1.2 var(--kfont); text-transform: uppercase; letter-spacing: .03em; color: var(--fg); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .card .s { margin-top: 2px; font: 600 10px/1.3 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
@@ -2962,7 +2965,7 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '334575e2b3d9' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '787c6fd89e85' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -6611,9 +6614,26 @@ function drawRows(R, into) {
   var rows = [['continue', 'Carry on watching', true], ['movies', 'Recently added', false], ['tv', 'Recent TV', false]], h = '', all = [];   // (one font: John, 8 Nov 2026)
   rows.forEach(function (r) {
     var items = R[r[0]] || []; if (!items.length) return; all = all.concat(items);
-    h += '<section class="row"><h2><span>' + r[1] + '</span>' + (r[0] !== 'continue' ? '<button class="more" data-more="' + r[0] + '">See all</button>' : '') + '</h2><div class="strip' + (r[2] ? ' wide' : '') + '">' + items.map(function (i) { return cardHTML(i, r[2]); }).join('') + '</div></section>';
+    // (Carry on watching: Edit, then a film tapped is taken off it, its place kept, back if it's played again: John, 7 Dec 2026, "Id like to have
+    // the option to remove carry on watching from items I select". Not on the TV)
+    h += '<section class="row' + (r[0] === 'continue' ? ' cwrow' : '') + '"><h2><span>' + r[1] + '</span>' + (r[0] !== 'continue' ? '<button class="more" data-more="' + r[0] + '">See all</button>' : !TV && !PUBLIC && !DEMO ? '<button class="more" type="button" data-cwedit="1" aria-pressed="false">Edit</button>' : '') + '</h2><div class="strip' + (r[2] ? ' wide' : '') + '">' + items.map(function (i) { return cardHTML(i, r[2]); }).join('') + '</div></section>';
   });
   el.innerHTML = h; wireCards(el, all);
+  $$('.cwrow', el).forEach(function (sec) {
+    var eb = sec.querySelector('[data-cwedit]'); if (!eb) return;
+    eb.onclick = function () { var on = !sec.classList.contains('cwedit'); sec.classList.toggle('cwedit', on); eb.textContent = on ? 'Done' : 'Edit'; eb.setAttribute('aria-pressed', on); };
+    sec.addEventListener('click', function (e) {   // (in Edit, a film tapped is taken off, not opened)
+      if (!sec.classList.contains('cwedit')) return;
+      var c = e.target.closest && e.target.closest('[data-item]'); if (!c || !sec.contains(c)) return;
+      e.preventDefault(); e.stopPropagation();
+      var id = c.dataset.item; c.classList.add('cwgoing');
+      mac('progress', { id: id, hide: true }).then(function () {
+        R.continue = (R.continue || []).filter(function (x) { return x.id !== id; }); c.remove();
+        toast('Taken off Carry on watching: play it again and it’s back where you were');
+        if (!sec.querySelector('[data-item]')) sec.remove();
+      }).catch(function (er) { c.classList.remove('cwgoing'); oops(er); });
+    }, true);
+  });
   $$('[data-more]', el).forEach(function (b) { b.onclick = function () { var bs = $('#bsin'); if (into && bs && bs.contains(into)) { browseIn(bs, b.dataset.more); } else location.hash = '#browse/' + b.dataset.more; }; });
 }
 
