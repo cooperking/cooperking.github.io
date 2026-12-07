@@ -28,8 +28,9 @@ OUT = os.path.join(HOME, 'criterion-books')
 EXTRAS = os.path.join(HOME, 'criterion-extras.json')
 SCANS = os.path.join(HOME, 'criterion-booklets.json')   # (where the Criterion scans were unpacked: gdrive.py's)
 PRINTS = os.path.join(OUT, 'prints.json')   # (each booklet's file, as it last was, and what's in it: fingerprint)
-V = 5   # (the way it's done: a booklet done an older way is done again. 3: columns found past a heading across them; English first, 7 Dec 2026.
-# 4: a page upside down found by how its lines run, not by how well its words read; 5: and first by Vision's own corners, 7 Dec 2026)
+V = 6   # (the way it's done: a booklet done an older way is done again. 3: columns found past a heading across them; English first, 7 Dec 2026.
+# 4: a page upside down found by how its lines run, not by how well its words read; 5: and first by Vision's own corners; 6: a cover's
+# few lines enough, 7 Dec 2026)
 
 
 def say(*a):
@@ -259,7 +260,8 @@ def upside_down(dirs, way):
     """Upside down: by Vision's own corners where there are enough of them (on a page upside down it says each line runs right to left:
     every line of a credits page or a chapter list, which have no paragraphs for which_way to go by), else by how its lines run."""
     u, o = dirs.get('up', 0), dirs.get('over', 0)
-    if u + o >= 3 and (o > 2 * u or u > 2 * o):
+    if u + o and (o > 2 * u or u > 2 * o):   # (a cover's one or two lines enough: turned over only if it then reads the right way up (do_book);
+        # The Burmese Harp's and An Autumn Afternoon's covers, two lines each, both right to left, were left upside down, 7 Dec 2026)
         return o > 2 * u
     return way[1] >= way[0] + 3 and way[1] > 2 * way[0]
 
@@ -267,7 +269,7 @@ def upside_down(dirs, way):
 def on_side(dirs):
     """On its side, by Vision's corners: a quarter turn clockwise (1) if its lines run up the page, back (3) if down it, else 0."""
     r, f = dirs.get('rise', 0), dirs.get('fall', 0)
-    if r + f >= 3 and r + f > 2 * (dirs.get('up', 0) + dirs.get('over', 0)):
+    if r + f and r + f > 2 * (dirs.get('up', 0) + dirs.get('over', 0)):   # (turned only if it then reads across: do_book)
         return 1 if r >= f else 3
     return 0
 
@@ -470,12 +472,14 @@ def do_book(pdf):
         lines = read(up, dirs=dirs)
         W, H = Quartz.CGImageGetWidth(up), Quartz.CGImageGetHeight(up)
         side = on_side(dirs) or (1 if sideways(lines, W, H) else 0)
-        if side:   # (its words read on their side: a quarter turn more, the way its lines run)
-            bq = (bq + side) % 4
-            up = turn(big, bq)
-            dirs = {}
-            lines = read(up, dirs=dirs)
-            W, H = Quartz.CGImageGetWidth(up), Quartz.CGImageGetHeight(up)
+        if side:   # (its words read on their side: a quarter turn more, the way its lines run, if they then run across)
+            up2 = turn(big, (bq + side) % 4)
+            d2 = {}
+            l2 = read(up2, dirs=d2)
+            W2, H2 = Quartz.CGImageGetWidth(up2), Quartz.CGImageGetHeight(up2)
+            across = d2.get('up', 0) + d2.get('over', 0) > d2.get('rise', 0) + d2.get('fall', 0) if (d2 or dirs) else True   # (no corners at all: an older macOS)
+            if not on_side(d2) and not sideways(l2, W2, H2) and across:
+                bq, up, lines, dirs, W, H = (bq + side) % 4, up2, l2, d2, W2, H2
         way = which_way(lines)
         if upside_down(dirs, way):   # (upside down, by Vision's corners or how its lines run: turned over, if it reads the right way up then)
             up2 = turn(big, (bq + 2) % 4)
