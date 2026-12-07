@@ -353,6 +353,22 @@ export default {
       } else out.none = true;
       if (env.MEDIA) await env.MEDIA.put('diag/pub293.json', JSON.stringify(out, null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(async e => { if (env.MEDIA) await env.MEDIA.put('diag/pub293.json', JSON.stringify({ error: String(e && (e.stack || e.message) || e) }), { httpMetadata: { contentType: 'application/json' } }).catch(() => {}); }));
+    ctx.waitUntil((async () => {   // once: 6 Dec 2026's song (Modern Chemistry) published as its facts were written, with no notification (John, 7 Dec 2026: "forgot to sign off yesterdays song. Needs publishing without notifications")
+      if (await env.SOTD.get('pub300')) return;
+      await env.SOTD.put('pub300', String(Date.now()));
+      const t = '0R0QQMC6StQ78L2LKeVozG', sent = (await env.SOTD.get('pushSent', 'json')) || [];
+      if (!sent.includes(t)) await env.SOTD.put('pushSent', JSON.stringify(sent.concat(t).slice(-60)));   // (never notified)
+      const pend = await (await fetch(SITE_SONGS + 'facts-pending.json?t=' + Date.now(), { cf: { cacheTtl: 0 } })).json(), e = ((pend || {}).songs || {})[t];
+      const out = { at: new Date().toISOString() };
+      if (e) {
+        const signed = (await env.SOTD.get('factsSigned', 'json')) || {};
+        const a = {}; for (const [k, v] of Object.entries(e.a || {})) a[k] = { name: String(v.name || '').slice(0, 200), f: (v.f || []).map(cleanFact).filter(Boolean) };
+        signed[t] = { at: out.at, s: (e.s || []).map(cleanFact).filter(Boolean), a };
+        await env.SOTD.put('factsSigned', JSON.stringify(signed));
+        out.job = await startFactsJob(env, out.at); out.s = signed[t].s.length;
+      } else out.none = true;
+      if (env.MEDIA) await env.MEDIA.put('diag/pub300.json', JSON.stringify(out, null, 1), { httpMetadata: { contentType: 'application/json' } });
+    })().catch(async e => { if (env.MEDIA) await env.MEDIA.put('diag/pub300.json', JSON.stringify({ error: String(e && (e.stack || e.message) || e) }), { httpMetadata: { contentType: 'application/json' } }).catch(() => {}); }));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
       await env.SOTD.put('diagCollab4', String(Date.now()));
