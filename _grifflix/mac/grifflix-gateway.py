@@ -2147,12 +2147,16 @@ def make_handler(g):
                                 if ' & ' in str(f_.get('title') or ''):
                                     for h_ in str(f_['title']).split(' & '):
                                         HALF_.setdefault(fold(h_), f_)
+                        NOTS_ = crit_not()
                         for i in raw:
                             if i['Id'] in items:
                                 sp = spine_of(i.get('Path'), key == 'tv')
                                 o_ = items[i['Id']]
                                 for k_ in ('spine', 'cdir', 'ccty', 'ctags', 'cset', 'csetsp', 'csetimg', 'csetfimg', 'csetdesc', 'csetmiss', 'csetfeat'):
                                     o_.pop(k_, None)
+                                nc_ = key == 'movies' and not_crit(i.get('Path'), NOTS_)   # (a folder John has said isn't Criterion's film of its name)
+                                if nc_:
+                                    sp = None
                                 if sp:
                                     o_['spine'] = sp
                                 d_, c_, t_, s_, sl0_ = CL.get(int(sp), ('', '', [], [], '')) if sp and str(sp).isdigit() else ('', '', [], [], '')
@@ -2166,7 +2170,7 @@ def make_handler(g):
                                     pk2_ = next((c for c in cs_ if c[0] in (fold(i.get('Name')), fn2_)), None) or next((c for c in cs_ if c[1].isdigit() and abs(int(c[1]) - y2_) <= 1), None)
                                     if pk2_:
                                         d_, c_, t_, s_, sl0_ = pk2_[2]
-                                if not (d_ or t_) and key == 'movies':
+                                if not (d_ or t_) and key == 'movies' and not nc_:
                                     y_ = i.get('ProductionYear') or 0
                                     fn_ = fold(re.sub(r'\s*\((19|20)\d\d\)\s*$', '', os.path.basename(os.path.dirname(i.get('Path') or '')).strip()))   # (its folder's name too, where the media server named it otherwise: Anthem taken for "Echo Anthem")
                                     # (and its folder's year too, where TMDB dates it otherwise: The Woman with the Knife is 1969 in its folder and
@@ -2207,12 +2211,12 @@ def make_handler(g):
                                     o_['ytmdb'] = o_['year']
                                     o_['year'] = int(cy_)
                                 fd_ = os.path.dirname(i.get('Path') or '')
-                                af_ = ANTH_.get(fold(re.sub(r'\s*\((19|20)\d\d\)\s*$', '', os.path.basename(fd_)))) if key == 'movies' and FOLDN_.get(fd_, 0) > 1 else None
-                                if not af_ and key == 'movies':   # (or its films each in a folder of their own inside the release's: "Jimi Plays Monterey &
+                                af_ = ANTH_.get(fold(re.sub(r'\s*\((19|20)\d\d\)\s*$', '', os.path.basename(fd_)))) if key == 'movies' and FOLDN_.get(fd_, 0) > 1 and not nc_ else None
+                                if not af_ and key == 'movies' and not nc_:   # (or its films each in a folder of their own inside the release's: "Jimi Plays Monterey &
                                     # Shake! Otis at Monterey (1986)/Jimi Plays Monterey (1987)/…": John, 21 Nov 2026, "have both but are separate files")
                                     up_ = os.path.dirname(fd_)
                                     af_ = ANTH_.get(fold(re.sub(r'\s*\((19|20)\d\d\)\s*$', '', os.path.basename(up_)))) if FOLDP_.get(up_, 0) > 1 and os.path.basename(fd_).lower() not in XDIRS else None   # (not a film's own extras folder)
-                                if not af_ and key == 'movies' and not sl0_:   # (one of a release's two films, in a folder of its own)
+                                if not af_ and key == 'movies' and not sl0_ and not nc_:   # (one of a release's two films, in a folder of its own)
                                     af_ = HALF_.get(fold(i.get('Name'))) or HALF_.get(fold(re.sub(r'\s*\((19|20)\d\d\)\s*$', '', os.path.basename(fd_))))
                                     if af_ and not (str(af_.get('year') or '').isdigit() and abs(int(af_['year']) - (i.get('ProductionYear') or 0)) <= 2):
                                         af_ = None   # (only of its own years: not another film of the same name)
@@ -9643,8 +9647,10 @@ def crit_owned(g, by_spine, by_ty):
     owned = set(sl for _, sl in crit_pairs(g, rest))
     try:
         its = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'Movie,Series', 'Fields': 'Path,ProductionYear,ProviderIds'}, timeout=180).get('Items') or []
-        by_t = crit_tmdb_slugs()
+        by_t, nots = crit_tmdb_slugs(), crit_not()
         for it in its:
+            if not_crit(it.get('Path'), nots):
+                continue
             if str((it.get('ProviderIds') or {}).get('Tmdb') or '') in by_t:   # (by its TMDB number, whatever year it has here)
                 owned.add(by_t[str(it['ProviderIds']['Tmdb'])])
             sp = spine_of(it.get('Path'), it.get('Type') == 'Series')
@@ -9740,6 +9746,20 @@ def give_countries(g):
         g.publish_soon = time.time() + 120
 
 
+def crit_not():
+    """The film folders John has said aren't Criterion's film of their name (~/Grifflix/criterion-not.json, {folder: why}): never taken
+    for it, by the covers, The Criterion Collection, the site's Criterion details or the missing list (John, 7 Dec 2026: Emma Dante's
+    Misericordia (2023), taken for Criterion's Misericordia (Alain Guiraudie, 2024) by its name and a year out, "Make sure image is put
+    back and it's out of the criterion collecton")."""
+    return set(unicodedata.normalize('NFC', str(k)) for k in (load(os.path.expanduser('~/Grifflix/criterion-not.json'), {}) or {}))
+
+
+def not_crit(path, nots=None):
+    """Whether a film's file is in one of those folders (crit_not)."""
+    nots = crit_not() if nots is None else nots
+    return bool(nots) and unicodedata.normalize('NFC', os.path.basename(os.path.dirname(path or ''))) in nots
+
+
 def crit_tmdb_slugs():
     """TMDB's number for each Criterion film → its page's name on criterion.com (criterion-tmdb.json and the list): a film known by its
     number whatever year it has in Grifflix (The Men Who Tread on the Tiger's Tail is Criterion's 1945 and TMDB's 1952: John, 23 Nov 2026)."""
@@ -9771,8 +9791,9 @@ def crit_pairs(g, rest=None):
     if not box:
         return []
     out, by_t = [], crit_tmdb_slugs()
-    for it in g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': box['Id'], 'Fields': 'ProductionYear,ProviderIds'}).get('Items') or []:
-        if it.get('Type') not in ('Movie', 'Series'):
+    nots = crit_not()
+    for it in g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': box['Id'], 'Fields': 'ProductionYear,ProviderIds,Path'}).get('Items') or []:
+        if it.get('Type') not in ('Movie', 'Series') or not_crit(it.get('Path'), nots):
             continue
         y = it.get('ProductionYear') or 0
         sl = next((by[(fold(it.get('Name')), y + d)] for d in (0, 1, -1) if (fold(it.get('Name')), y + d) in by), None) or \
@@ -9906,8 +9927,10 @@ def crit_quick_put(g, want):
     XD = ('other', 'others', 'extras', 'extra', 'featurettes', 'behind the scenes', 'deleted scenes', 'interviews', 'trailers', 'shorts', 'scenes', 'bonus')
     its = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'Movie', 'Fields': 'Path,ProviderIds,ProductionYear',
                                                             'SortBy': 'DateCreated', 'SortOrder': 'Descending', 'Limit': '100'}, timeout=60) or {}).get('Items') or []
-    mine = {}
+    mine, nots = {}, crit_not()
     for it in its:
+        if not_crit(it.get('Path'), nots):
+            continue
         rel = os.path.relpath(it.get('Path') or '/', movies)
         parts = rel.split(os.sep)
         if rel.startswith('..') or len(parts) < 2 or (len(parts) > 2 and parts[1].lower() in XD):
@@ -15627,33 +15650,61 @@ def serve():
             log('By Brakhage into The Criterion Collection:', e)
     threading.Thread(target=brak_into_criterion, daemon=True).start()
 
-    def misericordia_name():   # (once: Emma Dante's Misericordia (2023), in its folder "Misericordia (2023)", named Mercy from TMDB and so found
-        # by neither "Misery" nor "Misericordia": named so it is, with her name, as two films are told apart ("It's a Wonderful Life (Colour)"),
-        # and not paired with Criterion's Misericordia (Alain Guiraudie, 2024), which John hasn't (John, 7 Dec 2026, "it doesn't come up in
-        # grifflix on a search for Misery or Misericordia"). His own name for it, from its page, wins after.
-        mk = os.path.expanduser('~/Grifflix/misericordia-name.done')
+    def misericordia_fix():   # (once: Emma Dante's Misericordia (2023), TMDB's Mercy, in its folder "Misericordia (2023)", had been taken for
+        # Criterion's Misericordia (Alain Guiraudie, 2024) by its name and a year out: given Criterion's cover, put in The Criterion Collection,
+        # shown with Guiraudie as its director and 2024 as its year. Never Criterion's again (criterion-not.json), out of the collection,
+        # Criterion's cover taken off (kept in pictures-before), named by its own title on TMDB, Misericordia, and everything else, its own
+        # picture too, read from TMDB afresh (John, 7 Dec 2026, "it should just be matched by its coorect title and name via tmdb", "Make sure
+        # image is put back and it's out of the criterion collecton")
+        mk = os.path.expanduser('~/Grifflix/misericordia-fix.done')
         if os.path.exists(mk):
             return
         time.sleep(45)
         try:
-            iid = '161a0eecbcbd0709061ec2182ca7186b'
+            import shutil
+            iid, folder = '161a0eecbcbd0709061ec2182ca7186b', 'Misericordia (2023)'
             full = g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, iid)) or {}
-            if not full or 'Misericordia (2023)' not in (full.get('Path') or ''):
+            if not full or unicodedata.normalize('NFC', os.path.basename(os.path.dirname(full.get('Path') or ''))) != folder:
                 log('Misericordia: not in the library as it was')
                 open(mk, 'w').write('not found')
                 return
-            if full.get('Name') == 'Mercy':
-                full['Name'] = 'Misericordia (Emma Dante)'
-                full['LockedFields'] = sorted(set((full.get('LockedFields') or []) + ['Name']))
-                g.jf.call('POST', '/Items/%s' % iid, full)
-                record('renamed', film='Mercy', id=iid, to='Misericordia (Emma Dante)', by='John (7 Dec 2026)')
-                log('Misericordia: Mercy (2023) named Misericordia (Emma Dante)')
-                g.forget()
-                g.publish_soon = time.time() + 30
+            nf = os.path.expanduser('~/Grifflix/criterion-not.json')
+            nots = load(nf, {}) or {}
+            nots[folder] = 'Emma Dante’s Misericordia (2023), not Criterion’s (Alain Guiraudie, 2024): John, 7 Dec 2026'
+            save(nf, nots)
+            for sf in ('criterion-spines.json', 'criterion-spines-own.json'):   # (its spine, Criterion's film's, gone)
+                sp_ = os.path.expanduser('~/Grifflix/' + sf)
+                d_ = load(sp_, None)
+                if isinstance(d_, dict) and any(unicodedata.normalize('NFC', k) == folder for k in d_):
+                    save(sp_, {k: v for k, v in d_.items() if unicodedata.normalize('NFC', k) != folder})
+            SPINES['at'] = None
+            sets = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'BoxSet'}) or {}).get('Items') or []
+            box = next((x for x in sets if (x.get('Name') or '').strip().lower() == 'the criterion collection'), None)
+            if box:
+                g.jf.call('DELETE', '/Collections/%s/Items' % box['Id'], query={'Ids': iid})
+            fd = os.path.dirname(full['Path'])
+            keep, moved = os.path.join(APP_DIR, 'pictures-before', 'misericordia-%d' % time.time()), []
+            for n in ('poster.jpg', 'poster.jpeg', 'poster.png', 'folder.jpg', 'folder.png'):
+                if os.path.exists(os.path.join(fd, n)):
+                    os.makedirs(keep, exist_ok=True)
+                    shutil.move(os.path.join(fd, n), os.path.join(keep, n))
+                    moved.append(n)
+            full = g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, iid)) or full
+            full['Name'] = 'Misericordia'
+            full['LockedFields'] = sorted(set((full.get('LockedFields') or []) + ['Name']))
+            g.jf.call('POST', '/Items/%s' % iid, full)
+            g.jf.call('POST', '/Items/%s/Refresh' % iid, query={'metadataRefreshMode': 'FullRefresh', 'imageRefreshMode': 'FullRefresh',
+                                                                 'replaceAllMetadata': 'true', 'replaceAllImages': 'true'})
+            record('not criterion', film='Misericordia (2023)', id=iid, was='Mercy, in The Criterion Collection as Criterion’s Misericordia (2024)',
+                   now='Misericordia, its own TMDB details and picture', pictures_kept=keep if moved else '', by='John (7 Dec 2026)')
+            log('Misericordia: not Criterion’s; out of The Criterion Collection, %s, named Misericordia, read again from TMDB'
+                % ('Criterion’s cover taken off (kept in %s)' % keep if moved else 'no cover of Criterion’s in its folder'))
+            g.forget()
+            g.publish_soon = time.time() + 120
             open(mk, 'w').write(time.strftime('%Y-%m-%d %H:%M'))
         except Exception as e:
             log('Misericordia: %s' % str(e)[:200])
-    threading.Thread(target=misericordia_name, daemon=True).start()
+    threading.Thread(target=misericordia_fix, daemon=True).start()
     try:   # (once: the film lost before the fix in /macagent/next, put back first)
         mk = os.path.expanduser('~/Grifflix/macq-lost3.done')   # (again, after the planning bug of 18 Nov 2026 passed it over, and the test run held it up)
         if not os.path.exists(mk):

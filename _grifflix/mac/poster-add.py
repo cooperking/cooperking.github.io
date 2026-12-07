@@ -156,6 +156,13 @@ def main():
     # (each folder once, however its accents are written: "La Bête Humaine (1938)" came twice, as macOS writes the ê (e and its accent apart)
     # and as the download's name had it (one letter), and its cover was left as "… or …", unsure which: John, 7 Dec 2026)
     folders = list({unicodedata.normalize('NFC', f): f for f in reversed(folders)}.values())[::-1]
+    if DRIVE:   # (not a folder John has said isn't Criterion's film of its name: Emma Dante's Misericordia (2023) was given the cover of
+        # Criterion's, Alain Guiraudie's (2024), by its name and a year out: John, 7 Dec 2026, "Make sure image is put back")
+        try:
+            nots = set(unicodedata.normalize('NFC', str(x)) for x in json.load(open(os.path.expanduser('~/Grifflix/criterion-not.json'))))
+        except (OSError, ValueError):
+            nots = set()
+        folders = [f for f in folders if unicodedata.normalize('NFC', f) not in nots]
     if ONLY and not folders:
         return print('None of the films just come in has a folder of its own here.')
     exact, near, byname = {}, {}, {}
