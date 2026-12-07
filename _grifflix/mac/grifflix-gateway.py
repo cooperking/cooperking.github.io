@@ -11388,11 +11388,11 @@ def critx_turned(p):
     Walker's cover was a case laid on its side: John, 7 Dec 2026); else (None, 0)."""
     try:
         m = os.path.getmtime(CRITX_TURN)
-        if CRITX_TN[0] != m:
-            CRITX_TN[:] = [m, (load(CRITX_TURN, {}) or {}).get('turned') or {}]
+        if CRITX_TN[0] != m:   # (by each file's path however its accents are written: macOS's own way, or the one the path came in)
+            CRITX_TN[:] = [m, {unicodedata.normalize('NFC', k): v for k, v in ((load(CRITX_TURN, {}) or {}).get('turned') or {}).items()}]
     except OSError:
         return None, 0
-    t = CRITX_TN[1].get(p) or {}
+    t = CRITX_TN[1].get(unicodedata.normalize('NFC', p or '')) or {}
     return (t['file'], int(t.get('q') or 0)) if t.get('file') and os.path.isfile(t['file']) else (None, 0)
 CRITX_LOCK = threading.Lock()
 
