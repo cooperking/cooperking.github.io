@@ -767,16 +767,30 @@ def status_get():
         return {}
 
 
+def done_so_far():
+    """How many downloads have come in, by the log, which notes each one ("  done: ..."): where the running count starts."""
+    try:
+        with open(LOG, encoding='utf-8', errors='replace') as f:
+            return sum(1 for line in f if line[17:25] == '  done: ')
+    except OSError:
+        return 0
+
+
 def status(**kw):
     try:
         st = json.load(open(STATUS))
     except (OSError, ValueError):
         st = {}
+    if 'came_n' not in st:   # (the running count of what's come in, started once from the log: the list keeps the last 500 only, and the
+        # admin page's Done count, its length, stopped at 500: John, 7 Dec 2026, "The torbox done count has stopped at 500")
+        st['came_n'] = max(done_so_far(), len(st.get('recent') or []))
     if 'came' in kw:   # (one more arrived: kept, newest first; failures only in the log: John, 15 Nov 2026, "get rid of the Didn't come messages")
         # (the last 500, not 30: the admin page's count stopped at 31 and looked stuck: John, 20 Nov 2026, "Why is came in the download tab stuck
         # at the 31")
         c_ = kw.pop('came')
         st['recent'] = ([c_] if c_.get('ok') else []) + [x for x in st.get('recent', []) if x.get('ok')][:499]
+        if c_.get('ok'):
+            st['came_n'] = int(st.get('came_n') or 0) + 1
     st.update(kw)
     try:
         tmp = STATUS + '.tmp'
