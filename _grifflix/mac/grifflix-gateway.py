@@ -10237,6 +10237,37 @@ def bfi_films_now(g, sig=None):
     return films
 
 
+def nf_forms(p):
+    """A path as given, and with its accents written whole (NFC) and in pieces (NFD): the G-Drive (ExFAT) can list a name one way and only
+    let it be removed or moved by the other."""
+    return list(dict.fromkeys((p, unicodedata.normalize('NFC', p), unicodedata.normalize('NFD', p))))
+
+
+def rm_any(p):
+    """A file removed, whichever way its name's accents are written: Léon's and Prêt-à-Porter's Moviedrome introductions, listed with their
+    accents in pieces, weren't found by that name to be removed once made MP4s, and were made again each look: 7 Dec 2026."""
+    last = None
+    for q in nf_forms(p):
+        try:
+            os.remove(q)
+            return
+        except FileNotFoundError as e:
+            last = e
+    raise last
+
+
+def mv_any(src, dst):
+    """A file moved (renamed, or copied and removed), whichever way its name's accents are written (rm_any)."""
+    import shutil
+    last = None
+    for q in nf_forms(src):
+        try:
+            return shutil.move(q, dst)
+        except FileNotFoundError as e:
+            last = e
+    raise last
+
+
 def bfi_mp4(ff, fp, src, dst):
     """An introduction of another kind of file made an MP4 beside it: its picture copied as it is if H.264 or HEVC (every phone, TV and
     browser plays those), else made H.264 (a YouTube download's VP9 or AV1 doesn't play on every iPhone); its sound copied if AAC, MP3, AC-3 or E-AC-3, else made AAC; checked to be as long as it was, and the original then
@@ -10275,7 +10306,7 @@ def bfi_mp4(ff, fp, src, dst):
         except OSError:
             pass
         raise
-    os.remove(src)
+    rm_any(src)
     return ' (picture %s, sound %s; %s)' % ('copied' if vc in ('h264', 'hevc') else 'made H.264 from ' + vc,
                                             ('copied' if ac in ('aac', 'mp3', 'ac3', 'eac3') else 'made AAC from ' + ac) if a else 'none',
                                             os.path.basename(src) + ' deleted')
@@ -10459,7 +10490,7 @@ def bfi_move(g, src, film, name, fp=None, copy=False, ag=None):
             to = os.path.join(ag, os.path.basename(src))
             if os.path.exists(to):
                 to = os.path.join(ag, '%s %d.mp4' % (os.path.splitext(os.path.basename(src))[0], int(time.time())))
-            shutil.move(src, to)
+            mv_any(src, to)
             return to, True
         n_ = 2
         while os.path.exists(os.path.join(x, '%s (%d).mp4' % (name, n_))):
@@ -10469,7 +10500,7 @@ def bfi_move(g, src, film, name, fp=None, copy=False, ag=None):
         shutil.copyfile(src, dst + '.part')   # (whole before the media server sees it)
         os.replace(dst + '.part', dst)
     else:
-        shutil.move(src, dst)
+        mv_any(src, dst)
     try:
         g.jf.call('POST', '/Items/%s/Refresh' % film['id'], query={'Recursive': 'false' if film.get('kind') == 'series' else 'true', 'MetadataRefreshMode': 'Default', 'ImageRefreshMode': 'Default', 'ReplaceAllMetadata': 'false', 'ReplaceAllImages': 'false'})
     except Exception:
@@ -11922,6 +11953,12 @@ def md_now(g, only=None):
         fp = os.path.join(os.path.dirname(ff), 'ffprobe') if ff else None
         films, FIDX, moved = None, {}, []
         names = sorted(n for n in os.listdir(MD_IN) if not n.startswith('.') and os.path.splitext(n)[1].lower() in MD_VIDEO and os.path.isfile(os.path.join(MD_IN, n)))
+        for n in [x for x in names if os.path.splitext(x)[0].endswith('.converting')]:   # (half made, its look stopped: cleared after an hour)
+            try:
+                if time.time() - os.path.getmtime(os.path.join(MD_IN, n)) > 3600:
+                    rm_any(os.path.join(MD_IN, n))
+            except OSError:
+                pass
         for n in names:
             src = os.path.join(MD_IN, n)
             try:
@@ -11973,7 +12010,7 @@ def md_now(g, only=None):
                 n, src = os.path.basename(dst), dst
             elif n != stem + '.mp4' and not os.path.exists(os.path.join(MD_IN, stem + '.mp4')):
                 try:
-                    os.rename(src, os.path.join(MD_IN, stem + '.mp4'))
+                    mv_any(src, os.path.join(MD_IN, stem + '.mp4'))
                     record('Moviedrome introduction renamed', file=stem + '.mp4', **{'from': n})
                     S['files'].pop(n, None)
                     S['ids'].pop(n, None)
@@ -12014,7 +12051,7 @@ def md_now(g, only=None):
             if ents and not left:
                 if len(ents) > 1 and os.path.exists(src):
                     try:
-                        os.remove(src)   # (each film has its copy)
+                        rm_any(src)   # (each film has its copy)
                     except OSError:
                         pass
                 S['files'].pop(n, None)
