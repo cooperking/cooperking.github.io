@@ -174,6 +174,21 @@ def names():
 TMDBC = os.path.join(HOME, 'fetch-tmdb.json')   # (what TMDB said for each download's name, so it's asked once)
 
 
+CRIT_IDS = {}
+
+
+def crit_ids(series):
+    """Criterion's own films (or series), by their TMDB numbers, from the Criterion sheet's list (criterion-tmdb.json)."""
+    k = 'tv' if series else 'movie'
+    if k not in CRIT_IDS:
+        try:
+            d = json.load(open(os.path.join(HOME, 'criterion-tmdb.json')))
+            CRIT_IDS[k] = {str(v[0]) for v in d.values() if isinstance(v, list) and v and v[0] and (len(v) < 2 or v[1] == k)}
+        except (OSError, ValueError):
+            CRIT_IDS[k] = set()
+    return CRIT_IDS[k]
+
+
 def tmdb_name(title, year, series):
     """A download's name checked on TMDB (through the media server): its exact title when TMDB has one close to it, from the same
     year (a year either side for a film released late in a year). "(1974) - Starduct" came in as Starduct, the download's own
@@ -196,10 +211,15 @@ def tmdb_name(title, year, series):
         # (the same name but for punctuation, spaces and capitals: "Dead Mans Wire" is Dead Man's Wire. A letter different is another
         # film, or a misspelling ("Hamlet" isn't Hamnet), so not taken: flagged on the admin page, to be named there)
         sc = 1.0 if a_ == b_ else difflib.SequenceMatcher(None, a_, b_).ratio()
-        if not y and r is not res[0]:   # (no year to go by: only TMDB's first answer, and only when it's the same name)
+        tid = str((r.get('ProviderIds') or {}).get('Tmdb') or '')
+        # (Criterion's own, of films of the same name, taken first: "The Scarlet Letter", no year, came in as the 1995 film, TMDB's first
+        # answer, not Sjöström's of 1926 from Criterion's list, and so not as a Criterion film: John, 7 Dec 2026, "the Scarlet Letter
+        # ... have not been added correctly to criterion")
+        crit = tid in crit_ids(series)
+        if not y and r is not res[0] and not crit:   # (no year to go by: only TMDB's first answer, or Criterion's, and only the same name)
             continue
-        if sc >= .97 and (not best or sc > best[0]):
-            best = (sc, r.get('Name'), ry or y, str((r.get('ProviderIds') or {}).get('Tmdb') or ''))
+        if sc >= .97 and (not best or (sc, crit) > (best[0], best[4])):
+            best = (sc, r.get('Name'), ry or y, tid, crit)
     # (and TMDB's number for it: the admin page knows "Il vangelo secondo Matteo" for Criterion's The Gospel According to Matthew by it:
     # John, 21 Nov 2026)
     return {'name': best[1], 'year': best[2], 'tmdb': best[3]} if best else None
