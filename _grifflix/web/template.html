@@ -3137,7 +3137,12 @@ function library() {
 }
 function mac(path, body) {   // the Mac mini: playing, and a member's own things
   if (!GW) return Promise.reject(new Error('The Mac mini isn’t connected.'));
-  return fetch(GW + '/api/' + path, { method: body ? 'POST' : 'GET', headers: Object.assign({ Authorization: 'Bearer ' + TOKEN }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined })
+  var ask = function () { return fetch(GW + '/api/' + path, { method: body ? 'POST' : 'GET', headers: Object.assign({ Authorization: 'Bearer ' + TOKEN }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined }); };
+  // (a look that found no answer, or the tunnel's "couldn't reach it" (502, 503, 504, 530), asked once more a moment later: a second's gap
+  // while the Mac mini restarts for an update, or a connection the tunnel had lost, showed "The Mac mini isn't answering just now": John,
+  // 7 Dec 2026. Only a look: a change (a POST) is never sent twice)
+  var again = function () { return new Promise(function (ok) { setTimeout(ok, 1500); }).then(ask); };
+  return ask().then(function (r) { return !body && [502, 503, 504, 530].indexOf(r.status) >= 0 ? again() : r; }, function (e) { if (body) throw e; return again(); })
     .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || (r.status >= 500 ? 'The Mac mini isn’t answering just now: try again in a few minutes.' : 'The Mac mini said ' + r.status)); e.status = r.status; throw e; } return j; }); },
       function () { throw new Error('The Mac mini isn’t answering just now: try again in a few minutes.'); });
 }

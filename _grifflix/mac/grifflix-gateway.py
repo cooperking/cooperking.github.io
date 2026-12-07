@@ -784,6 +784,13 @@ class Gateway:
         return out
 
 
+class Server(ThreadingHTTPServer):
+    """The gateway's server: up to 128 connections waiting to be taken, not Python's 5 (a burst of them at once, a page's pictures, had
+    some turned away: "connection reset by peer" in the tunnel's log, and the site's "The Mac mini isn't answering just now": 7 Dec 2026)."""
+    request_queue_size = 128
+    daemon_threads = True
+
+
 def make_handler(g):
     class H(BaseHTTPRequestHandler):
         protocol_version = 'HTTP/1.1'
@@ -826,6 +833,7 @@ def make_handler(g):
             self.wfile.write(raw)
 
         def do_OPTIONS(self):
+            self.take_body('OPTIONS')   # (any body it came with read, so nothing's left on the connection)
             self.send_response(204)
             self.cors()
             self.send_header('Content-Length', '0')
@@ -834,20 +842,53 @@ def make_handler(g):
         def body(self):
             return getattr(self, '_b', None) or {}
 
+        def read_chunked(self, limit=1_000_000):
+            """A body sent in pieces (Transfer-Encoding: chunked) read to its end, its closing piece and any trailer lines too; None if
+            it's too big or not as it should be (the connection is then closed after the answer)."""
+            out = bytearray()
+            try:
+                while True:
+                    line = self.rfile.readline(65537)
+                    if not line:
+                        return None
+                    size = int(line.split(b';', 1)[0].strip() or b'0', 16)
+                    if size == 0:
+                        while True:   # (trailer lines, to the empty one)
+                            t = self.rfile.readline(65537)
+                            if not t or t in (b'\r\n', b'\n'):
+                                return bytes(out)
+                    if size < 0 or len(out) + size > limit:
+                        return None
+                    out += self.rfile.read(size)
+                    self.rfile.readline(3)   # (the line end after each piece)
+            except (ValueError, OSError):
+                return None
+
         def take_body(self, method):
-            """A POST's body read in full as the request arrives, before anything can refuse it: one refused unread left its
-            body on the connection, and the next request on it came out garbled (John, 10 Nov 2026: "yes, fix that")."""
+            """A request's body read in full as it arrives, before anything can refuse it: one refused unread left its body on the
+            connection, and the next request on it came out garbled (John, 10 Nov 2026: "yes, fix that"). Any method's, and one sent in
+            pieces too (Transfer-Encoding: chunked): the tunnel sometimes forwards one so, and its closing "0" left unread was taken for
+            the next request, answered "400 Bad request syntax ('0')", and the request after that failed: the site's "The Mac mini isn't
+            answering just now" (John, 7 Dec 2026). A film sent from John's Mac (PUT) reads its own."""
             self._b = {}
+            if method == 'PUT':
+                return
+            if 'chunked' in (self.headers.get('Transfer-Encoding') or '').lower():
+                raw = self.read_chunked()
+                if raw is None:
+                    self.close_connection = True
+                    return
+            else:
+                try:
+                    n = int(self.headers.get('Content-Length') or 0)
+                except ValueError:
+                    n = -1
+                if n < 0 or n > 1_000_000:   # (too big, or a length that isn't one: not read, and the connection closed after the answer)
+                    self.close_connection = True
+                    return
+                raw = self.rfile.read(n) if n else b''
             if method != 'POST':
                 return
-            try:
-                n = int(self.headers.get('Content-Length') or 0)
-            except ValueError:
-                n = -1
-            if n < 0 or n > 1_000_000:   # (too big, or no length given: not read, and the connection closed after the answer)
-                self.close_connection = True
-                return
-            raw = self.rfile.read(n) if n else b''
             self._raw = raw   # (as sent: John's Mac's report is plain text)
             try:
                 v = json.loads(raw or b'{}')
@@ -2938,7 +2979,11 @@ def make_handler(g):
             waiting = [x for x in (st.get('waiting') or []) if not (now and x.get('file') == now.get('file'))
                        and not (x.get('key') in cx_ or x.get('file') in cx_ or (x.get('file') or '').strip('/') in cx_)]
             return self.send_json(200, {'setup': setup, 'running': running, 'now': now, 'waiting': waiting,
-                                        'recent': [x for x in st.get('recent') or [] if x.get('ok')],   # (only what came: John, 15 Nov 2026) 'checked': st.get('checked'), 'next': int(GDRIVE_NEXT[0]) or None, 'error': GDRIVE_ERR[0], 'trouble': st.get('trouble') or [], 'hold': st.get('hold'),
+                                        'recent': [x for x in st.get('recent') or [] if x.get('ok')],   # (only what came: John, 15 Nov 2026)
+                                        # (these were inside the comment above, so never sent: the admin page's "last looked", trouble and hold
+                                        # went unshown: found 7 Dec 2026)
+                                        'checked': st.get('checked'), 'next': int(GDRIVE_NEXT[0]) or None, 'error': GDRIVE_ERR[0], 'trouble': st.get('trouble') or [],
+                                        'came_n': st.get('came_n'),   # (how many have come in all: the list keeps the last 500: 7 Dec 2026)
                                         'attorbox': st.get('attorbox') or [],   # (still coming in at TorBox: 20 Nov 2026)
                                         'peeked': pk.get('at') or None, 'peeking': bool(PEEK.get('p') and PEEK['p'].poll() is None),
                                         'hold': st.get('hold'),   # (the film it waits on to be repackaged: admin says so, not "nothing has come": 20 Nov 2026)
@@ -15059,7 +15104,7 @@ def serve():
     except Exception as e:
         log('Looking for duplicates left running:', str(e)[:120])
     port = int(g.st.get('port', 8097))
-    srv = ThreadingHTTPServer(('127.0.0.1', port), make_handler(g))
+    srv = Server(('127.0.0.1', port), make_handler(g))
     try:   # (a film being planned for John's Mac when the gateway stopped: back at the front of its queue)
         px_ = load(MACQ + '.planning', None)
         if px_ and px_.get('id'):
@@ -15075,7 +15120,7 @@ def serve():
     except Exception as e:
         log('Interrupted asks:', str(e)[:200])
     try:   # (the home network's door, one port up: only John's Mac's films, with its key; a film over the home network, not out and back)
-        lan = ThreadingHTTPServer(('0.0.0.0', port + 1), make_handler(g))
+        lan = Server(('0.0.0.0', port + 1), make_handler(g))
         lan.lan = True
         lan.daemon_threads = True
         threading.Thread(target=lan.serve_forever, daemon=True).start()
