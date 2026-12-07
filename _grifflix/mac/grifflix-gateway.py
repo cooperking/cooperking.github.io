@@ -1034,6 +1034,10 @@ def make_handler(g):
                     if not check_key(g.st['secret'], q.pop('g', '')):
                         return self.send_json(403, {'error': 'That link has run out. Reload the page.'})
                     return self.local_file(os.path.join(BFI_IN, os.path.basename(urllib.parse.unquote(u.path[6:]))), method)
+                if u.path.startswith('/mdv/'):   # (an introduction waiting in Moviedrome, watched on the admin page's Moviedrome tab, as the BFI's: 7 Dec 2026)
+                    if not check_key(g.st['secret'], q.pop('g', '')):
+                        return self.send_json(403, {'error': 'That link has run out. Reload the page.'})
+                    return self.local_file(os.path.join(MD_IN, os.path.basename(urllib.parse.unquote(u.path[5:]))), method)
                 if u.path.startswith('/critspare/'):   # (a spare Criterion cover, insert or booklet, from John's unpacked zip, for his admin page:
                     # by a link only its list makes, 5 Dec 2026)
                     if not str(check_key(g.st['secret'], q.pop('g', '')) or '').startswith('critspare:'):
