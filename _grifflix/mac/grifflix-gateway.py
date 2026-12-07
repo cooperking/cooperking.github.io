@@ -15332,7 +15332,7 @@ UPDATE_NOW = threading.Event()   # (Claude's word that something's just gone ont
 
 
 # (the scripts an update may put on this Mac for the first time; any other a script John hasn't got here, which stays away)
-FIRST_TIME = ('grifflix-gateway.py', 'convert.py', 'subtitles.py', 'poster-add.py', 'criterion.py', 'criterion-covers.py', 'duplicates.py', 'gdrive.py', 'kermode.py', 'bfi_kermode.py', 'criterion_extras.py', 'critbook.py')
+FIRST_TIME = ('grifflix-gateway.py', 'convert.py', 'subtitles.py', 'poster-add.py', 'criterion.py', 'criterion-covers.py', 'duplicates.py', 'gdrive.py', 'kermode.py', 'bfi_kermode.py', 'criterion_extras.py', 'critbook.py', 'moviedrome.py')   # (Moviedrome's films: it never came, being new, 7 Dec 2026)
 
 
 def keep_updating(g):
