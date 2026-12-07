@@ -3176,7 +3176,7 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '61f67a0ddecd' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '4ccb4b116325' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -7629,11 +7629,11 @@ function mdDraw(g, items, fq) {   // (the tapes, in the order they were shown, o
   items = sfSort(items.filter(sfFits(SF.f)), sfKey(), sfDirOf());
   g.className = 'gridcards mdgrid';
   g.innerHTML = items.length ? items.map(function (i) {
-    var src = img(i.backdrop || i.thumb || i.poster, i.backdrop ? 'Backdrop' : (i.thumb ? 'Thumb' : 'Primary'), 640), d = mdDate(i.mdd), who = i.mdp || (moviedromeOf(i) ? mdWho(i) : '');
+    var src = img(i.backdrop || i.thumb || i.poster, i.backdrop ? 'Backdrop' : (i.thumb ? 'Thumb' : 'Primary'), 640), d = mdDate(i.mdd);
     return '<button type="button" class="mdt" data-item="' + i.id + '" style="--r:' + mdTilt(i.id) + 'deg" aria-label="' + esc(showName(i) + (i.year ? ' (' + i.year + ')' : '') + (d ? ', shown ' + d.toLowerCase() : '')) + '">' +
       '<span class="scr">' + (src ? '<img loading="lazy" alt="" src="' + esc(src) + '">' : '<span class="no">' + esc(showName(i)) + '</span>') + '<span class="trk" aria-hidden="true"></span>' +
       '<span class="osd op" aria-hidden="true">PLAY ▶</span>' + (d ? '<span class="osd od" aria-hidden="true">' + d + '</span>' : '') + '</span>' +
-      '<span class="lab" aria-hidden="true"><span class="t">' + esc(showName(i)) + '</span><span class="s">' + esc(['BBC2', i.year, who].filter(Boolean).join(' · ')) + '</span></span></button>';
+      '<span class="lab" aria-hidden="true"><span class="t">' + esc(showName(i)) + '</span><span class="s">' + esc([i.year, i.mddir || i.cdir].filter(Boolean).join(' · ')) + '</span></span></button>';   // (its year and its director, not BBC2 and Alex Cox, which read as if he'd made it: John, 7 Dec 2026)
   }).join('') : '<div class="empty">' + (fq ? 'NO TAPE CALLED THAT.' : sfCount(SF.f) ? 'NONE WITH THOSE FILTERS.' : 'NO TAPES YET: EACH FILM COMES AS ITS INTRODUCTION IS PUT WITH IT.') + '</div>';
   wireCards(g, items);
 }

@@ -2428,14 +2428,29 @@ def make_handler(g):
             try:   # (each film's showing on Moviedrome, by Alex Cox's introduction among its extras: the day, mdd, and who, mdp, for the site's
                 # Moviedrome page and the film's own: 7 Dec 2026)
                 mk_ = md_kd(items)
+                # (and each one's director, mddir, for its tape's label, "1945 · Edgar G. Ulmer": the presenter there read as if he'd made
+                # the film: John, 7 Dec 2026, "Don't put BBC2 there - just year and director"; the library has no directors of its own)
+                md_dir = {}
+                ids_ = [k_ for k_ in mk_ if re.match(r'^[0-9a-f]{32}$', k_)]
+                for i0_ in range(0, len(ids_), 100):
+                    try:
+                        for x_ in (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Ids': ','.join(ids_[i0_:i0_ + 100]), 'Fields': 'People'}, timeout=60) or {}).get('Items') or []:
+                            d_ = [pp.get('Name') for pp in x_.get('People') or [] if pp.get('Type') == 'Director' and pp.get('Name')]
+                            if d_:
+                                md_dir[x_['Id']] = ' & '.join(d_[:2])
+                    except Exception as e:
+                        log('Moviedrome directors: %s' % str(e)[:160])
                 for k_, o_ in items.items():
                     o_.pop('mdd', None)
                     o_.pop('mdp', None)
+                    o_.pop('mddir', None)
                     if k_ in mk_:
                         if mk_[k_][0]:
                             o_['mdd'] = mk_[k_][0]
                         if mk_[k_][1]:
                             o_['mdp'] = mk_[k_][1]
+                        if md_dir.get(k_):
+                            o_['mddir'] = md_dir[k_]
             except Exception as e:
                 log('Moviedrome days on the site: %s' % str(e)[:200])
             try:   # (and each one's introduction's day on BFI Player: the BFI page's Latest picks and its latest pick by it, 1 Dec 2026)
