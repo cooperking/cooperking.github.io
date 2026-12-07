@@ -3,7 +3,8 @@
 they are just scans. What can we do to fix that" ... "It's the format that also needs adjusting as the writing is often sideways").
 
 Each booklet PDF put in a film's Extras (criterion-extras.json) is read here, on the Mac mini, with macOS's own text recognition (Vision, as
-Live Text): each page drawn large, turned the right way up (the way its words read best of the four), a two-page spread split at its gutter,
+Live Text): each page drawn large, turned the right way up (the way its words read best of the four, then, as Vision reads a page upside
+down nearly as well, upside down or not by how its lines run: which_way), a two-page spread split at its gutter,
 and its words read in order (column by column, top to bottom) and joined into paragraphs. Kept in ~/Grifflix/criterion-books/<its key>/:
 book.json (each page's paragraphs) and p001.jpg… (each page upright), for the film's page on the site (members only, by a signed link, as
 the PDF: Criterion's words, never put on GitHub or the public site). A booklet done once isn't done again (its key: the file itself).
@@ -23,7 +24,8 @@ import time
 HOME = os.path.expanduser('~/Grifflix')
 OUT = os.path.join(HOME, 'criterion-books')
 EXTRAS = os.path.join(HOME, 'criterion-extras.json')
-V = 3   # (the way it's done: a booklet done an older way is done again. 3: columns found past a heading across them; English first, 7 Dec 2026)
+V = 4   # (the way it's done: a booklet done an older way is done again. 3: columns found past a heading across them; English first, 7 Dec 2026.
+# 4: a page upside down found by how its lines run, not by how well its words read, 7 Dec 2026)
 
 
 def say(*a):
@@ -113,15 +115,19 @@ def layout(lines, depth=0):
         for i in range(max(0, int(x * 100)), min(100, int((x + w) * 100) + 1)):
             cover[i] += 1
     lim = max(1, int(n * 0.1))
+    # (looked for in the middle half of these lines' own width, not the page's: a block of three columns, the page's first taken off,
+    # had its empty left side taken for a gap and was read as one: 7 Dec 2026)
+    x0, x1 = min(l[2] for l in lines), max(l[2] + l[4] for l in lines)
+    i0, i1 = max(0, int(100 * (x0 + 0.25 * (x1 - x0)))), min(99, int(100 * (x0 + 0.75 * (x1 - x0))) + 1)
     runs, run = [], None
-    for i in range(25, 76):
+    for i in range(i0, i1):
         if cover[i] <= lim:
             run = run if run is not None else i
         elif run is not None:
             runs.append((run, i))
             run = None
     if run is not None:
-        runs.append((run, 76))
+        runs.append((run, i1))
     runs = [r for r in runs if r[1] - r[0] >= 2]
     if not runs:
         return [lines]
@@ -169,6 +175,70 @@ def is_spread(lines, aspect):
     lft = [l for l in lines if l[2] + l[4] <= 0.53]
     rgt = [l for l in lines if l[2] >= 0.47]
     return len(cross) <= 0.1 * len(lines) and len(lft) >= 3 and len(rgt) >= 3
+
+
+WORDS = set()
+
+
+def is_word(w, own=()):
+    """A word: in macOS's own word list (or the page's own words), as it is or with an ending taken off."""
+    if not WORDS:
+        try:
+            WORDS.update(x.strip().lower() for x in open('/usr/share/dict/words', encoding='utf-8', errors='ignore') if x.strip())
+        except OSError:
+            WORDS.add('')
+    w = w.lower()
+    if w in WORDS or w in own:
+        return True
+    for end, back in (('s', ''), ('es', ''), ('ed', ''), ('ed', 'e'), ('d', ''), ('ing', ''), ('ing', 'e'), ('ly', ''), ('ness', ''),
+                      ('ment', ''), ('ies', 'y'), ('ied', 'y'), ('er', ''), ('ers', ''), ('al', ''), ('ion', ''), ('ions', '')):
+        if w.endswith(end) and len(w) - len(end) >= 3 and (w[:-len(end)] + back) in WORDS:
+            return True
+    return False
+
+
+def which_way(lines):
+    """How the page's lines say it's read: (the right way up, upside down), each a count of what says so. Upside down, a page's lines
+    come in reverse (macOS's Vision reads a page upside down nearly as well as the right way up, so how well its words read can't tell the
+    two apart: John, 7 Dec 2026, "What's happened to the pdfs?"). The right way up, a paragraph's short last line starts at the column's
+    left edge and a word broken by a hyphen at a line's end goes on at the start of the line below; upside down, the short line sits at
+    the right edge and the word's end is in the line above."""
+    own = {t.lower() for l in lines for t in re.findall(r'[A-Za-z]{4,}', l[0])}
+    hy = re.compile('([A-Za-z]{2,})[-\u2010\u2011\u00ad]$')
+    lo = re.compile('([a-z]{2,})')
+    up = down = 0
+    for block in layout([l for l in lines if l[1] >= 0.3]):
+        ls = sorted((l for l in block if l[0].strip()), key=lambda l: -(l[3] + l[5]))
+        if len(ls) < 4:
+            continue
+        L, R = min(l[2] for l in ls), max(l[2] + l[4] for l in ls)
+        W = max(R - L, 0.01)
+        ws = sorted(l[4] for l in ls)
+        if ws[len(ws) // 2] >= 0.8 * W:   # (a column of its own, its lines most of them its full width: not two read as one)
+            tol = 0.02 * W + 0.004
+            for l in ls:
+                if l[4] > 0.85 * W or len(l[0].strip()) < 8:
+                    continue
+                gl, gr = l[2] - L, R - (l[2] + l[4])
+                if gl <= tol and gr > 0.12 * W:
+                    up += 1
+                elif gr <= tol and gl > 0.12 * W:
+                    down += 1
+        for a, b in zip(ls, ls[1:]):   # (a above b, as it is)
+            ta, tb = a[0].strip(), b[0].strip()
+            m1, m2 = hy.search(ta), lo.match(tb)
+            if m1 and m2 and is_word(m1.group(1) + m2.group(1), own):
+                up += 2
+            m1, m2 = hy.search(tb), lo.match(ta)
+            if m1 and m2 and is_word(m1.group(1) + m2.group(1), own):
+                down += 2
+    return up, down
+
+
+def sideways(lines, W, H):
+    """Its lines standing up, taller than wide: words read on their side."""
+    ls = [l for l in lines if len(l[0].strip()) >= 6 and l[1] >= 0.3]
+    return len(ls) >= 5 and sum(1 for l in ls if l[5] * H > 1.5 * l[4] * W) > 0.6 * len(ls)
 
 
 # --- macOS's own: drawing, turning, reading ------------------------------------------------------------------------------------------
@@ -273,8 +343,9 @@ def half(img, right):
     return Quartz.CGImageCreateWithImageInRect(img, Quartz.CGRectMake(m if right else 0, 0, Wi - m if right else m, Hi))
 
 
-def read(img, fast=False):
-    """Its lines, as Vision reads them: [(text, confidence, x, y, w, h)]."""
+def read(img, fast=False, dirs=None):
+    """Its lines, as Vision reads them: [(text, confidence, x, y, w, h)]. dirs, if given: how many lines Vision's own corners say run left to
+    right ('up'), right to left ('over') or up or down ('side'), kept with the page to see how it reads them."""
     import Vision
     req = Vision.VNRecognizeTextRequest.alloc().init()
     req.setRecognitionLevel_(Vision.VNRequestTextRecognitionLevelFast if fast else Vision.VNRequestTextRecognitionLevelAccurate)
@@ -292,10 +363,21 @@ def read(img, fast=False):
     if isinstance(ok, tuple) and not ok[0]:
         return []
     out = []
+    if dirs is not None:
+        import Quartz
+        Wi, Hi = Quartz.CGImageGetWidth(img), Quartz.CGImageGetHeight(img)
     for o in req.results() or []:
         cs = o.topCandidates_(1)
         if not cs:
             continue
+        if dirs is not None:
+            try:
+                bl, br = o.bottomLeft(), o.bottomRight()
+                dx, dy = (br.x - bl.x) * Wi, (br.y - bl.y) * Hi
+                k = 'up' if dx > abs(dy) else 'over' if -dx > abs(dy) else 'side'
+                dirs[k] = dirs.get(k, 0) + 1
+            except Exception:
+                pass
         b = o.boundingBox()
         out.append((str(cs[0].string()), float(cs[0].confidence()), float(b.origin.x), float(b.origin.y), float(b.size.width), float(b.size.height)))
     return out
@@ -336,7 +418,7 @@ def do_book(pdf):
     if not doc:
         raise RuntimeError('not a PDF that opens')
     n = Quartz.CGPDFDocumentGetNumberOfPages(doc)
-    pages, turned, split = [], 0, 0
+    pages, turned, split, over = [], 0, 0, 0
     for i in range(1, n + 1):
         pg = Quartz.CGPDFDocumentGetPage(doc, i)
         big = render(pg, 2400)
@@ -347,9 +429,26 @@ def do_book(pdf):
             if sc > best * 1.15 + 5:
                 best, bq = sc, q
         up = turn(big, bq)
-        turned += bool(bq)
-        lines = read(up)
+        dirs = {}
+        lines = read(up, dirs=dirs)
         W, H = Quartz.CGImageGetWidth(up), Quartz.CGImageGetHeight(up)
+        if sideways(lines, W, H):   # (its words read on their side: a quarter turn more)
+            bq = (bq + 1) % 4
+            up = turn(big, bq)
+            dirs = {}
+            lines = read(up, dirs=dirs)
+            W, H = Quartz.CGImageGetWidth(up), Quartz.CGImageGetHeight(up)
+        way = which_way(lines)
+        if way[1] >= way[0] + 3 and way[1] > 2 * way[0]:   # (upside down, by how its lines run: turned over, if it reads the right way up then)
+            up2 = turn(big, (bq + 2) % 4)
+            d2 = {}
+            l2 = read(up2, dirs=d2)
+            w2 = which_way(l2)
+            if w2[0] > w2[1]:
+                bq, up, lines, dirs, way = (bq + 2) % 4, up2, l2, d2, w2
+                W, H = Quartz.CGImageGetWidth(up), Quartz.CGImageGetHeight(up)
+                over += 1
+        turned += bool(bq)
         parts = [up]
         if is_spread(lines, float(W) / H):
             parts = [half(up, False), half(up, True)]
@@ -360,13 +459,13 @@ def do_book(pdf):
             out = scaled(im, 1600)
             save_jpeg(out, os.path.join(tmp, name))
             pages.append({'img': name, 'w': int(Quartz.CGImageGetWidth(out)), 'h': int(Quartz.CGImageGetHeight(out)), 'from': i,
-                          'paras': page_text(ls)})
-    book = {'v': V, 'pdf': pdf, 'key': key, 'at': int(time.time()), 'pages': pages, 'turned': turned, 'spreads': split}
+                          'paras': page_text(ls), 'turn': bq, 'way': list(way), 'dirs': dirs})
+    book = {'v': V, 'pdf': pdf, 'key': key, 'at': int(time.time()), 'pages': pages, 'turned': turned, 'spreads': split, 'over': over}
     with open(os.path.join(tmp, 'book.json'), 'w', encoding='utf-8') as f:
         json.dump(book, f, ensure_ascii=False)
     shutil.rmtree(dst, ignore_errors=True)
     os.replace(tmp, dst)
-    return len(pages), sum(len(p['paras']) for p in pages), turned, split
+    return len(pages), sum(len(p['paras']) for p in pages), turned, split, over
 
 
 def booklets():
@@ -411,10 +510,10 @@ def main():
     for b in todo:
         t0 = time.time()
         try:
-            n, p, tu, sp = do_book(b)
+            n, p, tu, sp, ov = do_book(b)
             good += 1
-            say('Criterion booklet read: %s: %d pages (%d turned the right way up, %d spreads split), %d paragraphs, in %ds' % (
-                os.path.basename(os.path.dirname(os.path.dirname(b))), n, tu, sp, p, time.time() - t0))
+            say('Criterion booklet read: %s: %d pages (%d turned the right way up, %d of them found upside down by how their lines run, %d spreads '
+                'split), %d paragraphs, in %ds' % (os.path.basename(os.path.dirname(os.path.dirname(b))), n, tu, ov, sp, p, time.time() - t0))
         except Exception as e:
             import traceback
             at = [f for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith('critbook.py')][-1:]   # (where in here it stopped)
