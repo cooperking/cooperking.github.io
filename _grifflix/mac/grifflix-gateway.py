@@ -12064,12 +12064,23 @@ def md_now(g, only=None):
                 why = 'not sure which film it’s of' + (': the likeliest below' if guess else '')
             S['files'][n] = {'films': rows, 'how': how, 'why': why, 'done': sorted(done_), 'at': int(time.time()),
                              'guesses': [{'key': md_key(e), 'title': e[0], 'year': e[1], 'day': e[2], 'by': e[3]} for e in guess][:6]}
-        for k in list(S['files']):   # (gone from the folder: off the list)
-            if not os.path.exists(os.path.join(MD_IN, k)):
-                S['files'].pop(k, None)
-        for k in list(S['ids']):
-            if not os.path.exists(os.path.join(MD_IN, k)):
-                S['ids'].pop(k, None)
+        # (gone from the folder: off the list. Kept by the name the folder lists it by: an MP4 made is noted by the name Grifflix gave it,
+        # and the G-Drive may list it with its accents in pieces, which macOS finds by either name, so Léon's and Prêt-à-Porter's were
+        # listed twice for John, once by each: 7 Dec 2026. Of two notes of one file, the newer kept.)
+        listed = {}
+        for x in os.listdir(MD_IN):
+            listed.setdefault(unicodedata.normalize('NFC', x), x)
+        for k_ in ('files', 'ids'):
+            D = S[k_]
+            for k in list(D):
+                n_ = listed.get(unicodedata.normalize('NFC', k))
+                if n_ is None:
+                    D.pop(k, None)
+                elif n_ != k:
+                    v = D.pop(k)
+                    o = D.get(n_)
+                    if o is None or (isinstance(v, dict) and isinstance(o, dict) and v.get('at', 0) > o.get('at', 0)):
+                        D[n_] = v
         S['moved'] = S['moved'][:500]
         try:
             md_collect(g, S)
