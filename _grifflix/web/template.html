@@ -195,6 +195,8 @@ html.tv .pic.odd::before { filter: brightness(.35); inset: 0; }
 .card.coll .cc span { font: 400 4.8cqw/1 var(--kfont, "GFutura", sans-serif); letter-spacing: .3em; margin-right: -.3em; text-transform: uppercase; opacity: .7; }
 .gridcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 22px 16px; padding: 0 4px; }
 /* (a Criterion page's list, as Criterion's own: Spine #, the cover, Title, Director, Country, Year) */
+.clrow .clbs { display: block; margin-top: 2px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .6; font-weight: 500; }   /* (a box set in the list of films: John, 7 Dec 2026) */
+html.gcrit #cbody .clrow .clbs { color: var(--gc-label); opacity: 1; font-family: var(--cgn); font-weight: 700; letter-spacing: .5px; }
 .clist { display: flex; flex-direction: column; padding: 0 4px; }
 .cviews { display: inline-flex; gap: 6px; flex-wrap: wrap; } .csets { display: block; }
 .csettiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 22px 18px; padding: 6px 4px; }
@@ -6405,7 +6407,7 @@ function collectionView(id, into) {
       '<div class="tabs"><input type="search" class="cfind" id="cfind" placeholder="Find in this collection" aria-label="Find in this collection" autocomplete="off"><span class="sp"></span>' + sfBar() + '</div>' +
       '<div id="cadd" hidden></div><div class="gridcards" id="cgrid"></div>');
     if (BFI) bfiPick($('#bfipick'), c.items);
-    var editing = false, fq = '', openSet = null, cv0 = store.get('grifflix-clist'), cmode = cv0 === 'covers' ? 'covers' : 'list', csets = cv0 === 'sets' || store.get('grifflix-csets') === '1', clist = cmode === 'list';
+    var setFrom = '', editing = false, fq = '', openSet = null, cv0 = store.get('grifflix-clist'), cmode = cv0 === 'covers' ? 'covers' : 'list', csets = cv0 === 'sets' || store.get('grifflix-csets') === '1', clist = cmode === 'list';
     if (S.wantSet && /criterion/i.test(c.name || '')) { openSet = S.wantSet; csets = true; }   // (a box set asked for from a film's page: shown open)
     S.wantSet = null;   // (List or Covers, for the films and for the box sets alike: John, 18 Nov 2026, "you should be able to see box sets in list or covers, not just list")
     var fits = function (i) { return !fq || sScore(i, fq) > 0; };   // (as the Search box finds things: John, 20 Nov 2026)
@@ -6445,7 +6447,7 @@ function collectionView(id, into) {
           g.className = 'csets';
           // (the set opened as Criterion's own page for it: its cover large, its name, its description, then its films: John, 18 Nov 2026, "I'd like
           // to be able to see the picture of the box set cover larger, as it is on criterion")
-          g.innerHTML = '<div class="csetopen"><button type="button" class="pill" id="csetback">‹ ' + (ecl ? 'Eclipse' : 'All box sets') + '</button>' +
+          g.innerHTML = '<div class="csetopen"><button type="button" class="pill" id="csetback">‹ ' + (setFrom ? 'All films' : ecl ? 'Eclipse' : 'All box sets') + '</button>' +
             '<div class="csethero' + (BSI[openSet] ? '' : ' nocov') + '">' + (BSI[openSet] ? '<img class="csetcov" alt="' + esc(openSet) + '" src="' + esc(BSI[openSet].replace(/_(small|thumbnail)\./, '_large.')) + '">' : '') +
             '<div class="csettxt">' + (BSP[openSet] ? '<span class="cssp">Spine No. ' + BSP[openSet] + '</span>' : '') + '<h2>' + esc(openSet) + '</h2><span class="csn">' + L.length + (BSM[openSet] && BSM[openSet].length ? ' of ' + (L.length + BSM[openSet].length) + ' films here' : (L.length === 1 ? ' film here' : ' films here')) + '</span>' +
             (BSD[openSet] ? '<p class="csetdesc">' + esc(BSD[openSet]) + '</p>' : '') +
@@ -6456,7 +6458,7 @@ function collectionView(id, into) {
             featHTML(BSF[openSet], [].concat.apply([], L.map(function (i) { return LIB && i.extras ? i.extras.map(function (id) { return LIB.items[id]; }).filter(Boolean).map(extraName) : []; })), 'The set’s special features', true) +
             (BSM[openSet] && BSM[openSet].length ? '<div class="csmiss"><h3>Not in Grifflix yet <small>' + BSM[openSet].length + '</small></h3><ul>' + BSM[openSet].map(function (m) { return '<li' + (TV ? ' tabindex="0"' : '') + '><span class="cls">' + esc(m[2] || '') + '</span><b>' + esc(m[0]) + '</b><span>' + esc(m[1] || '') + '</span></li>'; }).join('') + '</ul></div>' : '');
           var was_ = openSet;
-          $('#csetback').onclick = function () { openSet = null; draw(); if (TV) { var c_ = $$('[data-cset]', g).filter(function (x) { return x.dataset.cset === was_; })[0]; if (c_) { c_.focus({ preventScroll: true }); c_.scrollIntoView({ block: 'center' }); } } };
+          $('#csetback').onclick = function () { openSet = null; if (setFrom) { csets = false; setFrom = ''; } draw(); if (TV) { var c_ = $$('[data-cset]', g).filter(function (x) { return x.dataset.cset === was_; })[0]; if (c_) { c_.focus({ preventScroll: true }); c_.scrollIntoView({ block: 'center' }); } } };
           // (the TV: a set opened with its first film lit, the set's top under the bar; Back to all the box sets: John, 18 Nov 2026, "Just
           // looked at box sets on fire tv and needs work")
           if (TV) setTimeout(function () { var f_ = $('.csetrow .card', g) || $('.gridcards .card', g) || $('#csetback'); if (f_) f_.focus({ preventScroll: true }); var h_ = $('.csethero', g) || g; window.scrollTo({ top: h_.getBoundingClientRect().top + scrollY - 96 }); if (f_ && f_.getBoundingClientRect().bottom > innerHeight - 4) f_.scrollIntoView({ block: 'end' }); }, 30);
@@ -6486,11 +6488,46 @@ function collectionView(id, into) {
       if (asList) {
         var hd = function (k, t) { var on = sfKey() === k; return '<button type="button" class="clh' + (on ? ' on' : '') + '" data-csk="' + k + '">' + t + (on ? (sfDirOf() > 0 ? ' ↑' : ' ↓') : '') + '</button>'; };
         $('#cgrid').innerHTML = '<div class="clrow clhead"><span class="cls">' + hd('spine', 'Spine #') + '</span><span class="clp"></span><span class="clt">' + hd('name', 'Title') + '</span><span class="cld">' + hd('cdir', 'Director') + '</span><span class="clc">' + hd('ccty', 'Country') + '</span><span class="cly">' + hd('year', 'Year') + '</span></div>' +
-          (items.length ? items.map(function (i) { var src = setOnly(i) || img(i.poster, 'Primary', 120);
+          (items.length ? clistRows(items).map(function (i) {
+            if (i.set) {   // (a box set: its spine, its cover, its name, its films' years; opened to its films)
+              var su = i.img ? i.img.replace('_thumbnail.', '_small.') : img(i.films[0].poster, 'Primary', 120), ys = i.films.map(sfYear).filter(Boolean), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+              return '<button type="button" class="clrow clset" data-clset="' + esc(i.set) + '"><span class="cls">' + i.spine + '</span><span class="clp">' + (su ? '<img loading="lazy" alt="" src="' + esc(su) + '">' : '') + '</span><span class="clt">' + esc(i.set) +
+                '<small class="clbs">Box set · ' + i.films.length + (i.films.length === 1 ? ' film' : ' films') + '</small></span><span class="cld"></span><span class="clc"></span><span class="cly">' + (ys.length ? (y0 === y1 ? y0 : y0 + '–' + String(y1).slice(-2)) : '') + '</span></button>';
+            }
+            var src = setOnly(i) || img(i.poster, 'Primary', 120);
             return '<button class="clrow" data-item="' + i.id + '"><span class="cls">' + esc(i.spine ? String(i.spine) : '') + '</span><span class="clp">' + (src ? '<img loading="lazy" alt="" src="' + esc(src) + '">' : '') + '</span><span class="clt">' + esc(showName(i)) + '</span><span class="cld">' + esc(i.cdir || '') + '</span><span class="clc">' + esc(i.ccty || '') + '</span><span class="cly">' + esc(String(sfYear(i) || '')) + '</span></button>'; }).join('')
             : '<div class="empty">' + (fq ? 'Nothing called that in this collection.' : 'Nothing like that in this collection.') + '</div>');
         $$('[data-csk]', $('#cgrid')).forEach(function (b) { b.onclick = function () { var k = b.dataset.csk; if (sfKey() === k) SF.dir = -sfDirOf(); else { SF.sort = k; SF.dir = 1; } sfSave(); draw(); var so = $('#sfsort', $('#cbody')); if (so) { var kk = sfKeys().filter(function (x) { return x[0] === sfKey(); })[0]; so.innerHTML = SFICON + '<b>' + kk[1] + ' ' + (sfDirOf() > 0 ? '↑' : '↓') + '</b>'; } }; });
-        wireCards($('#cgrid'), items, CSO); return;
+        wireCards($('#cgrid'), items, CSO);
+        $$('[data-clset]', $('#cgrid')).forEach(function (t) { t.onclick = function () { openSet = t.dataset.clset; csets = true; setFrom = 'films'; draw(); window.scrollTo({ top: $('#cgrid').getBoundingClientRect().top + scrollY - 90 }); }; });
+        return;
+      }
+      // (the films and, in among them in the list's own order, each box set with a spine number, as Criterion's own list has them: not one
+      // whose spine one of its films has as its own (Jimi Plays Monterey & Shake! Otis at Monterey, both 169), which is there already)
+      function clistRows(items) {
+        var SB = {};
+        items.forEach(function (i) { (i.cset || []).forEach(function (b, n) {
+          var sp = +((i.csetsp || [])[n] || 0); if (!sp) return;
+          var o = SB[b] || (SB[b] = { set: b, spine: sp, films: [], img: '' }); o.films.push(i); if ((i.csetimg || [])[n]) o.img = i.csetimg[n];
+        }); });
+        var sets = Object.keys(SB).map(function (b) { return SB[b]; }).filter(function (o) { return !o.films.some(function (i) { return +i.spine === o.spine; }); });
+        if (!sets.length) return items;
+        var k = sfKey(), dd = sfDirOf();
+        var key = function (x) {
+          if (x.set) return k === 'spine' ? x.spine : k === 'name' ? x.set.replace(/^(the|a|an)\s+/i, '').toLowerCase() : k === 'year' ? Math.min.apply(null, x.films.map(sfYear).filter(Boolean).concat([9999])) : null;
+          return k === 'spine' ? (+x.spine || null) : k === 'name' ? nameKey(x) : k === 'year' ? (sfYear(x) || null) : null;
+        };
+        var cmp = function (a, b) { return typeof a === 'number' ? a - b : String(a).localeCompare(String(b)); };
+        var out = items.slice();
+        sets.sort(function (a, b) { var x = key(a), y = key(b); return x == null || y == null ? 0 : dd * cmp(x, y); }).forEach(function (o) {
+          // (before the first row it goes before, rows with nothing to go by (a film with no spine number) passed over wherever they are;
+          // else just after the last row that has something)
+          var ko = key(o), at = -1, last = -1;
+          if (ko != null) for (var j = 0; j < out.length; j++) { var kj = key(out[j]); if (kj == null) continue; if (dd * cmp(ko, kj) < 0) { at = j; break; } last = j; }
+          if (at < 0) at = ko == null ? out.length : last + 1;
+          out.splice(at, 0, o);
+        });
+        return out;
       }
       $('#cgrid').innerHTML = items.length ? items.map(function (i) { var h = cardHTML(i, false, SPINEOK, CSO[i.id]); return editing ? '<div class="cedit">' + h + '<button type="button" class="crm" data-crm="' + i.id + '" aria-label="Take ' + esc(showName(i)) + ' out of the collection">Take out</button></div>' : h; }).join('')
         : '<div class="empty">' + (fq ? 'Nothing called that in this collection.' : 'Nothing like that in this collection.') + '</div>';
