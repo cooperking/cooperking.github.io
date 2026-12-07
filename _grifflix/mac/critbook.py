@@ -4,7 +4,8 @@ they are just scans. What can we do to fix that" ... "It's the format that also 
 
 Each booklet PDF put in a film's Extras (criterion-extras.json) is read here, on the Mac mini, with macOS's own text recognition (Vision, as
 Live Text): each page drawn large, turned the right way up (the way its words read best of the four, then, as Vision reads a page upside
-down nearly as well, upside down or not by how its lines run: which_way), a two-page spread split at its gutter,
+down nearly as well, upside down or not by Vision's own corners (each line's run) or how its lines run: upside_down), a two-page spread
+split at its gutter,
 and its words read in order (column by column, top to bottom) and joined into paragraphs. Kept in ~/Grifflix/criterion-books/<its key>/:
 book.json (each page's paragraphs) and p001.jpg… (each page upright), for the film's page on the site (members only, by a signed link, as
 the PDF: Criterion's words, never put on GitHub or the public site). A booklet done once isn't done again (its key: the file itself).
@@ -24,8 +25,8 @@ import time
 HOME = os.path.expanduser('~/Grifflix')
 OUT = os.path.join(HOME, 'criterion-books')
 EXTRAS = os.path.join(HOME, 'criterion-extras.json')
-V = 4   # (the way it's done: a booklet done an older way is done again. 3: columns found past a heading across them; English first, 7 Dec 2026.
-# 4: a page upside down found by how its lines run, not by how well its words read, 7 Dec 2026)
+V = 5   # (the way it's done: a booklet done an older way is done again. 3: columns found past a heading across them; English first, 7 Dec 2026.
+# 4: a page upside down found by how its lines run, not by how well its words read; 5: and first by Vision's own corners, 7 Dec 2026)
 
 
 def say(*a):
@@ -235,6 +236,23 @@ def which_way(lines):
     return up, down
 
 
+def upside_down(dirs, way):
+    """Upside down: by Vision's own corners where there are enough of them (on a page upside down it says each line runs right to left:
+    every line of a credits page or a chapter list, which have no paragraphs for which_way to go by), else by how its lines run."""
+    u, o = dirs.get('up', 0), dirs.get('over', 0)
+    if u + o >= 3 and (o > 2 * u or u > 2 * o):
+        return o > 2 * u
+    return way[1] >= way[0] + 3 and way[1] > 2 * way[0]
+
+
+def on_side(dirs):
+    """On its side, by Vision's corners: a quarter turn clockwise (1) if its lines run up the page, back (3) if down it, else 0."""
+    r, f = dirs.get('rise', 0), dirs.get('fall', 0)
+    if r + f >= 3 and r + f > 2 * (dirs.get('up', 0) + dirs.get('over', 0)):
+        return 1 if r >= f else 3
+    return 0
+
+
 def sideways(lines, W, H):
     """Its lines standing up, taller than wide: words read on their side."""
     ls = [l for l in lines if len(l[0].strip()) >= 6 and l[1] >= 0.3]
@@ -345,7 +363,7 @@ def half(img, right):
 
 def read(img, fast=False, dirs=None):
     """Its lines, as Vision reads them: [(text, confidence, x, y, w, h)]. dirs, if given: how many lines Vision's own corners say run left to
-    right ('up'), right to left ('over') or up or down ('side'), kept with the page to see how it reads them."""
+    right ('up'), right to left ('over'), up the page ('rise') or down it ('fall')."""
     import Vision
     req = Vision.VNRecognizeTextRequest.alloc().init()
     req.setRecognitionLevel_(Vision.VNRequestTextRecognitionLevelFast if fast else Vision.VNRequestTextRecognitionLevelAccurate)
@@ -374,7 +392,7 @@ def read(img, fast=False, dirs=None):
             try:
                 bl, br = o.bottomLeft(), o.bottomRight()
                 dx, dy = (br.x - bl.x) * Wi, (br.y - bl.y) * Hi
-                k = 'up' if dx > abs(dy) else 'over' if -dx > abs(dy) else 'side'
+                k = 'up' if dx > abs(dy) else 'over' if -dx > abs(dy) else 'rise' if dy > 0 else 'fall'
                 dirs[k] = dirs.get(k, 0) + 1
             except Exception:
                 pass
@@ -432,19 +450,20 @@ def do_book(pdf):
         dirs = {}
         lines = read(up, dirs=dirs)
         W, H = Quartz.CGImageGetWidth(up), Quartz.CGImageGetHeight(up)
-        if sideways(lines, W, H):   # (its words read on their side: a quarter turn more)
-            bq = (bq + 1) % 4
+        side = on_side(dirs) or (1 if sideways(lines, W, H) else 0)
+        if side:   # (its words read on their side: a quarter turn more, the way its lines run)
+            bq = (bq + side) % 4
             up = turn(big, bq)
             dirs = {}
             lines = read(up, dirs=dirs)
             W, H = Quartz.CGImageGetWidth(up), Quartz.CGImageGetHeight(up)
         way = which_way(lines)
-        if way[1] >= way[0] + 3 and way[1] > 2 * way[0]:   # (upside down, by how its lines run: turned over, if it reads the right way up then)
+        if upside_down(dirs, way):   # (upside down, by Vision's corners or how its lines run: turned over, if it reads the right way up then)
             up2 = turn(big, (bq + 2) % 4)
             d2 = {}
             l2 = read(up2, dirs=d2)
             w2 = which_way(l2)
-            if w2[0] > w2[1]:
+            if not upside_down(d2, w2) and (d2.get('up', 0) > d2.get('over', 0) or w2[0] > w2[1]):
                 bq, up, lines, dirs, way = (bq + 2) % 4, up2, l2, d2, w2
                 W, H = Quartz.CGImageGetWidth(up), Quartz.CGImageGetHeight(up)
                 over += 1
@@ -512,7 +531,7 @@ def main():
         try:
             n, p, tu, sp, ov = do_book(b)
             good += 1
-            say('Criterion booklet read: %s: %d pages (%d turned the right way up, %d of them found upside down by how their lines run, %d spreads '
+            say('Criterion booklet read: %s: %d pages (%d turned the right way up, %d of them found upside down, %d spreads '
                 'split), %d paragraphs, in %ds' % (os.path.basename(os.path.dirname(os.path.dirname(b))), n, tu, ov, sp, p, time.time() - t0))
         except Exception as e:
             import traceback
