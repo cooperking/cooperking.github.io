@@ -23,7 +23,7 @@ import time
 HOME = os.path.expanduser('~/Grifflix')
 OUT = os.path.join(HOME, 'criterion-books')
 EXTRAS = os.path.join(HOME, 'criterion-extras.json')
-V = 2   # (the way it's done: a booklet done an older way is done again)
+V = 3   # (the way it's done: a booklet done an older way is done again. 3: columns found past a heading across them; English first, 7 Dec 2026)
 
 
 def say(*a):
@@ -101,10 +101,58 @@ def paragraphs(lines):
     return [p for p in out if not re.fullmatch(r'[\W\d_]{0,3}', p)]   # (not a page number or a stray mark on its own)
 
 
+def layout(lines, depth=0):
+    """The page's lines in reading order, as blocks: its columns found at the widest gap down the page that few lines cross (a heading or a
+    caption across both columns crossed it, and the first run read the columns' lines interleaved: John's Bad Timing booklet, 7 Dec 2026);
+    the page cut into bands at the lines that cross it, each band read left column then right, and a line across read where it stands."""
+    n = len(lines)
+    if n < 6 or depth > 3:
+        return [lines]
+    cover = [0] * 100
+    for t, c, x, y, w, h in lines:
+        for i in range(max(0, int(x * 100)), min(100, int((x + w) * 100) + 1)):
+            cover[i] += 1
+    lim = max(1, int(n * 0.1))
+    runs, run = [], None
+    for i in range(25, 76):
+        if cover[i] <= lim:
+            run = run if run is not None else i
+        elif run is not None:
+            runs.append((run, i))
+            run = None
+    if run is not None:
+        runs.append((run, 76))
+    runs = [r for r in runs if r[1] - r[0] >= 2]
+    if not runs:
+        return [lines]
+    a, b = max(runs, key=lambda r: (r[1] - r[0], -sum(cover[a_] for a_ in range(r[0], r[1]))))
+    mid = (a + b) / 200.0
+    span = [l for l in lines if l[2] < mid - 0.01 and l[2] + l[4] > mid + 0.01]
+    rest = [l for l in lines if l not in span]
+    left = [l for l in rest if l[2] + l[4] / 2 < mid]
+    right = [l for l in rest if l[2] + l[4] / 2 >= mid]
+    if len(left) < 3 or len(right) < 3:
+        return [lines]
+    cy = lambda l: l[3] + l[5] / 2
+    out, top = [], 2.0
+    for sp in sorted(span, key=lambda l: -cy(l)) + [None]:   # (top down: each band above a line across, then that line)
+        bot = cy(sp) if sp else -1.0
+        bl = [l for l in left if bot < cy(l) <= top]
+        br = [l for l in right if bot < cy(l) <= top]
+        if bl:
+            out += layout(bl, depth + 1)
+        if br:
+            out += layout(br, depth + 1)
+        if sp:
+            out.append([sp])
+        top = bot
+    return out
+
+
 def page_text(lines):
     paras = []
-    for col in columns([l for l in lines if l[1] >= 0.3]):
-        paras += paragraphs(col)
+    for block in layout([l for l in lines if l[1] >= 0.3]):
+        paras += paragraphs(block)
     return paras
 
 
@@ -231,8 +279,9 @@ def read(img, fast=False):
     req = Vision.VNRecognizeTextRequest.alloc().init()
     req.setRecognitionLevel_(Vision.VNRequestTextRecognitionLevelFast if fast else Vision.VNRequestTextRecognitionLevelAccurate)
     req.setUsesLanguageCorrection_(not fast)
-    try:
-        req.setAutomaticallyDetectsLanguage_(True)
+    try:   # (English first, and names and titles in the languages Criterion's films most are: left to guess, it read "Netusil" as "Netusiliằ")
+        req.setAutomaticallyDetectsLanguage_(False)
+        req.setRecognitionLanguages_(['en-US', 'fr-FR', 'it-IT', 'de-DE', 'es-ES'])
     except Exception:
         pass
     from Foundation import NSDictionary
