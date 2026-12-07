@@ -2769,8 +2769,9 @@ html #sheetIn .film.fmd .pill.on { background: var(--md-ink) !important; color: 
 .player.vhs .pvhs { display: block; }
 .pvhs::before { content: ""; position: absolute; inset: 0; background: var(--md-scan); opacity: .6; }
 .pvhs::after { content: ""; position: absolute; inset: 0; background: radial-gradient(130% 100% at 50% 50%, transparent 58%, rgba(0, 0, 0, .55)); }
-.pvhs .trk { position: absolute; left: 0; right: 0; top: 104%; height: 9%; background: var(--md-noise); background-size: 220px 60px; opacity: .2; mix-blend-mode: screen; animation: mdTrk 11s linear infinite; }
-@keyframes mdTrk { 0%, 68% { top: 104%; } 100% { top: -12%; } }
+/* (no band of tracking rolling up over a playing introduction, nor the still's smear over it: the introductions are VHS copies, their own wear on
+   them already: John, 7 Dec 2026, "we don't need the horizontal vhs effect bar going up over the player as the tapes already have their own vhs quality") */
+.mdpk.started .scr > .trk { display: none; }
 .pvhs .vo { position: absolute; z-index: 2; top: max(74px, calc(env(safe-area-inset-top) + 66px)); font: 400 clamp(26px, 3.4vw, 46px)/1 var(--md-osd); letter-spacing: .06em; color: #fff; text-shadow: 2px 2px 0 rgba(0, 0, 0, .85); white-space: nowrap; }
 .pvhs .vplay { left: 5%; animation: mdOsd 3.4s steps(1) forwards; }
 .pvhs .vdate { right: 5%; }
@@ -2778,7 +2779,6 @@ html #sheetIn .film.fmd .pill.on { background: var(--md-ink) !important; color: 
 .mdpk .pvhs .vo { top: 8%; font-size: clamp(18px, 2vw, 28px); }
 .player.vhs video { filter: saturate(1.12) contrast(1.04); }
 html.tv .player.vhs video { filter: none; }
-@media (prefers-reduced-motion: reduce) { .pvhs .trk { display: none; } }
 /* its intro: a tape put in at night. Snow, then a VCR's blue with PLAY and its counter, a band of tracking rolling up, and MOVIEDROME settling as
    the colours come back together; at GRIFFLIX, and how many tapes. Its own, not the BBC's: none of theirs copied */
 .mdin { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; overflow: hidden; background: #000; color: #fff; cursor: pointer; transition: opacity .5s ease; }
@@ -3147,7 +3147,7 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 
 <div class="player" id="player">
   <video id="vid" playsinline crossorigin="anonymous"></video>
-  <div class="pvhs" id="pvhs" aria-hidden="true"><i class="trk"></i><i class="vo vplay">PLAY ▶</i><i class="vo vdate"></i></div>
+  <div class="pvhs" id="pvhs" aria-hidden="true"><i class="vo vplay">PLAY ▶</i><i class="vo vdate"></i></div>
   <div class="ptap" id="ptap"></div>
   <div class="pmid"><button class="pb pskip" data-sk="-10" aria-label="Back 10 seconds"></button><button class="pb pbig" id="pbig" aria-label="Play"></button><button class="pb pskip" data-sk="30" aria-label="On 30 seconds"></button></div>
   <div class="pspin" aria-hidden="true"></div><div class="pflash" id="pflash" aria-hidden="true"></div><div class="psf" id="psf" role="dialog" aria-label="Find subtitles" hidden></div>
@@ -3176,7 +3176,7 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '5ebca192875a' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: 'b043d0e1b435' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -7650,7 +7650,7 @@ function mdPick(el, items) {   // tonight on Moviedrome: the film shown on this 
   el._it = it; el.hidden = false;
   el.innerHTML = '<div class="tvset"><div class="scr"><button type="button" class="mpi" tabindex="-1" aria-label="Play the introduction">' + (src ? '<img alt="" src="' + esc(src) + '">' : '') + '</button>' +
     '<span class="trk" aria-hidden="true"></span><span class="mpp" aria-hidden="true">PLAY ▶</span>' + (it.mdd ? '<span class="mpd8" aria-hidden="true">' + mdDate(it.mdd) + '</span>' : '') +
-    '<video playsinline preload="none" hidden></video><div class="pvhs" aria-hidden="true"><i class="trk"></i><i class="vo vplay">PLAY ▶</i><i class="vo vdate">' + esc(mdDate(it.mdd)) + '</i></div></div></div>' +
+    '<video playsinline preload="none" hidden></video><div class="pvhs" aria-hidden="true"><i class="vo vplay">PLAY ▶</i><i class="vo vdate">' + esc(mdDate(it.mdd)) + '</i></div></div></div>' +
     '<div class="mpt"><h3 class="mpk"><span class="rec" aria-hidden="true">▶</span> ' + (gp === 0 ? 'Tonight on Moviedrome' : gp <= 7 ? 'This week on Moviedrome' : 'From the Moviedrome tapes') + '</h3>' +
     '<h2 class="mph"><button type="button" class="mpn" data-item="' + it.id + '">' + esc(showName(it)) + '</button></h2>' +
     '<p class="mpm">' + meta.map(function (x) { return '<span>' + esc(String(x)) + '</span>'; }).join('') + '</p><p class="mpd"></p>' +
@@ -7698,6 +7698,46 @@ function mdVhs(it) {   // (the player as a VCR while a Moviedrome introduction p
   o.querySelector('.vdate').textContent = d;
   var pl = o.querySelector('.vplay'); pl.style.animation = 'none'; void pl.offsetWidth; pl.style.animation = '';   // (PLAY shown again, for a moment)
 }
+// (the ident's own sound, made by the browser, only when Grifflix's music is on, as the BFI's: John, 7 Dec 2026, "Movie drome intro needs its own
+// intro sound". A tape put in late at night, in time with what's seen: the snow's hiss; the VCR's clunk as it takes the tape, and its motor under
+// the blue; a tick as the counter goes round; the tracking band's warble rising; then, as MOVIEDROME settles, a minor ninth chord on old synths,
+// a bass under it, the filter opening and the pitch wavering as a worn tape's does; four notes up its four stripes; the chord left to fade)
+function mdSound() {
+  if (!TMUS.on || CALM) return null;
+  var c = musicCtx(); if (!c) return null;
+  try { musicHush(); } catch (e) {}
+  var t0 = c.currentTime + .03, out = c.createGain(), srcs = [];
+  out.gain.value = .8; out.connect(c.destination);
+  var nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0); for (var i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  var env = function (g, at, a, peak, hold, rel) { g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(peak, at + a); g.gain.setValueAtTime(peak, at + a + hold); g.gain.exponentialRampToValueAtTime(.0001, at + a + hold + rel); };
+  var noise = function (at, dur, type, f, q, peak, a, rel, f2) {
+    var n = c.createBufferSource(), bq = c.createBiquadFilter(), g = c.createGain(); n.buffer = nb; n.loop = true;
+    bq.type = type; bq.frequency.setValueAtTime(f, at); if (f2) bq.frequency.exponentialRampToValueAtTime(f2, at + dur); bq.Q.value = q;
+    n.connect(bq); bq.connect(g); g.connect(out); env(g, at, a, peak, Math.max(0, dur - a - rel), rel); n.start(at); n.stop(at + dur + .05); srcs.push(n);
+  };
+  var tone = function (at, dur, type, f, peak, a, rel, dest, det) {
+    var o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); if (det) o.detune.value = det;
+    o.connect(g); g.connect(dest || out); env(g, at, a, peak, Math.max(0, dur - a - rel), rel); o.start(at); o.stop(at + dur + .05); srcs.push(o); return o;
+  };
+  noise(t0, .75, 'highpass', 1800, .5, .2, .01, .12);   // (the snow)
+  tone(t0 + .7, .18, 'sine', 70, .5, .005, .16); noise(t0 + .7, .08, 'bandpass', 900, 1.2, .3, .003, .07);   // (the tape taken in)
+  tone(t0 + .78, 1.7, 'sawtooth', 52, .06, .25, .4); noise(t0 + .78, 1.7, 'bandpass', 2600, 6, .06, .3, .4);   // (its motor)
+  [1.25, 1.75, 2.25].forEach(function (x) { noise(t0 + x, .035, 'highpass', 3000, .7, .3, .002, .03); });   // (the counter)
+  noise(t0 + 1.25, 1.15, 'bandpass', 300, 2, .3, .15, .3, 3200);   // (the tracking band)
+  var lp = c.createBiquadFilter(), ch = c.createGain(), wob = c.createOscillator(), wg = c.createGain();
+  lp.type = 'lowpass'; lp.Q.value = 3; lp.frequency.setValueAtTime(260, t0 + 2.4); lp.frequency.exponentialRampToValueAtTime(2400, t0 + 3.2); lp.frequency.exponentialRampToValueAtTime(900, t0 + 6.4);
+  lp.connect(ch); ch.connect(out); env(ch, t0 + 2.4, .08, .5, 2.1, 2.2);
+  wob.frequency.value = .9; wg.gain.value = 9; wob.connect(wg); wob.start(t0 + 2.4); wob.stop(t0 + 6.8); srcs.push(wob);
+  [73.42, 146.83, 174.61, 220, 261.63, 329.63].forEach(function (f) { [-7, 7].forEach(function (d) { wg.connect(tone(t0 + 2.4, 4.3, 'sawtooth', f, .05, .02, 2, lp, d).detune); }); });   // (D minor ninth)
+  tone(t0 + 2.4, 3.6, 'triangle', 36.71, .3, .02, 2.4);   // (the bass)
+  [587.33, 698.46, 880, 1046.5].forEach(function (f, k) { tone(t0 + 3.05 + k * .15, .5, 'square', f, .04, .005, .4); });   // (up the stripes)
+  var stopped = false;
+  return { stop: function () {
+    if (stopped) return; stopped = true; var t = c.currentTime;
+    out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(Math.max(.0001, out.gain.value), t); out.gain.exponentialRampToValueAtTime(.0001, t + .4);
+    setTimeout(function () { srcs.forEach(function (x) { try { x.stop(); } catch (e) {} }); try { out.disconnect(); } catch (e) {} }, 500);
+  } };
+}
 function mdIntro() {   // (a tape put in at night: snow, a VCR's blue with PLAY and its counter, a band of tracking rolling up, and MOVIEDROME settling as
   // its colours come back together; at GRIFFLIX, and how many tapes. Its own, not the BBC's)
   if ($('.mdin')) return; mdFonts();
@@ -7708,8 +7748,9 @@ function mdIntro() {   // (a tape put in at night: snow, a VCR's blue with PLAY 
   var coll = null, done = false, auto = 0, timers = [], n = null, sec = 0;
   var later = function (f, ms) { timers.push(setTimeout(f, ms)); };
   var key = function (e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
-  var go = function () {
-    if (done) return; done = true; clearTimeout(auto); timers.forEach(clearTimeout);
+  var snd = null;
+  var go = function (byItself) {
+    if (done) return; done = true; clearTimeout(auto); timers.forEach(clearTimeout); if (snd && byItself !== true) snd.stop();   // (skipped: its sound stops; at its end, left to fade)
     if (coll) location.hash = '#collection/' + coll.id;
     el.classList.add('out'); setTimeout(function () { el.remove(); unTop(); }, 600);
     document.removeEventListener('keydown', key, true);
@@ -7722,10 +7763,10 @@ function mdIntro() {   // (a tape put in at night: snow, a VCR's blue with PLAY 
     el.classList.add('end');
   };
   var calm = CALM || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  requestAnimationFrame(function () { el.classList.add(calm ? 'calm' : 'go'); });
+  requestAnimationFrame(function () { el.classList.add(calm ? 'calm' : 'go'); if (!calm) snd = mdSound(); });
   if (!calm) [1250, 1750, 2250].forEach(function (t) { later(function () { var o = el.querySelector('.o2'); if (o) o.textContent = 'SP 0:00:0' + (++sec); }, t); });   // (the counter going round)
   later(count, calm ? 300 : 4100);
-  auto = setTimeout(go, calm ? 3200 : 6200);
+  auto = setTimeout(function () { go(true); }, calm ? 3200 : 6200);
   mdFind().then(function (c) { coll = c; if (!c) return; return api('collection?id=' + encodeURIComponent(c.id)).then(function (d) { n = (d.items || []).length; if (el.classList.contains('end')) count(); }); }).catch(function () {});
 }
 // (the admin page's Intros preview: ?intro=criterion or ?intro=a24 plays that one as the page opens: John, 19 Nov 2026, "Can we add the
