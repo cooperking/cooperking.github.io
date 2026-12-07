@@ -245,3 +245,10 @@ AKA = {
     'What Ever Happened to Baby Jane?': ('Whatever Happened to Baby Jane?',),
     'Mishima: A Life in Four Chapters': ('Mishima',),
 }
+
+# (films about the programme, not its broadcasts: each its own film in Grifflix, in the Moviedrome collection as a special, with no introduction
+# before it: (title, year, its YouTube codes, its TMDB number), John, 7 Dec 2026, "Moviedrome Welcome to the cult ... it's a documentary about
+# Moviedrome rather than a broadcast")
+SPECIALS = [
+    ('Moviedrome: Welcome to the Cult', 2025, ('TuA_m2llcRQ',), 1532521),   # (Nic Wassell's, for BFI Player)
+]

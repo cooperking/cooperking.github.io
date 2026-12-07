@@ -2431,7 +2431,9 @@ def make_handler(g):
                 # (and each one's director, mddir, for its tape's label, "1945 · Edgar G. Ulmer": the presenter there read as if he'd made
                 # the film: John, 7 Dec 2026, "Don't put BBC2 there - just year and director"; the library has no directors of its own)
                 md_dir = {}
-                ids_ = [k_ for k_ in mk_ if re.match(r'^[0-9a-f]{32}$', k_)]
+                sps_ = [(fold(x_[0]), int(x_[1])) for x_ in md_specials()]
+                spi_ = [k_ for k_, o_ in items.items() if not o_.get('extra') and any(fold(o_.get('name')) == t_ and abs(int(o_.get('year') or 0) - y_) <= 1 for t_, y_ in sps_)]
+                ids_ = [k_ for k_ in mk_ if re.match(r'^[0-9a-f]{32}$', k_)] + spi_
                 for i0_ in range(0, len(ids_), 100):
                     try:
                         for x_ in (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Ids': ','.join(ids_[i0_:i0_ + 100]), 'Fields': 'People'}, timeout=60) or {}).get('Items') or []:
@@ -2444,6 +2446,11 @@ def make_handler(g):
                     o_.pop('mdd', None)
                     o_.pop('mdp', None)
                     o_.pop('mddir', None)
+                    o_.pop('mdsp', None)
+                    if k_ in spi_:   # (a film about the programme, shown in its collection as a special)
+                        o_['mdsp'] = 1
+                        if md_dir.get(k_):
+                            o_['mddir'] = md_dir[k_]
                     if k_ in mk_:
                         if mk_[k_][0]:
                             o_['mdd'] = mk_[k_][0]
@@ -11691,7 +11698,7 @@ MD_IN = os.path.join(os.environ.get('GRIFFLIX_MEDIA') or '/Volumes/G-Drive/Griff
 MDF = os.path.expanduser('~/Grifflix/moviedrome.json')
 MDL_F = os.path.join(APP_DIR, 'moviedrome.py')
 MD_LOCK = threading.Lock()
-MDL = [None, [], {}]   # (the list's file's time, its films, their other names)
+MDL = [None, [], {}, []]   # (the list's file's time, its films, their other names, its specials)
 MD_VIDEO = ('.mp4', '.mkv', '.webm', '.mov', '.m4v', '.avi')
 MD_MONTHS = ('january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december')
 
@@ -11707,7 +11714,7 @@ def md_list():
         ns = {}
         with open(MDL_F, encoding='utf-8') as f:
             exec(compile(f.read(), 'moviedrome.py', 'exec'), ns)
-        MDL[:] = [m, [tuple(x) for x in ns.get('MOVIEDROME') or []], dict(ns.get('AKA') or {})]
+        MDL[:] = [m, [tuple(x) for x in ns.get('MOVIEDROME') or []], dict(ns.get('AKA') or {}), [tuple(x) for x in ns.get('SPECIALS') or []]]
     return MDL[1], MDL[2]
 
 
@@ -11844,6 +11851,59 @@ def md_film(idx, e, AKA):
     return None
 
 
+def md_specials():
+    """The films about the programme, [(title, year, (YouTube codes), TMDB number)], from moviedrome.py."""
+    md_list()
+    return MDL[3] if len(MDL) > 3 else []
+
+
+def md_special(name):
+    """The special a file is, by its YouTube code or its title whole in its name, or None."""
+    m = re.search(r'\[([A-Za-z0-9_-]{11})\]', name or '')
+    w = ' %s ' % md_words(re.sub(r'\s*\[[A-Za-z0-9_-]{11}\]', '', os.path.splitext(name or '')[0]))
+    for sp in md_specials():
+        if (m and m.group(1) in (sp[2] or ())) or ' %s ' % md_words(sp[0]) in w:
+            return sp
+    return None
+
+
+def md_put_special(g, S, n, src, sp, ff, fp):
+    """A film about Moviedrome (Moviedrome: Welcome to the Cult) made an MP4 that plays everywhere and put in Movies as a film of its own, its
+    folder named with its TMDB number so the media server knows it ("Moviedrome - Welcome to the Cult (2025) [tmdbid-1532521]"), and kept
+    for the Moviedrome collection as a special (md_collect), not put with another film as an introduction is."""
+    import shutil
+    title, year, tmdb = sp[0], int(sp[1]), sp[3] if len(sp) > 3 else None
+    name = md_safe('%s (%d)' % (title, year))
+    d = os.path.join(os.environ.get('GRIFFLIX_MEDIA') or '/Volumes/G-Drive/Grifflix', 'Movies', name + (' [tmdbid-%s]' % tmdb if tmdb else ''))
+    dst = os.path.join(d, name + '.mp4')
+    S.setdefault('specials', {})[name] = d
+    if os.path.exists(dst):   # (got already: this one aside, to delete)
+        ag = os.path.join(MD_IN, 'Already got')
+        os.makedirs(ag, exist_ok=True)
+        shutil.move(src, os.path.join(ag, n))
+        log('Moviedrome special %s is in Grifflix already: this copy in Moviedrome › Already got, to delete' % name)
+        return False
+    note = ''
+    if os.path.splitext(n)[1].lower() != '.mp4' or md_vcodec(fp, src) not in ('h264', 'hevc'):
+        if not (ff and fp):
+            raise RuntimeError('no ffmpeg here to make it an MP4')
+        tmp = os.path.join(MD_IN, name + '.converting.mp4')
+        note = bfi_mp4(ff, fp, src, tmp)
+        src = tmp
+    os.makedirs(d, exist_ok=True)
+    shutil.move(src, dst + '.part')   # (whole before the media server sees it)
+    os.replace(dst + '.part', dst)
+    try:
+        jf_look(g, [dst])
+    except Exception as e:
+        log('Moviedrome special: the media server not asked to look: %s' % str(e)[:120])
+    record('Moviedrome special made a film', file=dst, **{'from': n})
+    log('Moviedrome special made a film of its own: %s%s' % (os.path.relpath(dst, os.path.dirname(os.path.dirname(d))), note))
+    g.forget()
+    g.publish_soon = time.time() + 600
+    return True
+
+
 def md_now(g, only=None):
     """(only: {file: film id}, John's choice from the admin page.) Each file in Moviedrome, whole and untouched for five minutes: known by its
     code, day or title (md_identify); made an MP4 if it isn't one, or if its picture won't play everywhere (only H.264 and HEVC do), and named
@@ -11869,6 +11929,17 @@ def md_now(g, only=None):
             except OSError:
                 continue
             if time.time() - mt < 300 or os.path.splitext(n)[0].endswith('.converting'):
+                continue
+            sp_ = md_special(n)
+            if sp_:   # (a film about the programme: a film of its own, a special, not an introduction: 7 Dec 2026)
+                try:
+                    md_put_special(g, S, n, src, sp_, ff, fp)
+                    S['files'].pop(n, None)
+                    S['ids'].pop(n, None)
+                except Exception as e:
+                    log('Moviedrome special %s not made a film: %s' % (n, str(e)[:200]))
+                    S['files'][n] = {'films': [], 'how': 'special', 'why': 'a Moviedrome special, %s: couldn’t be made a film: %s' % (sp_[0], str(e)[:120]),
+                                     'guesses': [], 'at': int(time.time())}
                 continue
             ks = S['ids'].get(n)
             ents, how, guess = ([byk[k] for k in ks if k in byk], 'kept', []) if ks else ([], '', [])
@@ -11989,6 +12060,10 @@ def md_collect(g, S):
             continue
         d = os.path.dirname(os.path.dirname(str(m.get('to') or '')))   # (the film as it is now: found by its folder)
         f = next((f for f in films if d and (f['path'] if f.get('kind') == 'series' else os.path.dirname(f['path'])) == d), None)
+        if f:
+            ids.append(f['id'])
+    for d in (S.get('specials') or {}).values():   # (the films about the programme, by their folders)
+        f = next((f for f in films if f.get('path') and os.path.dirname(f['path']) == d), None)
         if f:
             ids.append(f['id'])
     if time.time() - (S.get('xscan') or 0) > 3600:

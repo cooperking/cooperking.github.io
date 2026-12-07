@@ -2691,6 +2691,8 @@ html.tv .mdt .scr img { filter: saturate(1.2) contrast(1.06); }
 .mdt .osd { position: absolute; z-index: 2; font: 400 clamp(16px, 1.45vw, 21px)/1 var(--md-osd); letter-spacing: .06em; color: #fff; text-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, .9), 0 0 6px rgba(0, 0, 0, .6); white-space: nowrap; }
 .mdt .op { left: 6%; top: 8%; opacity: 0; transition: opacity .12s; }
 .mdt .od { right: 6%; bottom: 8%; color: #ffe2a8; }   /* (the day it was shown, as a camcorder stamps it) */
+.mdt .od.osp { color: #ff5a6a; }   /* (a film about the programme: SPECIAL where a broadcast has its day) */
+.mdt.mdsp .lab { box-shadow: inset 0 6px 0 var(--md-red), 0 2px 6px rgba(0, 0, 0, .35); }
 .mdt:hover .op, .mdt:focus-visible .op, html.tv .mdt:focus .op { opacity: 1; }
 .mdt .lab { position: relative; display: block; margin: 11px 3px 0; padding: 8px 11px 8px; border-radius: 2px; background: var(--md-paper); background-image: repeating-linear-gradient(180deg, transparent 0 22px, rgba(40, 80, 200, .16) 22px 23px); color: #121212; transform: rotate(var(--r, 0deg)); box-shadow: 0 1px 0 rgba(0, 0, 0, .45), 0 0 0 1px rgba(0, 0, 0, .06) inset; }
 .mdt .lab .t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 400 clamp(17px, 1.55vw, 21px)/1.12 var(--md-hand); color: #111; overflow-wrap: anywhere; }
@@ -3176,7 +3178,7 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '4ccb4b116325' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '085984e2881b' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -7613,6 +7615,7 @@ function mdMark() { return '<span class="mdw">MOVIEDROME</span><span class="mdst
 function mdFind() { return api('collections').then(function (r) { return (r.collections || []).filter(function (c) { return /^moviedrome$/i.test(c.name); })[0]; }); }
 function mdOsd(it) {   // (on its page, what it was: "▶ SHOWN ON BBC2 · SUN 28 MAY 1989 · INTRODUCED BY ALEX COX")
   if (!it || it.type === 'episode') return '';
+  if (it.mdsp) return '<p class="mdosd"><span class="rec" aria-hidden="true">▶</span> A Moviedrome special · a documentary about the programme</p>';   // (7 Dec 2026)
   var x = moviedromeOf(it), on = it.mdd || it.mdp || x || inSet(it, /^moviedrome$/i); if (!on) return '';
   var parts = [it.mdd ? 'Shown on BBC2 · ' + mdDate(it.mdd, true) : 'On Moviedrome'];
   if (it.mdp || x) parts.push('Introduced by ' + mdWho(it));
@@ -7627,12 +7630,15 @@ function mdHead(c) {   // (its name, and how many tapes beside it; find, sort an
 function mdDraw(g, items, fq) {   // (the tapes, in the order they were shown, oldest first, unless another is chosen)
   var pk = $('#mdpick'); if (pk && pk._it) { pk.hidden = !!fq; if (fq) bfiPickStop(); }   // (tonight's out of the way while a film's being found)
   items = sfSort(items.filter(sfFits(SF.f)), sfKey(), sfDirOf());
+  // (the films about the programme first, each a special, stamped so, not a night's broadcast: Moviedrome: Welcome to the Cult, John, 7 Dec 2026,
+  // "added as a special in the Moviedrome section - it's a documentary about Moviedrome rather than a broadcast")
+  items = items.filter(function (i) { return i.mdsp; }).concat(items.filter(function (i) { return !i.mdsp; }));
   g.className = 'gridcards mdgrid';
   g.innerHTML = items.length ? items.map(function (i) {
     var src = img(i.backdrop || i.thumb || i.poster, i.backdrop ? 'Backdrop' : (i.thumb ? 'Thumb' : 'Primary'), 640), d = mdDate(i.mdd);
-    return '<button type="button" class="mdt" data-item="' + i.id + '" style="--r:' + mdTilt(i.id) + 'deg" aria-label="' + esc(showName(i) + (i.year ? ' (' + i.year + ')' : '') + (d ? ', shown ' + d.toLowerCase() : '')) + '">' +
+    return '<button type="button" class="mdt' + (i.mdsp ? ' mdsp' : '') + '" data-item="' + i.id + '" style="--r:' + mdTilt(i.id) + 'deg" aria-label="' + esc(showName(i) + (i.year ? ' (' + i.year + ')' : '') + (i.mdsp ? ', a Moviedrome special' : d ? ', shown ' + d.toLowerCase() : '')) + '">' +
       '<span class="scr">' + (src ? '<img loading="lazy" alt="" src="' + esc(src) + '">' : '<span class="no">' + esc(showName(i)) + '</span>') + '<span class="trk" aria-hidden="true"></span>' +
-      '<span class="osd op" aria-hidden="true">PLAY ▶</span>' + (d ? '<span class="osd od" aria-hidden="true">' + d + '</span>' : '') + '</span>' +
+      '<span class="osd op" aria-hidden="true">PLAY ▶</span>' + (i.mdsp ? '<span class="osd od osp" aria-hidden="true">SPECIAL</span>' : d ? '<span class="osd od" aria-hidden="true">' + d + '</span>' : '') + '</span>' +
       '<span class="lab" aria-hidden="true"><span class="t">' + esc(showName(i)) + '</span><span class="s">' + esc([i.year, i.mddir || i.cdir].filter(Boolean).join(' · ')) + '</span></span></button>';   // (its year and its director, not BBC2 and Alex Cox, which read as if he'd made it: John, 7 Dec 2026)
   }).join('') : '<div class="empty">' + (fq ? 'NO TAPE CALLED THAT.' : sfCount(SF.f) ? 'NONE WITH THOSE FILTERS.' : 'NO TAPES YET: EACH FILM COMES AS ITS INTRODUCTION IS PUT WITH IT.') + '</div>';
   wireCards(g, items);
