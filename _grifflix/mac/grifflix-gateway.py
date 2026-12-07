@@ -11554,6 +11554,9 @@ def critx_now(g):
                 films_put.add(d)
                 if ext != '.pdf':
                     critx_small(dst, 480)   # (ready for the film's page)
+                else:   # (a booklet: its pages turned the right way up now, not at the next hourly run: read ahead, if its film wasn't here then,
+                    # and taken over at once: John, 7 Dec 2026, "Yes I'd like PDFs ready")
+                    CRITBOOK_NOW.set()
         S.update(at=int(time.time()), skipped=skipped, films=len(set(k.split('|', 1)[1] for k in done)))
         save(CRITX_S, S)
         if put:

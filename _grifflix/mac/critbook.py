@@ -2,7 +2,8 @@
 """Criterion booklets made readable (John, 6 Dec 2026: "The pdfs that have been attached to criterion aren't readable as they are because
 they are just scans. What can we do to fix that" ... "It's the format that also needs adjusting as the writing is often sideways").
 
-Each booklet PDF put in a film's Extras (criterion-extras.json) is read here, on the Mac mini, with macOS's own text recognition (Vision, as
+Each booklet PDF put in a film's Extras (criterion-extras.json), and each in the unpacked scans whose film isn't here yet (ready for it), is
+read here, on the Mac mini, with macOS's own text recognition (Vision, as
 Live Text): each page drawn large, turned the right way up (the way its words read best of the four, then, as Vision reads a page upside
 down nearly as well, upside down or not by Vision's own corners (each line's run) or how its lines run: upside_down), a two-page spread
 split at its gutter,
@@ -25,12 +26,30 @@ import time
 HOME = os.path.expanduser('~/Grifflix')
 OUT = os.path.join(HOME, 'criterion-books')
 EXTRAS = os.path.join(HOME, 'criterion-extras.json')
+SCANS = os.path.join(HOME, 'criterion-booklets.json')   # (where the Criterion scans were unpacked: gdrive.py's)
+PRINTS = os.path.join(OUT, 'prints.json')   # (each booklet's file, as it last was, and what's in it: fingerprint)
 V = 5   # (the way it's done: a booklet done an older way is done again. 3: columns found past a heading across them; English first, 7 Dec 2026.
 # 4: a page upside down found by how its lines run, not by how well its words read; 5: and first by Vision's own corners, 7 Dec 2026)
 
 
 def say(*a):
     print(time.strftime('%H:%M:%S'), *a, flush=True)
+
+
+def fingerprint(path, cache):
+    """What's in a booklet, quickly: its size and its first and last megabyte (a copy of it the same; another booklet not). Kept in cache by
+    its file as it is (its path, size and time), so each is looked at once."""
+    st = os.stat(path)
+    ck = '%s|%d|%d' % (path, st.st_size, int(st.st_mtime))
+    if ck not in cache:
+        h = hashlib.sha1()
+        with open(path, 'rb') as f:
+            h.update(f.read(1 << 20))
+            if st.st_size > 2 << 20:
+                f.seek(-(1 << 20), 2)
+                h.update(f.read(1 << 20))
+        cache[ck] = '%d:%s' % (st.st_size, h.hexdigest()[:24])
+    return cache[ck]
 
 
 def book_key(path):
@@ -479,7 +498,8 @@ def do_book(pdf):
             save_jpeg(out, os.path.join(tmp, name))
             pages.append({'img': name, 'w': int(Quartz.CGImageGetWidth(out)), 'h': int(Quartz.CGImageGetHeight(out)), 'from': i,
                           'paras': page_text(ls), 'turn': bq, 'way': list(way), 'dirs': dirs})
-    book = {'v': V, 'pdf': pdf, 'key': key, 'at': int(time.time()), 'pages': pages, 'turned': turned, 'spreads': split, 'over': over}
+    book = {'v': V, 'pdf': pdf, 'key': key, 'at': int(time.time()), 'pages': pages, 'turned': turned, 'spreads': split, 'over': over,
+            'print': fingerprint(pdf, {})}
     with open(os.path.join(tmp, 'book.json'), 'w', encoding='utf-8') as f:
         json.dump(book, f, ensure_ascii=False)
     shutil.rmtree(dst, ignore_errors=True)
@@ -487,21 +507,90 @@ def do_book(pdf):
     return len(pages), sum(len(p['paras']) for p in pages), turned, split, over
 
 
-def booklets():
-    """Each booklet PDF in a film's Extras, once each (the same file in several films' Extras: once)."""
+def booklets(cache=None):
+    """Each booklet PDF in a film's Extras, once each (the same file in several films' Extras: once); then each in the unpacked Criterion
+    scans not with a film yet, read ahead, ready for its film (John, 7 Dec 2026, "Yes I'd like PDFs ready"): put in the film's Extras, it's
+    the same file, linked, so its key, and what was read, go with it."""
     try:
         done = (json.load(open(EXTRAS)) or {}).get('done') or {}
     except (OSError, ValueError):
         done = {}
-    seen, out = set(), []
-    for dst in sorted(set(done.values())):
-        if not dst.lower().endswith('.pdf') or not os.path.isfile(dst):
-            continue
+    ahead = []
+    try:
+        top = str((json.load(open(SCANS)) or {}).get('folder') or '')
+        for d, dirs, files in (os.walk(top) if top and os.path.isdir(top) else ()):
+            dirs[:] = sorted(x for x in dirs if not x.startswith('.'))
+            ahead += [os.path.join(d, f) for f in sorted(files) if f.lower().endswith('.pdf') and not f.startswith('.')]
+    except (OSError, ValueError):
+        pass
+    seen, out, prints = set(), [], set()
+    placed = [d for d in sorted(set(done.values())) if d.lower().endswith('.pdf') and os.path.isfile(d)]
+    for dst in placed + [a for a in ahead if os.path.isfile(a)]:
         k = book_key(dst)
-        if k not in seen:
-            seen.add(k)
-            out.append(dst)
+        if k in seen:
+            continue
+        seen.add(k)
+        if dst not in placed and cache is not None:   # (a scan's own copy of a booklet already with its film: that one's enough)
+            try:
+                if fingerprint(dst, cache) in prints:
+                    continue
+            except OSError:
+                continue
+        elif cache is not None:
+            try:
+                prints.add(fingerprint(dst, cache))
+            except OSError:
+                pass
+        out.append(dst)
     return out
+
+
+def label(pdf):
+    """A booklet by its film (its folder, above Extras), or by its own name, its film not here yet."""
+    if os.path.basename(os.path.dirname(pdf)) == 'Extras':
+        return os.path.basename(os.path.dirname(os.path.dirname(pdf)))
+    return os.path.splitext(os.path.basename(pdf))[0] + ' (its film not here yet)'
+
+
+def read_before(cache):
+    """Each booklet read already (this way), by what's in it: {fingerprint: its folder}."""
+    out = {}
+    for k in (os.listdir(OUT) if os.path.isdir(OUT) else []):
+        if k.endswith('.part'):
+            continue
+        d = os.path.join(OUT, k)
+        try:
+            b = json.load(open(os.path.join(d, 'book.json'))) or {}
+        except (OSError, ValueError):
+            continue
+        if b.get('v') != V:
+            continue
+        fp = b.get('print')
+        if not fp and b.get('pdf') and os.path.isfile(b['pdf']):
+            try:
+                fp = fingerprint(b['pdf'], cache)
+            except OSError:
+                fp = None
+        if fp:
+            out.setdefault(fp, d)
+    return out
+
+
+def take_over(pdf, src):
+    """A copy of a booklet read already (read ahead, its film not here then; put in its film's Extras since, a new file): what was read,
+    taken over for it, not read again."""
+    import shutil
+    dst = os.path.join(OUT, book_key(pdf))
+    tmp = dst + '.part'
+    shutil.rmtree(tmp, ignore_errors=True)
+    shutil.copytree(src, tmp)
+    b = json.load(open(os.path.join(tmp, 'book.json')))
+    b.update(pdf=pdf, key=book_key(pdf), at=int(time.time()))
+    with open(os.path.join(tmp, 'book.json'), 'w', encoding='utf-8') as f:
+        json.dump(b, f, ensure_ascii=False)
+    shutil.rmtree(dst, ignore_errors=True)
+    os.replace(tmp, dst)
+    return len(b.get('pages') or [])
 
 
 def is_done(pdf):
@@ -516,29 +605,55 @@ def main():
     if cmd not in ('run', 'one'):
         print(__doc__)
         return 2
-    todo = [sys.argv[2]] if cmd == 'one' else [b for b in booklets() if not is_done(b)]
+    try:
+        cache = json.load(open(PRINTS)) or {}
+    except (OSError, ValueError):
+        cache = {}
+    todo = [sys.argv[2]] if cmd == 'one' else [b for b in booklets(cache) if not is_done(b)]
+    good = 0
+    if cmd == 'run' and todo:   # (one read already, by what's in it: taken over, not read again)
+        before, left = read_before(cache), []
+        for b in todo:
+            try:
+                src = before.get(fingerprint(b, cache))
+                if src:
+                    n = take_over(b, src)
+                    good += 1
+                    say('Criterion booklet ready: %s: %d pages, read already (ahead of its film, or the same booklet elsewhere)' % (label(b), n))
+                    continue
+            except Exception as e:
+                say('Criterion booklet not taken over: %s: %s' % (label(b), str(e)[:200]))
+            left.append(b)
+        todo = left
+    try:
+        os.makedirs(OUT, exist_ok=True)
+        with open(PRINTS + '.part', 'w') as f:
+            json.dump(cache, f)
+        os.replace(PRINTS + '.part', PRINTS)
+    except OSError:
+        pass
     if cmd == 'run' and len(sys.argv) > 2 and sys.argv[2].isdigit():
         todo = todo[:int(sys.argv[2])]
     if not todo:
-        say('Criterion booklets: every one read already')
+        say('Criterion booklets: every one read already' if not good else 'Criterion booklets: %d ready' % good)
         return 0
     if not need_vision():
         return 1
     os.makedirs(OUT, exist_ok=True)
-    good = 0
+    good, total = 0, len(todo) + good
     for b in todo:
         t0 = time.time()
         try:
             n, p, tu, sp, ov = do_book(b)
             good += 1
             say('Criterion booklet read: %s: %d pages (%d turned the right way up, %d of them found upside down, %d spreads '
-                'split), %d paragraphs, in %ds' % (os.path.basename(os.path.dirname(os.path.dirname(b))), n, tu, ov, sp, p, time.time() - t0))
+                'split), %d paragraphs, in %ds' % (label(b), n, tu, ov, sp, p, time.time() - t0))
         except Exception as e:
             import traceback
             at = [f for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith('critbook.py')][-1:]   # (where in here it stopped)
-            say('Criterion booklet not read: %s: %s%s' % (os.path.basename(os.path.dirname(os.path.dirname(b))), str(e)[:300],
+            say('Criterion booklet not read: %s: %s%s' % (label(b), str(e)[:300],
                                                          ' (at line %d, %s: %s)' % (at[0].lineno, at[0].name, (at[0].line or '')[:120]) if at else ''))
-    say('Criterion booklets: %d of %d read' % (good, len(todo)))
+    say('Criterion booklets: %d of %d read' % (good + total - len(todo), total))
     return 0
 
 
