@@ -74,7 +74,8 @@ SOFTWARE = [('grifflix-gateway.py', os.path.join(APP_DIR, 'grifflix-gateway.py')
             ('kermode.py', os.path.expanduser('~/Grifflix/kermode.py'), 'Mark Kermode'),   # (the BFI playlist checked weekly here: 26 Nov 2026)   # (picture subtitles read into text, for when the Mac mini runs it: 26 Nov 2026)   # (films from Google Drive, by themselves: 15 Nov 2026)   # what John's last Update sent (so the next reads only what's new)
             ('bfi_kermode.py', os.path.join(APP_DIR, 'bfi_kermode.py'), 'KERMODE'),   # (each Kermode introduction's day on BFI Player, and its film's page: 1 Dec 2026)
             ('criterion_extras.py', os.path.join(APP_DIR, 'criterion_extras.py'), 'CRITERION'),   # (which Criterion cover, insert and booklet goes with which film: 1 Dec 2026)
-            ('critbook.py', os.path.expanduser('~/Grifflix/critbook.py'), 'Criterion booklets made readable')]   # (each booklet's words read, its pages upright: 6 Dec 2026)   # (which Criterion cover, insert and booklet goes with which film: 1 Dec 2026)
+            ('critbook.py', os.path.expanduser('~/Grifflix/critbook.py'), 'Criterion booklets made readable'),
+            ('moviedrome.py', os.path.join(APP_DIR, 'moviedrome.py'), 'MOVIEDROME')]   # (Moviedrome's films, for Alex Cox's introductions: 7 Dec 2026)   # (each booklet's words read, its pages upright: 6 Dec 2026)   # (which Criterion cover, insert and booklet goes with which film: 1 Dec 2026)
 LIBS = {'movies': ('Movies', 'movies'), 'tv': ('TV', 'tvshows'), 'home': ('Home videos', 'homevideos')}
 
 
@@ -2420,6 +2421,19 @@ def make_handler(g):
                         o_['kp'] = kp_[k_]
             except Exception as e:
                 log('BFI playlist order on the site: %s' % str(e)[:200])
+            try:   # (each film's showing on Moviedrome, by Alex Cox's introduction among its extras: the day, mdd, and who, mdp, for the site's
+                # Moviedrome page and the film's own: 7 Dec 2026)
+                mk_ = md_kd(items)
+                for k_, o_ in items.items():
+                    o_.pop('mdd', None)
+                    o_.pop('mdp', None)
+                    if k_ in mk_:
+                        if mk_[k_][0]:
+                            o_['mdd'] = mk_[k_][0]
+                        if mk_[k_][1]:
+                            o_['mdp'] = mk_[k_][1]
+            except Exception as e:
+                log('Moviedrome days on the site: %s' % str(e)[:200])
             try:   # (and each one's introduction's day on BFI Player: the BFI page's Latest picks and its latest pick by it, 1 Dec 2026)
                 kd_ = bfi_kd(items)
                 for k_, o_ in items.items():
@@ -3897,6 +3911,62 @@ def make_handler(g):
                                         'arriving': len([n for n in (os.listdir(BFI_IN) if os.path.isdir(BFI_IN) else []) if n.lower().endswith('.mp4') and not n.startswith('.') and n not in (S.get('files') or {})]),
                                         'copying': next((n[len('.copying-'):] for n in (os.listdir(BFI_IN) if os.path.isdir(BFI_IN) else []) if n.startswith('.copying-')), None),
                                         'getter': dict(load(KERMODE_F, {}) or {}, running=KERMODE_RUN.locked())})
+
+        def api_moviedrome(self, me, user, q, b):
+            """John's only: Moviedrome's films and their introductions (md_now): every film of the programme, whether Grifflix has it and
+            where its introduction is (with its film, waiting in Moviedrome for it, or only on YouTube); the files not yet put with a film,
+            with the likeliest films for those it isn't sure of; and those put with their films (John, 7 Dec 2026, "Just like BFI create an
+            admin tab with ones missing"). POST {op: 'look'}: looked at now; {op: 'is', file, key}: which of the programme's films a file is,
+            John's choice, and put with it if it's in Grifflix."""
+            if not me.get('owner'):
+                return self.send_json(403, {'error': 'Only John.'})
+            if b and b.get('op') == 'is' and b.get('file') and b.get('key'):
+                f_ = os.path.basename(str(b['file']))
+                if not os.path.exists(os.path.join(MD_IN, f_)):
+                    return self.send_json(404, {'error': 'It isn’t in Moviedrome now.'})
+                def put_(f_=f_, k_=str(b['key'])):
+                    try:
+                        md_now(g, only={f_: k_})
+                    except Exception as e:
+                        log('Moviedrome introduction %s not put with its film: %s' % (f_, str(e)[:160]))
+                threading.Thread(target=put_, daemon=True).start()
+                return self.send_json(200, {'ok': True, 'pending': True})
+            if b and b.get('op') == 'look':
+                if not MD_LOCK.locked():
+                    threading.Thread(target=md_now, args=(g,), daemon=True).start()
+                return self.send_json(200, {'ok': True, 'pending': True})
+            S = load(MDF, {}) or {}
+            L, AKA = md_list()
+            try:
+                idx = md_index(bfi_films_now(g))
+            except Exception as e:
+                log('Moviedrome tab: the library not read: %s' % str(e)[:160])
+                idx = {}
+            placed = set(m.get('key') for m in S.get('moved') or [] if m.get('key'))
+            waiting = {}
+            for fn_, v_ in (S.get('files') or {}).items():
+                for r_ in v_.get('films') or []:
+                    if r_.get('key') not in (v_.get('done') or []):
+                        waiting[r_['key']] = fn_
+            rows = []
+            for e in L:
+                k = md_key(e)
+                f = md_film(idx, e, AKA) if idx else None
+                ex_ = ''
+                if f and k not in placed:   # (its introduction with the film already, however it got there)
+                    d_ = os.path.join(f['path'] if f.get('kind') == 'series' else os.path.dirname(f['path']), 'Extras')
+                    try:
+                        if any(re.search(r'(?i)moviedrome', x) for x in os.listdir(d_)):
+                            ex_ = 'placed'
+                    except OSError:
+                        pass
+                rows.append({'key': k, 'title': e[0], 'year': e[1], 'day': e[2], 'by': e[3], 'yt': (e[4] or ('',))[0],
+                             'film': f and {'id': f['id'], 'name': f['name'], 'year': f['year']},
+                             'intro': 'placed' if k in placed or ex_ else 'waiting' if k in waiting else '', 'file': waiting.get(k)})
+            names = sorted(n for n in (os.listdir(MD_IN) if os.path.isdir(MD_IN) else []) if not n.startswith('.') and os.path.splitext(n)[1].lower() in MD_VIDEO)
+            return self.send_json(200, {'folder': 'G-Drive › Grifflix › Moviedrome', 'there': os.path.isdir(MD_IN), 'looked': S.get('looked'), 'running': MD_LOCK.locked(),
+                                        'films': rows, 'todo': [dict(v, file=k) for k, v in sorted((S.get('files') or {}).items())],
+                                        'arriving': len([n for n in names if n not in (S.get('files') or {})]), 'moved': (S.get('moved') or [])[:300]})
 
         def api_jobs(self, me, user, q, b):
             """John's only: the Mac's own Criterion jobs started now from the admin page, not at their time (John, 6 Dec 2026, "Add a start
@@ -10340,7 +10410,7 @@ def bfi_secs(fp, path):
         return None
 
 
-def bfi_move(g, src, film, name, fp=None, copy=False):
+def bfi_move(g, src, film, name, fp=None, copy=False, ag=None):
     """An introduction put in its film's own folder, in Extras, by its right name, and the media server asked to look at that film. One
     the film has already (the same name, the same length to a second) isn't put there twice: it goes to BFI Kermode's "Already got"
     folder, to delete (returned as (path, True)). With copy, a copy put there and the introduction left where it is (a double bill's,
@@ -10358,7 +10428,7 @@ def bfi_move(g, src, film, name, fp=None, copy=False):
         if os.path.getsize(dst) == os.path.getsize(src) or a and b and abs(a - b) <= 1:   # (the same, got twice)
             if copy:
                 return dst, True
-            ag = os.path.join(BFI_IN, 'Already got')
+            ag = os.path.join(ag or BFI_IN, 'Already got')   # (Moviedrome's own, for its introductions: 7 Dec 2026)
             os.makedirs(ag, exist_ok=True)
             to = os.path.join(ag, os.path.basename(src))
             if os.path.exists(to):
@@ -11590,6 +11660,383 @@ def bfi_loop(g):
                 bfi_pictures(g)
             except Exception as e:
                 log('BFI pictures: %s' % str(e)[:200])
+        time.sleep(600)
+
+
+# ---- Moviedrome, BBC2's late-night cult films (1988-2000): Alex Cox's introductions (and Mark Cousins's), each a VHS copy got from YouTube,
+# put in G-Drive › Grifflix › Moviedrome; each made an MP4 named "Moviedrome - Alex Cox introduces Title (Year)" and put in its film's Extras,
+# and the films in a Moviedrome collection, as the BFI's Kermode introductions are; one whose film isn't in Grifflix waits there, on the admin
+# page's Moviedrome tab with the programme's other films (John, 7 Dec 2026, "Rename and convert all the files into mp4 and place them with
+# exras to their films. Just like BFI create an admin tab with ones missing")
+MD_IN = os.path.join(os.environ.get('GRIFFLIX_MEDIA') or '/Volumes/G-Drive/Grifflix', 'Moviedrome')
+MDF = os.path.expanduser('~/Grifflix/moviedrome.json')
+MDL_F = os.path.join(APP_DIR, 'moviedrome.py')
+MD_LOCK = threading.Lock()
+MDL = [None, [], {}]   # (the list's file's time, its films, their other names)
+MD_VIDEO = ('.mp4', '.mkv', '.webm', '.mov', '.m4v', '.avi')
+MD_MONTHS = ('january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december')
+
+
+def md_list():
+    """The programme's films, [(title, year, the day shown or None, who introduced it, (YouTube codes))], and other names they go by
+    {title: (names)}, from moviedrome.py (brought with the gateway), read again when it changes."""
+    try:
+        m = os.path.getmtime(MDL_F)
+    except OSError:
+        return [], {}
+    if MDL[0] != m:
+        ns = {}
+        with open(MDL_F, encoding='utf-8') as f:
+            exec(compile(f.read(), 'moviedrome.py', 'exec'), ns)
+        MDL[:] = [m, [tuple(x) for x in ns.get('MOVIEDROME') or []], dict(ns.get('AKA') or {})]
+    return MDL[1], MDL[2]
+
+
+def md_key(e):
+    return '%s|%s|%s' % (e[0], e[1], e[2] or '')
+
+
+def md_words(t):
+    """A title or a file's name as plain lower-case words, to find one whole in the other: "Les Diaboliques" in "Moviedrome - Alex Cox
+    introduces Les Diaboliques [oPhGzXiW4UU]", and "Rope" not in "Europe"."""
+    t = unicodedata.normalize('NFKD', str(t or '')).encode('ascii', 'ignore').decode().lower().replace('&', ' and ')
+    return ' '.join(re.findall(r'[a-z0-9]+', re.sub(r"['’]", '', t)))
+
+
+def md_days(name):
+    """The days a file's name gives, as 'YYYY-MM-DD': "21st August 1988", "2nd ⧸ 3rd August 1992", "30⧸07⧸89", "27-09-1993", "29.05.1994"."""
+    import datetime
+    t = unicodedata.normalize('NFKC', str(name or '')).replace('⧸', '/')
+    out = []
+    for d, mo, y in re.findall(r'\b(\d{1,2})(?:st|nd|rd|th)?\s+(%s)\s+((?:19|20)\d\d)\b' % '|'.join(MD_MONTHS), t, re.I):
+        out.append((int(y), MD_MONTHS.index(mo.lower()) + 1, int(d)))
+    for d, mo, y in re.findall(r'(?<![\d\[])(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4}|\d{2})(?![\d\]])', t):
+        y = int(y)
+        out.append((y + (1900 if y > 50 else 2000) if y < 100 else y, int(mo), int(d)))
+    days = []
+    for y, mo, d in out:
+        try:
+            days.append(datetime.date(y, mo, d).isoformat())
+        except ValueError:
+            pass
+    return days
+
+
+def md_identify(name):
+    """Which of the programme's films a file is the introduction to: ([entry, …], how, [likeliest entry, …]). how: 'code' (its YouTube code,
+    as moviedrome.py has it), 'day' (the day in its name, a film shown that day), 'title' (its title in its name, whole, and its year where
+    two films share one), or '' (not sure: the likeliest given, as a day a day out, a film shown after midnight being listed by the next day:
+    "22nd August 1993" is The Big Combo's, 23 Aug). Two films in one (Dead Ringers and Rabid, one introduction): both."""
+    import datetime
+    L, AKA = md_list()
+    m = re.search(r'\[([A-Za-z0-9_-]{11})\]', name or '')
+    if m:
+        hit = [e for e in L if m.group(1) in (e[4] or ())]
+        if hit:
+            return hit, 'code', []
+    days = md_days(name)
+    if days:
+        hit = [e for e in L if e[2] and e[2] in days]
+        if hit:
+            return hit, 'day', []
+    stem = re.sub(r'\s*\[[A-Za-z0-9_-]{11}\]', '', os.path.splitext(name or '')[0])
+    w = ' %s ' % md_words(stem)
+    found = []
+    for e in L:
+        for t in (e[0],) + tuple(AKA.get(e[0]) or ()):
+            tw = md_words(t)
+            if len(tw.replace(' ', '')) >= 3 and ' %s ' % tw in w:
+                found.append((tw, e))
+                break
+    # (a title found inside a longer one found is the longer one's: "Django" in "Django Kill")
+    found = [(tw, e) for tw, e in found if not any(tw != t2 and ' %s ' % tw in ' %s ' % t2 for t2, _ in found)]
+    if found:
+        yrs = set(int(y) for y in re.findall(r'\b((?:18|19|20)\d\d)\b', stem))
+        by = {}
+        for tw, e in found:
+            by.setdefault(tw, []).append(e)
+        out, unsure = [], []
+        for tw, es in by.items():
+            if len(set(e[1] for e in es)) > 1:   # (two films of that title: Invasion of the Body Snatchers, 1956 and 1978)
+                es = [e for e in es if any(abs(e[1] - y) <= 1 for y in yrs)]
+                if len(set(e[1] for e in es)) != 1:
+                    unsure += by[tw]
+                    continue
+            if len(es) > 1:   # (one film, shown twice (Carrie, by Alex Cox and by Mark Cousins): who its name says, else the first showing)
+                who = [e for e in es if e[3] and md_words(e[3].split()[-1]) in w.split()]
+                es = who[:1] or es[:1]
+            out += es
+        if out and not unsure:
+            return out, 'title', []
+        return [], '', out + unsure
+    if days:
+        near = []
+        for d in days:
+            dd = datetime.date.fromisoformat(d)
+            near += [e for e in L if e[2] and abs((datetime.date.fromisoformat(e[2]) - dd).days) <= 1 and e not in near]
+        return [], '', near
+    return [], '', []
+
+
+def md_safe(t):
+    """A name the G-Drive can hold (it can't have : ? " * / \\ | < >)."""
+    t = unicodedata.normalize('NFC', str(t or '')).replace(': ', ' - ').replace(':', '-').replace('"', "'")
+    t = re.sub(r'[?*<>]', '', t)
+    return re.sub(r'\s+', ' ', re.sub(r'[/\\|]', '-', t)).strip(' .')
+
+
+def md_name(ents, films=None):
+    """Its name: "Moviedrome - Alex Cox introduces Detour (1945)", by its film's own name in Grifflix where that's known ({key: film}); a
+    double bill's "… introduces Dead Ringers (1988) and Rabid (1977)"."""
+    who = next((e[3] for e in ents if e[3]), '') or 'Alex Cox'
+    parts = []
+    for e in ents:
+        f = (films or {}).get(md_key(e))
+        parts.append('%s (%s)' % (f['name'], f['year'] or e[1]) if f else '%s (%s)' % (e[0], e[1]))
+    return md_safe('Moviedrome - %s introduces %s' % (who, ' and '.join(parts)))
+
+
+def md_vcodec(fp, path):
+    import subprocess
+    try:
+        r = subprocess.run([fp, '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', path],
+                           capture_output=True, text=True, timeout=60)
+        return (r.stdout or '').strip().split('\n')[0].strip()
+    except Exception:
+        return ''
+
+
+def md_index(films):
+    """The films and series by each of their titles folded, to find one at once."""
+    idx = {}
+    for f in films:
+        for x in f['f']:
+            idx.setdefault(x, []).append(f)
+    return idx
+
+
+def md_film(idx, e, AKA):
+    """The film in Grifflix an entry is of: its title (or another it goes by) and its year within one, and only one such (as bfi_match is
+    sure): from an index, not every film compared, so the whole programme is looked up at once for the admin page."""
+    for t in (e[0],) + tuple(AKA.get(e[0]) or ()):
+        c = {f['id']: f for f in idx.get(fold(t), []) if f['year'] and abs(int(f['year']) - int(e[1])) <= 1}
+        if len(c) == 1:
+            return list(c.values())[0]
+    return None
+
+
+def md_now(g, only=None):
+    """(only: {file: film id}, John's choice from the admin page.) Each file in Moviedrome, whole and untouched for five minutes: known by its
+    code, day or title (md_identify); made an MP4 if it isn't one, or if its picture won't play everywhere (only H.264 and HEVC do), and named
+    "Moviedrome - Alex Cox introduces Title (Year)"; and put in its film's Extras when that film is in Grifflix (a copy with each of a double
+    bill's films, the file gone once both have it). The rest stay, listed, and go with their films when those come in."""
+    with MD_LOCK:
+        S = load(MDF, {}) or {}
+        if not os.path.isdir(MD_IN):
+            return S
+        for k_ in ('files', 'ids'):
+            S.setdefault(k_, {})
+        S.setdefault('moved', [])
+        L, AKA = md_list()
+        byk = {md_key(e): e for e in L}
+        ff = crl_ffmpeg(g)
+        fp = os.path.join(os.path.dirname(ff), 'ffprobe') if ff else None
+        films, FIDX, moved = None, {}, []
+        names = sorted(n for n in os.listdir(MD_IN) if not n.startswith('.') and os.path.splitext(n)[1].lower() in MD_VIDEO and os.path.isfile(os.path.join(MD_IN, n)))
+        for n in names:
+            src = os.path.join(MD_IN, n)
+            try:
+                mt = os.path.getmtime(src)
+            except OSError:
+                continue
+            if time.time() - mt < 300 or os.path.splitext(n)[0].endswith('.converting'):
+                continue
+            ks = S['ids'].get(n)
+            ents, how, guess = ([byk[k] for k in ks if k in byk], 'kept', []) if ks else ([], '', [])
+            if not ents:
+                ents, how, guess = md_identify(n)
+            want = (only or {}).get(n)
+            if want and isinstance(want, str) and want in byk:   # (John's choice of which of the programme's films it is)
+                ents, how, guess = [byk[want]], 'John', []
+            # (an MP4 that plays everywhere, by its right name: a film's own, or, not known yet, as it came, its code kept so it's known later)
+            stem = md_name(ents) if ents else md_safe(os.path.splitext(n)[0])
+            ext = os.path.splitext(n)[1].lower()
+            vc = md_vcodec(fp, src) if fp and os.path.exists(fp) else ''
+            if ext != '.mp4' or vc not in ('h264', 'hevc'):
+                if not (ff and fp):
+                    continue
+                dst = os.path.join(MD_IN, stem + '.mp4')
+                if os.path.exists(dst) and os.path.normcase(dst) != os.path.normcase(src):
+                    dst = os.path.join(MD_IN, '%s %d.mp4' % (stem, int(time.time())))
+                tmp = os.path.join(MD_IN, stem + '.converting.mp4')
+                try:
+                    note = bfi_mp4(ff, fp, src, tmp)
+                    os.rename(tmp, dst)
+                except Exception as e:
+                    log('Moviedrome introduction %s not made an MP4: %s' % (n, str(e)[:200]))
+                    S['files'][n] = {'films': [], 'how': how, 'why': 'couldn’t be made an MP4: %s' % str(e)[:120], 'guesses': [], 'at': int(time.time())}
+                    continue
+                log('Moviedrome introduction made an MP4: %s%s' % (os.path.basename(dst), note))
+                record('Moviedrome introduction made an MP4', file=os.path.basename(dst), **{'from': n})
+                S['files'].pop(n, None)
+                S['ids'].pop(n, None)
+                n, src = os.path.basename(dst), dst
+            elif n != stem + '.mp4' and not os.path.exists(os.path.join(MD_IN, stem + '.mp4')):
+                try:
+                    os.rename(src, os.path.join(MD_IN, stem + '.mp4'))
+                    record('Moviedrome introduction renamed', file=stem + '.mp4', **{'from': n})
+                    S['files'].pop(n, None)
+                    S['ids'].pop(n, None)
+                    n, src = stem + '.mp4', os.path.join(MD_IN, stem + '.mp4')
+                except OSError as e:
+                    log('Moviedrome introduction %s not renamed: %s' % (n, e))
+            if ents:
+                S['ids'][n] = [md_key(e) for e in ents]
+            if films is None:
+                films = bfi_films_now(g, bfi_sig(g))
+                FIDX = md_index(films)
+            # (its film or films in Grifflix, each given its copy)
+            done_ = set((S['files'].get(n) or {}).get('done') or [])
+            rows, left = [], []
+            for e in ents:
+                k = md_key(e)
+                f = next((x for x in films if x['id'] == want), None) if want and len(ents) == 1 and re.match(r'^[0-9a-f]{32}$', str(want)) else None
+                f = f or md_film(FIDX, e, AKA)
+                rows.append({'key': k, 'title': e[0], 'year': e[1], 'day': e[2], 'by': e[3], 'film': f and f['name'], 'id': f and f['id']})
+                if k in done_:
+                    continue
+                if not f:
+                    left.append(e)
+                    continue
+                nm = md_name([e], {k: f})
+                try:
+                    dst, twice = bfi_move(g, src, f, nm, fp, copy=len(ents) > 1, ag=MD_IN)
+                except Exception as x:
+                    left.append(e)
+                    log('Moviedrome introduction %s not put with %s: %s' % (n, f['name'], str(x)[:160]))
+                    continue
+                done_.add(k)
+                if not twice:
+                    moved.append(f['name'])
+                    S['moved'].insert(0, {'name': nm, 'film': f['name'], 'year': f['year'], 'id': f['id'], 'to': dst, 'at': int(time.time()), 'day': e[2], 'key': k,
+                                          'presenter': e[3], 'by': 'John' if want else '', 'how': how, 'from': n})
+                    record('Moviedrome introduction put with its film', file=nm, film=f['name'], to=dst, matched=how or 'John', **{'from': n})
+            if ents and not left:
+                if len(ents) > 1 and os.path.exists(src):
+                    try:
+                        os.remove(src)   # (each film has its copy)
+                    except OSError:
+                        pass
+                S['files'].pop(n, None)
+                S['ids'].pop(n, None)
+                continue
+            if ents:
+                why = 'its film isn’t in Grifflix yet: it goes with it when it comes' if len(left) == len(ents) else \
+                      'with %s now; still to come: %s' % (' and '.join(r['film'] for r in rows if r['key'] in done_), ' and '.join('%s (%s)' % (e[0], e[1]) for e in left))
+            else:
+                why = 'not sure which film it’s of' + (': the likeliest below' if guess else '')
+            S['files'][n] = {'films': rows, 'how': how, 'why': why, 'done': sorted(done_), 'at': int(time.time()),
+                             'guesses': [{'key': md_key(e), 'title': e[0], 'year': e[1], 'day': e[2], 'by': e[3]} for e in guess][:6]}
+        for k in list(S['files']):   # (gone from the folder: off the list)
+            if not os.path.exists(os.path.join(MD_IN, k)):
+                S['files'].pop(k, None)
+        for k in list(S['ids']):
+            if not os.path.exists(os.path.join(MD_IN, k)):
+                S['ids'].pop(k, None)
+        S['moved'] = S['moved'][:500]
+        try:
+            md_collect(g, S)
+        except Exception as e:
+            log('Moviedrome collection: %s' % str(e)[:160])
+        S['looked'] = int(time.time())
+        save(MDF, S)
+    if moved:
+        log('Moviedrome introductions put with their films (%d): %s' % (len(moved), ', '.join(moved)[:600]))
+        g.forget()
+        g.publish_soon = time.time() + 300
+    return S
+
+
+def md_collect(g, S):
+    """Every film (or series) with a Moviedrome introduction in its Extras in the Moviedrome collection, made if it isn't there (as the BFI's
+    is): those just put there, and every film's Extras looked through at most once an hour. A film John takes out by hand stays out."""
+    films = bfi_films_now(g)
+    byid = {f['id']: f for f in films}
+    ids = []
+    for m in S.get('moved') or []:
+        i = str(m.get('id') or '')
+        if i in byid:
+            ids.append(i)
+            continue
+        d = os.path.dirname(os.path.dirname(str(m.get('to') or '')))   # (the film as it is now: found by its folder)
+        f = next((f for f in films if d and (f['path'] if f.get('kind') == 'series' else os.path.dirname(f['path'])) == d), None)
+        if f:
+            ids.append(f['id'])
+    if time.time() - (S.get('xscan') or 0) > 3600:
+        S['xscan'] = int(time.time())
+        for f in films:
+            if not f.get('path') or f['id'] in ids:
+                continue
+            d_ = os.path.join(f['path'] if f.get('kind') == 'series' else os.path.dirname(f['path']), 'Extras')
+            try:
+                if any(re.search(r'(?i)moviedrome', x) and not x.startswith('.') and os.path.getsize(os.path.join(d_, x)) > 0 for x in os.listdir(d_)):
+                    ids.append(f['id'])
+            except OSError:
+                pass
+    ids = list(dict.fromkeys(ids))
+    done = set(S.get('coll') or [])
+    new = [i for i in ids if i not in done]
+    if not new:
+        return
+    sets = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'BoxSet'}) or {}).get('Items') or []
+    box = next((x for x in sets if (x.get('Name') or '').strip().lower() == 'moviedrome'), None)
+    if box:
+        g.jf.call('POST', '/Collections/%s/Items' % box['Id'], query={'Ids': ','.join(new)})
+    else:
+        cid = ((g.jf.call('POST', '/Collections', query={'Name': 'Moviedrome', 'IsLocked': 'true', 'Ids': ','.join(new)}) or {}).get('Id') or '')
+        if cid:
+            full = g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, cid)) or {}
+            full['Overview'] = 'Moviedrome at Grifflix.'
+            full['LockedFields'] = sorted(set((full.get('LockedFields') or []) + ['Overview', 'Name']))
+            g.jf.call('POST', '/Items/%s' % cid, full)
+    log('Moviedrome collection: %d put in' % len(new))
+    S['coll'] = sorted(done | set(new))
+    g.forget()
+    g.publish_soon = time.time() + 300
+
+
+def md_kd(items):
+    """Each film's showing on Moviedrome, by the introduction among its extras ("Moviedrome - Alex Cox introduces …"): {film id: (the day
+    shown or None, who introduced it)}, for the site's Moviedrome page (its order and its tapes' labels) and the film's own page."""
+    L, AKA = md_list()
+    idx = {}
+    for e in L:
+        for t in (e[0],) + tuple(AKA.get(e[0]) or ()):
+            idx.setdefault(fold(t), []).append(e)
+    out = {}
+    for o in items.values():
+        if not (o.get('extra') and o.get('of') and re.search(r'(?i)moviedrome', str(o.get('name') or ''))):
+            continue
+        f = items.get(o['of']) or {}
+        m = re.search(r'(?i)moviedrome\s*-\s*(.+?)\s+introduces\b', str(o.get('name') or ''))
+        who = m.group(1).strip() if m else ''
+        es = [e for e in idx.get(fold(f.get('name')), []) if not f.get('year') or abs(int(f['year']) - e[1]) <= 1]
+        es = [e for e in es if who and e[3] == who] or es
+        if es:
+            out[o['of']] = (es[0][2], es[0][3] or who)
+        elif who and o['of'] not in out:
+            out[o['of']] = (None, who)
+    return out
+
+
+def md_loop(g):
+    time.sleep(240)
+    while True:
+        try:
+            if os.path.isdir(MD_IN):
+                md_now(g)
+        except Exception as e:
+            log('Moviedrome introductions: %s' % str(e)[:200])
         time.sleep(600)
 
 
@@ -15328,6 +15775,7 @@ def serve():
     threading.Thread(target=one_percent_once, args=(g,), daemon=True).start()   # (once: 1% (Outlaws) put right: 26 Nov 2026)
     threading.Thread(target=pic_local, args=(g,), daemon=True).start()
     threading.Thread(target=bfi_loop, args=(g,), daemon=True).start()
+    threading.Thread(target=md_loop, args=(g,), daemon=True).start()   # (Moviedrome's introductions: 7 Dec 2026)
     threading.Thread(target=critx_loop, args=(g,), daemon=True).start()
     threading.Thread(target=critbook_loop, args=(g,), daemon=True).start()
     t_cs = threading.Timer(600, sheet_now)   # (the Criterion sheet brought up to date 10 minutes after starting: 6 Dec 2026)
