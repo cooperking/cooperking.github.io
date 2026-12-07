@@ -15656,7 +15656,9 @@ def serve():
         # Criterion's cover taken off (kept in pictures-before), named by its own title on TMDB, Misericordia, and everything else, its own
         # picture too, read from TMDB afresh (John, 7 Dec 2026, "it should just be matched by its coorect title and name via tmdb", "Make sure
         # image is put back and it's out of the criterion collecton")
-        mk = os.path.expanduser('~/Grifflix/misericordia-fix.done')
+        # (again, its fields all unlocked but its name first: Criterion's synopsis, given it before, had its description locked, and the
+        # first time Guiraudie's stayed: 7 Dec 2026)
+        mk = os.path.expanduser('~/Grifflix/misericordia-fix2.done')
         if os.path.exists(mk):
             return
         time.sleep(45)
@@ -15691,7 +15693,7 @@ def serve():
                     moved.append(n)
             full = g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, iid)) or full
             full['Name'] = 'Misericordia'
-            full['LockedFields'] = sorted(set((full.get('LockedFields') or []) + ['Name']))
+            full['LockedFields'] = ['Name']   # (only its name kept: everything else, Criterion's synopsis too, from TMDB)
             g.jf.call('POST', '/Items/%s' % iid, full)
             g.jf.call('POST', '/Items/%s/Refresh' % iid, query={'metadataRefreshMode': 'FullRefresh', 'imageRefreshMode': 'FullRefresh',
                                                                  'replaceAllMetadata': 'true', 'replaceAllImages': 'true'})
