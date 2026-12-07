@@ -2598,6 +2598,203 @@ html.tv .bfiin .ray { filter: none; width: 640%; } html.tv .bfiin .rl { width: 5
 @keyframes bfiFocus { 0% { opacity: 0; filter: blur(20px); transform: scale(.8); } 22% { opacity: .6; } 100% { opacity: 1; filter: blur(0); transform: none; } }
 @keyframes bfiFocusAt { 0% { opacity: 0; filter: blur(8px); transform: scale(.85); } 30% { opacity: .5; } 100% { opacity: 1; filter: blur(0); transform: none; } }
 html.tv .bfiin.end .g { animation-name: bfiFocusTv; } @keyframes bfiFocusTv { 0% { opacity: 0; filter: blur(10px); transform: scale(.8); } 22% { opacity: .6; } 100% { opacity: 1; filter: blur(0); transform: none; } }
+/* ---- Moviedrome at Grifflix: BBC2's late-night cult film slot (1988–2000), Alex Cox's introductions (Mark Cousins's after him) put with their films,
+   and kept as what they mostly are, copies off old VHS tapes: the page a shelf of off-air recordings, each film a tape, its still a worn copy and its
+   title hand-written on the label; the introductions played as on a VCR (John, 7 Dec 2026, "similar to BFI player, we need to create a moviedrome
+   tab with its own style and introductions. The look should reflect the cult show, the retro feel and the fact that the intros are generally vhs
+   copies. Make that a feature of it") */
+:root { --md-bg: #08080c; --md-ink: #f3efe2; --md-dim: #bdb7a6; --md-blue: #1f33d6; --md-red: #e8263b; --md-paper: #f4f0e2;
+  --md-osd: 'VT323', ui-monospace, Menlo, Consolas, monospace; --md-hand: 'Permanent Marker', 'Marker Felt', 'Comic Sans MS', cursive; --md-disp: 'Bungee', Impact, 'Arial Black', sans-serif;
+  --md-scan: repeating-linear-gradient(0deg, rgba(0, 0, 0, .34) 0 1px, transparent 1px 3px);
+  --md-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* the button in the bar, beside the BFI's: a tape */
+html.public .mdbtn { display: none !important; }
+.mdbtn { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0 !important; margin-left: 2px; border: 1px solid var(--gc-c, rgba(var(--kink), .45)) !important; background: transparent !important; color: var(--gc-c, var(--fg)) !important; border-radius: 0 !important; cursor: pointer; }
+.mdbtn svg { width: 22px; height: 22px; display: block; }
+.mdbtn:hover, .mdbtn:focus-visible { background: var(--gc-c, rgb(var(--kink))) !important; color: var(--bg) !important; }
+@media (max-width: 389px) { .mdbtn { width: 28px; height: 28px; } .mdbtn svg { width: 18px; height: 18px; } }
+/* (room for it on a phone: the bar's house buttons, Search and the gaps between them a little narrower, so the sound and the profile stay where
+   they were; on the smallest phones (an iPhone SE or mini), whose bar was full already, not there: Moviedrome from a computer or the TV) */
+@media (max-width: 440px) and (min-width: 381px) {
+  html .bar-top nav#barnav, html body div#shnav { gap: 4px !important; }
+  html .bar-top .critbtn, html #shnav .critbtn { width: 26px; }
+  html .bar-top .a24btn, html #shnav .a24btn { padding: 0 3px !important; }
+  html .bar-top .bfibtn, html .bar-top .mdbtn, html #shnav .bfibtn, html #shnav .mdbtn { width: 26px; height: 28px; }
+  html .bar-top .bfibtn .bfim, html #shnav .bfibtn .bfim { font-size: 18px; } html .bar-top .mdbtn svg, html #shnav .mdbtn svg { width: 18px; height: 18px; }
+  html .bar-top #barnav button[data-nv="search"], html #shnav button[data-nv="search"] { width: 24px; }
+}
+@media (max-width: 380px) { html .mdbtn { display: none !important; } }
+html.gmd .bar-top .mdbtn { background: var(--md-ink) !important; color: var(--md-bg) !important; border-color: var(--md-ink) !important; }
+/* the wordmark: heavy, leaning, its colours not quite on top of each other, as a worn copy's are; under it the four stripes of an old tape's box */
+.mdw { display: inline-block; font: 400 clamp(30px, 5.2vw, 60px)/1 var(--md-disp); letter-spacing: .03em; color: var(--md-ink); text-shadow: -2px 0 rgba(255, 40, 80, .8), 2px 0 rgba(0, 210, 255, .75); transform: skewX(-7deg); white-space: nowrap; }
+.mdstr { display: block; height: 6px; margin-top: 8px; background: linear-gradient(90deg, #e8263b 0 25%, #f5a623 0 50%, #27c46b 0 75%, #2a7bf6 0); }
+/* its page: a dark room, a television's lines faint over it */
+html.gmd { --bg: var(--md-bg) !important; --kink: 243, 239, 226 !important; --line: rgba(243, 239, 226, .16) !important; --tile: rgba(243, 239, 226, .06) !important; color-scheme: dark; }
+html.gmd, html.gmd body { background: var(--md-bg) !important; }
+html.gmd body { background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, .022) 0 1px, transparent 1px 4px) !important; }
+html.gmd .bar-top, html.gmd .bar-top .brand { --fg: var(--md-ink); --gc-ink: var(--md-ink); --gc-c: var(--md-ink); }
+html.gmd .bar-top { background: var(--md-bg) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: -100vw 0 0 var(--md-bg), 100vw 0 0 var(--md-bg) !important; }
+html.gmd .bar-top::before { content: ""; position: absolute; left: -100vw; right: -100vw; bottom: 100%; height: 240px; background: var(--md-bg); pointer-events: none; }
+html.gmd body::before, html.gmd body::after { background-color: var(--md-bg) !important; background-image: none !important; }
+html.gmd #main > .tabs:first-child { display: none; }
+html.gmd #cbody { color: var(--md-ink); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; column-gap: 24px; }
+html.gmd #cbody > :not(.collhead):not(.tabs) { grid-column: 1 / -1; }
+html.gmd #cbody > .tabs { justify-content: flex-end; margin: 0 0 4px !important; flex-wrap: nowrap; }
+@media (max-width: 700px) { html.gmd #cbody { grid-template-columns: minmax(0, 1fr); } html.gmd #cbody > .tabs { justify-content: flex-start; margin: 16px 0 0 !important; } }
+#cbody .mdhead { display: block; margin: 0; padding: 0; }
+#cbody .mdhead > div { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 14px; } .mdhead .ctoolic { position: static !important; border-radius: 0; } #cbody .mdhead #ctoolrow { flex-basis: 100%; }
+#cbody .mdhead h1.mdh1 { display: block; margin: 8px 0 0 !important; padding-right: 50px; color: var(--md-ink); font: inherit !important; letter-spacing: 0 !important; text-transform: none !important; }
+#cbody .mdhead .mdsub { display: flex; flex-wrap: wrap; gap: 4px 18px; flex-basis: 100%; margin: 10px 0 0; font: 400 22px/1 var(--md-osd); letter-spacing: .07em; text-transform: uppercase; color: var(--md-ink); }
+#cbody .mdhead .mdsub .rec { color: #ff5a6a; }
+#cbody .mdhead .hsub, #cbody .mdhead .hsub i { margin: 0; color: var(--md-ink); font: inherit !important; font-style: normal !important; letter-spacing: inherit; }
+html.gmd #cbody .sfb { min-height: 40px; border: 2px solid var(--md-ink) !important; border-radius: 0 !important; background: transparent !important; color: var(--md-ink) !important; box-shadow: none !important; }
+html.gmd #cbody .sfb:hover, html.gmd #cbody .sfb.on, html.gmd #cbody .sfb:focus-visible { background: var(--md-ink) !important; color: var(--md-bg) !important; }
+html.gmd #cbody .sfb b { font: 400 20px/1 var(--md-osd); letter-spacing: .08em; }
+html.gmd #cbody .sfb i { background: var(--md-red); color: #fff; }
+html.gmd #cbody .cfind { flex: 0 1 260px; min-width: 170px; border: 0; border-bottom: 2px solid var(--md-ink); border-radius: 0; background: none; color: var(--md-ink); font: 400 22px/1 var(--md-osd); letter-spacing: .05em; padding-left: 0; }
+html.gmd #cbody .cfind::placeholder { color: var(--md-dim); opacity: 1; text-transform: uppercase; }
+html.gmd .sfpop { background: #111118; color: var(--md-ink); border-color: var(--md-ink); }
+html.gmd .sfpop .pill.on, html.gmd .sfpop .sfend .pill { background: var(--md-ink) !important; color: var(--md-bg) !important; border-color: var(--md-ink) !important; }
+html.gmd .sfpop .pill.on small { color: #444; }
+html.gmd #cbody .empty { color: var(--md-ink); font: 400 24px/1.3 var(--md-osd); letter-spacing: .04em; }
+/* the tapes: each film's still as an old copy (its lines, its colours a little apart, darker at the edges, a smear of tracking near its foot), its
+   day on BBC2 in a camcorder's lettering, PLAY when it's pointed at; under it the tape's label, hand-written, a little askew */
+#cgrid.mdgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 34px 26px; margin: 26px 0 140px; padding: 0; }
+@media (max-width: 560px) { #cgrid.mdgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; } }
+.mdt { position: relative; display: block; width: 100%; margin: 0; padding: 8px 8px 12px; border: 0; border-radius: 6px; background: linear-gradient(180deg, #1c1c23, #0f0f14); box-shadow: 0 10px 24px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .18s ease; }
+.mdt .scr, .mdpk .scr { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 3px; background: #000; }
+.mdt .scr img, .mdpk .scr img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(1.25) contrast(1.08) brightness(.92) blur(.35px); }
+html.tv .mdt .scr img { filter: saturate(1.2) contrast(1.06); }
+.mdt .scr::after, .mdpk .scr::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--md-scan), radial-gradient(125% 95% at 50% 50%, transparent 55%, rgba(0, 0, 0, .55)); box-shadow: inset 2px 0 0 rgba(255, 30, 70, .3), inset -2px 0 0 rgba(0, 200, 255, .28); }
+.mdt .scr .trk, .mdpk .scr .trk { position: absolute; left: 0; right: 0; bottom: 9%; height: 5%; background: var(--md-noise); background-size: 180px 40px; opacity: .3; mix-blend-mode: screen; pointer-events: none; }
+.mdt .scr .no { position: absolute; inset: 0; display: grid; place-items: center; padding: 10px; font: 400 22px/1.1 var(--md-osd); color: var(--md-ink); text-align: center; background: var(--md-blue); }
+.mdt .osd { position: absolute; z-index: 2; font: 400 clamp(16px, 1.45vw, 21px)/1 var(--md-osd); letter-spacing: .06em; color: #fff; text-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, .9), 0 0 6px rgba(0, 0, 0, .6); white-space: nowrap; }
+.mdt .op { left: 6%; top: 8%; opacity: 0; transition: opacity .12s; }
+.mdt .od { right: 6%; bottom: 8%; color: #ffe2a8; }   /* (the day it was shown, as a camcorder stamps it) */
+.mdt:hover .op, .mdt:focus-visible .op, html.tv .mdt:focus .op { opacity: 1; }
+.mdt .lab { position: relative; display: block; margin: 11px 3px 0; padding: 8px 11px 8px; border-radius: 2px; background: var(--md-paper); background-image: repeating-linear-gradient(180deg, transparent 0 22px, rgba(40, 80, 200, .16) 22px 23px); color: #121212; transform: rotate(var(--r, 0deg)); box-shadow: 0 1px 0 rgba(0, 0, 0, .45), 0 0 0 1px rgba(0, 0, 0, .06) inset; }
+.mdt .lab .t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 400 clamp(17px, 1.55vw, 21px)/1.12 var(--md-hand); color: #111; overflow-wrap: anywhere; }
+.mdt .lab .s { display: block; margin-top: 6px; font: 400 15px/1 var(--md-osd); letter-spacing: .05em; text-transform: uppercase; color: #3a3a3a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mdt:hover, .mdt:focus-visible { transform: translateY(-3px); outline: 3px solid var(--md-ink); outline-offset: 3px; }
+html.tv .mdt:focus { outline: 4px solid #fff; outline-offset: 4px; transform: scale(1.04); }
+@media (prefers-reduced-motion: reduce) { .mdt, .mdt .op { transition: none; } .mdt:hover, .mdt:focus-visible { transform: none; } }
+html.phone .mdt .lab .t { font-size: 16px; } html.phone .mdt .lab .s { font-size: 13px; } html.phone .mdt .osd { font-size: 15px; }
+/* tonight on Moviedrome: the film shown on this day (or nearest it), in a band of a VCR's blue the page's width; its introduction played there, on
+   the old copy, a television's corners round it */
+html.gmd #cbody > .mdpk { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); align-items: center; margin: 22px 0 30px; padding: clamp(22px, 3vw, 40px) 0; color: #fff;
+  border-image: linear-gradient(var(--md-blue), var(--md-blue)) fill 0 / 0 / 0 100vmax; }
+html.gmd #cbody > .mdpk[hidden] { display: none; }
+@media (max-width: 760px) { html.gmd #cbody > .mdpk { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+.mdpk .tvset { position: relative; padding: clamp(8px, 1.2vw, 14px); border-radius: 18px; background: linear-gradient(180deg, #26262e, #101014); box-shadow: 0 14px 34px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .1); }
+.mdpk .scr { border-radius: 12px / 16px; }
+.mdpk .scr > button.mpi { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.mdpk .scr > button.mpi img { width: 100%; height: 100%; object-fit: cover; }
+.mdpk .scr .mpp { position: absolute; left: 6%; top: 8%; z-index: 2; font: 400 clamp(20px, 2.2vw, 30px)/1 var(--md-osd); letter-spacing: .06em; color: #fff; text-shadow: 2px 2px 0 rgba(0, 0, 0, .85); pointer-events: none; }
+.mdpk .scr .mpd8 { position: absolute; right: 6%; bottom: 8%; z-index: 2; font: 400 clamp(18px, 2vw, 26px)/1 var(--md-osd); letter-spacing: .06em; color: #ffe2a8; text-shadow: 2px 2px 0 rgba(0, 0, 0, .85); pointer-events: none; }
+.mdpk video { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; z-index: 3; }
+.mdpk video[hidden] { display: none; }
+.mdpk .scr .pvhs { z-index: 4; }
+.mdpk.started .scr .pvhs { display: block; }
+.mdpk.loading .scr::before { content: "TRACKING…"; position: absolute; z-index: 5; left: 6%; top: 8%; font: 400 clamp(20px, 2.2vw, 30px)/1 var(--md-osd); color: #fff; text-shadow: 2px 2px 0 rgba(0, 0, 0, .85); }
+.mdpk .mpmsg { margin: 10px 4px 0; font: 400 20px/1.2 var(--md-osd); color: #fff; }
+.mdpk .mpk { margin: 0 0 12px; font: 400 clamp(22px, 2vw, 28px)/1 var(--md-osd); letter-spacing: .08em; text-transform: uppercase; color: #fff; }
+.mdpk .mpk .rec { color: #ff8a95; }
+.mdpk h2.mph { margin: 0 0 14px !important; }
+.mdpk .mph button { display: inline-block; max-width: 100%; margin: 0; padding: 10px 16px 9px; border: 0; border-radius: 2px; background: var(--md-paper); background-image: repeating-linear-gradient(180deg, transparent 0 30px, rgba(40, 80, 200, .16) 30px 31px); color: #111; font: 400 clamp(26px, 3vw, 42px)/1.08 var(--md-hand); text-align: left; transform: rotate(-1.2deg); box-shadow: 0 3px 0 rgba(0, 0, 0, .35); cursor: pointer; overflow-wrap: anywhere; }
+.mdpk .mpm { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; font: 400 21px/1.15 var(--md-osd); letter-spacing: .05em; text-transform: uppercase; color: #fff; }
+.mdpk .mpd { margin: 0 0 20px; max-width: 58ch; font: 400 16px/1.5 var(--kfont, system-ui); color: #eef0ff; }
+.mdpk .mpb { display: flex; flex-wrap: wrap; gap: 12px; }
+.mdpk .mpgo { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px; border: 2px solid #fff; border-radius: 0; background: #fff; color: var(--md-blue); font: 400 24px/1 var(--md-osd); letter-spacing: .07em; text-transform: uppercase; cursor: pointer; }
+.mdpk .mpgo svg { width: 18px; height: 18px; }
+.mdpk .mpgo.mpw { background: transparent; color: #fff; }
+.mdpk .mpgo:hover, .mdpk .mpgo:focus-visible { background: #0b0b10; border-color: #0b0b10; color: #fff; }
+/* a Moviedrome film's own page: as dark, its title the tape's label, what it was in the OSD's lettering, its buttons a VCR's */
+#sheet .sheet:has(.film.fmd) { background: var(--md-bg) !important; }
+#sheetIn .film.fmd { background: var(--md-bg); background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, .022) 0 1px, transparent 1px 4px); color: var(--md-ink); --fg: var(--md-ink); --fg-2: var(--md-dim); --line: #2c2c36; --bg: var(--md-bg); --kink: 243, 239, 226; }
+#sheetIn .film.fmd .heroimg::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--md-scan), radial-gradient(125% 95% at 50% 50%, transparent 55%, rgba(0, 0, 0, .5)); box-shadow: inset 3px 0 0 rgba(255, 30, 70, .28), inset -3px 0 0 rgba(0, 200, 255, .26); }
+#sheetIn .film.fmd .heroimg img, #sheetIn .film.fmd .ipost img { filter: saturate(1.2) contrast(1.06); }
+html.tv #sheetIn .film.fmd .heroimg img, html.tv #sheetIn .film.fmd .ipost img { filter: none; }
+#sheetIn .film.fmd .ipost { position: relative; }
+#sheetIn .film.fmd .ipost img { border: 9px solid #121217; border-radius: 4px; box-shadow: 0 24px 60px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .07); }
+#sheetIn .film.fmd .date { font: 400 22px/1.1 var(--md-osd) !important; letter-spacing: .1em !important; text-transform: uppercase !important; color: #9fb4ff !important; }
+#sheetIn .film.fmd h2 { display: inline-block; max-width: 100%; margin: 10px 0 16px !important; padding: .14em .32em .1em; border-radius: 2px; background: var(--md-paper); background-image: repeating-linear-gradient(180deg, transparent 0 .98em, rgba(40, 80, 200, .16) .98em calc(.98em + 1px)); color: #111 !important; font: 400 clamp(32px, 4vw, 62px)/1.08 var(--md-hand) !important; letter-spacing: 0 !important; text-transform: none !important; transform: rotate(-1deg); transform-origin: 0 50%; box-shadow: 0 4px 0 rgba(0, 0, 0, .45); }
+#sheetIn .film.fmd .mdosd { margin: 4px 0 12px; font: 400 22px/1.2 var(--md-osd); letter-spacing: .07em; text-transform: uppercase; color: #fff; text-shadow: 0 0 8px rgba(120, 170, 255, .45); }
+#sheetIn .film.fmd .mdosd .rec { color: #ff5a6a; }
+#sheetIn .film.fmd .meta { font: 400 21px/1.3 var(--md-osd) !important; letter-spacing: .08em !important; text-transform: uppercase; color: var(--md-dim) !important; }
+#sheetIn .film.fmd .meta .c { border-color: var(--md-dim) !important; }
+#sheetIn .film.fmd .tag { color: var(--md-ink) !important; }
+#sheetIn .film.fmd .ov { color: #dcd7c9 !important; }
+#sheetIn .film.fmd .chips, #sheetIn .film.fmd .chips * { color: var(--md-dim) !important; }
+#sheetIn .film.fmd h3, #sheetIn .film.fmd .xh { font: 400 26px/1.05 var(--md-osd) !important; letter-spacing: .08em !important; text-transform: uppercase !important; color: var(--md-ink) !important; }
+#sheetIn .film.fmd .pill, #sheetIn .film.fmd .ico, #sheetIn .film.fmd .fback { background: transparent !important; color: var(--md-ink) !important; border: 2px solid var(--md-ink) !important; border-radius: 0 !important; box-shadow: none !important; font-family: var(--md-osd) !important; font-weight: 400 !important; letter-spacing: .07em !important; text-transform: uppercase !important; }
+html:not(.phone) #sheetIn .film.fmd .pill { min-height: 46px !important; padding: 0 20px !important; font-size: 22px !important; }
+html.phone #sheetIn .film.fmd .pill { font-size: 19px !important; }
+/* (on a phone: what it was under its title, as on a computer, not after its buttons; the VCR's lettering big enough there to read) */
+html.phone #sheetIn .film.fmd #isbody > .mdosd { order: 0; font-size: 19px; }
+html.phone #sheetIn .film.fmd #isbody > .meta { font-size: 18px !important; letter-spacing: .06em !important; }
+html.phone #sheetIn .film.fmd #isbody > .acts .pill { font-size: 20px !important; letter-spacing: .07em !important; }
+html.phone #sheetIn .film.fmd #isbody > .acts .pill:not(.go) { font-size: 17px !important; letter-spacing: .05em !important; }
+#sheetIn .film.fmd .pill:hover, #sheetIn .film.fmd .ico:hover, #sheetIn .film.fmd .fback:hover, #sheetIn .film.fmd .pill:focus-visible { background: var(--md-ink) !important; color: var(--md-bg) !important; }
+#sheetIn .film.fmd .pill.go#aplay { background: var(--md-blue) !important; border-color: var(--md-blue) !important; color: #fff !important; }
+#sheetIn .film.fmd .pill.go#aplay:hover, #sheetIn .film.fmd .pill.go#aplay:focus-visible { background: #fff !important; border-color: #fff !important; color: var(--md-blue) !important; }
+#sheetIn .film.fmd .pill#amd { background: var(--md-red) !important; border-color: var(--md-red) !important; color: #fff !important; }
+#sheetIn .film.fmd .pill#amd:hover, #sheetIn .film.fmd .pill#amd:focus-visible { background: #fff !important; border-color: #fff !important; color: var(--md-red) !important; }
+html #sheetIn .film.fmd .pill.on { background: var(--md-ink) !important; color: var(--md-bg) !important; border-color: var(--md-ink) !important; }   /* (the series chosen readable: not the theme's own chosen colour) */
+#sheetIn .film.fmd .xrow .t, #sheetIn .film.fmd .eps .t { color: var(--md-ink) !important; }
+/* (an introduction on another house's page: the same red, the tape's) */
+#sheetIn .film:not(.fmd) .pill#amd { border-color: var(--md-red) !important; }
+/* the player as a VCR while a Moviedrome introduction plays: its lines, a band of tracking rolling up now and then, darker at the edges, PLAY in
+   the corner for a moment and the day it was shown beside it; never over the player's own buttons, and gone for the film */
+.pvhs { position: absolute; inset: 0; display: none; overflow: hidden; pointer-events: none; }
+.player.vhs .pvhs { display: block; }
+.pvhs::before { content: ""; position: absolute; inset: 0; background: var(--md-scan); opacity: .6; }
+.pvhs::after { content: ""; position: absolute; inset: 0; background: radial-gradient(130% 100% at 50% 50%, transparent 58%, rgba(0, 0, 0, .55)); }
+.pvhs .trk { position: absolute; left: 0; right: 0; top: 104%; height: 9%; background: var(--md-noise); background-size: 220px 60px; opacity: .2; mix-blend-mode: screen; animation: mdTrk 11s linear infinite; }
+@keyframes mdTrk { 0%, 68% { top: 104%; } 100% { top: -12%; } }
+.pvhs .vo { position: absolute; z-index: 2; top: max(74px, calc(env(safe-area-inset-top) + 66px)); font: 400 clamp(26px, 3.4vw, 46px)/1 var(--md-osd); letter-spacing: .06em; color: #fff; text-shadow: 2px 2px 0 rgba(0, 0, 0, .85); white-space: nowrap; }
+.pvhs .vplay { left: 5%; animation: mdOsd 3.4s steps(1) forwards; }
+.pvhs .vdate { right: 5%; }
+@keyframes mdOsd { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
+.mdpk .pvhs .vo { top: 8%; font-size: clamp(18px, 2vw, 28px); }
+.player.vhs video { filter: saturate(1.12) contrast(1.04); }
+html.tv .player.vhs video { filter: none; }
+@media (prefers-reduced-motion: reduce) { .pvhs .trk { display: none; } }
+/* its intro: a tape put in at night. Snow, then a VCR's blue with PLAY and its counter, a band of tracking rolling up, and MOVIEDROME settling as
+   the colours come back together; at GRIFFLIX, and how many tapes. Its own, not the BBC's: none of theirs copied */
+.mdin { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; overflow: hidden; background: #000; color: #fff; cursor: pointer; transition: opacity .5s ease; }
+.mdin.out { opacity: 0; pointer-events: none; }
+.mdin .snow { position: absolute; inset: -20%; background: var(--md-noise); background-size: 180px 180px; opacity: 0; }
+.mdin .blue { position: absolute; inset: 0; background: #1d31d8; opacity: 0; }
+.mdin .bar { position: absolute; left: 0; right: 0; top: 110%; height: 18%; z-index: 3; background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .6) 38%, rgba(255, 255, 255, .15) 62%, transparent), var(--md-noise); background-size: auto, 220px 70px; mix-blend-mode: screen; opacity: .9; }
+.mdin .scan { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: var(--md-scan), radial-gradient(130% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, .65)); }
+.mdin .osd { position: absolute; z-index: 5; top: 8%; font: 400 clamp(26px, 4.4vw, 56px)/1 var(--md-osd); letter-spacing: .06em; color: #fff; text-shadow: 2px 2px 0 rgba(0, 0, 0, .55); opacity: 0; white-space: nowrap; }
+.mdin .o1 { left: 6%; } .mdin .o2 { right: 6%; }
+.mdin .core { position: relative; z-index: 4; padding: 0 16px; text-align: center; }
+.mdin .mdw { display: block; font-size: clamp(34px, 9.5vw, 128px); opacity: 0; }
+.mdin .mdstr { width: 72%; margin: 14px auto 0; transform: scaleX(0); transform-origin: 0 50%; }
+.mdin .at { display: block; margin: 30px 0 10px; font: 400 clamp(18px, 2vw, 24px)/1 var(--md-osd); letter-spacing: .32em; text-transform: uppercase; color: #d3d7ff; opacity: 0; }
+.mdin .g { display: block; font-size: clamp(22px, 4.4vw, 40px); --gc-ink: #fff; color: #fff; opacity: 0; }
+.mdin .n { display: block; min-height: 1.3em; margin: 18px auto 0; font: 400 clamp(20px, 2.4vw, 28px)/1.2 var(--md-osd); letter-spacing: .1em; text-transform: uppercase; color: #fff; opacity: 0; font-variant-numeric: tabular-nums; }
+.mdin.go .snow { animation: mdSnow .75s steps(1) forwards; }
+@keyframes mdSnow { 0% { opacity: .95; background-position: 0 0; } 25% { background-position: 47px 91px; } 50% { background-position: 120px 13px; } 75% { background-position: 9px 140px; } 100% { opacity: 0; } }
+.mdin.go .blue { animation: mdBlue 1.75s steps(1) .7s forwards; }
+@keyframes mdBlue { 0% { opacity: 1; } 100% { opacity: 0; } }
+.mdin.go .osd { animation: mdOsdIn 1.75s steps(1) .85s forwards; }
+@keyframes mdOsdIn { 0% { opacity: 1; } 100% { opacity: 0; } }
+.mdin.go .bar { animation: mdBar 1.15s cubic-bezier(.5, 0, .7, 1) 1.25s forwards; }
+@keyframes mdBar { 0% { top: 110%; } 100% { top: -24%; } }
+.mdin.go .mdw { animation: mdMark 1.5s cubic-bezier(.2, .7, .2, 1) 2.4s forwards; }
+@keyframes mdMark { 0% { opacity: 0; transform: skewX(-7deg) translateX(-3%); text-shadow: -16px 0 rgba(255, 40, 80, .9), 16px 0 rgba(0, 210, 255, .85); filter: blur(3px); }
+  12% { opacity: 1; } 30% { transform: skewX(-12deg) translateX(1.5%); } 46% { transform: skewX(-4deg) translateX(-.6%); }
+  100% { opacity: 1; transform: skewX(-7deg); text-shadow: -2px 0 rgba(255, 40, 80, .8), 2px 0 rgba(0, 210, 255, .75); filter: blur(0); } }
+.mdin.go .mdstr { animation: mdStr .6s ease-out 3.05s forwards; }
+@keyframes mdStr { to { transform: scaleX(1); } }
+.mdin.go .at { animation: gcUp .5s ease 3.55s forwards; } .mdin.go .g { animation: gcUp .6s ease 3.7s forwards; }
+.mdin.end .n { animation: gcUp .4s ease forwards; }
+.mdin.calm .snow, .mdin.calm .blue, .mdin.calm .osd, .mdin.calm .bar { display: none; }
+.mdin.calm .mdw, .mdin.calm .at, .mdin.calm .g { opacity: 1; } .mdin.calm .mdstr { transform: none; }
+html.tv .mdin .snow { inset: 0; } html.tv .mdin.go .mdw { animation-name: mdMarkTv; }
+@keyframes mdMarkTv { 0% { opacity: 0; text-shadow: -16px 0 rgba(255, 40, 80, .9), 16px 0 rgba(0, 210, 255, .85); } 12% { opacity: 1; } 100% { opacity: 1; text-shadow: -2px 0 rgba(255, 40, 80, .8), 2px 0 rgba(0, 210, 255, .75); } }
 @media (prefers-reduced-motion: reduce) { .bfiin *, .bfiin.end * { animation-duration: .01s !important; animation-delay: 0s !important; } }
 /* the intro: its films rolling by, as A24's list, and A24 at GRIFFLIX */
 /* the intro: a trailer's cut through A24's own stills, faster and faster, then black, A24 in white, at GRIFFLIX (John, 19 Nov 2026,
@@ -2930,6 +3127,7 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 
 <div class="player" id="player">
   <video id="vid" playsinline crossorigin="anonymous"></video>
+  <div class="pvhs" id="pvhs" aria-hidden="true"><i class="trk"></i><i class="vo vplay">PLAY ▶</i><i class="vo vdate"></i></div>
   <div class="ptap" id="ptap"></div>
   <div class="pmid"><button class="pb pskip" data-sk="-10" aria-label="Back 10 seconds"></button><button class="pb pbig" id="pbig" aria-label="Play"></button><button class="pb pskip" data-sk="30" aria-label="On 30 seconds"></button></div>
   <div class="pspin" aria-hidden="true"></div><div class="pflash" id="pflash" aria-hidden="true"></div><div class="psf" id="psf" role="dialog" aria-label="Find subtitles" hidden></div>
@@ -2958,7 +3156,7 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '72a70be257df' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '5ea821030adb' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -3222,11 +3420,13 @@ var BFIOK = false, SKB = [['kp', 'Latest picks', -1]], SFB = { sort: 'kp', dir: 
 // (Latest picks each time the page is opened afresh: another order chosen lasts only while you're on the site, not kept for next time: John, 27 Nov
 // 2026, "have the Latest picks be the default order")
 try { store.set('grifflix-sfb', ''); } catch (e) {}
-function sfMode(crit, bfi) { crit = !!crit; bfi = !crit && !!bfi; if (SPINEOK) SFC = SF; else if (BFIOK) SFB = SF; else SFS = SF; SPINEOK = crit; BFIOK = bfi; SF = crit ? SFC : bfi ? SFB : SFS; }
-function sfKeys() { return SPINEOK ? SKC : (BFIOK ? SKB : []).concat(SK.filter(function (k) { return k[0] !== 'spine'; })); }
-function sfKey() { return sfKeys().some(function (k) { return k[0] === SF.sort; }) ? SF.sort : SPINEOK ? 'spine' : BFIOK ? 'kp' : 'year'; }
-function sfDirOf() { return sfKey() === SF.sort ? SF.dir : SPINEOK ? 1 : -1; }
-function sfSave() { if (!BFIOK) store.set(SPINEOK ? 'grifflix-sfc' : 'grifflix-sf', JSON.stringify({ sort: SF.sort, dir: SF.dir })); }
+// (Moviedrome's page in the order its films were shown on BBC2, the first first: each time it's opened afresh, as the BFI's)
+var MDOK = false, SKM = [['mdd', 'Date shown', 1]], SFM = { sort: 'mdd', dir: 1, f: {} };
+function sfMode(crit, bfi, md) { crit = !!crit; bfi = !crit && !!bfi; md = !crit && !bfi && !!md; if (SPINEOK) SFC = SF; else if (BFIOK) SFB = SF; else if (MDOK) SFM = SF; else SFS = SF; SPINEOK = crit; BFIOK = bfi; MDOK = md; SF = crit ? SFC : bfi ? SFB : md ? SFM : SFS; }
+function sfKeys() { return SPINEOK ? SKC : (BFIOK ? SKB : MDOK ? SKM : []).concat(SK.filter(function (k) { return k[0] !== 'spine'; })); }
+function sfKey() { return sfKeys().some(function (k) { return k[0] === SF.sort; }) ? SF.sort : SPINEOK ? 'spine' : BFIOK ? 'kp' : MDOK ? 'mdd' : 'year'; }
+function sfDirOf() { return sfKey() === SF.sort ? SF.dir : SPINEOK || MDOK ? 1 : -1; }
+function sfSave() { if (!BFIOK && !MDOK) store.set(SPINEOK ? 'grifflix-sfc' : 'grifflix-sf', JSON.stringify({ sort: SF.sort, dir: SF.dir })); }
 function sfLen(i) { return i.mins || (i.secs ? Math.round(i.secs / 60) : 0); }
 function sfYear(i) { return +i.year || +String(i.premiere || '').slice(0, 4) || 0; }
 function sfSort(items, key, dir) {
@@ -3239,7 +3439,8 @@ function sfSort(items, key, dir) {
   var v = { year: function (i) { var p = Date.parse(i.premiere || ''); return p || (sfYear(i) ? Date.UTC(sfYear(i), 6, 1) : 0); }, added: function (i) { return Date.parse(i.added || '') || 0; }, name: null, rating: function (i) { return +i.rating || 0; }, mins: sfLen, spine: function (i) { return +i.spine || 0; },
     // (the day its Mark Kermode introduction went up on BFI Player, newest first going down; those the BFI's list has no day for last: John, 1 Dec
     // 2026, "we should use the date for ordering by critic pick". Was its place in the BFI's YouTube playlist)
-    kp: function (i) { return i.kd ? Date.parse(i.kd) || 0 : 0; } }[key];
+    kp: function (i) { return i.kd ? Date.parse(i.kd) || 0 : 0; },
+    mdd: function (i) { return i.mdd ? Date.parse(i.mdd) || 0 : 0; } }[key];   // (the day it was shown on Moviedrome; those it wasn't, last)
   return items.slice().sort(function (a, b) {
     if (!v) return dir * nameKey(a).localeCompare(nameKey(b));
     var x = v(a), y = v(b); if (key !== 'spine') { if (!x && y) return 1; if (x && !y) return -1; }   // (those without one last, either way; a spine number: none counts as 0, so they sort first or last with the order: John, 16 Nov 2026)
@@ -3911,7 +4112,7 @@ function route() {
   var h = (location.hash || '#home').slice(1).split('/');
   S.view = h[0] || 'home';
   $('#main').className = '';
-  if (S.view !== 'collection') { document.documentElement.classList.remove('gcrit'); document.documentElement.classList.remove('ga24'); document.documentElement.classList.remove('gbfi'); }
+  if (S.view !== 'collection') { document.documentElement.classList.remove('gcrit'); document.documentElement.classList.remove('ga24'); document.documentElement.classList.remove('gbfi'); document.documentElement.classList.remove('gmd'); }
   var st24 = $('.a24still'); if (st24) st24.remove();
   document.documentElement.toggleAttribute('data-page', ['browse', 'collection', 'lists'].indexOf(S.view) >= 0);   // (a page of its own: kept clear of the theme's floating bar)
   $$('.bar-top [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === S.view && b.classList.contains('pill')); });
@@ -6365,15 +6566,16 @@ function collectionView(id, into) {
   main.innerHTML = '<div class="tabs" style="margin-top:22px">' + (ME && ME.owner ? '<a class="pill" href="#browse/collections">‹ Collections</a>' : '<a class="pill" href="#browse/movies">‹ Films</a>') + '</div><div id="cbody"><div class="empty">Looking on the shelves…</div></div>';
   apiMemo('collection?id=' + encodeURIComponent(id), function (c) {
     if (!$('#cbody')) return;
-    sfMode(/criterion/i.test(c.name), /^bfi$/i.test(c.name));   // (before its bar is drawn: the bar shows Criterion's sort, or the BFI's)
+    sfMode(/criterion/i.test(c.name), /^bfi$/i.test(c.name), /^moviedrome$/i.test(c.name));   // (before its bar is drawn: the bar shows Criterion's sort, or the BFI's, or Moviedrome's)
     document.documentElement.classList.toggle('gcrit', /criterion/i.test(c.name)); if (/criterion/i.test(c.name)) critFonts();   // (The Criterion Collection at Grifflix: its own look)
     var A24 = /^a24$/i.test(c.name); document.documentElement.classList.toggle('ga24', A24); if (A24) a24Fonts();   // (A24 at Grifflix: A24's own list: John, 19 Nov 2026)
     var BFI = /^bfi$/i.test(c.name); document.documentElement.classList.toggle('gbfi', BFI); if (BFI) bfiFonts();   // (BFI at Grifflix: BFI Player's own look: 26 Nov 2026)
+    var MD = /^moviedrome$/i.test(c.name); document.documentElement.classList.toggle('gmd', MD); if (MD) mdFonts();   // (Moviedrome at Grifflix: a shelf of off-air tapes: 7 Dec 2026)
     var cov = collCard({ id: c.id, name: c.name, children: c.items.length }).replace(/^<a [^>]*>|<\/a>$/g, '');   // (its drawn cover, as on the shelf)
     $('#cbody').innerHTML = (A24 ? '<div class="collhead a24head"><div><div class="a24top"><span class="a24lock">' + a24Mark() + '</span><span class="hsub"><i>' + c.items.length + ' films</i></span></div>' +
       '<h1 class="colltitle">All films</h1>' + (c.overview ? '<p class="ov">' + esc(c.overview) + '</p>' : '') + '</div></div>' +
       '<div class="tabs"><input type="search" class="cfind" id="cfind" placeholder="Find an A24 film" aria-label="Find in A24" autocomplete="off"><span class="sp"></span></div>' +
-      '<div id="cadd" hidden></div><div class="gridcards" id="cgrid"></div>' : BFI ? bfiHead(c) : '<div class="collhead"><div class="card coll collpic">' + cov + '</div>' +
+      '<div id="cadd" hidden></div><div class="gridcards" id="cgrid"></div>' : BFI ? bfiHead(c) : MD ? mdHead(c) : '<div class="collhead"><div class="card coll collpic">' + cov + '</div>' +
       '<div><div class="kick">Collection</div><h1 class="colltitle' + (/criterion/i.test(c.name) ? ' gctitle"><span class="gclk">' + gcMark('gctm') + (/^the criterion collection$/i.test(c.name) ? '<span class="gcw gcws" role="img" aria-label="' + esc(c.name) + '">' + gcWord() + '</span>' : '<span class="gcw">' + esc(c.name) + '</span>') + '</span>'   /* (no "at GRIFFLIX": John, 20 Nov 2026) */ : '">' + esc(c.name)) + '</h1><div class="hsub"><i>' + c.items.length + (c.items.length === 1 ? ' title' : ' titles') + '</i></div>' +
       // (Criterion's: what's in it at a glance, in the room the big cover took)
       (/criterion/i.test(c.name) ? '<div class="cstats">' + cStatsOf(c.items) + '</div>' : '') +
@@ -6383,6 +6585,7 @@ function collectionView(id, into) {
       '<div class="tabs"><input type="search" class="cfind" id="cfind" placeholder="Find in this collection" aria-label="Find in this collection" autocomplete="off"><span class="sp"></span>' + sfBar() + '</div>' +
       '<div id="cadd" hidden></div><div class="gridcards" id="cgrid"></div>');
     if (BFI) bfiPick($('#bfipick'), c.items);
+    if (MD) mdPick($('#mdpick'), c.items);
     var setFrom = '', editing = false, fq = '', openSet = null, cv0 = store.get('grifflix-clist'), cmode = cv0 === 'covers' ? 'covers' : 'list', csets = cv0 === 'sets' || store.get('grifflix-csets') === '1', clist = cmode === 'list';
     if (S.wantSet && /criterion/i.test(c.name || '')) { openSet = S.wantSet; csets = true; }   // (a box set asked for from a film's page: shown open)
     S.wantSet = null;   // (List or Covers, for the films and for the box sets alike: John, 18 Nov 2026, "you should be able to see box sets in list or covers, not just list")
@@ -6390,7 +6593,8 @@ function collectionView(id, into) {
     var draw = function () {
       if (A24 && !editing) return a24Draw($('#cgrid'), c.items.filter(fits), fq);
       if (BFI && !editing) return bfiDraw($('#cgrid'), c.items.filter(fits), fq);
-      if ($('#cgrid')) $('#cgrid').classList.remove('bfigrid');
+      if (MD && !editing) return mdDraw($('#cgrid'), c.items.filter(fits), fq);
+      if ($('#cgrid')) $('#cgrid').classList.remove('bfigrid', 'mdgrid');
       var items = sfSort(c.items.filter(sfFits(SF.f)).filter(fits), sfKey(), sfDirOf());
       var cs_ = $('#cbody .cstats'); if (cs_) cs_.innerHTML = cStatsOf(items);
       // (box sets as tiles, each opened to its films; the Eclipse filter shows Eclipse's sets, not their films: John, 18 Nov 2026, "The actual
@@ -6515,11 +6719,11 @@ function collectionView(id, into) {
           .catch(function (e) { b.disabled = false; b.textContent = 'Take out'; oops(e); });
       }; });
     };
-    var count = function () { var h = $('#cbody .hsub i'); if (h) h.textContent = c.items.length + (A24 ? ' films' : c.items.length === 1 ? ' title' : ' titles'); };
+    var count = function () { var h = $('#cbody .hsub i'); if (h) h.textContent = c.items.length + (A24 ? ' films' : MD ? (c.items.length === 1 ? ' tape' : ' tapes') : c.items.length === 1 ? ' title' : ' titles'); };
     var ft = 0; $('#cfind').oninput = function () { var v = this.value.trim().toLowerCase(); clearTimeout(ft); ft = setTimeout(function () { fq = v; draw(); }, 120); };
-    sfMode(/criterion/i.test(c.name), BFI); if (!A24) sfWire($('#cbody'), c.items, draw);   // (A24's page has no sort and filter bar to wire)
+    sfMode(/criterion/i.test(c.name), BFI, MD); if (!A24) sfWire($('#cbody'), c.items, draw);   // (A24's page has no sort and filter bar to wire)
     if (c._later && !c.overview) c._later.then(function (ov) {   // (its description, once its file is here)
-      if (!ov || c.overview || !$('#cbody') || BFI) return; c.overview = ov;   // (none under the BFI's logo: its page as BFI Player's)
+      if (!ov || c.overview || !$('#cbody') || BFI || MD) return; c.overview = ov;   // (none under the BFI's logo: its page as BFI Player's)
       var d = $('#cbody .collhead > div:last-child'), at = d && d.querySelector(A24 ? '.colltitle' : '.hsub'); if (!at || d.querySelector('.ov')) return;
       var p = document.createElement('p'); p.className = 'ov'; p.textContent = ov; at.after(p);
       var cd = $('#cdesc'); if (cd) cd.textContent = 'Change the description';
@@ -6804,7 +7008,8 @@ function navWords(on) {
   return '<button type="button" class="vtog ' + (base === 'theme' ? 'vt-thm' : 'vt-cal') + '" role="switch" aria-checked="' + (base === 'theme') + '" aria-label="Calendar or theme" data-nv="' + (base === 'theme' ? 'calendar' : 'theme') + '"><span>Calendar</span><span>Theme</span></button>' +
     (PUBLIC && !DEMO ? '' : '<button type="button" class="critbtn" data-nv="criterion" aria-label="The Criterion Collection at Grifflix" title="The Criterion Collection at Grifflix">' + gcMark() + '</button>' +
       '<button type="button" class="a24btn" data-nv="a24" aria-label="A24 at Grifflix" title="A24 at Grifflix">' + a24Mark() + '</button>' +   // (A24's beside it: John, 19 Nov 2026)
-      '<button type="button" class="bfibtn" data-nv="bfi" aria-label="BFI at Grifflix" title="BFI at Grifflix">' + bfiMark() + '</button>') +   // (and the BFI's: 26 Nov 2026)
+      '<button type="button" class="bfibtn" data-nv="bfi" aria-label="BFI at Grifflix" title="BFI at Grifflix">' + bfiMark() + '</button>' +   // (and the BFI's: 26 Nov 2026)
+      '<button type="button" class="mdbtn" data-nv="moviedrome" aria-label="Moviedrome at Grifflix" title="Moviedrome at Grifflix">' + MDTAPE + '</button>') +   // (and Moviedrome's, a tape: 7 Dec 2026)
     // (named for what it finds, Film & TV; on a phone, its magnifying glass as before: John, 18 Nov 2026)
     // (Film and TV, each its own: its page, out of Criterion's or A24's look: John, 19 Nov 2026, "The Film & TV link at the top of the screen
     // should be separate - film showing film, tv showing tv")
@@ -7252,7 +7457,7 @@ function bfiPick(el, items) {   // Kermode's latest pick: the newest in the BFI'
   el.querySelector('#bpfilm').onclick = function () { bfiPickStop(); if (seen) P.skipPre = it.id; play(it, null, true); };   // (straight to the film once its introduction's been seen here)
   el.querySelector('.bpn').onclick = function () { bfiPickStop(); itemSheet(it); };
 }
-function bfiPickStop() { var el = $('#bfipick'), v = el && el.querySelector('video'); if (v && !v.paused) v.pause(); }
+function bfiPickStop() { ['#bfipick', '#mdpick'].forEach(function (q) { var el = $(q), v = el && el.querySelector('video'); if (v && !v.paused) v.pause(); }); }   // (the BFI's latest pick, and tonight on Moviedrome)
 function bfiIntro() {   // (after the BFI's own intro: B, F, I, each lit from behind in turn by a projector's light; then the logo flaring on and
   // settling white on black; at GRIFFLIX: John, 26 Nov 2026, "Can the intro be based on this", the BFI's 2160p intro)
   if ($('.bfiin')) return; bfiFonts();
@@ -7319,13 +7524,165 @@ function bfiSound() {
     }
   };
 }
+// ---- Moviedrome at Grifflix: BBC2's late-night cult film slot (1988–2000), Alex Cox's introductions (Mark Cousins's after him), each put with its film
+// as an extra by the Mac mini, and kept as the VHS copies they mostly are: the page a shelf of off-air recordings, the introductions played as on a
+// VCR (John, 7 Dec 2026, "similar to BFI player, we need to create a moviedrome tab with its own style and introductions. The look should reflect the
+// cult show, the retro feel and the fact that the intros are generally vhs copies. Make that a feature of it")
+function mdFonts() {   // (a VCR's on-screen lettering, a marker on a tape's label, and a heavy face for the name)
+  if (mdFonts.d) return; mdFonts.d = 1;
+  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Bungee&family=Permanent+Marker&family=VT323&display=swap'; document.head.appendChild(l);
+}
+function moviedromeOf(it) {   // (a film's Moviedrome introduction, among its extras: "Moviedrome - Alex Cox introduces Detour (1945)")
+  var xs = LIB && it && it.extras ? it.extras.map(function (id) { return LIB.items[id]; }).filter(Boolean) : [];
+  return xs.filter(function (x) { return /moviedrome/i.test(x.name || ''); })[0] || null;
+}
+function mdIsIntro(it) { return !!it && it.type !== 'episode' && /^\s*moviedrome\b.*\bintroduces\b/i.test(it.name || ''); }
+function mdFilmOf(x) {   // (the film a Moviedrome introduction is an extra of)
+  if (!LIB || !x) return null;
+  var q = P.queue && P.queue[0]; if (q && q.extras && q.extras.indexOf(x.id) >= 0) return q;
+  var I = LIB.items, k = Object.keys(I).filter(function (k) { var i = I[k]; return i && i.extras && i.extras.indexOf(x.id) >= 0; })[0];
+  return k ? I[k] : null;
+}
+function mdWho(it) {   // (who introduced it: the site's list, else the introduction's own name)
+  if (it && it.mdp) return it.mdp;
+  var x = it && (mdIsIntro(it) ? it : moviedromeOf(it)), m = x && /moviedrome\s*[-–—:]?\s*(.+?)\s+introduces\b/i.exec(x.name || '');
+  return m ? m[1] : 'Alex Cox';
+}
+var MDMON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], MDDAY = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+function mdDate(d, day) {   // ('1989-05-28') "28 MAY 1989", or "SUN 28 MAY 1989": as a VCR's own lettering has it
+  var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(d || '')); if (!m) return '';
+  var t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return (day ? MDDAY[t.getUTCDay()] + ' ' : '') + (+m[3]) + ' ' + MDMON[+m[2] - 1] + ' ' + m[1];
+}
+function mdTilt(id) { var h = 0; String(id || '').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 997; }); return ((h % 25) - 12) / 10; }   // (each label a little askew, the same way each time)
+var MDTAPE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="1.5"/><circle cx="8" cy="11.5" r="2.2"/><circle cx="16" cy="11.5" r="2.2"/><path d="M10.2 11.5h3.6M6.5 18.5l1.5-3h8l1.5 3"/></svg>';
+function mdMark() { return '<span class="mdw">MOVIEDROME</span><span class="mdstr" aria-hidden="true"></span>'; }
+function mdFind() { return api('collections').then(function (r) { return (r.collections || []).filter(function (c) { return /^moviedrome$/i.test(c.name); })[0]; }); }
+function mdOsd(it) {   // (on its page, what it was: "▶ SHOWN ON BBC2 · SUN 28 MAY 1989 · INTRODUCED BY ALEX COX")
+  if (!it || it.type === 'episode') return '';
+  var x = moviedromeOf(it), on = it.mdd || it.mdp || x || inSet(it, /^moviedrome$/i); if (!on) return '';
+  var parts = [it.mdd ? 'Shown on BBC2 · ' + mdDate(it.mdd, true) : 'On Moviedrome'];
+  if (it.mdp || x) parts.push('Introduced by ' + mdWho(it));
+  return '<p class="mdosd"><span class="rec" aria-hidden="true">▶</span> ' + esc(parts.join(' · ')) + '</p>';
+}
+function mdHead(c) {   // (its name, and how many tapes beside it; find, sort and filters on the right, as the BFI's page)
+  return '<div class="collhead mdhead"><div><h1 class="colltitle mdh1" aria-label="Moviedrome">' + mdMark() + '</h1>' +
+    '<p class="mdsub"><span><span class="rec" aria-hidden="true">▶</span> Play</span><span class="hsub"><i>' + c.items.length + (c.items.length === 1 ? ' tape' : ' tapes') + '</i></span><span>BBC2 · 1988–2000</span></p></div></div>' +
+    '<div class="tabs"><input type="search" class="cfind" id="cfind" placeholder="Find a tape" aria-label="Find in Moviedrome" autocomplete="off">' + sfBar() + '</div>' +
+    '<section class="mdpk" id="mdpick" aria-label="Tonight on Moviedrome" hidden></section><div id="cadd" hidden></div><div class="gridcards" id="cgrid"></div>';
+}
+function mdDraw(g, items, fq) {   // (the tapes, in the order they were shown, oldest first, unless another is chosen)
+  var pk = $('#mdpick'); if (pk && pk._it) { pk.hidden = !!fq; if (fq) bfiPickStop(); }   // (tonight's out of the way while a film's being found)
+  items = sfSort(items.filter(sfFits(SF.f)), sfKey(), sfDirOf());
+  g.className = 'gridcards mdgrid';
+  g.innerHTML = items.length ? items.map(function (i) {
+    var src = img(i.backdrop || i.thumb || i.poster, i.backdrop ? 'Backdrop' : (i.thumb ? 'Thumb' : 'Primary'), 640), d = mdDate(i.mdd), who = i.mdp || (moviedromeOf(i) ? mdWho(i) : '');
+    return '<button type="button" class="mdt" data-item="' + i.id + '" style="--r:' + mdTilt(i.id) + 'deg" aria-label="' + esc(showName(i) + (i.year ? ' (' + i.year + ')' : '') + (d ? ', shown ' + d.toLowerCase() : '')) + '">' +
+      '<span class="scr">' + (src ? '<img loading="lazy" alt="" src="' + esc(src) + '">' : '<span class="no">' + esc(showName(i)) + '</span>') + '<span class="trk" aria-hidden="true"></span>' +
+      '<span class="osd op" aria-hidden="true">PLAY ▶</span>' + (d ? '<span class="osd od" aria-hidden="true">' + d + '</span>' : '') + '</span>' +
+      '<span class="lab" aria-hidden="true"><span class="t">' + esc(showName(i)) + '</span><span class="s">' + esc(['BBC2', i.year, who].filter(Boolean).join(' · ')) + '</span></span></button>';
+  }).join('') : '<div class="empty">' + (fq ? 'NO TAPE CALLED THAT.' : sfCount(SF.f) ? 'NONE WITH THOSE FILTERS.' : 'NO TAPES YET: EACH FILM COMES AS ITS INTRODUCTION IS PUT WITH IT.') + '</div>';
+  wireCards(g, items);
+}
+function mdPick(el, items) {   // tonight on Moviedrome: the film shown on this day of the year (or the nearest day to it), its introduction played in
+  // the band on the old copy, a television's corners round it; then the film itself
+  if (!el) return;
+  var now = new Date(), doy = function (m, d) { return Math.round((Date.UTC(2001, m - 1, d) - Date.UTC(2001, 0, 1)) / 864e5); }, today = doy(now.getMonth() + 1, now.getDate());
+  var gap = function (i) { var m = /^\d{4}-(\d\d)-(\d\d)/.exec(i.mdd || ''); if (!m) return 999; var a = Math.abs(doy(+m[1], +m[2]) - today); return Math.min(a, 365 - a); };
+  var cand = (items || []).filter(function (i) { return moviedromeOf(i); });
+  var it = cand.slice().sort(function (a, b) { return gap(a) - gap(b) || String(a.mdd || '9').localeCompare(String(b.mdd || '9')); })[0];
+  if (!it) { el.hidden = true; el._it = null; return; }
+  var gp = gap(it), src = img(it.backdrop || it.thumb || it.poster, it.backdrop ? 'Backdrop' : (it.thumb ? 'Thumb' : 'Primary'), 1280), km = moviedromeOf(it), d = mdDate(it.mdd, true);
+  var meta = [d ? d : '', 'Introduced by ' + mdWho(it), it.year, it.mins ? (it.mins >= 60 ? Math.floor(it.mins / 60) + 'H ' : '') + (it.mins % 60 ? it.mins % 60 + 'M' : '') : ''].filter(Boolean);
+  el._it = it; el.hidden = false;
+  el.innerHTML = '<div class="tvset"><div class="scr"><button type="button" class="mpi" tabindex="-1" aria-label="Play the introduction">' + (src ? '<img alt="" src="' + esc(src) + '">' : '') + '</button>' +
+    '<span class="trk" aria-hidden="true"></span><span class="mpp" aria-hidden="true">PLAY ▶</span>' + (it.mdd ? '<span class="mpd8" aria-hidden="true">' + mdDate(it.mdd) + '</span>' : '') +
+    '<video playsinline preload="none" hidden></video><div class="pvhs" aria-hidden="true"><i class="trk"></i><i class="vo vplay">PLAY ▶</i><i class="vo vdate">' + esc(mdDate(it.mdd)) + '</i></div></div></div>' +
+    '<div class="mpt"><h3 class="mpk"><span class="rec" aria-hidden="true">▶</span> ' + (gp === 0 ? 'Tonight on Moviedrome' : gp <= 7 ? 'This week on Moviedrome' : 'From the Moviedrome tapes') + '</h3>' +
+    '<h2 class="mph"><button type="button" class="mpn" data-item="' + it.id + '">' + esc(showName(it)) + '</button></h2>' +
+    '<p class="mpm">' + meta.map(function (x) { return '<span>' + esc(String(x)) + '</span>'; }).join('') + '</p><p class="mpd"></p>' +
+    '<div class="mpb"><button type="button" class="mpgo" id="mpintro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg><span>Play the introduction</span></button>' +
+    '<button type="button" class="mpgo mpw" id="mpfilm">Watch the film</button></div><p class="mpmsg" hidden></p></div>';
+  details(it).then(function (dd) {   // (a few words about it)
+    var o = String(dd.overview || '').replace(/\s+/g, ' ').trim(), m = /^.{40,300}?[.!?](?=\s|$)/.exec(o);
+    var t = m ? m[0] : o.length > 280 ? o.slice(0, 280).replace(/\s+\S*$/, '') + '…' : (o || dd.tagline || '');
+    var p = el.querySelector('.mpd'); if (p && el._it === it) p.textContent = t;
+  }).catch(function () {});
+  var v = el.querySelector('video'), btn = el.querySelector('#mpintro'), lab = btn.querySelector('span'), msg = el.querySelector('.mpmsg'), seen = false, hls = null, asked = false;
+  var state = function (on) { el.classList.toggle('playing', on); lab.textContent = on ? 'Pause the introduction' : v.currentTime > 1 && !v.ended ? 'Carry on with the introduction' : 'Play the introduction';
+    btn.querySelector('svg').innerHTML = on ? '<path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" fill="currentColor"/>' : '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/>'; };
+  v.addEventListener('play', function () { state(true); var o = el.querySelector('.pvhs .vplay'); if (o) { o.style.animation = 'none'; void o.offsetWidth; o.style.animation = ''; } });
+  v.addEventListener('pause', function () { state(false); });
+  v.addEventListener('timeupdate', function () { if (v.duration && v.currentTime / v.duration > .8) seen = true; });
+  v.addEventListener('ended', function () { seen = true; v.hidden = true; el.classList.remove('started'); try { v.currentTime = 0; } catch (e) {} state(false); });
+  v.addEventListener('click', function () { if (v.paused) v.play().catch(function () {}); else v.pause(); });
+  var say = function (t) { msg.textContent = t; msg.hidden = !t; };
+  var go = function () {
+    if (PUBLIC) return signInSheet();
+    if (asked) { v.hidden = false; el.classList.add('started'); return v.paused ? v.play().catch(function () {}) : v.pause(); }
+    if (DEMO) return say('In the demo there’s nothing to play. Once the Mac mini is connected, the introduction plays here.');
+    asked = true; say('');
+    el.classList.add('started', 'loading'); v.hidden = false;
+    var fail = function (t) { asked = false; el.classList.remove('started', 'loading'); v.hidden = true; say(t); };
+    api('play?id=' + km.id + '&cant=1&kind=' + encodeURIComponent(devKind())).then(function (info) {
+      el.classList.remove('loading');
+      if (info.cant) return fail('It won’t play on this device. ' + (info.cant || ''));
+      if (info.direct) v.src = gwUrl(info.direct);
+      else if (v.canPlayType('application/vnd.apple.mpegurl') && (!(window.Hls && Hls.isSupported()) || /Apple/.test(navigator.vendor || ''))) v.src = gwUrl(info.hls);
+      else if (window.Hls && Hls.isSupported() && info.hls) { hls = new Hls({ maxBufferLength: 30 }); hls.loadSource(gwUrl(info.hls)); hls.attachMedia(v); el._hls = hls; }
+      else { fail(''); return play(km); }   // (no way to play it here, in the band: in the player)
+      v.play().catch(function () {});
+    }).catch(function (e) { fail(e && e.status === 401 ? 'Sign in to play it.' : 'The Mac mini isn’t answering just now: try again in a moment.'); });
+  };
+  btn.onclick = go; el.querySelector('.mpi').onclick = go;
+  el.querySelector('#mpfilm').onclick = function () { bfiPickStop(); if (seen) P.skipPre = it.id; play(it, null, true); };   // (straight to the film once its introduction's been seen here)
+  el.querySelector('.mpn').onclick = function () { bfiPickStop(); itemSheet(it); };
+}
+function mdVhs(it) {   // (the player as a VCR while a Moviedrome introduction plays; the film itself as it is)
+  var on = mdIsIntro(it); P.el.classList.toggle('vhs', on);
+  var o = $('#pvhs'); if (!o || !on) return;
+  var f = mdFilmOf(it), d = f && f.mdd ? mdDate(f.mdd) : '';
+  o.querySelector('.vdate').textContent = d;
+  var pl = o.querySelector('.vplay'); pl.style.animation = 'none'; void pl.offsetWidth; pl.style.animation = '';   // (PLAY shown again, for a moment)
+}
+function mdIntro() {   // (a tape put in at night: snow, a VCR's blue with PLAY and its counter, a band of tracking rolling up, and MOVIEDROME settling as
+  // its colours come back together; at GRIFFLIX, and how many tapes. Its own, not the BBC's)
+  if ($('.mdin')) return; mdFonts();
+  var el = document.createElement('div'); el.className = 'mdin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Moviedrome at Grifflix');
+  el.innerHTML = '<i class="snow" aria-hidden="true"></i><i class="blue" aria-hidden="true"></i><span class="osd o1" aria-hidden="true">PLAY ▶</span><span class="osd o2" aria-hidden="true">SP 0:00:00</span>' +
+    '<i class="bar" aria-hidden="true"></i><div class="core">' + mdMark() + '<span class="at">at</span><span class="g gcx" aria-label="Grifflix">' + gxSvg(.5) + '</span><span class="n" aria-live="polite">&nbsp;</span></div><i class="scan" aria-hidden="true"></i>';
+  document.body.appendChild(el); var unTop = introTop('#000');
+  var coll = null, done = false, auto = 0, timers = [], n = null, sec = 0;
+  var later = function (f, ms) { timers.push(setTimeout(f, ms)); };
+  var key = function (e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  var go = function () {
+    if (done) return; done = true; clearTimeout(auto); timers.forEach(clearTimeout);
+    if (coll) location.hash = '#collection/' + coll.id;
+    el.classList.add('out'); setTimeout(function () { el.remove(); unTop(); }, 600);
+    document.removeEventListener('keydown', key, true);
+  };
+  document.addEventListener('keydown', key, true);
+  el.onclick = function () { go(); };
+  var count = function () {
+    var box = $('.mdin .n'); if (!box) return;
+    box.textContent = n == null ? (coll ? '' : 'No Moviedrome tapes in Grifflix yet') : n + (n === 1 ? ' tape' : ' tapes');
+    el.classList.add('end');
+  };
+  var calm = CALM || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  requestAnimationFrame(function () { el.classList.add(calm ? 'calm' : 'go'); });
+  if (!calm) [1250, 1750, 2250].forEach(function (t) { later(function () { var o = el.querySelector('.o2'); if (o) o.textContent = 'SP 0:00:0' + (++sec); }, t); });   // (the counter going round)
+  later(count, calm ? 300 : 4100);
+  auto = setTimeout(go, calm ? 3200 : 6200);
+  mdFind().then(function (c) { coll = c; if (!c) return; return api('collection?id=' + encodeURIComponent(c.id)).then(function (d) { n = (d.items || []).length; if (el.classList.contains('end')) count(); }); }).catch(function () {});
+}
 // (the admin page's Intros preview: ?intro=criterion or ?intro=a24 plays that one as the page opens: John, 19 Nov 2026, "Can we add the
 // intros to the theme section for review too")
-(function () { var m = /[?&]intro=(criterion|a24|bfi)(&|$)/.exec(location.search); if (!m) return; var n = 0, t = setInterval(function () { if (!ME && ++n < 20) return; clearInterval(t); if (m[1] === 'a24') a24Intro(); else if (m[1] === 'bfi') bfiIntro(); else critIntro(); }, 300); })();
+(function () { var m = /[?&]intro=(criterion|a24|bfi|moviedrome)(&|$)/.exec(location.search); if (!m) return; var n = 0, t = setInterval(function () { if (!ME && ++n < 20) return; clearInterval(t); if (m[1] === 'a24') a24Intro(); else if (m[1] === 'bfi') bfiIntro(); else if (m[1] === 'moviedrome') mdIntro(); else critIntro(); }, 300); })();
 function navGo(w) {
   if (w === 'criterion') { if (dlg.open) closeSheet(); return critIntro(); }
   if (w === 'a24') { if (dlg.open) closeSheet(); return a24Intro(); }
   if (w === 'bfi') { if (dlg.open) closeSheet(); return bfiIntro(); }
+  if (w === 'moviedrome') { if (dlg.open) closeSheet(); return mdIntro(); }
   var oncal = dlg.open && !!$('#sheetIn .tcal'), onsearch = dlg.open && !!$('#sheetIn #sq'), d = dlg.open ? S.sheetDate : null;
   if (w === 'search') { if (dlg.open) closeSheet(); location.hash = '#browse/now'; window.scrollTo(0, 0); return; }   // (to Now showing, its search bar and its rows: John, 20 Nov 2026)
   if (w === 'movies' || w === 'tv') { if (dlg.open) closeSheet(); location.hash = '#browse/' + w; window.scrollTo(0, 0); return; }
@@ -7683,10 +8040,12 @@ function filmHouse(it) {
   if (S.view === 'collection' && de.classList.contains('gcrit')) return 'crit';
   if (S.view === 'collection' && de.classList.contains('ga24')) return 'a24';
   if (S.view === 'collection' && de.classList.contains('gbfi')) return 'bfi';
+  if (S.view === 'collection' && de.classList.contains('gmd')) return 'md';
   var inC = function (re) { return !!(LIB && LIB.sets && LIB.collections && LIB.collections.some(function (cid) { return LIB.items[cid] && re.test(LIB.items[cid].name || '') && (LIB.sets[cid] || []).indexOf(it.id) >= 0; })); };
   if (it.spine || inC(/^the criterion collection$/i)) return 'crit';
   if (inC(/^a24$/i)) return 'a24';
   if (inC(/^bfi$/i)) return 'bfi';   // (BFI at Grifflix: John, 26 Nov 2026)
+  if (inC(/^moviedrome$/i)) return 'md';   // (Moviedrome at Grifflix: John, 7 Dec 2026)
   return '';
 }
 function itemSheet(it, ctx) {
@@ -7702,7 +8061,7 @@ function itemSheet(it, ctx) {
   var pst = ctx.cover || (it.poster && it.type !== 'episode' ? img(it.poster, 'Primary', 400) : '');   // (ctx.cover: as it was in the box set it was opened from)   // (the poster, whole, beside the words on a big screen)
   S.sheetIt = it; S.sheetCtx = ctx;
   var kept = sheetKeep() || (($('#sheetIn > .film') || S.backItem) && SHEETBACK.length) || ctx.kept;   // (from a page of films: that page kept, and a way back to it)
-  var hse = filmHouse(it); if (hse === 'a24') a24Fonts(); if (hse === 'crit') critFonts(); if (hse === 'bfi') bfiFonts();
+  var hse = filmHouse(it); if (hse === 'a24') a24Fonts(); if (hse === 'crit') critFonts(); if (hse === 'bfi') bfiFonts(); if (hse === 'md') mdFonts();
   // (a Criterion film: its director above its title, in gold, as Criterion's own page for a film has it; its spine with its year below: John,
   // 7 Dec 2026, "Use the same layout as criterion does for the films")
   var critBy = hse === 'crit' && !ctx.date ? String(it.cdir || '').trim() : '';
@@ -7710,7 +8069,7 @@ function itemSheet(it, ctx) {
   // (a BFI film: BFI Player's own picture of it across the top, as its page there has it: John, 26 Nov 2026, "Can each film's background
   // and picture be the same as the site")
   if (hse === 'bfi' && BFIIMG[it.id]) top = '<div class="heroimg"><img alt="" src="/grifflix/img/bfi/' + it.id + '.jpg"></div>';
-  openSheet('<div class="film' + (hse ? ' f' + hse : '') + (pst ? ' hasposter' : '') + (it.type === 'series' ? ' series' : '') + '">' + (!TV ? '<button type="button" class="fback" id="fback" aria-label="Back">‹ Back</button>' : '') + top + (pst ? '<div class="ipost"><img alt="" src="' + esc(pst) + '"></div>' : '') + '<div class="in"><div class="date">' + (ctx.date ? dnav(-1) + '<span>' + esc(longDate(ctx.date)) + '</span>' + dnav(1) : critBy ? esc(critBy) : esc(typeName(it)) + (it.spine ? ' · Criterion no. ' + esc(String(it.spine)) : '') + (inSet(it, /^bfi$/i) ? ' · BFI' : '')) + '</div><h2>' + esc(showName(it)) + '</h2><div id="isbody">' + bodyHTML(it, ctx) + '</div></div></div>');
+  openSheet('<div class="film' + (hse ? ' f' + hse : '') + (pst ? ' hasposter' : '') + (it.type === 'series' ? ' series' : '') + '">' + (!TV ? '<button type="button" class="fback" id="fback" aria-label="Back">‹ Back</button>' : '') + top + (pst ? '<div class="ipost"><img alt="" src="' + esc(pst) + '"></div>' : '') + '<div class="in"><div class="date">' + (ctx.date ? dnav(-1) + '<span>' + esc(longDate(ctx.date)) + '</span>' + dnav(1) : critBy ? esc(critBy) : esc(typeName(it)) + (it.spine ? ' · Criterion no. ' + esc(String(it.spine)) : '') + (inSet(it, /^bfi$/i) ? ' · BFI' : '') + (inSet(it, /^moviedrome$/i) ? ' · Moviedrome' : '')) + '</div><h2>' + esc(showName(it)) + '</h2><div id="isbody">' + bodyHTML(it, ctx) + '</div></div></div>');
   $$('#sheetIn [data-dstep]').forEach(function (b) { b.onclick = function () { dayStep(+b.dataset.dstep); }; });
   // (a Back on every film: to the page of films it came from, else closed, back where you were: John, 18 Nov 2026, "Films should have a back
   // on them - there was before, so you're not stuck in a film")
@@ -7751,7 +8110,7 @@ function bodyHTML(it, ctx) {
   if (it.cert) meta.push('<span class="c">' + esc(it.cert) + '</span>');
   if (it.rating) meta.push('★ ' + (+it.rating).toFixed(1));
   var resume = it.pos && it.pos > 30, isSeries = it.type === 'series';
-  var h = '<div class="meta">' + meta.join('<span>·</span>') + '</div>';
+  var h = (filmHouse(it) === 'md' ? mdOsd(it) : '') + '<div class="meta">' + meta.join('<span>·</span>') + '</div>';   // (a Moviedrome film: when BBC2 showed it, and who introduced it)
   if (it.tagline) h += '<p class="tag">' + esc(it.tagline) + '</p>';
   // (a BFI film's own words from the BFI, where the Mac has them for a member, in place of TMDB's: 1 Dec 2026)
   var ov_ = (it.bsyn && filmHouse(it) === 'bfi' ? it.bsyn : '') || it.overview;
@@ -7790,6 +8149,8 @@ function bodyHTML(it, ctx) {
   // (a series too: A Personal Journey with Martin Scorsese Through American Movies is three episodes, its introduction the series' own extra:
   // John, 7 Dec 2026, "The Mark Kermode intro is not showing on A Personal Journey with Martin Scorsese")
   if (!PUBLIC && !it.ext && (it.type === 'movie' || it.type === 'series') && filmHouse(it) === 'bfi' && kermodeOf(it)) h += '<button class="pill" id="akermode">Kermode Introduces</button>';
+  // (a film shown on Moviedrome: its introduction, by whoever gave it, Alex Cox or Mark Cousins, beside the trailer: John, 7 Dec 2026)
+  if (!PUBLIC && !it.ext && (it.type === 'movie' || it.type === 'series') && moviedromeOf(it)) h += '<button class="pill" id="amd">' + esc(mdWho(it)) + ' Introduces</button>';
   if (it.type === 'episode' && it.seriesId) h += '<button class="pill" id="aseries">All episodes</button>';
   if (!PUBLIC && !it.ext) {   // (none of these for a film Grifflix hasn't)
     h += '<button class="ico" id="aheart" aria-label="Save for later">' + HEART(it.hearted) + '</button>';
@@ -7964,6 +8325,7 @@ function wireBody(it, ctx) {
   TVP.offer(it);
   on('atrailer', function () { trailer(it); });
   on('akermode', function () { var k = kermodeOf(it); if (k) play(k); });
+  on('amd', function () { var k = moviedromeOf(it); if (k) play(k); });
   on('adown', function () {   // the film's own file, to keep (John, 8 Nov 2026: "Can members be allowed to download films to their device")
     api('download?id=' + it.id).then(function (d) {
       var a = document.createElement('a'); a.href = gwUrl(d.url); a.download = ''; document.body.appendChild(a); a.click(); a.remove();
@@ -8565,11 +8927,17 @@ function play(it, queue, fromStart) {
     // (a series' first episode, played from the start: the series' own introduction first (A Personal Journey with Martin Scorsese: 7 Dec 2026))
     else if (it.type === 'episode' && it.seriesId && (+it.season || 1) === 1 && +it.ep === 1) km = kermodeOf(LIB && LIB.items[it.seriesId]);
   }
+  // (and from Moviedrome's page, its Moviedrome introduction first, as BBC2 had it before the film, Skip there too: John, 7 Dec 2026)
+  else if (S.view === 'collection' && document.documentElement.classList.contains('gmd') && (fromStart || !(it.pos > 30))) {
+    if (it.type === 'movie') km = moviedromeOf(it);
+    else if (it.type === 'episode' && it.seriesId && (+it.season || 1) === 1 && +it.ep === 1) km = moviedromeOf(LIB && LIB.items[it.seriesId]);
+  }
   if (km) { P.skipPre = it.id; queue = [it].concat(queue || []); it = km; fromStart = true; }
   P.pre = !!km;
   if (dlg.open) playFrom(); else if (!P.el.classList.contains('on')) P.from = null;
   if (P.el.classList.contains('pipped')) { P.el.classList.remove('pipped'); try { if (document.pictureInPictureElement) document.exitPictureInPicture().catch(function () {}); else if (P.v.webkitPresentationMode === 'picture-in-picture') P.v.webkitSetPresentationMode('inline'); } catch (e) {} }
   P.it = it; P.queue = queue || []; P.reset(it); if (P.tvCheck) P.tvCheck();
+  mdVhs(it);   // (a Moviedrome introduction played as on a VCR; the film after it as it is)
   $('#ptitle').textContent = showName(it); $('#psub').textContent = it.type === 'episode' ? subOf(it) : (it.year || '');
   $('#pmsg').classList.remove('on'); $('#pnext').classList.remove('on'); $('#pskip').classList.toggle('on', !!P.pre);
   $('#pskip').textContent = TV ? 'Skip introduction (OK)' : 'Skip introduction';
@@ -8692,6 +9060,7 @@ function stopPlayer(stay) {
   if (tf) { tf.remove(); P.v.classList.remove('hide'); P.el.classList.remove('on', 'trailering'); document.documentElement.style.overflow = ''; return; }
   saveProgress(); clearInterval(P.saveT); clearTimeout(P.howT);
   P.skipPre = null; P.pre = false; $('#pskip').classList.remove('on');   // (Mark Kermode's introduction left part way: it plays again next time)
+  P.el.classList.remove('vhs');
   if (P.info && !DEMO) api('stop', { ps: P.info.ps, device: P.info.device }).catch(function () {});
   if (P.hls) { P.hls.destroy(); P.hls = null; }
   P.v.pause(); P.v.removeAttribute('src'); P.v.load();
