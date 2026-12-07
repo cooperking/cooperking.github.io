@@ -13,7 +13,7 @@ Python 3 standard library only, so it runs on the Mac's own /usr/bin/python3.
   grifflix-gateway.py setup --movies DIR --tv DIR --home DIR   Jellyfin's first-run setup, done for you
   grifflix-gateway.py serve                                     the gateway (the LaunchAgent runs this)
 """
-import base64, hashlib, hmac, http.client, inspect, json, os, re, secrets, sys, threading, time, urllib.parse, urllib.request
+import base64, hashlib, hmac, http.client, inspect, json, os, re, secrets, sys, threading, time, unicodedata, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 try:   # (subtitles: found on OpenSubtitles and timed to the film; John, 13 Nov 2026)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -1827,7 +1827,7 @@ def make_handler(g):
 
         def api_home(self, me, user, q, b):
             prog = user['progress']
-            going = sorted(((v.get('at', 0), k) for k, v in prog.items() if v.get('pos', 0) > 60 and not v.get('done')), reverse=True)[:20]
+            going = sorted(((v.get('at', 0), k) for k, v in prog.items() if v.get('pos', 0) > 60 and not v.get('done') and not v.get('hide')), reverse=True)[:20]   # (not one taken off it)
             S = g.summaries([k for _, k in going], prog)
             rows = {'continue': [S[k] for _, k in going if k in S]}
             for key, lid in g.st.get('libraries', {}).items():
@@ -5741,6 +5741,14 @@ def make_handler(g):
             iid, pos, secs = g.now_id(str(b.get('id', ''))), float(b.get('pos') or 0), float(b.get('secs') or 0)
             if not re.match(r'^[0-9a-f]{32}$', iid):
                 return self.send_json(400, {'error': 'Which?'})
+            if b.get('hide'):   # (taken off the member's own Carry on watching, its place kept: played again, it's back: John, 7 Dec 2026, "Id
+                # like to have the option to remove carry on watching from items I select")
+                with g.store.lock:
+                    e_ = user['progress'].get(iid)
+                    if e_:
+                        e_['hide'] = True
+                        g.store.touch()
+                return self.send_json(200, {'ok': True})
             with g.plays_lock:
                 for x in g.plays.values():
                     if x['uid'] == me['uid'] and x['iid'] == iid:
@@ -9720,8 +9728,8 @@ def new_follow_up(paths=()):
     now_ = time.time()
     for p_ in paths or ():   # (each one's own folder in Movies, for the covers)
         rel_ = os.path.relpath(str(p_), os.path.join(os.environ.get('GRIFFLIX_MEDIA') or '/Volumes/G-Drive/Grifflix', 'Movies'))
-        if not rel_.startswith('..') and rel_ != '.':
-            NEW_FU['folders'].add(rel_.split(os.sep)[0])
+        if not rel_.startswith('..') and rel_ != '.':   # (one way of writing its accents: the same folder came twice, 7 Dec 2026)
+            NEW_FU['folders'].add(unicodedata.normalize('NFC', rel_.split(os.sep)[0]))
     if NEW_FU['t']:
         NEW_FU['t'].cancel()
     else:
@@ -9820,9 +9828,12 @@ def named_tmdb_now(g):
             movies = ''
     waiting, changed = 0, False
     for k, r, tid, to in todo:
-        d = os.path.realpath((r.get('dir') or os.path.join(movies, to)).rstrip('/'))
+        # (its folder and the media server's, however their accents are written: macOS writes La Bête Humaine's ê as e and its accent apart,
+        # the download's name as one letter, and the two never matched: John, 7 Dec 2026, "La bete humane still doesnt have its criterion image")
+        nfc = lambda p_: unicodedata.normalize('NFC', os.path.realpath(p_.rstrip('/')))
+        d = nfc(r.get('dir') or os.path.join(movies, to))
         series = r.get('kind') == 'series'
-        f = next((x for x in films if (x.get('kind') == 'series') == series and os.path.realpath(x['path'].rstrip('/') if series else os.path.dirname(x['path'])) == d), None)
+        f = next((x for x in films if (x.get('kind') == 'series') == series and nfc(x['path'] if series else os.path.dirname(x['path'])) == d), None)
         if not f:
             if time.time() - (r.get('at') or 0) > 86400:
                 done[k] = int(time.time())   # (a day on and still not there: renamed or gone since; not looked for again)
@@ -9852,6 +9863,10 @@ def named_tmdb_now(g):
                         except Exception:
                             pass
                 threading.Thread(target=recheck, daemon=True).start()
+                if not series:   # (and its Criterion cover, now the media server knows the film: La Bête Humaine had none, 7 Dec 2026)
+                    t_cv = threading.Timer(120, lambda fo=os.path.basename(d): covers_now({fo}))
+                    t_cv.daemon = True
+                    t_cv.start()
                 g.publish_soon = time.time() + 60   # (the site follows within a minute or two)
             done[k] = int(time.time())
             changed = True
