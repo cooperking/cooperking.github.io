@@ -12210,8 +12210,9 @@ def md_tonight(items, kd, today=None):
             for _ in range(steps):   # (a day on for each day since: the next in the order shown, round after the last)
                 at = next((c for c in cand if c > at), cand[0])
             pick = at
-        elif was == today:   # (today's gone from the library since it was chosen: the next after it)
-            pick = next((c for c in cand if c > key), cand[0])
+        elif was == today:   # (today's not in the library just now (a film being made an MP4 is out of it for a moment, then back with a new
+            # id): the next after it shown meanwhile, and today's kept, not replaced, so it's back as soon as its film is: one a day, as the calendar's)
+            return next((c for c in cand if c > key), cand[0])[2], ts
         else:   # (the first time: as the site chose it until now, so today's stays)
             pick = cand[(today - datetime.date(1970, 1, 1)).days % len(cand)]
         if pick[2] != st.get('id') or st.get('day') != ts:
