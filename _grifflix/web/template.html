@@ -7624,9 +7624,10 @@ function moviedromeOf(it) {   // (a film's Moviedrome introduction, among its ex
   return xs.filter(function (x) { return /moviedrome/i.test(x.name || ''); })[0] || null;
 }
 function mdIsIntro(it) { return !!it && it.type !== 'episode' && /^\s*moviedrome\b.*\bintroduces\b/i.test(it.name || ''); }
-// (on the Moviedrome page, or a film's page opened from it: only there are its introductions shown, its button, its place among the film's
-// extras and who gave it; a film's page opened from anywhere else has none of them: John, 8 Dec 2026, "moviedrome introductions should only
-// show from the moviedrome page - at the moment the introduction is hightlighted from any page")
+// (on the Moviedrome page, or a film's page opened from it: only there has its introduction a button of its own, and only from there does it
+// play first; from anywhere else it's one of the film's extras like any other, and its BBC2 line still says who introduced it: John, 8 Dec 2026,
+// "moviedrome introductions should only show from the moviedrome page - at the moment the introduction is hightlighted from any page" ... "It
+// doesn't need hiding in the extras. It just shouldn't have its own button unless it's from moviedrome")
 function mdHere() { return S.view === 'collection' && document.documentElement.classList.contains('gmd'); }
 function mdFilmOf(x) {   // (the film a Moviedrome introduction is an extra of)
   if (!LIB || !x) return null;
@@ -7654,7 +7655,7 @@ function mdOsd(it) {   // (on its page, what it was: "▶ SHOWN ON BBC2 · SUN 2
   if (it.mdsp) return '<p class="mdosd"><span class="rec" aria-hidden="true">▶</span> A Moviedrome special · a documentary about the programme</p>';   // (7 Dec 2026)
   var x = moviedromeOf(it), on = it.mdd || it.mdp || x || inSet(it, /^moviedrome$/i); if (!on) return '';
   var parts = [it.mdd ? 'Shown on BBC2 · ' + mdDate(it.mdd, true) : 'On Moviedrome'];
-  if ((it.mdp || x) && mdHere()) parts.push('Introduced by ' + mdWho(it));
+  if (it.mdp || x) parts.push('Introduced by ' + mdWho(it));
   return '<p class="mdosd"><span class="rec" aria-hidden="true">▶</span> ' + esc(parts.join(' · ')) + '</p>';
 }
 function mdHead(c) {   // (its name, and how many tapes beside it; find, sort and filters on the right, as the BFI's page)
@@ -8343,7 +8344,7 @@ function bodyHTML(it, ctx) {
   }
   // (its soundtracks and commentaries, from the Mac mini, a commentary played from here: John, 18 Nov 2026, "Audio tracks need to be listed on a titles page too")
   if (!PUBLIC && !it.ext && !DEMO && (it.type === 'movie' || it.type === 'episode' || it.type === 'video')) h += '<div class="incoll asound" id="asound" hidden></div>';
-  var xs = !PUBLIC && LIB && it.extras ? it.extras.map(function (id) { return LIB.items[id]; }).filter(Boolean).filter(function (x) { return !mdIsIntro(x) || mdHere(); }) : [];
+  var xs = !PUBLIC && LIB && it.extras ? it.extras.map(function (id) { return LIB.items[id]; }).filter(Boolean) : [];
   // (and its Criterion booklet, covers and inserts, from its Extras on the Mac, members only: the booklet opened to read, the pictures one at a
   // time, full size: John, 1 Dec 2026, "I have Criterion inserts and booklets which should go in the extras of the correct film". Not on a TV)
   var cb = !PUBLIC && !TV && !DEMO && GW && it.cbook ? it.cbook : [], cbp = cb.filter(function (x) { return x.t === 'pic'; });
