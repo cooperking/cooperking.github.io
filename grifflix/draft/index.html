@@ -3098,21 +3098,24 @@ html .th-picture .vday.has::before { content: ""; position: absolute; left: 50%;
    beside it as the page scrolls: John, 19 Nov 2026, "top bar ... doesn't go all the way across the page") */
 html.ga24:not(.tv) .bar-top::before, html.gcrit:not(.tv) .bar-top::before { content: "" !important; position: absolute !important; left: -100vw !important; right: -100vw !important; top: -160px !important; bottom: 0 !important; height: auto !important; background: var(--a24-page) !important; border-bottom: 1px solid var(--a24-line); z-index: -1 !important; pointer-events: none; }
 html.gcrit:not(.tv) .bar-top::before { background: var(--gc-page) !important; border-bottom-color: var(--gc-line); }
-/* (and there, the bar as on any page, at the top, whatever the month's theme: the Table's and the Hall's bar is set down from the top and
-   narrower, for their own scenes: John, 19 Nov 2026, "top bar has extra space at the top") */
-html.ga24.hall[data-page] #main, html.ga24.table[data-page] #main, html.gcrit.hall[data-page] #main, html.gcrit.table[data-page] #main { padding-top: 0 !important; }   /* (no room kept for the Table's lowered bar) */
-html.ga24.table:not(.tv) .bar-top, html.ga24.hall:not(.tv) .bar-top, html.gcrit.table:not(.tv) .bar-top, html.gcrit.hall:not(.tv) .bar-top { position: sticky !important; top: max(8px, calc(env(safe-area-inset-top) + 10px)) !important; left: auto !important; right: auto !important; }
-html.ga24 .bar-top, html.gcrit .bar-top { box-shadow: none !important; }   /* (a home icon hidden over pop-ups showed all the same, alone in the top corner of a phone) */
-/* (the BFI's and Moviedrome's pages the same: the bar at the top, on its page's own colour right across the screen; it was set down and in
-   from the edges, as on the Table and the Hall, and its colour carried out to the sides fell short of them, so the BFI's pink and Moviedrome's
-   tapes showed beside it as the page scrolled: John, 8 Dec 2026, "the menu bar should be closer to the top - it also should go all the way
-   across so the background doesn't appear behind it") */
+/* (the BFI's and Moviedrome's pages: their own colour behind the bar, right across the screen: John, 8 Dec 2026) */
 html.gbfi:not(.tv) .bar-top::before, html.gmd:not(.tv) .bar-top::before { content: "" !important; position: absolute !important; left: -100vw !important; right: -100vw !important; top: -160px !important; bottom: 0 !important; height: auto !important; background: #000 !important; z-index: -1 !important; pointer-events: none; }
 html.gmd:not(.tv) .bar-top::before { background: var(--md-bg) !important; }
-html.gbfi.hall[data-page] #main, html.gbfi.table[data-page] #main, html.gmd.hall[data-page] #main, html.gmd.table[data-page] #main { padding-top: 0 !important; }
-html.gbfi.table:not(.tv) .bar-top, html.gbfi.hall:not(.tv) .bar-top, html.gmd.table:not(.tv) .bar-top, html.gmd.hall:not(.tv) .bar-top { position: sticky !important; top: max(8px, calc(env(safe-area-inset-top) + 10px)) !important; left: auto !important; right: auto !important; }
-html.gbfi .bar-top, html.gmd .bar-top { box-shadow: none !important; }
-html:not(.hall):not(.table):not(.tv) .bar-top::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top) + 66px); background: linear-gradient(var(--bg) 82%, rgba(0, 0, 0, 0)); z-index: -1; pointer-events: none; }   /* (the bar on its own ground, as the page scrolls under it: the calendar's films showed through CALENDAR and THEME) */
+/* (every page the same, not page by page: the bar at the top of the screen and its words out towards the edges, as on A24's and Criterion's
+   pages, on the month's theme, the calendar, Film, TV, a collection and the house pages alike. It was set down 36px and in 64px from the
+   edges, for the Table's and the Hall's scenes, and on a page that scrolls the page showed beside and through it; now, where the page
+   scrolls, it lies on the page's own colour from edge to edge, and on the month's theme, which doesn't scroll, the theme shows round it as
+   before: John, 19 Nov 2026, "top bar has extra space at the top"; 8 Dec 2026, "the menu bar should be closer to the top - it also should
+   go all the way across so the background doesn't appear behind it", "this should be the case on all headers, not individual, including
+   the main theme and calendars". The calendar's and Search's own bar, over them, follows this one.) */
+html.hall:not(.tv):not(.mob):not(.phone) .bar-top, html.table:not(.tv):not(.mob):not(.phone) .bar-top { top: 14px; left: 16px; right: 16px; }
+html.big.hall:not(.tv):not(.mob):not(.phone) .bar-top, html.big.table:not(.tv):not(.mob):not(.phone) .bar-top { left: 28px; right: 28px; }
+html.hall[data-page] #main, html.table[data-page] #main { padding-top: 0 !important; }   /* (no room kept for the lowered bar) */
+html.hall[data-page]:not(.tv) .bar-top, html.table[data-page]:not(.tv) .bar-top { position: sticky !important; top: max(8px, calc(env(safe-area-inset-top) + 10px)) !important; left: auto !important; right: auto !important; box-shadow: none !important; }
+html.hall[data-page]:not(.tv) .bar-top::before, html.table[data-page]:not(.tv) .bar-top::before { content: ""; position: absolute; left: -100vw; right: -100vw; top: -160px; bottom: 0; height: auto; background: var(--bg); z-index: -1; pointer-events: none; }
+html:not(.tv):not(.phone):not(.hall):not(.table) .bar-top { margin: 0 !important; }   /* (the calendar on its own page: no more set down and in) */
+html.ga24 .bar-top, html.gcrit .bar-top, html.gbfi .bar-top, html.gmd .bar-top { box-shadow: none !important; }   /* (a home icon hidden over pop-ups showed all the same, alone in the top corner of a phone) */
+html:not(.hall):not(.table):not(.tv) .bar-top::before { content: ""; position: absolute; left: -100vw; right: -100vw; top: -160px; bottom: 0; height: auto; background: var(--bg); z-index: -1; pointer-events: none; }   /* (the bar on its own ground, as the page scrolls under it: the calendar's films showed through CALENDAR and THEME; solid to the bar's foot, not fading under it, where a film's name showed through on a phone: John, 8 Dec 2026, "so the background doesn't appear behind it") */
 html:not(.phone):not(.tv) #sheet #sq, html.tv #sheet #sq { width: 100% !important; }   /* (Search's box to the edge: the room kept for the X it no longer has) */
 #sheet input::placeholder, #sq::placeholder { color: var(--fg-2); opacity: 1; }   /* (the hint readable in every theme's colours) */
 .row h2 .more { color: var(--fg-2) !important; }   /* (See all: not faint) */
@@ -3133,6 +3136,12 @@ html:not(.phone):not(.tv) .film { padding-left: 64px !important; padding-right: 
 html:not(.phone):not(.tv) #sheet .form:has(#sq) { padding-left: 64px !important; padding-right: 64px !important; max-width: none !important; margin: 0 !important; }
 html:not(.phone):not(.tv) #sheetIn .tabs { margin-left: 0 !important; }
 html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; padding-right: 64px !important; }
+/* (the calendar and Search over the page lined up with the bar, now at the top and out towards the edges: its words, and the month's name
+   and its days, start where GRIFFLIX does, just below the bar: John, 8 Dec 2026, "this should be the case on all headers ... including the main
+   theme and calendars") */
+html:not(.phone):not(.tv):not(.mob) .tcal, html:not(.phone):not(.tv) #sheet .form:has(#sq) { padding-left: 16px !important; padding-right: 16px !important; }
+html.big:not(.phone):not(.tv):not(.mob) .tcal, html.big:not(.phone):not(.tv) #sheet .form:has(#sq) { padding-left: 28px !important; padding-right: 28px !important; }
+html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px !important; }
 </style>
 <script>/* a computer's screen (wide, with a mouse) or the TV: the whole calendar in the window, as on the songs' site */
 (function () { if (/GRIFFLIXTV\//.test(navigator.userAgent) || /[?&]tv=1(&|$)/.test(location.search)) { var vp = document.querySelector('meta[name=viewport]'); if (vp) vp.setAttribute('content', 'width=1280'); } })();   /* a TV: laid out 1280 wide and shrunk to the screen, as the songs' page is (a Fire Stick's browser is 960 wide: everything came out a third too big) */
@@ -3199,7 +3208,7 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '88f7ab63195d' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '371da5102aed' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
