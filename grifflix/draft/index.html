@@ -3210,7 +3210,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: 'b071eb50807e' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: 'c6f8dd4b35b6' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -7624,10 +7624,11 @@ function moviedromeOf(it) {   // (a film's Moviedrome introduction, among its ex
   return xs.filter(function (x) { return /moviedrome/i.test(x.name || ''); })[0] || null;
 }
 function mdIsIntro(it) { return !!it && it.type !== 'episode' && /^\s*moviedrome\b.*\bintroduces\b/i.test(it.name || ''); }
-// (on the Moviedrome page, or a film's page opened from it: only there has its introduction a button of its own, and only from there does it
-// play first; from anywhere else it's one of the film's extras like any other, and its BBC2 line still says who introduced it: John, 8 Dec 2026,
-// "moviedrome introductions should only show from the moviedrome page - at the moment the introduction is hightlighted from any page" ... "It
-// doesn't need hiding in the extras. It just shouldn't have its own button unless it's from moviedrome")
+// (on the Moviedrome page, or a film's page opened from it: only there is a film Moviedrome's, its look, its BBC2 line, its introduction's
+// button, the introduction first when it plays and played as on a VCR; from anywhere else a page like any other, the introduction one of its
+// extras, played as it is: John, 8 Dec 2026, "moviedrome introductions should only show from the moviedrome page" ... "It doesn't need hiding
+// in the extras. It just shouldn't have its own button unless it's from moviedrome" ... "if you don't view a film from the moviedrome page it
+// should be like any normal page. So, no moviedrome theme emebelishments at all")
 function mdHere() { return S.view === 'collection' && document.documentElement.classList.contains('gmd'); }
 function mdFilmOf(x) {   // (the film a Moviedrome introduction is an extra of)
   if (!LIB || !x) return null;
@@ -7749,7 +7750,7 @@ function mdPick(el, items) {   // tonight on Moviedrome: the film shown on this 
   el.querySelector('.mpn').onclick = function () { bfiPickStop(); itemSheet(it); };
 }
 function mdVhs(it) {   // (the player as a VCR while a Moviedrome introduction plays; the film itself as it is)
-  var on = mdIsIntro(it); P.el.classList.toggle('vhs', on);
+  var on = mdIsIntro(it) && mdHere(); P.el.classList.toggle('vhs', on);
   var o = $('#pvhs'); if (!o || !on) return;
   var f = mdFilmOf(it), d = f && f.mdd ? mdDate(f.mdd) : '';
   o.querySelector('.vdate').textContent = d;
@@ -8196,7 +8197,9 @@ function filmHouse(it) {
   if (it.spine || inC(/^the criterion collection$/i)) return 'crit';
   if (inC(/^a24$/i)) return 'a24';
   if (inC(/^bfi$/i)) return 'bfi';   // (BFI at Grifflix: John, 26 Nov 2026)
-  if (inC(/^moviedrome$/i)) return 'md';   // (Moviedrome at Grifflix: John, 7 Dec 2026)
+  // (a Moviedrome film opened from anywhere but the Moviedrome page: a film page like any other, none of Moviedrome's look, its BBC2 line or
+  // its button: John, 8 Dec 2026, "if you don't view a film from the moviedrome page it should be like any normal page. So, no moviedrome
+  // theme emebelishments at all")
   return '';
 }
 function itemSheet(it, ctx) {
@@ -8220,7 +8223,7 @@ function itemSheet(it, ctx) {
   // (a BFI film: BFI Player's own picture of it across the top, as its page there has it: John, 26 Nov 2026, "Can each film's background
   // and picture be the same as the site")
   if (hse === 'bfi' && BFIIMG[it.id]) top = '<div class="heroimg"><img alt="" src="/grifflix/img/bfi/' + it.id + '.jpg"></div>';
-  openSheet('<div class="film' + (hse ? ' f' + hse : '') + (pst ? ' hasposter' : '') + (it.type === 'series' ? ' series' : '') + '">' + (!TV ? '<button type="button" class="fback" id="fback" aria-label="Back">‹ Back</button>' : '') + top + (pst ? '<div class="ipost"><img alt="" src="' + esc(pst) + '"></div>' : '') + '<div class="in"><div class="date">' + (ctx.date ? dnav(-1) + '<span>' + esc(longDate(ctx.date)) + '</span>' + dnav(1) : critBy ? esc(critBy) : esc(typeName(it)) + (it.spine ? ' · Criterion no. ' + esc(String(it.spine)) : '') + (inSet(it, /^bfi$/i) ? ' · BFI' : '') + (inSet(it, /^moviedrome$/i) ? ' · Moviedrome' : '')) + '</div><h2>' + esc(showName(it)) + '</h2><div id="isbody">' + bodyHTML(it, ctx) + '</div></div></div>');
+  openSheet('<div class="film' + (hse ? ' f' + hse : '') + (pst ? ' hasposter' : '') + (it.type === 'series' ? ' series' : '') + '">' + (!TV ? '<button type="button" class="fback" id="fback" aria-label="Back">‹ Back</button>' : '') + top + (pst ? '<div class="ipost"><img alt="" src="' + esc(pst) + '"></div>' : '') + '<div class="in"><div class="date">' + (ctx.date ? dnav(-1) + '<span>' + esc(longDate(ctx.date)) + '</span>' + dnav(1) : critBy ? esc(critBy) : esc(typeName(it)) + (it.spine ? ' · Criterion no. ' + esc(String(it.spine)) : '') + (inSet(it, /^bfi$/i) ? ' · BFI' : '') + (hse === 'md' && inSet(it, /^moviedrome$/i) ? ' · Moviedrome' : '')) + '</div><h2>' + esc(showName(it)) + '</h2><div id="isbody">' + bodyHTML(it, ctx) + '</div></div></div>');
   $$('#sheetIn [data-dstep]').forEach(function (b) { b.onclick = function () { dayStep(+b.dataset.dstep); }; });
   // (a Back on every film: to the page of films it came from, else closed, back where you were: John, 18 Nov 2026, "Films should have a back
   // on them - there was before, so you're not stuck in a film")
