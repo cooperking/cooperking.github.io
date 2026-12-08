@@ -380,6 +380,11 @@ export default {
       await env.SOTD.put('diagCatGone1', String(Date.now()));
       await env.MEDIA.put('diag/catgone.json', JSON.stringify({ gone: await env.SOTD.get('catgone', 'json'), heal: await env.SOTD.get('catHealLast', 'json') }), { httpMetadata: { contentType: 'application/json' } });
     })().catch(e => console.log('diagCatGone: ' + (e && e.message))));
+    ctx.waitUntil((async () => {   // once: the 40 of John's songs whose files the clean-up deleted on 8 Dec 2026, fetched again by the download job
+      if (await env.SOTD.get('refetch40')) return;
+      await env.SOTD.put('refetch40', String(Date.now()));
+      await env.SOTD.put('r2want', JSON.stringify({ at: Date.now(), key: 'refetch40' }));
+    })().catch(e => console.log('refetch40: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
       await env.SOTD.put('diagCollab4', String(Date.now()));
@@ -2741,7 +2746,14 @@ async function catalogTidy(env) {
     const data = await uplSongs(env, pid);
     for (const x of data.songs || []) { titles[x.id] = x.title; if (!uplGone(data, x) || saved.has(x.id)) used.add(x.id); }
   }
-  const c = await catalog(env), gone = Object.keys(c).filter(t => !used.has(t)).slice(0, CAT_TIDY_RUN);
+  // (only a song missing from every list for 14 days in a row: one look that missed 40 of John's songs deleted their files at once:
+  // John, 8 Dec 2026, "40 songs are listed in admin as no mp3 and mp4". seen: each song's last time on a list; a song with none
+  // yet counts as seen now, so nothing is deleted the first fortnight)
+  const c = await catalog(env), now = Date.now(), seen = (await env.SOTD.get('tidySeen', 'json')) || {};
+  for (const t of Object.keys(c)) if (used.has(t) || !seen[t]) seen[t] = now;
+  for (const t of Object.keys(seen)) if (!c[t]) delete seen[t];
+  await kvSoft(env, 'tidySeen', JSON.stringify(seen));
+  const gone = Object.keys(c).filter(t => !used.has(t) && now - seen[t] > 14 * 864e5).slice(0, CAT_TIDY_RUN);
   if (!gone.length) return;
   for (const t of gone) {
     for (const k of ['a/' + t + '.mp3', 'v/' + t + '.mp4', 'h/' + t + '.mp4', 'l/' + t + '.m4a']) await env.MEDIA.delete(k).catch(() => {});
