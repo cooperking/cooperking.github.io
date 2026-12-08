@@ -3103,6 +3103,15 @@ html.gcrit:not(.tv) .bar-top::before { background: var(--gc-page) !important; bo
 html.ga24.hall[data-page] #main, html.ga24.table[data-page] #main, html.gcrit.hall[data-page] #main, html.gcrit.table[data-page] #main { padding-top: 0 !important; }   /* (no room kept for the Table's lowered bar) */
 html.ga24.table:not(.tv) .bar-top, html.ga24.hall:not(.tv) .bar-top, html.gcrit.table:not(.tv) .bar-top, html.gcrit.hall:not(.tv) .bar-top { position: sticky !important; top: max(8px, calc(env(safe-area-inset-top) + 10px)) !important; left: auto !important; right: auto !important; }
 html.ga24 .bar-top, html.gcrit .bar-top { box-shadow: none !important; }   /* (a home icon hidden over pop-ups showed all the same, alone in the top corner of a phone) */
+/* (the BFI's and Moviedrome's pages the same: the bar at the top, on its page's own colour right across the screen; it was set down and in
+   from the edges, as on the Table and the Hall, and its colour carried out to the sides fell short of them, so the BFI's pink and Moviedrome's
+   tapes showed beside it as the page scrolled: John, 8 Dec 2026, "the menu bar should be closer to the top - it also should go all the way
+   across so the background doesn't appear behind it") */
+html.gbfi:not(.tv) .bar-top::before, html.gmd:not(.tv) .bar-top::before { content: "" !important; position: absolute !important; left: -100vw !important; right: -100vw !important; top: -160px !important; bottom: 0 !important; height: auto !important; background: #000 !important; z-index: -1 !important; pointer-events: none; }
+html.gmd:not(.tv) .bar-top::before { background: var(--md-bg) !important; }
+html.gbfi.hall[data-page] #main, html.gbfi.table[data-page] #main, html.gmd.hall[data-page] #main, html.gmd.table[data-page] #main { padding-top: 0 !important; }
+html.gbfi.table:not(.tv) .bar-top, html.gbfi.hall:not(.tv) .bar-top, html.gmd.table:not(.tv) .bar-top, html.gmd.hall:not(.tv) .bar-top { position: sticky !important; top: max(8px, calc(env(safe-area-inset-top) + 10px)) !important; left: auto !important; right: auto !important; }
+html.gbfi .bar-top, html.gmd .bar-top { box-shadow: none !important; }
 html:not(.hall):not(.table):not(.tv) .bar-top::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top) + 66px); background: linear-gradient(var(--bg) 82%, rgba(0, 0, 0, 0)); z-index: -1; pointer-events: none; }   /* (the bar on its own ground, as the page scrolls under it: the calendar's films showed through CALENDAR and THEME) */
 html:not(.phone):not(.tv) #sheet #sq, html.tv #sheet #sq { width: 100% !important; }   /* (Search's box to the edge: the room kept for the X it no longer has) */
 #sheet input::placeholder, #sq::placeholder { color: var(--fg-2); opacity: 1; }   /* (the hint readable in every theme's colours) */
@@ -3190,7 +3199,7 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '85f0195daaea' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '88f7ab63195d' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
