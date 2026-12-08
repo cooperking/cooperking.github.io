@@ -2447,6 +2447,7 @@ def make_handler(g):
                     o_.pop('mdp', None)
                     o_.pop('mddir', None)
                     o_.pop('mdsp', None)
+                    o_.pop('mdt', None)
                     if k_ in spi_:   # (a film about the programme, shown in its collection as a special)
                         o_['mdsp'] = 1
                         if md_dir.get(k_):
@@ -2458,6 +2459,10 @@ def make_handler(g):
                             o_['mdp'] = mk_[k_][1]
                         if md_dir.get(k_):
                             o_['mddir'] = md_dir[k_]
+                # (and tonight's tape, mdt, its day: chosen here once a day, kept all day, the next one the next day: 8 Dec 2026)
+                tn_ = md_tonight(items, mk_)
+                if tn_:
+                    items[tn_[0]]['mdt'] = tn_[1]
             except Exception as e:
                 log('Moviedrome days on the site: %s' % str(e)[:200])
             try:   # (and each one's introduction's day on BFI Player: the BFI page's Latest picks and its latest pick by it, 1 Dec 2026)
@@ -12171,6 +12176,47 @@ def md_kd(items):
     return out
 
 
+MDT_F = os.path.expanduser('~/Grifflix/moviedrome-tonight.json')
+MDT_LOCK = threading.Lock()
+
+
+def md_tonight(items, kd, today=None):
+    """Tonight on Moviedrome, the tape at the top of its page: one a day, the same all day on every screen, and the next day the next one in
+    the order they were shown, round again after the last. Chosen here, once a day, and kept (in moviedrome-tonight.json): chosen on the site
+    from the day and the number of tapes, it changed each time a tape came in, or a film went out of the collection for a moment while it was
+    made an MP4, a dozen times and more a day (John, 8 Dec 2026, "the featured moviedrome seems to be resetting much more than once a day").
+    A tape that comes in takes its turn when the days reach it; one gone, the next after it. (film id, 'YYYY-MM-DD') or None."""
+    import datetime
+    cand = sorted((str(kd[k][0] or '9'), str(items[k].get('name') or ''), k) for k in kd if k in items and not items[k].get('extra'))
+    if not cand:
+        return None
+    today = today or datetime.date.today()
+    ts = today.isoformat()
+    with MDT_LOCK:
+        st = load(MDT_F, {}) or {}
+        key = (str(st.get('mdd') or '9'), str(st.get('name') or ''), str(st.get('id') or ''))
+        now = next((c for c in cand if c[2] == st.get('id')), None) or \
+              next((c for c in cand if c[0] == key[0] and c[1] == key[1]), None)   # (by its day and name: a film made an MP4 may come back with a new id)
+        try:
+            was = datetime.date.fromisoformat(str(st.get('day')))
+        except ValueError:
+            was = None
+        if was == today and now:
+            pick = now
+        elif was and was < today and st.get('id'):
+            steps, at = min((today - was).days, len(cand)), now or key
+            for _ in range(steps):   # (a day on for each day since: the next in the order shown, round after the last)
+                at = next((c for c in cand if c > at), cand[0])
+            pick = at
+        elif was == today:   # (today's gone from the library since it was chosen: the next after it)
+            pick = next((c for c in cand if c > key), cand[0])
+        else:   # (the first time: as the site chose it until now, so today's stays)
+            pick = cand[(today - datetime.date(1970, 1, 1)).days % len(cand)]
+        if pick[2] != st.get('id') or st.get('day') != ts:
+            save(MDT_F, {'day': ts, 'id': pick[2], 'mdd': pick[0], 'name': pick[1]})
+    return pick[2], ts
+
+
 MDGET_F = os.path.expanduser('~/Grifflix/moviedrome-get.json')
 # (introductions on the Internet Archive, not YouTube, by the programme's film: yt-dlp gets those too)
 MD_ARCHIVE = {'The Thing from Another World|1951|1989-05-28': 'https://archive.org/details/moviedrome-presents-the-thing-from-another-world-intro'}
@@ -15633,7 +15679,11 @@ def keep_scanning(g):
     elif not os.path.exists(pub_f):   # (the first start with this: one update, for what was due and lost)
         publish_at = time.time() + 300
     time.sleep(120)
+    md_day = time.strftime('%Y-%m-%d')
     while True:
+        if time.strftime('%Y-%m-%d') != md_day:   # (a new day: the site updated, for the next tape on Moviedrome's page, whether or not films came: 8 Dec 2026)
+            md_day = time.strftime('%Y-%m-%d')
+            g.publish_soon = time.time() + 60
         if time.time() - matched_at > 6 * 3600:
             matched_at = time.time()
             try:
