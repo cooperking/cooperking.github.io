@@ -995,6 +995,17 @@ async function readPlaylist(env, ctx) {   // Spotify's playlist now (the timer o
   // a song added since the last look-up gets its preview now, so the calendar never shows it without one
   if (items.some(it => !(it.id in pv))) pv = await fillPreviews(env, items, 3, pv);
   const tags = (await env.SOTD.get('tags', 'json')) || {};
+  // (a read that drops more than 3 songs at once isn't taken until three reads in a row say so: on 8 Dec 2026 one read was 40 of John's
+  // songs short, and the catalog clean-up deleted their files)
+  const old = await env.SOTD.get('songsLast', 'json'), oldIds = new Set(((old && old.songs) || []).map(x => x.id)), newIds = new Set(items.map(i => i.id));
+  const dropped = [...oldIds].filter(t => !newIds.has(t)).length;
+  if (dropped > 3) {
+    const n = (Number(await env.SOTD.get('shrinkSeen')) || 0) + 1;
+    await kvSoft(env, 'shrinkSeen', String(n), { expirationTtl: 6 * 3600 });
+    console.log('readPlaylist: ' + dropped + ' songs fewer than before (' + n + ' read(s) in a row)');
+    if (n < 3) return { at: old.at, songs: old.songs };
+  }
+  await env.SOTD.delete('shrinkSeen').catch(() => {});
   const songs = composeSongs(items, pv, tags);
   if (items.some(it => !(it.id in pv))) ctx.waitUntil(fillPreviews(env, items, 6).catch(() => {}));
   ctx.waitUntil(afterLook(env, items).catch(e => console.log('afterLook: ' + (e && e.message))));
