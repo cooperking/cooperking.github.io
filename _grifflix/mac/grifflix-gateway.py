@@ -3495,8 +3495,10 @@ def make_handler(g):
                 record('Wouldn’t play (no converting as it plays)', film=it.get('Name'), id=iid, device=(q.get('kind') or '')[:40], who=me.get('name'), why=why_['short'])
                 if q.get('cant') != '1':   # (a page from before, the live one till John publishes the draft: the why as an error it shows as it is)
                     return self.send_json(403, {'error': '“%s” won’t play on this device. %s%s' % (it.get('Name') or 'This film', why_['say'], (' It plays on %s.' % why_['on']) if why_['on'] else '')})
+                # (an extra: the Mac mini converts it by itself, at night; John's Mac's queue takes only films: John, 8 Dec 2026, The Seventh Seal's
+                # audio interview with Max von Sydow)
                 return self.send_json(200, {'cant': why_['say'], 'plays_on': why_['on'], 'queued': pos_, 'making': live_, 'owner': bool(me.get('owner')), 'id': iid,
-                                            'secs': round((it.get('RunTimeTicks') or 0) / 1e7)})
+                                            'secs': round((it.get('RunTimeTicks') or 0) / 1e7), 'extra': bool(it.get('ExtraType'))})
             subs = self.subs_out(iid, ms, key)
             v0 = vs0 or {}
             srcd = {'v': (v0.get('Codec') or '').lower(), 'bits': v0.get('BitDepth') or (10 if '10' in (v0.get('Profile') or '') else 8),
@@ -14000,6 +14002,8 @@ def pic_work(g):
     out, seen = [], set()
     for iid, e in P.items():
         film = e.get('film') or ''
+        if film and not os.path.exists(film) and os.path.exists(os.path.splitext(film)[0] + '.mp4'):   # (an extra's AVI made an MP4 since: its subtitles go beside that)
+            film = os.path.splitext(film)[0] + '.mp4'
         for x in e.get('subs') or []:
             if (x.get('lang') or '') not in ('eng', 'en'):
                 continue
@@ -14013,7 +14017,9 @@ def pic_work(g):
             base = os.path.splitext(film)[0]
             own = any(os.path.exists(base + n) for n in ('.en.srt', '.eng.srt', '.English.srt'))
             out.append({'key': f, 'name': e.get('name'), 'film': film, 'src': f, 'index': None, 'kind': 'dvd' if f.endswith('.mks') and x.get('kind') != 'PGS' else None,
-                        'forced': bool(x.get('forced')), 'sdh': bool(x.get('sdh')), 'pri': (1 if own else 0) + (2 if x.get('forced') else 0)})
+                        'forced': bool(x.get('forced')), 'sdh': bool(x.get('sdh')), 'pri': (1 if own else 0) + (2 if x.get('forced') else 0) + (0.5 if e.get('extra') else 0)})
+            # (an extra's (listed since 8 Dec 2026: Bergman's introduction to The Seventh Seal, in Swedish, its English only pictures): after the
+            # films' that have no English text, before those that have)
     cache = (load(os.path.expanduser('~/Grifflix/library-cache.json'), {}) or {}).get('rows') or {}
     for iid, c in cache.items():
         r_, path = c.get('r') or {}, c.get('p') or ''
