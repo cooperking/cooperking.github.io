@@ -369,6 +369,12 @@ export default {
       } else out.none = true;
       if (env.MEDIA) await env.MEDIA.put('diag/pub300.json', JSON.stringify(out, null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(async e => { if (env.MEDIA) await env.MEDIA.put('diag/pub300.json', JSON.stringify({ error: String(e && (e.stack || e.message) || e) }), { httpMetadata: { contentType: 'application/json' } }).catch(() => {}); }));
+    ctx.waitUntil((async () => {   // once: the media catalog as the admin page reads it, for checking (John, 8 Dec 2026: "40 songs are listed in admin as no mp3 and mp4 but they do have them")
+      if (!env.MEDIA || await env.SOTD.get('diagCat1')) return;
+      await env.SOTD.put('diagCat1', String(Date.now()));
+      const c = await catalog(env), heal = await env.SOTD.get('catHealLast', 'json');
+      await env.MEDIA.put('diag/catalog.json', JSON.stringify({ heal, n: Object.keys(c).length, c: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, { a: v.a || 0, v: v.v || 0 }])) }), { httpMetadata: { contentType: 'application/json' } });
+    })().catch(e => console.log('diagCat: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
       await env.SOTD.put('diagCollab4', String(Date.now()));
