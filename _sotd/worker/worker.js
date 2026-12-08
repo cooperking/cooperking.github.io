@@ -375,6 +375,11 @@ export default {
       const c = await catalog(env), heal = await env.SOTD.get('catHealLast', 'json');
       await env.MEDIA.put('diag/catalog.json', JSON.stringify({ heal, n: Object.keys(c).length, c: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, { a: v.a || 0, v: v.v || 0 }])) }), { httpMetadata: { contentType: 'application/json' } });
     })().catch(e => console.log('diagCat: ' + (e && e.message))));
+    ctx.waitUntil((async () => {   // once: what the catalog clean-up deleted, for checking (John, 8 Dec 2026: 40 of his songs with no MP3 or MP4)
+      if (!env.MEDIA || await env.SOTD.get('diagCatGone1')) return;
+      await env.SOTD.put('diagCatGone1', String(Date.now()));
+      await env.MEDIA.put('diag/catgone.json', JSON.stringify({ gone: await env.SOTD.get('catgone', 'json'), heal: await env.SOTD.get('catHealLast', 'json') }), { httpMetadata: { contentType: 'application/json' } });
+    })().catch(e => console.log('diagCatGone: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
       await env.SOTD.put('diagCollab4', String(Date.now()));
