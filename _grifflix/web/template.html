@@ -7680,8 +7680,20 @@ function mdPick(el, items) {   // tonight on Moviedrome: the film shown on this 
   // the one shown nearest today's date, which in winter, the programme a summer one, stayed the same late-September film for weeks: John,
   // 7 Dec 2026, "yes, just roll through the films daily")
   var now = new Date(), day = Math.floor((now.getTime() - now.getTimezoneOffset() * 6e4) / 864e5);
-  var cand = (items || []).filter(function (i) { return moviedromeOf(i); }).sort(function (a, b) { return String(a.mdd || '9').localeCompare(String(b.mdd || '9')) || String(a.name).localeCompare(String(b.name)); });
-  var it = cand.length ? cand[day % cand.length] : null;
+  var ord = function (a, b) { return String(a.mdd || '9').localeCompare(String(b.mdd || '9')) || String(a.name).localeCompare(String(b.name)); };
+  var cand = (items || []).filter(function (i) { return moviedromeOf(i); }).sort(ord);
+  // (the one the Mac chose for today and keeps all day, mdt its day, the next one tomorrow: chosen here from the day and the number of tapes,
+  // it changed each time a tape came in, or a film left the collection for a moment while it was made an MP4, a dozen times a day: John,
+  // 8 Dec 2026, "the featured moviedrome seems to be resetting much more than once a day")
+  var today = new Date(now.getTime() - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  var marked = LIB && LIB.items ? Object.keys(LIB.items).map(function (k) { return LIB.items[k]; }).filter(function (i) { return i.mdt && !i.extra && moviedromeOf(i); }) : [];
+  var it = marked.filter(function (i) { return i.mdt === today; })[0] || null;
+  if (!it && marked.length && cand.length) {   // (the site's files not updated since midnight: a tape on from the last chosen for each day since)
+    var last = marked.sort(function (a, b) { return String(b.mdt).localeCompare(String(a.mdt)); })[0], gap = Math.round((Date.parse(today) - Date.parse(last.mdt)) / 864e5);
+    var at = cand.indexOf(last); if (at < 0) { at = cand.filter(function (c) { return ord(c, last) < 0; }).length - 1; }
+    it = gap > 0 ? cand[((at + gap) % cand.length + cand.length) % cand.length] : last;   // (or a clock behind the Mac's, before its midnight: the Mac's)
+  }
+  if (!it) it = cand.length ? cand[day % cand.length] : null;   // (none chosen by the Mac yet)
   if (!it) { el.hidden = true; el._it = null; return; }
   var src = img(it.backdrop || it.thumb || it.poster, it.backdrop ? 'Backdrop' : (it.thumb ? 'Thumb' : 'Primary'), 1280), km = moviedromeOf(it), d = mdDate(it.mdd, true);
   var meta = [d ? d : '', 'Introduced by ' + mdWho(it), it.year, it.mins ? (it.mins >= 60 ? Math.floor(it.mins / 60) + 'H ' : '') + (it.mins % 60 ? it.mins % 60 + 'M' : '') : ''].filter(Boolean);
