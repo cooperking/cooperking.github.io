@@ -434,11 +434,19 @@ def gather():
     return out
 
 
+PLAYS_V = ('h264', 'hevc', 'av1', 'vp9')   # (pictures browsers play as they are, in an MP4)
+XPROBE = os.path.join(HOME, 'extras-probe.json')
+
+
 def gather_extras():
     """Each extra (in a film's or series' Other, Extras, Featurettes… folder) that's an MKV, to be repackaged on the Mac mini like the films:
     found on the drive, as the media server's extras aren't in its lists of films. Known by its path (no media server id), never put on John's
-    Mac's queue; one still coming in (changed in the last quarter of an hour) left for the next look."""
+    Mac's queue; one still coming in (changed in the last quarter of an hour) left for the next look. And any other extra whose picture no
+    browser plays (MPEG-2 from a DVD, an AVI's MPEG-4, VC-1), converted on the Mac mini itself (John, 8 Dec 2026: The Seventh Seal's audio
+    interview with Max von Sydow wouldn't play): each one's picture looked at once, remembered by its size and date (extras-probe.json)."""
     out = []
+    XP = load_json(XPROBE) or {}
+    XP0, t0_ = len(XP), time.time()
     for root in [l for vf_ in call('GET', '/Library/VirtualFolders') or [] for l in g(vf_, 'Locations', [])]:
         for dp, dns, fns in os.walk(root):
             dns[:] = [d for d in dns if not d.startswith('.')]
@@ -447,7 +455,8 @@ def gather_extras():
                 continue
             for fn in sorted(fns):
                 p = os.path.join(dp, fn)
-                if fn.startswith('.') or not fn.lower().endswith('.mkv') or '.grifflix-converting' in fn:
+                ext_ = os.path.splitext(fn)[1].lower()
+                if fn.startswith('.') or ext_ not in VIDEO or '.grifflix-converting' in fn:
                     continue
                 try:
                     st_ = os.stat(p)
@@ -455,9 +464,38 @@ def gather_extras():
                     continue
                 if time.time() - st_.st_mtime < 900:
                     continue
-                out.append({'id': hashlib.md5(p.encode('utf-8')).hexdigest(), 'name': '%s · %s' % (parts[0], os.path.splitext(fn)[0]), 'year': '',
-                            'lib': 'extras', 'why': REPACK + ' (MKV file), an extra', 'mode': 'remux', 'path': p, 'mins': 0, 'rating': 0,
-                            'gb': round(st_.st_size / 1e9, 1), 'added': '', 'big': 0, 'save': 0, 'extra': True, 'mkv': True})
+                it_ = {'id': hashlib.md5(p.encode('utf-8')).hexdigest(), 'name': '%s · %s' % (parts[0], os.path.splitext(fn)[0]), 'year': '',
+                       'lib': 'extras', 'why': REPACK + ' (MKV file), an extra', 'mode': 'remux', 'path': p, 'mins': 0, 'rating': 0,
+                       'gb': round(st_.st_size / 1e9, 1), 'added': '', 'big': 0, 'save': 0, 'extra': True, 'mkv': True}
+                if ext_ == '.mkv':
+                    out.append(it_)
+                    continue
+                k_ = [st_.st_size, int(st_.st_mtime)]
+                x_ = XP.get(p)
+                if not x_ or x_[:2] != k_:
+                    if time.time() - t0_ > 120:   # (the first time, 3,000 of them: two minutes' worth a look, the rest at the next, half an hour on)
+                        continue
+                    try:
+                        v_ = next((x for x in probe(globals().get('ffprobe') or tools()[1], p).get('streams') or []
+                                   if x.get('codec_type') == 'video' and not (x.get('disposition') or {}).get('attached_pic')), {})
+                    except Exception:
+                        continue
+                    x_ = XP[p] = k_ + [v_.get('codec_name') or '']
+                vc_ = x_[2]
+                if not vc_ or (vc_ in PLAYS_V and ext_ in ('.mp4', '.m4v', '.mov', '.webm')):
+                    continue
+                nm_ = {'mpeg2video': 'MPEG-2', 'mpeg4': 'MPEG-4 (XviD/DivX)', 'vc1': 'VC-1', 'mpeg1video': 'MPEG-1', 'wmv3': 'WMV'}.get(vc_, vc_)
+                if vc_ in PLAYS_V:   # (a picture that plays, in a file that doesn't (an AVI): only repackaged)
+                    it_.update(why=REPACK + ' (%s file), an extra' % ext_[1:].upper(), mkv=False)
+                else:
+                    it_.update(why='format (%s), an extra' % nm_, mode='convert', mkv=False)
+                out.append(it_)
+    if len(XP) != XP0:
+        try:
+            json.dump(XP, open(XPROBE + '.tmp', 'w'))
+            os.replace(XPROBE + '.tmp', XPROBE)
+        except OSError:
+            pass
     return out
 
 
@@ -779,8 +817,8 @@ def save_pics(ffmpeg, ffprobe, src, bdst, pics, have=()):
     return saved, failed, empty, same
 
 
-def note_pics(iid, name, year, film, saved):
-    """Picture subtitles saved beside a film, listed (picture-subs.json), to be turned into text as a job of their own later."""
+def note_pics(iid, name, year, film, saved, extra=False):
+    """Picture subtitles saved beside a film (or an extra), listed (picture-subs.json), to be turned into text as a job of their own later."""
     try:
         pf = os.path.join(HOME, 'picture-subs.json')
         P = json.load(open(pf)) if os.path.exists(pf) else {}
@@ -790,7 +828,7 @@ def note_pics(iid, name, year, film, saved):
             e['subs'] = (e.get('subs') or []) + saved
             e.update(at=int(time.time()), text=False)
         else:
-            P[key] = {'name': name, 'year': year, 'film': film, 'subs': saved, 'at': int(time.time()), 'text': False}
+            P[key] = dict({'name': name, 'year': year, 'film': film, 'subs': saved, 'at': int(time.time()), 'text': False}, **({'extra': True} if extra else {}))
         json.dump(P, open(pf + '.tmp', 'w'), indent=1)
         os.replace(pf + '.tmp', pf)
     except Exception as e:
@@ -1112,8 +1150,9 @@ def convert(item, ffmpeg, ffprobe, st):
             log('  %d picture subtitle%s with nothing in it passed over' % (len(empty_), '' if len(empty_) == 1 else 's'))
         if saved:
             log('  picture subtitles saved beside it: %s' % ', '.join('%s (%s)' % (y['name'], y['kind']) for y in saved))
-            if not item.get('extra'):   # (an extra's: kept beside it, not listed against a film)
-                note_pics(item['id'], item['name'], item.get('year'), dst, saved)
+            # (an extra's too, as itself ("The Seventh Seal (1957) · Introduction by director Ingmar Bergman"), not against its film: Bergman's
+            # introduction is in Swedish, its English only pictures, and only the films' were ever read into text: John, 8 Dec 2026)
+            note_pics(item['id'], item['name'], item.get('year'), dst, saved, extra=bool(item.get('extra')))
         if keep_pics:
             log('  a picture subtitle couldn’t be saved on its own (%s): the original kept, so it isn’t lost' % '; '.join('%s: %s' % (lang_name(x), w) for x, w in failed_)[:240])
     if not os.path.exists(src):   # (moved or renamed while it was being made: the new file not put where the old one was)
@@ -1470,6 +1509,11 @@ def mini_pick(rest):
             order = {y.get('id'): i for i, y in enumerate(Q)}
             m.sort(key=lambda x: (bool(x.get('extra')), order.get(x['id'], len(order))))
             return m[0]
+        # (then an extra whose picture must be made again (MPEG-2, an AVI's MPEG-4): here, as John's Mac takes only what the media server
+        # lists as films, and an extra is short: John, 8 Dec 2026, The Seventh Seal's audio interview with Max von Sydow)
+        xe = [x for x in rest if x.get('extra') and not x.get('redo') and not job_claimed(x['id'])]
+        if xe:
+            return xe[0]
     for y in Q:
         if y.get('from') == 'mini' and y.get('id') in byid and not job_claimed(y['id']):
             x = byid[y['id']]
@@ -1641,6 +1685,52 @@ def redos():
         out.append({'id': k, 'name': x.get('name') or '', 'year': x.get('year'), 'path': p_, 'mode': 'remux', 'english': True,
                     'why': 'English first (it was %s)' % x.get('was', 'a dub'), 'mins': 0, 'gb': round(os.path.getsize(p_) / 1e9, 1)})
     return out
+
+
+def extras_pics_back():
+    """Once: picture subtitles saved beside extras before they were listed to be read into text (till 8 Dec 2026 only films' were): found in
+    the libraries' extras folders (Extras, Featurettes…), each beside the extra it was saved from ("X.eng.sup" beside "X.mp4"), and listed."""
+    if st.get('extras_pics'):
+        return
+    pf = os.path.join(HOME, 'picture-subs.json')
+    P = load_json(pf) or {}
+    have = set(unicodedata.normalize('NFC', os.path.realpath(e.get('film') or '')) for e in P.values())
+    pat = re.compile(r'^(.+?)\.([a-z]{2,3})(\.forced|\.sdh)?(?:\.\d+)?\.(sup|mks)$')
+    added = []
+    for root in [l for vf_ in call('GET', '/Library/VirtualFolders') or [] for l in g(vf_, 'Locations', [])]:
+        for dp, dns, fns in os.walk(root):
+            dns[:] = [d for d in dns if not d.startswith('.')]
+            parts = os.path.relpath(dp, root).split(os.sep)
+            if not any(x.lower() in XD for x in parts[1:]):
+                continue
+            vids = {os.path.splitext(f)[0]: f for f in fns if not f.startswith('.') and os.path.splitext(f)[1].lower() in VIDX and '.grifflix-' not in f}
+            subs = {}
+            for f in sorted(fns):
+                m = pat.match(f)
+                if not m or f.startswith('.') or m.group(1) not in vids:
+                    continue
+                kind = 'PGS'
+                if m.group(4) == 'mks':   # (a DVD's, or a Blu-ray's that wouldn't go in a .sup: which, from the file itself)
+                    c_ = next((x.get('codec_name') for x in probe(ffprobe, os.path.join(dp, f)).get('streams') or []), '')
+                    kind = 'PGS' if c_ in ('hdmv_pgs_subtitle', 'pgssub') else 'DVB' if c_ == 'dvb_subtitle' else 'VobSub'
+                subs.setdefault(m.group(1), []).append({'file': os.path.join(dp, f), 'lang': SAME.get(m.group(2), m.group(2)), 'name': NAMES.get(SAME.get(m.group(2), m.group(2)), m.group(2)),
+                                                        'kind': kind, 'forced': m.group(3) == '.forced', 'sdh': m.group(3) == '.sdh', 'title': ''})
+            for b_, ss in subs.items():
+                film = os.path.join(dp, vids[b_])
+                if unicodedata.normalize('NFC', os.path.realpath(film)) in have:
+                    continue
+                y_ = re.search(r'\((\d{4})\)', parts[0])
+                P[film] = {'name': '%s · %s' % (parts[0], b_), 'year': int(y_.group(1)) if y_ else None, 'film': film, 'subs': ss,
+                           'at': int(os.path.getmtime(ss[0]['file'])), 'text': False, 'extra': True}
+                added.append(P[film]['name'])
+    if added:
+        P0 = load_json(pf) or {}   # (anything listed meanwhile kept)
+        P0.update({k: v for k, v in P.items() if k not in P0})
+        json.dump(P0, open(pf + '.tmp', 'w'), indent=1)
+        os.replace(pf + '.tmp', pf)
+        log('picture subtitles beside extras, listed to be read into text (%d): %s' % (len(added), ', '.join(added[:12]) + (' …' if len(added) > 12 else '')))
+    st['extras_pics'] = int(time.time())
+    save_state(st)
 
 
 def asks_back():
@@ -2108,6 +2198,10 @@ try:
     asks_back()
 except Exception as e:
     log('couldn’t find the lost languages to check again:', e)
+try:
+    extras_pics_back()
+except Exception as e:
+    log('couldn’t look for the extras’ picture subtitles:', e)
 try:
     rescue_originals()
 except Exception as e:

@@ -395,6 +395,8 @@ dialog.cbgal button:hover, dialog.cbgal button:focus-visible { opacity: 1; outli
 .player .msg .cant { max-width: 640px; }   /* (a film this device can't play as it is: why, and where it does: no converting as it plays) */
 .player .msg .cant small { display: block; margin-top: 14px; font: 400 16px/1.55 var(--sans, system-ui); font-style: normal; opacity: .85; }
 .player .msg .cant .pill { margin-top: 18px; font-style: normal; color: #fff; }
+/* (a message in the player, as "won't play on this device": no play button over its words; while it's stuck loading, still there: John, 8 Dec 2026) */
+.player:has(#pmsg.on:not([data-stuck])) .pmid { display: none !important; }
 .player .nextup { position: absolute; right: 20px; bottom: 90px; display: none; }
 .player .nextup.on { display: inline-flex; }
 /* (Mark Kermode's introduction playing before its film, from the BFI page: Skip, as a streaming service's "Skip intro": John, 26 Nov 2026) */
@@ -9109,8 +9111,8 @@ function play(it, queue, fromStart) {
       var m = $('#pmsg');
       m.innerHTML = '<span class="cant">“' + esc(showName(it)) + '” won’t play on this device.<small>' + esc(info.cant) + ' ' +
         (info.plays_on ? 'It plays on ' + esc(info.plays_on) + '. ' : '') +
-        (info.making ? 'It’s being converted now, so it will play everywhere soon.' : info.queued ? 'It’s on the list to be converted (number ' + Number(info.queued).toLocaleString('en-GB') + ' in line), and then it plays everywhere.' : 'Once it’s converted it plays everywhere.') + '</small>' +
-        (info.owner && !info.making ? '<button type="button" class="pill" id="pcantq">Convert it on my Mac next</button>' : '') + '</span>';
+        (info.making ? 'It’s being converted now, so it will play everywhere soon.' : info.extra ? 'It’s converted overnight by itself, and then it plays everywhere.' : info.queued ? 'It’s on the list to be converted (number ' + Number(info.queued).toLocaleString('en-GB') + ' in line), and then it plays everywhere.' : 'Once it’s converted it plays everywhere.') + '</small>' +
+        (info.owner && !info.making && !info.extra ? '<button type="button" class="pill" id="pcantq">Convert it on my Mac next</button>' : '') + '</span>';   // (an extra: the Mac mini's, by itself; his Mac's queue takes only films: 8 Dec 2026)
       m.classList.add('on');
       if ($('#pcantq')) $('#pcantq').onclick = function () {
         var b = this; b.disabled = true;
