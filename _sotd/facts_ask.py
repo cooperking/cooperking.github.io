@@ -97,14 +97,24 @@ def save_carried(live, pending):
         open(p, 'w', encoding='utf-8').write(json.dumps(pending, ensure_ascii=False, **kw) + ('\n' if raw.endswith('\n') else ''))
 
 
+GONE = os.path.join(HERE, 'data', 'facts-gone.json')   # (songs taken off John's calendar for another: never written)
+
+
 def swapped_out(tid, S, cal):
     """A song taken off John's calendar for another on the same day: the list has another song of that day's number and not this one
     (John, 30 Nov 2026: el segundo). A song merely missing from the list isn't counted out: the Worker's copy of the list can be a day
     behind, and Dizzy, just added, was skipped for that (4 Dec 2026)."""
+    gone = load(GONE, [])   # (once seen swapped out, always: a run that can't read the list mustn't bring it back, as el segundo came back on 8 Dec 2026)
+    if tid in gone:
+        return True
     if not cal or tid in cal:
         return False
     n = (S['songs'].get(tid) or {}).get('n')
-    return any(k != tid and k in cal and (v or {}).get('n') == n and not v.get('upl') for k, v in S['songs'].items())
+    out = any(k != tid and k in cal and (v or {}).get('n') == n and not v.get('upl') for k, v in S['songs'].items())
+    if out:
+        with open(GONE, 'w', encoding='utf-8') as f:
+            json.dump(sorted(set(gone) | {tid}), f, indent=1)
+    return out
 
 
 def main():
