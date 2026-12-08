@@ -25,7 +25,7 @@ Safe:
 Overnight, through SSH, so it keeps going after you disconnect:
   nohup caffeinate -i python3 ~/Grifflix/convert.py go > ~/Grifflix/convert.out 2>&1 &
 """
-import csv, hashlib, json, os, re, shutil, signal, subprocess, sys, threading, time, urllib.parse, urllib.request
+import csv, hashlib, json, os, re, shutil, signal, subprocess, sys, threading, time, unicodedata, urllib.parse, urllib.request
 
 APP = os.environ.get('GRIFFLIX_DIR') or os.path.expanduser('~/Library/Application Support/Grifflix')
 HOME = os.path.expanduser('~/Grifflix')
@@ -582,6 +582,22 @@ def chosen_lang(iid):
         return None
 
 
+PICKED = 'your choice of soundtrack'
+
+
+def track_choice(item):
+    """John's answer for a film made again whose soundtracks have no language named, so "It's English" can't help: soundtrack n of the
+    file (counting only those not marked as commentaries; 1 the one heard now) is the film's own, and the one heard now ('was') is a dub,
+    dropped, or a commentary, kept as one (John, 8 Dec 2026: "apartment zero has the wrong soundtrack by default"). None otherwise."""
+    m = re.match(r'^track:(\d+):(dub|com)$', chosen_lang(item['id']) or '') if item.get('redo') else None
+    return (int(m.group(1)), m.group(2)) if m else None
+
+
+def sounds_in(info):
+    """How many soundtracks a file has that aren't marked as commentaries: more than one, and John can choose another for its first."""
+    return len([a for a in info.get('streams') or [] if a.get('codec_type') == 'audio' and not commentary(a)])
+
+
 def pick_sound(audio, item, s):
     """The soundtrack everyone hears: always the film's original language, never a dub (John, 15 Nov 2026: "I always want the
     original language - never the dub"). Returns (track, why, unsure): John's own choice for this film (a language's name); else
@@ -592,6 +608,10 @@ def pick_sound(audio, item, s):
     cand = [a for a in audio if not commentary(a)] or audio
     if not cand:
         return None, '', False
+    tc = track_choice(item)
+    nc = [a for a in audio if not commentary(a)]
+    if tc and 1 < tc[0] <= len(nc):
+        return nc[tc[0] - 1], PICKED, False
     if item.get('redo'):   # (made again with John's language: not the stereo copy made last time, as the first choice)
         cand = sorted(cand, key=lambda a: ((a.get('tags') or {}).get('title') == 'Stereo', -(a.get('channels') or 2)))
     if item.get('english'):   # (an English film whose first soundtrack was a dub: English first, John, 21 Nov 2026)
@@ -846,14 +866,22 @@ def convert(item, ffmpeg, ffprobe, st):
     main_a, chose, unsure = pick_sound(audio, item, s)
     if item.get('extra'):   # (an extra: its film's language isn't known by it; its first soundtrack, no question asked, the original deleted)
         unsure = False
-    if main_a:   # (of that language's soundtracks, the fullest: its 5.1, not a stereo copy made from it before)
+    was = None
+    if chose == PICKED:   # (John's choice of soundtrack: the one heard before dropped as a dub, or kept as a commentary, named so)
+        tc = track_choice(item)
+        was = next((a for a in audio if not commentary(a)), None)
+        if tc and tc[1] == 'com' and was is not None:
+            was.setdefault('disposition', {})['comment'] = 1
+            was.setdefault('tags', {})['title'] = ''
+            was = None
+    if main_a and chose != PICKED:   # (of that language's soundtracks, the fullest: its 5.1, not a stereo copy made from it before)
         same_ = [a for a in audio if not commentary(a) and lang(a) == lang(main_a)]
         main_a = max(same_ or [main_a], key=lambda a: (int(a.get('channels') or 2), a is main_a))
     if main_a:   # sound: ONE soundtrack, the film's own language, as AAC (plays everywhere), its surround kept as 5.1; and its commentaries.
         # The dubs and the second copies dropped: a new film's eight dubs were more than half of it (John, 19 Nov 2026: Disclosure Day
         # "only went down to 11gb after conversion", "I only need one English soundtrack")
         cmd += ['-map', '0:%d' % main_a['index']]
-        keep = [a for a in audio if a is not main_a and (commentary(a) or (lang(a) in (lang(main_a), None, '', 'und') and keep_beside(a, main_a)))]
+        keep = [a for a in audio if a is not main_a and a is not was and (commentary(a) or (lang(a) in (lang(main_a), None, '', 'und') and keep_beside(a, main_a)))]
         for a in keep:
             cmd += ['-map', '0:%d' % a['index']]
         if len(audio) > 1:
@@ -1125,8 +1153,9 @@ def convert(item, ffmpeg, ffprobe, st):
         os.replace(fpf + '.tmp', fpf)
     except Exception as e:
         log('  (its fingerprint not kept: %s)' % e)
+    made_ = probe(ffprobe, dst)
     st['done'][item['id']] = {'name': item['name'], 'from': src, 'to': dst, 'kept': keep_at, 'at': int(time.time()), 'mins': round(mins),
-                              'why': item['why'], 'before': before, 'after': brief(probe(ffprobe, dst), dst),
+                              'why': item['why'], 'before': before, 'after': brief(made_, dst),
                               'chose': (lang_name(main_a) + (': ' + chose if chose else '')) if main_a and len(audio) > 1 else ''}
     try:   # (and in the history of every film made, never cut short: the Library says which Grifflix made, and from what: 25 Nov 2026)
         with open(os.path.join(HOME, 'convert-history.jsonl'), 'a', encoding='utf-8') as f_:
@@ -1135,7 +1164,7 @@ def convert(item, ffmpeg, ffprobe, st):
         pass
     if unsure:   # (told on the admin page, with each language to change it to)
         st.setdefault('ask', {})[item['id']] = {'name': item['name'], 'year': item.get('year'), 'to': dst, 'kept': keep_at, 'chose': lang_name(main_a), 'why': chose,
-            'options': list(dict.fromkeys(lang_name(a) for a in audio if not commentary(a))), 'at': int(time.time())}
+            'options': list(dict.fromkeys(lang_name(a) for a in audio if not commentary(a))), 'sounds': sounds_in(made_), 'at': int(time.time())}
         log('  NOT SURE of its language: %s chosen (%s); the original kept. Change it on the admin page if it’s wrong' % (lang_name(main_a), chose))
     elif not item.get('redo'):
         st.get('ask', {}).pop(item['id'], None)
@@ -1145,7 +1174,10 @@ def convert(item, ffmpeg, ffprobe, st):
         except Exception:
             added = None
         st['remap'][item['id']] = {'to': dst, 'sets': sets_holding(item['id']), 'added': added}
-    save_state(st)
+    if not item.get('premade'):   # (one made on John's Mac: its record goes to convert-external.json, merged by the converter running here.
+        # Saved over the converter's own state, it was all that state held, every film's record, and every language for John to check gone
+        # with it, until that converter next saved; for good, if it started again first: Apartment Zero's question, 8 Dec 2026)
+        save_state(st)
     try:
         call('POST', '/Library/Media/Updated', {'Updates': [{'Path': src, 'UpdateType': 'Deleted'}, {'Path': dst, 'UpdateType': 'Created' if dst != src else 'Modified'}]})
     except Exception:
@@ -1585,7 +1617,16 @@ def redos():
                 st['ask'].pop(k, None)
         elif c and c != x.get('chose') and os.path.exists(x.get('to') or ''):
             out.append({'id': k, 'name': x['name'], 'year': x.get('year'), 'path': x['to'], 'mode': 'remux', 'redo': True, 'urgent': True,
-                        'why': 'your language: ' + c, 'mins': 0, 'gb': round(os.path.getsize(x['to']) / 1e9, 1)})
+                        'why': ('your choice: its soundtrack %s first' % c.split(':')[1]) if c.startswith('track:') else 'your language: ' + c,
+                        'mins': 0, 'gb': round(os.path.getsize(x['to']) / 1e9, 1)})
+    for k, x in st['ask'].items():   # (how many soundtracks each has, for the admin page's choice of another: one asked before this was counted)
+        if 'sounds' not in x:
+            try:
+                i_ = probe(ffprobe, x['to']) if os.path.exists(x.get('to') or '') else {'streams': []}
+                if i_.get('streams') is not None:   # (not read this time, the drive asleep: tried again next time)
+                    x['sounds'] = sounds_in(i_)
+            except Exception:
+                pass
     save_state(st)
     # (English films heard first in a dub, the media server's list (english-first.json): each made again once, English first, its other
     # soundtracks kept: John, 21 Nov 2026, "any english language films that don't have english as first language need fixing")
@@ -1600,6 +1641,48 @@ def redos():
         out.append({'id': k, 'name': x.get('name') or '', 'year': x.get('year'), 'path': p_, 'mode': 'remux', 'english': True,
                     'why': 'English first (it was %s)' % x.get('was', 'a dub'), 'mins': 0, 'gb': round(os.path.getsize(p_) / 1e9, 1)})
     return out
+
+
+def asks_back():
+    """Once: the languages for John to check that went from the converter's record (a film made on John's Mac, put in place here, had its
+    record saved over the whole of it; until 8 Dec 2026), found again: each original kept for that (originals-rescue.json says so) and still
+    there, with the record of what was made from it, unless made again since or John's answered it as right."""
+    if st.get('asks_back'):
+        return
+    R, hist = load_json(RESCUE) or {}, []
+    try:
+        for l_ in open(os.path.join(HOME, 'convert-history.jsonl'), encoding='utf-8'):
+            try:
+                hist.append(json.loads(l_))
+            except ValueError:
+                pass
+    except OSError:
+        pass
+    L, back = prio()['langs'], []
+    for fp, r in R.items():
+        if 'for you to check' not in str((r or {}).get('kept') or '') or not os.path.exists(fp):
+            continue
+        nfc_ = unicodedata.normalize('NFC', os.path.realpath(fp))   # (the G-Drive lists names in one form of their accents, a path may hold the other)
+        made = [x for x in hist if x.get('kept') and x.get('id') and unicodedata.normalize('NFC', os.path.realpath(x['kept'])) == nfc_]
+        if not made:
+            continue
+        x = max(made, key=lambda y: y.get('at', 0))
+        k = x['id']
+        if k in st['ask'] or L.get(k) == 'ok' or not os.path.exists(x.get('to') or ''):
+            continue
+        if any(y.get('at', 0) > x.get('at', 0) and (y.get('id') == k or y.get('to') == x.get('to')) for y in hist):
+            continue   # (made again since: its language settled then)
+        lg, _, why = str(x.get('chose') or 'unnamed').partition(': ')
+        y_ = re.search(r'\((\d{4})\)', fp)
+        st['ask'][k] = {'name': x.get('name') or os.path.splitext(os.path.basename(fp))[0], 'year': int(y_.group(1)) if y_ else None, 'to': x['to'],
+                        'kept': x['kept'], 'chose': lg, 'why': why or 'a guess',
+                        'options': list(dict.fromkeys(n for n in ((x.get('before') or {}).get('sound') or [lg]) if not n.endswith(' commentary'))),
+                        'at': x.get('at', 0)}
+        back.append(st['ask'][k]['name'])
+    st['asks_back'] = int(time.time())
+    save_state(st)
+    if back:
+        log('languages for you to check, lost from the record and found again (%d): %s' % (len(back), ', '.join(back)))
 
 
 items = [i for i in fresh(gather(), st) if i['id'] not in st['done'] and i['id'] not in st['failed']]
@@ -2021,6 +2104,10 @@ def orphans():
 
 orphans()
 leftovers()
+try:
+    asks_back()
+except Exception as e:
+    log('couldn’t find the lost languages to check again:', e)
 try:
     rescue_originals()
 except Exception as e:
