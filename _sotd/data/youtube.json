@@ -3701,25 +3701,6 @@
 "secs":286,
 "listCheck":3
 },
-"0IVAlb0cFCH1cQ974iR1TU":{
-"n":160,
-"from":"John",
-"id":"01yUzXQctcM",
-"checked":"2026-10-25",
-"listId":"aZvjiLbDQq8",
-"listCheck":3,
-"before":{
-"id":"aZvjiLbDQq8",
-"title":"Ms. Fat Booty",
-"channel":"Mos Def - Topic",
-"from":"John's list"
-},
-"title":"Mos Def - Ms. Fat Booty (Official Video) [Explicit]",
-"channel":"UPROXX",
-"embed":true,
-"kind":"video",
-"secs":245
-},
 "47wEx68K50IsPnpKoqCuzm":{
 "n":161,
 "checked":"2026-10-21",
@@ -4062,25 +4043,6 @@
 "secs":218,
 "listCheck":3
 },
-"49mvGXitaWpfTwuwUQaN0c":{
-"n":176,
-"from":"John",
-"id":"QBTeT8N-ei8",
-"checked":"2026-10-23",
-"listId":"gRnP054ie-g",
-"listCheck":3,
-"before":{
-"id":"gRnP054ie-g",
-"title":"Julia Jacklin - Eastwick [OFFICIAL AUDIO]",
-"channel":"Polyvinyl Records",
-"from":"John's list"
-},
-"title":"Julia Jacklin - Eastwick (Official Video)",
-"channel":"julia jacklin",
-"embed":true,
-"kind":"video",
-"secs":242
-},
 "5hb92JsDZjB3PuysBhwTAS":{
 "n":177,
 "checked":"2026-10-21",
@@ -4289,25 +4251,6 @@
 "embed":true,
 "kind":"video",
 "secs":239
-},
-"0U0ldCRmgCqhVvD6ksG63j":{
-"n":188,
-"from":"John",
-"id":"tLjHoNq_x0Q",
-"checked":"2026-10-25",
-"listId":"MV_3Dpw-BRY",
-"listCheck":3,
-"before":{
-"id":"MV_3Dpw-BRY",
-"title":"Kavinsky - Nightcall (Drive Original Movie Soundtrack) (Official Audio)",
-"channel":"Record Makers",
-"from":"John's list"
-},
-"title":"Kavinsky - Nightcall (Official 4K Music Video)",
-"channel":"youtube marketing",
-"embed":true,
-"kind":"video",
-"secs":259
 },
 "2uEWM5lSQsl0ubzbxFd6U7":{
 "n":189,
@@ -4775,26 +4718,6 @@
 "official channel"
 ],
 "secs":209,
-"listCheck":3
-},
-"29U7stRjqHU6rMiS8BfaI9":{
-"n":211,
-"checked":"2026-10-21",
-"from":"John's list",
-"listId":"rBrd_3VMC3c",
-"id":"rBrd_3VMC3c",
-"title":"Louis Armstrong - What A Wonderful World (Official Video)",
-"channel":"LouisArmstrongVEVO",
-"embed":true,
-"kind":"video",
-"score":115,
-"why":[
-"title",
-"artist",
-"official channel",
-"official video"
-],
-"secs":139,
 "listCheck":3
 },
 "5NelxeQ8Yd4ytdhdGog8c5":{
@@ -5507,25 +5430,6 @@
 "listCheck":3,
 "listNote":"link looks wrong: Christian Leave - Darling (Lyrics) | 던트daunt"
 },
-"1qRA5BS78u3gME0loMl9AA":{
-"n":245,
-"from":"John",
-"id":"WWprkQh1V2A",
-"checked":"2026-10-25",
-"listId":"80_39eAx3z8",
-"listCheck":3,
-"before":{
-"id":"80_39eAx3z8",
-"title":"Buffalo Springfield - For What It's Worth (Official Audio)",
-"channel":"RHINO",
-"from":"John's list"
-},
-"title":"Buffalo Springfield - For What It's Worth (Official Lyric Video)",
-"channel":"RHINO",
-"embed":true,
-"kind":"audio",
-"secs":160
-},
 "0P7DoyGrr4Wp9w5TotEtUC":{
 "n":246,
 "checked":"2026-10-21",
@@ -5827,49 +5731,6 @@
 "embed":true,
 "secs":198
 },
-"36HpFEmffvAAsuyWI7rKVd":{
-"n":260,
-"checked":"2026-10-27",
-"from":"YouTube search",
-"alts":[
-{
-"id":"1xaf8ovAFVE",
-"title":"Shoulder Song",
-"channel":"Victor Jones - Topic",
-"score":103
-},
-{
-"id":"QYuDXhoo3Gs",
-"title":"Shoulder Song",
-"channel":"Victor Jones - Topic",
-"score":103
-},
-{
-"id":"9Jg86ry7ZcM",
-"title":"Shoulder Song (Live)",
-"channel":"Victor Jones - Topic",
-"score":103
-},
-{
-"id":"ri47AxuRyU0",
-"title":"\"Shoulder Song\" by Victor Jonees",
-"channel":"Victor Jones",
-"score":95
-}
-],
-"id":"1xaf8ovAFVE",
-"title":"Shoulder Song",
-"channel":"Victor Jones - Topic",
-"kind":"audio",
-"score":103,
-"why":[
-"title",
-"artist",
-"official channel"
-],
-"embed":true,
-"secs":372
-},
 "3GTLg27Ds17WYPaie2JRBG":{
 "n":261,
 "checked":"2026-10-28",
@@ -5912,49 +5773,6 @@
 ],
 "embed":true,
 "secs":171
-},
-"7LkJGGYfGAqPV04Kyhm2Ho":{
-"n":262,
-"checked":"2026-10-29",
-"from":"YouTube search",
-"alts":[
-{
-"id":"qmS5NoDiDEI",
-"title":"Once in Awhile",
-"channel":"Don't Stop or We'll Die - Topic",
-"score":103
-},
-{
-"id":"P7wiERQd2MY",
-"title":"Once In Awhile by Don't Stop Or We'll Die via CA Quarantine March 2020",
-"channel":"Don't Stop Or We'll Die",
-"score":95
-},
-{
-"id":"FvdBGauCpn0",
-"title":"Don't Stop Or We'll Die - Once In Awhile",
-"channel":"JJ",
-"score":65
-},
-{
-"id":"GQZQ0KB0hS8",
-"title":"DON'T STOP OR WE'LL DIE - \"Once In Awhile\" (Live at Angel City Brewery in LA, CA) #JAMINTHEVAN",
-"channel":"Jam In The Van",
-"score":50
-}
-],
-"id":"qmS5NoDiDEI",
-"title":"Once in Awhile",
-"channel":"Don't Stop or We'll Die - Topic",
-"kind":"audio",
-"score":103,
-"why":[
-"title",
-"artist",
-"official channel"
-],
-"embed":true,
-"secs":160
 },
 "2ecGPldVM5eUVloJCNRf5w":{
 "n":263,
@@ -6795,51 +6613,6 @@
 ],
 "embed":true,
 "secs":194
-},
-"3mwvKOyMmG77zZRunnxp9E":{
-"n":285,
-"checked":"2026-11-21",
-"from":"YouTube search",
-"sv":4,
-"alts":[
-{
-"id":"kemivUKb4f4",
-"title":"Weezer - Buddy Holly (Official Music Video)",
-"channel":"WeezerVEVO",
-"score":115
-},
-{
-"id":"SiJie3Z7DG8",
-"title":"Weezer - Buddy Holly (2024 Remaster)",
-"channel":"weezer",
-"score":95
-},
-{
-"id":"h_XLVrTygVc",
-"title":"Weezer - Buddy Holly (Live at AXE Music One Night Only)",
-"channel":"WeezerVEVO",
-"score":80
-},
-{
-"id":"oirtBNejdr0",
-"title":"Weezer - Buddy Holly (AOL Sessions)",
-"channel":"WeezerVEVO",
-"score":80
-}
-],
-"id":"kemivUKb4f4",
-"title":"Weezer - Buddy Holly (Official Music Video)",
-"channel":"WeezerVEVO",
-"kind":"video",
-"score":115,
-"why":[
-"title",
-"artist",
-"official channel",
-"official video"
-],
-"embed":true,
-"secs":242
 },
 "2CG6feguaKMR3C4zCMjDNR":{
 "n":286,

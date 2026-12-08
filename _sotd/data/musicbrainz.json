@@ -6342,53 +6342,6 @@
 ],
 "n":159
 },
-"0IVAlb0cFCH1cQ974iR1TU":{
-"album":[
-[
-"hip hop",
-5
-],
-[
-"conscious",
-3
-],
-[
-"conscious hip hop",
-3
-],
-[
-"east coast hip hop",
-2
-],
-[
-"political",
-1
-],
-[
-"protest",
-1
-],
-[
-"uplifting",
-1
-],
-[
-"progressive",
-1
-]
-],
-"artist":[
-[
-"hip hop",
-6
-],
-[
-"2008 universal fire victim",
-1
-]
-],
-"n":160
-},
 "47wEx68K50IsPnpKoqCuzm":{
 "artist":[
 [
@@ -6894,53 +6847,6 @@
 "2l0KF9ywMxglacqb7Nb6H0":{
 "n":175
 },
-"49mvGXitaWpfTwuwUQaN0c":{
-"album":[
-[
-"rock",
-1
-],
-[
-"alternative rock",
-1
-],
-[
-"indie rock",
-1
-],
-[
-"folk rock",
-1
-]
-],
-"artist":[
-[
-"indie folk",
-4
-],
-[
-"singer-songwriter",
-2
-],
-[
-"indie pop",
-2
-],
-[
-"alternative country",
-2
-],
-[
-"alternative rock",
-1
-],
-[
-"folk",
-1
-]
-],
-"n":176
-},
 "5hb92JsDZjB3PuysBhwTAS":{
 "artist":[
 [
@@ -7381,87 +7287,6 @@
 ]
 ],
 "n":187
-},
-"0U0ldCRmgCqhVvD6ksG63j":{
-"album":[
-[
-"synthwave",
-4
-],
-[
-"synth-pop",
-1
-],
-[
-"italo-disco",
-1
-],
-[
-"nocturnal",
-1
-],
-[
-"electronic",
-0
-],
-[
-"synthpop",
-0
-],
-[
-"electro",
-0
-],
-[
-"electro house",
-0
-]
-],
-"artist":[
-[
-"synthwave",
-6
-],
-[
-"synth-pop",
-3
-],
-[
-"electro house",
-3
-],
-[
-"french house",
-3
-],
-[
-"french electro",
-3
-],
-[
-"electronic",
-1
-]
-],
-"recording":[
-[
-"house",
-1
-],
-[
-"relaxed",
-1
-],
-[
-"synth-pop",
-1
-],
-[
-"electro house",
-1
-]
-],
-"n":188
 },
 "2uEWM5lSQsl0ubzbxFd6U7":{
 "artist":[
@@ -8328,49 +8153,6 @@
 },
 "4C7GZbwKnoucpGdkBQ9iGt":{
 "n":210
-},
-"29U7stRjqHU6rMiS8BfaI9":{
-"album":[
-[
-"dixieland",
-2
-],
-[
-"pop",
-1
-],
-[
-"jazz",
-1
-]
-],
-"artist":[
-[
-"jazz",
-13
-],
-[
-"dixieland",
-6
-],
-[
-"swing",
-5
-],
-[
-"vocal jazz",
-4
-],
-[
-"gospel",
-2
-],
-[
-"traditional pop",
-2
-]
-],
-"n":211
 },
 "5NelxeQ8Yd4ytdhdGog8c5":{
 "album":[
@@ -9591,57 +9373,6 @@
 "2Fw4gGClr8zVFZVwIRjyWK":{
 "n":244
 },
-"1qRA5BS78u3gME0loMl9AA":{
-"album":[
-[
-"country-rock",
-2
-],
-[
-"classic folk rock",
-2
-],
-[
-"rock",
-1
-],
-[
-"folk rock",
-1
-],
-[
-"album rock",
-1
-]
-],
-"artist":[
-[
-"folk rock",
-6
-],
-[
-"rock",
-5
-],
-[
-"country rock",
-4
-],
-[
-"psychedelic rock",
-3
-],
-[
-"psychedelic folk",
-2
-],
-[
-"american",
-1
-]
-],
-"n":245
-},
 "0P7DoyGrr4Wp9w5TotEtUC":{
 "album":[
 [
@@ -10100,24 +9831,8 @@
 "0xTmJJm3wSlJ1877tW8GrL":{
 "n":259
 },
-"36HpFEmffvAAsuyWI7rKVd":{
-"n":260
-},
 "3GTLg27Ds17WYPaie2JRBG":{
 "n":261
-},
-"7LkJGGYfGAqPV04Kyhm2Ho":{
-"n":262,
-"artist":[
-[
-"geek rock",
-1
-],
-[
-"piano rock",
-1
-]
-]
 },
 "2ecGPldVM5eUVloJCNRf5w":{
 "n":263,
@@ -11686,71 +11401,6 @@
 [
 "sophisti-pop",
 1
-]
-]
-},
-"3mwvKOyMmG77zZRunnxp9E":{
-"n":285,
-"artist":[
-[
-"alternative",
-1
-],
-[
-"alternative pop",
-4
-],
-[
-"alternative rock",
-31
-],
-[
-"alternative/indie rock",
-1
-],
-[
-"emo",
-2
-],
-[
-"garage rock",
-1
-],
-[
-"geek rock",
-9
-],
-[
-"indie rock",
-2
-],
-[
-"mainstream rock",
-1
-],
-[
-"nerd music",
-1
-],
-[
-"pop",
-1
-],
-[
-"pop punk",
-2
-],
-[
-"pop rock",
-10
-],
-[
-"power pop",
-15
-],
-[
-"rock",
-13
 ]
 ]
 },

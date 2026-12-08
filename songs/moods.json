@@ -4,19 +4,19 @@
   "about": "For songs Claude knows: how often the three strongest moods from Last.fm listeners' track tags, from the artist's Last.fm tags, and from the audio models include Claude's first pick.",
   "listeners": [
    2,
-   4
+   2
   ],
   "audio": [
-   153,
-   260
+   57,
+   107
   ],
   "artistTags": [
-   5,
-   29
+   2,
+   10
   ],
-  "songsWithListenerTags": 326,
-  "songsWithListenerMoodTags": 178,
-  "songsWhereListenersCount": 76
+  "songsWithListenerTags": 317,
+  "songsWithListenerMoodTags": 171,
+  "songsWhereListenersCount": 72
  },
  "moods": [
   "Joyful",
