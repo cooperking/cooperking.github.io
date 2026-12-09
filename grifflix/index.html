@@ -424,6 +424,10 @@ dialog.cbgal button:hover, dialog.cbgal button:focus-visible { opacity: 1; outli
 /* (the Fire TV app's own player: the film behind the page, which is see-through over it while a film is open, the rest of the page out of sight;
    its subtitles drawn here, as the browser draws them, above the controls while they show: John, 9 Dec 2026) */
 html.nvon, html.nvon body { background: transparent !important; }
+/* (doubled, so it outranks a collection page's own background, html.ga24 body and the like, which come later with !important, and the
+   layers some pages paint behind everything: a film played from A24's page was white over the picture, from Moviedrome's dark: 9 Dec 2026) */
+html.nvon.nvon, html.nvon.nvon body { background: transparent !important; background-image: none !important; }
+html.nvon.nvon::before, html.nvon.nvon::after, html.nvon.nvon body::before, html.nvon.nvon body::after { content: none !important; display: none !important; }
 html.nvon body > :not(#player):not(#toast) { visibility: hidden !important; }
 html.nvon .player, html.nvon .player video { background: transparent !important; }
 html.nvon .player video { visibility: hidden; }
@@ -3226,7 +3230,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: false, v: 'cff003fb19c1' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: false, v: '8bd90dfd7081' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
