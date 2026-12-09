@@ -421,6 +421,15 @@ dialog.cbgal button:hover, dialog.cbgal button:focus-visible { opacity: 1; outli
 .player { cursor: default; } .player.idle { cursor: none; }
 .player video { position: absolute; inset: 0; object-fit: contain; }
 .player video::cue { background: rgba(0, 0, 0, .62); color: #fff; font-family: var(--sans); }
+/* (the Fire TV app's own player: the film behind the page, which is see-through over it while a film is open, the rest of the page out of sight;
+   its subtitles drawn here, as the browser draws them, above the controls while they show: John, 9 Dec 2026) */
+html.nvon, html.nvon body { background: transparent !important; }
+html.nvon body > :not(#player):not(#toast) { visibility: hidden !important; }
+html.nvon .player, html.nvon .player video { background: transparent !important; }
+html.nvon .player video { visibility: hidden; }
+.pnsub { display: none; position: absolute; left: 6%; right: 6%; bottom: 7%; z-index: 2; text-align: center; pointer-events: none; transition: bottom .3s; }
+html.nvon .pnsub { display: block; } html.nvon .player:not(.idle) .pnsub { bottom: 25%; }
+.pnsub span { padding: .06em .3em; background: rgba(0, 0, 0, .62); color: #fff; font: 400 4.6vh/1.36 var(--sans); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .ptap { position: absolute; inset: 0; z-index: 1; }
 .player .top { z-index: 3; transition: opacity .3s; }
 .player .nextup { z-index: 3; bottom: 128px; }
@@ -2337,6 +2346,13 @@ html.gcrit .sfpop input { background: var(--gc-page); border: 2px solid var(--gc
    "Series 1" white on white, as BFI's was black on black: John, 7 Dec 2026, "unreadable black on black writing") */
 html #sheetIn .film.fcrit .pill.on { background: var(--gc-ink) !important; border-color: var(--gc-ink) !important; color: #fff !important; }
 #sheetIn .film.fcrit .pill.danger { color: #b3261e !important; }
+/* (on the TV, the button the remote is on in the page's own ink: the TV's white ring didn't show on Criterion's and A24's white pages, so Play
+   looked unchosen: John, 9 Dec 2026, "It also didn't highlight the play button when tabbing down") */
+html.tv #sheetIn .film.fcrit :focus { outline-color: var(--gc-ink) !important; }
+html.tv #sheetIn .film.fcrit .pill:focus, html.tv #sheetIn .film.fcrit .ico:focus, html.tv #sheetIn .film.fcrit .pill.go#aplay:focus { background: var(--gc-ink) !important; border-color: var(--gc-ink) !important; color: #fff !important; }
+html.tv #sheetIn .film.fa24 :focus { outline-color: var(--a24-ink) !important; }
+html.tv #sheetIn .film.fa24 .pill:focus, html.tv #sheetIn .film.fa24 .ico:focus { background: var(--a24-ink) !important; color: #fff !important; }
+html.tv #sheetIn .film.fa24 .pill.go#aplay:focus { background: #fff !important; color: var(--a24-ink) !important; }
 /* the collection's cover, in the same design (John: "could we also change the Collection picture to the Criterion at Grifflix design") */
 .card.coll .ccov.gcc { background: var(--gc-page); color: var(--gc-ink); border-color: var(--gc-line); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8% 7%; }
 .gcc .gcm { width: 34%; height: auto; fill: var(--gc-ink); }
@@ -3210,7 +3226,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: false, v: 'c6f8dd4b35b6' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: false, v: 'cff003fb19c1' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -3279,6 +3295,7 @@ var IN_APP = TV || /GrifflixApp\//.test(navigator.userAgent) || !!(window.Capaci
 if (TV) document.documentElement.classList.add('tv');   // the Song of the Day sign-in: same site, so the same storage
 var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 var DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+var HOUSECLS = { gcrit: 'crit', ga24: 'a24', gbfi: 'bfi', gmd: 'md' };   // (the page's class while a house's collection is shown, and its look's name (filmHouse))
 var S = { view: 'home', cal: 'motd', calData: null, cals: [], month: null, browse: 'movies', sort: 'year', lists: null, csort: store.get('grifflix-csort') || 'new' };
 // a collection's own sort (John, 8 Nov 2026): newest to oldest first, as Films and TV; a box set by its newest film's year
 var CSORTS = [['new', 'Newest to oldest'], ['old', 'Oldest to newest'], ['name', 'A–Z'], ['rating', 'Rating'], ['added', 'Recently added']];
@@ -4166,7 +4183,7 @@ function route() {
   var h = (location.hash || '#home').slice(1).split('/');
   S.view = h[0] || 'home';
   $('#main').className = '';
-  if (S.view !== 'collection') { document.documentElement.classList.remove('gcrit'); document.documentElement.classList.remove('ga24'); document.documentElement.classList.remove('gbfi'); document.documentElement.classList.remove('gmd'); }
+  if (S.view !== 'collection') for (var hc in HOUSECLS) document.documentElement.classList.remove(hc);
   var st24 = $('.a24still'); if (st24) st24.remove();
   document.documentElement.toggleAttribute('data-page', ['browse', 'collection', 'lists'].indexOf(S.view) >= 0);   // (a page of its own: kept clear of the theme's floating bar)
   $$('.bar-top [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === S.view && b.classList.contains('pill')); });
@@ -7001,7 +7018,7 @@ function openSheet(html) {
   $('#sheetIn').innerHTML = html;
   // (what the remote's on in a pop-up is kept when it's redrawn only if they moved there: the browser's own first choice, the day
   // before, isn't kept over Play: John, 10 Nov 2026: "Tab order is still not remote control intuitive")
-  if (!dlg.open) { dlg._moved = false; dlg.showModal(); }
+  if (!dlg.open) { dlg._moved = false; S.sheetHouse = S.houseNext || ''; dlg.showModal(); }   // (a new pop-up: from the collection page itself, or not (filmHouse))
   if (!dlg._cv) { dlg._cv = 1; dlg.addEventListener('close', function () { setTimeout(coverCheck, 0); }); }
   setTimeout(coverCheck, 0);
   if (!dlg._mv) { dlg._mv = 1; dlg.addEventListener('keydown', function (e) { if (/^Arrow/.test(e.key)) dlg._moved = true; }); }
@@ -7025,7 +7042,7 @@ function sheetKeep() {
   var si = $('#sheetIn'); if (!dlg.open || !si || !si.firstChild || si.querySelector(':scope > .film') || S.backItem) return false;
   var f = document.createDocumentFragment(), sc = [si.scrollTop, dlg.scrollTop, (si.querySelector('.results') || {}).scrollTop || 0];
   while (si.firstChild) f.appendChild(si.firstChild);
-  SHEETBACK.push({ frag: f, sc: sc, into: S.sheetInto });
+  SHEETBACK.push({ frag: f, sc: sc, into: S.sheetInto, house: S.sheetHouse });
   return true;
 }
 var TMCMD = '';   // (the last Convert on this Mac job, as a Terminal command)
@@ -7041,7 +7058,7 @@ function forgetItem(id) {   // a film or series deleted: out of the library as t
 }
 function sheetBack() {
   var b = SHEETBACK.pop(); if (!b) return closeSheet();
-  var si = $('#sheetIn'); si.innerHTML = ''; si.appendChild(b.frag); S.sheetInto = b.into;
+  var si = $('#sheetIn'); si.innerHTML = ''; si.appendChild(b.frag); S.sheetInto = b.into; S.sheetHouse = b.house || '';   // (back to a page: its look, or none, again (filmHouse))
   requestAnimationFrame(function () { si.scrollTop = b.sc[0]; dlg.scrollTop = b.sc[1]; var r = si.querySelector('.results'); if (r) r.scrollTop = b.sc[2]; });
   if (TV) { var f = si.querySelector('[data-item], [data-r], button, input'); if (f) f.focus({ preventScroll: true }); }
 }
@@ -7527,6 +7544,7 @@ function bfiPick(el, items) {   // Kermode's latest pick: the newest in the BFI'
     if (PUBLIC) return signInSheet();
     if (asked) { v.hidden = false; el.classList.add('started'); return v.paused ? v.play().catch(function () {}) : v.pause(); }
     if (DEMO) return say('In the demo there’s nothing to play. Once the Mac mini is connected, the introduction plays here.');
+    if (NV) { bfiPickStop(); return play(km); }   // (the Fire TV app plays films itself, whole screen, not in a band of the page)
     asked = true; say('');
     el.classList.add('started', 'loading'); v.hidden = false;
     var fail = function (t) { asked = false; el.classList.remove('started', 'loading'); v.hidden = true; say(t); };
@@ -7629,7 +7647,6 @@ function mdIsIntro(it) { return !!it && it.type !== 'episode' && /^\s*moviedrome
 // extras, played as it is: John, 8 Dec 2026, "moviedrome introductions should only show from the moviedrome page" ... "It doesn't need hiding
 // in the extras. It just shouldn't have its own button unless it's from moviedrome" ... "if you don't view a film from the moviedrome page it
 // should be like any normal page. So, no moviedrome theme emebelishments at all")
-function mdHere() { return S.view === 'collection' && document.documentElement.classList.contains('gmd'); }
 function mdFilmOf(x) {   // (the film a Moviedrome introduction is an extra of)
   if (!LIB || !x) return null;
   var q = P.queue && P.queue[0]; if (q && q.extras && q.extras.indexOf(x.id) >= 0) return q;
@@ -7732,6 +7749,7 @@ function mdPick(el, items) {   // tonight on Moviedrome: the film shown on this 
     if (PUBLIC) return signInSheet();
     if (asked) { v.hidden = false; el.classList.add('started'); return v.paused ? v.play().catch(function () {}) : v.pause(); }
     if (DEMO) return say('In the demo there’s nothing to play. Once the Mac mini is connected, the introduction plays here.');
+    if (NV) { bfiPickStop(); return play(km); }   // (the Fire TV app plays films itself, whole screen, not in a band of the page)
     asked = true; say('');
     el.classList.add('started', 'loading'); v.hidden = false;
     var fail = function (t) { asked = false; el.classList.remove('started', 'loading'); v.hidden = true; say(t); };
@@ -7750,7 +7768,7 @@ function mdPick(el, items) {   // tonight on Moviedrome: the film shown on this 
   el.querySelector('.mpn').onclick = function () { bfiPickStop(); itemSheet(it); };
 }
 function mdVhs(it) {   // (the player as a VCR while a Moviedrome introduction plays; the film itself as it is)
-  var on = mdIsIntro(it) && mdHere(); P.el.classList.toggle('vhs', on);
+  var on = mdIsIntro(it) && P.house === 'md'; P.el.classList.toggle('vhs', on);
   var o = $('#pvhs'); if (!o || !on) return;
   var f = mdFilmOf(it), d = f && f.mdd ? mdDate(f.mdd) : '';
   o.querySelector('.vdate').textContent = d;
@@ -8182,25 +8200,34 @@ function identifySheet(it) {   // John's: the right film (or series) found on TM
   $('#idq').onkeydown = $('#idy').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); find(); } };
   find();
 }
-// (a Criterion film's page in Criterion's lettering, an A24 film's in A24's: as the collection it was opened from, else the one it's in:
-// John, 20 Nov 2026, "Could the film's individual pages match the criterion font, not Grifflix - that is true of A24 as well, for their font")
+// (a Criterion film's page in Criterion's lettering, an A24 film's in A24's: as the collection it was opened from, else the one it's in
+// (Criterion's only from its own page, since 9 Dec 2026): John, 20 Nov 2026, "Could the film's individual pages match the criterion font,
+// not Grifflix - that is true of A24 as well, for their font")
 function inSet(it, re) {   // (the film is in a collection of that name: A24, The Criterion Collection, BFI)
   return !!(it && LIB && LIB.sets && LIB.collections && LIB.collections.some(function (cid) { return LIB.items[cid] && re.test(LIB.items[cid].name || '') && (LIB.sets[cid] || []).indexOf(it.id) >= 0; }));
 }
-function filmHouse(it) {
+// (a collection's own look for its films' pages (Criterion's, A24's, the BFI's, Moviedrome's, and any added later) only on a film opened from
+// that collection's own page; opened from anywhere else (Search, Home, a list, another collection, the bar's buttons over that page), the
+// ordinary film page, whatever collections it's in: John, 9 Dec 2026, "only open in BFI, A24, Moviedrome, criterion views, when coming from
+// their respective collection view. It's important as if other views are added I don't want to keep getting this corrected". So never from
+// what a film is in, only from where it was opened: a click in the collection page itself (#main) marks the film pages opened from it, and
+// they keep the look while one leads to another in the same pop-up; Search, or a pop-up opened from the bar, starts plain. A new house needs
+// only its class on the page while its collection is shown (HOUSECLS), nothing here)
+function pageHouse() {   // (the house whose collection page is showing, if any)
+  if (S.view !== 'collection') return '';
   var de = document.documentElement;
-  if (S.view === 'collection' && de.classList.contains('gcrit')) return 'crit';
-  if (S.view === 'collection' && de.classList.contains('ga24')) return 'a24';
-  if (S.view === 'collection' && de.classList.contains('gbfi')) return 'bfi';
-  if (S.view === 'collection' && de.classList.contains('gmd')) return 'md';
-  var inC = function (re) { return !!(LIB && LIB.sets && LIB.collections && LIB.collections.some(function (cid) { return LIB.items[cid] && re.test(LIB.items[cid].name || '') && (LIB.sets[cid] || []).indexOf(it.id) >= 0; })); };
-  if (it.spine || inC(/^the criterion collection$/i)) return 'crit';
-  if (inC(/^a24$/i)) return 'a24';
-  if (inC(/^bfi$/i)) return 'bfi';   // (BFI at Grifflix: John, 26 Nov 2026)
-  // (a Moviedrome film opened from anywhere but the Moviedrome page: a film page like any other, none of Moviedrome's look, its BBC2 line or
-  // its button: John, 8 Dec 2026, "if you don't view a film from the moviedrome page it should be like any normal page. So, no moviedrome
-  // theme emebelishments at all")
+  for (var c in HOUSECLS) if (de.classList.contains(c)) return HOUSECLS[c];
   return '';
+}
+var houseFrom = function (e) {   // (before a click, or the remote's OK, does anything: whether it was in the collection page itself)
+  if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ' && e.keyCode !== 23) return;
+  var t = e.target; S.houseNext = t && t.closest && t.closest('#main') && !(dlg.open && dlg.contains(t)) ? pageHouse() : '';
+};
+document.addEventListener('click', houseFrom, true); document.addEventListener('keydown', houseFrom, true);
+function filmHouse(it, ctx) {
+  if (S.view !== 'collection') return '';
+  if (ctx && ctx.house != null) return ctx.house;   // (back to a film page: as it was)
+  return (dlg.open ? S.sheetHouse : S.houseNext) || '';
 }
 function itemSheet(it, ctx) {
   S.sheetNow = S.sheetNowNext || { k: 'film', id: it && it.id }; S.sheetNowNext = null;
@@ -8215,7 +8242,7 @@ function itemSheet(it, ctx) {
   var pst = ctx.cover || (it.poster && it.type !== 'episode' ? img(it.poster, 'Primary', 400) : '');   // (ctx.cover: as it was in the box set it was opened from)   // (the poster, whole, beside the words on a big screen)
   S.sheetIt = it; S.sheetCtx = ctx;
   var kept = sheetKeep() || (($('#sheetIn > .film') || S.backItem) && SHEETBACK.length) || ctx.kept;   // (from a page of films: that page kept, and a way back to it)
-  var hse = filmHouse(it); if (hse === 'a24') a24Fonts(); if (hse === 'crit') critFonts(); if (hse === 'bfi') bfiFonts(); if (hse === 'md') mdFonts();
+  var hse = filmHouse(it, ctx); ctx.house = hse; if (hse === 'a24') a24Fonts(); if (hse === 'crit') critFonts(); if (hse === 'bfi') bfiFonts(); if (hse === 'md') mdFonts();
   // (a Criterion film: its director above its title, in gold, as Criterion's own page for a film has it; its spine with its year below: John,
   // 7 Dec 2026, "Use the same layout as criterion does for the films")
   var critBy = hse === 'crit' && !ctx.date ? String(it.cdir || '').trim() : '';
@@ -8224,6 +8251,7 @@ function itemSheet(it, ctx) {
   // and picture be the same as the site")
   if (hse === 'bfi' && BFIIMG[it.id]) top = '<div class="heroimg"><img alt="" src="/grifflix/img/bfi/' + it.id + '.jpg"></div>';
   openSheet('<div class="film' + (hse ? ' f' + hse : '') + (pst ? ' hasposter' : '') + (it.type === 'series' ? ' series' : '') + '">' + (!TV ? '<button type="button" class="fback" id="fback" aria-label="Back">‹ Back</button>' : '') + top + (pst ? '<div class="ipost"><img alt="" src="' + esc(pst) + '"></div>' : '') + '<div class="in"><div class="date">' + (ctx.date ? dnav(-1) + '<span>' + esc(longDate(ctx.date)) + '</span>' + dnav(1) : critBy ? esc(critBy) : esc(typeName(it)) + (it.spine ? ' · Criterion no. ' + esc(String(it.spine)) : '') + (inSet(it, /^bfi$/i) ? ' · BFI' : '') + (hse === 'md' && inSet(it, /^moviedrome$/i) ? ' · Moviedrome' : '')) + '</div><h2>' + esc(showName(it)) + '</h2><div id="isbody">' + bodyHTML(it, ctx) + '</div></div></div>');
+  S.sheetHouse = hse;   // (what opens from this page keeps its look, or its lack of one)
   $$('#sheetIn [data-dstep]').forEach(function (b) { b.onclick = function () { dayStep(+b.dataset.dstep); }; });
   // (a Back on every film: to the page of films it came from, else closed, back where you were: John, 18 Nov 2026, "Films should have a back
   // on them - there was before, so you're not stuck in a film")
@@ -8264,10 +8292,10 @@ function bodyHTML(it, ctx) {
   if (it.cert) meta.push('<span class="c">' + esc(it.cert) + '</span>');
   if (it.rating) meta.push('★ ' + (+it.rating).toFixed(1));
   var resume = it.pos && it.pos > 30, isSeries = it.type === 'series';
-  var h = (filmHouse(it) === 'md' ? mdOsd(it) : '') + '<div class="meta">' + meta.join('<span>·</span>') + '</div>';   // (a Moviedrome film: when BBC2 showed it, and who introduced it)
+  var h = (filmHouse(it, ctx) === 'md' ? mdOsd(it) : '') + '<div class="meta">' + meta.join('<span>·</span>') + '</div>';   // (a Moviedrome film: when BBC2 showed it, and who introduced it)
   if (it.tagline) h += '<p class="tag">' + esc(it.tagline) + '</p>';
   // (a BFI film's own words from the BFI, where the Mac has them for a member, in place of TMDB's: 1 Dec 2026)
-  var ov_ = (it.bsyn && filmHouse(it) === 'bfi' ? it.bsyn : '') || it.overview;
+  var ov_ = (it.bsyn && filmHouse(it, ctx) === 'bfi' ? it.bsyn : '') || it.overview;
   if (ov_) h += '<p class="ov">' + esc(ov_) + '</p>';
   if (NOTES && ctx.note) h += '<div class="note"><b>' + (S.calData && S.calData.id !== 'motd' ? esc(S.calData.ownerName) + ' says' : 'John says') + '</b>' + esc(ctx.note) + '</div>';
   if (it.genres && it.genres.length) h += '<div class="chips">' + it.genres.map(function (g) { return '<span>' + esc(g) + '</span>'; }).join('') + '</div>';
@@ -8302,9 +8330,9 @@ function bodyHTML(it, ctx) {
   // put a Kermode introduced button next to the trailer button on the BFI fil pages")
   // (a series too: A Personal Journey with Martin Scorsese Through American Movies is three episodes, its introduction the series' own extra:
   // John, 7 Dec 2026, "The Mark Kermode intro is not showing on A Personal Journey with Martin Scorsese")
-  if (!PUBLIC && !it.ext && (it.type === 'movie' || it.type === 'series') && filmHouse(it) === 'bfi' && kermodeOf(it)) h += '<button class="pill" id="akermode">Kermode Introduces</button>';
+  if (!PUBLIC && !it.ext && (it.type === 'movie' || it.type === 'series') && filmHouse(it, ctx) === 'bfi' && kermodeOf(it)) h += '<button class="pill" id="akermode">Kermode Introduces</button>';
   // (a film shown on Moviedrome: its introduction, by whoever gave it, Alex Cox or Mark Cousins, beside the trailer: John, 7 Dec 2026)
-  if (!PUBLIC && !it.ext && (it.type === 'movie' || it.type === 'series') && mdHere() && moviedromeOf(it)) h += '<button class="pill" id="amd">' + esc(mdWho(it)) + ' Introduces</button>';
+  if (!PUBLIC && !it.ext && (it.type === 'movie' || it.type === 'series') && filmHouse(it, ctx) === 'md' && moviedromeOf(it)) h += '<button class="pill" id="amd">' + esc(mdWho(it)) + ' Introduces</button>';
   if (it.type === 'episode' && it.seriesId) h += '<button class="pill" id="aseries">All episodes</button>';
   if (!PUBLIC && !it.ext) {   // (none of these for a film Grifflix hasn't)
     h += '<button class="ico" id="aheart" aria-label="Save for later">' + HEART(it.hearted) + '</button>';
@@ -8517,6 +8545,7 @@ function searchSheet(onPick, title) {
   if (!onPick) S.sheetNow = { k: 'search' };
   var withBrowse = !onPick && VIEW() === 'themes' && S.view === 'home';   // (in a theme, John: "Search can bring up the search bar plus collections and browse")
   openSheet('<div class="form srch' + (withBrowse ? ' bsheet' : '') + (onPick ? ' pick' : '') + '" style="position:relative"><h2 style="font:400 34px/1.1 var(--serif);color:var(--fg)">' + (title || 'Search') + '</h2><input type="search" id="sq" placeholder="A film, a series, an episode…" autocomplete="off"><div class="results" id="sres"></div>' + (withBrowse ? '<div id="bsin"></div>' : '') + '</div>');
+  S.sheetHouse = '';   // (a film found by Search: an ordinary film page, even over a collection's own page (filmHouse))
   if (withBrowse) browseIn($('#bsin'), 'now');   // (Search opens on Now showing)
   var t, inp = $('#sq');
   if (TV) {   // a TV: Grifflix's own letters under the box, OK on the box to bring them up. Not Amazon's keyboard, which came up
@@ -8960,11 +8989,19 @@ function clock(s) { s = Math.round(s); var h = Math.floor(s / 3600), m = Math.fl
 /* ------------------------------------------------------------------ the player */
 /* can this device play HEVC (H.265) itself? iPhones, iPads, Macs' Safari, Apple TV, Fire TV: yes; most Chrome and Firefox: no.
    If it can, those films are only repackaged; if not, they're converted (too slow on the old Mac, 2010, till 28 Nov 2026). */
+// (on the Fire TV, films played by the app itself (ExoPlayer, behind this page), not by its browser view, which on the first Fire TV Stick
+// (2014) showed no picture at all, only the sound: John, 9 Dec 2026, "The app shouldn't play through browser". The player's controls and
+// subtitles are still the page's, over the film. An app from before this has no GRIFFLIXTV.nvOpen: its browser view plays them, as before)
+var NV = TV && !!(window.GRIFFLIXTV && GRIFFLIXTV.nvOpen) && store.get('grifflix-nv') !== 'off';
 var HW = (function () {   // (the Fire TV app asks the stick's own hardware: its browser view says no to HEVC it can play: John, 11 Nov 2026)
-  try { if (window.GRIFFLIXTV && GRIFFLIXTV.codecs && store.get('grifflix-hwhevc') !== 'bad') return JSON.parse(GRIFFLIXTV.codecs()) || null; } catch (e) {}
+  // (the app's own player uses that hardware itself, so it's believed then; a film that didn't start in the browser view isn't held against it)
+  try { if (window.GRIFFLIXTV && GRIFFLIXTV.codecs && (NV || store.get('grifflix-hwhevc') !== 'bad')) return JSON.parse(GRIFFLIXTV.codecs()) || null; } catch (e) {}
   return null;
 })();
-var HEVC = HW && HW.hevc ? true : (function () {
+// (the TV's own player played an HEVC film's sound and no picture: its HEVC decoder not trusted again with this build of the app, the Mac mini
+// makes its HEVC films H.264 as they play instead (John, 9 Dec 2026, Nirvanna on the first stick: "black screen sound only"))
+var NVBAD = NV && store.get('grifflix-nvhevc') === 'bad ' + (GRIFFLIXTV.build ? GRIFFLIXTV.build() : 0);
+var HEVC = NV && HW ? !!HW.hevc && !NVBAD : HW && HW.hevc ? true : (function () {
   try {
     var v = document.createElement('video');
     if (v.canPlayType('application/vnd.apple.mpegurl') && v.canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"')) return true;
@@ -8979,20 +9016,144 @@ function codecLine() {   // (what this device says it can play, for working out 
     '; whole file: ' + cp('video/mp4; codecs="hvc1.1.6.L120.90"') + ', 10-bit ' + cp('video/mp4; codecs="hvc1.2.4.L120.90"') + '; native HLS ' + (cp('application/vnd.apple.mpegurl')) +
     (HW ? '; the TV’s hardware: HEVC ' + yn(HW.hevc) + ', 10-bit ' + yn(HW.hevc10) : window.GRIFFLIXTV && GRIFFLIXTV.codecs ? '; the TV’s hardware: not used here (a film wouldn’t start with it)' : '') + ')</span></span>';
 }
-var AC3 = (function () {   // (whether this device plays AC3 / E-AC3 surround sound itself: Safari does, Chrome mostly doesn't)
+var AC3 = NV && HW ? !!HW.ac3 : (function () {   // (whether this device plays AC3 / E-AC3 surround sound itself: Safari does, Chrome mostly doesn't; the Fire TV app's own player, where the TV has Dolby's decoders, as they all do)
   try { var v = document.createElement('video'); return !!(v.canPlayType('audio/mp4; codecs="ac-3"') && v.canPlayType('audio/mp4; codecs="ec-3"')); } catch (e) { return false; }
 })();
-var HEVC10 = HW && HW.hevc10 ? true : (function () {   // (and 10-bit HEVC (Main 10), which some that play HEVC can't: John, 11 Nov 2026: Rushmore stuck at 40 seconds)
+var HEVC10 = NV && HW ? !!HW.hevc10 && !NVBAD : HW && HW.hevc10 ? true : (function () {   // (and 10-bit HEVC (Main 10), which some that play HEVC can't: John, 11 Nov 2026: Rushmore stuck at 40 seconds)
   try {
     var v = document.createElement('video'), c = 'video/mp4; codecs="hvc1.2.4.L120.90"';
     if (v.canPlayType('application/vnd.apple.mpegurl') && v.canPlayType(c)) return true;
     return !!(window.MediaSource && MediaSource.isTypeSupported(c));
   } catch (e) { return false; }
 })();
-var VP9 = (function () {   // (VP9 played as it is where the device says it can: Chrome, Android, a Fire TV 4K; never converted as it plays)
+var VP9 = NV && HW ? !!HW.vp9 : (function () {   // (VP9 played as it is where the device says it can: Chrome, Android, a Fire TV 4K; never converted as it plays)
   try { var v = document.createElement('video'); return !!(v.canPlayType('video/webm; codecs="vp9"') || v.canPlayType('video/mp4; codecs="vp09.00.10.08"') || (window.MediaSource && MediaSource.isTypeSupported('video/webm; codecs="vp9"'))); } catch (e) { return false; }
 })();
 var P = { el: $('#player'), v: $('#vid'), hls: null, it: null, queue: [], info: null, aud: {}, saveT: null, idleT: null };
+// ---- the Fire TV app's own player (NV): the page's <video> stands in for it. What the player's code reads from the video, and what it
+// tells it to do, goes to the app (GRIFFLIXTV.nv…); what the app's player says comes back (window.__nv) as the video's own events, so the
+// controls, the progress kept, Next episode and the rest work as they do in a browser. The page goes see-through while a film is open (nvon),
+// the film behind it. Subtitles: drawn here, over the film, from the same files
+if (NV) (function (v) {
+  var s, num = 0, vol = 1, muted = false, rate = 1;
+  var fresh = function () { s = { src: '', t: 0, at: 0, d: NaN, paused: true, ended: false, rs: 0, w: 0, h: 0, b: 0, err: null, seeking: false, going: false, fr: null, dr: 0, dec: '', nov: null, way: '' }; };
+  fresh();
+  var fire = function (n) { try { v.dispatchEvent(new Event(n)); } catch (e) {} };
+  var now = function () {   // (where it is: as the app last said, carried on by the clock while it plays)
+    var t = s.t; if (!s.paused && s.going && !s.seeking) t += (Date.now() - s.at) / 1000 * rate;
+    return isFinite(s.d) && s.d > 0 ? Math.min(t, s.d) : t;
+  };
+  var def = function (k, get, set) { Object.defineProperty(v, k, { configurable: true, get: get, set: set || function () {} }); };
+  function open(u) {
+    if (!u) return stop();
+    var had = !!s.src, at = +v.nvStart || 0; v.nvStart = 0;
+    fresh(); s.src = u; s.t = at; num++;
+    document.documentElement.classList.add('nvon');
+    try { GRIFFLIXTV.nvOpen(u, at, false, num); } catch (e) {}
+    if (had) fire('emptied');
+    fire('loadstart'); draw();
+  }
+  function stop() {
+    var had = !!s.src; num++; fresh();
+    try { GRIFFLIXTV.nvStop(); } catch (e) {}
+    document.documentElement.classList.remove('nvon'); draw();
+    if (had) fire('emptied');
+  }
+  def('src', function () { return s.src; }, function (u) { open(String(u || '')); });
+  def('currentSrc', function () { return s.src; });
+  def('currentTime', now, function (x) {
+    x = Math.max(0, +x || 0); if (!s.src || Math.abs(x - now()) < .25) return;   // (already there, as when it's opened where it's to start)
+    s.t = x; s.at = Date.now(); s.seeking = true; s.ended = false;
+    try { GRIFFLIXTV.nvSeek(x); } catch (e) {}
+    fire('seeking'); fire('timeupdate'); draw();
+  });
+  def('duration', function () { return s.d; });
+  def('paused', function () { return s.paused; });
+  def('ended', function () { return s.ended; });
+  def('seeking', function () { return s.seeking; });
+  def('readyState', function () { return s.rs; });
+  def('networkState', function () { return s.src ? 2 : 0; });
+  def('videoWidth', function () { return s.w; });
+  def('videoHeight', function () { return s.h; });
+  def('error', function () { return s.err; });
+  def('buffered', function () { var b = s.b; return { length: b > 0 ? 1 : 0, start: function () { return 0; }, end: function () { return b; } }; });
+  def('volume', function () { return vol; }, function (x) { vol = Math.max(0, Math.min(1, +x || 0)); try { GRIFFLIXTV.nvVolume(muted ? 0 : vol); } catch (e) {} fire('volumechange'); });
+  def('muted', function () { return muted; }, function (x) { muted = !!x; try { GRIFFLIXTV.nvVolume(muted ? 0 : vol); } catch (e) {} fire('volumechange'); });
+  def('playbackRate', function () { return rate; }, function (x) { s.t = now(); s.at = Date.now(); rate = +x || 1; try { GRIFFLIXTV.nvRate(rate); } catch (e) {} fire('ratechange'); });
+  def('textTracks', function () { return tracks(); });
+  v.play = function () {
+    if (!s.src) return Promise.reject(new Error('Nothing to play'));
+    if (s.paused) { if (s.ended) { s.t = 0; s.ended = false; } s.paused = false; s.at = Date.now(); try { GRIFFLIXTV.nvPlay(); } catch (e) {} fire('play'); }
+    return Promise.resolve();
+  };
+  v.pause = function () { if (!s.paused) { s.t = now(); s.at = Date.now(); s.paused = true; s.going = false; try { GRIFFLIXTV.nvPause(); } catch (e) {} fire('pause'); } };
+  v.load = function () { if (s.src) open(s.src); else stop(); };
+  v.nvPic = function () { return { fr: s.fr, dr: s.dr, dec: s.dec, nov: s.nov, way: s.way }; };   // (the picture, as the app says: for play's watch and the i line)
+  v.getVideoPlaybackQuality = function () { return { totalVideoFrames: (s.fr || 0) + (s.dr || 0), droppedVideoFrames: s.dr || 0, corruptedVideoFrames: 0, creationTime: performance.now() }; };
+  var rmA = v.removeAttribute;
+  v.removeAttribute = function (a) { if (String(a).toLowerCase() === 'src') { if (s.src) stop(); } return rmA.call(v, a); };
+  window.__nv = function (m) {   // (word from the app's player)
+    if (!m || m.n !== num || !s.src) return;   // (about a film since closed)
+    if (m.d > 0 && m.d !== s.d) { s.d = m.d; fire('durationchange'); }
+    if (m.w > 0 && (m.w !== s.w || m.h !== s.h)) { s.w = m.w; s.h = m.h; if (s.rs) fire('resize'); }
+    if (m.b != null) s.b = m.b;
+    if (m.fr != null) { s.fr = m.fr; s.dr = m.dr || 0; }   // (pictures shown, and dropped: an app from before doesn't say)
+    if (m.dec) s.dec = m.dec;
+    if (m.way) s.way = m.way;   // (the picture drawn with the page: the app's menu, "Picture: the other way")
+    if (m.t != null && !s.seeking) { s.t = m.t; s.at = Date.now(); }
+    if (m.pl != null) s.going = !!m.pl && !s.paused;
+    var e = m.e;
+    if (e === 'meta') { s.rs = 4; fire('loadedmetadata'); fire('loadeddata'); fire('canplay'); fire('canplaythrough'); }
+    else if (e === 'playing') { s.going = !s.paused; s.at = Date.now(); if (!s.paused) fire('playing'); }
+    else if (e === 'waiting') { s.going = false; fire('waiting'); }
+    else if (e === 'seeked') { s.seeking = false; if (m.t != null) { s.t = m.t; s.at = Date.now(); } fire('seeked'); fire('timeupdate'); }
+    else if (e === 'pause') { if (!s.paused) { s.t = m.t != null ? m.t : now(); s.paused = true; s.going = false; fire('pause'); } }
+    else if (e === 'ended') { s.t = isFinite(s.d) ? s.d : s.t; s.paused = true; s.going = false; s.ended = true; fire('pause'); fire('ended'); }
+    else if (e === 'error') { s.err = { code: 4, message: m.m || '' }; s.going = false; fire('error'); }
+    else if (e === 'time') fire('progress');
+    else if (e === 'novideo') { s.nov = m.m || 'no decoder for it'; fire('nvnopic'); }   // (the picture: no decoder on this TV for it)
+    draw();
+  };
+  setInterval(function () { if (s.src && !s.paused && s.going) { fire('timeupdate'); draw(); } }, 250);
+  // (a hitch partway through a film, or a stream that won't play: said, not a frozen picture; Play tries again from there)
+  v.addEventListener('error', function () {
+    var e0 = s.err, n0 = num;
+    setTimeout(function () {   // (the whole file failing at the start goes to the stream by itself: nothing to say then)
+      if (s.err !== e0 || num !== n0 || !P.el.classList.contains('on')) return;
+      var m = $('#pmsg'); m.dataset.nverr = 1; m.textContent = 'It stopped' + (e0 && e0.message ? ' (' + e0.message + ')' : '') + '. Press play to try again.'; m.classList.add('on');
+    }, 600);
+  });
+  v.addEventListener('playing', function () { var m = $('#pmsg'); if (m.dataset.nverr) { delete m.dataset.nverr; m.classList.remove('on'); } });
+  // ---- subtitles: each <track> the player adds stands for one here, loaded when it's turned on, its lines drawn over the film
+  var box = document.createElement('div'); box.className = 'pnsub'; box.setAttribute('aria-hidden', 'true');
+  P.el.insertBefore(box, $('#ptap')); var drawn = '';
+  function FT(el) { this.el = el; this.kind = el.kind || 'subtitles'; this.label = el.label || ''; this.language = el.srclang || ''; this.cues = null; this._m = 'disabled'; }
+  Object.defineProperty(FT.prototype, 'mode', { get: function () { return this._m; }, set: function (m) { this._m = m; if (m !== 'disabled') this.load(); draw(); } });
+  FT.prototype.load = function () {
+    var t = this; if (t.cues || t.busy || !t.el.src) return; t.busy = true;
+    fetch(t.el.src).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (x) { t.cues = vtt(x); t.busy = false; draw(); })
+      .catch(function () { t.busy = false; setTimeout(function () { if (t._m !== 'disabled' && !t.cues) t.load(); }, 5000); });   // (tried again in a moment)
+  };
+  function tracks() { return Array.prototype.map.call(v.querySelectorAll('track'), function (el) { return el._nv || (el._nv = new FT(el)); }); }
+  function vtt(x) {
+    var sec = function (a) { return a.trim().replace(',', '.').split(':').reduce(function (n, p) { return n * 60 + parseFloat(p); }, 0); }, out = [];
+    String(x).replace(/\r/g, '').split(/\n\s*\n/).forEach(function (b) {
+      var L = b.split('\n'), i = L.findIndex(function (l) { return l.indexOf('-->') >= 0; }); if (i < 0) return;
+      var m = L[i].match(/([\d:.,]+)\s*-->\s*([\d:.,]+)/), text = L.slice(i + 1).join('\n').trim();
+      if (m && text) out.push({ startTime: sec(m[1]), endTime: sec(m[2]), text: text });
+    });
+    return out;
+  }
+  var line = function (x) {   // (italics, bold and underlining kept; other marks, as speakers' names and colours, left out)
+    return esc(x.replace(/\{\\[^}]*\}/g, '')).replace(/&lt;(\/?)([ibu])&gt;/g, '<$1$2>').replace(/&lt;\/?[a-z][^&]*?&gt;/gi, '').replace(/\n/g, '<br>');
+  };
+  function draw() {
+    var t = tracks().filter(function (x) { return x._m === 'showing'; })[0], h = '';
+    if (t && t.cues && s.src) { var at = now(); h = t.cues.filter(function (c) { return c.startTime <= at && at < c.endTime; }).map(function (c) { return '<span>' + line(c.text) + '</span>'; }).join('<br>'); }
+    if (h !== drawn) { box.innerHTML = h; drawn = h; }
+  }
+})(P.v);
 function trailer(it) {
   musicHush();   // a trailer: its own player, YouTube's, not the film player (John, 8 Nov 2026: "video player isn't set up for
   // youtube trailers - it should probably have its own player"): the whole screen, the film's name and Close over it while it
@@ -9074,9 +9235,12 @@ function play(it, queue, fromStart) {
   // straight to the film. Only from the BFI page, and only from the start, not carrying on part way through: John, 26 Nov 2026, "when you
   // play the film from the collection (only when from the collection) the Kermode introduction should play first. you should be able to
   // skip it too")
+  // (the house it's played from: its film page's, else the collection page's own, as for the film's page (filmHouse); kept for the rest of a
+  // queue started there)
+  if (dlg.open || !P.el.classList.contains('on')) P.house = filmHouse(it, dlg.open ? S.sheetCtx : null);
   var km = null;
   if (P.skipPre === it.id) P.skipPre = null;
-  else if (S.view === 'collection' && document.documentElement.classList.contains('gbfi') && (fromStart || !(it.pos > 30))) {
+  else if (P.house === 'bfi' && (fromStart || !(it.pos > 30))) {
     if (it.type === 'movie') km = kermodeOf(it);
     // (a series' first episode, played from the start: the series' own introduction first (A Personal Journey with Martin Scorsese: 7 Dec 2026))
     else if (it.type === 'episode' && it.seriesId && (+it.season || 1) === 1 && +it.ep === 1) km = kermodeOf(LIB && LIB.items[it.seriesId]);
@@ -9084,7 +9248,7 @@ function play(it, queue, fromStart) {
   // (and from Moviedrome's page, its Moviedrome introduction first, as BBC2 had it before the film, Skip there too: John, 7 Dec 2026)
   // (whether it's started or part watched: Alex Cox first, then the film from where it was left: John, 7 Dec 2026, "Tapes should automatically play
   // the intro first if watched via the moviedrome page")
-  else if (mdHere()) {
+  else if (P.house === 'md') {
     if (it.type === 'movie') km = moviedromeOf(it);
     else if (it.type === 'episode' && it.seriesId && (+it.season || 1) === 1 && +it.ep === 1) km = moviedromeOf(LIB && LIB.items[it.seriesId]);
   }
@@ -9101,7 +9265,8 @@ function play(it, queue, fromStart) {
   if (DEMO) { $('#pmsg').textContent = 'In the demo there’s nothing to play. Once the Mac mini is connected, “' + showName(it) + '” plays here.'; $('#pmsg').classList.add('on'); return; }
   var tries = 0, ask = function () {   // (the Mac asleep: it wakes to the first knock; tell them, and knock again for a minute)
     var h = HEVC && !P.noHw;
-    return api('play?id=' + it.id + (h ? '&hevc=1' + (HEVC10 ? '&hevc10=1' : '') : '') + (AC3 ? '&ac3=1' : '') + (VP9 ? '&vp9=1' : '') + '&cant=1' + (P.aud[it.id] != null ? '&audio=' + P.aud[it.id] : '') + (P.noDirect === it.id ? '&nodirect=1' : '') + '&kind=' + encodeURIComponent(devKind())).catch(function (e) {
+    return api('play?id=' + it.id + (h ? '&hevc=1' + (HEVC10 ? '&hevc10=1' : '') : '') + (AC3 ? '&ac3=1' : '') + (VP9 ? '&vp9=1' : '') + '&cant=1' + (P.aud[it.id] != null ? '&audio=' + P.aud[it.id] : '') + (P.noDirect === it.id ? '&nodirect=1' : '') + '&kind=' + encodeURIComponent(devKind()) +
+      (TV && HW && HW.decoder ? '&dec=' + encodeURIComponent(String(HW.decoder).slice(0, 60)) : '') + (P.nopic && P.nopic.id === it.id ? '&nopic=' + encodeURIComponent(P.nopic.why.slice(0, 120)) : '')).catch(function (e) {
       if (e && (e.status === 401 || e.status === 403 || e.status === 404) || ++tries > 8 || P.it !== it) throw e;
       $('#pmsg').textContent = 'Waking the Mac mini… (a moment)'; $('#pmsg').classList.add('on');
       return new Promise(function (ok) { setTimeout(ok, 6000); }).then(ask);
@@ -9133,11 +9298,12 @@ function play(it, queue, fromStart) {
     $('#paud').hidden = !(info.audio && info.audio.length > 1); $('#paud').classList.toggle('on', !!(info.audio && info.audio.length && info.aud !== info.audio[0].i));
     var begin = function () { if (start > 5) try { v.currentTime = start; } catch (e) {} v.play().catch(function () {}); };
     if (P.hls) { P.hls.destroy(); P.hls = null; }
+    if (NV) v.nvStart = start > 5 ? start : 0;   // (the app's player opens it where it's to start, not at the start and then a jump)
     if (info.direct && !Q.has('hls')) { v.src = gwUrl(info.direct); v.addEventListener('loadedmetadata', begin, { once: true }); }
     // (a stream in pieces: Apple's own player on Apple's devices; elsewhere the page's own (hls.js), which the page sizes. The Fire TV's
     // browser view also says it plays these streams itself, but hands them to Android's player, which draws the film full screen and
     // stretched whatever the page says: the page's frame then showed a cut-out of it (John, 11 Nov 2026: "It's put bars and cut it off"))
-    var native = v.canPlayType('application/vnd.apple.mpegurl') && (!(window.Hls && Hls.isSupported()) || /Apple/.test(navigator.vendor || '') || store.get('grifflix-tvhls') === 'native');
+    var native = NV || v.canPlayType('application/vnd.apple.mpegurl') && (!(window.Hls && Hls.isSupported()) || /Apple/.test(navigator.vendor || '') || store.get('grifflix-tvhls') === 'native');
     if (info.direct && !Q.has('hls')) {}   // (the whole file, above: not then swapped for the stream, as it was from 11 Nov 2026 to 12 Nov, when nothing played whole)
     else if (native) { v.src = gwUrl(info.hls); v.addEventListener('loadedmetadata', begin, { once: true }); }
     else if (window.Hls && Hls.isSupported()) {
@@ -9173,7 +9339,8 @@ function play(it, queue, fromStart) {
     if (HW && HW.hevc && !P.noHw && info.hv) {   // (trusting the TV's hardware over its browser: if the film doesn't get going, the Mac converts it after all, and this TV isn't trusted again)
       var t0 = Date.now(), gone = false, fall = function () {
         if (gone || P.it !== it) return; gone = true; clearInterval(P.hwT); v.removeEventListener('error', fall);
-        store.set('grifflix-hwhevc', 'bad'); HW = null; HEVC = false; HEVC10 = false;
+        if (!NV) store.set('grifflix-hwhevc', 'bad');   // (the app's own player: not held against the TV after this time)
+        HW = null; HEVC = false; HEVC10 = false;
         P.noHw = true; P.startAt = Math.max(start, v.currentTime || 0); play(it, P.queue, fromStart);
       };
       v.addEventListener('error', fall, { once: true });
@@ -9184,11 +9351,45 @@ function play(it, queue, fromStart) {
         if (Date.now() - t0 > 25000) fall();
       }, 1000);
     }
+    if (NV && v.nvPic) nvPicWatch(it, info, start, fromStart);
   }).catch(function (e) { $('#pmsg').textContent = (e && e.message) || 'It won’t play just now.'; $('#pmsg').classList.add('on'); });
+}
+// (the TV's own player playing the sound and no picture, or hardly any (John, 9 Dec 2026, Nirvanna on the first stick: "Nirvanna still playing
+// black screen sound only. Says playing as is"). An HEVC film handed to the TV as it is: the Mac mini makes it H.264 as it plays instead, from
+// where it was, and this TV's HEVC decoder isn't trusted again with this build of the app (NVBAD). Anything else: said, with why
+function nvPicWatch(it, info, start, fromStart) {
+  var v = P.v, played = 0, last = null, gone = false;
+  var no = function (why) {
+    if (gone || P.it !== it) return; gone = true; clearInterval(P.picT); v.removeEventListener('nvnopic', onNo);
+    var q = v.nvPic(), at = Math.max(start, v.currentTime || 0);
+    P.nopic = { id: it.id, why: why + (q.dec ? ' (' + q.dec + ')' : '') };
+    if (info.hv && !P.noHw) {
+      try { store.set('grifflix-nvhevc', 'bad ' + (GRIFFLIXTV.build ? GRIFFLIXTV.build() : 0)); } catch (e) {}
+      HEVC = false; HEVC10 = false; P.noHw = true; P.startAt = at;
+      toast('No picture from this TV’s HEVC decoder: the Mac mini is making it H.264 as it plays');
+      play(it, P.queue, fromStart);
+      return;
+    }
+    var m = $('#pmsg'); m.dataset.nverr = 1;
+    m.textContent = 'This TV is playing the sound but not showing the picture (' + why + (q.dec ? ', ' + q.dec : '') + ').'; m.classList.add('on');
+  };
+  var onNo = function () { var q = v.nvPic(); no(q.nov || 'no decoder for it'); };
+  v.addEventListener('nvnopic', onNo);
+  if (v.nvPic().nov) return onNo();
+  clearInterval(P.picT); P.picT = setInterval(function () {
+    if (P.it !== it || P.info !== info || gone) { clearInterval(P.picT); v.removeEventListener('nvnopic', onNo); return; }
+    var q = v.nvPic(), t = v.currentTime;
+    if (q.fr == null) return;   // (an app from before: it doesn't say)
+    if (last != null && !v.paused && !v.seeking && t > last && t - last < 3) played += t - last;   // (the sound going on, a second at a time)
+    last = t;
+    if (played < 8) return;
+    clearInterval(P.picT); v.removeEventListener('nvnopic', onNo);
+    if (q.fr < played * 2) no(q.fr ? 'only ' + q.fr + ' pictures in ' + Math.round(played) + ' seconds' : 'no pictures shown');   // (under 2 a second: no film)
+  }, 1000);
 }
 function devKind() {   // (what this is, in a word or two, for the admin page's Playing now)
   var u = navigator.userAgent;
-  if (TV) return 'Fire TV';
+  if (TV) return 'Fire TV' + (HW && HW.model ? ' ' + String(HW.model).slice(0, 12) : '') + (NV ? ' · app' : '');   // (which stick, and whether the app or its browser view plays it)
   var d = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(u) ? 'Android' : /Macintosh/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'computer';
   var w = /[?&]app=/.test(location.search) ? 'app' : /Edg\//.test(u) ? 'Edge' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : '';
   return d + (w ? ' · ' + w : '');
@@ -9204,13 +9405,22 @@ function howLook(info, it, now) {   // whether the Mac mini is converting this f
       el.textContent = j.how === 'asis' ? 'Playing as it is' : j.how === 'wait' ? 'Starting…' :
         'Converted by the Mac mini' + (j.why ? ': ' + j.why : '') + (j.speed ? ' · ' + (j.speed >= 1 ? 'keeping up' : 'slower than the film, it may stop') + ' (' + j.speed + '×)' : '');
       el.title = j.say || '';
+      if (NV && P.v.nvPic) {   // (the TV's own player: the picture it shows, by which decoder; or none)
+        var q = P.v.nvPic();
+        if (q.nov) el.textContent += ' · no picture: ' + q.nov;
+        else if (q.fr != null) el.textContent += ' · TV’s player: ' + (q.fr ? q.fr.toLocaleString('en-GB') + ' pictures shown' + (q.dr ? ', ' + q.dr.toLocaleString('en-GB') + ' dropped' : '') : 'no pictures yet') + (q.dec ? (q.fr ? ' by ' : ', decoder ') + q.dec : '') + (q.way === 'texture' ? ' (picture the other way)' : '');
+      }
       el.className = 'phow ' + j.how; el.hidden = !P.showHow;
-      if (j.how === 'wait' || j.how === 'conv') P.howT = setTimeout(function () { look(n + 1); }, n < 3 ? 6000 : 30000);
+      if (j.how === 'wait' || j.how === 'conv' || (NV && n < 6)) P.howT = setTimeout(function () { look(n + 1); }, n < 3 ? 6000 : 30000);   // (the TV's own player: its pictures counted for a while)
     }).catch(function () {});   // (an older Mac: nothing shown)
   };
   P.howT = setTimeout(function () { look(0); }, now ? 0 : info.direct ? 1500 : 7000);
 }
-function saveProgress() { if (P.it && P.v.currentTime > 0 && !DEMO && !PUBLIC) api('progress', { id: P.it.id, pos: P.v.currentTime, secs: P.v.duration || (P.info && P.info.secs) || 0 }).then(function () { P.it.pos = P.v.currentTime; }).catch(function () {}); }
+function nvSay() {   // (the TV's own player's picture, in a line for the Mac mini's log)
+  var q = NV && P.v.nvPic ? P.v.nvPic() : null; if (!q || q.fr == null) return undefined;
+  return devKind() + ': ' + (q.nov ? 'no picture, ' + q.nov : q.fr + ' pictures shown, ' + q.dr + ' dropped') + (q.dec ? ', ' + q.dec : '') + (q.way === 'texture' ? ', picture the other way (TextureView)' : '');
+}
+function saveProgress() { if (P.it && P.v.currentTime > 0 && !DEMO && !PUBLIC) api('progress', { id: P.it.id, pos: P.v.currentTime, secs: P.v.duration || (P.info && P.info.secs) || 0, nv: nvSay() }).then(function () { P.it.pos = P.v.currentTime; }).catch(function () {}); }
 function stopPlayer(stay) {
   var tf = $('#player iframe.trailer');
   if (tf) { tf.remove(); P.v.classList.remove('hide'); P.el.classList.remove('on', 'trailering'); document.documentElement.style.overflow = ''; return; }
