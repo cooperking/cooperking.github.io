@@ -15994,7 +15994,10 @@ def keep_converting():
                 newer = os.path.getmtime(script) > float(cur.get('started') or 0) + 5
             except (OSError, TypeError, ValueError):
                 newer = False
-            if alive and newer and cur.get('state') == 'waiting':
+            # (and one paused part way through a repackaging, which is quickly done again: Tongues Untied, paused while films downloaded from
+            # 17:13 on 8 Dec 2026, held the converter on its old version all night, with 105 more downloads to come)
+            paused_remux = cur.get('state') == 'paused' and (cur.get('mode') == 'remux' or cur.get('why') == 'a film is downloading')
+            if alive and newer and (cur.get('state') == 'waiting' or paused_remux):
                 pid_ = conv_alive(cur)
                 try:
                     os.kill(pid_, 15)
@@ -16004,7 +16007,8 @@ def keep_converting():
                     time.sleep(1)
                     if not conv_alive(cur):
                         break
-                log('The converter: only waiting, and a newer version here: started again as it')
+                log('The converter: %s, and a newer version here: started again as it' % (
+                    'paused while repackaging %s' % cur.get('name') if paused_remux else 'only waiting'))
                 alive = bool(conv_alive(cur))
             recently_done = cur.get('state') == 'finished' and time.time() - (cur.get('at') or 0) < 12 * 3600 and not load(os.path.join(home, 'convert-new.json'), [])   # (films just brought in: started for them)
             if os.path.exists(script) and not alive and not recently_done:
