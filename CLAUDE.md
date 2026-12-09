@@ -22,3 +22,14 @@ own (`/Applications/Jellyfin.app/Contents/MacOS/ffmpeg`), not on the path: tell 
 John's wish (26 Nov 2026): start the new repository from the current files only, without the old history (the old history still holds,
 for 22 Nov 2026 00:26–10:26, the AFI Catalog text that was then in `grifflix/data/d/*.json` and `library.json`). Don't rewrite this
 repository's history for it.
+
+## Grifflix: a collection's own look only from its own page
+
+John's rule (9 Dec 2026): "only open in BFI, A24, Moviedrome, criterion views, when coming from their respective collection view. It's
+important as if other views are added I don't want to keep getting this corrected".
+
+- A house look (Criterion's, A24's, the BFI's, Moviedrome's, and any house added later) on a film's page, or anything that goes with it
+  (Kermode or Moviedrome introductions first, the VHS player, a house's synopsis or buttons), only when the film was opened from that
+  collection's own page. Never because of what collections a film is in, its spine number, or any other mark on the film.
+- In the page this is `filmHouse()` and `pageHouse()` in `_grifflix/web/template.html`: a new house adds its page class to `HOUSECLS`
+  and uses `filmHouse(it, ctx)` / `P.house`, never a membership test of its own.

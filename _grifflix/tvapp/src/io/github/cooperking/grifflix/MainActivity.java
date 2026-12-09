@@ -350,7 +350,11 @@ public class MainActivity extends Activity {
     void menu() {
         // (the draft too, to try on the TV before it's published: John publishes it from the admin page)
         final boolean draft = web.getUrl() != null && web.getUrl().contains("/grifflix/draft");
-        String[] items = { "Sign in with a code", "Check for a new version", "Reload", draft ? "Back to Grifflix" : "Open the draft" };
+        // (and the film's picture drawn with the page instead of behind it: for a TV that plays a film's sound, counts its pictures, and
+        // shows nothing (John, 9 Dec 2026, the first stick: "black screen sound only"))
+        final boolean tex = prefs.getBoolean("texture", false);
+        String[] items = { "Sign in with a code", "Check for a new version", "Reload", draft ? "Back to Grifflix" : "Open the draft",
+            tex ? "Picture: the usual way" : "Picture: the other way" };
         new AlertDialog.Builder(this)
             .setTitle("Grifflix · build " + myBuild())
             .setItems(items, new DialogInterface.OnClickListener() {
@@ -358,7 +362,13 @@ public class MainActivity extends Activity {
                     if (which == 0) codeSignIn();
                     else if (which == 1) checkForUpdate(true);
                     else if (which == 2) web.reload();
-                    else { if (film != null) film.stop(); web.loadUrl(draft ? HOME : HOME + "draft/"); }
+                    else if (which == 3) { if (film != null) film.stop(); web.loadUrl(draft ? HOME : HOME + "draft/"); }
+                    else {
+                        prefs.edit().putBoolean("texture", !tex).apply();
+                        if (film != null) { film.drop(); film = null; }
+                        Toast.makeText(MainActivity.this, tex ? "The picture the usual way: play the film again" : "The picture the other way: play the film again", Toast.LENGTH_LONG).show();
+                        web.reload();
+                    }
                 }
             })
             .show();
