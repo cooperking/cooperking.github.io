@@ -6081,7 +6081,7 @@
    "sound": [
     "Mellow",
     "Energetic",
-    "Dreamy"
+    "Melancholy"
    ],
    "claude": [
     "Dark",
@@ -11639,8 +11639,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Dreamy",
     "Mellow",
+    "Dreamy",
     "Romantic"
    ],
    "claude": [
@@ -18548,8 +18548,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Dreamy",
     "Uplifting",
+    "Dreamy",
     "Mellow"
    ],
    "claude": [
@@ -21023,7 +21023,7 @@
    "sound": [
     "Melancholy",
     "Mellow",
-    "Dreamy"
+    "Bittersweet"
    ],
    "claude": [
     "Joyful",
@@ -25768,7 +25768,7 @@
    "sound": [
     "Energetic",
     "Joyful",
-    "Playful"
+    "Melancholy"
    ],
    "claude": [
     "Romantic",
@@ -26137,7 +26137,7 @@
      9
     ],
     [
-     "Dreamy",
+     "Bittersweet",
      6
     ]
    ],
@@ -26155,7 +26155,7 @@
        9
       ],
       [
-       "Dreamy",
+       "Bittersweet",
        6
       ]
      ]
@@ -26165,7 +26165,7 @@
    "sound": [
     "Dark",
     "Melancholy",
-    "Dreamy"
+    "Bittersweet"
    ],
    "listeners": "none",
    "styles": [
@@ -26603,7 +26603,7 @@
     ],
     [
      "Joyful",
-     30
+     29
     ],
     [
      "Uplifting",
@@ -26621,7 +26621,7 @@
       ],
       [
        "Joyful",
-       30
+       29
       ],
       [
        "Uplifting",
@@ -27109,16 +27109,16 @@
    "title": "We Need a Bigger Dumpster",
    "artist": "Cheekface",
    "moods": [
-    "Joyful",
-    "Energetic"
+    "Energetic",
+    "Joyful"
    ],
    "moodMix": [
     [
-     "Joyful",
+     "Energetic",
      37
     ],
     [
-     "Energetic",
+     "Joyful",
      37
     ],
     [
@@ -27132,11 +27132,11 @@
      100,
      [
       [
-       "Joyful",
+       "Energetic",
        37
       ],
       [
-       "Energetic",
+       "Joyful",
        37
       ],
       [
@@ -27148,8 +27148,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Joyful",
     "Energetic",
+    "Joyful",
     "Playful"
    ],
    "listeners": "none",
@@ -28448,7 +28448,7 @@
     ],
     [
      "Energetic",
-     14
+     15
     ]
    ],
    "moodEvidence": [
@@ -28466,7 +28466,7 @@
       ],
       [
        "Energetic",
-       14
+       15
       ]
      ]
     ]
@@ -28586,7 +28586,7 @@
     ],
     [
      "Uplifting",
-     14
+     15
     ],
     [
      "Romantic",
@@ -28604,7 +28604,7 @@
       ],
       [
        "Uplifting",
-       14
+       15
       ],
       [
        "Romantic",
@@ -28719,7 +28719,7 @@
    "moodMix": [
     [
      "Dark",
-     86
+     87
     ],
     [
      "Energetic",
@@ -28737,7 +28737,7 @@
      [
       [
        "Dark",
-       86
+       87
       ],
       [
        "Energetic",
@@ -29129,7 +29129,7 @@
      17
     ],
     [
-     "Dreamy",
+     "Energetic",
      12
     ]
    ],
@@ -29147,7 +29147,7 @@
        17
       ],
       [
-       "Dreamy",
+       "Energetic",
        12
       ]
      ]
@@ -29157,7 +29157,7 @@
    "sound": [
     "Joyful",
     "Mellow",
-    "Dreamy"
+    "Energetic"
    ],
    "listeners": "none",
    "styles": [
@@ -29613,7 +29613,7 @@
     ],
     [
      "Energetic",
-     21
+     20
     ],
     [
      "Joyful",
@@ -29631,7 +29631,7 @@
       ],
       [
        "Energetic",
-       21
+       20
       ],
       [
        "Joyful",
@@ -30016,7 +30016,7 @@
    "moodMix": [
     [
      "Bittersweet",
-     41
+     42
     ],
     [
      "Romantic",
@@ -30034,7 +30034,7 @@
      [
       [
        "Bittersweet",
-       41
+       42
       ],
       [
        "Romantic",
@@ -30797,7 +30797,7 @@
     ],
     [
      "Joyful",
-     17
+     16
     ]
    ],
    "moodEvidence": [
@@ -30815,7 +30815,7 @@
       ],
       [
        "Joyful",
-       17
+       16
       ]
      ]
     ]
@@ -31685,6 +31685,121 @@
     "indie",
     "indie rock",
     "rock"
+   ],
+   "check": true
+  },
+  "3OVFDi3mWcwXo7WnqsNFh4": {
+   "n": 302,
+   "title": "Sexy to Someone",
+   "artist": "Clairo",
+   "moods": [
+    "Dreamy"
+   ],
+   "moodMix": [
+    [
+     "Dreamy",
+     51
+    ],
+    [
+     "Romantic",
+     16
+    ],
+    [
+     "Mellow",
+     11
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Dreamy",
+       51
+      ],
+      [
+       "Romantic",
+       16
+      ],
+      [
+       "Mellow",
+       11
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Dreamy",
+    "Romantic",
+    "Mellow"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Downtempo",
+    "Instrumental",
+    "Jazzy Hip-Hop"
+   ],
+   "genres": [
+    "Indie"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Indie",
+     56
+    ],
+    [
+     "Pop",
+     15
+    ],
+    [
+     "Electronic",
+     14
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     71,
+     [
+      [
+       "Indie",
+       79
+      ],
+      [
+       "Pop",
+       21
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     29,
+     [
+      [
+       "Electronic",
+       47
+      ],
+      [
+       "Hip-hop",
+       45
+      ],
+      [
+       "Soul & R&B",
+       8
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "alternative",
+    "bedroom pop",
+    "dream pop",
+    "indie",
+    "indie pop",
+    "pop"
    ],
    "check": true
   }
