@@ -169,8 +169,10 @@ def is_hdr(v):
 POOR = .035   # (the Library's line for a poor copy: bits of picture per pixel per frame, allowing for how efficient its format is)
 
 
-# (every film made again is made HEVC (H.265), 8-bit, in an MP4 labelled hvc1 as Apple's devices need: about 60% of H.264's rate for the same
-# picture, so the whole library about 40% smaller at the same picture; it plays almost everywhere, and where it doesn't the player says why.
+# (every film made again is made HEVC (H.265), 8-bit, in an MP4 labelled hvc1 as Apple's devices need; it plays almost everywhere, and where
+# it doesn't the player says why. Not "about 40% smaller at the same picture", as was said here and on the admin page before 9 Dec 2026: that
+# holds only for a film made from its master at a generous rate. A film already compressed loses picture every time it's compressed again,
+# and the more so the smaller it's made, worst in night scenes. So nothing is made again to save space now (NO_SHRINK, above).
 # John, 25 Nov 2026, "My aim is to have good 1080p mp4 films in a format playable everywhere (or almost everywhere) ... as small as they can be
 # without losing noticeable quality" ... "HEVC is fine, so go ahead")
 HEVC_OUT = True
@@ -180,7 +182,7 @@ HEVC_OUT = True
 SPLIT = True
 VT_Q = int(os.environ.get('GRIFFLIX_VT_Q') or 60)   # (the hardware encoder's quality for making a film smaller, as on John's Mac)
 XD = ('other', 'others', 'extras', 'extra', 'featurettes', 'behind the scenes', 'deleted scenes', 'interviews', 'trailers', 'shorts', 'scenes', 'bonus', 'clips')
-HE = 1.6   # (H.264 needs this many times HEVC's rate for the same picture)
+HE = 1.6   # (H.264 needs about this many times HEVC's rate for a like picture, made from the same master: not from an H.264 copy)
 
 
 def size_top(w, h):
@@ -226,8 +228,8 @@ def est_save(ms, gb, mins, mode):
 
 
 def reencode_reason(v, mbps, hdr):
-    """Why a film's picture is to be made again (HEVC), or None if it stays as it is: bigger than 1080p; H.264 (made HEVC, about 40%
-    smaller); HEVC well over what it would be made at; a format not every device plays. Never an HDR one (its colours: kept as it is), a
+    """Why a film's picture is to be made again (HEVC), or None if it stays as it is: a format not every device plays. (With NO_SHRINK, as
+    since 9 Dec 2026, never to make it smaller: not bigger than 1080p, H.264 or HEVC well over what it would be made at.) Never an HDR one (its colours: kept as it is), a
     poor copy (it would come out no better: left for replacing), or 10-bit HEVC at a fair rate (it plays: John, 16 Nov 2026)."""
     vc = (g(v, 'Codec') or '').lower()
     w, h = g(v, 'Width', 0), g(v, 'Height', 0)
@@ -326,13 +328,13 @@ def why(ms):
 
 
 def shrinks(ms):
-    """A film to be repackaged whose picture is much bigger than it need be: its rate (Mbps) if so, else 0. On John's Mac it's then made
+    """(Always 0 with NO_SHRINK, as since 9 Dec 2026: nothing made smaller.) A film to be repackaged whose picture is much bigger than it need be: its rate (Mbps) if so, else 0. On John's Mac it's then made
     smaller straight away, not only repackaged: at least one and a half times the converted rate (6 Mbps at 1080p, 3.5 at 720p, 2 below);
     never HEVC (H.264 needs more for the same picture), HDR (its colours), or one bigger than 1080p (converted anyway). John, 25 Nov 2026,
     "if that's happening on my mac it should say it's a full conversion job" ... "Convert only if smaller"."""
     streams = g(ms, 'MediaStreams', [])
     v = next((x for x in streams if g(x, 'Type') == 'Video'), None)
-    if not v or is_hdr(v):
+    if NO_SHRINK or not v or is_hdr(v):
         return 0
     w, h = g(v, 'Width', 0), g(v, 'Height', 0)
     if w > MAX_W + 8 or h > MAX_H + 8:
@@ -980,6 +982,11 @@ def convert(item, ffmpeg, ffprobe, st):
     ow_ = iw_ * oh / ih_ if ih_ else 1920
     floor_ = POOR * ow_ * oh * 24 * 1.3 / 1000 / (HE if HEVC_OUT else 1)
     cap = int(min(top, max(750 if HEVC_OUT else 1200, floor_, src_kbps * eff_ if src_kbps > 0 else top)))
+    # (a film converted because it can't play as it is (its format), not held to the rate for its size (6 Mbps at 1080p, H.264's terms) as
+    # before: that too took picture away to save space, from a VC-1 or MPEG-2 film well above it. Its own picture's worth now, whatever that
+    # comes to, and never below the good line: John, 9 Dec 2026, "We should never have been saving space by taking away quality")
+    if NO_SHRINK and src_kbps > 0:
+        cap = int(max(750 if HEVC_OUT else 1200, floor_, src_kbps * eff_))
     cmd += ['-map_metadata', '0', '-map_chapters', '0']
     if remux:   # (the picture copied as it is; HEVC labelled hvc1, as Apple's devices need, not hev1)
         cmd += ['-c:v', 'copy', '-disposition:v:0', 'default'] + (['-tag:v', 'hvc1'] if v.get('codec_name') == 'hevc' else [])
