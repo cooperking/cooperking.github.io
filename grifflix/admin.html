@@ -582,7 +582,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       <section class="card" data-tab="library">
         <div class="kicker">Library</div>
         <h2 id="lbhead">Every film’s <em>quality</em></h2>
-        <p class="stat" id="lbsay">Each film’s file as it is, and what Grifflix will do with it, by the converter’s own rules: <b>Replace</b>, a poor copy for its size (Grifflix won’t convert it: it couldn’t come out better); <b>Make smaller</b>, on your Mac, as HEVC: every H.264 film (about 40% smaller, the same picture), and HEVC well over what it would be made at (5.6 Mbps at 1080p); <b>Convert</b>, so it plays everywhere; <b>Repackage</b>, the picture untouched; or <b>Nothing to do</b>, and why it’s the size it is. Each says what it would come out as. All of it can be copied into a Google Sheet.</p>
+        <p class="stat" id="lbsay">Each film’s file as it is, and what Grifflix will do with it, by the converter’s own rules: <b>Replace</b>, a poor copy for its size (Grifflix won’t convert it: it couldn’t come out better); <b>Make smaller</b>, on your Mac, as HEVC: every H.264 film (about 40% smaller, the same picture), and HEVC well over what it would be made at (5.6 Mbps at 1080p); <b>Convert</b>, so it plays everywhere; <b>Repackage</b>, the picture untouched; or <b>Nothing to do</b>, and why it’s the size it is. Each says what it would come out as. <b>Dark scenes</b> (below): films whose picture gets so few bits for its size that night scenes are likely to break into blocks, worst first, to check and replace: a guess from the file, so one that’s mostly daylight may look fine. All of it can be copied into a Google Sheet.</p>
         <p class="stat" id="lbwhen" style="margin:6px 0 0;opacity:.75"></p>
         <div class="state"><button class="btn" id="lbgo" type="button">Look at the library</button></div>
         <div id="lbui" hidden>
@@ -884,6 +884,15 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         <p class="stat" id="tcsay">Looking on the Mac mini…</p>
         <div class="state" id="tcpickbar" hidden><button class="btn primary" type="button" id="tcgo" disabled>Open ticked in tabs</button><button class="btn" type="button" id="tcall">Tick all</button></div>
         <div id="tclist"></div>
+      </section>
+      <section class="card" data-tab="tocheck">
+        <div class="kicker">Dark scenes</div>
+        <h2>Night scenes that may <em>break up</em></h2>
+        <p class="stat">Films whose picture gets so few bits for its size that its night scenes are likely to break into blocks and stepped bands, though it looks fine in daylight, as Obsession (2025) did; worst first. It’s a guess from each file, so look at a dark scene or two: <b>Looks fine</b> takes a film off the list; <b>Breaks up</b> keeps it at the top, as one to replace.</p>
+        <p class="stat" id="dksay">Looking at the library…</p>
+        <div class="state" id="dkbar" hidden><button class="btn primary" type="button" id="dkgo" disabled>Open ticked in tabs</button><button class="btn" type="button" id="dkall">Tick all shown</button><button class="btn" type="button" id="dkfine">Show the ones that look fine</button><button class="btn" type="button" id="dkcopy">Copy for Google Sheets</button></div>
+        <ul class="changes lbl" id="dklist"></ul>
+        <div class="state"><button class="btn" id="dkmore" type="button" style="display:none">More</button></div>
       </section>
       <section class="card" data-tab="a24">
         <div class="kicker">A24</div>
@@ -4208,10 +4217,31 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     }
     return { q: q, res: res, why: why, bpp: bpp == null ? 1 : bpp };
   }
+  // (dark scenes: a picture given few bits for its size breaks into blocks and stepped bands in its night scenes, where an encoder spends least,
+  // though it looks fine in daylight: John, 9 Dec 2026, Obsession (2025), 1.2 Mbps for its 1080p 8-bit HEVC picture, "fine quality apart from
+  // night scenes when it became very distorted ... Put it in admin to check". Its picture's own rate (its sound left out: the Mbps above counts
+  // both) for its size and frames a second, allowing for its format (HEVC needs less than H.264) and 10-bit (which holds shadows better); the
+  // line a little above Obsession's. A guess from the file: a film that's mostly daylight may look fine. HDR films are judged as HDR, above)
+  var DARKLINE = .042, DARKG = /horror|thriller|crime|mystery|noir|war/i, DK = { marks: {}, fine: false, n: 50, picked: {} };
+  function lbDark(x) {
+    if (x.tv || !x.w || !x.h || x.hdrt) return null;
+    var k = x.vk || (x.mbps ? Math.max(0, x.mbps * 1000 - 192) : 0);
+    if (!k) return null;
+    var eff = /hevc|h265|vp9/.test(x.v || '') ? 1.6 : x.v === 'av1' ? 2 : x.v === 'h264' ? 1 : .6;
+    var bpp = k * 1000 * eff / (x.w * x.h * (x.fps || 24)) * (x.b > 8 ? 1.3 : 1);
+    if (bpp >= DARKLINE) return null;
+    return { bpp: bpp, mb: Math.round(k / 100) / 10, gn: (x.gn || []).filter(function (g) { return DARKG.test(g); }) };
+  }
+  function lbDarkSay(x) {
+    var d = x.dk, vn = { h264: 'H.264', hevc: 'HEVC', h265: 'HEVC', mpeg4: 'MPEG-4', mpeg2video: 'MPEG-2', vc1: 'VC-1', av1: 'AV1', vp9: 'VP9' }[x.v] || (x.v || '').toUpperCase();
+    return d ? '<b>Dark scenes</b>: likely to break into blocks at night: its picture gets only ' + d.mb + ' Mbps (' + vn + (x.b > 8 ? ' 10-bit' : ' 8-bit') + ', ' + x.g.res + ')' +
+      (d.gn.length ? ' · ' + esc(d.gn.join(', ')) + ': likely many night scenes' : '') +
+      ({ fine: ' · you looked: it looks fine', bad: ' · you looked: it breaks up, to replace' }[(DK.marks[x.id] || {}).v] || '') : '';
+  }
   function lbRows(L) {   // (for a spreadsheet: one row a film)
     var vn = function (v) { return { h264: 'H.264', hevc: 'HEVC', h265: 'HEVC', mpeg4: 'MPEG-4', mpeg2video: 'MPEG-2', vc1: 'VC-1', av1: 'AV1', vp9: 'VP9' }[v] || (v || '').toUpperCase(); };
-    return [['Film', 'Year', 'Size', 'Width', 'Height', 'Format', 'Bit depth', 'Mbps', 'GB', 'Minutes', 'Sound', 'Verdict', 'Why', 'Mac mini’s converter', 'Grifflix link']].concat(L.map(function (x) {
-      return [x.n || '', x.y || '', x.g.res, x.w || '', x.h || '', vn(x.v), x.b > 8 ? '10-bit' : '8-bit', x.mbps || '', x.gb || '', x.mins || '', x.a || '', LBK[(x.p || lbPlan(x)).k], (x.p || lbPlan(x)).say.replace(/<[^>]+>/g, ''), x.why || (x.conv ? (x.rp ? 'repackaged' : 'converted') : ''), 'https://grifflix.co.uk/#film/' + (flId(x.n, x.y) || x.id)];
+    return [['Film', 'Year', 'Size', 'Width', 'Height', 'Format', 'Bit depth', 'Mbps', 'GB', 'Minutes', 'Sound', 'Verdict', 'Why', 'Mac mini’s converter', 'Grifflix link', 'Dark scenes']].concat(L.map(function (x) {
+      return [x.n || '', x.y || '', x.g.res, x.w || '', x.h || '', vn(x.v), x.b > 8 ? '10-bit' : '8-bit', x.mbps || '', x.gb || '', x.mins || '', x.a || '', LBK[(x.p || lbPlan(x)).k], (x.p || lbPlan(x)).say.replace(/<[^>]+>/g, ''), x.why || (x.conv ? (x.rp ? 'repackaged' : 'converted') : ''), 'https://grifflix.co.uk/#film/' + (flId(x.n, x.y) || x.id), lbDarkSay(x).replace(/<[^>]+>/g, '')];
     }));
   }
   // (films in the library ticked, as the missing box set films are, and opened in John's Search Tab Opener or downloaded: the chosen, or with
@@ -4226,7 +4256,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   function lbCsvOf(list) { return '\ufeff' + lbRows(list).map(function (r) { return r.map(function (c) { c = String(c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\r\n'); }
   var LBSTO = null;
   function lbStoPrep() {   // (made ready beforehand, compressed into its link, so the tab opens at once when pressed: as for the box sets)
-    var o = lbPickRows(), csv = lbCsvOf(o.list), nm = (o.ch ? 'Grifflix films chosen ' : 'Grifflix library ' + ({ replace: 'to replace', convert: 'to convert', good: 'good' }[LB.f] || 'list') + ' ') + new Date().toISOString().slice(0, 10);
+    var o = lbPickRows(), csv = lbCsvOf(o.list), nm = (o.ch ? 'Grifflix films chosen ' : 'Grifflix library ' + ({ replace: 'to replace', convert: 'to convert', good: 'good', dark: 'dark scenes to check' }[LB.f] || 'list') + ' ') + new Date().toISOString().slice(0, 10);
     var base = 'https://cooperking.github.io/search-tab-opener/#from=grifflix&name=' + encodeURIComponent(nm), b64 = btoa(unescape(encodeURIComponent(csv)));
     var me = LBSTO = { url: base + (b64.length < 24000 ? '&csv=' + encodeURIComponent('data:text/csv;base64,' + b64) : ''), csv: csv, name: nm, n: o.list.length, ch: o.ch };
     if (typeof CompressionStream !== 'undefined') new Response(new Blob([csv]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer().then(function (ab) {
@@ -4278,24 +4308,24 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     var isRp = function (x) { return /^to repackage/.test(x.why || ''); }, isSh = function (x) { return /^to make smaller/.test(x.why || ''); }, isCv = function (x) { return !!x.why && !isRp(x) && !isSh(x); };
     var all0 = LB.all || [], rc = {}; all0.forEach(function (x) { rc[x.g.res] = (rc[x.g.res] || 0) + 1; });
     var all = all0.filter(function (x) { return LB.r === 'all' || x.g.res === LB.r; });   // (the size chosen: everything below is within it)
-    var cnt = { replace: 0, smaller: 0, convert: 0, repackage: 0, good: 0, ps: 0, tv: 0, film: 0 }, save = 0; all.forEach(function (x) { x.p = lbPlan(x); cnt[x.p.k]++; if (x.p.k === 'smaller') save += x.p.save || 0; if (x.ps) cnt.ps++; cnt[x.tv ? 'tv' : 'film']++; });
+    var cnt = { replace: 0, smaller: 0, convert: 0, repackage: 0, good: 0, ps: 0, tv: 0, film: 0, dark: 0 }, save = 0; all.forEach(function (x) { x.p = lbPlan(x); cnt[x.p.k]++; if (x.dk) cnt.dark++; if (x.p.k === 'smaller') save += x.p.save || 0; if (x.ps) cnt.ps++; cnt[x.tv ? 'tv' : 'film']++; });
     var chip = function (c, on, n, attr) { return '<button type="button" ' + attr + '="' + c[0] + '" aria-pressed="' + on + '">' + c[1] + (n == null ? '' : ' ' + n) + '</button>'; };
     $('#lbres').innerHTML = [['all', 'Every size']].concat(LBRES.filter(function (r) { return rc[r]; }).map(function (r) { return [r, r === '?' ? 'Size unknown' : r]; })).map(function (c) { return chip(c, LB.r === c[0], c[0] === 'all' ? all0.length : rc[c[0]], 'data-r'); }).join('');
-    if (['replace', 'smaller', 'convert', 'repackage', 'good', 'all', 'big', 'ps', 'tv', 'film'].indexOf(LB.f) < 0) LB.f = 'replace';
+    if (['replace', 'smaller', 'convert', 'repackage', 'good', 'all', 'big', 'ps', 'tv', 'film', 'dark'].indexOf(LB.f) < 0) LB.f = 'replace';
     $('#lbchips').innerHTML = [['replace', 'Replace'], ['smaller', 'Make smaller'], ['convert', 'Convert'], ['repackage', 'Repackage'], ['good', 'Nothing to do'], ['all', 'All']].map(function (c) { return chip(c, LB.f === c[0], c[0] === 'all' ? all.length : cnt[c[0]], 'data-f'); }).join('') +
       (LB.f === 'smaller' && save ? '<small style="opacity:.8;margin-left:6px">making them all smaller would free about ' + Math.round(save) + ' GB</small>' : '');
-    $('#lbqueue').innerHTML = [['film', 'Films'], ['tv', 'TV episodes'], ['big', 'Largest'], ['ps', 'Picture subtitles']].map(function (c) { return chip(c, LB.f === c[0], c[0] === 'big' ? null : cnt[c[0]], 'data-f'); }).join('');
+    $('#lbqueue').innerHTML = [['film', 'Films'], ['tv', 'TV episodes'], ['big', 'Largest'], ['ps', 'Picture subtitles'], ['dark', 'Dark scenes']].map(function (c) { return chip(c, LB.f === c[0], c[0] === 'big' ? null : cnt[c[0]], 'data-f'); }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#lbchips button, #lbqueue button'), function (b) { b.onclick = function () { LB.f = b.dataset.f; LB.n = 50; lbDraw(); }; });
     Array.prototype.forEach.call(document.querySelectorAll('#lbres button'), function (b) { b.onclick = function () { LB.r = b.dataset.r; LB.n = 50; lbDraw(); }; });
     var qq = ($('#lbq').value || '').trim().toLowerCase(), so = $('#lbsort').value, rank = { replace: 0, smaller: 1, convert: 2, repackage: 3, good: 4 };
-    var L = all.filter(function (x) { return (LB.f === 'all' || LB.f === 'big' || (LB.f === 'ps' ? !!x.ps : LB.f === 'tv' ? !!x.tv : LB.f === 'film' ? !x.tv : x.p.k === LB.f)) && (!qq || (x.n || '').toLowerCase().indexOf(qq) >= 0); });
-    L.sort(so === 'big' || LB.f === 'big' ? function (p, q) { return q.gb - p.gb; } : so === 'az' ? function (p, q) { return (p.n || '').localeCompare(q.n || ''); } : function (p, q) { return rank[p.p.k] - rank[q.p.k] || (p.p.k === 'smaller' ? (q.p.save || 0) - (p.p.save || 0) : p.g.bpp - q.g.bpp); });
+    var L = all.filter(function (x) { return (LB.f === 'all' || LB.f === 'big' || (LB.f === 'ps' ? !!x.ps : LB.f === 'dark' ? !!x.dk : LB.f === 'tv' ? !!x.tv : LB.f === 'film' ? !x.tv : x.p.k === LB.f)) && (!qq || (x.n || '').toLowerCase().indexOf(qq) >= 0); });
+    L.sort(so === 'big' || LB.f === 'big' ? function (p, q) { return q.gb - p.gb; } : so === 'az' ? function (p, q) { return (p.n || '').localeCompare(q.n || ''); } : LB.f === 'dark' ? function (p, q) { return p.dk.bpp - q.dk.bpp; } : function (p, q) { return rank[p.p.k] - rank[q.p.k] || (p.p.k === 'smaller' ? (q.p.save || 0) - (p.p.save || 0) : p.g.bpp - q.g.bpp); });
     var vn = function (v) { return { h264: 'H.264', hevc: 'HEVC', h265: 'HEVC', mpeg4: 'MPEG-4 (XviD/DivX)', mpeg2video: 'MPEG-2', vc1: 'VC-1', av1: 'AV1', vp9: 'VP9' }[v] || (v || '?').toUpperCase(); };
     var fl = function (f) { return f ? (f.w ? f.w + '×' + f.h + ' ' : '') + esc(f.v) + (f.mbps ? ', ' + f.mbps + ' Mbps' : '') + (f.gb ? ', ' + f.gb + ' GB' : '') : ''; };
     $('#lblist').innerHTML = L.slice(0, LB.n).map(function (x) {
       return '<li' + (LBP[x.id] ? ' class="on"' : '') + '><input type="checkbox" class="lbpick" data-id="' + esc(x.id) + '"' + (LBP[x.id] ? ' checked' : '') + ' aria-label="Choose ' + esc(x.n) + '" style="margin-right:8px;vertical-align:middle"> ' + FL(x.n, x.y, x.id) + (x.y ? ' <span class="when" style="display:inline">(' + x.y + ')</span>' : '') + '<span class="q ' + x.p.k + '">' + LBK[x.p.k] + '</span>' +
         '<span class="spec">' + x.g.res + (x.w ? ' · ' + x.w + '×' + x.h : '') + ' · ' + vn(x.v) + (x.b > 8 ? ' 10-bit' : '') + (x.mbps ? ' · ' + x.mbps + ' Mbps' : '') + (x.gb ? ' · ' + x.gb + ' GB' : '') + (x.mins ? ' · ' + x.mins + ' min' : '') + (x.a ? ' · ' + esc(x.a) : '') + '</span>' +
-        '<span class="plan">' + x.p.say + '</span>' +
+        '<span class="plan">' + x.p.say + '</span>' + (x.dk ? '<span class="plan">' + lbDarkSay(x) + '</span>' : '') +
         '<span class="why2">' + [x.conv ? (x.rp ? 'repackaged by Grifflix' : 'converted by Grifflix') + (x.was ? ' (was ' + fl(x.was) + ')' : '') : ''].filter(Boolean).join(' · ') +
         (x.ps ? '<span class="why2">Picture subtitles (' + esc(x.ps) + '): ' + (x.why ? 'saved beside the film when it’s converted (an MP4 can’t hold them), to be turned into text later' : 'in this file') + '</span>' : '') +
         // (the largest: any of them made smaller next, whatever the converter would have said: John, 16 Nov 2026, "I need a tab for the largest
@@ -4362,10 +4392,80 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   // John, 15 Nov 2026, "could every film's quality not have to be called every time, so I can always see it in admin, and only updated")
   function lbShow(j) {
     if (!j || !j.films || !j.films.length) return;
-    LB.all = j.films.map(function (x) { x.g = lbGrade(x); return x; }); LB.at = j.at; $('#lbui').hidden = false; $('#lbgo').textContent = 'Look again';
+    LB.all = j.films.map(function (x) { x.g = lbGrade(x); x.dk = lbDark(x); return x; }); LB.at = j.at; $('#lbui').hidden = false; $('#lbgo').textContent = 'Look again';
     $('#lbq').oninput = lbDraw; $('#lbsort').onchange = lbDraw; lbDraw();
     $('#lbwhen').textContent = j.at ? 'As of ' + when(j.at * 1000) : '';
+    dkDraw();
   }
+  // ---- To check's Dark scenes: the films likely to break up in their night scenes (lbDark), to look at and mark, each mark kept on the Mac
+  // mini (John, 9 Dec 2026, after Obsession (2025) on the Fire TV, "fine quality apart from night scenes when it became very distorted ... Put it
+  // in admin to check")
+  try { (JSON.parse(localStorage.getItem('grifflix-dk-picks') || '[]') || []).forEach(function (i) { DK.picked[i] = 1; }); } catch (e) {}
+  function dkLook() {
+    if (!GW) return;
+    fetch(GW + '/api/darkcheck', { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : r.status === 404 ? { marks: {}, old: true } : Promise.reject(new Error('The Mac mini didn’t answer.')); })
+      .then(function (j) { DK.marks = j.marks || {}; DK.old = !!j.old; dkDraw(); if (LB.all) lbDraw(); }).catch(function () { dkDraw(); });
+  }
+  function dkDraw() {
+    if (!LB.all) { $('#dksay').textContent = 'Looking at the library…'; return; }
+    var M = DK.marks, mk = function (x) { return (M[x.id] || {}).v || ''; };
+    var all = LB.all.filter(function (x) { return x.dk; });
+    var bad = all.filter(function (x) { return mk(x) === 'bad'; }).length, fine = all.filter(function (x) { return mk(x) === 'fine'; }).length;
+    var L = all.filter(function (x) { return DK.fine || mk(x) !== 'fine'; }).sort(function (p, q) { return (mk(p) === 'bad' ? 0 : 1) - (mk(q) === 'bad' ? 0 : 1) || p.dk.bpp - q.dk.bpp; });
+    DK.cur = L;
+    $('#dksay').innerHTML = '<b>' + all.length + '</b> film' + (all.length === 1 ? '' : 's') + ' · <b>' + (all.length - bad - fine) + '</b> to look at · <b>' + bad + '</b> break' + (bad === 1 ? 's' : '') + ' up (to replace) · <b>' + fine + '</b> look' + (fine === 1 ? 's' : '') + ' fine' +
+      (DK.old ? ' · the Mac mini keeps what you mark once it’s updated (a few minutes)' : '') + (LB.at ? ' · as of ' + esc(when(LB.at * 1000)) : '');
+    var vn = function (v) { return { h264: 'H.264', hevc: 'HEVC', h265: 'HEVC', mpeg4: 'MPEG-4', mpeg2video: 'MPEG-2', vc1: 'VC-1', av1: 'AV1', vp9: 'VP9' }[v] || (v || '?').toUpperCase(); };
+    $('#dklist').innerHTML = L.slice(0, DK.n).map(function (x) {
+      var m = mk(x), on = DK.picked[x.id];
+      return '<li' + (on ? ' class="on"' : '') + '><input type="checkbox" class="dkpick" data-id="' + esc(x.id) + '"' + (on ? ' checked' : '') + ' aria-label="Tick ' + esc(x.n) + '" style="margin-right:8px;vertical-align:middle"> ' + FL(x.n, x.y, x.id) +
+        (x.y ? ' <span class="when" style="display:inline">(' + x.y + ')</span>' : '') + (m === 'bad' ? '<span class="q replace">Breaks up</span>' : m === 'fine' ? '<span class="q good">Looks fine</span>' : '') +
+        '<span class="spec">' + x.g.res + (x.w ? ' · ' + x.w + '×' + x.h : '') + ' · ' + vn(x.v) + (x.b > 8 ? ' 10-bit' : '') + (x.gb ? ' · ' + x.gb + ' GB' : '') + (x.mins ? ' · ' + x.mins + ' min' : '') + '</span>' +
+        '<span class="plan">' + lbDarkSay(x).replace(/ · you looked: .*$/, '') + '</span>' +
+        '<span class="why2">' + (m !== 'fine' ? '<button type="button" class="lbnext" data-dk="fine" data-id="' + esc(x.id) + '" data-n="' + esc(x.n) + '">Looks fine</button>' : '') +
+        (m !== 'bad' ? '<button type="button" class="lbnext" data-dk="bad" data-id="' + esc(x.id) + '" data-n="' + esc(x.n) + '">Breaks up</button>' : '') +
+        (m ? '<button type="button" class="lbnext" data-dk="" data-id="' + esc(x.id) + '" data-n="' + esc(x.n) + '">Not looked at</button>' : '') + '</span></li>';
+    }).join('') || '<li>' + (all.length ? 'Every one looks fine.' : 'None.') + '</li>';
+    $('#dkbar').hidden = !L.length;
+    $('#dkfine').textContent = DK.fine ? 'Hide the ones that look fine' : 'Show the ones that look fine' + (fine ? ' (' + fine + ')' : '');
+    $('#dkmore').style.display = L.length <= DK.n ? 'none' : ''; $('#dkmore').textContent = 'More (' + (L.length - DK.n) + ' more)';
+    dkSync();
+  }
+  function dkSync() {
+    var n = (DK.cur || []).filter(function (x) { return DK.picked[x.id]; }).length;
+    $('#dkgo').disabled = !n; $('#dkgo').textContent = n ? 'Open ' + n + ' ticked in tabs' : 'Open ticked in tabs';
+    try { localStorage.setItem('grifflix-dk-picks', JSON.stringify(Object.keys(DK.picked))); } catch (e) {}
+  }
+  $('#dklist').addEventListener('change', function (e) {
+    var t = e.target; if (!t.classList.contains('dkpick')) return;
+    if (t.checked) DK.picked[t.dataset.id] = 1; else delete DK.picked[t.dataset.id];
+    t.closest('li').classList.toggle('on', t.checked); dkSync();
+  });
+  $('#dklist').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-dk]'); if (!b) return;
+    if (!GW) return toast('The Mac mini isn’t connected just now.');
+    b.disabled = true;
+    fetch(GW + '/api/darkcheck', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: b.dataset.id, name: b.dataset.n, v: b.dataset.dk }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(r.status === 404 ? 'The Mac mini hasn’t this yet: it gets it at its next update (a few minutes).' : j.error || 'The Mac mini didn’t answer.'); return j; }); })
+      .then(function (j) {
+        DK.marks = j.marks || {}; DK.old = false; delete DK.picked[b.dataset.id];
+        toast(b.dataset.n + ': ' + ({ fine: 'looks fine, off the list', bad: 'breaks up: kept at the top, to replace' }[b.dataset.dk] || 'back to look at'));
+        dkDraw(); lbDraw();
+      }).catch(function (er) { b.disabled = false; toast(er.message); });
+  });
+  $('#dkall').onclick = function () { var L = (DK.cur || []).slice(0, DK.n), all = L.every(function (x) { return DK.picked[x.id]; }); L.forEach(function (x) { if (all) delete DK.picked[x.id]; else DK.picked[x.id] = 1; }); dkDraw(); };
+  $('#dkfine').onclick = function () { DK.fine = !DK.fine; dkDraw(); };
+  $('#dkmore').onclick = function () { DK.n += 50; dkDraw(); };
+  $('#dkgo').onclick = function () {
+    var on = (DK.cur || []).filter(function (x) { return DK.picked[x.id]; }), stopped = 0;
+    on.forEach(function (x) { var w = window.open(SITE + '#film/' + (flId(x.n, x.y) || x.id), 'grifflix-dark-' + x.id); if (!w) stopped++; });
+    if (stopped) toast('Your browser opened ' + (on.length - stopped) + ' of ' + on.length + ': allow pop-ups for this page (in the address bar), then press again.');
+  };
+  $('#dkcopy').onclick = function () {
+    var R = lbRows(DK.cur || []), t = R.map(function (r) { return r.map(function (c) { return String(c).replace(/[\t\n]/g, ' '); }).join('\t'); }).join('\n');
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Copied ' + (R.length - 1) + ' films: in a Google Sheet, click A1 and paste'); }, function () { toast('Couldn’t copy here'); });
+  };
   function lbAuto() {
     if (!GW) return;
     fetch(GW + '/api/library?cached=1', { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -5285,7 +5385,7 @@ var feats = function (doc) {
     fetch('/grifflix/config.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) {
       var gw = String(c.gateway || '').replace(/\/$/, ''), t0 = Date.now();
       if (!gw) { $('#machead').textContent = 'Not connected'; return; }
-      GW = gw; saLoad(); a24Look(); crLook(); if (store.get('grifflix-admintab') === 'criterion') cmfLook(); if (store.get('grifflix-admintab') === 'moviedrome') mdLook(true); convert(); fetching(); software(); dlLook(); hhLoad(); autoState(); lbAuto(); originals().then(orLine).catch(function () {});
+      GW = gw; saLoad(); a24Look(); crLook(); if (store.get('grifflix-admintab') === 'criterion') cmfLook(); if (store.get('grifflix-admintab') === 'moviedrome') mdLook(true); convert(); fetching(); software(); dlLook(); hhLoad(); autoState(); lbAuto(); dkLook(); originals().then(orLine).catch(function () {});
       return fetch(gw + '/api/me', { headers: { Authorization: 'Bearer ' + TOKEN } }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (me) {
         var L = me.libraries || {};
         $('#machead').innerHTML = 'Answering <em>(' + (Date.now() - t0) + ' ms)</em>';

@@ -2607,9 +2607,10 @@ def make_handler(g):
                     if start >= (r.get('TotalRecordCount') or 0):
                         break
             need = [it['Id'] for it in quick if not it.get('Etag') or (cache.get(it['Id']) or {}).get('e') != it.get('Etag') or (cache.get(it['Id']) or {}).get('p') != it.get('Path')
-                    or 'hdrt' not in ((cache.get(it['Id']) or {}).get('r') or {}) or 'tv' not in ((cache.get(it['Id']) or {}).get('r') or {})]   # (read once more for which HDR it is, and whether it's TV)
+                    or 'hdrt' not in ((cache.get(it['Id']) or {}).get('r') or {}) or 'tv' not in ((cache.get(it['Id']) or {}).get('r') or {})   # (read once more for which HDR it is, and whether it's TV)
+                    or 'vk' not in ((cache.get(it['Id']) or {}).get('r') or {})]   # (and for its picture's own rate, frame rate and genres: the Dark scenes list, 9 Dec 2026)
             for n in range(0, len(need), 100):
-                r = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Ids': ','.join(need[n:n + 100]), 'Fields': 'MediaSources,Path,ProductionYear,Etag'}) or {}
+                r = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Ids': ','.join(need[n:n + 100]), 'Fields': 'MediaSources,Path,ProductionYear,Etag,Genres'}) or {}
                 for it in r.get('Items') or []:
                     ms = (it.get('MediaSources') or [{}])[0]
                     ss = ms.get('MediaStreams') or []
@@ -2617,10 +2618,21 @@ def make_handler(g):
                     au = [x for x in ss if x.get('Type') == 'Audio']
                     # (picture subtitles (Blu-ray PGS, DVD VobSub): an MP4 can't hold them, so repackaging leaves them in the original: John, 12 Nov 2026)
                     pics = [x for x in ss if x.get('Type') == 'Subtitle' and not x.get('IsTextSubtitleStream') and not x.get('IsExternal')]
+                    # (the picture's own rate, its sound left out (a film's rate counts both), and its frames a second: how many bits each
+                    # picture gets, which decides whether its night scenes hold or break into blocks: John, 9 Dec 2026, Obsession (2025),
+                    # "fine quality apart from night scenes when it became very distorted")
+                    tot_ = ms.get('Bitrate') or 0
+                    if not tot_ and ms.get('Size') and it.get('RunTimeTicks'):
+                        tot_ = ms['Size'] * 8 / (it['RunTimeTicks'] / 1e7)
+                    vk_ = v.get('BitRate') or 0
+                    if not vk_ or (tot_ and vk_ > tot_ * 1.05):
+                        vk_ = max(0, tot_ - (sum((x.get('BitRate') or 0) for x in au) or 192000 * max(1, len(au))))
+                    fps_ = v.get('RealFrameRate') or v.get('AverageFrameRate') or 24
                     cache[it['Id']] = {'e': it.get('Etag'), 'p': it.get('Path'), 'w0': conv_why(ms), 'r': {
                         'id': it.get('Id'), 'n': it.get('Name') if it.get('Type') != 'Episode' else '%s S%02dE%02d%s' % (it.get('SeriesName') or '?', it.get('ParentIndexNumber') or 0, it.get('IndexNumber') or 0, (' · ' + it['Name']) if it.get('Name') else ''),
                         'tv': it.get('Type') == 'Episode', 'y': it.get('ProductionYear') or '', 'w': v.get('Width') or 0, 'h': v.get('Height') or 0,
                         'v': (v.get('Codec') or '').lower(), 'b': v.get('BitDepth') or 8, 'mbps': round((ms.get('Bitrate') or v.get('BitRate') or 0) / 1e6, 1),
+                        'vk': int(vk_ / 1000), 'fps': round(fps_, 3) if 10 <= fps_ <= 61 else 24, 'gn': (it.get('Genres') or [])[:4],
                         'c': (ms.get('Container') or '').lower().split(',')[0],
                         # (HDR, as the converter judges it (convert.py is_hdr): it can't be made smaller here without spoiling its colours, so it's
                         # one to replace: John, 20 Nov 2026, Wild at Heart, 4K HDR10, passed over: "any like that, that the server won't be able to
@@ -3765,6 +3777,28 @@ def make_handler(g):
                 t_.join(80)
                 return self.send_json(200, {'running': t_.is_alive(), 'last': TC_LAST})
             return self.send_json(200, {'running': TC_LOCK.locked(), 'last': TC_LAST})
+
+        def api_darkcheck(self, me, user, q, b):
+            """John's only: the films on To check's Dark scenes he's looked at (John, 9 Dec 2026, Obsession (2025): "fine quality apart from night
+            scenes when it became very distorted" ... "Put it in admin to check"): GET {marks: {id: {v, n, at}}}; POST {id, name, v}: v 'fine'
+            (its night scenes hold: off the list), 'bad' (they break up: one to replace), or '' (not looked at after all)."""
+            if not me.get('owner'):
+                return self.send_json(403, {'error': 'Only John.'})
+            at_ = os.path.expanduser('~/Grifflix/dark-checks.json')
+            with DARK_LOCK:
+                M = load(at_, {}) or {}
+                if b:
+                    id_ = str(b.get('id') or '')
+                    if not re.match(r'^[0-9a-f]{32}$', id_):
+                        return self.send_json(400, {'error': 'Not a film.'})
+                    v_ = str(b.get('v') or '')
+                    if v_ in ('fine', 'bad'):
+                        M[id_] = {'v': v_, 'n': str(b.get('name') or '')[:200], 'at': int(time.time())}
+                    else:
+                        M.pop(id_, None)
+                    save(at_, M)
+                    log('Dark scenes: %s %s' % (str(b.get('name') or id_)[:120], {'fine': 'looks fine', 'bad': 'breaks up: to replace'}.get(v_, 'not looked at after all')))
+            return self.send_json(200, {'marks': M})
 
         def api_bfi(self, me, user, q, b):
             """John's only: Mark Kermode's introductions, put in BFI Kermode on the G-Drive: those put with their films, and those not, with the
@@ -12827,6 +12861,7 @@ def len_doubt(g, it, title, mins, cur, same_name, same_year):
 
 
 TC_LOCK = threading.Lock()
+DARK_LOCK = threading.Lock()   # (dark-checks.json: the Dark scenes films John has looked at)
 TC_LAST = {}
 
 
