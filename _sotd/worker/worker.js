@@ -385,6 +385,32 @@ export default {
       await env.SOTD.put('refetch40', String(Date.now()));
       await env.SOTD.put('r2want', JSON.stringify({ at: Date.now(), key: 'refetch40' }));
     })().catch(e => console.log('refetch40: ' + (e && e.message))));
+    ctx.waitUntil((async () => {   // once: Sexy to Someone (8 Dec 2026's song) given Clairo's official video (the search found none), its files fetched
+      if (await env.SOTD.get('sexyVid1')) return;
+      await env.SOTD.put('sexyVid1', String(Date.now()));
+      const t = '3OVFDi3mWcwXo7WnqsNFh4', picks = (await env.SOTD.get('videoPicks', 'json')) || {};
+      picks[t] = { v: 'iUxlnNnAoTc', at: new Date().toISOString() }; await env.SOTD.put('videoPicks', JSON.stringify(picks));
+      await johnRefetch(env, t, 'iUxlnNnAoTc');   // (the download job asked once the site has the video)
+      await startFactsJob(env, null);
+    })().catch(e => console.log('sexyVid: ' + (e && e.message))));
+    ctx.waitUntil((async () => {   // until done: Sexy to Someone signed off and published, no notification, once its MP3 and MP4 are in (John, 9 Dec 2026: "When the mp3 and mp4 come through they should be signed off. And published before today's song is sent out")
+      if (await env.SOTD.get('pub302')) return;
+      const t = '3OVFDi3mWcwXo7WnqsNFh4', c = (await catalog(env))[t] || {};
+      if (!c.a || !c.v) return;
+      await env.SOTD.put('pub302', String(Date.now()));
+      const sent = (await env.SOTD.get('pushSent', 'json')) || [];
+      if (!sent.includes(t)) await env.SOTD.put('pushSent', JSON.stringify(sent.concat(t).slice(-60)));   // (never notified)
+      const pend = await (await fetch(SITE_SONGS + 'facts-pending.json?t=' + Date.now(), { cf: { cacheTtl: 0 } })).json(), e = ((pend || {}).songs || {})[t];
+      const out = { at: new Date().toISOString() };
+      if (e) {
+        const signed = (await env.SOTD.get('factsSigned', 'json')) || {};
+        const a = {}; for (const [k, v] of Object.entries(e.a || {})) a[k] = { name: String(v.name || '').slice(0, 200), f: (v.f || []).map(cleanFact).filter(Boolean) };
+        signed[t] = { at: out.at, s: (e.s || []).map(cleanFact).filter(Boolean), a, video: 'iUxlnNnAoTc' };
+        await env.SOTD.put('factsSigned', JSON.stringify(signed));
+        out.job = await startFactsJob(env, out.at); out.s = signed[t].s.length;
+      } else out.none = true;
+      if (env.MEDIA) await env.MEDIA.put('diag/pub302.json', JSON.stringify(out, null, 1), { httpMetadata: { contentType: 'application/json' } });
+    })().catch(async e => { await env.SOTD.delete('pub302').catch(() => {}); console.log('pub302: ' + (e && e.message)); }));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
       await env.SOTD.put('diagCollab4', String(Date.now()));
