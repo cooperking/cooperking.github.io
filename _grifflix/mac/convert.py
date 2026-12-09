@@ -159,6 +159,20 @@ REPACK = 'to repackage'   # (a film whose picture plays as it is, put in an MP4 
 # John's Mac before this, still to be put in place, is thrown away and its original kept)
 NO_SHRINK = True
 NO_SHRINK_SAY = 'not made smaller: Grifflix doesn’t make films smaller now, as a smaller copy loses picture, worst in night scenes (John, 9 Dec 2026); it stays as it is'
+# (converting carefully, from 9 Dec 2026 (John: "I still want films to be a reasonable size. Some conversion needs to be done. Your selection of
+# it and way of doing it was not clear though" ... "Go back to converting carefully"). Only a file far bigger than a good streaming service's
+# best 1080p is made smaller: its picture at least 10 Mbps in H.264, or 7 in HEVC or VP9, at 1080p (less for a smaller picture: 720p 5.8 and
+# 4.1, smaller 3.3 and 2.3), about 9 GB and 6.5 GB for two hours; and a picture bigger than 1080p brought down to it (not HDR). Every
+# picture made again (those, and those that can't play as they are) is made on the Mac mini by the slow software encoder: x265, slow, quality
+# 18 (16 for a format that can't play), 10-bit, more bits for dark areas; never Apple's video chip, whose quality setting starved night
+# scenes (Marty Supreme, Obsession), so not on John's Mac either, which uses its chip (HDR, made ordinary there, stays his Mac's). No size cap:
+# it comes out as big as its picture needs. Then its darkest scenes are checked against the original's (dark_check) before the original goes;
+# one that saves less than a quarter, or shows more blocks in the dark, isn't kept. The first is kept beside it, in Grifflix Originals, for
+# John to compare)
+CAREFUL = True
+CAREFUL_H264, CAREFUL_HEVC = 10.0, 7.0   # (Mbps of picture at 1080p from which a film is made smaller: H.264's, and HEVC's or VP9's)
+CAREFUL_CRF, CAREFUL_CRF_FORMAT = 18, 16
+CAREFUL_SAY = 'made on the Mac mini only now, by the slow careful encoder (your Mac uses its video chip, which starved night scenes): it does it by itself if the film needs it'
 
 
 def is_hdr(v):
@@ -191,6 +205,13 @@ def size_top(w, h):
     return 6 if (w >= 1700 or h >= 900) else 3.5 if (w >= 1100 or h >= 600) else 2
 
 
+def careful_worth(mbps, w, h, vc=''):
+    """Converting carefully (CAREFUL): its picture (Mbps) far above a good streaming service's best 1080p, by its format and size."""
+    vc = (vc or '').lower()
+    line = CAREFUL_HEVC if vc in ('hevc', 'h265', 'vp9', 'av1') else CAREFUL_H264
+    return bool(mbps) and mbps >= line * size_top(w, h) / 6.0
+
+
 def worth_smaller(mbps, w, h, vc=''):
     """The one rule for whether a film is made smaller (here, the Library and John's queue alike): its rate at least one and a half times
     what it would be made at (6 Mbps at 1080p, 3.5 at 720p, 2 below), whatever its format, as it comes out H.264 at no more than that: a third
@@ -198,6 +219,8 @@ def worth_smaller(mbps, w, h, vc=''):
     good which is confusing"."""
     if w > MAX_W + 8 or h > MAX_H + 8:
         return True
+    if CAREFUL:
+        return careful_worth(mbps, w, h, vc)
     if HEVC_OUT and (vc or '').lower() == 'h264':   # (H.264 made HEVC: at most its own picture's worth, about 40% smaller, whatever its rate)
         return bool(mbps)
     return bool(mbps) and mbps >= 1.5 * size_top(w, h) / (HE if HEVC_OUT else 1)   # (HEVC already: only one well over what it would be made at)
@@ -227,7 +250,7 @@ def est_save(ms, gb, mins, mode):
     return round(max(0, gb - out), 1)
 
 
-def reencode_reason(v, mbps, hdr):
+def reencode_reason(v, mbps, hdr, pic=None):
     """Why a film's picture is to be made again (HEVC), or None if it stays as it is: a format not every device plays. (With NO_SHRINK, as
     since 9 Dec 2026, never to make it smaller: not bigger than 1080p, H.264 or HEVC well over what it would be made at.) Never an HDR one (its colours: kept as it is), a
     poor copy (it would come out no better: left for replacing), or 10-bit HEVC at a fair rate (it plays: John, 16 Nov 2026)."""
@@ -237,11 +260,14 @@ def reencode_reason(v, mbps, hdr):
     prof = (g(v, 'Profile') or '').lower()
     if hdr:
         return None
-    if (w > MAX_W + 8 or h > MAX_H + 8) and not NO_SHRINK:
-        return 'bigger than 1080p (%dx%d)' % (w, h)
+    if (w > MAX_W + 8 or h > MAX_H + 8) and (CAREFUL or not NO_SHRINK):
+        return 'bigger than 1080p (%dx%d)' % (w, h) + (': brought down to it, carefully' if CAREFUL else '')
     b_ = pic_bpp(mbps, w, h, vc)
     if b_ is not None and b_ < POOR:
         return None
+    if CAREFUL and (vc in ('hevc', 'h265') or (vc == 'h264' and bits <= 8 and '10' not in prof)):   # (carefully: only one far too big)
+        pm_ = pic or mbps
+        return SHRINK + ', carefully (%.1f Mbps of picture, %s: far bigger than it need be)' % (pm_, 'HEVC' if vc != 'h264' else 'H.264') if careful_worth(pm_, w, h, vc) else None
     if vc in ('hevc', 'h265'):
         return SHRINK + ' (%.1f Mbps)' % mbps if worth_smaller(mbps, w, h, vc) and not NO_SHRINK else None
     if vc == 'h264' and bits <= 8 and '10' not in prof:
@@ -275,7 +301,10 @@ def why(ms):
         return REPACK + ' (%s file)' % cont0[0].upper()
     if HEVC_OUT:   # (one whose picture is made again goes straight to it, as an MP4: repackaged first, it would be done twice; an MKV plays meanwhile,
         # repackaged as it plays, the picture untouched: 25 Nov 2026, the rule of 12 Nov (MKVs repackaged first) made when converting took hours)
-        r_ = reencode_reason(v, mbps, is_hdr(v))
+        vb_ = (g(v, 'BitRate') or 0) / 1e6   # (its picture's own rate: the sound (a lossless 5.1 is 3 or 4 Mbps) not counted)
+        ab_ = sum((g(x, 'BitRate') or 0) for x in streams if g(x, 'Type') == 'Audio') / 1e6
+        pic_ = vb_ if 0 < vb_ <= mbps * 1.02 else max(0.0, mbps - ab_) if ab_ else mbps
+        r_ = reencode_reason(v, mbps, is_hdr(v), pic_)
         if r_:
             return r_
     if cont0 and not any(c in ('mp4', 'm4v', 'mov') for c in cont0):
@@ -921,7 +950,7 @@ def convert(item, ffmpeg, ffprobe, st):
     # ordinary ones (zscale and tonemap, Hable's curve), then 8-bit like every other film; John, 20 Nov 2026. The Mac mini's own ffmpeg can't,
     # so here it's never converted, only planned for his Mac)
     hdr_ = (v.get('color_transfer') or '') in ('smpte2084', 'arib-std-b67')
-    if NO_SHRINK and item.get('mode') == 'shrink' and not hdr_:
+    if NO_SHRINK and item.get('mode') == 'shrink' and not hdr_ and (item.get('premade') or not CAREFUL):   # (one made on John's Mac: not kept)
         if item.get('premade'):
             try:
                 os.remove(tmp)
@@ -990,6 +1019,11 @@ def convert(item, ffmpeg, ffprobe, st):
     cmd += ['-map_metadata', '0', '-map_chapters', '0']
     if remux:   # (the picture copied as it is; HEVC labelled hvc1, as Apple's devices need, not hev1)
         cmd += ['-c:v', 'copy', '-disposition:v:0', 'default'] + (['-tag:v', 'hvc1'] if v.get('codec_name') == 'hevc' else [])
+    elif CAREFUL and HEVC_OUT and not hdr_:   # (carefully: x265, slow, at a quality, 10-bit where this ffmpeg can, more bits for dark areas)
+        crf_ = CAREFUL_CRF if item.get('mode') == 'shrink' or str(item.get('why') or '').startswith('bigger than') else CAREFUL_CRF_FORMAT
+        ten_ = x265_10(ffmpeg)
+        cmd += ['-c:v', 'libx265', '-preset', 'slow', '-crf', str(crf_), '-x265-params', 'aq-mode=3:no-sao=1:log-level=error',
+                '-profile:v', 'main10' if ten_ else 'main', '-tag:v', 'hvc1', '-pix_fmt', 'yuv420p10le' if ten_ else 'yuv420p', '-vf', vf, '-disposition:v:0', 'default']
     elif HEVC_OUT:   # (HEVC, 8-bit, labelled hvc1; on John's Mac, Apple's hardware encoder at a quality: the gateway's vt_args)
         cmd += ['-c:v', 'libx265', '-preset', 'medium', '-crf', '22', '-maxrate', '%dk' % cap, '-bufsize', '%dk' % (cap * 2),
                 '-profile:v', 'main', '-tag:v', 'hvc1', '-pix_fmt', 'yuv420p', '-vf', vf, '-disposition:v:0', 'default']
@@ -1023,7 +1057,7 @@ def convert(item, ffmpeg, ffprobe, st):
 
     if item.get('plan_only'):   # (for the Mac John's on, which converts it with its own hardware: what to do, not done here)
         return {'cmd': cmd[1:], 'src': src, 'tmp': tmp, 'dur': dur, 'remux': remux}
-    if not remux and HWENC and not item.get('premade'):   # (the Mac mini's own video chip, as John's Mac uses its: 28 Nov 2026)
+    if not remux and HWENC and not item.get('premade') and not CAREFUL:   # (the Mac mini's own video chip, as John's Mac uses its: 28 Nov 2026)
         cmd = hw_args(cmd, VT_Q if item.get('mode') == 'shrink' and HWENC == 'q' else None)
     t0 = time.time()
     if not item.get('premade'):   # (premade: made already, by that Mac, into tmp; checked and put in place here)
@@ -1170,6 +1204,26 @@ def convert(item, ffmpeg, ffprobe, st):
             raise
         except Exception:
             pass
+    dark_ = None
+    if CAREFUL and not remux and not hdr_:
+        try:
+            dark_ = dark_check(ffmpeg, src, tmp, dur, nv_.get('width') or 0, nv_.get('height') or 0)
+        except Exception as e:
+            dark_ = {'error': str(e)[:160]}
+        if dark_.get('scenes'):
+            log('  dark scenes checked (%d, at %s): blocks %.2f in the original, %.2f now%s' % (len(dark_['scenes']), ', '.join(time.strftime('%H:%M:%S', time.gmtime(t)) for t in dark_['at']),
+                                                                                         dark_['src'], dark_['new'], '' if dark_['ok'] else ': WORSE'))
+        else:
+            log('  dark scenes not checked: %s' % (dark_.get('error') or 'none found'))
+        if dark_.get('ok') is False:
+            os.remove(tmp)
+            try:
+                ns_ = noshrink()
+                ns_[item['id']] = {'name': item.get('name'), 'at': int(time.time()), 'dark': dark_, 'poorer': True}
+                json.dump(ns_, open(NOSHRINK_F, 'w'))
+            except Exception:
+                pass
+            raise RuntimeError('its night scenes came out with more blocks than the original’s (%.2f against %.2f): the original kept, and left as it is' % (dark_['new'], dark_['src']))
 
     # the new one in the original's place (moved in only now, whole and checked), and the original deleted: John keeps his own backups
     # (John, 12 Nov 2026: "delete all originals automatically - I have backups so it's fine"); kept in Grifflix Originals only if
@@ -1198,7 +1252,8 @@ def convert(item, ffmpeg, ffprobe, st):
         if os.path.exists(tmp):
             os.remove(tmp)
         raise RuntimeError(MOVED)
-    if (s.get('keep_originals') or unsure or keep_pics) and not item.get('redo'):   # (unsure of the language, or a picture subtitle not saved: the original kept, whatever the setting)
+    first_ = bool(dark_ and dark_.get('ok') and not st.get('careful_n'))   # (the first made carefully: its original kept, for John to compare)
+    if (s.get('keep_originals') or unsure or keep_pics or first_) and not item.get('redo'):   # (unsure of the language, or a picture subtitle not saved: the original kept, whatever the setting)
         keep_at = os.path.join(os.path.dirname(root.rstrip('/')), 'Grifflix Originals', os.path.basename(root.rstrip('/')), os.path.relpath(src, root))
         os.makedirs(os.path.dirname(keep_at), exist_ok=True)
         shutil.move(src, keep_at)
@@ -1208,10 +1263,14 @@ def convert(item, ffmpeg, ffprobe, st):
     shutil.move(tmp, dst)   # (the same drive: a rename)
     mins = (time.time() - t0) / 60
     log('  done in %d min: %.1f GB → %.1f GB; original %s' % (mins, item['gb'], os.path.getsize(dst) / 1e9, ('kept in ' + os.path.dirname(keep_at)) if keep_at else 'deleted'))
+    if dark_ and dark_.get('ok'):
+        st['careful_n'] = int(st.get('careful_n') or 0) + 1
+        if first_:
+            log('  the first made carefully: its original kept in Grifflix Originals, to compare a night scene with')
     try:   # (kept for good: John, 22 Nov 2026, "keep a log of everything")
         with open(os.path.join(HOME, 'record.jsonl'), 'a', encoding='utf-8') as f_:
             f_.write(json.dumps({'at': time.strftime('%Y-%m-%d %H:%M:%S'), 'what': 'repackaged' if remux else 'converted', 'film': item['name'], 'id': item['id'],
-                                 'from': src, 'to': dst, 'original_kept_at': keep_at, 'why': item.get('why'),
+                                 'from': src, 'to': dst, 'original_kept_at': keep_at, 'why': item.get('why'), 'dark': dark_,
                                  'soundtrack_first': lang_name(main_a) if main_a else ''}, ensure_ascii=False) + '\n')
     except Exception:
         pass
@@ -1233,7 +1292,7 @@ def convert(item, ffmpeg, ffprobe, st):
         log('  (its fingerprint not kept: %s)' % e)
     made_ = probe(ffprobe, dst)
     st['done'][item['id']] = {'name': item['name'], 'from': src, 'to': dst, 'kept': keep_at, 'at': int(time.time()), 'mins': round(mins),
-                              'why': item['why'], 'before': before, 'after': brief(made_, dst),
+                              'why': item['why'], 'before': before, 'after': brief(made_, dst), 'dark': dark_,
                               'chose': (lang_name(main_a) + (': ' + chose if chose else '')) if main_a and len(audio) > 1 else ''}
     try:   # (and in the history of every film made, never cut short: the Library says which Grifflix made, and from what: 25 Nov 2026)
         with open(os.path.join(HOME, 'convert-history.jsonl'), 'a', encoding='utf-8') as f_:
@@ -1592,8 +1651,11 @@ def shrink_item(iid, name=None, mac=False):
     # (HDR: only on John's Mac, whose ffmpeg can turn its colours into ordinary ones (tone-mapping); this Mac mini's can't, and they came out
     # washed out: John, 20 Nov 2026, "there's no reason my mac shouldn't be able to do it ... allow me to queue on my mac and change the rule")
     rt = g(v, 'VideoRangeType') or g(v, 'VideoRange') or 'HDR'
-    if NO_SHRINK and not is_hdr(v):
+    if NO_SHRINK and not CAREFUL and not is_hdr(v):
         SKIPWHY[iid] = NO_SHRINK_SAY + '.'
+        return None
+    if CAREFUL and mac and not is_hdr(v):   # (not on John's Mac: its video chip)
+        SKIPWHY[iid] = CAREFUL_SAY + '.'
         return None
     if is_hdr(v) and not mac:
         SKIPWHY[iid] = 'it’s HDR (%s): converted on your Mac only (queue it for your Mac).' % rt
@@ -1910,6 +1972,83 @@ def hw_test():
         except Exception:
             pass
     return ''
+
+
+X265_10 = {}
+
+
+def x265_10(ffmpeg):
+    """Whether this ffmpeg's x265 makes 10-bit (a moment of test picture, once)."""
+    if ffmpeg not in X265_10:
+        try:
+            r = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=24', '-t', '0.5',
+                                '-c:v', 'libx265', '-preset', 'ultrafast', '-x265-params', 'log-level=error', '-profile:v', 'main10', '-pix_fmt', 'yuv420p10le', '-f', 'null', '-'],
+                               capture_output=True, timeout=120)
+            X265_10[ffmpeg] = r.returncode == 0
+        except Exception:
+            X265_10[ffmpeg] = False
+        log('  x265 here makes %s' % ('10-bit' if X265_10[ffmpeg] else '8-bit only'))
+    return X265_10[ffmpeg]
+
+
+LIFT = "lutyuv=y='clip((val-16)*4+16,16,235)'"   # (the shadows brought up four times, so blocks and bands in them show)
+
+
+def dark_scenes(ffmpeg, src, dur, n=6):
+    """A film's darkest moments that aren't black (a fade, titles): its keyframes' brightness, read quickly (keyframes only, small), the n
+    darkest at least a minute apart, between the first and last 3%."""
+    p = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-nostats', '-v', 'info', '-skip_frame', 'nokey', '-i', src, '-map', '0:v:0', '-an', '-sn', '-dn',
+                        '-vf', 'scale=320:-2,format=yuv420p,signalstats,metadata=print:key=lavfi.signalstats.YAVG', '-f', 'null', '-'],
+                       capture_output=True, text=True, timeout=5400)
+    seen, t_ = [], None
+    for line in p.stderr.splitlines():
+        m = re.search(r'pts_time:\s*([\d.]+)', line)
+        if m:
+            t_ = float(m.group(1))
+            continue
+        m = re.search(r'YAVG=([\d.]+)', line)
+        if m and t_ is not None:
+            seen.append((float(m.group(1)), t_))
+            t_ = None
+    pick = []
+    for y, t in sorted(x for x in seen if dur * .03 < x[1] < dur * .97 - 4 and x[0] >= 20):
+        if all(abs(t - t2) > 60 for _, t2 in pick):
+            pick.append((y, t))
+        if len(pick) >= n:
+            break
+    return pick
+
+
+def blockiness(ffmpeg, f, t, secs=3, size=None):
+    """How blocky a few seconds of a film are at t, its shadows brought up (ffmpeg's blockdetect: higher, more blocks)."""
+    vf = ('scale=%d:%d,' % size if size else '') + 'format=yuv420p,' + LIFT + ',blockdetect'
+    p = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-nostats', '-ss', '%.3f' % t, '-t', str(secs), '-i', f, '-map', '0:v:0', '-an', '-sn', '-dn',
+                        '-vf', vf, '-f', 'null', '-'], capture_output=True, text=True, timeout=1800)
+    m = re.findall(r'block mean: ([\d.]+)', p.stderr)
+    return float(m[-1]) if m else None
+
+
+def dark_check(ffmpeg, src, new, dur, w, h):
+    """A film made again, against the original, in its darkest scenes, its shadows brought up: no more blocks than the original had, give
+    or take a quarter (or half a point). Tried here (9 Dec 2026): a careful copy of a dark, grainy test scene had no more blocks than the
+    original (1.9 against 2.3); one at quality 22, 8-bit, 1.4 times (3.2); one starved as Obsession was, 3.4 times (7.9)."""
+    sc = dark_scenes(ffmpeg, src, dur)
+    if not sc:
+        return {'error': 'no scenes found to compare'}
+    a_, b_ = [], []
+    for _, t in sc:
+        x_ = blockiness(ffmpeg, src, t, size=(w, h) if w and h else None)
+        y_ = blockiness(ffmpeg, new, t)
+        if x_ is not None and y_ is not None:
+            a_.append(x_)
+            b_.append(y_)
+    if not a_:
+        return {'error': 'its scenes couldn’t be read'}
+    sa, sb = sum(a_) / len(a_), sum(b_) / len(b_)
+    worst = max(y_ - max(x_ * 1.5, x_ + 1.0) for x_, y_ in zip(a_, b_))
+    ok = sb <= max(sa * 1.25, sa + 0.5) and worst <= 0
+    return {'ok': ok, 'src': round(sa, 2), 'new': round(sb, 2), 'scenes': [[round(x_, 2), round(y_, 2)] for x_, y_ in zip(a_, b_)],
+            'at': [round(t, 1) for _, t in sc][:len(a_)], 'luma': [round(y, 1) for y, _ in sc][:len(a_)]}
 
 
 def hw_args(cmd, q=None):

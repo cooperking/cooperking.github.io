@@ -544,8 +544,9 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         <details style="margin:20px 0 0"><summary style="cursor:pointer;opacity:.8">How the order works</summary>
           <ul class="changes" style="margin-top:8px">
             <li><b>One queue</b>: everything there is to do (films to repackage, and films whose picture has to be made again) is on your Mac’s queue. Films that have just come in go to the top (after any you’ve put first). A film you queue goes after those, before the backlog. The backlog follows: first every film that doesn’t play everywhere yet (an MKV or other file that isn’t an MP4, or a format not every device plays), then the rest; each in order of the space it saves, the largest first.</li>
-            <li><b>Your Mac</b> takes the top film whenever it’s on, at home and not paused, one at a time. A film’s picture is made again only when it can’t play as it is: an old format, such as DivX or MPEG-2, or HDR, for its colours. Everything else is at most repackaged, the picture untouched. Grifflix doesn’t make films smaller to save space: a film already compressed loses picture every time it’s compressed again, worst in night scenes. Each film on the queue says which it gets.</li>
-            <li><b>The Mac mini</b> does the simple repackagings on the queue itself, whenever nothing is playing, your Mac on or not: minutes each, as the film never leaves the drive (on your Mac, 25 to 30, copying it over the network both ways). Your Mac takes the conversions meanwhile, in the queue’s order, and the repackagings too if the Mac mini’s converter isn’t running. A language you put right is the Mac mini’s own job too.</li>
+            <li><b>Your Mac</b> takes the top repackaging, or an HDR film you’ve queued, whenever it’s on, at home and not paused, one at a time. It doesn’t make pictures again otherwise: it uses its video chip, which starved night scenes (Marty Supreme, Obsession).</li>
+            <li><b>Converting carefully</b> (since 9 Dec 2026): a film’s picture is made again only when it can’t play as it is (an old format, such as DivX, MPEG-2 or VC-1), when it’s far bigger than it need be (its picture over 10 Mbps in H.264, or 7 in HEVC, at 1080p: about 9 GB or 6.5 GB for two hours; less for a smaller picture), or when it’s bigger than 1080p (not HDR). That’s done on the Mac mini only, slowly, by the software encoder (x265, 10-bit, at a quality: as big as its picture needs, no size cap). Its darkest scenes are then checked against the original’s, with the shadows brought up: if they show more blocks, or it saves less than a quarter, the new copy is thrown away and the original kept. The first one made this way keeps its original in Grifflix Originals, for you to compare a night scene. Everything else is at most repackaged, the picture untouched. Each film on the queue says which it gets.</li>
+            <li><b>The Mac mini</b> does the simple repackagings on the queue itself, whenever nothing is playing, your Mac on or not: minutes each, as the film never leaves the drive (on your Mac, 25 to 30, copying it over the network both ways). It makes the pictures that need making again too, carefully, between repackagings. Your Mac takes the repackagings if the Mac mini’s converter isn’t running, and HDR films you queue. A language you put right is the Mac mini’s own job too.</li>
             <li><b>Downloads</b> come in one at a time. Each goes onto the G-Drive once the film before it is repackaged.</li>
             <li><b>In the background</b>, when nothing else needs the Mac mini, the Criterion logo check reads your films’ openings. It waits while someone is watching or the Mac mini is hot.</li>
           </ul>
@@ -582,7 +583,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       <section class="card" data-tab="library">
         <div class="kicker">Library</div>
         <h2 id="lbhead">Every film’s <em>quality</em></h2>
-        <p class="stat" id="lbsay">Each film’s file as it is, and what Grifflix will do with it, by the converter’s own rules: <b>Replace</b>, a poor copy for its size (Grifflix won’t convert it: it couldn’t come out better); <b>Convert</b>, only where it can’t play as it is (an old format, such as DivX or MPEG-2, or HDR, for its colours, on your Mac), at no less than its own picture’s worth, as converting always costs some picture; <b>Repackage</b>, the picture untouched; or <b>Nothing to do</b>. Grifflix doesn’t make films smaller to save space: a film already compressed loses picture every time it’s compressed again, worst in night scenes (9 Dec 2026). <b>Dark scenes</b> (below): films whose picture gets so few bits for its size that night scenes are likely to break into blocks, worst first, to check and replace: a guess from the file, so one that’s mostly daylight may look fine. All of it can be copied into a Google Sheet.</p>
+        <p class="stat" id="lbsay">Each film’s file as it is, and what Grifflix will do with it, by the converter’s own rules: <b>Replace</b>, a poor copy for its size (Grifflix won’t convert it: it couldn’t come out better); <b>Convert</b>, carefully, on the Mac mini: where it can’t play as it is (an old format, such as DivX, MPEG-2 or VC-1), where it’s far bigger than it need be (over 10 Mbps of picture in H.264, or 7 in HEVC, at 1080p), or bigger than 1080p; HDR on your Mac, for its colours; <b>Repackage</b>, the picture untouched; or <b>Nothing to do</b>. A film is never made smaller than its picture needs: the slow software encoder at a quality, its night scenes checked against the original’s before the original goes (9 Dec 2026). <b>Dark scenes</b> (below): films whose picture gets so few bits for its size that night scenes are likely to break into blocks, worst first, to check and replace: a guess from the file, so one that’s mostly daylight may look fine. All of it can be copied into a Google Sheet.</p>
         <p class="stat" id="lbwhen" style="margin:6px 0 0;opacity:.75"></p>
         <div class="state"><button class="btn" id="lbgo" type="button">Look at the library</button></div>
         <div id="lbui" hidden>
@@ -3607,6 +3608,9 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     if (m) return 'its picture is ' + m[1].toUpperCase() + ', which not every TV plays';
     // (made smaller: not done now, as a smaller copy loses picture, worst in night scenes: John, 9 Dec 2026, "We should never have been saving
     // space by taking away quality")
+    // (converting carefully, since 9 Dec 2026: only one far bigger than it need be, or bigger than 1080p, on the Mac mini, its night scenes checked)
+    if (/carefully/.test(w) && /bigger than 1080p/.test(w)) return 'bigger than 1080p: brought down to it carefully, on the Mac mini';
+    if (/carefully/.test(w)) { var mm = /([\d.]+) Mbps of picture, ([^:]+)/.exec(w); return 'far bigger than it need be' + (mm ? ' (' + mm[1] + ' Mbps of picture, ' + mm[2] + ')' : '') + ': made smaller carefully, on the Mac mini'; }
     if (/bigger than 1080p|made HEVC|to make smaller/.test(w)) return 'to make it smaller: not done now, as it would lose picture';
     if (/MKV file/.test(w)) return 'an MKV: made an MP4, the picture kept as it is';
     if (/^just brought in/.test(w)) return 'just came in: it goes next';
@@ -4051,7 +4055,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     if (!('remux_first' in c)) return;   // (an older Mac)
     $('#cvord').hidden = false; var rf = $('#cvrf'); rf.checked = !!c.remux_first;
     rf.onchange = function () { cvPost({ op: 'remux_first', on: rf.checked }).then(function (j) { cvOrder(j); toast(rf.checked ? 'Repackaging every MKV first' : 'Movie of the Day’s films and new ones first, as before'); }).catch(function (e) { toast(e.message); }); };
-    var L = c.left ? ' <small style="color:var(--muted)">(' + c.left.remux + ' to repackage, ' + c.left.convert + ' to convert on your Mac)</small>' : '';
+    var L = c.left ? ' <small style="color:var(--muted)">(' + c.left.remux + ' to repackage, ' + c.left.convert + ' to convert)</small>' : '';
     $('#cvpins').innerHTML = (c.pins && c.pins.length ? '<p class="stat" style="margin:12px 0 0">Doing next, in this order' + L + ':</p>' + c.pins.map(function (x, i) {
       return '<div class="cvpin"><b>' + (i + 1) + '. ' + esc(x.name || 'A film') + '</b>' + (i ? '<button type="button" data-cvup="' + x.id + '" data-n="' + esc(x.name || '') + '">To the top</button>' : '') + '<button type="button" data-cvun="' + x.id + '">Remove</button></div>';
     }).join('') : '<p class="stat" style="margin:12px 0 0">To have a film done next, find it in the Library (Films) and tap <b>Do next</b>.' + L + '</p>');
@@ -4165,16 +4169,17 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   function lbPlan(x) {   // (HEVC the library's own now: John, 25 Nov 2026, "HEVC is fine, so go ahead")
     var g = x.g, ho = Math.min(x.h || 1080, 1080), wo = Math.min(x.w || 1920, 1920), top = ((wo >= 1700 || ho >= 900) ? 6 : (wo >= 1100 || ho >= 600) ? 3.5 : 2) / 1.6;
     var mb = x.mbps || 0, gb = x.gb || 0, mins = x.mins || 0, w = x.why || '', v = x.v || '';
-    if (/^(to make smaller|bigger than 1080p)/.test(w)) w = '';   // (from a look before 9 Dec 2026, when films were still made smaller)
+    if (/^(to make smaller|bigger than 1080p)/.test(w) && !/carefully/.test(w)) w = '';   // (from a look before 9 Dec 2026, when films were still made smaller)
     var floor = .035 * wo * ho * 24 * 1.3 / 1e6 / 1.6, effv = (v === 'av1' ? 2 : /hevc|h265|vp9/.test(v) ? 1.6 : v === 'h264' ? 1 : .6) / 1.6;
     var est = function (rate) { return mins ? Math.round((rate + .25) * mins * 60 / 8 / 1000 * 10) / 10 : null; };   // (GB, its sound included)
     var out = function (r) { var e = est(r); return { e: e, save: e != null && gb ? Math.max(0, Math.round((gb - e) * 10) / 10) : 0 }; };
-    var q = LB.MQ && LB.MQ[x.id] ? (LB.MQ[x.id] === 'now' ? ' · being made on your Mac now' : ' · on your Mac’s queue') : '';
+    var q = LB.MQ && LB.MQ[x.id] ? (LB.MQ[x.id] === 'now' ? ' · being made on your Mac now' : ' · on the queue') : '';
     var long_ = gb >= 6 && mins >= 140 ? ' · large because it’s long (' + mins + ' min)' : '', loss = /TrueHD|DTS-HD|DTS-MA|FLAC|PCM|LPCM/i.test(x.a || '') ? ' · lossless sound adds to its size' : '';
     var r = Math.min(top, Math.max(floor, Math.max(.2, mb - .25) * effv)), o = out(r);
     if (g.q === 'replace') return { k: 'replace', ng: gb, say: '<b>Replace</b>: ' + esc(g.why) + '. Grifflix won’t convert it: it couldn’t come out better' };
     if (x.hdrt) return { k: 'convert', ng: gb, say: '<b>Convert on your Mac</b>: ' + esc(g.why) + q };
-    if (w && !/^to repackage/.test(w)) return { k: 'convert', save: o.save, ng: o.e != null ? o.e : gb, say: '<b>Convert on your Mac</b>, as it can’t play everywhere as it is: ' + esc(rnWhy(w)) + ' · now ' + gb + ' GB → about ' + (o.e != null ? o.e + ' GB' : '?') + ', at no less than its own picture’s worth (converting always costs some picture)' + q };
+    if (/carefully/.test(w)) return { k: 'convert', ng: gb, say: '<b>Convert on the Mac mini</b>: ' + esc(rnWhy(w)) + ' · now ' + gb + ' GB; kept only if it saves a quarter and its night scenes have no more blocks than the original’s' + q };
+    if (w && !/^to repackage/.test(w)) return { k: 'convert', save: o.save, ng: o.e != null ? o.e : gb, say: '<b>Convert on the Mac mini</b>, carefully, as it can’t play everywhere as it is: ' + esc(rnWhy(w)) + ' · now ' + gb + ' GB, made at a quality: as big as its picture needs, its night scenes checked against the original’s' + q };
     if (/^to repackage/.test(w)) return { k: 'repackage', ng: gb, say: '<b>Repackage</b>: ' + esc(rnWhy(w)) + ' · the picture untouched, about the same size' + (loss ? ' (less, if extra soundtracks go)' : '') + q };
     return { k: 'good', ng: gb, say: '<b>Nothing to do</b>: ' + (/hevc|h265/.test(v) ? 'HEVC, already efficient' : 'kept as it is') + (mb ? ' · ' + mb + ' Mbps for ' + g.res : '') + long_ + loss };
   }
@@ -4382,7 +4387,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   // John, 15 Nov 2026, "could every film's quality not have to be called every time, so I can always see it in admin, and only updated")
   function lbShow(j) {
     if (!j || !j.films || !j.films.length) return;
-    LB.all = j.films.map(function (x) { if (/^(to make smaller|bigger than 1080p)/.test(x.why || '')) x.why = ''; x.g = lbGrade(x); x.dk = lbDark(x); return x; }); LB.at = j.at; $('#lbui').hidden = false; $('#lbgo').textContent = 'Look again';
+    LB.all = j.films.map(function (x) { if (/^(to make smaller|bigger than 1080p)/.test(x.why || '') && !/carefully/.test(x.why || '')) x.why = ''; x.g = lbGrade(x); x.dk = lbDark(x); return x; }); LB.at = j.at; $('#lbui').hidden = false; $('#lbgo').textContent = 'Look again';
     $('#lbq').oninput = lbDraw; $('#lbsort').onchange = lbDraw; lbDraw();
     $('#lbwhen').textContent = j.at ? 'As of ' + when(j.at * 1000) : '';
     dkDraw();
