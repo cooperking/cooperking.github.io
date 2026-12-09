@@ -4,6 +4,8 @@
     package="io.github.cooperking.grifflix">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- the film player (ExoPlayer) looks at the kind of connection to choose how much to fetch ahead -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- to hand its own updates to the TV's installer (which still asks to confirm) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Play on the TV with Grifflix closed: a quiet listener, started with the Fire TV, that opens Grifflix for a film sent from a phone -->
@@ -21,6 +23,7 @@
         android:allowBackup="true"
         android:usesCleartextTraffic="false"
         android:hardwareAccelerated="true"
+        android:largeHeap="true"
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
         <activity
             android:name=".MainActivity"
