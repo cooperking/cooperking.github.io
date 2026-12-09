@@ -16,9 +16,11 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
+    <!-- (the icon in drawable-*, not mipmap-*: newer Fire TVs show a sideloaded app's icon from mipmap as a grey square with a line
+         through it, as the home screen did after build 20: John, 9 Dec 2026) -->
     <application
         android:label="Grifflix"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/ic_launcher"
         android:banner="@drawable/banner"
         android:allowBackup="true"
         android:usesCleartextTraffic="false"
@@ -27,7 +29,7 @@
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
         <activity
             android:name=".MainActivity"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@drawable/ic_launcher"
             android:banner="@drawable/banner"
             android:label="Grifflix"
             android:exported="true"
