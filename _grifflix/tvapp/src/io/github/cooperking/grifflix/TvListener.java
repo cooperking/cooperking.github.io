@@ -55,10 +55,10 @@ public class TvListener extends Service {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             nm.createNotificationChannel(new NotificationChannel("listen", "Play on the TV", NotificationManager.IMPORTANCE_MIN));
             n = new Notification.Builder(this, "listen").setContentTitle("Grifflix").setContentText("Ready for Play on the TV")
-                .setSmallIcon(R.mipmap.ic_launcher).setOngoing(true).build();
+                .setSmallIcon(R.drawable.ic_launcher).setOngoing(true).build();
         } else {
             n = new Notification.Builder(this).setContentTitle("Grifflix").setContentText("Ready for Play on the TV")
-                .setSmallIcon(R.mipmap.ic_launcher).setOngoing(true).setPriority(Notification.PRIORITY_MIN).build();
+                .setSmallIcon(R.drawable.ic_launcher).setOngoing(true).setPriority(Notification.PRIORITY_MIN).build();
         }
         try {
             if (Build.VERSION.SDK_INT >= 29) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
