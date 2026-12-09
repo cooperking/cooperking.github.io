@@ -415,6 +415,19 @@ def fetch(loc, path, part, show=False, streams=16):
             # make nearly whole at once (House Party "75%" with nothing coming))
             '--multi-thread-streams', str(streams), '--multi-thread-cutoff', '32M', '--buffer-size', '64M', '--use-json-log', '--log-level', 'NOTICE', '--stats', '10s', '--stats-log-level', 'NOTICE', '--log-file', part + '.rlog']   # (its folder listed, as works, not the one file looked up)
 
+    if path in TB_API and loc('').startswith('torbox:'):   # (not in TorBox's file view: its own link for the file, got through its API)
+        kind_, id_, fid_ = TB_API[path]
+        conf_ = json.load(open(TORBOX))
+        q_ = urllib.parse.urlencode({'token': conf_['key'], {'torrents': 'torrent_id', 'usenet': 'usenet_id', 'webdl': 'web_id'}[kind_]: id_,
+                                     'file_id': fid_, 'redirect': 'false'})
+        req_ = urllib.request.Request('https://api.torbox.app/v1/api/%s/requestdl?%s' % (kind_, q_), headers={'User-Agent': 'Grifflix'})
+        url_ = json.loads(urllib.request.urlopen(req_, timeout=60, context=_ctx()).read() or b'{}').get('data')
+        if not (isinstance(url_, str) and url_.startswith('http')):
+            raise RuntimeError('TorBox gave no link for it')
+        args = [RCLONE, '--config', CONF, 'copyurl', url_, os.path.join(tmpd, name), '--retries', '3', '--timeout', '2m', '--contimeout', '30s',
+                '--low-level-retries', '10', '--multi-thread-streams', str(streams), '--multi-thread-cutoff', '32M', '--use-json-log', '--log-level',
+                'NOTICE', '--stats', '10s', '--stats-log-level', 'NOTICE', '--log-file', part + '.rlog']
+
     def written():   # (what has come so far: rclone's own count, from its log; else what's on the disk)
         b_ = rlog_bytes(part)
         if b_ is not None:
@@ -491,8 +504,8 @@ def fetch(loc, path, part, show=False, streams=16):
         if os.path.exists(got):
             os.replace(got, part)
         elif r.returncode:
-            raise RuntimeError('rclone: %s' % (said or 'it stopped (%d)' % r.returncode))
-        return said
+            raise RuntimeError('rclone: %s' % re.sub(r'https?://\S+', '(TorBox’s link)', said or 'it stopped (%d)' % r.returncode))
+        return re.sub(r'https?://\S+', '(TorBox’s link)', said or '')
     finally:
         for x_ in (lst, part + '.rlog'):
             try:
@@ -710,6 +723,11 @@ TB_OTHER = []   # (what torbox_pending saw in TorBox's own list that isn't a fil
 # ready to download along with a few others")
 TB_SEEN = set()
 TB_UNSEEN = []
+# (each film and subtitle file of a download ready in TorBox that its file view doesn't show, fetched through TorBox's own API instead:
+# "...And God Created Woman (1956)", its name starting with dots, had been ready since 5 Dec and never came: John, 9 Dec 2026, "It's in
+# Torbox as ready to download along with a few others". Path -> (kind, its id, the file's id))
+TB_API = {}
+TB_API_ITEMS = []
 
 
 def torbox_pending():
@@ -726,6 +744,7 @@ def torbox_pending():
     out = []
     del TB_OTHER[:]
     del TB_UNSEEN[:]
+    api_ = []
     for kind in ('torrents', 'usenet', 'webdl'):
         try:
             req = urllib.request.Request('https://api.torbox.app/v1/api/%s/mylist?bypass_cache=true' % kind, headers=hd)
@@ -752,11 +771,17 @@ def torbox_pending():
                         TB_UNSEEN.append({'name': str(x.get('name') or '?')[:200], 'kind': kind, 'id': x.get('id'), 'state': str(x.get('download_state') or '')[:40],
                                           'files': len(fs_), 'films': len(vids_), 'gb': round((x.get('size') or 0) / 1e9, 1), 'added': str(x.get('created_at') or '')[:19],
                                           'first': [str(f_.get('name') or f_.get('short_name') or '')[:160] for f_ in fs_[:3]]})
+                        for f_ in fs_:
+                            n_ = str(f_.get('name') or '')
+                            if n_.lower().endswith(VIDEO + ('.srt',)) and f_.get('id') is not None and '/' in n_ and '..' not in n_.split('/')[1:]:
+                                api_.append({'Path': n_, 'Name': n_.split('/')[-1], 'Size': int(f_.get('size') or 0), 'api': [kind, x.get('id'), f_.get('id')]})
                 except Exception:
                     pass
                 continue
             out.append({'name': str(x.get('name') or '?')[:160], 'pct': round(float(x.get('progress') or 0) * 100), 'state': str(x.get('download_state') or '')[:40],
                         'eta': int(x.get('eta') or 0), 'gb': round((x.get('size') or 0) / 1e9, 1)})
+    if TB_SEEN:   # (only when its file view was read this time: else those already shown there would be fetched twice over)
+        TB_API_ITEMS[:] = api_
     return out[:60]
 
 
@@ -1439,12 +1464,20 @@ def _run(check):
             if t_ not in trouble:
                 trouble.append(t_)
         if src['remote'] == 'torbox':
-            TBL[:] = films
             TB_SEEN.clear()
             for x in items:
                 TB_SEEN.add(tb_norm(x['Path'].split('/')[0]))
                 TB_SEEN.add(tb_norm(os.path.splitext(x['Path'].split('/')[0])[0]))
                 TB_SEEN.add(tb_norm(os.path.splitext(x['Name'])[0]))
+            # (those ready in TorBox that its file view didn't show last time, as TorBox's own list has them, unless it shows them now)
+            more_ = [dict(x) for x in TB_API_ITEMS if tb_norm(x['Path'].split('/')[0]) not in TB_SEEN]
+            TB_API.clear()
+            TB_API.update({x['Path']: tuple(x['api']) for x in more_})
+            items = items + more_
+            films += [x for x in more_ if x['Path'].lower().endswith(VIDEO) and 'sample' not in x['Name'].lower()]
+            if more_:
+                log('TorBox: %d file(s) of %s from TorBox’s own list, as its file view doesn’t show them' % (len(more_), ', '.join(sorted({x['Path'].split('/')[0] for x in more_}))[:200]))
+            TBL[:] = films
             # (each booklet or insert waiting there, for the admin page and the Mac's status, and kept from being deleted with its download)
             TBD[:] = [x for x in items if is_booklet(x['Path'])]
             status(booklets=[{'path': x['Path'], 'size': int(x.get('Size') or 0)} for x in TBD][:3000],
