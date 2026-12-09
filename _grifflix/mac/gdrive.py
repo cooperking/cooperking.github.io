@@ -592,6 +592,11 @@ def got_ok(key=None):
 
 
 TB_OTHER = []   # (what torbox_pending saw in TorBox's own list that isn't a film or subtitles: John's booklets and inserts among them)
+# (every name in TorBox's file view (its WebDAV), which the fetching reads, by its letters and numbers alone; and the downloads TorBox's own list
+# says are ready that its file view doesn't show, so they never came and nothing said why: John, 9 Dec 2026, Belgravia, "It's in TorBox as
+# ready to download along with a few others")
+TB_SEEN = set()
+TB_UNSEEN = []
 
 
 def torbox_pending():
@@ -607,6 +612,7 @@ def torbox_pending():
     hd = {'Authorization': 'Bearer ' + conf['key'], 'User-Agent': 'Grifflix'}
     out = []
     del TB_OTHER[:]
+    del TB_UNSEEN[:]
     for kind in ('torrents', 'usenet', 'webdl'):
         try:
             req = urllib.request.Request('https://api.torbox.app/v1/api/%s/mylist?bypass_cache=true' % kind, headers=hd)
@@ -622,6 +628,19 @@ def torbox_pending():
                     TB_OTHER.append({'download': str(x.get('name') or '?')[:200], 'kind': kind, 'id': x.get('id'), 'file': f_.get('id'), 'name': n_[:300],
                                      'size': int(f_.get('size') or 0), 'done': bool(x.get('download_finished') or x.get('download_present')), 'booklet': is_booklet(n_)})
             if x.get('download_finished') or x.get('download_present'):
+                # (ready at TorBox: is it in the file view the fetching reads? By the download's name, or the top folder of any of its files)
+                try:
+                    if not TB_SEEN:   # (its file view not read this time: nothing to compare with)
+                        raise LookupError
+                    fs_ = x.get('files') or []
+                    names_ = {str(x.get('name') or '')} | {str(f_.get('name') or '').split('/')[0] for f_ in fs_} | {os.path.splitext(str(f_.get('short_name') or ''))[0] for f_ in fs_}
+                    if not ({tb_norm(n_) for n_ in names_ if n_} & TB_SEEN):
+                        vids_ = [f_ for f_ in fs_ if str(f_.get('name') or f_.get('short_name') or '').lower().endswith(VIDEO)]
+                        TB_UNSEEN.append({'name': str(x.get('name') or '?')[:200], 'kind': kind, 'id': x.get('id'), 'state': str(x.get('download_state') or '')[:40],
+                                          'files': len(fs_), 'films': len(vids_), 'gb': round((x.get('size') or 0) / 1e9, 1), 'added': str(x.get('created_at') or '')[:19],
+                                          'first': [str(f_.get('name') or f_.get('short_name') or '')[:160] for f_ in fs_[:3]]})
+                except Exception:
+                    pass
                 continue
             out.append({'name': str(x.get('name') or '?')[:160], 'pct': round(float(x.get('progress') or 0) * 100), 'state': str(x.get('download_state') or '')[:40],
                         'eta': int(x.get('eta') or 0), 'gb': round((x.get('size') or 0) / 1e9, 1)})
@@ -1303,6 +1322,11 @@ def _run(check):
         films = [x for x in items if x['Path'].lower().endswith(VIDEO) and 'sample' not in x['Name'].lower()]
         if src['remote'] == 'torbox':
             TBL[:] = films
+            TB_SEEN.clear()
+            for x in items:
+                TB_SEEN.add(tb_norm(x['Path'].split('/')[0]))
+                TB_SEEN.add(tb_norm(os.path.splitext(x['Path'].split('/')[0])[0]))
+                TB_SEEN.add(tb_norm(os.path.splitext(x['Name'])[0]))
             # (each booklet or insert waiting there, for the admin page and the Mac's status, and kept from being deleted with its download)
             TBD[:] = [x for x in items if is_booklet(x['Path'])]
             status(booklets=[{'path': x['Path'], 'size': int(x.get('Size') or 0)} for x in TBD][:3000],
@@ -1430,12 +1454,23 @@ def _run(check):
         pass
     plan = in_order(plan)
     free0 = shutil.disk_usage(root).free
+    at_tb = torbox_pending()
+    try:
+        was_ = set(y.get('name') for y in (status_get().get('tbunseen') or []))
+        new_ = [y for y in TB_UNSEEN if y['name'] not in was_]
+        for y in new_:
+            log('TorBox: %s is ready there (%s, %d file%s, %d film%s, %s GB) but TorBox’s file view, which Grifflix fetches from, doesn’t show it'
+                % (y['name'], y['kind'], y['files'], '' if y['files'] == 1 else 's', y['films'], '' if y['films'] == 1 else 's', y['gb']))
+        if TB_UNSEEN or was_:
+            status(tbunseen=TB_UNSEEN[:200], tbseen_n=len(TB_SEEN))
+    except Exception as e:
+        log('TorBox: couldn’t compare its list with its file view (%s)' % str(e)[:160])
     if check:   # (a look only, maybe while a download runs: kept apart, so the run's own list isn't written over; the admin page adds what's new
         # from it: John, 21 Nov 2026, "Can I have a check for upcoming downloads option on Torbox")
-        status(peek={'at': int(time.time()), 'trouble': trouble, 'upgrades': UPG, 'attorbox': torbox_pending(),
+        status(peek={'at': int(time.time()), 'trouble': trouble, 'upgrades': UPG, 'attorbox': at_tb,
                      'waiting': [dict(wait_entry(p), noroom=free0 < p['size'] + 20e9) for p in plan]})
     else:
-        status(checked=int(time.time()), trouble=trouble, upgrades=UPG, attorbox=torbox_pending(), tbother=TB_OTHER[:1500], waiting=[dict(wait_entry(p), noroom=free0 < p['size'] + 20e9) for p in plan], now=None, peek=None)
+        status(checked=int(time.time()), trouble=trouble, upgrades=UPG, attorbox=at_tb, tbother=TB_OTHER[:1500], waiting=[dict(wait_entry(p), noroom=free0 < p['size'] + 20e9) for p in plan], now=None, peek=None)
     HELD = []   # (downloaded whole on the Mac's own disk, waiting to go onto the G-Drive till the film before is repackaged)
 
     def land(p, work, part, said):
