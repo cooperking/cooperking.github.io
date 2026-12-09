@@ -45,7 +45,7 @@ def is_booklet(path):
     if p_.endswith(DOCS):
         return True
     return p_.endswith(PICS) and bool(re.search(BOOKLET, path)) and not re.search(r'(?i)\b(yts|yify|rarbg|www\.)', os.path.basename(path))
-JUNK = r'(480p|576p|720p|1080p|2160p|4k|uhd|hdr|bluray|blu-ray|brrip|bdrip|webrip|web-dl|webdl|web|hdtv|dvdrip|dvd|x264|x265|h264|h265|hevc|xvid|10bit|aac|ac3|dts|ddp\S*|remux|proper|repack|extended|yify|yts)'
+JUNK = r'(480p|576p|720p|1080p|2160p|4k|uhd|hdr|bluray|blu-ray|brrip|bdrip|webrip|web-dl|webdl|web|hdtv|dvdrip|dvd|x264|x265|h264|h265|hevc|xvid|10bit|aac|ac3|dts|ddp\S*|bdremux|remux|proper|repack|extended|yify|yts)'
 
 
 def log(*a):
@@ -305,6 +305,27 @@ def crit_ids(series):
         except (OSError, ValueError):
             CRIT_IDS[k] = set()
     return CRIT_IDS[k]
+
+
+def crit_by_name(title, series):
+    """A Criterion film of this name, whatever the year the download gives, when Criterion has only one of that name: for a download that
+    says it's Criterion's but gives another year. The Long Farewell, 1971, came as "The.Long.Farewell.1987.Criterion.Collection", the year it
+    was first shown, and matched nothing (John, 9 Dec 2026, "It should treat it correctly"). None when Criterion has none, or more than one."""
+    import unicodedata
+    name = re.sub(r'\s*\(\d{4}\)$', '', title).strip()
+    k_ = re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode().lower())
+    if not k_:
+        return None
+    try:
+        d = json.load(open(os.path.join(HOME, 'criterion-tmdb.json')))
+    except (OSError, ValueError):
+        return None
+    kind = 'tv' if series else 'movie'
+    hits = [(kk.split('|', 1)[1], v[0]) for kk, v in d.items() if kk.split('|', 1)[0] == k_ and isinstance(v, list) and v and v[0]
+            and (len(v) < 2 or v[1] == kind) and re.match(r'^\d{4}$', kk.split('|', 1)[1] if '|' in kk else '')]
+    if len({h[1] for h in hits}) != 1:
+        return None
+    return {'name': name, 'year': int(hits[0][0]), 'tmdb': str(hits[0][1])}
 
 
 def tmdb_name(title, year, series):
@@ -1496,6 +1517,8 @@ def _run(check):
                     except Exception as e:
                         log('  TMDB didn’t answer for %s: %s' % (title, e))
                 tm = TC.get(ck)
+                if not tm and re.search(r'criterion', path, re.I):   # (Criterion's, by its name, when the year it gives fits nothing)
+                    tm = crit_by_name(title, series or xser)
                 if tm:
                     t2 = re.sub(r'[/:\\]', '-', '%s (%s)' % (tm['name'], tm['year']) if tm.get('year') else tm['name']).strip(' .')
                     if t2 != title:
