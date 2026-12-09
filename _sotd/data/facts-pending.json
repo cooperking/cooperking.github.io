@@ -1,4 +1,80 @@
 {
- "songs": {},
+ "songs": {
+  "3OVFDi3mWcwXo7WnqsNFh4": {
+   "n": 302,
+   "title": "Sexy to Someone",
+   "artist": "Clairo",
+   "written": "2026-12-09T06:14:53+00:00",
+   "s": [
+    {
+     "t": "Clairo wrote it when she had been alone in the woods for a long time; it ‘needed to be written’ because she hadn’t seen another human being in ages.",
+     "u": "https://www.interviewmagazine.com/music/clairo-in-conversation-with-remi-wolf",
+     "src": "Interview Magazine: Clairo, in Conversation With Remi Wolf (2024)",
+     "q": "That song was really interesting to write. I was alone in the woods for a long time at the house and I was very deprived of human contact. It needed to be written because I hadn’t seen another human being in a really long time."
+    },
+    {
+     "t": "Its video has Clairo singing beside a campfire as a yeti approaches; she thanked Charm’s co-producer, Leon Michels, for bringing out his ‘world famous Yeti costume’.",
+     "u": "https://uproxx.com/indie/clairo-sexy-to-someone-video",
+     "src": "Uproxx: Clairo Wants To Be ‘Sexy To Someone’ In Her New Video (2024)",
+     "q": "she sings while sitting next to a campfire as a yeti — or an Abominable Snowman, if you prefer — approaches her. … Thanks to Leon Michels for bringing out his world famous Yeti costume! … Michels is the co-producer of Charm"
+    },
+    {
+     "t": "Clairo loved its chords so much that she used almost the same ones again for ‘Add Up My Love’ on Charm: ‘kind of on purpose, kind of not really’.",
+     "u": "https://ca.rollingstone.com/en/music/clairo-shares-the-secrets-behind-charm",
+     "src": "Rolling Stone: Clairo Shares the Secrets Behind ‘Charm’ (2024)",
+     "q": "Chords are almost the same as “Sexy as Someone.” Kind of on purpose, kind of not really, but I just loved those chords, so I decided to keep both of them."
+    },
+    {
+     "t": "Clairo said writing it was partly a game: ‘how many times can I say sexy in the song before it gets kind of weird?’",
+     "u": "https://www.interviewmagazine.com/music/clairo-in-conversation-with-remi-wolf",
+     "src": "Interview Magazine: Clairo, in Conversation With Remi Wolf (2024)",
+     "q": "I think it was like, how many times can I say sexy in the song before it gets kind of weird?"
+    },
+    {
+     "t": "Clairo called it the turning point for Charm’s sound: it was when she discovered the album’s overall vibe, especially once she took it to its co-producer, Leon Michels.",
+     "u": "https://ca.rollingstone.com/en/music/clairo-shares-the-secrets-behind-charm",
+     "src": "Rolling Stone: Clairo Shares the Secrets Behind ‘Charm’ (2024)",
+     "q": "I wrote that upstate at the house. … It’s when I discovered the overall vibe, especially when I brought it to Leon."
+    }
+   ],
+   "a": {
+    "3l0CmX0FuQjFxr8SK7Vqag": {
+     "name": "Clairo",
+     "f": [
+      {
+       "t": "She filmed the ‘Pretty Girl’ video in about 30 minutes, dancing and lip-syncing in her childhood bedroom, and made the song itself in about two hours.",
+       "u": "https://www.thefader.com/2017/10/19/clairo-pretty-girl-video-interview",
+       "src": "The FADER: Clairo on ‘Pretty Girl’ (2017)",
+       "q": "It took me thirty minutes. … I made this song in probably like two hours. … In the clip, Clairo sits in her childhood bedroom … It was just a video of me dancing around to my own song and lip syncing."
+      },
+      {
+       "t": "In her ‘Terrapin’ video, directed by the actor Ayo Edebiri, ‘Weird Al’ Yankovic plays Clairo.",
+       "u": "https://stereogum.com/2295987/watch-weird-al-yankovic-play-clairo-in-clairos-terrapin-video/news",
+       "src": "Stereogum: Watch ‘Weird Al’ Yankovic Play Clairo In Clairo’s ‘Terrapin’ Video (2025)",
+       "q": "the \"Terrapin\" video stars \"Weird Al\" Yankovic as Clairo. … it's a silly one directed by The Bear and Bottoms star Ayo Edebiri."
+      },
+      {
+       "t": "Her first recording, at 13, was a Maroon 5 cover made on her laptop, and she agonised for hours over whether to post it on Facebook.",
+       "u": "https://en.wikipedia.org/wiki/Clairo",
+       "src": "Wikipedia: Clairo",
+       "q": "Clairo began recording cover versions on her laptop that year, beginning with a cover version of a Maroon 5 song. … \"It took me hours to figure out if I wanted to post it on Facebook or not to even tell my friends that I'd made it."
+      },
+      {
+       "t": "Alongside her releases as Clairo, she put music on Bandcamp as DJ Baby Benz and posted DJ mixes of rap music on SoundCloud.",
+       "u": "https://en.wikipedia.org/wiki/Clairo",
+       "src": "Wikipedia: Clairo",
+       "q": "She has posted music to Bandcamp under the monikers Clairo and DJ Baby Benz. She has also posted cover versions, songs, and DJ mixes of rap music on SoundCloud."
+      }
+     ]
+    }
+   },
+   "nf": {
+    "t": "Written alone in the woods when she hadn’t seen another human being in a long time",
+    "u": "https://www.interviewmagazine.com/music/clairo-in-conversation-with-remi-wolf",
+    "src": "Interview Magazine: Clairo, in Conversation With Remi Wolf (2024)",
+    "q": "I was alone in the woods for a long time at the house and I was very deprived of human contact. It needed to be written because I hadn’t seen another human being in a really long time."
+   }
+  }
+ },
  "about": "Song facts written and checked, waiting for John to sign them off on the Songs tab of songs/admin.html. Each fact: t the fact, u and src its source, q the words in the source that back it."
 }
