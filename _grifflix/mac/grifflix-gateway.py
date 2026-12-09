@@ -1663,6 +1663,13 @@ def make_handler(g):
                     busy = [j for j in CONVJOBS.values() if j.get('mac') and j.get('state') in ('started', 'converting') and now - (j.get('seen') or j['at']) < 900]
                     if busy:
                         return self.send_json(200, {'wait': 'busy'})
+                    for t_, j in list(CONVJOBS.items()):   # (one planned to be made smaller, not yet handed out: not made (NO_SHRINK, 9 Dec 2026))
+                        it_ = (j.get('plan') or {}).get('item') or {}
+                        if j.get('mac') and j.get('state') == 'waiting' and not j.get('ended') and not j.get('given') and it_.get('mode') == 'shrink' \
+                                and 'tonemap' not in ' '.join(str(c) for c in ((j.get('plan') or {}).get('cmd') or [])):
+                            j['state'], j['ended'], j['error'] = 'failed', now, 'not made smaller: Grifflix doesn’t make films smaller now'
+                            log('Queue for John’s Mac: %s not made smaller: Grifflix doesn’t make films smaller now' % (it_.get('name') or j.get('id')))
+                            convjobs_save()
                     ready = sorted([(j['at'], t_) for t_, j in CONVJOBS.items() if j.get('mac') and j.get('state') == 'waiting' and not j.get('ended') and not j.get('given')])
                     if ready:
                         t_ = ready[0][1]
@@ -1673,6 +1680,14 @@ def make_handler(g):
                         if MACPLAN.get('t') and MACPLAN['t'].is_alive():
                             return self.send_json(200, {'wait': 'planning', 'name': MACPLAN.get('name')})
                         Q = load(MACQ, []) or []
+                        # (nothing made smaller to save space, ever (convert.py NO_SHRINK): John, 9 Dec 2026, "We should never have been saving
+                        # space by taking away quality. That has severely damaged my library": every one queued to be made smaller taken off,
+                        # an HDR one (made for its colours) kept)
+                        drop_ = [y for y in Q if y.get('kind') == 'shrink' and 'HDR' not in str(y.get('why') or '') and 'Dolby' not in str(y.get('why') or '')]
+                        if drop_:
+                            Q = [y for y in Q if y not in drop_]
+                            save(MACQ, Q)
+                            log('Queue for John’s Mac: %d to be made smaller taken off: Grifflix doesn’t make films smaller now' % len(drop_))
                         # (the simple repackagings left to the Mac mini, which does them in minutes with the film never leaving the drive, while
                         # its converter runs; John's Mac takes the conversions meanwhile, in the queue's order: John, 25 Nov 2026, "option 1 is fine")
                         cn_ = load(os.path.expanduser('~/Grifflix/convert-now.json'), {}) or {}

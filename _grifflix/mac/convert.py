@@ -151,6 +151,14 @@ def load_json(path):
 MOVED = 'its file was moved or renamed while it was being made: done again under its new name'
 SHRINK = 'to make smaller'   # (a file that plays, much bigger than it need be: converted once, compactly, at the end of the queue)
 REPACK = 'to repackage'   # (a film whose picture plays as it is, put in an MP4 with sound every device plays: the picture copied, not converted)
+# (no film's picture made again to save space, ever: John, 9 Dec 2026, "We should never have been saving space by taking away quality. That
+# has severely damaged my library. The implications were in no way clear". Marty Supreme, a 7.6 GB copy made 1.8 GB on John's Mac, and
+# Obsession (2025), made HEVC at 1.2 Mbps, broke into blocks in their night scenes. So nothing is made smaller, nor a film bigger than 1080p
+# brought down to it: a film's picture is made again only when it can't play as it is (its format; HDR on John's Mac, for its colours),
+# and then at no less than its own picture's worth; everything else is repackaged at most, its picture copied as it is. One made smaller on
+# John's Mac before this, still to be put in place, is thrown away and its original kept)
+NO_SHRINK = True
+NO_SHRINK_SAY = 'not made smaller: Grifflix doesn’t make films smaller now, as a smaller copy loses picture, worst in night scenes (John, 9 Dec 2026); it stays as it is'
 
 
 def is_hdr(v):
@@ -227,14 +235,16 @@ def reencode_reason(v, mbps, hdr):
     prof = (g(v, 'Profile') or '').lower()
     if hdr:
         return None
-    if w > MAX_W + 8 or h > MAX_H + 8:
+    if (w > MAX_W + 8 or h > MAX_H + 8) and not NO_SHRINK:
         return 'bigger than 1080p (%dx%d)' % (w, h)
     b_ = pic_bpp(mbps, w, h, vc)
     if b_ is not None and b_ < POOR:
         return None
     if vc in ('hevc', 'h265'):
-        return SHRINK + ' (%.1f Mbps)' % mbps if worth_smaller(mbps, w, h, vc) else None
+        return SHRINK + ' (%.1f Mbps)' % mbps if worth_smaller(mbps, w, h, vc) and not NO_SHRINK else None
     if vc == 'h264' and bits <= 8 and '10' not in prof:
+        if NO_SHRINK:
+            return None
         if not HEVC_OUT:
             return SHRINK + ' (%.1f Mbps)' % mbps if worth_smaller(mbps, w, h, vc) else None
         return SHRINK + ' (%.1f Mbps H.264, made HEVC)' % mbps if mbps else None
@@ -301,7 +311,7 @@ def why(ms):
         # (a file much bigger than its picture needs: made smaller, once, at the careful setting, last of all (John, 12 Nov 2026:
         # "converted to a smaller size without losing noticeable quality", "I don't want to convert films twice"). Grifflix's own
         # conversions are all under 8 Mbps, so never made again; HEVC is already efficient, so only far bigger ones)
-        if not HEVC_OUT and not hdr and worth_smaller(mbps, w, h, vc):   # (the one rule: worth_smaller)
+        if not HEVC_OUT and not hdr and not NO_SHRINK and worth_smaller(mbps, w, h, vc):   # (the one rule: worth_smaller)
             return SHRINK + ' (%.1f Mbps)' % mbps
         return None
     # (a copy already poor isn't converted: it would come out no better, and then be one to replace; left as it is, the Library saying replace
@@ -909,6 +919,13 @@ def convert(item, ffmpeg, ffprobe, st):
     # ordinary ones (zscale and tonemap, Hable's curve), then 8-bit like every other film; John, 20 Nov 2026. The Mac mini's own ffmpeg can't,
     # so here it's never converted, only planned for his Mac)
     hdr_ = (v.get('color_transfer') or '') in ('smpte2084', 'arib-std-b67')
+    if NO_SHRINK and item.get('mode') == 'shrink' and not hdr_:
+        if item.get('premade'):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+        raise RuntimeError(NO_SHRINK_SAY)
     if hdr_ and not remux:
         if not item.get('plan_only') and not item.get('premade'):   # (made on John's Mac already: only put in place here: WALL·E, 20 Nov 2026)
             raise RuntimeError('it’s HDR: converted on John’s Mac only')
@@ -1568,6 +1585,9 @@ def shrink_item(iid, name=None, mac=False):
     # (HDR: only on John's Mac, whose ffmpeg can turn its colours into ordinary ones (tone-mapping); this Mac mini's can't, and they came out
     # washed out: John, 20 Nov 2026, "there's no reason my mac shouldn't be able to do it ... allow me to queue on my mac and change the rule")
     rt = g(v, 'VideoRangeType') or g(v, 'VideoRange') or 'HDR'
+    if NO_SHRINK and not is_hdr(v):
+        SKIPWHY[iid] = NO_SHRINK_SAY + '.'
+        return None
     if is_hdr(v) and not mac:
         SKIPWHY[iid] = 'it’s HDR (%s): converted on your Mac only (queue it for your Mac).' % rt
         return None
