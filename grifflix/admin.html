@@ -544,7 +544,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         <details style="margin:20px 0 0"><summary style="cursor:pointer;opacity:.8">How the order works</summary>
           <ul class="changes" style="margin-top:8px">
             <li><b>One queue</b>: everything there is to do (films to repackage, and films whose picture has to be made again) is on your Mac’s queue. Films that have just come in go to the top (after any you’ve put first). A film you queue goes after those, before the backlog. The backlog follows: first every film that doesn’t play everywhere yet (an MKV or other file that isn’t an MP4, or a format not every device plays), then the rest; each in order of the space it saves, the largest first.</li>
-            <li><b>Your Mac</b> takes the top film whenever it’s on, at home and not paused, one at a time. Films you queue yourself get a full conversion, made smaller, as you set. A film that only needs repackaging gets a full conversion only if that makes it clearly smaller (its picture at least one and a half times the converted rate; never HEVC): otherwise a simple repackaging, the picture untouched. Each film on the queue says which.</li>
+            <li><b>Your Mac</b> takes the top film whenever it’s on, at home and not paused, one at a time. A film’s picture is made again only when it can’t play as it is: an old format, such as DivX or MPEG-2, or HDR, for its colours. Everything else is at most repackaged, the picture untouched. Grifflix doesn’t make films smaller to save space: a film already compressed loses picture every time it’s compressed again, worst in night scenes. Each film on the queue says which it gets.</li>
             <li><b>The Mac mini</b> does the simple repackagings on the queue itself, whenever nothing is playing, your Mac on or not: minutes each, as the film never leaves the drive (on your Mac, 25 to 30, copying it over the network both ways). Your Mac takes the conversions meanwhile, in the queue’s order, and the repackagings too if the Mac mini’s converter isn’t running. A language you put right is the Mac mini’s own job too.</li>
             <li><b>Downloads</b> come in one at a time. Each goes onto the G-Drive once the film before it is repackaged.</li>
             <li><b>In the background</b>, when nothing else needs the Mac mini, the Criterion logo check reads your films’ openings. It waits while someone is watching or the Mac mini is hot.</li>
@@ -582,7 +582,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       <section class="card" data-tab="library">
         <div class="kicker">Library</div>
         <h2 id="lbhead">Every film’s <em>quality</em></h2>
-        <p class="stat" id="lbsay">Each film’s file as it is, and what Grifflix will do with it, by the converter’s own rules: <b>Replace</b>, a poor copy for its size (Grifflix won’t convert it: it couldn’t come out better); <b>Make smaller</b>, on your Mac, as HEVC: every H.264 film (about 40% smaller, the same picture), and HEVC well over what it would be made at (5.6 Mbps at 1080p); <b>Convert</b>, so it plays everywhere; <b>Repackage</b>, the picture untouched; or <b>Nothing to do</b>, and why it’s the size it is. Each says what it would come out as. <b>Dark scenes</b> (below): films whose picture gets so few bits for its size that night scenes are likely to break into blocks, worst first, to check and replace: a guess from the file, so one that’s mostly daylight may look fine. All of it can be copied into a Google Sheet.</p>
+        <p class="stat" id="lbsay">Each film’s file as it is, and what Grifflix will do with it, by the converter’s own rules: <b>Replace</b>, a poor copy for its size (Grifflix won’t convert it: it couldn’t come out better); <b>Convert</b>, only where it can’t play as it is (an old format, such as DivX or MPEG-2, or HDR, for its colours, on your Mac), at no less than its own picture’s worth, as converting always costs some picture; <b>Repackage</b>, the picture untouched; or <b>Nothing to do</b>. Grifflix doesn’t make films smaller to save space: a film already compressed loses picture every time it’s compressed again, worst in night scenes (9 Dec 2026). <b>Dark scenes</b> (below): films whose picture gets so few bits for its size that night scenes are likely to break into blocks, worst first, to check and replace: a guess from the file, so one that’s mostly daylight may look fine. All of it can be copied into a Google Sheet.</p>
         <p class="stat" id="lbwhen" style="margin:6px 0 0;opacity:.75"></p>
         <div class="state"><button class="btn" id="lbgo" type="button">Look at the library</button></div>
         <div id="lbui" hidden>
@@ -3605,9 +3605,9 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     w = String(w || ''); var m = /format \(([^)]*)\)/.exec(w);
     if (/10-bit/.test(w)) return 'its picture is 10-bit, which most TVs can’t play';
     if (m) return 'its picture is ' + m[1].toUpperCase() + ', which not every TV plays';
-    if (/bigger than 1080p/.test(w)) return 'it’s bigger than 1080p: made 1080p';
-    if (/made HEVC/.test(w)) return 'made HEVC: about 40% smaller, the same picture';
-    if (/to make smaller/.test(w)) return 'to make it smaller';
+    // (made smaller: not done now, as a smaller copy loses picture, worst in night scenes: John, 9 Dec 2026, "We should never have been saving
+    // space by taking away quality")
+    if (/bigger than 1080p|made HEVC|to make smaller/.test(w)) return 'to make it smaller: not done now, as it would lose picture';
     if (/MKV file/.test(w)) return 'an MKV: made an MP4, the picture kept as it is';
     if (/^just brought in/.test(w)) return 'just came in: it goes next';
     var LG = { spa: 'Spanish', ita: 'Italian', bul: 'Bulgarian', fre: 'French', fra: 'French', ger: 'German', deu: 'German', rus: 'Russian', jpn: 'Japanese', por: 'Portuguese', pol: 'Polish', hun: 'Hungarian', cze: 'Czech', ces: 'Czech', tur: 'Turkish', chi: 'Chinese', zho: 'Chinese', kor: 'Korean', swe: 'Swedish', dut: 'Dutch', nld: 'Dutch' };
@@ -3617,9 +3617,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   // (what each film on the queue gets, and where: a full conversion is always your Mac's; a simple repackaging is your Mac's, or the Mac
   // mini's while your Mac is off: John, 25 Nov 2026, "if that's happening on my mac it should say it's a full conversion job")
   function rnJob(x) {
-    if (x.from !== 'mini') return 'Queued by you · full conversion on your Mac (made smaller)';
+    if (x.from !== 'mini') return 'Queued by you · full conversion on your Mac' + (x.why ? ': ' + rnWhy(x.why) : '');
     var pre = x.new ? 'Just came in · ' : '';
-    if (x.kind === 'remux' && x.big) return pre + 'Full conversion on your Mac, to make it smaller (' + x.big + ' Mbps now; only repackaged if the Mac mini takes it while your Mac is off)';
     if (x.kind === 'remux') return pre + 'Simple repackaging on the Mac mini, the picture untouched' + (x.why ? ': ' + rnWhy(x.why) : '');
     return pre + 'Full conversion on your Mac' + (x.why ? ': ' + rnWhy(x.why) : '');
   }
@@ -4166,22 +4165,18 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   function lbPlan(x) {   // (HEVC the library's own now: John, 25 Nov 2026, "HEVC is fine, so go ahead")
     var g = x.g, ho = Math.min(x.h || 1080, 1080), wo = Math.min(x.w || 1920, 1920), top = ((wo >= 1700 || ho >= 900) ? 6 : (wo >= 1100 || ho >= 600) ? 3.5 : 2) / 1.6;
     var mb = x.mbps || 0, gb = x.gb || 0, mins = x.mins || 0, w = x.why || '', v = x.v || '';
+    if (/^(to make smaller|bigger than 1080p)/.test(w)) w = '';   // (from a look before 9 Dec 2026, when films were still made smaller)
     var floor = .035 * wo * ho * 24 * 1.3 / 1e6 / 1.6, effv = (v === 'av1' ? 2 : /hevc|h265|vp9/.test(v) ? 1.6 : v === 'h264' ? 1 : .6) / 1.6;
     var est = function (rate) { return mins ? Math.round((rate + .25) * mins * 60 / 8 / 1000 * 10) / 10 : null; };   // (GB, its sound included)
     var out = function (r) { var e = est(r); return { e: e, save: e != null && gb ? Math.max(0, Math.round((gb - e) * 10) / 10) : 0 }; };
-    var big = (x.w || 0) > 1928 || (x.h || 0) > 1088, q = LB.MQ && LB.MQ[x.id] ? (LB.MQ[x.id] === 'now' ? ' · being made on your Mac now' : ' · on your Mac’s queue') : '';
+    var q = LB.MQ && LB.MQ[x.id] ? (LB.MQ[x.id] === 'now' ? ' · being made on your Mac now' : ' · on your Mac’s queue') : '';
     var long_ = gb >= 6 && mins >= 140 ? ' · large because it’s long (' + mins + ' min)' : '', loss = /TrueHD|DTS-HD|DTS-MA|FLAC|PCM|LPCM/i.test(x.a || '') ? ' · lossless sound adds to its size' : '';
-    var r = Math.min(top, Math.max(floor, Math.max(.2, mb - .25) * effv)), o = out(r), h264 = v === 'h264' && !(x.b > 8);
+    var r = Math.min(top, Math.max(floor, Math.max(.2, mb - .25) * effv)), o = out(r);
     if (g.q === 'replace') return { k: 'replace', ng: gb, say: '<b>Replace</b>: ' + esc(g.why) + '. Grifflix won’t convert it: it couldn’t come out better' };
     if (x.hdrt) return { k: 'convert', ng: gb, say: '<b>Convert on your Mac</b>: ' + esc(g.why) + q };
-    if (big || h264 || (/hevc|h265/.test(v) && mb >= 1.5 * top)) {
-      if (big) { r = top; o = out(r); }
-      return { k: 'smaller', save: o.save, ng: o.e != null ? o.e : gb,
-        say: '<b>' + (h264 ? 'Made HEVC on your Mac' : 'Make smaller on your Mac') + '</b>: now ' + gb + ' GB (' + mb + ' Mbps ' + (v === 'h264' ? 'H.264' : v.toUpperCase()) + ') → about ' + (o.e != null ? o.e + ' GB' : '?') + ' (HEVC at about ' + (Math.round(r * 10) / 10) + ' Mbps' + (big ? ', made 1080p' : '') + '), the same picture' + (o.save ? ', saving ' + o.save + ' GB' : '') + q };
-    }
-    if (w && !/^to repackage/.test(w)) return { k: 'convert', save: o.save, ng: o.e != null ? o.e : gb, say: '<b>Made HEVC on your Mac</b>, to play almost everywhere: ' + esc(rnWhy(w)) + ' · now ' + gb + ' GB → about ' + (o.e != null ? o.e + ' GB' : '?') + ', as good as it is now' + q };
+    if (w && !/^to repackage/.test(w)) return { k: 'convert', save: o.save, ng: o.e != null ? o.e : gb, say: '<b>Convert on your Mac</b>, as it can’t play everywhere as it is: ' + esc(rnWhy(w)) + ' · now ' + gb + ' GB → about ' + (o.e != null ? o.e + ' GB' : '?') + ', at no less than its own picture’s worth (converting always costs some picture)' + q };
     if (/^to repackage/.test(w)) return { k: 'repackage', ng: gb, say: '<b>Repackage</b>: ' + esc(rnWhy(w)) + ' · the picture untouched, about the same size' + (loss ? ' (less, if extra soundtracks go)' : '') + q };
-    return { k: 'good', ng: gb, say: '<b>Nothing to do</b>: ' + (/hevc|h265/.test(v) ? 'HEVC, already efficient' : 'kept as it is') + (mb ? ' · ' + mb + ' Mbps for ' + g.res + (/hevc|h265/.test(v) ? ' (made smaller only from ' + (Math.round(1.5 * top * 10) / 10) + ' Mbps)' : '') : '') + long_ + loss };
+    return { k: 'good', ng: gb, say: '<b>Nothing to do</b>: ' + (/hevc|h265/.test(v) ? 'HEVC, already efficient' : 'kept as it is') + (mb ? ' · ' + mb + ' Mbps for ' + g.res : '') + long_ + loss };
   }
 
   function lbGrade(x) {
@@ -4189,7 +4184,6 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     var hv = x.v === 'hevc' || x.v === 'h265';
     var eff = hv || x.v === 'vp9' ? 1.6 : x.v === 'av1' ? 2 : x.v === 'h264' ? 1 : .6;   // (how much picture each bit carries, by format: VP9 as HEVC)
     var bpp = x.w && x.h && x.mbps ? x.mbps * 1e6 * eff / (x.w * x.h * 24) : null;
-    var thr = (x.h >= 900 ? 8.5 : x.h >= 600 ? 5 : 3) * (hv ? 1.6 : 1);   // (the converter's own line for "bigger than it need be": convert.py)
     var q = 'good', why = '';
     // (HDR: the Mac mini can't make it smaller without spoiling its colours, so it's one to replace, said why, as soon as it comes: John, 20 Nov
     // 2026, Wild at Heart "any like that, that the server won't be able to handle should be immediately flagged to replace with the reason")
@@ -4198,8 +4192,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     if (x.hdrt && /only/.test(x.hdrt)) { q = 'replace'; why = res + ' Dolby Vision only: no ordinary HDR picture beneath, so it can’t be converted. Replace it with another copy'; }
     else if (x.hdrt) { q = 'convert'; why = res + ' ' + x.hdrt + ': to convert on your Mac (Queue for my Mac), which turns its HDR colours into ordinary ones; the Mac mini can’t'; }
     else if (bpp != null && bpp < .035) { q = 'replace'; why = 'poor for ' + (res === '?' ? 'its size' : res) + ': little picture for its size (' + x.mbps + ' Mbps' + (x.v ? ' ' + x.v.toUpperCase() : '') + ')'; }
-    else if (x.w > 1928 || x.h > 1088) { q = 'convert'; why = 'bigger than 1080p (' + x.w + '×' + x.h + ')'; }
-    else if (x.mbps && x.mbps > thr) { q = 'convert'; why = 'bigger than ' + res + ' needs (' + x.mbps + ' Mbps; ' + thr.toFixed(1) + ' is plenty)'; }
+    // (a big file, or one bigger than 1080p, is kept as it is: made smaller it would lose picture: John, 9 Dec 2026)
     else why = bpp == null ? 'no rate known' : 'good ' + res;
     // (one Grifflix converted itself, said so, and from what: a poor copy to begin with, or made worse by converting: John, 25 Nov 2026, "The
     // Replace section of the Library shows films that the mac has converted itself")
@@ -4296,8 +4289,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   // things for my mac but not easily cancel things from the queue. Why do only some films have the do next option?")
   function lbButtons(x) {
     var rp = x.why && /^to repackage/.test(x.why), todo = x.why && (!x.conv || x.rp);
-    var mac = x.hdrt ? !/only/.test(x.hdrt) : (LB.f === 'big' || (todo && !rp)), force = x.hdrt || LB.f === 'big' || /^to make smaller/.test(x.why || '');
-    var h = rp && todo && LB.f !== 'big' ? '<button type="button" class="lbnext" data-lbnext="' + x.id + '" data-n="' + esc(x.n) + '" title="The Mac mini repackages it next: minutes">Do next</button>' : '';
+    var mac = x.hdrt ? !/only/.test(x.hdrt) : (todo && !rp), force = !!x.hdrt;
+    var h = rp && todo ? '<button type="button" class="lbnext" data-lbnext="' + x.id + '" data-n="' + esc(x.n) + '" title="The Mac mini repackages it next: minutes">Do next</button>' : '';
     if (mac) h += LB.MQ[x.id] === 'now' ? '<button type="button" class="lbnext" disabled>Being made on your Mac now</button>' : LB.MQ[x.id] ? '<button type="button" class="lbnext" data-lbmacoff="' + x.id + '" data-n="' + esc(x.n) + '">Queued for your Mac ✓ · Take off</button>'
       : '<button type="button" class="lbnext" data-lbmac="' + x.id + '" data-first="1"' + (force ? ' data-force="1"' : '') + ' data-n="' + esc(x.n) + '">Next on my Mac</button>' +
         '<button type="button" class="lbnext" data-lbmac="' + x.id + '"' + (force ? ' data-force="1"' : '') + ' data-n="' + esc(x.n) + '">Queue for my Mac</button>';
@@ -4308,18 +4301,17 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     var isRp = function (x) { return /^to repackage/.test(x.why || ''); }, isSh = function (x) { return /^to make smaller/.test(x.why || ''); }, isCv = function (x) { return !!x.why && !isRp(x) && !isSh(x); };
     var all0 = LB.all || [], rc = {}; all0.forEach(function (x) { rc[x.g.res] = (rc[x.g.res] || 0) + 1; });
     var all = all0.filter(function (x) { return LB.r === 'all' || x.g.res === LB.r; });   // (the size chosen: everything below is within it)
-    var cnt = { replace: 0, smaller: 0, convert: 0, repackage: 0, good: 0, ps: 0, tv: 0, film: 0, dark: 0 }, save = 0; all.forEach(function (x) { x.p = lbPlan(x); cnt[x.p.k]++; if (x.dk) cnt.dark++; if (x.p.k === 'smaller') save += x.p.save || 0; if (x.ps) cnt.ps++; cnt[x.tv ? 'tv' : 'film']++; });
+    var cnt = { replace: 0, convert: 0, repackage: 0, good: 0, ps: 0, tv: 0, film: 0, dark: 0 }; all.forEach(function (x) { x.p = lbPlan(x); cnt[x.p.k]++; if (x.dk) cnt.dark++; if (x.ps) cnt.ps++; cnt[x.tv ? 'tv' : 'film']++; });
     var chip = function (c, on, n, attr) { return '<button type="button" ' + attr + '="' + c[0] + '" aria-pressed="' + on + '">' + c[1] + (n == null ? '' : ' ' + n) + '</button>'; };
     $('#lbres').innerHTML = [['all', 'Every size']].concat(LBRES.filter(function (r) { return rc[r]; }).map(function (r) { return [r, r === '?' ? 'Size unknown' : r]; })).map(function (c) { return chip(c, LB.r === c[0], c[0] === 'all' ? all0.length : rc[c[0]], 'data-r'); }).join('');
-    if (['replace', 'smaller', 'convert', 'repackage', 'good', 'all', 'big', 'ps', 'tv', 'film', 'dark'].indexOf(LB.f) < 0) LB.f = 'replace';
-    $('#lbchips').innerHTML = [['replace', 'Replace'], ['smaller', 'Make smaller'], ['convert', 'Convert'], ['repackage', 'Repackage'], ['good', 'Nothing to do'], ['all', 'All']].map(function (c) { return chip(c, LB.f === c[0], c[0] === 'all' ? all.length : cnt[c[0]], 'data-f'); }).join('') +
-      (LB.f === 'smaller' && save ? '<small style="opacity:.8;margin-left:6px">making them all smaller would free about ' + Math.round(save) + ' GB</small>' : '');
+    if (['replace', 'convert', 'repackage', 'good', 'all', 'big', 'ps', 'tv', 'film', 'dark'].indexOf(LB.f) < 0) LB.f = 'replace';
+    $('#lbchips').innerHTML = [['replace', 'Replace'], ['convert', 'Convert'], ['repackage', 'Repackage'], ['good', 'Nothing to do'], ['all', 'All']].map(function (c) { return chip(c, LB.f === c[0], c[0] === 'all' ? all.length : cnt[c[0]], 'data-f'); }).join('');
     $('#lbqueue').innerHTML = [['film', 'Films'], ['tv', 'TV episodes'], ['big', 'Largest'], ['ps', 'Picture subtitles'], ['dark', 'Dark scenes']].map(function (c) { return chip(c, LB.f === c[0], c[0] === 'big' ? null : cnt[c[0]], 'data-f'); }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#lbchips button, #lbqueue button'), function (b) { b.onclick = function () { LB.f = b.dataset.f; LB.n = 50; lbDraw(); }; });
     Array.prototype.forEach.call(document.querySelectorAll('#lbres button'), function (b) { b.onclick = function () { LB.r = b.dataset.r; LB.n = 50; lbDraw(); }; });
-    var qq = ($('#lbq').value || '').trim().toLowerCase(), so = $('#lbsort').value, rank = { replace: 0, smaller: 1, convert: 2, repackage: 3, good: 4 };
+    var qq = ($('#lbq').value || '').trim().toLowerCase(), so = $('#lbsort').value, rank = { replace: 0, convert: 2, repackage: 3, good: 4 };
     var L = all.filter(function (x) { return (LB.f === 'all' || LB.f === 'big' || (LB.f === 'ps' ? !!x.ps : LB.f === 'dark' ? !!x.dk : LB.f === 'tv' ? !!x.tv : LB.f === 'film' ? !x.tv : x.p.k === LB.f)) && (!qq || (x.n || '').toLowerCase().indexOf(qq) >= 0); });
-    L.sort(so === 'big' || LB.f === 'big' ? function (p, q) { return q.gb - p.gb; } : so === 'az' ? function (p, q) { return (p.n || '').localeCompare(q.n || ''); } : LB.f === 'dark' ? function (p, q) { return p.dk.bpp - q.dk.bpp; } : function (p, q) { return rank[p.p.k] - rank[q.p.k] || (p.p.k === 'smaller' ? (q.p.save || 0) - (p.p.save || 0) : p.g.bpp - q.g.bpp); });
+    L.sort(so === 'big' || LB.f === 'big' ? function (p, q) { return q.gb - p.gb; } : so === 'az' ? function (p, q) { return (p.n || '').localeCompare(q.n || ''); } : LB.f === 'dark' ? function (p, q) { return p.dk.bpp - q.dk.bpp; } : function (p, q) { return rank[p.p.k] - rank[q.p.k] || p.g.bpp - q.g.bpp; });
     var vn = function (v) { return { h264: 'H.264', hevc: 'HEVC', h265: 'HEVC', mpeg4: 'MPEG-4 (XviD/DivX)', mpeg2video: 'MPEG-2', vc1: 'VC-1', av1: 'AV1', vp9: 'VP9' }[v] || (v || '?').toUpperCase(); };
     var fl = function (f) { return f ? (f.w ? f.w + '×' + f.h + ' ' : '') + esc(f.v) + (f.mbps ? ', ' + f.mbps + ' Mbps' : '') + (f.gb ? ', ' + f.gb + ' GB' : '') : ''; };
     $('#lblist').innerHTML = L.slice(0, LB.n).map(function (x) {
@@ -4353,17 +4345,15 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     }; });
     // (the library at a glance: how many MKVs, and how many films waiting to be repackaged or converted)
     var mkv = all.filter(function (x) { return x.c === 'mkv' || x.c === 'matroska'; }).length, rp = cnt.repackage, cv = cnt.convert;
-    cnt.sh = cnt.smaller;
-    var free = save;   // (what making those smaller would free, at least: each at the most it would be made at, its sound included)
-    $('#lbsum').innerHTML = all.length ? '<b>' + mkv + '</b> MKV file' + (mkv === 1 ? '' : 's') + ' · <a href="#" data-lbf="repackage"><b>' + rp + '</b> to repackage</a> (minutes each) · <a href="#" data-lbf="convert"><b>' + cv + '</b> to convert</a> (hours each) · <a href="#" data-lbf="smaller"><b>' + cnt.sh + '</b> to make smaller</a> (last; about <b>' + (free >= 1000 ? (free / 1000).toFixed(1) + ' TB' : Math.round(free) + ' GB') + '</b> freed)' : '';
+    $('#lbsum').innerHTML = all.length ? '<b>' + mkv + '</b> MKV file' + (mkv === 1 ? '' : 's') + ' · <a href="#" data-lbf="repackage"><b>' + rp + '</b> to repackage</a> (minutes each) · <a href="#" data-lbf="convert"><b>' + cv + '</b> to convert</a> (hours each)' : '';
     Array.prototype.forEach.call(document.querySelectorAll('[data-lbf]'), function (a) { a.onclick = function (e) { e.preventDefault(); LB.f = a.dataset.lbf; LB.n = 50; lbDraw(); }; });
-    var tot = { replace: 0, smaller: 0, convert: 0, repackage: 0, good: 0 }; all0.forEach(function (x) { var k = (x.p || lbPlan(x)).k; if (tot[k] != null) tot[k]++; });
+    var tot = { replace: 0, convert: 0, repackage: 0, good: 0 }; all0.forEach(function (x) { var k = (x.p || lbPlan(x)).k; if (tot[k] != null) tot[k]++; });
     var now_ = 0, then_ = 0, xg_ = 0; all0.forEach(function (x) { var p_ = x.p || lbPlan(x); now_ += x.gb || 0; then_ += p_.ng != null ? p_.ng : (x.gb || 0); xg_ += x.xgb || 0; });
     now_ += xg_; then_ += xg_;   // (the films' extras part of the library, and its size: John, 25 Nov 2026, "Extras are a legitimate part of the library so should be included in space"; as they are, not converted)
     var tb = function (g) { return g >= 1000 ? (g / 1000).toFixed(2) + ' TB' : Math.round(g) + ' GB'; };
     var ntv = all0.filter(function (x) { return x.tv; }).length;
-    $('#lbhead').innerHTML = (all0.length - ntv) + ' films' + (ntv ? ' and ' + ntv + ' TV episodes' : '') + ', ' + tb(now_) + (xg_ ? ' with the films’ extras (' + tb(xg_) + ')' : '') + ': <em>about ' + tb(then_) + ' when all are done, saving ' + tb(now_ - then_) + '</em>' +
-      '<small style="display:block;font-size:14px;opacity:.8;margin-top:4px">' + tot.smaller + ' to make smaller, ' + tot.convert + ' to convert, ' + tot.repackage + ' to repackage, ' + tot.replace + ' to replace</small>';
+    $('#lbhead').innerHTML = (all0.length - ntv) + ' films' + (ntv ? ' and ' + ntv + ' TV episodes' : '') + ', ' + tb(now_) + (xg_ ? ' with the films’ extras (' + tb(xg_) + ')' : '') +
+      '<small style="display:block;font-size:14px;opacity:.8;margin-top:4px">' + tot.convert + ' to convert, ' + tot.repackage + ' to repackage, ' + tot.replace + ' to replace</small>';
   }
   $('#lbcopy').onclick = function () { lbExport('copy'); }; $('#lbcsv').onclick = function () { lbExport('csv'); };
   $('#lbgo').onclick = function () {
@@ -4392,7 +4382,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   // John, 15 Nov 2026, "could every film's quality not have to be called every time, so I can always see it in admin, and only updated")
   function lbShow(j) {
     if (!j || !j.films || !j.films.length) return;
-    LB.all = j.films.map(function (x) { x.g = lbGrade(x); x.dk = lbDark(x); return x; }); LB.at = j.at; $('#lbui').hidden = false; $('#lbgo').textContent = 'Look again';
+    LB.all = j.films.map(function (x) { if (/^(to make smaller|bigger than 1080p)/.test(x.why || '')) x.why = ''; x.g = lbGrade(x); x.dk = lbDark(x); return x; }); LB.at = j.at; $('#lbui').hidden = false; $('#lbgo').textContent = 'Look again';
     $('#lbq').oninput = lbDraw; $('#lbsort').onchange = lbDraw; lbDraw();
     $('#lbwhen').textContent = j.at ? 'As of ' + when(j.at * 1000) : '';
     dkDraw();

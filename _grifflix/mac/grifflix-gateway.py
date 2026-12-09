@@ -343,18 +343,14 @@ def conv_why(ms):
     # (as convert.py's reencode_reason since 25 Nov 2026: every film made again is made HEVC, and goes straight to it; a poor copy, HDR and 10-bit
     # HEVC at a fair rate are left as they are; then repackaging, the picture untouched)
     hdr = (v.get('VideoRange') or '').upper() == 'HDR' or (v.get('ColorTransfer') or '').lower() in ('smpte2084', 'arib-std-b67') or 'dovi' in (v.get('VideoRangeType') or '').lower()
+    # (nothing made smaller, nor a film bigger than 1080p brought down to it, as convert.py's NO_SHRINK: a smaller copy loses picture, worst in
+    # night scenes: John, 9 Dec 2026, "We should never have been saving space by taking away quality")
     if v and not hdr:
-        if w > 1928 or h > 1088:
-            return 'bigger than 1080p'
         eff = 2.0 if vc == 'av1' else 1.6 if vc in ('hevc', 'h265', 'vp9') else 1.0 if vc == 'h264' else .6
         bpp = mbps * 1e6 * eff / (w * h * 24) if mbps and w and h else None
-        top = (6 if (min(w, 1920) >= 1700 or min(h, 1080) >= 900) else 3.5 if (w >= 1100 or h >= 600) else 2) / 1.6
         if bpp is None or bpp >= .035:
-            if vc in ('hevc', 'h265'):
-                if mbps and mbps >= 1.5 * top:
-                    return 'to make smaller (%s Mbps)' % mbps
-            elif vc == 'h264' and bits <= 8 and '10' not in (v.get('Profile') or ''):
-                return 'to make smaller (%s Mbps H.264, made HEVC)' % mbps
+            if vc in ('hevc', 'h265') or (vc == 'h264' and bits <= 8 and '10' not in (v.get('Profile') or '')):
+                pass   # (plays as it is: kept as it is)
             else:
                 return 'format browsers can’t play'
     if cont and not any(c in ('mp4', 'm4v', 'mov') for c in cont):
