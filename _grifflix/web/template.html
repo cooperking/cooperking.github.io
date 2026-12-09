@@ -424,6 +424,10 @@ dialog.cbgal button:hover, dialog.cbgal button:focus-visible { opacity: 1; outli
 /* (the Fire TV app's own player: the film behind the page, which is see-through over it while a film is open, the rest of the page out of sight;
    its subtitles drawn here, as the browser draws them, above the controls while they show: John, 9 Dec 2026) */
 html.nvon, html.nvon body { background: transparent !important; }
+/* (doubled, so it outranks a collection page's own background, html.ga24 body and the like, which come later with !important, and the
+   layers some pages paint behind everything: a film played from A24's page was white over the picture, from Moviedrome's dark: 9 Dec 2026) */
+html.nvon.nvon, html.nvon.nvon body { background: transparent !important; background-image: none !important; }
+html.nvon.nvon::before, html.nvon.nvon::after, html.nvon.nvon body::before, html.nvon.nvon body::after { content: none !important; display: none !important; }
 html.nvon body > :not(#player):not(#toast) { visibility: hidden !important; }
 html.nvon .player, html.nvon .player video { background: transparent !important; }
 html.nvon .player video { visibility: hidden; }
