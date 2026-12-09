@@ -55,6 +55,7 @@ import java.net.URL;
  * for a new version. The screen stays on while a film plays (the page says so through GRIFFLIXTV.playing).
  * Updates: grifflix/tv.json names the newest build (written by each build); a newer one is offered, downloaded and
  * handed to the TV's installer, as the Song of the Day app does.
+ * Films: played by the app itself (Film: ExoPlayer, behind the page), not the browser view, once the page asks (GRIFFLIXTV.nvOpen).
  */
 public class MainActivity extends Activity {
     static final String HOME = "https://cooperking.github.io/grifflix/";
@@ -68,6 +69,7 @@ public class MainActivity extends Activity {
     FrameLayout root;
     View full;   // a video the page put full screen
     WebChromeClient.CustomViewCallback fullDone;
+    Film film;   // the film player, made when the first film's opened
     SharedPreferences prefs;
     final Handler later = new Handler(Looper.getMainLooper());
     String pendingApk;
@@ -126,6 +128,7 @@ public class MainActivity extends Activity {
             @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail d) {   // the page's process stopped: a new view, not a closed app
                 if (view != web) return true;
+                if (film != null) film.stop();
                 String url = view.getUrl();
                 root.removeView(view);
                 view.destroy();
@@ -181,8 +184,35 @@ public class MainActivity extends Activity {
         web.requestFocus();
     }
 
+    Film film() { if (film == null) film = new Film(this, root); return film; }
+
     /** Called by the page. */
     class Bridge {
+        // ---- the film, played by the app (Film), worked by the page's own controls
+        @JavascriptInterface
+        public void nvOpen(final String url, final double at, final boolean play, final int n) {
+            if (url == null || !url.startsWith("https://")) return;
+            runOnUiThread(new Runnable() { public void run() { film().open(url, at, play, n); } });
+        }
+
+        @JavascriptInterface
+        public void nvPlay() { runOnUiThread(new Runnable() { public void run() { film().play(); } }); }
+
+        @JavascriptInterface
+        public void nvPause() { runOnUiThread(new Runnable() { public void run() { if (film != null) film.pause(); } }); }
+
+        @JavascriptInterface
+        public void nvSeek(final double secs) { runOnUiThread(new Runnable() { public void run() { if (film != null) film.seek(secs); } }); }
+
+        @JavascriptInterface
+        public void nvVolume(final double v) { runOnUiThread(new Runnable() { public void run() { film().volume(v); } }); }
+
+        @JavascriptInterface
+        public void nvRate(final double r) { runOnUiThread(new Runnable() { public void run() { film().rate(r); } }); }
+
+        @JavascriptInterface
+        public void nvStop() { runOnUiThread(new Runnable() { public void run() { if (film != null) film.stop(); } }); }
+
         @JavascriptInterface
         public void playing(final boolean on) {   // the screen stays on while a film plays
             runOnUiThread(new Runnable() {
@@ -200,14 +230,19 @@ public class MainActivity extends Activity {
          *  part said no to HEVC, so the Mac mini converted films the stick could play itself). */
         @JavascriptInterface
         public String codecs() {
-            boolean hevc = false, hevc10 = false; String name = "";
+            boolean hevc = false, hevc10 = false, vp9 = false, ac3 = false, eac3 = false; String name = "";
             try {
                 android.media.MediaCodecList list = new android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS);
                 for (android.media.MediaCodecInfo ci : list.getCodecInfos()) {
                     if (ci.isEncoder()) continue;
                     String n = ci.getName().toLowerCase(java.util.Locale.ROOT);
+                    for (String t : ci.getSupportedTypes()) {   // (Dolby sound: any decoder of it, for the app's own player)
+                        if ("audio/ac3".equalsIgnoreCase(t)) ac3 = true;
+                        if ("audio/eac3".equalsIgnoreCase(t)) eac3 = true;
+                    }
                     if (n.startsWith("omx.google.") || n.startsWith("c2.android.") || n.contains(".sw.")) continue;   // (software decoders: too slow for a film)
                     for (String t : ci.getSupportedTypes()) {
+                        if ("video/x-vnd.on2.vp9".equalsIgnoreCase(t)) vp9 = true;
                         if (!"video/hevc".equalsIgnoreCase(t)) continue;
                         hevc = true; if (name.length() == 0) name = ci.getName();
                         for (android.media.MediaCodecInfo.CodecProfileLevel pl : ci.getCapabilitiesForType(t).profileLevels)
@@ -218,6 +253,7 @@ public class MainActivity extends Activity {
             try {
                 JSONObject o = new JSONObject();
                 o.put("hevc", hevc); o.put("hevc10", hevc10); o.put("decoder", name);
+                o.put("vp9", vp9); o.put("ac3", ac3 && eac3); o.put("model", Build.MODEL);
                 return o.toString();
             } catch (Exception e) { return "{}"; }
         }
@@ -312,14 +348,17 @@ public class MainActivity extends Activity {
     }
 
     void menu() {
-        String[] items = { "Sign in with a code", "Check for a new version", "Reload" };
+        // (the draft too, to try on the TV before it's published: John publishes it from the admin page)
+        final boolean draft = web.getUrl() != null && web.getUrl().contains("/grifflix/draft");
+        String[] items = { "Sign in with a code", "Check for a new version", "Reload", draft ? "Back to Grifflix" : "Open the draft" };
         new AlertDialog.Builder(this)
             .setTitle("Grifflix · build " + myBuild())
             .setItems(items, new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface d, int which) {
                     if (which == 0) codeSignIn();
                     else if (which == 1) checkForUpdate(true);
-                    else web.reload();
+                    else if (which == 2) web.reload();
+                    else { if (film != null) film.stop(); web.loadUrl(draft ? HOME : HOME + "draft/"); }
                 }
             })
             .show();
@@ -490,11 +529,12 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("(function(){var v=document.getElementById('vid'); if (v && !v.paused) v.pause();"
             + "try{window.grifflixTV&&grifflixTV.away&&grifflixTV.away();}catch(e){}"
             + "[].forEach.call(document.querySelectorAll('audio,video'),function(a){try{a.pause();}catch(e){}});})()", null);
+        if (film != null) film.suspend();   // (the app's own film player let go, its place kept)
         web.onPause();
         TvListener.appVisible = false;
         super.onStop();
     }
 
     @Override
-    protected void onDestroy() { root.removeAllViews(); web.destroy(); super.onDestroy(); }
+    protected void onDestroy() { if (film != null) film.release(); root.removeAllViews(); web.destroy(); super.onDestroy(); }
 }
