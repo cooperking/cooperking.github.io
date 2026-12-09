@@ -65,7 +65,7 @@ def main():
                     print('no song', n); continue
                 lead = (s.get('artists') or [s['artist']])[0]
                 q = clean_title(s['title']) + ' ' + lead + (' official video' if video else '')
-                j = ytapi.get('search', {'part': 'snippet', 'type': 'video', 'maxResults': 15, 'q': q, 'regionCode': 'GB'},
+                j = ytapi.get('search', {'part': 'snippet', 'type': 'video', 'maxResults': 15, 'q': q, 'regionCode': 'GB', 'safeSearch': 'none'},
                               tok, units=1, search=True)
                 if '_status' in j:
                     print(n, 'search failed', j['_status'], j.get('_text', '')[:200]); continue

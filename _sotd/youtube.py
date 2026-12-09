@@ -211,7 +211,9 @@ def lookup(s, tok):
     for qq in [q] + ([q + ' ' + s['album']] if s.get('album') and fold(s['album']) not in fold(q) else []):
         if cands and cands[0]['score'] >= GOOD:
             break
-        j = ytapi.get('search', {'part': 'snippet', 'type': 'video', 'maxResults': 10, 'q': qq, 'regionCode': 'GB'},
+        # (safeSearch none: YouTube's default, moderate, gave nothing at all for Clairo's 'Sexy to Someone': John, 9 Dec 2026, "Why
+        # didn't it find the video when it was found so easily with a search?")
+        j = ytapi.get('search', {'part': 'snippet', 'type': 'video', 'maxResults': 10, 'q': qq, 'regionCode': 'GB', 'safeSearch': 'none'},
                       tok, units=1, search=True, priority=bool(s.get('newest')))
         if '_status' in j:
             if cands:
@@ -311,7 +313,7 @@ def _web_ask(name, key, q):
     _web_t[0] = _time.time()
     try:
         if name == 'Brave':
-            req = _ureq.Request('https://api.search.brave.com/res/v1/web/search?' + urllib.parse.urlencode({'q': q + ' site:youtube.com', 'count': 10, 'country': 'gb'}),
+            req = _ureq.Request('https://api.search.brave.com/res/v1/web/search?' + urllib.parse.urlencode({'q': q + ' site:youtube.com', 'count': 10, 'country': 'gb', 'safesearch': 'off'}),
                                 headers={'Accept': 'application/json', 'X-Subscription-Token': key})
             with _ureq.urlopen(req, timeout=20) as r:
                 j = json.loads(r.read())
@@ -325,7 +327,7 @@ def _web_ask(name, key, q):
             return [it.get('url', '') for it in j.get('results') or []]
         if name == 'Google':
             k, cx = key.split('|', 1)
-            req = _ureq.Request('https://www.googleapis.com/customsearch/v1?' + urllib.parse.urlencode({'key': k, 'cx': cx, 'q': q + ' site:youtube.com', 'num': 10, 'gl': 'uk'}), headers={'Accept': 'application/json'})
+            req = _ureq.Request('https://www.googleapis.com/customsearch/v1?' + urllib.parse.urlencode({'key': k, 'cx': cx, 'q': q + ' site:youtube.com', 'num': 10, 'gl': 'uk', 'safe': 'off'}), headers={'Accept': 'application/json'})
             with _ureq.urlopen(req, timeout=20) as r:
                 j = json.loads(r.read())
             return [it.get('link', '') for it in j.get('items') or []]
