@@ -14169,15 +14169,27 @@ def pic_local(g):
     """Picture subtitles read into text on the Mac mini itself, when John has chosen it and it's one that can (Apple Silicon, with macOS's
     text recognition: the new one, not the 2010 one), one at a time, never while someone's watching."""
     import platform, subprocess, tempfile
+    script = os.path.expanduser('~/Grifflix/picsubs.py')
     time.sleep(300)
+    with PT_LOCK:   # (the ones that failed only because picsubs.py wasn't on this Mac, 9 Dec 2026: tried again, as if never tried)
+        T = load(PICTEXT, {}) or {}
+        gone = [k for k, t in T.items() if t.get('state') == 'failed' and 'picsubs.py' in str(t.get('err') or '') and 'No such' in str(t.get('err') or '')]
+        for k in gone:
+            T.pop(k, None)
+        if gone:
+            save(PICTEXT, T)
+            log('Picture subtitles: %d that failed for want of picsubs.py on this Mac to be tried again' % len(gone))
     while True:
         try:
+            if not os.path.exists(script):   # (none given out to fail, one after another, without it: the update brings it)
+                time.sleep(600)
+                continue
             if (g.st.get('picsubs') or {}).get('run') == 'mini' and platform.machine() == 'arm64' and not someone_watching(g):
                 j = pic_next(g, 'mini', False)
                 if j:
                     py = os.path.expanduser('~/Grifflix/ocr/bin/python3')
                     out = os.path.join(tempfile.gettempdir(), 'grifflix-picsub.srt')
-                    r = subprocess.run([py if os.path.exists(py) else sys.executable, os.path.expanduser('~/Grifflix/picsubs.py'), j['src']]   # (the gateway's own
+                    r = subprocess.run([py if os.path.exists(py) else sys.executable, script, j['src']]   # (the gateway's own
                                        # Python, not macOS's /usr/bin/python3, which a new Mac only has once Apple's command line tools are in: 28 Nov 2026)
                                        + ([str(j['index'])] if j.get('index') is not None else ['-']) + [out], capture_output=True, text=True, timeout=7200)
                     m = re.search(r'(\d+) pictures, (\d+) lines, (\d+) with no words', r.stdout or '')
@@ -15666,7 +15678,7 @@ UPDATE_NOW = threading.Event()   # (Claude's word that something's just gone ont
 
 
 # (the scripts an update may put on this Mac for the first time; any other a script John hasn't got here, which stays away)
-FIRST_TIME = ('grifflix-gateway.py', 'convert.py', 'subtitles.py', 'poster-add.py', 'criterion.py', 'criterion-covers.py', 'duplicates.py', 'gdrive.py', 'kermode.py', 'bfi_kermode.py', 'criterion_extras.py', 'critbook.py', 'moviedrome.py')   # (Moviedrome's films: it never came, being new, 7 Dec 2026)
+FIRST_TIME = ('grifflix-gateway.py', 'convert.py', 'subtitles.py', 'poster-add.py', 'criterion.py', 'criterion-covers.py', 'duplicates.py', 'gdrive.py', 'kermode.py', 'bfi_kermode.py', 'criterion_extras.py', 'critbook.py', 'moviedrome.py', 'picsubs.py')   # (Moviedrome's films: it never came, being new, 7 Dec 2026)   # (picsubs.py: never came to the new Mac mini, so every picture subtitle failed there at once when John switched it on: 9 Dec 2026)
 
 
 def keep_updating(g):
