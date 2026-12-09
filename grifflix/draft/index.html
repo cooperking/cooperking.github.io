@@ -2346,6 +2346,13 @@ html.gcrit .sfpop input { background: var(--gc-page); border: 2px solid var(--gc
    "Series 1" white on white, as BFI's was black on black: John, 7 Dec 2026, "unreadable black on black writing") */
 html #sheetIn .film.fcrit .pill.on { background: var(--gc-ink) !important; border-color: var(--gc-ink) !important; color: #fff !important; }
 #sheetIn .film.fcrit .pill.danger { color: #b3261e !important; }
+/* (on the TV, the button the remote is on in the page's own ink: the TV's white ring didn't show on Criterion's and A24's white pages, so Play
+   looked unchosen: John, 9 Dec 2026, "It also didn't highlight the play button when tabbing down") */
+html.tv #sheetIn .film.fcrit :focus { outline-color: var(--gc-ink) !important; }
+html.tv #sheetIn .film.fcrit .pill:focus, html.tv #sheetIn .film.fcrit .ico:focus, html.tv #sheetIn .film.fcrit .pill.go#aplay:focus { background: var(--gc-ink) !important; border-color: var(--gc-ink) !important; color: #fff !important; }
+html.tv #sheetIn .film.fa24 :focus { outline-color: var(--a24-ink) !important; }
+html.tv #sheetIn .film.fa24 .pill:focus, html.tv #sheetIn .film.fa24 .ico:focus { background: var(--a24-ink) !important; color: #fff !important; }
+html.tv #sheetIn .film.fa24 .pill.go#aplay:focus { background: #fff !important; color: var(--a24-ink) !important; }
 /* the collection's cover, in the same design (John: "could we also change the Collection picture to the Criterion at Grifflix design") */
 .card.coll .ccov.gcc { background: var(--gc-page); color: var(--gc-ink); border-color: var(--gc-line); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8% 7%; }
 .gcc .gcm { width: 34%; height: auto; fill: var(--gc-ink); }
@@ -3219,7 +3226,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '1e3fcd015210' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '41b8e310e5d7' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -8193,8 +8200,9 @@ function identifySheet(it) {   // John's: the right film (or series) found on TM
   $('#idq').onkeydown = $('#idy').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); find(); } };
   find();
 }
-// (a Criterion film's page in Criterion's lettering, an A24 film's in A24's: as the collection it was opened from, else the one it's in:
-// John, 20 Nov 2026, "Could the film's individual pages match the criterion font, not Grifflix - that is true of A24 as well, for their font")
+// (a Criterion film's page in Criterion's lettering, an A24 film's in A24's: as the collection it was opened from, else the one it's in
+// (Criterion's only from its own page, since 9 Dec 2026): John, 20 Nov 2026, "Could the film's individual pages match the criterion font,
+// not Grifflix - that is true of A24 as well, for their font")
 function inSet(it, re) {   // (the film is in a collection of that name: A24, The Criterion Collection, BFI)
   return !!(it && LIB && LIB.sets && LIB.collections && LIB.collections.some(function (cid) { return LIB.items[cid] && re.test(LIB.items[cid].name || '') && (LIB.sets[cid] || []).indexOf(it.id) >= 0; }));
 }
@@ -8205,7 +8213,8 @@ function filmHouse(it) {
   if (S.view === 'collection' && de.classList.contains('gbfi')) return 'bfi';
   if (S.view === 'collection' && de.classList.contains('gmd')) return 'md';
   var inC = function (re) { return !!(LIB && LIB.sets && LIB.collections && LIB.collections.some(function (cid) { return LIB.items[cid] && re.test(LIB.items[cid].name || '') && (LIB.sets[cid] || []).indexOf(it.id) >= 0; })); };
-  if (it.spine || inC(/^the criterion collection$/i)) return 'crit';
+  // (a Criterion film in Criterion's look only from the Criterion Collection's own page: found anywhere else, as in Search, a film page like
+  // any other: John, 9 Dec 2026, Some Like It Hot found on the Fire TV, "It should[n't] do this unless it's inside the criterion collection view")
   if (inC(/^a24$/i)) return 'a24';
   if (inC(/^bfi$/i)) return 'bfi';   // (BFI at Grifflix: John, 26 Nov 2026)
   // (a Moviedrome film opened from anywhere but the Moviedrome page: a film page like any other, none of Moviedrome's look, its BBC2 line or
