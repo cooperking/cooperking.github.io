@@ -30,7 +30,7 @@ LOG = os.path.join(HOME, 'gdrive.log')
 LOCK = os.path.join(HOME, 'gdrive.lock')
 REMOTE, FOLDER = 'gdrive', 'Grifflix'
 VERSION = '1.63.1'
-VIDEO = ('.mp4', '.mkv', '.m4v', '.mov', '.avi')
+VIDEO = ('.mp4', '.mkv', '.m4v', '.mov', '.avi', '.m2ts')   # (.m2ts: a Blu-ray's titles, taken from a whole disc (discs, below): 9 Dec 2026)
 # (a release's printed matter: Criterion's booklets and inserts, as PDFs or scanned pages: John, 1 Dec 2026, "I have Criterion inserts and booklets
 # which should go in the extras of the correct film. They were in torbox, but not sure if they downloaded". Only films and subtitles were ever
 # fetched, so none of these came; and a download was deleted from TorBox once its films had, these with it)
@@ -183,6 +183,98 @@ def side_name(name, film=None):
             return t.group(2).strip() + ext
     t = re.sub(r'^\s*(?:extras?|bonus(?: features?)?|special features?)\s*[-–—:._]+\s*', '', stem, flags=re.I).strip()
     return (t or stem) + ext
+
+
+# (a download that's a whole Blu-ray, as it came off the disc (BDMV/STREAM/00000.m2ts and the rest), never fetched and nothing said why: its
+# main title as the film, its other titles as its extras; a series' disc, its episodes in order: John, 9 Dec 2026, The Burmese Harp and The
+# Long Farewell, "It should take the whole thing and put other files into extras ... it's a tv series so may be packaged up too. It should
+# treat it correctly")
+BDS = re.compile(r'^(.*?)/BDMV/STREAM/(\d{5})\.m2ts$', re.I)
+SEASON = re.compile(r'(?:^|[ ._\-\[(])(?:S(\d{1,2})(?=[ ._\-\])]|E\d|$)|(?:season|series)[ ._\-]*(\d{1,2})\b|(?:the )?complete(?: series)?\b|(?:mini[ ._-]?)?series\b)', re.I)
+DISC_X = 100e6   # (a title smaller than this is a menu's moving picture or a logo, not an extra)
+
+
+def disc_label(parts):
+    """The name a disc goes by, from its download's folders, the first with a year: "[1956, Япония, ..." read as the year it is; a Russian
+    tracker's "Бирманская арфа  Biruma no tategoto  The Burmese Harp" by its last part in Latin letters, the English title."""
+    best = None
+    for s_ in parts:
+        s2 = re.sub(r'([\[(](?:19|20)\d\d)\s*[,;]', r'\1 ', s_)
+        t, y = title_of(s2)
+        m = re.match(r'^(.*?)\s*\((\d{4})\)$', t) if y else None
+        body = m.group(1) if m else t
+        segs = [x.strip() for x in re.split(r'\s{2,}|\s+/\s+|\s+\|\s+', body) if x.strip()]
+        latin = [x for x in segs if re.search(r'[A-Za-z]', x) and not re.search(r'[^\x00-\x7F]', x)]
+        if latin and len(latin) < len(segs):
+            body = latin[-1]
+        t = '%s (%s)' % (body, m.group(2)) if m else body
+        if y:
+            return t
+        best = best or t
+    return best or 'Disc'
+
+
+def disc_order(s_):
+    return [int(x) if x.isdigit() else x.lower() for x in re.split(r'(\d+)', s_)]
+
+
+def discs(items):
+    """Each whole Blu-ray in a download: ([its titles to fetch, each named for what it is], {an extra's path: its disc's folder}, [trouble]).
+    The main title (the biggest) is the film, named for the download; its other titles of 100 MB or more are its extras, in order (Disc extra
+    1, 2 ...). A series' disc ("S01", "Season 2", "Complete Series" in its name): the titles of about an episode's size are its episodes in
+    order, numbered on across the download's discs, a "Play all" (all of them one after another) left out, the rest its extras. A film in
+    pieces (seamless branching: no title near the whole) isn't taken, and says so."""
+    by = {}
+    for x in items:
+        m = BDS.match(x['Path'])
+        if m:
+            by.setdefault(m.group(1), []).append(dict(x, _n=int(m.group(2)), _sz=max(0, int(x.get('Size') or 0))))
+    vids, side, bad, epn, xn = [], {}, [], {}, {}
+    for root in sorted(by, key=disc_order):
+        parts = root.split('/')
+        top = parts[0]
+        stream = root + '/BDMV/STREAM'
+        titles = sorted([x for x in by[root] if x['_sz'] >= DISC_X], key=lambda x: x['_n'])
+        if not titles:
+            continue
+        sm = next((SEASON.search(p_) for p_ in parts if SEASON.search(p_)), None)
+        if sm:   # (a series' disc)
+            raw = next(p_ for p_ in parts if SEASON.search(p_))
+            show = disc_label([re.sub(r'[._]+', ' ', raw[:SEASON.search(raw).start()]).strip(' -([') or raw] + parts)
+            show = re.sub(r'\s*\((?:19|20)\d\d\)$', '', show) if not re.search(r'(?:19|20)\d\d', raw[:SEASON.search(raw).start()]) else show
+            sn = int(sm.group(1) or sm.group(2) or 1)
+            big = [x for x in titles if x['_sz'] >= 300e6]
+            szs = sorted(x['_sz'] for x in big)
+            med = szs[len(szs) // 2] if szs else 0
+            eps = [x for x in big if .5 * med <= x['_sz'] <= 1.8 * med]
+            playall = [x for x in big if x not in eps and len(eps) >= 2 and abs(sum(e['_sz'] for e in eps) - x['_sz']) <= .08 * x['_sz']]
+            if len(eps) >= 2:
+                k_ = (show, sn)
+                for e in eps:
+                    epn[k_] = epn.get(k_, 0) + 1
+                    vids.append(dict(e, Name='%s S%02dE%02d.m2ts' % (show, sn, epn[k_])))
+                for x in titles:
+                    if x not in eps and x not in playall:
+                        xn[top] = xn.get(top, 0) + 1
+                        vids.append(dict(x, Name='title%02d.m2ts' % xn[top]))
+                        side[x['Path']] = stream
+                continue
+        main = max(titles, key=lambda x: x['_sz'])
+        whole = sum(x['_sz'] for x in titles if x['_sz'] >= 300e6)
+        if main['_sz'] < .5 * whole:
+            bad.append('Not taken from TorBox: %s is a whole Blu-ray whose film is in pieces (its biggest title is %.1f GB of %.1f GB): it needs '
+                       'another copy, or ripping with MakeMKV' % (top, main['_sz'] / 1e9, whole / 1e9))
+            continue
+        vids.append(dict(main, Name=disc_label([top] + parts[1:]) + '.m2ts'))
+        for x in titles:
+            if x is not main:
+                xn[top] = xn.get(top, 0) + 1
+                vids.append(dict(x, Name='title%02d.m2ts' % xn[top]))
+                side[x['Path']] = stream
+    for v in vids:
+        v.pop('_n', None)
+        v.pop('_sz', None)
+    return vids, side, bad
 
 
 EP = re.compile(r'(?:^|[ ._\-\[(])[Ss](\d{1,2})[ ._\-]?[Ee](\d{1,3})(?:[ ._\-]?[Ee]\d{1,3})?(?=$|[ ._\-\])])')
@@ -1319,7 +1411,12 @@ def _run(check):
             log('%s: couldn’t look (%s)' % (src['name'], e))
             trouble.append('Couldn’t look in %s: %s' % (src['name'], str(e)[-200:]))   # (shown on the admin page, not "nothing waiting")
             continue
-        films = [x for x in items if x['Path'].lower().endswith(VIDEO) and 'sample' not in x['Name'].lower()]
+        films = [x for x in items if x['Path'].lower().endswith(VIDEO) and 'sample' not in x['Name'].lower() and not BDS.match(x['Path'])]
+        dv_, dx_, dt_ = discs(items)   # (a whole Blu-ray: its titles, named for what each is)
+        films += dv_
+        for t_ in dt_:
+            if t_ not in trouble:
+                trouble.append(t_)
         if src['remote'] == 'torbox':
             TBL[:] = films
             TB_SEEN.clear()
@@ -1334,6 +1431,7 @@ def _run(check):
         subs = [x for x in items if x['Path'].lower().endswith('.srt')]
         xs = [f for f in films if extra_of(f['Path'])]
         SIDE = side_extras([f for f in films if not extra_of(f['Path'])])   # (and an extra beside its film in its own folder)
+        SIDE.update(dx_)   # (a disc's other titles: its film's, or its series')
         xs += [f for f in films if f['Path'] in SIDE]
         # (a whole film among a download's extras, its name with its year and a film's size (a gigabyte or more): a film in its own right, not an
         # extra. Dekalog's own two films, A Short Film About Killing and A Short Film About Love: John, 29 Nov 2026, "The theatrical versions of
