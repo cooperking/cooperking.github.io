@@ -20,7 +20,12 @@ apps play them), not by the page's browser view, which on the first Fire TV Stic
 (`html.nvon`) and keeps its own controls and subtitles, drawn over the film. The page's `<video id="vid">` stands in for
 the app's player: what the player code reads and does goes to the app (`GRIFFLIXTV.nvOpen`, `nvPlay`, `nvPause`,
 `nvSeek`, `nvVolume`, `nvRate`, `nvStop`) and what the app's player says comes back through `window.__nv` as the video's
-own events. Leaving the app (Home) lets the player go and keeps its place; Play takes it up again. The page asks the
+own events. Leaving the app (Home) lets the player go and keeps its place; Play takes it up again. The app also says how many
+pictures it has shown, by which decoder, and when it has no decoder for a film's picture (`novideo`): the page's
+`nvPicWatch` turns an HEVC film that plays its sound with no picture into the Mac mini's H.264 stream, from where it was,
+and stops trusting that TV's HEVC with that build of the app (John, 9 Dec 2026, Nirvanna on the first stick: "black screen
+sound only"); the player's i line shows the count. The app's menu has "Picture: the other way": the picture drawn with
+the page (a TextureView) instead of behind it, for a TV that counts pictures shown but shows none. The page asks the
 TV's own decoders (`GRIFFLIXTV.codecs`: HEVC, 10-bit HEVC, VP9, Dolby sound, and the stick's model) what it plays as it
 is; anything else is made H.264 by the Mac mini as it plays. An older app (no `nvOpen`) plays in the browser view, as
 before; so does `grifflix-nv` set to `off` in the page's storage.

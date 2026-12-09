@@ -8998,7 +8998,10 @@ var HW = (function () {   // (the Fire TV app asks the stick's own hardware: its
   try { if (window.GRIFFLIXTV && GRIFFLIXTV.codecs && (NV || store.get('grifflix-hwhevc') !== 'bad')) return JSON.parse(GRIFFLIXTV.codecs()) || null; } catch (e) {}
   return null;
 })();
-var HEVC = NV && HW ? !!HW.hevc : HW && HW.hevc ? true : (function () {
+// (the TV's own player played an HEVC film's sound and no picture: its HEVC decoder not trusted again with this build of the app, the Mac mini
+// makes its HEVC films H.264 as they play instead (John, 9 Dec 2026, Nirvanna on the first stick: "black screen sound only"))
+var NVBAD = NV && store.get('grifflix-nvhevc') === 'bad ' + (GRIFFLIXTV.build ? GRIFFLIXTV.build() : 0);
+var HEVC = NV && HW ? !!HW.hevc && !NVBAD : HW && HW.hevc ? true : (function () {
   try {
     var v = document.createElement('video');
     if (v.canPlayType('application/vnd.apple.mpegurl') && v.canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"')) return true;
@@ -9016,7 +9019,7 @@ function codecLine() {   // (what this device says it can play, for working out 
 var AC3 = NV && HW ? !!HW.ac3 : (function () {   // (whether this device plays AC3 / E-AC3 surround sound itself: Safari does, Chrome mostly doesn't; the Fire TV app's own player, where the TV has Dolby's decoders, as they all do)
   try { var v = document.createElement('video'); return !!(v.canPlayType('audio/mp4; codecs="ac-3"') && v.canPlayType('audio/mp4; codecs="ec-3"')); } catch (e) { return false; }
 })();
-var HEVC10 = NV && HW ? !!HW.hevc10 : HW && HW.hevc10 ? true : (function () {   // (and 10-bit HEVC (Main 10), which some that play HEVC can't: John, 11 Nov 2026: Rushmore stuck at 40 seconds)
+var HEVC10 = NV && HW ? !!HW.hevc10 && !NVBAD : HW && HW.hevc10 ? true : (function () {   // (and 10-bit HEVC (Main 10), which some that play HEVC can't: John, 11 Nov 2026: Rushmore stuck at 40 seconds)
   try {
     var v = document.createElement('video'), c = 'video/mp4; codecs="hvc1.2.4.L120.90"';
     if (v.canPlayType('application/vnd.apple.mpegurl') && v.canPlayType(c)) return true;
@@ -9033,7 +9036,7 @@ var P = { el: $('#player'), v: $('#vid'), hls: null, it: null, queue: [], info: 
 // the film behind it. Subtitles: drawn here, over the film, from the same files
 if (NV) (function (v) {
   var s, num = 0, vol = 1, muted = false, rate = 1;
-  var fresh = function () { s = { src: '', t: 0, at: 0, d: NaN, paused: true, ended: false, rs: 0, w: 0, h: 0, b: 0, err: null, seeking: false, going: false }; };
+  var fresh = function () { s = { src: '', t: 0, at: 0, d: NaN, paused: true, ended: false, rs: 0, w: 0, h: 0, b: 0, err: null, seeking: false, going: false, fr: null, dr: 0, dec: '', nov: null, way: '' }; };
   fresh();
   var fire = function (n) { try { v.dispatchEvent(new Event(n)); } catch (e) {} };
   var now = function () {   // (where it is: as the app last said, carried on by the clock while it plays)
@@ -9085,6 +9088,8 @@ if (NV) (function (v) {
   };
   v.pause = function () { if (!s.paused) { s.t = now(); s.at = Date.now(); s.paused = true; s.going = false; try { GRIFFLIXTV.nvPause(); } catch (e) {} fire('pause'); } };
   v.load = function () { if (s.src) open(s.src); else stop(); };
+  v.nvPic = function () { return { fr: s.fr, dr: s.dr, dec: s.dec, nov: s.nov, way: s.way }; };   // (the picture, as the app says: for play's watch and the i line)
+  v.getVideoPlaybackQuality = function () { return { totalVideoFrames: (s.fr || 0) + (s.dr || 0), droppedVideoFrames: s.dr || 0, corruptedVideoFrames: 0, creationTime: performance.now() }; };
   var rmA = v.removeAttribute;
   v.removeAttribute = function (a) { if (String(a).toLowerCase() === 'src') { if (s.src) stop(); } return rmA.call(v, a); };
   window.__nv = function (m) {   // (word from the app's player)
@@ -9092,6 +9097,9 @@ if (NV) (function (v) {
     if (m.d > 0 && m.d !== s.d) { s.d = m.d; fire('durationchange'); }
     if (m.w > 0 && (m.w !== s.w || m.h !== s.h)) { s.w = m.w; s.h = m.h; if (s.rs) fire('resize'); }
     if (m.b != null) s.b = m.b;
+    if (m.fr != null) { s.fr = m.fr; s.dr = m.dr || 0; }   // (pictures shown, and dropped: an app from before doesn't say)
+    if (m.dec) s.dec = m.dec;
+    if (m.way) s.way = m.way;   // (the picture drawn with the page: the app's menu, "Picture: the other way")
     if (m.t != null && !s.seeking) { s.t = m.t; s.at = Date.now(); }
     if (m.pl != null) s.going = !!m.pl && !s.paused;
     var e = m.e;
@@ -9103,6 +9111,7 @@ if (NV) (function (v) {
     else if (e === 'ended') { s.t = isFinite(s.d) ? s.d : s.t; s.paused = true; s.going = false; s.ended = true; fire('pause'); fire('ended'); }
     else if (e === 'error') { s.err = { code: 4, message: m.m || '' }; s.going = false; fire('error'); }
     else if (e === 'time') fire('progress');
+    else if (e === 'novideo') { s.nov = m.m || 'no decoder for it'; fire('nvnopic'); }   // (the picture: no decoder on this TV for it)
     draw();
   };
   setInterval(function () { if (s.src && !s.paused && s.going) { fire('timeupdate'); draw(); } }, 250);
@@ -9256,7 +9265,8 @@ function play(it, queue, fromStart) {
   if (DEMO) { $('#pmsg').textContent = 'In the demo there’s nothing to play. Once the Mac mini is connected, “' + showName(it) + '” plays here.'; $('#pmsg').classList.add('on'); return; }
   var tries = 0, ask = function () {   // (the Mac asleep: it wakes to the first knock; tell them, and knock again for a minute)
     var h = HEVC && !P.noHw;
-    return api('play?id=' + it.id + (h ? '&hevc=1' + (HEVC10 ? '&hevc10=1' : '') : '') + (AC3 ? '&ac3=1' : '') + (VP9 ? '&vp9=1' : '') + '&cant=1' + (P.aud[it.id] != null ? '&audio=' + P.aud[it.id] : '') + (P.noDirect === it.id ? '&nodirect=1' : '') + '&kind=' + encodeURIComponent(devKind())).catch(function (e) {
+    return api('play?id=' + it.id + (h ? '&hevc=1' + (HEVC10 ? '&hevc10=1' : '') : '') + (AC3 ? '&ac3=1' : '') + (VP9 ? '&vp9=1' : '') + '&cant=1' + (P.aud[it.id] != null ? '&audio=' + P.aud[it.id] : '') + (P.noDirect === it.id ? '&nodirect=1' : '') + '&kind=' + encodeURIComponent(devKind()) +
+      (TV && HW && HW.decoder ? '&dec=' + encodeURIComponent(String(HW.decoder).slice(0, 60)) : '') + (P.nopic && P.nopic.id === it.id ? '&nopic=' + encodeURIComponent(P.nopic.why.slice(0, 120)) : '')).catch(function (e) {
       if (e && (e.status === 401 || e.status === 403 || e.status === 404) || ++tries > 8 || P.it !== it) throw e;
       $('#pmsg').textContent = 'Waking the Mac mini… (a moment)'; $('#pmsg').classList.add('on');
       return new Promise(function (ok) { setTimeout(ok, 6000); }).then(ask);
@@ -9341,7 +9351,41 @@ function play(it, queue, fromStart) {
         if (Date.now() - t0 > 25000) fall();
       }, 1000);
     }
+    if (NV && v.nvPic) nvPicWatch(it, info, start, fromStart);
   }).catch(function (e) { $('#pmsg').textContent = (e && e.message) || 'It won’t play just now.'; $('#pmsg').classList.add('on'); });
+}
+// (the TV's own player playing the sound and no picture, or hardly any (John, 9 Dec 2026, Nirvanna on the first stick: "Nirvanna still playing
+// black screen sound only. Says playing as is"). An HEVC film handed to the TV as it is: the Mac mini makes it H.264 as it plays instead, from
+// where it was, and this TV's HEVC decoder isn't trusted again with this build of the app (NVBAD). Anything else: said, with why
+function nvPicWatch(it, info, start, fromStart) {
+  var v = P.v, played = 0, last = null, gone = false;
+  var no = function (why) {
+    if (gone || P.it !== it) return; gone = true; clearInterval(P.picT); v.removeEventListener('nvnopic', onNo);
+    var q = v.nvPic(), at = Math.max(start, v.currentTime || 0);
+    P.nopic = { id: it.id, why: why + (q.dec ? ' (' + q.dec + ')' : '') };
+    if (info.hv && !P.noHw) {
+      try { store.set('grifflix-nvhevc', 'bad ' + (GRIFFLIXTV.build ? GRIFFLIXTV.build() : 0)); } catch (e) {}
+      HEVC = false; HEVC10 = false; P.noHw = true; P.startAt = at;
+      toast('No picture from this TV’s HEVC decoder: the Mac mini is making it H.264 as it plays');
+      play(it, P.queue, fromStart);
+      return;
+    }
+    var m = $('#pmsg'); m.dataset.nverr = 1;
+    m.textContent = 'This TV is playing the sound but not showing the picture (' + why + (q.dec ? ', ' + q.dec : '') + ').'; m.classList.add('on');
+  };
+  var onNo = function () { var q = v.nvPic(); no(q.nov || 'no decoder for it'); };
+  v.addEventListener('nvnopic', onNo);
+  if (v.nvPic().nov) return onNo();
+  clearInterval(P.picT); P.picT = setInterval(function () {
+    if (P.it !== it || P.info !== info || gone) { clearInterval(P.picT); v.removeEventListener('nvnopic', onNo); return; }
+    var q = v.nvPic(), t = v.currentTime;
+    if (q.fr == null) return;   // (an app from before: it doesn't say)
+    if (last != null && !v.paused && !v.seeking && t > last && t - last < 3) played += t - last;   // (the sound going on, a second at a time)
+    last = t;
+    if (played < 8) return;
+    clearInterval(P.picT); v.removeEventListener('nvnopic', onNo);
+    if (q.fr < played * 2) no(q.fr ? 'only ' + q.fr + ' pictures in ' + Math.round(played) + ' seconds' : 'no pictures shown');   // (under 2 a second: no film)
+  }, 1000);
 }
 function devKind() {   // (what this is, in a word or two, for the admin page's Playing now)
   var u = navigator.userAgent;
@@ -9361,13 +9405,22 @@ function howLook(info, it, now) {   // whether the Mac mini is converting this f
       el.textContent = j.how === 'asis' ? 'Playing as it is' : j.how === 'wait' ? 'Starting…' :
         'Converted by the Mac mini' + (j.why ? ': ' + j.why : '') + (j.speed ? ' · ' + (j.speed >= 1 ? 'keeping up' : 'slower than the film, it may stop') + ' (' + j.speed + '×)' : '');
       el.title = j.say || '';
+      if (NV && P.v.nvPic) {   // (the TV's own player: the picture it shows, by which decoder; or none)
+        var q = P.v.nvPic();
+        if (q.nov) el.textContent += ' · no picture: ' + q.nov;
+        else if (q.fr != null) el.textContent += ' · TV’s player: ' + (q.fr ? q.fr.toLocaleString('en-GB') + ' pictures shown' + (q.dr ? ', ' + q.dr.toLocaleString('en-GB') + ' dropped' : '') : 'no pictures yet') + (q.dec ? (q.fr ? ' by ' : ', decoder ') + q.dec : '') + (q.way === 'texture' ? ' (picture the other way)' : '');
+      }
       el.className = 'phow ' + j.how; el.hidden = !P.showHow;
-      if (j.how === 'wait' || j.how === 'conv') P.howT = setTimeout(function () { look(n + 1); }, n < 3 ? 6000 : 30000);
+      if (j.how === 'wait' || j.how === 'conv' || (NV && n < 6)) P.howT = setTimeout(function () { look(n + 1); }, n < 3 ? 6000 : 30000);   // (the TV's own player: its pictures counted for a while)
     }).catch(function () {});   // (an older Mac: nothing shown)
   };
   P.howT = setTimeout(function () { look(0); }, now ? 0 : info.direct ? 1500 : 7000);
 }
-function saveProgress() { if (P.it && P.v.currentTime > 0 && !DEMO && !PUBLIC) api('progress', { id: P.it.id, pos: P.v.currentTime, secs: P.v.duration || (P.info && P.info.secs) || 0 }).then(function () { P.it.pos = P.v.currentTime; }).catch(function () {}); }
+function nvSay() {   // (the TV's own player's picture, in a line for the Mac mini's log)
+  var q = NV && P.v.nvPic ? P.v.nvPic() : null; if (!q || q.fr == null) return undefined;
+  return devKind() + ': ' + (q.nov ? 'no picture, ' + q.nov : q.fr + ' pictures shown, ' + q.dr + ' dropped') + (q.dec ? ', ' + q.dec : '') + (q.way === 'texture' ? ', picture the other way (TextureView)' : '');
+}
+function saveProgress() { if (P.it && P.v.currentTime > 0 && !DEMO && !PUBLIC) api('progress', { id: P.it.id, pos: P.v.currentTime, secs: P.v.duration || (P.info && P.info.secs) || 0, nv: nvSay() }).then(function () { P.it.pos = P.v.currentTime; }).catch(function () {}); }
 function stopPlayer(stay) {
   var tf = $('#player iframe.trailer');
   if (tf) { tf.remove(); P.v.classList.remove('hide'); P.el.classList.remove('on', 'trailering'); document.documentElement.style.overflow = ''; return; }

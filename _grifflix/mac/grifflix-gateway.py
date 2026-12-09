@@ -3519,6 +3519,12 @@ def make_handler(g):
                     'plays only in 8-bit' if q.get('hevc') == '1' else 'can’t play'))
                 record('Converting as it plays', film=it.get('Name'), id=iid, device=(q.get('kind') or '')[:40], who=me.get('name'),
                        why='10-bit HEVC' if v0b > 8 else 'HEVC')
+            # (every film played, in a line: on what, how, and a Fire TV's own decoder; a TV's own player that played the sound and no picture
+            # asks again, saying so (John, 9 Dec 2026, Nirvanna on the first stick: "black screen sound only. Says playing as is"))
+            log('Play: %s on %s: %s%s%s' % (it.get('Name') or iid, (q.get('kind') or 'a device')[:40],
+                                         'as it is (the whole file)' if direct else 'converted as it plays' if live else 'stream (the picture as it is)',
+                                         ' · decoder %s' % q['dec'][:60] if q.get('dec') else '',
+                                         ' · asked again, no picture before: %s' % q['nopic'][:120] if q.get('nopic') else ''))
             subs = self.subs_out(iid, ms, key)
             v0 = vs0 or {}
             srcd = {'v': (v0.get('Codec') or '').lower(), 'bits': v0.get('BitDepth') or (10 if '10' in (v0.get('Profile') or '') else 8),
@@ -5932,6 +5938,9 @@ def make_handler(g):
                 for x in g.plays.values():
                     if x['uid'] == me['uid'] and x['iid'] == iid:
                         x['seen'] = time.time()
+                        if b.get('nv') and not x.get('nvlog'):   # (the Fire TV app's own player: its picture, ten seconds in)
+                            x['nvlog'] = True
+                            log('Picture on %s: %s' % (x.get('name') or iid, str(b['nv'])[:200]))
             g.watched()
             with g.store.lock:
                 done = bool(secs and pos > secs * 0.92)
