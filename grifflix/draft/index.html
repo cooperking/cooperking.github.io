@@ -3226,7 +3226,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '41b8e310e5d7' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: 'bc2586282b66' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -3295,6 +3295,7 @@ var IN_APP = TV || /GrifflixApp\//.test(navigator.userAgent) || !!(window.Capaci
 if (TV) document.documentElement.classList.add('tv');   // the Song of the Day sign-in: same site, so the same storage
 var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 var DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+var HOUSECLS = { gcrit: 'crit', ga24: 'a24', gbfi: 'bfi', gmd: 'md' };   // (the page's class while a house's collection is shown, and its look's name (filmHouse))
 var S = { view: 'home', cal: 'motd', calData: null, cals: [], month: null, browse: 'movies', sort: 'year', lists: null, csort: store.get('grifflix-csort') || 'new' };
 // a collection's own sort (John, 8 Nov 2026): newest to oldest first, as Films and TV; a box set by its newest film's year
 var CSORTS = [['new', 'Newest to oldest'], ['old', 'Oldest to newest'], ['name', 'A–Z'], ['rating', 'Rating'], ['added', 'Recently added']];
@@ -4182,7 +4183,7 @@ function route() {
   var h = (location.hash || '#home').slice(1).split('/');
   S.view = h[0] || 'home';
   $('#main').className = '';
-  if (S.view !== 'collection') { document.documentElement.classList.remove('gcrit'); document.documentElement.classList.remove('ga24'); document.documentElement.classList.remove('gbfi'); document.documentElement.classList.remove('gmd'); }
+  if (S.view !== 'collection') for (var hc in HOUSECLS) document.documentElement.classList.remove(hc);
   var st24 = $('.a24still'); if (st24) st24.remove();
   document.documentElement.toggleAttribute('data-page', ['browse', 'collection', 'lists'].indexOf(S.view) >= 0);   // (a page of its own: kept clear of the theme's floating bar)
   $$('.bar-top [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === S.view && b.classList.contains('pill')); });
@@ -7017,7 +7018,7 @@ function openSheet(html) {
   $('#sheetIn').innerHTML = html;
   // (what the remote's on in a pop-up is kept when it's redrawn only if they moved there: the browser's own first choice, the day
   // before, isn't kept over Play: John, 10 Nov 2026: "Tab order is still not remote control intuitive")
-  if (!dlg.open) { dlg._moved = false; dlg.showModal(); }
+  if (!dlg.open) { dlg._moved = false; S.sheetHouse = S.houseNext || ''; dlg.showModal(); }   // (a new pop-up: from the collection page itself, or not (filmHouse))
   if (!dlg._cv) { dlg._cv = 1; dlg.addEventListener('close', function () { setTimeout(coverCheck, 0); }); }
   setTimeout(coverCheck, 0);
   if (!dlg._mv) { dlg._mv = 1; dlg.addEventListener('keydown', function (e) { if (/^Arrow/.test(e.key)) dlg._moved = true; }); }
@@ -7041,7 +7042,7 @@ function sheetKeep() {
   var si = $('#sheetIn'); if (!dlg.open || !si || !si.firstChild || si.querySelector(':scope > .film') || S.backItem) return false;
   var f = document.createDocumentFragment(), sc = [si.scrollTop, dlg.scrollTop, (si.querySelector('.results') || {}).scrollTop || 0];
   while (si.firstChild) f.appendChild(si.firstChild);
-  SHEETBACK.push({ frag: f, sc: sc, into: S.sheetInto });
+  SHEETBACK.push({ frag: f, sc: sc, into: S.sheetInto, house: S.sheetHouse });
   return true;
 }
 var TMCMD = '';   // (the last Convert on this Mac job, as a Terminal command)
@@ -7057,7 +7058,7 @@ function forgetItem(id) {   // a film or series deleted: out of the library as t
 }
 function sheetBack() {
   var b = SHEETBACK.pop(); if (!b) return closeSheet();
-  var si = $('#sheetIn'); si.innerHTML = ''; si.appendChild(b.frag); S.sheetInto = b.into;
+  var si = $('#sheetIn'); si.innerHTML = ''; si.appendChild(b.frag); S.sheetInto = b.into; S.sheetHouse = b.house || '';   // (back to a page: its look, or none, again (filmHouse))
   requestAnimationFrame(function () { si.scrollTop = b.sc[0]; dlg.scrollTop = b.sc[1]; var r = si.querySelector('.results'); if (r) r.scrollTop = b.sc[2]; });
   if (TV) { var f = si.querySelector('[data-item], [data-r], button, input'); if (f) f.focus({ preventScroll: true }); }
 }
@@ -7646,7 +7647,6 @@ function mdIsIntro(it) { return !!it && it.type !== 'episode' && /^\s*moviedrome
 // extras, played as it is: John, 8 Dec 2026, "moviedrome introductions should only show from the moviedrome page" ... "It doesn't need hiding
 // in the extras. It just shouldn't have its own button unless it's from moviedrome" ... "if you don't view a film from the moviedrome page it
 // should be like any normal page. So, no moviedrome theme emebelishments at all")
-function mdHere() { return S.view === 'collection' && document.documentElement.classList.contains('gmd'); }
 function mdFilmOf(x) {   // (the film a Moviedrome introduction is an extra of)
   if (!LIB || !x) return null;
   var q = P.queue && P.queue[0]; if (q && q.extras && q.extras.indexOf(x.id) >= 0) return q;
@@ -7768,7 +7768,7 @@ function mdPick(el, items) {   // tonight on Moviedrome: the film shown on this 
   el.querySelector('.mpn').onclick = function () { bfiPickStop(); itemSheet(it); };
 }
 function mdVhs(it) {   // (the player as a VCR while a Moviedrome introduction plays; the film itself as it is)
-  var on = mdIsIntro(it) && mdHere(); P.el.classList.toggle('vhs', on);
+  var on = mdIsIntro(it) && P.house === 'md'; P.el.classList.toggle('vhs', on);
   var o = $('#pvhs'); if (!o || !on) return;
   var f = mdFilmOf(it), d = f && f.mdd ? mdDate(f.mdd) : '';
   o.querySelector('.vdate').textContent = d;
@@ -8206,21 +8206,28 @@ function identifySheet(it) {   // John's: the right film (or series) found on TM
 function inSet(it, re) {   // (the film is in a collection of that name: A24, The Criterion Collection, BFI)
   return !!(it && LIB && LIB.sets && LIB.collections && LIB.collections.some(function (cid) { return LIB.items[cid] && re.test(LIB.items[cid].name || '') && (LIB.sets[cid] || []).indexOf(it.id) >= 0; }));
 }
-function filmHouse(it) {
+// (a collection's own look for its films' pages (Criterion's, A24's, the BFI's, Moviedrome's, and any added later) only on a film opened from
+// that collection's own page; opened from anywhere else (Search, Home, a list, another collection, the bar's buttons over that page), the
+// ordinary film page, whatever collections it's in: John, 9 Dec 2026, "only open in BFI, A24, Moviedrome, criterion views, when coming from
+// their respective collection view. It's important as if other views are added I don't want to keep getting this corrected". So never from
+// what a film is in, only from where it was opened: a click in the collection page itself (#main) marks the film pages opened from it, and
+// they keep the look while one leads to another in the same pop-up; Search, or a pop-up opened from the bar, starts plain. A new house needs
+// only its class on the page while its collection is shown (HOUSECLS), nothing here)
+function pageHouse() {   // (the house whose collection page is showing, if any)
+  if (S.view !== 'collection') return '';
   var de = document.documentElement;
-  if (S.view === 'collection' && de.classList.contains('gcrit')) return 'crit';
-  if (S.view === 'collection' && de.classList.contains('ga24')) return 'a24';
-  if (S.view === 'collection' && de.classList.contains('gbfi')) return 'bfi';
-  if (S.view === 'collection' && de.classList.contains('gmd')) return 'md';
-  var inC = function (re) { return !!(LIB && LIB.sets && LIB.collections && LIB.collections.some(function (cid) { return LIB.items[cid] && re.test(LIB.items[cid].name || '') && (LIB.sets[cid] || []).indexOf(it.id) >= 0; })); };
-  // (a Criterion film in Criterion's look only from the Criterion Collection's own page: found anywhere else, as in Search, a film page like
-  // any other: John, 9 Dec 2026, Some Like It Hot found on the Fire TV, "It should[n't] do this unless it's inside the criterion collection view")
-  if (inC(/^a24$/i)) return 'a24';
-  if (inC(/^bfi$/i)) return 'bfi';   // (BFI at Grifflix: John, 26 Nov 2026)
-  // (a Moviedrome film opened from anywhere but the Moviedrome page: a film page like any other, none of Moviedrome's look, its BBC2 line or
-  // its button: John, 8 Dec 2026, "if you don't view a film from the moviedrome page it should be like any normal page. So, no moviedrome
-  // theme emebelishments at all")
+  for (var c in HOUSECLS) if (de.classList.contains(c)) return HOUSECLS[c];
   return '';
+}
+var houseFrom = function (e) {   // (before a click, or the remote's OK, does anything: whether it was in the collection page itself)
+  if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ' && e.keyCode !== 23) return;
+  var t = e.target; S.houseNext = t && t.closest && t.closest('#main') && !(dlg.open && dlg.contains(t)) ? pageHouse() : '';
+};
+document.addEventListener('click', houseFrom, true); document.addEventListener('keydown', houseFrom, true);
+function filmHouse(it, ctx) {
+  if (S.view !== 'collection') return '';
+  if (ctx && ctx.house != null) return ctx.house;   // (back to a film page: as it was)
+  return (dlg.open ? S.sheetHouse : S.houseNext) || '';
 }
 function itemSheet(it, ctx) {
   S.sheetNow = S.sheetNowNext || { k: 'film', id: it && it.id }; S.sheetNowNext = null;
@@ -8235,7 +8242,7 @@ function itemSheet(it, ctx) {
   var pst = ctx.cover || (it.poster && it.type !== 'episode' ? img(it.poster, 'Primary', 400) : '');   // (ctx.cover: as it was in the box set it was opened from)   // (the poster, whole, beside the words on a big screen)
   S.sheetIt = it; S.sheetCtx = ctx;
   var kept = sheetKeep() || (($('#sheetIn > .film') || S.backItem) && SHEETBACK.length) || ctx.kept;   // (from a page of films: that page kept, and a way back to it)
-  var hse = filmHouse(it); if (hse === 'a24') a24Fonts(); if (hse === 'crit') critFonts(); if (hse === 'bfi') bfiFonts(); if (hse === 'md') mdFonts();
+  var hse = filmHouse(it, ctx); ctx.house = hse; if (hse === 'a24') a24Fonts(); if (hse === 'crit') critFonts(); if (hse === 'bfi') bfiFonts(); if (hse === 'md') mdFonts();
   // (a Criterion film: its director above its title, in gold, as Criterion's own page for a film has it; its spine with its year below: John,
   // 7 Dec 2026, "Use the same layout as criterion does for the films")
   var critBy = hse === 'crit' && !ctx.date ? String(it.cdir || '').trim() : '';
@@ -8244,6 +8251,7 @@ function itemSheet(it, ctx) {
   // and picture be the same as the site")
   if (hse === 'bfi' && BFIIMG[it.id]) top = '<div class="heroimg"><img alt="" src="/grifflix/img/bfi/' + it.id + '.jpg"></div>';
   openSheet('<div class="film' + (hse ? ' f' + hse : '') + (pst ? ' hasposter' : '') + (it.type === 'series' ? ' series' : '') + '">' + (!TV ? '<button type="button" class="fback" id="fback" aria-label="Back">‹ Back</button>' : '') + top + (pst ? '<div class="ipost"><img alt="" src="' + esc(pst) + '"></div>' : '') + '<div class="in"><div class="date">' + (ctx.date ? dnav(-1) + '<span>' + esc(longDate(ctx.date)) + '</span>' + dnav(1) : critBy ? esc(critBy) : esc(typeName(it)) + (it.spine ? ' · Criterion no. ' + esc(String(it.spine)) : '') + (inSet(it, /^bfi$/i) ? ' · BFI' : '') + (hse === 'md' && inSet(it, /^moviedrome$/i) ? ' · Moviedrome' : '')) + '</div><h2>' + esc(showName(it)) + '</h2><div id="isbody">' + bodyHTML(it, ctx) + '</div></div></div>');
+  S.sheetHouse = hse;   // (what opens from this page keeps its look, or its lack of one)
   $$('#sheetIn [data-dstep]').forEach(function (b) { b.onclick = function () { dayStep(+b.dataset.dstep); }; });
   // (a Back on every film: to the page of films it came from, else closed, back where you were: John, 18 Nov 2026, "Films should have a back
   // on them - there was before, so you're not stuck in a film")
@@ -8284,10 +8292,10 @@ function bodyHTML(it, ctx) {
   if (it.cert) meta.push('<span class="c">' + esc(it.cert) + '</span>');
   if (it.rating) meta.push('★ ' + (+it.rating).toFixed(1));
   var resume = it.pos && it.pos > 30, isSeries = it.type === 'series';
-  var h = (filmHouse(it) === 'md' ? mdOsd(it) : '') + '<div class="meta">' + meta.join('<span>·</span>') + '</div>';   // (a Moviedrome film: when BBC2 showed it, and who introduced it)
+  var h = (filmHouse(it, ctx) === 'md' ? mdOsd(it) : '') + '<div class="meta">' + meta.join('<span>·</span>') + '</div>';   // (a Moviedrome film: when BBC2 showed it, and who introduced it)
   if (it.tagline) h += '<p class="tag">' + esc(it.tagline) + '</p>';
   // (a BFI film's own words from the BFI, where the Mac has them for a member, in place of TMDB's: 1 Dec 2026)
-  var ov_ = (it.bsyn && filmHouse(it) === 'bfi' ? it.bsyn : '') || it.overview;
+  var ov_ = (it.bsyn && filmHouse(it, ctx) === 'bfi' ? it.bsyn : '') || it.overview;
   if (ov_) h += '<p class="ov">' + esc(ov_) + '</p>';
   if (NOTES && ctx.note) h += '<div class="note"><b>' + (S.calData && S.calData.id !== 'motd' ? esc(S.calData.ownerName) + ' says' : 'John says') + '</b>' + esc(ctx.note) + '</div>';
   if (it.genres && it.genres.length) h += '<div class="chips">' + it.genres.map(function (g) { return '<span>' + esc(g) + '</span>'; }).join('') + '</div>';
@@ -8322,9 +8330,9 @@ function bodyHTML(it, ctx) {
   // put a Kermode introduced button next to the trailer button on the BFI fil pages")
   // (a series too: A Personal Journey with Martin Scorsese Through American Movies is three episodes, its introduction the series' own extra:
   // John, 7 Dec 2026, "The Mark Kermode intro is not showing on A Personal Journey with Martin Scorsese")
-  if (!PUBLIC && !it.ext && (it.type === 'movie' || it.type === 'series') && filmHouse(it) === 'bfi' && kermodeOf(it)) h += '<button class="pill" id="akermode">Kermode Introduces</button>';
+  if (!PUBLIC && !it.ext && (it.type === 'movie' || it.type === 'series') && filmHouse(it, ctx) === 'bfi' && kermodeOf(it)) h += '<button class="pill" id="akermode">Kermode Introduces</button>';
   // (a film shown on Moviedrome: its introduction, by whoever gave it, Alex Cox or Mark Cousins, beside the trailer: John, 7 Dec 2026)
-  if (!PUBLIC && !it.ext && (it.type === 'movie' || it.type === 'series') && mdHere() && moviedromeOf(it)) h += '<button class="pill" id="amd">' + esc(mdWho(it)) + ' Introduces</button>';
+  if (!PUBLIC && !it.ext && (it.type === 'movie' || it.type === 'series') && filmHouse(it, ctx) === 'md' && moviedromeOf(it)) h += '<button class="pill" id="amd">' + esc(mdWho(it)) + ' Introduces</button>';
   if (it.type === 'episode' && it.seriesId) h += '<button class="pill" id="aseries">All episodes</button>';
   if (!PUBLIC && !it.ext) {   // (none of these for a film Grifflix hasn't)
     h += '<button class="ico" id="aheart" aria-label="Save for later">' + HEART(it.hearted) + '</button>';
@@ -8537,6 +8545,7 @@ function searchSheet(onPick, title) {
   if (!onPick) S.sheetNow = { k: 'search' };
   var withBrowse = !onPick && VIEW() === 'themes' && S.view === 'home';   // (in a theme, John: "Search can bring up the search bar plus collections and browse")
   openSheet('<div class="form srch' + (withBrowse ? ' bsheet' : '') + (onPick ? ' pick' : '') + '" style="position:relative"><h2 style="font:400 34px/1.1 var(--serif);color:var(--fg)">' + (title || 'Search') + '</h2><input type="search" id="sq" placeholder="A film, a series, an episode…" autocomplete="off"><div class="results" id="sres"></div>' + (withBrowse ? '<div id="bsin"></div>' : '') + '</div>');
+  S.sheetHouse = '';   // (a film found by Search: an ordinary film page, even over a collection's own page (filmHouse))
   if (withBrowse) browseIn($('#bsin'), 'now');   // (Search opens on Now showing)
   var t, inp = $('#sq');
   if (TV) {   // a TV: Grifflix's own letters under the box, OK on the box to bring them up. Not Amazon's keyboard, which came up
@@ -9217,9 +9226,12 @@ function play(it, queue, fromStart) {
   // straight to the film. Only from the BFI page, and only from the start, not carrying on part way through: John, 26 Nov 2026, "when you
   // play the film from the collection (only when from the collection) the Kermode introduction should play first. you should be able to
   // skip it too")
+  // (the house it's played from: its film page's, else the collection page's own, as for the film's page (filmHouse); kept for the rest of a
+  // queue started there)
+  if (dlg.open || !P.el.classList.contains('on')) P.house = filmHouse(it, dlg.open ? S.sheetCtx : null);
   var km = null;
   if (P.skipPre === it.id) P.skipPre = null;
-  else if (S.view === 'collection' && document.documentElement.classList.contains('gbfi') && (fromStart || !(it.pos > 30))) {
+  else if (P.house === 'bfi' && (fromStart || !(it.pos > 30))) {
     if (it.type === 'movie') km = kermodeOf(it);
     // (a series' first episode, played from the start: the series' own introduction first (A Personal Journey with Martin Scorsese: 7 Dec 2026))
     else if (it.type === 'episode' && it.seriesId && (+it.season || 1) === 1 && +it.ep === 1) km = kermodeOf(LIB && LIB.items[it.seriesId]);
@@ -9227,7 +9239,7 @@ function play(it, queue, fromStart) {
   // (and from Moviedrome's page, its Moviedrome introduction first, as BBC2 had it before the film, Skip there too: John, 7 Dec 2026)
   // (whether it's started or part watched: Alex Cox first, then the film from where it was left: John, 7 Dec 2026, "Tapes should automatically play
   // the intro first if watched via the moviedrome page")
-  else if (mdHere()) {
+  else if (P.house === 'md') {
     if (it.type === 'movie') km = moviedromeOf(it);
     else if (it.type === 'episode' && it.seriesId && (+it.season || 1) === 1 && +it.ep === 1) km = moviedromeOf(LIB && LIB.items[it.seriesId]);
   }
