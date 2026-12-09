@@ -3463,6 +3463,13 @@ def make_handler(g):
             hq = {'MediaSourceId': msid, 'DeviceId': dev, 'PlaySessionId': ps, 'VideoCodec': 'h264,hevc' if hevc else 'h264', 'AudioCodec': 'aac,mp3',
                   'TranscodingMaxAudioChannels': 2, 'MaxStreamingBitrate': br, 'SegmentContainer': 'mp4', 'MinSegments': 1,
                   'BreakOnNonKeyFrames': 'True', 'RequireAvc': 'false', 'g': key}
+            # (an HEVC film on a device that can't play HEVC (or 10-bit HEVC on one that plays only 8-bit): made into H.264 by the Mac mini's
+            # video chip as it plays, 1080p at most, at a rate any old stick manages, not refused: John, 9 Dec 2026, on the first Fire TV Stick
+            # (2014), which has no HEVC, "Set up the stream for the mini". Only this: other formats still get the message why)
+            live = bool(vs0) and not plays and v0c in ('hevc', 'h265')
+            if live:
+                hq.update(VideoCodec='h264', MaxStreamingBitrate=min(br, LIVE_BR), MaxWidth=1920, MaxHeight=1080, AllowVideoStreamCopy='false')
+                hq['h264-level'] = '41'   # (what the 2014 stick decodes: High profile, level 4.1)
             if plays:   # (no rate limit then, and the picture copied: with a limit, the media server converts any file whose picture has no rate of its
                 # own recorded, as most MKV files haven't, though the device plays it: John, 12 Nov 2026, Rushmore converted for an iPhone that plays it)
                 del hq['MaxStreamingBitrate']
@@ -3489,7 +3496,7 @@ def make_handler(g):
             # the Mac mini can't keep up with (the container or the sound made to fit is fine: the picture copied as it is): John, 25 Nov 2026,
             # "I never want encoding - so if anyone tries to play something that would need converting, can it instead give a message why it
             # wouldn't play on that device?")
-            if vs and (not plays or (v0c == 'vp9' and not direct)):
+            if vs and not live and (not plays or (v0c == 'vp9' and not direct)):
                 why_ = cant_play_why(v0c, v0b, hevc_dev=q.get('hevc') == '1', vp9_dev=q.get('vp9') == '1')
                 Q_ = load(MACQ, []) or []
                 pos_ = next((i_ + 1 for i_, x in enumerate(Q_) if x.get('id') == iid), 0)
@@ -3502,6 +3509,12 @@ def make_handler(g):
                 # audio interview with Max von Sydow)
                 return self.send_json(200, {'cant': why_['say'], 'plays_on': why_['on'], 'queued': pos_, 'making': live_, 'owner': bool(me.get('owner')), 'id': iid,
                                             'secs': round((it.get('RunTimeTicks') or 0) / 1e7), 'extra': bool(it.get('ExtraType'))})
+            if live:
+                log('Converting as it plays: %s on %s: %s, which it %s, made H.264 by the Mac mini’s video chip' % (
+                    it.get('Name') or iid, (q.get('kind') or 'a device')[:40], '10-bit HEVC' if v0b > 8 else 'HEVC',
+                    'plays only in 8-bit' if q.get('hevc') == '1' else 'can’t play'))
+                record('Converting as it plays', film=it.get('Name'), id=iid, device=(q.get('kind') or '')[:40], who=me.get('name'),
+                       why='10-bit HEVC' if v0b > 8 else 'HEVC')
             subs = self.subs_out(iid, ms, key)
             v0 = vs0 or {}
             srcd = {'v': (v0.get('Codec') or '').lower(), 'bits': v0.get('BitDepth') or (10 if '10' in (v0.get('Profile') or '') else 8),
@@ -3510,7 +3523,8 @@ def make_handler(g):
                 for k in [k for k, x in g.plays.items() if time.time() - x['seen'] > 120 or (x['uid'] == me['uid'] and x.get('kind') == q.get('kind'))]:
                     del g.plays[k]
                 g.plays[ps] = {'uid': me['uid'], 'who': me['name'], 'iid': iid, 'msid': msid, 'name': it.get('Name') or '', 'mode': 'direct' if direct else 'stream',
-                               'src': srcd, 'srcdesc': '%s%s%s' % ({'hevc': 'HEVC', 'h264': 'H.264'}.get(srcd['v'], srcd['v'].upper()), ' 10-bit' if srcd['bits'] > 8 else '', ', %s Mbps' % srcd['mbps'] if srcd['mbps'] else ''),
+                               'src': srcd, 'srcdesc': '%s%s%s%s' % ({'hevc': 'HEVC', 'h264': 'H.264'}.get(srcd['v'], srcd['v'].upper()), ' 10-bit' if srcd['bits'] > 8 else '', ', %s Mbps' % srcd['mbps'] if srcd['mbps'] else '',
+                                                                   ', made H.264 as it plays' if live else ''), 'live': live,
                                'hevc': hevc, 'hevc10': q.get('hevc10') == '1', 'br': br, 'kind': (q.get('kind') or '')[:40], 'at': time.time(), 'seen': time.time()}
             g.watched()
             self.send_json(200, {'hls': hls, 'direct': direct, 'hv': bool(hevc and v0c in ('hevc', 'h265')), 'subs': subs, 'ps': ps, 'device': dev,
@@ -9193,6 +9207,9 @@ def fanny_series(g):
         log('Fanny and Alexander as a miniseries:', str(e)[:200])
 
 
+LIVE_BR = 10000000   # (an HEVC film made H.264 as it plays: at most this rate, plenty for 1080p, and what the 2014 Fire TV Stick's Wi-Fi keeps up with)
+
+
 def cant_play_why(vc, bits, hevc_dev=False, vp9_dev=False):
     """Why a film's picture won't play on a device as it is, in plain words, and where it does: {'say', 'short', 'on'}."""
     vc = (vc or '').lower()
@@ -9210,7 +9227,7 @@ def cant_play_why(vc, bits, hevc_dev=False, vp9_dev=False):
                 'av1': 'AV1', 'wmv3': 'Windows Media', 'h263': 'an old format (H.263)', 'mjpeg': 'Motion JPEG'}.get(vc, (vc or 'an unusual format').upper())
         on, dev = '', 'this device can’t play it as it is'
     return {'short': '%s: %s' % (name, dev),
-            'say': 'Its picture is %s, and %s. Grifflix doesn’t convert films while they play: the Mac mini can’t keep up.' % (name, dev),
+            'say': 'Its picture is %s, and %s.' % (name, dev),   # (no longer "the Mac mini can't keep up": that was the 2010 one's limit)
             'on': on}
 
 
@@ -15925,11 +15942,38 @@ def health_watch():
 def no_video_transcoding(g):
     """Every media server user's own players (Jellyfin's apps, a TV over DLNA) not allowed to convert a film's picture as it plays either:
     they say they can't play it instead. Repackaging as it plays (the picture copied) and the sound made to fit stay allowed (John, 25 Nov
-    2026, "I never want encoding"). Looked at at each start, so it stays so."""
+    2026, "I never want encoding"). Looked at at each start, so it stays so.
+    Except Grifflix's own (the gateway's): it asks for that only for an HEVC film on a device that can't play HEVC, made H.264 by the Mac
+    mini's video chip (VideoToolbox), set on here too, with HDR made to look right in it (John, 9 Dec 2026, "Set up the stream for the mini")."""
     time.sleep(60)
+    try:
+        import platform
+        enc = g.jf.call('GET', '/System/Configuration/encoding') or {}
+        if enc and sys.platform == 'darwin' and platform.machine() == 'arm64':
+            want = {'HardwareAccelerationType': 'videotoolbox', 'EnableHardwareEncoding': True}
+            for k_ in ('EnableVideoToolboxTonemapping', 'EnableDecodingColorDepth10Hevc'):
+                if k_ in enc:
+                    want[k_] = True
+            if isinstance(enc.get('HardwareDecodingCodecs'), list):
+                want['HardwareDecodingCodecs'] = list(dict.fromkeys(enc['HardwareDecodingCodecs'] + ['h264', 'hevc']))
+            ch = [k_ for k_, v_ in want.items() if enc.get(k_) != v_]
+            if ch:
+                enc.update(want)
+                g.jf.call('POST', '/System/Configuration/encoding', enc)
+                log('Media server: converting as it plays with the Mac mini’s video chip (VideoToolbox): %s set' % ', '.join(ch))
+                record('Media server: VideoToolbox for converting as it plays', set=ch)
+    except Exception as e:
+        log('Media server, the video chip for converting as it plays: %s' % str(e)[:160])
     try:
         for u in g.jf.call('GET', '/Users') or []:
             pol = dict(u.get('Policy') or {})
+            if u.get('Id') == g.uid:
+                if pol and not pol.get('EnableVideoPlaybackTranscoding', True):
+                    pol['EnableVideoPlaybackTranscoding'] = True
+                    g.jf.call('POST', '/Users/%s/Policy' % u['Id'], pol)
+                    log('Media server: %s (Grifflix’s own) may convert a film’s picture as it plays, for an HEVC film on a device that can’t play HEVC' % (u.get('Name') or u['Id']))
+                    record('Media server user: converting as it plays allowed for HEVC on devices without it', user=u.get('Name'))
+                continue
             if pol and pol.get('EnableVideoPlaybackTranscoding', True):
                 pol['EnableVideoPlaybackTranscoding'] = False
                 pol.setdefault('EnablePlaybackRemuxing', True)
