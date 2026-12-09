@@ -141,6 +141,24 @@ def save_state(st):
 
 # ---------------------------------------------------------------- which need it
 
+def real_path(p):
+    """A file's path as the drive spells it. The G-Drive keeps an accented name as it came ("Le\u0301on", the e and its accent apart), the
+    media server gives it composed ("L\u00e9on"): the drive finds the file by either, but wouldn't delete it by the composed one, and the
+    converter stopped there after every repackaging of Léon: The Professional, from 22:52 on 9 Dec 2026, nothing else done."""
+    try:
+        d, b = os.path.split(p)
+        if d and os.path.dirname(d) != d:
+            d = real_path(d)
+        names = os.listdir(d)
+        if b in names:
+            return os.path.join(d, b)
+        nb = unicodedata.normalize('NFC', b)
+        hit = [n for n in names if unicodedata.normalize('NFC', n) == nb]
+        return os.path.join(d, hit[0]) if len(hit) == 1 else os.path.join(d, b)
+    except OSError:
+        return p
+
+
 def load_json(path):
     try:
         return json.load(open(path))
@@ -1248,6 +1266,7 @@ def convert(item, ffmpeg, ffprobe, st):
             note_pics(item['id'], item['name'], item.get('year'), dst, saved, extra=bool(item.get('extra')))
         if keep_pics:
             log('  a picture subtitle couldn’t be saved on its own (%s): the original kept, so it isn’t lost' % '; '.join('%s: %s' % (lang_name(x), w) for x, w in failed_)[:240])
+    src = real_path(src)   # (as the drive spells it: deleted by that name)
     if not os.path.exists(src):   # (moved or renamed while it was being made: the new file not put where the old one was)
         if os.path.exists(tmp):
             os.remove(tmp)
@@ -2498,6 +2517,10 @@ while rest:
                                          'path': it['path'], 'why': it.get('why')}, ensure_ascii=False) + '\n')
             except Exception:
                 pass
+    except OSError as e:   # (one film's file trouble isn't the converter's end: it stopped, and every film after it waited: 9 Dec 2026)
+        log('  FAILED', it['name'], e)
+        st['failed'][it['id']] = {'name': it['name'], 'why': str(e)[:300], 'path': it['path'], 'at': int(time.time())}
+        save_state(st)
     except RuntimeError as e:
         if MOVED in str(e):
             log('  %s: %s' % (it['name'], MOVED))
