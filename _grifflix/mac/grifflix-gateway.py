@@ -3468,7 +3468,11 @@ def make_handler(g):
             # (2014), which has no HEVC, "Set up the stream for the mini". Only this: other formats still get the message why)
             live = bool(vs0) and not plays and v0c in ('hevc', 'h265')
             if live:
-                hq.update(VideoCodec='h264', MaxStreamingBitrate=min(br, LIVE_BR), MaxWidth=1920, MaxHeight=1080, AllowVideoStreamCopy='false')
+                hq.update(VideoCodec='h264', MaxStreamingBitrate=min(br, LIVE_BR), MaxWidth=1920, MaxHeight=1080, AllowVideoStreamCopy='false',
+                          # (the picture's rate said, as the media server's own apps say it: without it the media server took it as 0 and made the
+                          # picture 416 by 234, which the 2014 stick showed as black: John, 9 Dec 2026. It makes it no more than the film needs.
+                          # One stream, not a ladder of lower ones the player might start on)
+                          VideoBitrate=min(br, LIVE_BR) - 192000, AudioBitrate=192000, EnableAdaptiveBitrateStreaming='false')
                 hq['h264-level'] = '41'   # (what the 2014 stick decodes: High profile, level 4.1)
             if plays:   # (no rate limit then, and the picture copied: with a limit, the media server converts any file whose picture has no rate of its
                 # own recorded, as most MKV files haven't, though the device plays it: John, 12 Nov 2026, Rushmore converted for an iPhone that plays it)
