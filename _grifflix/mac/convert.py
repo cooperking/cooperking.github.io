@@ -499,6 +499,15 @@ def gather_extras():
     return out
 
 
+def same_file(p, r):
+    """The file a note was made of, unchanged since (its size and time): one put in its place is looked at afresh."""
+    try:
+        s_ = os.stat(p)
+        return s_.st_size == r.get('size') and int(s_.st_mtime) == r.get('mtime')
+    except OSError:
+        return False
+
+
 def fresh(out, st):
     """Films John has just brought in, to the top, by when the converter first saw them, not by the media server's "date added":
     that's the file's creation date, which a film made or downloaded long ago keeps when it's copied in, so it went in the
@@ -528,6 +537,12 @@ def fresh(out, st):
         save_state(st)
     except Exception:
         pass
+    nr = st.get('noremux') or {}
+    for x in out:   # (one that couldn't be repackaged before, the same file: converted instead, not tried again after every restart)
+        r = nr.get(x['path'])
+        if r and x.get('mode') == 'remux' and same_file(x['path'], r):
+            x['mode'] = 'convert'
+            x['why'] = 'format (couldn’t be repackaged as it is)' + (', an extra' if x.get('extra') else '')
     key = lambda x: fs.get(os.path.splitext(x['path'])[0], 0)
     newer = sorted([x for x in out if key(x) > t - 14 * 86400 and not x.get('extra')], key=key, reverse=True)   # (an extra is never a new film)
     for x in newer:
@@ -1007,7 +1022,7 @@ def convert(item, ffmpeg, ffprobe, st):
                     del err_tail[:-30]
         threading.Thread(target=read_err, daemon=True).start()
         show = lambda why_='': now('paused' if why_ else 'converting', id=item['id'], name=item['name'], why=why_ or item['why'], gb=item['gb'], mins=item['mins'],
-                                    pct=round(min(99.9, at[0] / dur * 100), 1) if dur else 0, since=int(t0))
+                                    pct=round(min(99.9, at[0] / dur * 100), 1) if dur else 0, since=int(t0), mode=item.get('mode'))
         show()
         try:
             k, work, mark, stuck_since = 0, 0.0, (0.0, 0), 0.0   # (work: seconds converting, not paused; mark: the last sign of progress)
@@ -2322,6 +2337,14 @@ while rest:
             log('  %s: %s' % (it['name'], MOVED))
         elif it.get('mode') == 'remux' and 'skipped by John' not in str(e):   # (a picture an MP4 can't hold as it is: converted instead, in its turn, not given up on)
             log('  couldn’t repackage', it['name'], '(%s): it will be converted instead' % str(e)[:160])
+            try:   # (kept: Tongues Untied, Gladiator II and The Mosquito Coast were repackaged and failed again after every restart, and a
+                # paused one held the converter on its old version all night: 7-9 Dec 2026)
+                s_ = os.stat(it['path'])
+                st.setdefault('noremux', {})[it['path']] = {'name': it['name'], 'why': str(e)[:200], 'size': s_.st_size, 'mtime': int(s_.st_mtime),
+                                                            'at': int(time.time())}
+                save_state(st)
+            except OSError:
+                pass
             it['mode'] = 'convert'
             it['why'] = 'format (couldn’t be repackaged as it is)'
             rest.append(it)
