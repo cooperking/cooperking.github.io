@@ -139,8 +139,10 @@ The script's log: `~/Library/Logs/grifflix-move.log`. Keep the old Mac mini off 
 backup (to go back: shut the new one down; the G-Drive and the network cable back to the old one; switch it on; Claude
 restarts its Grifflix). Jellyfin on the new Mac mini runs from a launch agent (`io.github.cooperking.grifflix-jellyfin`)
 with its folders named, not the Jellyfin app: don't open the app there (it would start a second Jellyfin). The new Mac's
-video chip can convert (VideoToolbox); whether the converter should now do full conversions there, not only repackaging,
-is John's call afterwards. The Mac's screen in the iPhone's browser (`mac-ssh` with "screen") needs a VNC password set
+video chip converts for Jellyfin as a film plays (VideoToolbox), but the library's converter doesn't use it, nor John's Mac's,
+since 9 Dec 2026: a chip's quality setting starved night scenes (Marty Supreme, Obsession). A picture made again is made on the
+Mac mini in software (x265, slow, quality 18, 10-bit), only where it can't play as it is or is far bigger than it need be, and
+its darkest scenes are checked against the original's before the original goes (`convert.py` `CAREFUL`, `dark_check`). The Mac's screen in the iPhone's browser (`mac-ssh` with "screen") needs a VNC password set
 again on the new one.
 
 ## Starting Jellyfin afresh

@@ -353,6 +353,19 @@ def conv_why(ms):
                 pass   # (plays as it is: kept as it is)
             else:
                 return 'format browsers can’t play'
+    # (converting carefully, as convert.py's CAREFUL since 9 Dec 2026: only a picture far bigger than it need be (10 Mbps of picture in H.264, 7 in
+    # HEVC or VP9, at 1080p; less for smaller), or bigger than 1080p, made smaller, slowly and carefully on the Mac mini, its night scenes checked:
+    # John, 9 Dec 2026, "Go back to converting carefully")
+    if v and not hdr:
+        if w > 1928 or h > 1088:
+            return 'bigger than 1080p (%dx%d): brought down to it, carefully' % (w, h)
+        vb_ = (v.get('BitRate') or 0) / 1e6
+        ab_ = sum((x.get('BitRate') or 0) for x in au) / 1e6
+        pic_ = vb_ if 0 < vb_ <= mbps * 1.02 else max(0.0, mbps - ab_) if ab_ else mbps
+        line_ = 7.0 if vc in ('hevc', 'h265', 'vp9') else 10.0
+        top_ = 6 if (w >= 1700 or h >= 900) else 3.5 if (w >= 1100 or h >= 600) else 2
+        if (vc in ('hevc', 'h265') or (vc == 'h264' and bits <= 8 and '10' not in (v.get('Profile') or ''))) and pic_ >= line_ * top_ / 6.0:
+            return 'to make smaller, carefully (%.1f Mbps of picture, %s: far bigger than it need be)' % (pic_, 'H.264' if vc == 'h264' else 'HEVC')
     if cont and not any(c in ('mp4', 'm4v', 'mov') for c in cont):
         return 'to repackage (%s file), the picture untouched' % cont[0].upper()
     if au and (au[0].get('Codec') or '').lower() not in ('aac', 'mp3'):
@@ -1659,13 +1672,19 @@ def make_handler(g):
                     busy = [j for j in CONVJOBS.values() if j.get('mac') and j.get('state') in ('started', 'converting') and now - (j.get('seen') or j['at']) < 900]
                     if busy:
                         return self.send_json(200, {'wait': 'busy'})
-                    for t_, j in list(CONVJOBS.items()):   # (one planned to be made smaller, not yet handed out: not made (NO_SHRINK, 9 Dec 2026))
+                    for t_, j in list(CONVJOBS.items()):   # (one planned to have its picture made again (not HDR), not yet handed out: the Mac
+                        # mini's, carefully, in software (convert.py CAREFUL, 9 Dec 2026): John's Mac uses its video chip, which starved night scenes)
                         it_ = (j.get('plan') or {}).get('item') or {}
-                        if j.get('mac') and j.get('state') == 'waiting' and not j.get('ended') and not j.get('given') and it_.get('mode') == 'shrink' \
-                                and 'tonemap' not in ' '.join(str(c) for c in ((j.get('plan') or {}).get('cmd') or [])):
-                            j['state'], j['ended'], j['error'] = 'failed', now, 'not made smaller: Grifflix doesn’t make films smaller now'
-                            log('Queue for John’s Mac: %s not made smaller: Grifflix doesn’t make films smaller now' % (it_.get('name') or j.get('id')))
+                        pl_ = j.get('plan') or {}
+                        if j.get('mac') and j.get('state') == 'waiting' and not j.get('ended') and not j.get('given') and not pl_.get('remux') \
+                                and 'tonemap' not in ' '.join(str(c) for c in (pl_.get('cmd') or [])):
+                            j['state'], j['ended'], j['error'] = 'failed', now, 'made on the Mac mini now, carefully'
+                            log('Queue for John’s Mac: %s made on the Mac mini now, carefully, not on John’s Mac' % (it_.get('name') or j.get('id')))
                             convjobs_save()
+                            Q = load(MACQ, []) or []
+                            if it_.get('mode') in ('convert', 'shrink') and j.get('id') and not any(x.get('id') == j['id'] for x in Q):   # (back for the Mac mini)
+                                Q.append({'id': j['id'], 'name': it_.get('name') or '', 'at': int(now), 'from': 'mini', 'kind': it_.get('mode'), 'why': str(it_.get('why') or '')[:160]})
+                                save(MACQ, Q)
                     ready = sorted([(j['at'], t_) for t_, j in CONVJOBS.items() if j.get('mac') and j.get('state') == 'waiting' and not j.get('ended') and not j.get('given')])
                     if ready:
                         t_ = ready[0][1]
@@ -1679,7 +1698,8 @@ def make_handler(g):
                         # (nothing made smaller to save space, ever (convert.py NO_SHRINK): John, 9 Dec 2026, "We should never have been saving
                         # space by taking away quality. That has severely damaged my library": every one queued to be made smaller taken off,
                         # an HDR one (made for its colours) kept)
-                        drop_ = [y for y in Q if y.get('kind') == 'shrink' and 'HDR' not in str(y.get('why') or '') and 'Dolby' not in str(y.get('why') or '')]
+                        drop_ = [y for y in Q if y.get('kind') == 'shrink' and 'HDR' not in str(y.get('why') or '') and 'Dolby' not in str(y.get('why') or '')
+                                 and 'carefully' not in str(y.get('why') or '')]   # (one to make smaller carefully: the Mac mini's, kept)
                         if drop_:
                             Q = [y for y in Q if y not in drop_]
                             save(MACQ, Q)
@@ -1691,7 +1711,10 @@ def make_handler(g):
                         # (every MKV that's a quick repackaging first on the Mac mini, extras too; John's Mac working meanwhile, from the
                         # queue's front, where the MKVs whose picture must be made again are: John, 28 Nov 2026, "Both Macs from now", in
                         # place of his Mac waiting the week the Mac mini would take for all 3,685 MKVs on its own)
-                        at_ = next((i_ for i_, y in enumerate(Q) if not (mini_on and y.get('from') == 'mini' and y.get('kind') == 'remux')), None)
+                        # (and a picture to make again, not HDR, left to the Mac mini: it does it in software, slowly and carefully; John's Mac would use
+                        # its video chip, which starved night scenes: convert.py CAREFUL, John, 9 Dec 2026, "Go back to converting carefully")
+                        at_ = next((i_ for i_, y in enumerate(Q) if not (mini_on and y.get('from') == 'mini' and y.get('kind') == 'remux')
+                                    and not (y.get('from') == 'mini' and y.get('kind') in ('convert', 'shrink'))), None)
                         if at_ is None:
                             return self.send_json(200, {'wait': 'empty' if not Q else 'the Mac mini is repackaging the rest'})
                         x = Q.pop(at_)
@@ -1714,6 +1737,13 @@ def make_handler(g):
                                 os.remove(MACQ + '.planning')
                             except OSError:
                                 pass
+                            pl_ = (CONVJOBS.get(j.get('token')) or {}).get('plan') or {} if code == 200 else {}
+                            if code == 200 and not pl_.get('remux') and 'tonemap' not in ' '.join(str(c) for c in (pl_.get('cmd') or [])):
+                                # (its picture to be made again, not HDR: not on John's Mac, whose video chip starved night scenes; the Mac mini
+                                # does it, carefully, if it needs it: convert.py CAREFUL, 9 Dec 2026)
+                                CONVJOBS[j['token']].update(state='failed', ended=time.time(), error='made on the Mac mini now, carefully')
+                                convjobs_save()
+                                code, j = 0, {'error': 'its picture is made again on the Mac mini only now, slowly and carefully, not on your Mac (whose video chip starved night scenes); it does it by itself if the film needs it'}
                             if code == 200:
                                 CONVJOBS[j['token']].update(mac=True, force=forced)
                                 convjobs_save()
