@@ -3127,7 +3127,10 @@ def make_handler(g):
                                  # and its last lines had been swallowed by that comment since, and weren't sent: 25 Nov 2026)
                                  'next': [x for x in (cur or {}).get('next') or [] if x.get('id') not in done],
                                  'left': (cur or {}).get('left'), 'pins': [x for x in P['pins'] if x.get('id') not in (st.get('done') or {}) and x.get('id') not in (st.get('failed') or {})], 'remux_first': P['remux_first'], 'log': tail,
-                                 'ask': [dict(v, id=k, chosen=(P.get('langs') or {}).get(k)) for k, v in (st.get('ask') or {}).items()]})
+                                 # (with those from films made on John's Mac, not yet merged into the record: the converter does that only between films,
+                                 # and one paused for downloads held The Sexual Life of the Belgians' question back: 9 Dec 2026)
+                                 'ask': [dict(v, id=k, chosen=(P.get('langs') or {}).get(k)) for k, v in dict(
+                                     (load(os.path.join(home, 'convert-external.json'), {}) or {}).get('ask') or {}, **(st.get('ask') or {})).items()]})
 
         def api_sound(self, me, user, q, b):
             """A film's soundtracks and commentaries, listed on its page (John, 18 Nov 2026: "Audio tracks need to be listed on a titles page too")."""
