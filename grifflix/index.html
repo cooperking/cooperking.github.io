@@ -3230,7 +3230,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: false, v: '8bd90dfd7081' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: false, v: 'f20792b5e196' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -9424,7 +9424,14 @@ function nvSay() {   // (the TV's own player's picture, in a line for the Mac mi
   var q = NV && P.v.nvPic ? P.v.nvPic() : null; if (!q || q.fr == null) return undefined;
   return devKind() + ': ' + (q.nov ? 'no picture, ' + q.nov : q.fr + ' pictures shown, ' + q.dr + ' dropped') + (q.dec ? ', ' + q.dec : '') + (q.way === 'texture' ? ', picture the other way (TextureView)' : '');
 }
-function saveProgress() { if (P.it && P.v.currentTime > 0 && !DEMO && !PUBLIC) api('progress', { id: P.it.id, pos: P.v.currentTime, secs: P.v.duration || (P.info && P.info.secs) || 0, nv: nvSay() }).then(function () { P.it.pos = P.v.currentTime; }).catch(function () {}); }
+function pDur() {   // (the film's length: a stream the Mac mini is converting as it plays can say only as much as it has made so far, so the
+  // media server's own length for the film then (John, 10 Dec 2026, Backrooms on the Fire TV: "says there's only 17 minutes left when i'm 33 minutes
+  // in - then suddenly it jumped back to the correct time"). The whole file's own length otherwise)
+  var d = P.v.duration, s = (P.info && P.info.secs) || 0, ok = isFinite(d) && d > 0;
+  if (ok && !(s > 0 && P.info && !P.info.direct && d < s - 60)) return d;
+  return s || (ok ? d : 0);
+}
+function saveProgress() { if (P.it && P.v.currentTime > 0 && !DEMO && !PUBLIC) api('progress', { id: P.it.id, pos: P.v.currentTime, secs: pDur(), nv: nvSay() }).then(function () { P.it.pos = P.v.currentTime; }).catch(function () {}); }
 function stopPlayer(stay) {
   var tf = $('#player iframe.trailer');
   if (tf) { tf.remove(); P.v.classList.remove('hide'); P.el.classList.remove('on', 'trailering'); document.documentElement.style.overflow = ''; return; }
@@ -9495,7 +9502,7 @@ $('#pclose').onclick = function () { stopPlayer(); };
   P.fit = fit;
 })();
 P.v.addEventListener('ended', function () { saveProgress(); if (P.queue.length) { var n = P.queue.shift(); play(n, P.queue); } else stopPlayer(); });
-P.v.addEventListener('timeupdate', function () { var left = (P.v.duration || 0) - P.v.currentTime; $('#pnext').classList.toggle('on', !P.pre && P.queue.length > 0 && P.v.duration > 0 && left < 40); });
+P.v.addEventListener('timeupdate', function () { var d = pDur(), left = d - P.v.currentTime; $('#pnext').classList.toggle('on', !P.pre && P.queue.length > 0 && d > 0 && left < 40); });
 $('#pnext').onclick = function () { saveProgress(); var n = P.queue.shift(); play(n, P.queue); };
 P.skipIntro = function () { if (!P.pre || !P.queue.length) return; saveProgress(); var n = P.queue.shift(); play(n, P.queue); };
 $('#pskip').onclick = function () { P.skipIntro(); };
@@ -9517,7 +9524,7 @@ window.addEventListener('pagehide', saveProgress);
     pip: S2('<rect x="3" y="5" width="18" height="14"/><rect x="12" y="11" width="7" height="6" fill="currentColor" stroke="none"/>'),
     fs: S2('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), fsx: S2('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>')
   };
-  var dur = function () { return isFinite(v.duration) && v.duration ? v.duration : (P.info && P.info.secs) || 0; };
+  var dur = pDur;
   var fsEl = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
   $$('[data-sk]').forEach(function (b) { b.innerHTML = +b.dataset.sk < 0 ? IC.back : IC.fwd; b.onclick = function (e) { e.stopPropagation(); skip(+b.dataset.sk); }; });
   $('#psubs').innerHTML = IC.subs; $('#paud').innerHTML = IC.aud; $('#ppip').innerHTML = IC.pip;
@@ -9969,7 +9976,7 @@ var TVLINK = (function () {
   var dev = store.get('grifflix-tvid'); if (!dev) { dev = 'tv-' + Math.random().toString(36).slice(2, 10); store.set('grifflix-tvid', dev); }
   var name = 'Fire TV ' + dev.slice(-4).toUpperCase(), busy = false, last = '';
   var state = function () { var v = P.v, it = P.it; if (!P.el.classList.contains('on') || !it) return null;
-    return { id: it.id, name: showName(it), sub: it.type === 'episode' ? subOf(it) : (it.year ? String(it.year) : ''), pos: Math.round(v.currentTime || 0), dur: Math.round(isFinite(v.duration) && v.duration ? v.duration : (P.info && P.info.secs) || 0), paused: v.paused }; };
+    return { id: it.id, name: showName(it), sub: it.type === 'episode' ? subOf(it) : (it.year ? String(it.year) : ''), pos: Math.round(v.currentTime || 0), dur: Math.round(pDur()), paused: v.paused }; };
   // (the Fire TV app says when it leaves the screen: its page isn't told it's hidden, and went on taking films to play unseen.
   //  John, 12 Nov 2026: "it plays but only in the background - the app didn't open, so I only knew by the sound")
   var live = function () { return !PUBLIC && !DEMO && GW && !document.hidden && !window.TVAWAY; };
