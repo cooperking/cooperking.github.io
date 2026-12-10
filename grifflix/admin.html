@@ -4446,7 +4446,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     known: { n: 'Best-known first', say: 'Within each group: the films in the most of your collections first (the three Criterion ones count as one, and the AFI lists as one), then the highest TMDB rating.' },
     worst: { n: 'Worst picture first', say: 'Within each group: the lowest picture worth first.' },
     loss: { n: 'Most made smaller first', say: 'Within each group: the films Grifflix shrank the most first (the picture worth of the copy before, divided by the copy now). Films Grifflix didn’t make smaller come after, worst picture first.' },
-    breaks: { n: 'Most minutes breaking up first', say: 'Within each group: the films with the most minutes likely to break up first (its minutes of dark scenes, times the share of the dark stretches measured in it that broke into blocks). Films not measured yet come after, worst picture first.' },
+    breaks: { n: 'Most minutes breaking up first', say: 'Within each group: the films with the most minutes likely to break up first (its minutes of dark scenes, times the share of the dark stretches measured in it that broke into blocks). HEVC films with blocks count as at least their minutes; HEVC films without blocks, 10-bit films and films not measured yet come after, worst picture first.' },
     az: { n: 'A to Z', say: 'Within each group: A to Z.' }
   };
   var DKV = { show: 'all', ord: 'known' };
@@ -4491,6 +4491,16 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     if (gn.length) S.push(esc(gn.join(', ')) + ': likely to have many night scenes');
     return S;
   }
+  function rpBlk(x) {   // (breaking up counted only where blocks are the sign of it: 8-bit H.264 and older formats. In the check of 72 films by
+    // eye, 10 Dec 2026, HEVC copies as poor as Obsession mostly measured clean: HEVC smears dark areas rather than forming blocks)
+    var c = x.rq && x.rq.nc;
+    return !!(c && c.measured && c.bit === 8 && !/hevc|h265|vp9|av1/.test(x.v || ''));
+  }
+  function rpMins(x) {   // (minutes likely to break up shown: for H.264, and for an HEVC film whose dark stretches did break into blocks, as
+    // at least that many: blocks found are real, but an HEVC film that formed none can still have smeared)
+    var c = x.rq && x.rq.nc;
+    return rpBlk(x) || !!(c && c.measured && c.bit === 8 && c.blocky);
+  }
   function rpDarkSay(x) {   // (how much of it is dark, and how much of that breaks up, as the Mac mini measured it)
     var c = x.rq && x.rq.nc;
     if (!DK.nc) return '';
@@ -4498,6 +4508,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     var pc = Math.round((c.share || 0) * 100);
     return '<span class="plan"><b>Dark scenes</b>: ' + c.dark + ' of its ' + Math.round(c.mins) + ' minutes (' + pc + '%)' +
       (c.bit > 8 ? ' · 10-bit: it smears rather than forming blocks, so breaking up isn’t measured' :
+        c.measured && !rpBlk(x) && c.blocky ? ' · ' + c.blocky + ' of ' + c.measured + ' dark stretches measured broke into blocks · at least about <b>' + c.breaks + ' minutes</b> likely to break up (' + DKVN(x.v) + ' also smears dark areas, which isn’t measured)' :
+        c.measured && !rpBlk(x) ? ' · ' + DKVN(x.v) + ' smears dark areas rather than forming blocks, which isn’t measured, so this can’t tell whether it breaks up' :
         c.measured ? ' · ' + c.blocky + ' of ' + c.measured + ' dark stretches measured broke into blocks · about <b>' + c.breaks + ' minutes</b> likely to break up' : ' · too few dark frames to measure blocks') + '</span>';
   }
   function dkDraw() {
@@ -4525,7 +4537,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       known: function (p, q) { return q.rq.kn.n - p.rq.kn.n || q.rq.kn.r - p.rq.kn.r || p.rq.w - q.rq.w || az(p, q); },
       worst: function (p, q) { return p.rq.w - q.rq.w || az(p, q); },
       loss: function (p, q) { return q.rq.loss - p.rq.loss || p.rq.w - q.rq.w || az(p, q); },
-      breaks: function (p, q) { var bp = p.rq.nc && p.rq.nc.breaks != null ? p.rq.nc.breaks : -1, bq = q.rq.nc && q.rq.nc.breaks != null ? q.rq.nc.breaks : -1; return bq - bp || p.rq.w - q.rq.w || az(p, q); },
+      breaks: function (p, q) { var bp = rpMins(p) && p.rq.nc.breaks != null ? p.rq.nc.breaks : -1, bq = rpMins(q) && q.rq.nc.breaks != null ? q.rq.nc.breaks : -1; return bq - bp || p.rq.w - q.rq.w || az(p, q); },
       az: az }[DKV.ord];
     L.sort(function (p, q) { return p.rq.gi - q.rq.gi || O(p, q); });
     DK.cur = L;
@@ -4538,8 +4550,9 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       'Picture worth 3 or more: <b>' + off.hi + '</b>; in the check, 1 of 33. ' + (off.big ? off.big + ' of these were made smaller by Grifflix but still have picture worth 5 or more. ' : '') + 'TV episodes and HDR films aren’t judged here.</small></div>' +
       '<div class="rpg rpoff"><b>How much of each film is dark</b> <span class="rpn">' + (DK.nc ? vis.filter(function (x) { return x.rq.nc; }).length + ' of ' + vis.length + ' measured' : 'not yet') + '</span><small>The Mac mini goes through every film while nobody’s watching: the 72 looked at by eye first, then the films on this list, then the rest. ' +
       'It measures how many minutes are dark (the middle of the picture under about a fifth of full brightness, not counting fades to black, titles or credits), then looks at 12 dark stretches spread through them and counts how many break into blocks. ' +
-      'Minutes likely to break up = the dark minutes × the share of those stretches that broke up. 10-bit films smear rather than form blocks, so only their dark minutes are measured. ' +
-      'It isn’t used to choose the groups yet: it’s being checked against the films looked at by eye first.</small></div>';
+      'Minutes likely to break up = the dark minutes × the share of those stretches that broke up. ' +
+      'Checked against the 72 films looked at by eye: it agrees with you on Obsession (about 60 of its 109 minutes), and for H.264 films it shows how often each is likely to break up. But HEVC and 10-bit copies often smear dark areas rather than forming blocks: of the other 5 HEVC films as poor as Obsession by eye, 4 measured no blocks at all. So an HEVC film with blocks shows at least that many minutes, and one without shows only its dark minutes. ' +
+      'Picture worth still ranked the 72 films better, so it isn’t used to choose the groups.</small></div>';
     $('#rpsay').innerHTML = '<b>' + vis.length + '</b> film' + (vis.length === 1 ? '' : 's') + ' on the list' + (fine ? ' · <b>' + fine + '</b> you’ve marked Looks fine, taken off' : '') +
       (STAND ? '' : ' · reading your collections…') + (DK.old ? ' · the Mac mini keeps what you mark once it’s updated (a few minutes)' : '') + (LB.at ? ' · as of ' + esc(when(LB.at * 1000)) : '');
     $('#dkshow').innerHTML = '<option value="all"' + (DKV.show === 'all' ? ' selected' : '') + '>Every group (' + cnt.all + ')</option>' +
@@ -4586,7 +4599,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         x.g.res + ' ' + DKVN(x.v) + (x.b > 8 ? ' 10-bit' : '') + (x.mbps ? ', ' + x.mbps + ' Mbps' : '') + (x.gb ? ', ' + x.gb + ' GB' : ''),
         ms ? (rpMadeSmaller(x) ? 'Made smaller' : 'Converted') + ' on ' + (x.conv_where === 'mac' ? 'your Mac’s video chip' : 'the Mac mini') + (x.conv_at ? ', ' + new Date(x.conv_at * 1000).toISOString().slice(0, 10) : '') : '',
         ms && w && w.mbps ? w.v + ', ' + w.mbps + ' Mbps' + (w.gb ? ', ' + w.gb + ' GB' : '') : '', ms && wb != null ? +wb.toFixed(2) : '',
-        q.nc ? q.nc.dark : '', q.nc && q.nc.measured && q.nc.bit === 8 ? q.nc.blocky + ' of ' + q.nc.measured : '', q.nc && q.nc.breaks != null ? q.nc.breaks : '',
+        q.nc ? q.nc.dark : '', rpMins(x) ? q.nc.blocky + ' of ' + q.nc.measured : '', rpMins(x) && q.nc.breaks != null ? (rpBlk(x) ? '' : 'at least ') + q.nc.breaks : '',
         { fine: 'Looks fine', bad: 'Breaks up' }[(DK.marks[x.id] || {}).v] || '', 'https://grifflix.co.uk/#film/' + (flId(x.n, x.y) || x.id)];
     }));
   }
