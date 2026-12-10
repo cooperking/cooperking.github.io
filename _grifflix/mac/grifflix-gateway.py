@@ -2649,7 +2649,8 @@ def make_handler(g):
                         break
             need = [it['Id'] for it in quick if not it.get('Etag') or (cache.get(it['Id']) or {}).get('e') != it.get('Etag') or (cache.get(it['Id']) or {}).get('p') != it.get('Path')
                     or 'hdrt' not in ((cache.get(it['Id']) or {}).get('r') or {}) or 'tv' not in ((cache.get(it['Id']) or {}).get('r') or {})   # (read once more for which HDR it is, and whether it's TV)
-                    or 'vk' not in ((cache.get(it['Id']) or {}).get('r') or {})]   # (and for its picture's own rate, frame rate and genres: the Dark scenes list, 9 Dec 2026)
+                    or 'vk' not in ((cache.get(it['Id']) or {}).get('r') or {})   # (and for its picture's own rate, frame rate and genres: the Dark scenes list, 9 Dec 2026)
+                    or 'fa' not in ((cache.get(it['Id']) or {}).get('r') or {})]   # (and for its average frame rate, not the doubled one: 10 Dec 2026)
             for n in range(0, len(need), 100):
                 r = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Ids': ','.join(need[n:n + 100]), 'Fields': 'MediaSources,Path,ProductionYear,Etag,Genres'}) or {}
                 for it in r.get('Items') or []:
@@ -2668,12 +2669,15 @@ def make_handler(g):
                     vk_ = v.get('BitRate') or 0
                     if not vk_ or (tot_ and vk_ > tot_ * 1.05):
                         vk_ = max(0, tot_ - (sum((x.get('BitRate') or 0) for x in au) or 192000 * max(1, len(au))))
-                    fps_ = v.get('RealFrameRate') or v.get('AverageFrameRate') or 24
+                    # (its average frames a second: the media server's "real" rate is twice that for some files (Sentimental Value, 47.952 for
+                    # 23.976; Zelig, 59.94 for 23.97), which counted their picture as getting half what it does: John, 10 Dec 2026, "I don't
+                    # understand the logic behind the worst picture first")
+                    fps_ = next((f for f in (v.get('AverageFrameRate'), v.get('RealFrameRate')) if f and 10 <= f <= 61), 24)
                     cache[it['Id']] = {'e': it.get('Etag'), 'p': it.get('Path'), 'w0': conv_why(ms), 'r': {
                         'id': it.get('Id'), 'n': it.get('Name') if it.get('Type') != 'Episode' else '%s S%02dE%02d%s' % (it.get('SeriesName') or '?', it.get('ParentIndexNumber') or 0, it.get('IndexNumber') or 0, (' · ' + it['Name']) if it.get('Name') else ''),
                         'tv': it.get('Type') == 'Episode', 'y': it.get('ProductionYear') or '', 'w': v.get('Width') or 0, 'h': v.get('Height') or 0,
                         'v': (v.get('Codec') or '').lower(), 'b': v.get('BitDepth') or 8, 'mbps': round((ms.get('Bitrate') or v.get('BitRate') or 0) / 1e6, 1),
-                        'vk': int(vk_ / 1000), 'fps': round(fps_, 3) if 10 <= fps_ <= 61 else 24, 'gn': (it.get('Genres') or [])[:4],
+                        'vk': int(vk_ / 1000), 'fps': round(fps_, 3), 'fa': 1, 'gn': (it.get('Genres') or [])[:4],
                         'c': (ms.get('Container') or '').lower().split(',')[0],
                         # (HDR, as the converter judges it (convert.py is_hdr): it can't be made smaller here without spoiling its colours, so it's
                         # one to replace: John, 20 Nov 2026, Wild at Heart, 4K HDR10, passed over: "any like that, that the server won't be able to
