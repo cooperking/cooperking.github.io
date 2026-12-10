@@ -1438,7 +1438,11 @@ def make_handler(g):
                                         continue
                                     e.update(state='gone', note='its subtitles aren’t there now', at=int(now_))
                                     continue
-                                it = g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, iid), query={'Fields': 'Path'}) or {}
+                                it = jf_has(g, iid, 'Path,RunTimeTicks')   # (asked for in a list: by id, one gone answers an error, and that error stopped every
+                                if not it.get('Id'):                       # film's subtitles going to John's Mac from 09:37 to 12:00 on 10 Dec 2026: Taxi to the
+                                    P.pop(iid, None)                       # Toilets, converted, a new item, its old entry still there): taken off, as above
+                                    save(SUBPREP, P)
+                                    continue
                                 if not it.get('Path') or not os.path.exists(it['Path']):
                                     continue
                                 try:
