@@ -871,6 +871,116 @@ def jf(method, path, **q):
     return (json.loads(raw) if raw[:1] in (b'{', b'[') else None), st_
 
 
+RL = {}   # (the Replace tab's films, by their folder: worked out once a fetch)
+
+
+def rl_key(d):
+    return unicodedata.normalize('NFC', os.path.normcase(d.rstrip('/')))   # (the media server's paths and the Mac's own can differ in their accents' form)
+
+
+def replace_list():
+    """The films on the admin page's Replace tab, worked out as it does (grifflix/admin.html, rpGroup): marked Breaks up, Dolby Vision only,
+    picture worth under 2.1, made in H.264 by John's Mac's video chip, or made smaller by Grifflix with picture worth under 5; not those he's
+    marked Looks fine. {film's folder: {id, n, worth, g, mins, fps}}, from the library view the admin page reads and the media server's paths."""
+    if RL.get('at', 0) > time.time() - 600:
+        return RL['by']
+    by = {}
+    try:
+        view = (json.load(open(os.path.join(HOME, 'library-view.json'))) or {}).get('films') or []
+        try:
+            marks = json.load(open(os.path.join(HOME, 'dark-checks.json'))) or {}
+        except (OSError, ValueError):
+            marks = {}
+        r, _ = jf('GET', '/Items', Recursive='true', IncludeItemTypes='Movie', Fields='Path')
+        path = {x['Id']: x.get('Path') or '' for x in (r or {}).get('Items', [])}
+        for x in view:
+            if x.get('tv') or not path.get(x.get('id')):
+                continue
+            mk = (marks.get(x['id']) or {}).get('v')
+            if mk == 'fine':
+                continue
+            pic = None
+            if x.get('w') and x.get('h'):
+                k = x.get('vk') or (max(0, x['mbps'] * 1000 - 192) if x.get('mbps') else 0)
+                if k:
+                    v = x.get('v') or ''
+                    eff = 1.6 if re.search(r'hevc|h265|vp9', v) else 2 if v == 'av1' else 1 if v == 'h264' else .6
+                    pic = k * 1000 * eff / (x['w'] * x['h'] * (x.get('fps') or 24)) * (1.3 if (x.get('b') or 8) > 8 else 1)
+            w = pic * 1920 * 1080 * 24 / 1e6 if pic is not None else None
+            was = x.get('was') or {}
+            made = x.get('conv') and not x.get('rp')
+            g = ''
+            if mk == 'bad':
+                g = 'bad'
+            elif x.get('hdrt'):
+                g = 'dv' if 'only' in x['hdrt'] else ''
+            elif w is None:
+                g = ''
+            elif w < 1.5:
+                g = 'vlikely'
+            elif w < 2.1:
+                g = 'likely'
+            elif made and x.get('conv_where') == 'mac' and x.get('v') == 'h264':
+                g = 'chip'
+            elif made and (not was or (re.match(r'^(H\.264|HEVC)', was.get('v') or '', re.I) and not re.match(r'^H\.264 10-bit', was.get('v') or '', re.I))) and pic < .1:
+                g = 'shrunk'
+            if g:
+                by[rl_key(os.path.dirname(path[x['id']]))] = {'id': x['id'], 'n': x.get('n'), 'y': x.get('y'), 'worth': w, 'g': g,
+                                                                      'mins': x.get('mins'), 'fps': x.get('fps') or 24, 'w': x.get('w') or 0}
+    except Exception as e:
+        log('  (couldn’t work out the Replace list: %s)' % str(e)[:160])
+        return RL.get('by') or {}
+    RL.update(at=time.time(), by=by)
+    return by
+
+
+def est_worth(name, size, here):
+    """A download's picture worth, guessed from its size, its film's length here, and its name (its format, 10-bit, its picture size and its
+    sound): as the admin page's picture worth (H.264 at full 1080p, 24 frames a second). None if it can't be told."""
+    mins = (here or {}).get('mins')
+    if not size or not mins:
+        return None
+    n = name or ''
+    snd = 1500 if re.search(r'dts|truehd|atmos|flac|pcm', n, re.I) else 640 if re.search(r'\b(ac3|eac3|dd(p|\+)?[ ._]?[257]\.?1|5\.1|7\.1)\b', n, re.I) else 192
+    k = size * 8 / (mins * 60) / 1000 - snd
+    if k <= 0:
+        return None
+    eff = 1.6 if re.search(r'x265|h[ .]?265|hevc', n, re.I) else 2 if re.search(r'\bav1\b', n, re.I) else 1
+    px = 3840 * 2160 if re.search(r'2160p|\b4k\b|uhd', n, re.I) else 1280 * 720 if re.search(r'720p', n, re.I) else 1920 * 1080
+    return k * 1000 * eff / (px * (here.get('fps') or 24)) * (1.3 if re.search(r'10.?bit|hdr|dv\b|dovi', n, re.I) else 1) * 1920 * 1080 * 24 / 1e6
+
+
+def res_of(name):
+    """A download's picture width, from its name (2160p, 1080p, 720p, DVD): 0 if it doesn't say."""
+    n = name or ''
+    return 3840 if re.search(r'2160p|\b4k\b|uhd', n, re.I) else 1920 if re.search(r'1080[pi]', n, re.I) else 1280 if re.search(r'720p', n, re.I) else \
+        720 if re.search(r'576p|480p|\bdvd', n, re.I) else 0
+
+
+def real_worth(f, mins=None):
+    """A file's picture worth, from what's in it (ffprobe): as the admin page's, and its picture's width. (None, 0) if it can't be read."""
+    fp = '/Applications/Jellyfin.app/Contents/MacOS/ffprobe'
+    try:
+        p = subprocess.run([fp if os.path.exists(fp) else 'ffprobe', '-v', 'error', '-show_entries',
+                            'stream=codec_type,codec_name,width,height,pix_fmt,bit_rate,avg_frame_rate:format=duration,bit_rate', '-of', 'json', f],
+                           capture_output=True, text=True, timeout=120)
+        j = json.loads(p.stdout)
+        v = next(x for x in j['streams'] if x.get('codec_type') == 'video')
+        dur = float(j['format'].get('duration') or 0) or (mins or 0) * 60
+        k = float(v.get('bit_rate') or 0) / 1000
+        if not k and dur:   # (an MKV's picture has no rate of its own: the file's, less its sound)
+            k = os.path.getsize(f) * 8 / dur / 1000 - sum(float(a.get('bit_rate') or 192000) / 1000 for a in j['streams'] if a.get('codec_type') == 'audio')
+        a_, b_ = (v.get('avg_frame_rate') or '24/1').split('/')
+        fps = float(a_) / float(b_ or 1) if float(b_ or 1) else 24
+        c = v.get('codec_name') or ''
+        eff = 1.6 if c in ('hevc', 'vp9') else 2 if c == 'av1' else 1 if c == 'h264' else .6
+        if k <= 0 or not v.get('width') or not v.get('height'):
+            return None, 0
+        return k * 1000 * eff / (v['width'] * v['height'] * (fps or 24)) * (1.3 if '10' in (v.get('pix_fmt') or '') else 1) * 1920 * 1080 * 24 / 1e6, v['width']
+    except Exception:
+        return None, 0
+
+
 def replace_film(old, new_part, ext, root, title):
     """A better copy put in place of the film already here (John, 17 Nov 2026: "what happens if I download a better version of a film that's
     already there?" ... "yes, that's important"): the old file to Grifflix Originals, as the converter does; the new one beside it, by the old
@@ -1005,7 +1115,8 @@ def status(**kw):
 
 def wait_entry(p):
     return {'from': p['src']['name'], 'file': p['path'], 'key': p['nkey'], 'to': p['title'], 'gb': round(p['size'] / 1e9, 1), 'noyear': not p['year'],
-            'series': p['series'], 'ep': p['ep'], 'named': p['named'], 'tmdb': p.get('tmdb'), 'extra': p.get('extra'), 'replace': bool(p.get('replace')), 'tid': p.get('tid') or ''}
+            'series': p['series'], 'ep': p['ep'], 'named': p['named'], 'tmdb': p.get('tmdb'), 'extra': p.get('extra'), 'replace': bool(p.get('replace')), 'tid': p.get('tid') or '',
+            'rl': {'worth': round(p['rl']['worth'], 2), 'est': round(p['rl']['est'], 2) if p['rl'].get('est') is not None else None} if p.get('rl') and p['rl'].get('worth') is not None else None}
 
 
 def conv_running():
@@ -1575,17 +1686,31 @@ def _run(check):
             if ga and mine is ga['mine']:   # (in the folder with its TMDB number; John's own name for it, given on the admin page, stays his)
                 dest_dir = os.path.join(root, ga['dir'])
                 dest = os.path.join(dest_dir, os.path.relpath(dest, os.path.join(root, title)))
-            replace = None
+            replace = rl_here = None
             if (os.path.exists(dest) if series or xf is not None else os.path.isdir(dest_dir) and any(n.lower().endswith(VIDEO) for n in os.listdir(dest_dir))):
                 # (a film already here: shown on the admin page beside the one here, to replace it with this or ignore it; a series' episode or an
                 # extra already here is left, as before)
-                if series or xf is not None or src['delete']:
+                # (a film on the Replace tab: a copy that looks clearly better fetched in its place by itself, the one here to Grifflix Originals,
+                # ready to delete there (John, 10 Dec 2026: "if a film in torbox or google drive is in the list of films to be replaced it should
+                # download and move the other film ready to delete"); one that doesn't look better is offered beside it, as any other)
+                d_ = UPG_CHOICE.get(key)
+                here = None if series or xf is not None or d_ else replace_list().get(rl_key(dest_dir))
+                est = est_worth(f['Name'] + ' ' + path, size, here) if here else None
+                # (and no smaller a picture: a 720p copy has more bits for each of its pixels than a starved 1080p one, but fewer of them)
+                if here and est is not None and here.get('worth') is not None and est >= max(here['worth'] * 1.3, 2.1) and \
+                        res_of(f['Name'] + ' ' + path) >= (here.get('w') or 1920) * .9 and \
+                        not (here['g'] == 'dv' and re.search(r'\bdv\b|dovi|dolby.?vision', path, re.I)):
+                    d_ = 'replace'
+                    if key not in RL.setdefault('said', set()):
+                        RL['said'].add(key)
+                        log('On the Replace list: %s (picture worth %.2f here). This copy in %s looks better (about %.2f), so it comes in in its place; '
+                            'the one here goes to Grifflix Originals' % (title, here['worth'], src['name'], est))
+                elif series or xf is not None or (src['delete'] and not here):
                     if key not in seen:
                         log('Left in %s: %s ("%s" is already in Grifflix)' % (src['name'], path, title))
                         if not check:
                             seen[key] = int(time.time())
                     continue
-                d_ = UPG_CHOICE.get(key)
                 if d_ == 'ignore':
                     seen[key] = int(time.time())
                     continue
@@ -1594,14 +1719,16 @@ def _run(check):
                     continue
                 if d_ != 'replace':
                     UPG.append({'key': key, 'from': src['name'], 'file': path, 'to': title, 'gb': round(size / 1e9, 1),
-                                'have': os.path.basename(vids[0]), 'have_gb': round(os.path.getsize(vids[0]) / 1e9, 1)})
+                                'have': os.path.basename(vids[0]), 'have_gb': round(os.path.getsize(vids[0]) / 1e9, 1),
+                                'rl': {'worth': round(here['worth'], 2) if here.get('worth') is not None else None, 'est': round(est, 2) if est is not None else None} if here else None})
                     continue
                 replace = vids[0]
+                rl_here = dict(here, est=est) if here else None
             if check and (os.path.exists(dest + '.adding') or os.path.exists(dest + '.adding.d')):
                 continue   # (coming in now)
             plan.append(dict(src=src, loc=loc, path=path, size=size, key=key, folder=folder, title=title, year=year, ext=ext,
                              dest_dir=dest_dir, dest=dest, name=f['Name'], subs=subs, series=series, nkey=nkey, named=bool(mine), extra=f.get('xname'), xser=xser,
-                             ep='S%02dE%02d' % (int(m.group(1)), int(m.group(2))) if m else '', tmdb=bool(tm) or bool(mine), replace=replace, tid=str((tm or {}).get('tmdb') or (mine or {}).get('tmdb') or '')))
+                             ep='S%02dE%02d' % (int(m.group(1)), int(m.group(2))) if m else '', tmdb=bool(tm) or bool(mine), replace=replace, tid=str((tm or {}).get('tmdb') or (mine or {}).get('tmdb') or ''), rl=rl_here))
     try:
         json.dump(TC, open(TMDBC, 'w'))
     except OSError:
@@ -1663,6 +1790,27 @@ def _run(check):
             came(False, 'the copy wasn’t whole: left in %s' % src['name'])
             os.remove(part)
             return
+        rl_ = p.get('rl')
+        if rl_ and p.get('replace') and rl_.get('worth') is not None:   # (on the Replace list, fetched by itself: in place of the one here only if
+            # what's in it is really better, not just its size and name)
+            rw, rwd = real_worth(part, rl_.get('mins'))
+            if rw is not None and (rw < rl_['worth'] * 1.15 or rwd < (rl_.get('w') or 0) * .9):
+                log('  %s: this copy isn’t better than the one here after all (picture worth %.2f, %d wide; the one here %.2f, %d wide): the one here '
+                    'kept, this left in %s' % (title, rw, rwd, rl_['worth'], rl_.get('w') or 0, src['name']))
+                try:
+                    os.remove(part)
+                except OSError:
+                    pass
+                seen[key] = int(time.time())
+                came(False, 'no better than the one here (picture worth %.2f against %.2f): left in %s' % (rw, rl_['worth'], src['name']))
+                try:
+                    json.dump(seen, open(SEEN + '.tmp', 'w'))
+                    os.replace(SEEN + '.tmp', SEEN)
+                except OSError:
+                    pass
+                return
+            if rw is not None:
+                log('  %s: picture worth %.2f, the one here %.2f' % (title, rw, rl_['worth']))
         if p.get('replace') and os.path.exists(p['replace']):   # (a better copy: in place of the one here)
             try:
                 dest, kept = replace_film(p['replace'], part, ext, root, title)
