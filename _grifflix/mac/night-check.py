@@ -32,7 +32,8 @@ DARK = (60, 10)        # (a dark frame's middle: its average no more than this (
 BLOCKY = 4.0           # (a dark stretch measuring this or more breaks up: from the 72 films checked by eye, 10 Dec 2026)
 SCENES = 12
 SAMPLE = 'quality-check.json'   # (the 72 films checked by eye: those quality-check.py measured)
-V = 1
+V = 2   # (2: each stretch's brightness kept, and the dark minutes by how dark, so the line can be chosen from the 72 checked by eye)
+BANDS = (24, 35, 45, 60)   # (the dark minutes counted by how dark: its middle's average under 24, 24-35, 35-45, 45-60)
 
 
 def log(*a):
@@ -190,7 +191,7 @@ def measure(fid, src, r, w):
     if len(kf) < 20 or not dur:
         return {'err': 'too few keyframes'}
     a, z = dur * .02, dur * .93
-    dark_s, total, spans = 0.0, 0.0, []
+    dark_s, total, spans, bands = 0.0, 0.0, [], [0.0] * len(BANDS)
     for i, (t, st) in enumerate(kf):
         nxt = kf[i + 1][0] if i + 1 < len(kf) else dur
         d = max(0.0, min(12.0, nxt - t))
@@ -199,20 +200,21 @@ def measure(fid, src, r, w):
         total += d
         if dark(st):
             dark_s += d
-            spans.append((t, d))
+            spans.append((t, d, st['YAVG']))
+            bands[next(i_ for i_, b_ in enumerate(BANDS) if st['YAVG'] <= b_)] += d
     res = {'n': r.get('n'), 'y': r.get('y'), 'v': V, 'size': os.path.getsize(src), 'mins': round(dur / 60, 1), 'dark': round(dark_s / 60, 1),
-           'share': round(dark_s / total, 3) if total else 0, 'bit': 10 if ('10' in pf or '12' in pf) else 8, 'fmt': r.get('v'), 'worth': round(w, 2)}
+           'share': round(dark_s / total, 3) if total else 0, 'bands': [round(b_ / 60, 1) for b_ in bands], 'bit': 10 if ('10' in pf or '12' in pf) else 8, 'fmt': r.get('v'), 'worth': round(w, 2)}
     # (twelve of its dark stretches, spread evenly through its dark minutes, at least 30 seconds apart)
     pick, acc, k = [], 0.0, 0
     goals = [dark_s * (i + .5) / SCENES for i in range(SCENES)]
-    for t, d in spans:
+    for t, d, y in spans:
         acc += d
         while k < len(goals) and acc >= goals[k]:
-            if all(abs(t - t2) >= 30 for t2 in pick) and t + 4 < dur:
-                pick.append(t)
+            if all(abs(t - t2) >= 30 for t2, _ in pick) and t + 4 < dur:
+                pick.append((t, y))
             k += 1
     scenes = []
-    for t in pick:
+    for t, y in pick:
         wait_idle()
         nb = blocks(src, crop, t, 3.0)
         if len(nb) < 8:
@@ -220,8 +222,8 @@ def measure(fid, src, r, w):
         bl = sorted(b for _, b in nb)
         md = bl[len(bl) // 2]
         ts = min((x for x in nb if x[0] >= .5), key=lambda x: abs(x[1] - md), default=nb[len(nb) // 2])[0]
-        scenes.append({'t': round(t, 1), 'b': round(md, 2), 'f': len(nb), 'ts': round(t + ts, 2)})
-    res['scenes'] = [{k_: s[k_] for k_ in ('t', 'b', 'f')} for s in scenes]
+        scenes.append({'t': round(t, 1), 'y': round(y, 1), 'b': round(md, 2), 'f': len(nb), 'ts': round(t + ts, 2)})
+    res['scenes'] = [{k_: s[k_] for k_ in ('t', 'y', 'b', 'f')} for s in scenes]
     res['measured'] = len(scenes)
     res['blocky'] = sum(1 for s in scenes if s['b'] >= BLOCKY)
     if scenes and res['bit'] == 8:
@@ -234,7 +236,7 @@ def measure(fid, src, r, w):
                 continue
             png = still(src, s['ts'])
             if png:
-                st_.append({'t': s['ts'], 'b': s['b'], 'png': png})
+                st_.append({'t': s['ts'], 'y': s['y'], 'b': s['b'], 'png': png})
         if st_:
             os.makedirs(FRAMES, exist_ok=True)
             json.dump({'id': fid, 'n': r.get('n'), 'stills': st_}, open(os.path.join(FRAMES, 'd-' + fid + '.json'), 'w'))
