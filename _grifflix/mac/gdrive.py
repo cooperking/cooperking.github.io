@@ -1274,6 +1274,17 @@ def repack_over(dest, t0):
     # next copy goes onto the G-Drive now: John, 20 Nov 2026, A Journey to the Beginning of Time "99%... nothing has come for 41 min")
     if time.time() - t0 > 60 and conv_state() == 'waiting':
         return True
+    # (the converter busy on another film's long conversion, not a quick repackaging: this one isn't repackaged till that's done (hours, for
+    # one made carefully), so the drive isn't shared with it and there's nothing to wait for; downloads held 45 minutes each behind The Long
+    # Farewell's 4 hours: John, 10 Dec 2026, "I'm getting already here and not downloading on things to replace")
+    try:
+        cn = json.load(open(os.path.join(HOME, 'convert-now.json'))) or {}
+        if time.time() - t0 > 60 and cn.get('state') == 'converting' and cn.get('mode') in ('shrink', 'convert') and \
+                os.path.splitext(os.path.basename(dest))[0] not in (cn.get('name') or '', os.path.splitext(os.path.basename(cn.get('path') or ''))[0]) and \
+                not os.path.basename(os.path.dirname(dest)).startswith((cn.get('name') or '\0') + ' ('):
+            return True
+    except (OSError, ValueError, TypeError):
+        pass
     # (the converter not heard from for ten minutes (it says how far it's got every 20 seconds): stuck, so nothing is being repackaged;
     # Altered States' extras waited the full 45 minutes on one stuck since the morning: John, 24 Nov 2026, "Altered states has been on
     # 99% for a long time")
