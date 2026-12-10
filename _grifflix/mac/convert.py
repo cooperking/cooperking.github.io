@@ -1485,6 +1485,32 @@ if CMD == 'status':
     sys.exit()
 
 st.setdefault('ask', {})
+# (the two originals kept before 10:17 on 10 Dec, deleted once: the first made carefully (a Fishing with John extra, kept to compare, a
+# rule John had taken away), and The Burmese Harp's (kept as its language was a guess, but nothing was dropped from it: every soundtrack
+# and its subtitles are beside the new file, and "Wrong soundtrack?" makes it again from that): John, 10 Dec 2026, "Delete both")
+for iid_ in ('db3e6a99f495ac23b54c0698fae92dbf', '8a0f117541df9b6e5aa82cf62d726327'):
+    if (st.get('gone_10dec') or {}).get(iid_):
+        continue
+    rec_ = (st.get('done') or {}).get(iid_) or {}
+    k_ = rec_.get('kept') or ''
+    if '/Grifflix Originals/' not in k_ or not os.path.exists(os.path.dirname(os.path.dirname(rec_.get('to') or '/'))):   # (the G-Drive not there: next time)
+        continue
+    try:
+        sz_ = os.path.getsize(k_) if os.path.isfile(k_) else 0
+        if sz_:
+            delete_original(k_)
+            d_ = os.path.dirname(k_)   # (its now-empty folders, up to Grifflix Originals)
+            while '/Grifflix Originals/' in d_ + '/' and os.path.basename(d_) != 'Grifflix Originals' and not [y for y in os.listdir(d_) if not y.startswith('.')]:
+                shutil.rmtree(d_, ignore_errors=True)
+                d_ = os.path.dirname(d_)
+        rec_['kept'] = None
+        if iid_ in st['ask']:
+            st['ask'][iid_]['kept'] = None
+        st.setdefault('gone_10dec', {})[iid_] = int(time.time())
+        save_state(st)
+        log('%s: its kept original deleted (%.1f GB), as you asked' % (rec_.get('name') or iid_, sz_ / 1e9))
+    except OSError as e:
+        log('%s: its kept original couldn’t be deleted: %s' % (rec_.get('name') or iid_, e))
 EXTF = os.path.join(HOME, 'convert-external.json')   # (films converted on John's own Mac, put in place here: merged into this state)
 CLAIMS = os.path.join(HOME, 'convert-claims.json')   # (films being converted on John's Mac this minute: left alone here)
 
