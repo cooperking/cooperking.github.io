@@ -3424,7 +3424,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         $('#fsay').innerHTML = 'All ' + (n.size / 1e9).toFixed(1) + ' GB is on the Mac mini. ' + (n.moving ? 'Going onto the G-Drive now.' : 'It goes onto the G-Drive once <b>' + esc(f.hold) + '</b> is repackaged (up to 45 min), so the drive does one big thing at a time.') + (w.length ? ' Then ' + w.length + ' more.' : '');
       } else if (n) {
         $('#fhead').innerHTML = 'Downloading <em>' + esc(n.to) + '</em>';
-        var hd = (f.held || []).length ? ' <b>Downloaded, waiting to go onto the G-Drive:</b> ' + f.held.map(esc).join(', ') + (f.heldfor ? ', once ' + esc(f.heldfor) + ' is repackaged (up to 45 min), so the drive does one big thing at a time' : '') + '.' : '';
+        var hd = (f.held || []).length ? ' <b>Downloaded, waiting to go onto the G-Drive:</b> ' + f.held.map(esc).join(', ') + (f.heldwhy ? ', 5 minutes after nobody is watching (while anyone watches, the drive is the film’s)' : f.heldfor ? ', once ' + esc(f.heldfor) + ' is repackaged (up to 45 min), so the drive does one big thing at a time' : '') + '.' : '';
         $('#ffill').style.width = (n.pct || 0) + '%';
         var left = n.mbps && n.size && !(n.still >= 120) ? Math.round((n.size - n.got) * 8 / (n.mbps * 1e6) / 60) : 0;
         $('#fsay').innerHTML = '<b>' + Math.floor(n.pct || 0) + '%</b> of ' + (n.size / 1e9).toFixed(1) + ' GB from ' + esc(n.from) + (n.still >= 120 ? ': <b style="color:#f08a4b">nothing has come for ' + Math.round(n.still / 60) + ' min</b> (it’s started again after 10)' : n.mbps ? ', ' + n.mbps + ' Mbps' + (left ? ', about ' + (left >= 90 ? Math.round(left / 6) / 10 + ' hours' : left + ' min') + ' to go' : '') : '') + '.' + (w.length ? ' Then ' + w.length + ' more.' : '') + hd;
@@ -3715,7 +3715,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       dl = fn && (f.hold || fn.moving) ? '<b>Downloaded:</b> ' + esc(fn.to) + ' · ' + (fn.moving ? 'going onto the G-Drive now' : 'goes onto the G-Drive once ' + esc(f.hold) + ' is repackaged')
         : fn ? '<b>Downloading:</b> ' + esc(fn.to) + ' <span class="when" style="display:inline">· ' + Math.floor(fn.pct || 0) + '%' + (fn.size ? ' of ' + (fn.size / 1e9).toFixed(1) + ' GB' : '') + '</span>' + bar(fn.pct || 0, '#3c9a5f')
         : f.running && f.hold ? '<b>Downloads wait</b> while ' + esc(f.hold) + ' is repackaged.' : 'Nothing downloading.';
-      if ((f.held || []).length) dl += line('<b>Downloaded, waiting to go onto the G-Drive:</b> ' + f.held.map(esc).join(', ') + (f.heldfor ? ' · once ' + esc(f.heldfor) + ' is repackaged' : ''));
+      if ((f.held || []).length) dl += line('<b>Downloaded, waiting to go onto the G-Drive:</b> ' + f.held.map(esc).join(', ') + (f.heldwhy ? ' · 5 minutes after nobody is watching' : f.heldfor ? ' · once ' + esc(f.heldfor) + ' is repackaged' : ''));
       if (wn.length) dl += line('Then, in this order: ' + wn.slice(0, 4).map(esc).join(', ') + (wn.length > 4 ? ', and ' + (wn.length - 4) + ' more' : '') + '.');
     }
     var R = I.crl || {}, H = I.health || {}, hot = H.cpulimit && H.cpulimit < 100;
@@ -4435,6 +4435,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   // order whose basis is said beside it. The Library tab no longer lists films to replace (it shows what the converter does with each file)
   var GOODLINE = .1;   // (bits for its size (lbPic) at and above which a film Grifflix made smaller is left off the list: picture worth 5)
   var RPG = [   // (the groups, the likeliest to look bad first: what puts a film in it, and what the check found at that level)
+    { k: 'cut', n: 'Cut off: the file stops partway', who: 'Its file holds only part of the film: it plays to that point and stops, whatever’s done (Backrooms stops at 47 of its 111 minutes). Found by the file’s size against what its picture and sound need for its length. Any whole copy is better; one found in TorBox or Google Drive comes in by itself.' },
     { k: 'bad', n: 'You’ve seen it break up', who: 'Films you’ve marked <b>Breaks up</b>.' },
     { k: 'dv', n: 'Wrong colours on most TVs', who: 'Dolby Vision only: no ordinary picture beneath, so most TVs show it in the wrong colours, and it can’t be converted.' },
     { k: 'vlikely', n: 'Very likely to break up at night', who: 'Picture worth under 1.5.', found: '8 of 11 at this level were as poor as Obsession; the other 3 showed blocks; none looked fine.' },
@@ -4460,6 +4461,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   function rpChip(x) { return !!(x.conv && !x.rp && x.conv_where === 'mac' && x.v === 'h264'); }   // (made by John's Mac's video chip in H.264, 17 to 25 Nov)
   function rpGroup(x) {   // (its group's key, or '' when it isn't on the list)
     if (x.tv) return '';
+    if (x.cut) return 'cut';
     if ((DK.marks[x.id] || {}).v === 'bad') return 'bad';
     if (x.hdrt) return /only/.test(x.hdrt) ? 'dv' : '';
     var wv = lbWorth(x); if (wv == null) return '';
@@ -4483,6 +4485,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   }
   function rpSays(x) {   // (why it's on the list, beyond its group: how Grifflix made it, and its genres)
     var S = [], w = x.was, wb = rpWas(x), mac = x.conv_where === 'mac';
+    if (x.cut) S.push('<b>Its file stops at about ' + Math.round(x.cut) + ' of its ' + x.mins + ' minutes</b>: the rest of the film isn’t in it');
     var on = x.conv_at ? ' on ' + new Date(x.conv_at * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
     var now = DKVN(x.v) + (x.b > 8 ? ' 10-bit' : '') + ' at ' + x.mbps + ' Mbps' + (x.gb ? ' (' + x.gb + ' GB)' : '');
     if (x.conv && !x.rp && (rpMadeSmaller(x) || rpChip(x)))
