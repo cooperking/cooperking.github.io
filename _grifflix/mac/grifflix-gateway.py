@@ -331,6 +331,29 @@ def b64(b):
     return base64.urlsafe_b64encode(b).decode().rstrip('=')
 
 
+def cut_mins(ms, ticks):
+    """Where a film's file runs out, in minutes, when it's cut off partway; else None. Its picture and sound, by what the file's own index
+    lists of them (the media server's rate for each), need so many bytes for its length; a file with much less than that stops where its
+    data does, however it's played (John, 10 Dec 2026, Backrooms, "it stops at 47 no matter what I do - is the file corrupted?": 2.7 GB of
+    the 6.4 GB its 111 minutes need). An MP4's rates come from its index, so a whole one is within 1% (all 3,750 but 4); an MKV's from its
+    tags, a little looser. Cover pictures, which the media server lists as a picture at the whole file's rate, left out."""
+    try:
+        size, secs = float(ms.get('Size') or 0), float(ticks or 0) / 1e7
+        c = (ms.get('Container') or '').lower().split(',')[0]
+        if not size or secs < 60 or c not in ('mp4', 'mov', 'mkv', 'matroska', 'webm'):
+            return None
+        need = sum(float(x.get('BitRate') or 0) for x in ms.get('MediaStreams') or [] if x.get('Type') in ('Video', 'Audio')
+                   and (x.get('Codec') or '').lower() not in ('png', 'bmp', 'mjpeg', 'jpeg', 'gif', 'webp')) * secs / 8
+        if not need:
+            return None
+        f = size / need
+        if f < (0.95 if c in ('mp4', 'mov') else 0.93):
+            return round(f * secs / 60, 1)
+    except (TypeError, ValueError):
+        pass
+    return None
+
+
 def conv_why(ms):
     """What the converter will do to a film (as convert.py decides), or '' if it plays everywhere as it is."""
     ss = ms.get('MediaStreams') or []
@@ -2656,7 +2679,8 @@ def make_handler(g):
             need = [it['Id'] for it in quick if not it.get('Etag') or (cache.get(it['Id']) or {}).get('e') != it.get('Etag') or (cache.get(it['Id']) or {}).get('p') != it.get('Path')
                     or 'hdrt' not in ((cache.get(it['Id']) or {}).get('r') or {}) or 'tv' not in ((cache.get(it['Id']) or {}).get('r') or {})   # (read once more for which HDR it is, and whether it's TV)
                     or 'vk' not in ((cache.get(it['Id']) or {}).get('r') or {})   # (and for its picture's own rate, frame rate and genres: the Dark scenes list, 9 Dec 2026)
-                    or 'fa' not in ((cache.get(it['Id']) or {}).get('r') or {})]   # (and for its average frame rate, not the doubled one: 10 Dec 2026)
+                    or 'fa' not in ((cache.get(it['Id']) or {}).get('r') or {})   # (and for its average frame rate, not the doubled one: 10 Dec 2026)
+                    or 'ct' not in ((cache.get(it['Id']) or {}).get('r') or {})]   # (and for whether its file is whole: 10 Dec 2026)
             for n in range(0, len(need), 100):
                 r = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Ids': ','.join(need[n:n + 100]), 'Fields': 'MediaSources,Path,ProductionYear,Etag,Genres'}) or {}
                 for it in r.get('Items') or []:
@@ -2679,11 +2703,12 @@ def make_handler(g):
                     # 23.976; Zelig, 59.94 for 23.97), which counted their picture as getting half what it does: John, 10 Dec 2026, "I don't
                     # understand the logic behind the worst picture first")
                     fps_ = next((f for f in (v.get('AverageFrameRate'), v.get('RealFrameRate')) if f and 10 <= f <= 61), 24)
+                    cut_ = cut_mins(ms, it.get('RunTimeTicks'))
                     cache[it['Id']] = {'e': it.get('Etag'), 'p': it.get('Path'), 'w0': conv_why(ms), 'r': {
                         'id': it.get('Id'), 'n': it.get('Name') if it.get('Type') != 'Episode' else '%s S%02dE%02d%s' % (it.get('SeriesName') or '?', it.get('ParentIndexNumber') or 0, it.get('IndexNumber') or 0, (' · ' + it['Name']) if it.get('Name') else ''),
                         'tv': it.get('Type') == 'Episode', 'y': it.get('ProductionYear') or '', 'w': v.get('Width') or 0, 'h': v.get('Height') or 0,
                         'v': (v.get('Codec') or '').lower(), 'b': v.get('BitDepth') or 8, 'mbps': round((ms.get('Bitrate') or v.get('BitRate') or 0) / 1e6, 1),
-                        'vk': int(vk_ / 1000), 'fps': round(fps_, 3), 'fa': 1, 'gn': (it.get('Genres') or [])[:4],
+                        'vk': int(vk_ / 1000), 'fps': round(fps_, 3), 'fa': 1, 'gn': (it.get('Genres') or [])[:4], 'ct': 1, 'cut': cut_,
                         'c': (ms.get('Container') or '').lower().split(',')[0],
                         # (HDR, as the converter judges it (convert.py is_hdr): it can't be made smaller here without spoiling its colours, so it's
                         # one to replace: John, 20 Nov 2026, Wild at Heart, 4K HDR10, passed over: "any like that, that the server won't be able to
@@ -3602,7 +3627,8 @@ def make_handler(g):
             g.watched()
             self.send_json(200, {'hls': hls, 'direct': direct, 'hv': bool(hevc and v0c in ('hevc', 'h265')), 'subs': subs, 'ps': ps, 'device': dev,
                                  'audio': sound_list(aus), 'aud': pick['Index'] if pick else (aus[0].get('Index') if aus else None),
-                                 'pos': user['progress'].get(iid, {}).get('pos', 0), 'secs': round((it.get('RunTimeTicks') or 0) / 1e7)})
+                                 'pos': user['progress'].get(iid, {}).get('pos', 0), 'secs': round((it.get('RunTimeTicks') or 0) / 1e7),
+                                 'cut': cut_mins(ms, it.get('RunTimeTicks'))})   # (its file stopping partway: said in the player where it stops)
 
         def subs_out(self, iid, ms, key):
             """A film's text subtitles for the player: each with whether it's a file beside the film (which a member can move
@@ -5435,7 +5461,7 @@ def make_handler(g):
                 p = os.path.expanduser(q.get('path') or '')
                 if not inside(p) or not os.path.isfile(p) or SECRETISH.search(p):
                     return self.send_json(403, {'error': 'Not a file that can be read.'})
-                if not p.lower().endswith(('.json', '.csv', '.txt', '.log', '.out', '.py', '.sh', '.srt', '.nfo', '.xml', '.plist')):
+                if not p.lower().endswith(('.json', '.jsonl', '.csv', '.txt', '.log', '.out', '.py', '.sh', '.srt', '.nfo', '.xml', '.plist')):
                     return self.send_json(403, {'error': 'Only text files.'})
                 with open(p, 'rb') as fh:   # (from a point in it too, for a file larger than one look: &off=bytes)
                     fh.seek(max(0, int(q.get('off') or 0)) if str(q.get('off') or '0').isdigit() else 0)

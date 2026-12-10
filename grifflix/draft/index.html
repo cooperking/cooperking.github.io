@@ -452,6 +452,7 @@ html.nvon .pnsub { display: block; } html.nvon .player:not(.idle) .pnsub { botto
 .pseek:hover .pknob, .pseek.drag .pknob, .pseek:focus-visible .pknob { transform: scale(1); }
 .ptip { position: absolute; bottom: 26px; left: 0; display: none; padding: 6px 8px; transform: translateX(-50%); background: rgba(10, 12, 16, .9); font: 500 12.5px/1 var(--kfont); white-space: nowrap; pointer-events: none; }
 .pseek.drag .ptip { display: block; } @media (hover: hover) { .pseek:hover .ptip { display: block; } }
+html.tv .ptip { bottom: 30px; padding: 8px 12px; font-size: 22px; }   /* (where the remote is taking it, readable from the sofa) */
 .prow { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
 .pb { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; opacity: .88; }
 .pb:hover, .pb:focus-visible { opacity: 1; } .pb:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
@@ -3230,7 +3231,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: 'f20792b5e196' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '3bf868cc2255' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -9113,7 +9114,7 @@ if (NV) (function (v) {
     else if (e === 'seeked') { s.seeking = false; if (m.t != null) { s.t = m.t; s.at = Date.now(); } fire('seeked'); fire('timeupdate'); }
     else if (e === 'pause') { if (!s.paused) { s.t = m.t != null ? m.t : now(); s.paused = true; s.going = false; fire('pause'); } }
     else if (e === 'ended') { s.t = isFinite(s.d) ? s.d : s.t; s.paused = true; s.going = false; s.ended = true; fire('pause'); fire('ended'); }
-    else if (e === 'error') { s.err = { code: 4, message: m.m || '' }; s.going = false; fire('error'); }
+    else if (e === 'error') { s.err = { code: 4, message: m.m || '' }; s.going = false; var wasOn = !s.paused; s.paused = true; fire('error'); if (wasOn) fire('pause'); }   // (stopped: one press of Play tries again)
     else if (e === 'time') fire('progress');
     else if (e === 'novideo') { s.nov = m.m || 'no decoder for it'; fire('nvnopic'); }   // (the picture: no decoder on this TV for it)
     draw();
@@ -9124,7 +9125,7 @@ if (NV) (function (v) {
     var e0 = s.err, n0 = num;
     setTimeout(function () {   // (the whole file failing at the start goes to the stream by itself: nothing to say then)
       if (s.err !== e0 || num !== n0 || !P.el.classList.contains('on')) return;
-      var m = $('#pmsg'); m.dataset.nverr = 1; m.textContent = 'It stopped' + (e0 && e0.message ? ' (' + e0.message + ')' : '') + '. Press play to try again.'; m.classList.add('on');
+      var m = $('#pmsg'); m.dataset.nverr = 1; m.textContent = cutSay() || 'It stopped' + (e0 && e0.message ? ' (' + e0.message + ')' : '') + '. Press ' + (TV ? 'OK' : 'play') + ' to try again.'; m.classList.add('on');
     }, 600);
   });
   v.addEventListener('playing', function () { var m = $('#pmsg'); if (m.dataset.nverr) { delete m.dataset.nverr; m.classList.remove('on'); } });
@@ -9267,8 +9268,12 @@ function play(it, queue, fromStart) {
   $('#pskip').textContent = TV ? 'Skip introduction (OK)' : 'Skip introduction';
   P.el.classList.add('on'); document.documentElement.style.overflow = 'hidden'; coverCheck();
   if (DEMO) { $('#pmsg').textContent = 'In the demo there’s nothing to play. Once the Mac mini is connected, “' + showName(it) + '” plays here.'; $('#pmsg').classList.add('on'); return; }
+  // (the Fire TV app's player given up on as it is for this film, this time: the Mac mini's stream for the play started again from there (and a
+  // change of sound in it), not for every film after it, nor this one started again (John, 10 Dec 2026, Backrooms: one hold-up on the drive,
+  // and every film converted till the app was restarted))
+  P.noHwFor = P.hwOnce === it.id || (P.noHwFor === it.id && P.it === it && P.el.classList.contains('on')) ? it.id : null; P.hwOnce = null;
   var tries = 0, ask = function () {   // (the Mac asleep: it wakes to the first knock; tell them, and knock again for a minute)
-    var h = HEVC && !P.noHw;
+    var h = HEVC && !P.noHw && P.noHwFor !== it.id;
     return api('play?id=' + it.id + (h ? '&hevc=1' + (HEVC10 ? '&hevc10=1' : '') : '') + (AC3 ? '&ac3=1' : '') + (VP9 ? '&vp9=1' : '') + '&cant=1' + (P.aud[it.id] != null ? '&audio=' + P.aud[it.id] : '') + (P.noDirect === it.id ? '&nodirect=1' : '') + '&kind=' + encodeURIComponent(devKind()) +
       (TV && HW && HW.decoder ? '&dec=' + encodeURIComponent(String(HW.decoder).slice(0, 60)) : '') + (P.nopic && P.nopic.id === it.id ? '&nopic=' + encodeURIComponent(P.nopic.why.slice(0, 120)) : '')).catch(function (e) {
       if (e && (e.status === 401 || e.status === 403 || e.status === 404) || ++tries > 8 || P.it !== it) throw e;
@@ -9296,6 +9301,7 @@ function play(it, queue, fromStart) {
     }
     P.info = info;
     var v = P.v, start = P.startAt != null ? P.startAt : fromStart ? 0 : (info.pos || 0); P.startAt = null;   // (sent from a phone: from where it was)
+    clearInterval(P.hwT); if (P.hwFall) { v.removeEventListener('error', P.hwFall); P.hwFall = null; }   // (the last play's watch over: this one has its own)
     while (v.firstChild) v.removeChild(v.firstChild);
     (info.subs || []).forEach(function (s, i) { var t = document.createElement('track'); t.kind = 'subtitles'; t.label = s.label; t.srclang = s.lang || 'en'; t.src = gwUrl(s.url); v.appendChild(t); });
     P.subsInit();
@@ -9340,18 +9346,27 @@ function play(it, queue, fromStart) {
         if (Date.now() - d0 > 20000) dfall();
       }, 1000);
     }
-    if (HW && HW.hevc && !P.noHw && info.hv) {   // (trusting the TV's hardware over its browser: if the film doesn't get going, the Mac converts it after all, and this TV isn't trusted again)
-      var t0 = Date.now(), gone = false, fall = function () {
-        if (gone || P.it !== it) return; gone = true; clearInterval(P.hwT); v.removeEventListener('error', fall);
-        if (!NV) store.set('grifflix-hwhevc', 'bad');   // (the app's own player: not held against the TV after this time)
-        HW = null; HEVC = false; HEVC10 = false;
-        P.noHw = true; P.startAt = Math.max(start, v.currentTime || 0); play(it, P.queue, fromStart);
+    if (HW && HW.hevc && !P.noHw && P.noHwFor !== it.id && info.hv) {   // (trusting the TV's hardware over its browser: if the film doesn't get going, the Mac converts it after all)
+      var t0 = Date.now(), gone = false, fall = function (ev) {
+        if (gone || P.it !== it) return;
+        // (the app's own player stopped by the connection or the drive, not by the TV's decoder: converting it wouldn't help, and the Mac
+        // mini's stream reads the same drive; said, Play tries again (John, 10 Dec 2026, Backrooms "suddenly restarting with no button press"))
+        if (NV && ev && ev.type === 'error' && !/decod|codec|render|format|unsupported/i.test(((v.error || {}).message) || '')) return;
+        gone = true; clearInterval(P.hwT); v.removeEventListener('error', fall);
+        if (NV) {   // (the app's own player: for this film this time; the next film, or this one started again, as it is)
+          P.hwOnce = it.id;
+          toast('This TV wasn’t playing it as it is: the Mac mini is converting it as it plays');
+        } else { store.set('grifflix-hwhevc', 'bad'); HW = null; HEVC = false; HEVC10 = false; P.noHw = true; }   // (a browser: this TV isn't trusted again)
+        P.startAt = Math.max(start, v.currentTime || 0); play(it, P.queue, fromStart);
       };
-      v.addEventListener('error', fall, { once: true });
+      v.addEventListener('error', fall); P.hwFall = fall;
       clearInterval(P.hwT); P.hwT = setInterval(function () {
-        if (P.it !== it || gone) return clearInterval(P.hwT);
+        if (P.it !== it || gone || P.info !== info) { v.removeEventListener('error', fall); return clearInterval(P.hwT); }
         if (v.currentTime > (start > 5 ? start : 0) + 3 && v.readyState >= 3) { clearInterval(P.hwT); v.removeEventListener('error', fall); return; }   // (going: fine)
         if (v.paused && v.readyState >= 2) t0 = Date.now();   // (paused by hand: not a failure)
+        // (the app's player waiting for the film to arrive (less than 6 seconds of it in hand): the drive or the connection, not the TV; only
+        // time with the film in hand and not playing counts. Still loading after 20 seconds says so meanwhile)
+        if (NV) { var bh = 0; try { bh = v.buffered.length ? v.buffered.end(0) - v.currentTime : 0; } catch (x) {} if (bh < 6) t0 = Date.now(); }
         if (Date.now() - t0 > 25000) fall();
       }, 1000);
     }
@@ -9361,6 +9376,11 @@ function play(it, queue, fromStart) {
 // (the TV's own player playing the sound and no picture, or hardly any (John, 9 Dec 2026, Nirvanna on the first stick: "Nirvanna still playing
 // black screen sound only. Says playing as is"). An HEVC film handed to the TV as it is: the Mac mini makes it H.264 as it plays instead, from
 // where it was, and this TV's HEVC decoder isn't trusted again with this build of the app (NVBAD). Anything else: said, with why
+function cutSay() {   // (a film whose file stops partway, stopped at that point: why, not "try again": John, 10 Dec 2026, Backrooms at 47 minutes)
+  var c = P.info && P.info.cut, t = P.v.currentTime || 0;
+  if (!c || !P.it || t < c * 60 - 180) return '';
+  return '“' + showName(P.it) + '” stops here: its file holds only the first ' + Math.round(c) + ' of its ' + Math.round((P.info.secs || pDur()) / 60) + ' minutes, so the rest can’t play. It’s on the Replace list for a whole copy.';
+}
 function nvPicWatch(it, info, start, fromStart) {
   var v = P.v, played = 0, last = null, gone = false;
   var no = function (why) {
@@ -9557,6 +9577,7 @@ window.addEventListener('pagehide', saveProgress);
   v.addEventListener('waiting', function () { el.classList.add('wait'); clearTimeout(stuckT); stuckT = setTimeout(function () {
     if (!el.classList.contains('wait') || !el.classList.contains('on')) return;
     var m = $('#pmsg'); m.dataset.stuck = 1; m.classList.add('on');
+    var cs = cutSay(); if (cs) { m.textContent = cs; return; }
     var say = function (t) { if (m.dataset.stuck) m.innerHTML = 'Still loading…<br><small style="display:block;max-width:34em;margin:10px auto 0;font-size:15px;line-height:1.5;opacity:.85">' + t + '</small>'; };
     var conv = 'The Mac mini is converting this film as it plays, and can’t do it fast enough. It converts new films first each night, and then they play smoothly. Try again tomorrow, or another film for now.';
     say('The Mac mini is struggling to send this film.');
@@ -9586,6 +9607,27 @@ window.addEventListener('pagehide', saveProgress);
   var release = function () { if (drag == null) return; var d = dur(); if (d) v.currentTime = Math.min(d - .5, drag * d); drag = null; seek.classList.remove('drag'); paint(); };
   seek.addEventListener('pointerup', release); seek.addEventListener('pointercancel', release);
   seek.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); skip(e.key === 'ArrowLeft' ? -10 : 10); } });
+  // (moving through the film with a remote: the place marked on the bar moves, and the film goes there once the buttons are left for a
+  // second, or at once with OK; Back leaves it where it was. A press moves it 10 seconds back or 30 on, as before; presses close together
+  // a minute, then 2, then 5 each; held, it runs on, faster the longer it's held. John, 10 Dec 2026: "I can also only control the player by
+  // tabbing through the thirty seconds at a time")
+  var scT = 0, scLast = 0, scN = 0, scHeld = 0, scFlT = 0;
+  P.scrub = function (dir, held) {
+    var d = dur(); if (!d) { skip(dir < 0 ? -10 : 30); return; }
+    var t = Date.now();
+    if (drag == null) { drag = Math.max(0, Math.min(1, (v.currentTime || 0) / d)); scN = 0; scHeld = 0; scLast = 0; seek.classList.add('drag'); }
+    var step;
+    if (held && scLast) { var dt = Math.min(.25, (t - scLast) / 1000); scHeld += dt; step = (scHeld < 2 ? 60 : scHeld < 5 ? 180 : 480) * dt; }
+    else { scN = scLast && t - scLast < 800 ? scN + 1 : 0; scHeld = 0; step = [dir < 0 ? 10 : 30, 60, 120, 300][Math.min(3, scN)]; }
+    scLast = t;
+    var to = Math.max(0, Math.min(d - 1, drag * d + dir * step)), by = to - (v.currentTime || 0);
+    drag = to / d; tipAt(drag); paint(); wake();
+    var f = $('#pflash'); f.textContent = (by < 0 ? '« ' : '') + clock(Math.abs(by)) + (by >= 0 ? ' »' : ''); f.style.left = by < 0 ? '12%' : ''; f.style.right = by >= 0 ? '12%' : '';
+    f.classList.add('on'); clearTimeout(scFlT); scFlT = setTimeout(function () { f.classList.remove('on'); }, 1300);
+    clearTimeout(scT); scT = setTimeout(P.scrubGo, 1100);
+  };
+  P.scrubGo = function () { clearTimeout(scT); if (drag == null) return false; release(); wake(); return true; };   // (there, now)
+  P.scrubOff = function () { clearTimeout(scT); if (drag == null) return false; drag = null; seek.classList.remove('drag'); paint(); $('#pflash').classList.remove('on'); return true; };   // (left where it was)
   // (the sound, kept on this device)
   var vr = $('#pvolr'), mb = $('#pmute');
   var vpaint = function () { mb.innerHTML = v.muted || !v.volume ? IC.mute : IC.vol; mb.setAttribute('aria-label', v.muted ? 'Sound on' : 'Mute'); vr.value = v.muted ? 0 : v.volume; };
@@ -10104,7 +10146,9 @@ var Demo = (function () {
    The Fire TV app (_grifflix/tvapp) names its browser GRIFFLIXTV and passes the buttons the page can't hear itself:
    window.grifflixTV.key('play' | 'ff' | 'rew') and .back() (it closes the app when this answers 'page'). The arrows
    and OK reach the page as keys: the arrows move between whatever can be pressed, nearest in that direction. In the
-   player, OK and play/pause pause and play, left and right go back 10 seconds and on 30, up and down show the bar. */
+   player, OK and play/pause pause and play, left and right (and rewind and fast-forward) move the place on the bar, 10 seconds
+   back or 30 on a press, further the more they're pressed or held, the film going there a second after (P.scrub); up and down
+   show the bar. */
 function pressables() {
   var scope = P.el.classList.contains('on') ? P.el : (dlg.open ? dlg : document);
   return $$('button, a[href], input, select, textarea, [tabindex="0"]', scope).filter(function (el) {
@@ -10154,12 +10198,13 @@ function moveFocus(dir) {
   if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); return true; }
   return false;
 }
-function playerKeys(k) {
+function playerKeys(k, held) {
   var v = P.v; wake();
+  if ((k === 'ok' || k === 'play') && P.scrubGo && P.scrubGo()) return true;   // (moving through the film: there now)
   if (k === 'ok' && P.pre) { P.skipIntro(); return true; }   // (Mark Kermode's introduction: OK skips to the film)
   if (k === 'play' || k === 'ok') { if (v.paused) v.play().catch(function () {}); else v.pause(); return true; }
-  if (k === 'rew' || k === 'left') { P.skip(-10); return true; }
-  if (k === 'ff' || k === 'right') { P.skip(30); return true; }
+  if (k === 'rew' || k === 'left') { P.scrub(-1, held); return true; }
+  if (k === 'ff' || k === 'right') { P.scrub(1, held); return true; }
   return false;
 }
 document.addEventListener('keydown', function (e) {
@@ -10180,8 +10225,11 @@ document.addEventListener('keydown', function (e) {
   }
   if (trailerOn()) { if (k === 'up' || k === 'down') { if (TP.peek) TP.peek(); var c = $('#tpclose'); if (c) c.focus(); e.preventDefault(); return; } if (document.activeElement && document.activeElement.id === 'tpclose' && k === 'ok') return; e.preventDefault(); trailerKeys(k); return; }
   if (P.el.classList.contains('on') && (!ae || ae === P.v || ae === document.body || !P.el.contains(ae))) {
-    if (k === 'up' || k === 'down') { wake(); $('#pplay').focus(); e.preventDefault(); return; }   // (up to the controls: play first)
-    if (playerKeys(k)) { e.preventDefault(); return; }
+    if (k === 'up' || k === 'down') { if (P.scrubOff) P.scrubOff(); wake(); $('#pplay').focus(); e.preventDefault(); return; }   // (up to the controls: play first)
+    if (playerKeys(k, e.repeat)) { e.preventDefault(); return; }
+  }
+  if (P.el.classList.contains('on') && ae && ae.id === 'pseek' && (k === 'left' || k === 'right' || k === 'ok' || k === 'rew' || k === 'ff')) {   // (the bar itself chosen: the same)
+    e.preventDefault(); e.stopPropagation(); playerKeys(k, e.repeat); return;
   }
   if (P.el.classList.contains('on') && ae && ae.closest && ae.closest('#pctl') && !ae.closest('#pmenu') && k === 'down') { ae.blur(); wake(); e.preventDefault(); return; }   // (down from the controls: the remote back to pause and the jumps)
   if (ae && ae.classList && /\b(vday|hday|tday)\b/.test(ae.className)) {   // the month's theme: right and left through its days (and on into the next month's); up to the bar's words
@@ -10232,6 +10280,7 @@ window.grifflixTV = {
   },
   back: function () {
     if (trailerOn()) { trailerClose(); return 'done'; }
+    if (P.el.classList.contains('on') && P.scrubOff && P.scrubOff()) return 'done';   // (moving through the film: Back leaves it where it was)
     if (P.el.classList.contains('on')) { stopPlayer(); return 'done'; }
     var sp_ = $$('.sfpop').filter(function (x) { return !x.hidden && x._close; })[0]; if (sp_) { sp_._close(); return 'done'; }   // (Filters or Sort open: closed, on the page still)
     if (dlg.open) {

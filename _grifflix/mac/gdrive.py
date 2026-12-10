@@ -395,6 +395,17 @@ def stage_for(part, size):
     return None
 
 
+def watching_lately(secs=300):
+    """Someone watching through Grifflix now, or in the last 5 minutes (the gateway's note, fresh every 10 seconds of a film): the G-Drive
+    is the film's then. A download finished on the Mac's own disk waits there to go onto it, and one that would be made on it waits to start:
+    an 8 GB copy onto the drive stopped a film mid-way (John, 10 Dec 2026, Backrooms, "stopped at 47 minutes ... before suddenly
+    restarting"); the converter and the night check already wait."""
+    try:
+        return time.time() - os.path.getmtime(os.path.join(HOME, 'watching')) < secs
+    except OSError:
+        return False
+
+
 def fetch(loc, path, part, show=False, streams=16):
     """One file from TorBox or Google Drive to `part`, as a copy of its folder limited to that one file (by a list, so names with
     [brackets] are taken as they are). Not "copyto" of the file itself: TorBox's WebDAV doesn't answer for a single file, so rclone took
@@ -910,7 +921,9 @@ def replace_list():
             was = x.get('was') or {}
             made = x.get('conv') and not x.get('rp')
             g = ''
-            if mk == 'bad':
+            if x.get('cut'):   # (its file stops partway: any whole copy is better)
+                g = 'cut'
+            elif mk == 'bad':
                 g = 'bad'
             elif x.get('hdrt'):
                 g = 'dv' if 'only' in x['hdrt'] else ''
@@ -926,7 +939,7 @@ def replace_list():
                 g = 'shrunk'
             if g:
                 by[rl_key(os.path.dirname(path[x['id']]))] = {'id': x['id'], 'n': x.get('n'), 'y': x.get('y'), 'worth': w, 'g': g,
-                                                                      'mins': x.get('mins'), 'fps': x.get('fps') or 24, 'w': x.get('w') or 0}
+                                                                      'mins': x.get('mins'), 'fps': x.get('fps') or 24, 'w': x.get('w') or 0, 'cut': x.get('cut')}
     except Exception as e:
         log('  (couldn’t work out the Replace list: %s)' % str(e)[:160])
         return RL.get('by') or {}
@@ -979,6 +992,40 @@ def real_worth(f, mins=None):
         return k * 1000 * eff / (v['width'] * v['height'] * (fps or 24)) * (1.3 if '10' in (v.get('pix_fmt') or '') else 1) * 1920 * 1080 * 24 / 1e6, v['width']
     except Exception:
         return None, 0
+
+
+def whole(f):
+    """Whether a film's file holds all of it: (True, None, mins) when it does, (False, at, mins) when it stops partway, at about `at` of its
+    `mins` minutes; (None, None, None) if it can't be told. A file can say it's 111 minutes long and stop at 47, its index whole and the rest
+    of its data missing (John, 10 Dec 2026, Backrooms: "it stops at 47 no matter what I do"): its picture and sound by the index need more
+    bytes than the file has (an MP4's index lists every piece; an MKV's tags give each stream's bytes), and nothing can be read from its
+    last minute."""
+    fp = '/Applications/Jellyfin.app/Contents/MacOS/ffprobe'
+    fp = fp if os.path.exists(fp) else 'ffprobe'
+    try:
+        p = subprocess.run([fp, '-v', 'error', '-show_entries', 'stream=codec_type,codec_name,bit_rate:stream_tags:stream_disposition=attached_pic:format=duration,format_name',
+                            '-of', 'json', f], capture_output=True, text=True, timeout=120)
+        j = json.loads(p.stdout or '{}')
+        dur = float((j.get('format') or {}).get('duration') or 0)
+        if dur < 60:
+            return None, None, None
+        size, need = os.path.getsize(f), 0.0
+        for x in j.get('streams') or []:
+            if x.get('codec_type') not in ('video', 'audio') or (x.get('disposition') or {}).get('attached_pic'):
+                continue
+            t = {k.upper(): v for k, v in (x.get('tags') or {}).items()}
+            nb = next((t[k] for k in t if k.startswith('NUMBER_OF_BYTES')), None)
+            need += float(nb) if nb else float(x.get('bit_rate') or 0) * dur / 8
+        frac = size / need if need else None
+        # (its last minute: any picture there, read through the file's own index)
+        q = subprocess.run([fp, '-v', 'error', '-select_streams', 'v:0', '-read_intervals', '%.1f%%+40' % max(0, dur - 60), '-show_entries', 'packet=pts_time',
+                            '-of', 'csv=p=0', f], capture_output=True, text=True, timeout=120)
+        late = sum(1 for l in q.stdout.split() if l.strip() and l.strip() != 'N/A' and float(l.strip().rstrip(',')) >= dur - 90)
+        if late == 0 or (frac is not None and frac < (0.95 if 'mp4' in ((j.get('format') or {}).get('format_name') or '') else 0.93)):
+            return False, round(frac * dur / 60, 1) if frac and frac < 1 else '?', round(dur / 60, 1)
+        return True, None, round(dur / 60, 1)
+    except Exception:
+        return None, None, None
 
 
 def replace_film(old, new_part, ext, root, title):
@@ -1697,7 +1744,14 @@ def _run(check):
                 here = None if series or xf is not None or d_ else replace_list().get(rl_key(dest_dir))
                 est = est_worth(f['Name'] + ' ' + path, size, here) if here else None
                 # (and no smaller a picture: a 720p copy has more bits for each of its pixels than a starved 1080p one, but fewer of them)
-                if here and est is not None and here.get('worth') is not None and est >= max(here['worth'] * 1.3, 2.1) and \
+                # (one whose file stops partway: any copy that isn't starved and is as sharp, checked once it's here that it's whole)
+                if here and here.get('g') == 'cut' and est is not None and est >= 1.5 and res_of(f['Name'] + ' ' + path) >= (here.get('w') or 1920) * .9:
+                    d_ = 'replace'
+                    if key not in RL.setdefault('said', set()):
+                        RL['said'].add(key)
+                        log('On the Replace list: %s, its file cut off at about %s of its %s minutes. This copy in %s comes in in its place once it’s '
+                            'checked as whole; the one here goes to Grifflix Originals' % (title, here.get('cut'), here.get('mins'), src['name']))
+                elif here and est is not None and here.get('worth') is not None and here.get('g') != 'cut' and est >= max(here['worth'] * 1.3, 2.1) and \
                         res_of(f['Name'] + ' ' + path) >= (here.get('w') or 1920) * .9 and \
                         not (here['g'] == 'dv' and re.search(r'\bdv\b|dovi|dolby.?vision', path, re.I)):
                     d_ = 'replace'
@@ -1790,8 +1844,30 @@ def _run(check):
             came(False, 'the copy wasn’t whole: left in %s' % src['name'])
             os.remove(part)
             return
+        # (all of the film in it, not an index for 111 minutes and the data for 47 (Backrooms, 10 Dec 2026)): one to go in place of a film here
+        # only if it's whole; a new one comes in all the same, said, and is on the Replace tab
+        wh_, wat_, wof_ = whole(part)
+        if wh_ is False:
+            if p.get('replace'):
+                log('  %s: this copy is cut off too (it stops at about %s of its %s minutes): the one here kept, this left in %s' % (title, wat_, wof_, src['name']))
+                try:
+                    os.remove(part)
+                except OSError:
+                    pass
+                seen[key] = int(time.time())
+                came(False, 'this copy is cut off (it stops at about %s of %s minutes): left in %s' % (wat_, wof_, src['name']))
+                try:
+                    json.dump(seen, open(SEEN + '.tmp', 'w'))
+                    os.replace(SEEN + '.tmp', SEEN)
+                except OSError:
+                    pass
+                return
+            log('  %s: its file is cut off (it stops at about %s of its %s minutes): in Grifflix all the same, and on the Replace tab' % (title, wat_, wof_))
         rl_ = p.get('rl')
-        if rl_ and p.get('replace') and rl_.get('worth') is not None:   # (on the Replace list, fetched by itself: in place of the one here only if
+        if rl_ and p.get('replace') and rl_.get('g') == 'cut':
+            rw, rwd = real_worth(part, rl_.get('mins'))
+            log('  %s: this copy is whole%s, in place of the one cut off at about %s minutes' % (title, ' (picture worth %.2f)' % rw if rw is not None else '', rl_.get('cut')))
+        elif rl_ and p.get('replace') and rl_.get('worth') is not None:   # (on the Replace list, fetched by itself: in place of the one here only if
             # what's in it is really better, not just its size and name)
             rw, rwd = real_worth(part, rl_.get('mins'))
             if rw is not None and (rw < rl_['worth'] * 1.15 or rwd < (rl_.get('w') or 0) * .9):
@@ -1900,6 +1976,16 @@ def _run(check):
         those whose turn it is, the rest left waiting while the next download comes in (John, 26 Nov 2026, The Eight Mountains: "waiting for
         something to convert before moving - that's fine, but shouldn't stop the Downloads")."""
         while HELD:
+            if watching_lately():   # (someone watching: left on the Mac's own disk till 5 minutes after they stop)
+                if not block:
+                    status(held=[h['p']['title'] for h in HELD], heldfor=None, heldwhy='someone is watching')
+                    return
+                log('  %s: downloaded; goes onto the G-Drive 5 minutes after nobody is watching' % ', '.join(h['p']['title'] for h in HELD))
+                status(now=None, held=[h['p']['title'] for h in HELD], heldfor=None, heldwhy='someone is watching')
+                while watching_lately():
+                    time.sleep(30)
+                status(heldwhy=None)
+                continue
             if PENDING.get('dest') and os.path.exists(PENDING['dest']):
                 if block:
                     status(now=None, held=[h['p']['title'] for h in HELD], heldfor=PENDING['title'])
@@ -1976,6 +2062,12 @@ def _run(check):
         work = stage_for(part, size)   # (made on the Mac's own disk if it has room, in many streams; else here, in one)
         if not work:   # (made on the G-Drive itself: those waiting go on first, and it after the repackaging, as before)
             flush_held(True)
+            if watching_lately():   # (and not while anyone watches: the drive is the film's)
+                log('  %s: no room for it on the Mac’s own disk, so it’s made on the G-Drive: starts 5 minutes after nobody is watching' % title)
+                status(now=None, heldwhy='someone is watching')
+                while watching_lately():
+                    time.sleep(30)
+                status(heldwhy=None)
             if PENDING.get('dest') and os.path.exists(PENDING['dest']):
                 wait_repack(PENDING['dest'], PENDING['title'], PENDING.get('at')); PENDING.clear()
         status(now={'from': src['name'], 'file': path, 'to': title, 'extra': p.get('extra'), 'size': size, 'part': work or part, 'since': int(time.time()), 'tid': p.get('tid') or ''})
@@ -2001,7 +2093,8 @@ def _run(check):
             HELD.append({'p': p, 'work': work, 'part': part, 'said': said})
             flush_held(False)
             if HELD:
-                log('  %s: downloaded; goes onto the G-Drive once %s is repackaged. The next download meanwhile' % (title, PENDING.get('title') or 'the film before'))
+                log('  %s: downloaded; goes onto the G-Drive %s. The next download meanwhile' % (title, '5 minutes after nobody is watching' if watching_lately()
+                                                                                                    else 'once %s is repackaged' % (PENDING.get('title') or 'the film before')))
             continue
         land(p, None, part, said)
     if not check:

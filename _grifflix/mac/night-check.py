@@ -63,7 +63,7 @@ class Watching(Exception):
 
 def watching():
     try:
-        return time.time() - os.path.getmtime(os.path.join(HOME, 'watching')) < 75
+        return time.time() - os.path.getmtime(os.path.join(HOME, 'watching')) < 300   # (and 5 minutes after, as the converter: 10 Dec 2026)
     except OSError:
         return False
 

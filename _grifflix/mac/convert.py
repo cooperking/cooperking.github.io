@@ -834,7 +834,9 @@ def brief(info, path):
 
 def watching():
     try:   # (someone watching through Grifflix: the gateway's note, kept fresh every 10 seconds of a film; the media server never lists them)
-        if time.time() - os.path.getmtime(os.path.join(HOME, 'watching')) < 75:
+        # (and for 5 minutes after: a film stopped and started again, or the app restarted, left a minute or two with no note, and the
+        # converter carried on into them, Maestro's 8 GB repackaging among them: John, 10 Dec 2026, Backrooms)
+        if time.time() - os.path.getmtime(os.path.join(HOME, 'watching')) < 300:
             return True
     except OSError:
         pass
@@ -984,6 +986,46 @@ def fingerprint(path):
     return '%016x' % h
 
 
+
+CUT = 'its file is cut off'
+
+
+def whole_file(ffprobe, f, dur=None):
+    """Whether a film's file holds all of it: (True, None) when it does, (False, minutes where it stops) when its index lists the whole film
+    and its data stops partway, (None, None) if it can't be told. Such a file says it's 111 minutes long and plays to 47, whatever is done
+    (John, 10 Dec 2026, Backrooms: "it stops at 47 no matter what I do"); the length a file says it has comes from its index, so that alone
+    let two through in November (Backrooms, Something Wild), re-made with the data missing and their originals deleted. Its picture and
+    sound by the index need more bytes than the file has (an MP4's index lists every piece; an MKV's tags give each stream's bytes), or
+    nothing can be read from its last minute."""
+    try:
+        p = subprocess.run([ffprobe, '-v', 'error', '-show_entries', 'stream=codec_type,codec_name,bit_rate:stream_tags:stream_disposition=attached_pic:format=duration,format_name',
+                            '-of', 'json', f], capture_output=True, text=True, timeout=120)
+        j = json.loads(p.stdout or '{}')
+        d = float((j.get('format') or {}).get('duration') or 0) or float(dur or 0)
+        if d < 60:
+            return None, None
+        need = 0.0
+        for x in j.get('streams') or []:
+            if x.get('codec_type') not in ('video', 'audio') or (x.get('disposition') or {}).get('attached_pic'):
+                continue
+            t = {k.upper(): v for k, v in (x.get('tags') or {}).items()}
+            nb = next((t[k] for k in t if k.startswith('NUMBER_OF_BYTES')), None)
+            need += float(nb) if nb else float(x.get('bit_rate') or 0) * d / 8
+        frac = os.path.getsize(f) / need if need else None
+        q = subprocess.run([ffprobe, '-v', 'error', '-select_streams', 'v:0', '-read_intervals', '%.1f%%+40' % max(0, d - 60), '-show_entries', 'packet=pts_time',
+                            '-of', 'csv=p=0', f], capture_output=True, text=True, timeout=120)
+        late = 0
+        for l_ in q.stdout.split():
+            try:
+                late += float(l_.strip().rstrip(',')) >= d - 90
+            except ValueError:
+                pass
+        if late == 0 or (frac is not None and frac < (0.95 if 'mp4' in ((j.get('format') or {}).get('format_name') or '') else 0.93)):
+            return False, round(frac * d / 60, 1) if frac and frac < 1 else None
+        return True, None
+    except Exception:
+        return None, None
+
 def convert(item, ffmpeg, ffprobe, st):
     src = item['path']
     if not item.get('plan_only') and not item.get('extra') and not item.get('added0'):
@@ -997,6 +1039,10 @@ def convert(item, ffmpeg, ffprobe, st):
         pass
     info = probe(ffprobe, src)
     dur = float((info.get('format') or {}).get('duration') or 0)
+    if not item.get('plan_only') and dur:   # (a file that stops partway: nothing to make from it, and not tried again; on the Replace tab)
+        wh_, at_ = whole_file(ffprobe, src, dur)
+        if wh_ is False:
+            raise RuntimeError('%s: it stops %s of its %d minutes; a whole copy is needed (on the Replace tab)' % (CUT, 'at about %s' % at_ if at_ else 'before the end', round(dur / 60)))
     streams = info.get('streams') or []
     audio = [x for x in streams if x.get('codec_type') == 'audio']
     subs = [x for x in streams if x.get('codec_type') == 'subtitle']
@@ -1264,6 +1310,10 @@ def convert(item, ffmpeg, ffprobe, st):
     if abs(new_dur - dur) > max(3, dur * .01):
         os.remove(tmp)
         raise RuntimeError('the new file is %.0f s long, the original %.0f s: kept the original' % (new_dur, dur))
+    nwh_, nat_ = whole_file(ffprobe, tmp, new_dur)   # (and all of it in the new file, not only its index saying so: Backrooms, 10 Dec 2026)
+    if nwh_ is False:
+        os.remove(tmp)
+        raise RuntimeError('the new file came out cut off (it stops %s of its %d minutes): kept the original' % ('at about %s' % nat_ if nat_ else 'before the end', round(dur / 60)))
     if not remux:   # (its picture made again: never a poorer copy than it was, by the Library's measure; else the original kept, and left as it is)
         try:
             nv_ = next((x for x in ninfo_.get('streams') or [] if x.get('codec_type') == 'video'), {})
@@ -2708,6 +2758,10 @@ while rest:
     except RuntimeError as e:
         if MOVED in str(e):
             log('  %s: %s' % (it['name'], MOVED))
+        elif CUT in str(e):   # (cut off: neither repackaged nor converted, here or on John's Mac; not tried again)
+            log('  %s: %s' % (it['name'], e))
+            st['failed'][it['id']] = {'name': it['name'], 'why': str(e)[:300], 'path': it['path'], 'at': int(time.time()), 'cut': True}
+            save_state(st)
         elif it.get('mode') == 'remux' and 'skipped by John' not in str(e):   # (a picture an MP4 can't hold as it is: converted instead, in its turn, not given up on)
             log('  couldn’t repackage', it['name'], '(%s): it will be converted instead' % str(e)[:160])
             try:   # (kept: Tongues Untied, Gladiator II and The Mosquito Coast were repackaged and failed again after every restart, and a
