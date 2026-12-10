@@ -57,6 +57,21 @@ def save():
     os.replace(tmp, OUT)
 
 
+class Watching(Exception):
+    """Someone started watching partway through a film: it's measured again later, from the start."""
+
+
+def watching():
+    try:
+        return time.time() - os.path.getmtime(os.path.join(HOME, 'watching')) < 75
+    except OSError:
+        return False
+
+
+# (its ffmpeg as a background task: macOS gives its reading of the G-Drive way to anything else's, such as a film being watched)
+BG = ['/usr/sbin/taskpolicy', '-b'] if os.path.exists('/usr/sbin/taskpolicy') else []
+
+
 def wait_idle():
     """Nobody watching through Grifflix (the gateway's note, fresh every 10 seconds of a film): else waits."""
     said = False
@@ -64,10 +79,7 @@ def wait_idle():
         if os.path.exists(os.path.join(HOME, 'night-check.stop')):
             save()
             sys.exit(0)
-        try:
-            busy = time.time() - os.path.getmtime(os.path.join(HOME, 'watching')) < 75
-        except OSError:
-            busy = False
+        busy = watching()
         if not busy:
             return
         if not said:
@@ -77,8 +89,23 @@ def wait_idle():
 
 
 def ff(args, timeout=3600):
-    p = subprocess.run([FF, '-hide_banner', '-nostdin', '-nostats'] + args, capture_output=True, text=True, timeout=timeout)
-    return p.returncode, p.stderr
+    """ffmpeg, stopped at once if someone starts watching (John, 10 Dec 2026: Backrooms on the Fire TV went to the Mac mini's converted
+    stream at 18:51, its file not arriving fast enough, while this had been reading Patton from the same G-Drive since 18:15, when he
+    started it, for 37 minutes: "why was it converting the stream at all?")."""
+    import tempfile
+    with tempfile.TemporaryFile() as err:
+        p = subprocess.Popen(BG + [FF, '-hide_banner', '-nostdin', '-nostats'] + args, stdout=subprocess.DEVNULL, stderr=err)
+        t0 = time.time()
+        while p.poll() is None:
+            time.sleep(2)
+            if watching() or time.time() - t0 > timeout:
+                p.kill()
+                p.wait()
+                if time.time() - t0 > timeout:
+                    raise subprocess.TimeoutExpired(FF, timeout)
+                raise Watching()
+        err.seek(0)
+        return p.returncode, err.read().decode('utf-8', 'replace')
 
 
 def probe(f):
@@ -135,7 +162,7 @@ def blocks(f, crop, t, secs=3.0):
 def still(f, t, lift=3):
     """One frame at t: the middle 768 x 432 of its own pixels, the shadows brought up (PNG, base64)."""
     try:
-        p = subprocess.run([FF, '-hide_banner', '-nostdin', '-v', 'error', '-ss', '%.3f' % t, '-i', f, '-map', '0:v:0', '-frames:v', '1',
+        p = subprocess.run(BG + [FF, '-hide_banner', '-nostdin', '-v', 'error', '-ss', '%.3f' % t, '-i', f, '-map', '0:v:0', '-frames:v', '1',
                             '-vf', "format=yuv420p,lutyuv=y='clip((val-16)*%d+16,16,235)',crop=min(768\\,iw):min(432\\,ih)" % lift,
                             '-f', 'image2', '-c:v', 'png', 'pipe:1'], capture_output=True, timeout=600)
         if p.returncode == 0 and p.stdout:
@@ -281,12 +308,17 @@ if __name__ == '__main__':
     for fid, src, r, w in left:
         if not os.path.exists(src):
             continue
-        wait_idle()
-        t0 = time.time()
-        try:
-            res = measure(fid, src, r, w)
-        except subprocess.TimeoutExpired:
-            res = {'err': 'took too long'}
+        while True:
+            wait_idle()
+            t0 = time.time()
+            try:
+                res = measure(fid, src, r, w)
+            except subprocess.TimeoutExpired:
+                res = {'err': 'took too long'}
+            except Watching:
+                log('%s: someone started watching, so stopped; measured again once nobody is' % r.get('n'))
+                continue
+            break
         res['at'] = int(time.time())
         res.setdefault('v', V)
         res.setdefault('size', os.path.getsize(src) if os.path.exists(src) else 0)
