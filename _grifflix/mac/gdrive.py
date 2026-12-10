@@ -20,7 +20,7 @@ media server and the site then pick it up by themselves.
 It uses rclone, kept in ~/Grifflix with its own settings: on Apple silicon (the Mac mini since 28 Nov 2026) the current one,
 else 1.63.1, the last for macOS 10.13 (the 2010 Mac mini's).
 """
-import json, os, re, shutil, subprocess, sys, time, unicodedata, urllib.parse, urllib.request, zipfile
+import json, os, re, shutil, signal, subprocess, sys, time, unicodedata, urllib.parse, urllib.request, zipfile
 
 HOME = os.path.expanduser('~/Grifflix')
 APP = os.environ.get('GRIFFLIX_DIR') or os.path.expanduser('~/Library/Application Support/Grifflix')
@@ -395,6 +395,46 @@ def stage_for(part, size):
     return None
 
 
+PAUSED = os.path.join(HOME, 'fetch-paused.json')   # (John's Pause on the admin page's Downloads: there while paused)
+
+
+def paused():
+    """Downloads paused by John from the admin page (John, 10 Dec 2026, "I should have a way to pause current downloads but I don't"):
+    the one coming in held where it is, nothing new started and nothing put onto the G-Drive until he resumes."""
+    return os.path.exists(PAUSED)
+
+
+def hold(pr, what):
+    """The download in progress (rclone, `pr`) held still while downloads are paused, then carried on from where it was: nothing that has
+    come is lost. Its watchdog's clock starts again after, so a long pause isn't taken for a stuck download."""
+    try:
+        pr.send_signal(signal.SIGSTOP)
+    except OSError:
+        return
+    log('  paused by John on the admin page (%s): held where it is till he resumes' % what)
+    status(paused=int(time.time()))
+    while paused() and pr.poll() is None:
+        time.sleep(5)
+    try:
+        pr.send_signal(signal.SIGCONT)
+    except OSError:
+        pass
+    status(paused=None)
+    log('  resumed: carrying on from where it was')
+
+
+def wait_unpaused(what):
+    """Downloads paused: waited for here, between downloads, until John resumes."""
+    if not paused():
+        return
+    log('Downloads paused by John on the admin page: %s waits till he resumes' % what)
+    status(now=None, paused=int(time.time()))
+    while paused():
+        time.sleep(5)
+    status(paused=None)
+    log('Downloads resumed')
+
+
 def watching_lately(secs=300):
     """Someone watching through Grifflix now, or in the last 5 minutes (the gateway's note, fresh every 10 seconds of a film): the G-Drive
     is the film's then. A download finished on the Mac's own disk waits there to go onto it, and one that would be made on it waits to start:
@@ -462,7 +502,16 @@ def fetch(loc, path, part, show=False, streams=16):
                 threading.Thread(target=lambda: errs.append(pr.stderr.read()), daemon=True).start()
             last, still = -1, time.time()
             while pr.poll() is None:
-                time.sleep(30)
+                for _ in range(6):   # (30 seconds, looked at every 5 for John's Pause)
+                    time.sleep(5)
+                    if pr.poll() is not None or paused():
+                        break
+                if pr.poll() is not None:
+                    continue   # (done: to its answer below)
+                if paused():
+                    hold(pr, '%.1f GB so far' % (max(0, written()) / 1e9))
+                    last, still = written(), time.time()
+                    continue
                 w = written()
                 if w != last:
                     last, still = w, time.time()
@@ -684,7 +733,7 @@ def run(check=False):
             return
         os.remove(LOCK)
         fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    os.write(fd, ('%d %d' % (os.getpid(), int(os.path.getmtime(os.path.abspath(__file__))))).encode())   # (its number, and which version it is)
+    os.write(fd, ('%d %d pause' % (os.getpid(), int(os.path.getmtime(os.path.abspath(__file__))))).encode())   # (its number, which version it is, and that it holds its own downloads for John's Pause)
     os.close(fd)
     try:
         _run(check)
@@ -1976,6 +2025,12 @@ def _run(check):
         those whose turn it is, the rest left waiting while the next download comes in (John, 26 Nov 2026, The Eight Mountains: "waiting for
         something to convert before moving - that's fine, but shouldn't stop the Downloads")."""
         while HELD:
+            if paused():   # (downloads paused by John: nothing put onto the G-Drive either till he resumes)
+                if not block:
+                    status(held=[h['p']['title'] for h in HELD], heldfor=None, heldwhy=None)
+                    return
+                wait_unpaused('putting %s onto the G-Drive' % ', '.join(h['p']['title'] for h in HELD))
+                continue
             if watching_lately():   # (someone watching: left on the Mac's own disk till 5 minutes after they stop)
                 if not block:
                     status(held=[h['p']['title'] for h in HELD], heldfor=None, heldwhy='someone is watching')
@@ -2012,6 +2067,8 @@ def _run(check):
                 os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
         except OSError:
             pass
+        if not check:
+            wait_unpaused('the next download')   # (John's Pause: the rest wait, from the top, his choices and cancels looked at again after)
         cx = cancelled()   # (one cancelled while another came in: not fetched)
         plan = [q for q in plan if not cx & {q['path'], q['nkey']}]
         if not plan:

@@ -527,7 +527,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         <div class="cvbar" id="fbar" hidden><span id="ffill"></span></div>
         <div class="lbchips" id="ftabs" style="margin:14px 0 4px"></div>
         <ul class="changes cvl" id="flist"></ul>
-        <div class="state"><button class="btn" id="flook" type="button" hidden>Look now</button><button class="btn" id="fpeek" type="button" hidden>Check TorBox</button></div>
+        <div class="state"><button class="btn" id="flook" type="button" hidden>Look now</button><button class="btn" id="fpeek" type="button" hidden>Check TorBox</button><button class="btn" id="fpause" type="button" hidden>Pause downloads</button></div>
         <p class="stat" id="fpeeksay" hidden style="margin-top:6px"></p>
         <details id="tbbox" style="margin-top:14px"><summary class="stat" style="cursor:pointer"><b>TorBox</b>: <span id="tbsay">…</span></summary>
           <p class="stat" style="margin:10px 0 6px">Each download is deleted from TorBox once all of it (the film and its extras) has come into Grifflix whole. One whose film was already here, that you cancelled, or that didn’t come is left. It needs your TorBox API key: on torbox.app, Settings › API. It’s kept on the Mac mini only.</p>
@@ -3406,7 +3406,10 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       // tell if I should press again"; pressed and not yet started counts as looking, for a minute)
       var fl = $('#flook'), asked = fetching.asked && Date.now() - fetching.asked < 60000 && !(f.checked && f.checked * 1000 > fetching.asked);
       if (f.running || n) fetching.asked = 0;
-      fl.hidden = !f.setup; fl.disabled = !!(f.running || n || asked);
+      fl.hidden = !f.setup; fl.disabled = !!(f.running || n || asked || f.paused);
+      // (Pause: the one coming in held where it is, nothing new started or put onto the G-Drive till Resume: John, 10 Dec 2026, "I should have a
+      // way to pause current downloads but I don't")
+      var fz = $('#fpause'); fz.hidden = !f.setup; if (!fetching.pausing) { fz.disabled = false; fz.textContent = f.paused ? 'Resume downloads' : 'Pause downloads'; }
       // (Check TorBox: what's new there and still coming, looked at now, even while a download goes on, which isn't touched: John, 21 Nov
       // 2026, "Can I have a check for upcoming downloads option on Torbox")
       var fp = $('#fpeek'), pk = f.peeking || (fetching.peekAsked && Date.now() - fetching.peekAsked < 15000);
@@ -3418,6 +3421,11 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       var mins = function (t) { var m = Math.max(0, Math.round((t * 1000 - Date.now()) / 60000)); return m < 1 ? 'any moment' : 'in ' + m + ' min'; };
       if (!f.setup) {
         $('#fhead').innerHTML = 'Not <em>set up</em>'; $('#fsay').innerHTML = 'On the Mac mini: <b>python3 ~/Grifflix/gdrive.py setup</b>';
+      } else if (f.paused) {
+        $('#fhead').innerHTML = 'Paused' + (n ? ' <em>' + esc(n.to) + '</em>' : ' <em>by you</em>');
+        if (n) $('#ffill').style.width = (n.pct || 0) + '%';
+        $('#fsay').innerHTML = (n ? '<b>' + Math.floor(n.pct || 0) + '%</b> of ' + (n.size / 1e9).toFixed(1) + ' GB from ' + esc(n.from) + ', held where it is: what has come isn’t lost. ' : '') +
+          'Nothing downloads or goes onto the G-Drive till you press <b>Resume downloads</b>' + (w.length ? '; ' + w.length + ' waiting' : '') + ' (paused ' + when(f.paused * 1000) + ').';
       } else if (n && (f.hold || n.moving)) {   // (downloaded whole on the Mac's own disk: waiting for the film before to be repackaged, then moved onto
         // the G-Drive; not stuck and not downloaded again: John, 20 Nov 2026, Days of Being Wild "99%… nothing has come for 6 min")
         $('#fhead').innerHTML = (n.moving ? 'Moving <em>' : 'Downloaded <em>') + esc(n.to) + '</em>'; $('#ffill').style.width = '100%';
@@ -3562,6 +3570,14 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'The Mac mini didn’t answer.'); return j; }); })
       .then(function () { fetching.peekAsked = Date.now(); setTimeout(fetching, 5000); })
       .catch(function (e) { toast(e.message === 'Not Found' ? 'Press Update everything first' : e.message); b.disabled = false; b.textContent = 'Check TorBox'; });
+  };
+  $('#fpause').onclick = function () {
+    var b = this, was = !!(fetching.last && fetching.last.paused); b.disabled = true; fetching.pausing = true; b.textContent = was ? 'Resuming…' : 'Pausing…';
+    fetch(GW + '/api/fetching', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ op: was ? 'resume' : 'pause' }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'The Mac mini didn’t answer.'); return j; }); })
+      .then(function (j) { toast(j.paused ? 'Downloads paused: the one coming in is held where it is' : 'Downloads resumed'); if (fetching.last) { fetching.last.paused = j.paused ? Math.floor(Date.now() / 1000) : null; } })
+      .catch(function (e) { toast(e.message); })
+      .then(function () { fetching.pausing = false; if (fetching.last) fetching.draw(fetching.last); setTimeout(fetching, 3000); });
   };
   $('#flook').onclick = function () {
     var b = this; b.disabled = true; b.textContent = 'Looking now…';
