@@ -1253,6 +1253,24 @@ def convert(item, ffmpeg, ffprobe, st):
                         os.remove(tmp)
                     log('  skipped by John')
                     raise RuntimeError('skipped by John')
+                if item.get('mode') == 'shrink' and k % 12 == 3 and not paused and dur and at[0] >= max(600, dur * .1):
+                    # (making smaller that's on course to save little or nothing, stopped there, not hours later: The Long Farewell, 25.8 GB of
+                    # 1971 film grain, was 5.4 GB a fifth of the way in, on course for 28.6 GB, when the check at the end would only have thrown
+                    # it away 4 hours on: John, 10 Dec 2026, "How much are we saving from this conversion?")
+                    try:
+                        proj_, src_b = os.path.getsize(tmp) * dur / at[0], os.path.getsize(src)
+                    except OSError:
+                        proj_ = src_b = 0
+                    if src_b and proj_ > src_b * .85:
+                        try:
+                            ns_ = noshrink()
+                            ns_[item['id']] = {'name': item.get('name'), 'at': int(time.time()), 'was_gb': round(src_b / 1e9, 1), 'made_gb': round(proj_ / 1e9, 1), 'early': True}
+                            json.dump(ns_, open(NOSHRINK_F, 'w'))
+                        except Exception:
+                            pass
+                        log('  stopped %d%% of the way in: on course for %.1f GB from %.1f GB, too little saved; the original kept as it is' % (
+                            at[0] / dur * 100, proj_ / 1e9, src_b / 1e9))
+                        raise RuntimeError('made smaller, it would save too little (on course for %.1f GB from %.1f GB): the original kept as it is' % (proj_ / 1e9, src_b / 1e9))
                 if k % 12 == 6:   # (every minute: films just brought in, shown as next now; one to repackage done at once, this film paused)
                     new = [f for f in (peek_new() or []) if f.get('mode') == 'remux']
                     if new and not item.get('fetched') and not item.get('redo'):
