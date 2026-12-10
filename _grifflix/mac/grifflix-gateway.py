@@ -7779,6 +7779,22 @@ def keep_library_view(g):
         time.sleep(600)
 
 
+def keep_beside_cut():
+    """A whole copy put by hand in a cut-off film's folder taken up within a few minutes (gdrive.py beside: the cut-off one to Grifflix
+    Originals, the whole one in its place, an MKV repackaged next): John, 10 Dec 2026, Backrooms, "Asap as we were watching"."""
+    import subprocess
+    script = os.path.expanduser('~/Grifflix/gdrive.py')
+    time.sleep(20)
+    while True:
+        try:
+            v_ = load(os.path.expanduser('~/Grifflix/library-view.json'), {}) or {}
+            if os.path.exists(script) and any(x.get('cut') and not x.get('tv') for x in v_.get('films') or []):
+                subprocess.run([sys.executable, script, 'beside'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900)
+        except Exception as e:
+            log('A whole copy beside a cut-off film:', str(e)[:200])
+        time.sleep(180)
+
+
 def keep_extras(g):
     """extras_fix 6 minutes after the start, then every half hour while there are films to ask about, but not while the media server is
     looking at the whole library (which finds them itself), else every 6 hours."""
@@ -16437,7 +16453,8 @@ def serve():
     threading.Thread(target=keep_vpn, args=(g,), daemon=True).start()   # (John's VPN proxy, for the programs pointed at it only: 1 Dec 2026)
     threading.Thread(target=keep_extras, args=(g,), daemon=True).start()
     threading.Thread(target=keep_films_checked, args=(g,), daemon=True).start()
-    threading.Thread(target=keep_library_view, args=(g,), daemon=True).start()   # (the Library and Replace tabs' view kept fresh without admin open)
+    threading.Thread(target=keep_library_view, args=(g,), daemon=True).start()
+    threading.Thread(target=keep_beside_cut, daemon=True).start()   # (a whole copy put beside a cut-off film by hand, taken up in minutes)   # (the Library and Replace tabs' view kept fresh without admin open)
     threading.Thread(target=keep_covers, daemon=True).start()   # (every Criterion film its cover, hourly)
     # (the subtitles list looked over a minute after starting, not first in the three-hourly round behind the covers: John, 21 Nov 2026,
     # "there shouldn't be a need for a three hour check")
