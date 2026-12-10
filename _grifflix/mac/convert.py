@@ -1328,8 +1328,8 @@ def convert(item, ffmpeg, ffprobe, st):
         if os.path.exists(tmp):
             os.remove(tmp)
         raise RuntimeError(MOVED)
-    first_ = bool(dark_ and dark_.get('ok') and not st.get('careful_n'))   # (the first made carefully: its original kept, for John to compare)
-    if (s.get('keep_originals') or unsure or keep_pics or first_) and not item.get('redo'):   # (unsure of the language, or a picture subtitle not saved: the original kept, whatever the setting)
+    # (no original kept to compare the first made carefully with: John, 10 Dec 2026, "Don't start keeping originals. We still need to save space")
+    if (s.get('keep_originals') or unsure or keep_pics) and not item.get('redo'):   # (unsure of the language, or a picture subtitle not saved: the original kept, whatever the setting)
         keep_at = os.path.join(os.path.dirname(root.rstrip('/')), 'Grifflix Originals', os.path.basename(root.rstrip('/')), os.path.relpath(src, root))
         os.makedirs(os.path.dirname(keep_at), exist_ok=True)
         shutil.move(src, keep_at)
@@ -1348,8 +1348,6 @@ def convert(item, ffmpeg, ffprobe, st):
     log('  done in %d min: %.1f GB → %.1f GB; original %s' % (mins, item['gb'], os.path.getsize(dst) / 1e9, ('kept in ' + os.path.dirname(keep_at)) if keep_at else 'deleted'))
     if dark_ and dark_.get('ok'):
         st['careful_n'] = int(st.get('careful_n') or 0) + 1
-        if first_:
-            log('  the first made carefully: its original kept in Grifflix Originals, to compare a night scene with')
     try:   # (kept for good: John, 22 Nov 2026, "keep a log of everything")
         with open(os.path.join(HOME, 'record.jsonl'), 'a', encoding='utf-8') as f_:
             f_.write(json.dumps({'at': time.strftime('%Y-%m-%d %H:%M:%S'), 'what': 'repackaged' if remux else 'converted', 'film': item['name'], 'id': item['id'],
