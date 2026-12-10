@@ -7707,6 +7707,42 @@ def keep_films_checked(g):
         time.sleep(300 if FILMS_OK['ok'] else 10)
 
 
+def keep_library_view(g):
+    """The library view (the admin page's Library and Replace tabs, and the Replace list downloads are matched against) made again by
+    itself: 4 minutes after the gateway starts, so what a new version adds to it is there at once, then whenever it's 6 hours old, never
+    while someone's watching. It was only made when the admin page asked, so a film found cut off (Backrooms, 10 Dec 2026) waited for John to
+    open admin before a whole copy in TorBox could come in in its place."""
+    H = make_handler(g)
+
+    class Cap:
+        def send_json(c, code, body):
+            c.out = (code, body)
+
+        def __getattr__(c, n):   # (the handler's own methods, bound to this stand-in; its static ones as they are)
+            a = inspect.getattr_static(H, n)
+            return a.__func__ if isinstance(a, staticmethod) else getattr(H, n).__get__(c)
+    f, first = os.path.expanduser('~/Grifflix/library-view.json'), True
+    time.sleep(240)
+    while True:
+        try:
+            at = (load(f, {}) or {}).get('at') or 0
+            if (first or time.time() - at > 6 * 3600) and not someone_watching(g):
+                with g.plays_lock:
+                    busy = g.lib_job.get('state') == 'making' and time.time() - g.lib_job.get('at', 0) < 1800
+                if not busy:
+                    cap = Cap()
+                    H.api_library(cap, {'owner': True}, None, {}, {})
+                    code, body = getattr(cap, 'out', (500, {}))
+                    if code == 200:
+                        first = False
+                        cut_ = [x for x in body.get('films') or [] if x.get('cut') and not x.get('tv')]
+                        log('The library view made again by itself: %d films, %d cut off (%s)' % (len(body.get('films') or []), len(cut_),
+                            ', '.join(x.get('n') or '?' for x in cut_[:8]) or 'none'))
+        except Exception as e:
+            log('The library view, by itself:', str(e)[:200])
+        time.sleep(600)
+
+
 def keep_extras(g):
     """extras_fix 6 minutes after the start, then every half hour while there are films to ask about, but not while the media server is
     looking at the whole library (which finds them itself), else every 6 hours."""
@@ -16363,6 +16399,7 @@ def serve():
     threading.Thread(target=keep_vpn, args=(g,), daemon=True).start()   # (John's VPN proxy, for the programs pointed at it only: 1 Dec 2026)
     threading.Thread(target=keep_extras, args=(g,), daemon=True).start()
     threading.Thread(target=keep_films_checked, args=(g,), daemon=True).start()
+    threading.Thread(target=keep_library_view, args=(g,), daemon=True).start()   # (the Library and Replace tabs' view kept fresh without admin open)
     threading.Thread(target=keep_covers, daemon=True).start()   # (every Criterion film its cover, hourly)
     # (the subtitles list looked over a minute after starting, not first in the three-hourly round behind the covers: John, 21 Nov 2026,
     # "there shouldn't be a need for a three hour check")
