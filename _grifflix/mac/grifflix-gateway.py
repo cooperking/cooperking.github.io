@@ -14253,7 +14253,7 @@ def quality_check():
     import subprocess
     time.sleep(180)
     script, out = os.path.expanduser('~/Grifflix/quality-check.py'), os.path.expanduser('~/Grifflix/quality-check.json')
-    if not os.path.exists(script) or (load(out, {}) or {}).get('done') or os.path.exists(os.path.expanduser('~/Grifflix/quality-check.stop')):
+    if not os.path.exists(script) or (load(out, {}) or {}).get('done_v', 0) >= 2 or os.path.exists(os.path.expanduser('~/Grifflix/quality-check.stop')):
         return
     log('Quality check: started (picture worth against films’ dark scenes; only reads them)')
     try:
