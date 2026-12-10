@@ -3025,6 +3025,41 @@ def make_handler(g):
                 save(fp, C[:500])
                 save(os.path.join(home, 'fetch-cancelled-names.json'), {k: v for k, v in names_.items() if k in C})
                 return self.send_json(200, {'ok': True})
+            if b and b.get('op') in ('pause', 'resume'):   # (John's Pause: the download coming in held where it is, nothing new started
+                # or put onto the G-Drive till he resumes: John, 10 Dec 2026, "I should have a way to pause current downloads but I don't")
+                pf_ = os.path.join(home, 'fetch-paused.json')
+                import signal as sig
+                if b['op'] == 'pause':
+                    P_ = load(pf_, None) or {'at': int(time.time())}
+                    # (gdrive.py holds its own download within 5 seconds; one started by an older version, without Pause, is held from here:
+                    # it and its download stopped as they are, and let go on Resume)
+                    try:
+                        parts_ = open(os.path.join(home, 'gdrive.lock')).read().split()
+                        pid_ = int(parts_[0]) if parts_ and parts_[0].isdigit() else 0
+                        if pid_ and 'pause' not in parts_[2:] and any(l.split()[0] == str(pid_) for l in ps.splitlines() if l.strip()):
+                            kids_ = [int(l.split()[0]) for l in ps.splitlines() if 'rclone' in l and ' copy' in l]
+                            for p_ in [pid_] + kids_:
+                                os.kill(p_, sig.SIGSTOP)
+                            P_['stopped'] = sorted(set((P_.get('stopped') or []) + [pid_] + kids_))
+                    except (OSError, ValueError):
+                        pass
+                    save(pf_, P_)
+                    log('Downloads: paused by John%s' % (' (%s held where it is)' % live['file'].strip('/').split('/')[-1] if live else ''))
+                else:
+                    P_ = load(pf_, None) or {}
+                    for p_ in P_.get('stopped') or []:
+                        try:
+                            os.kill(int(p_), sig.SIGCONT)
+                        except (OSError, ValueError):
+                            pass
+                    try:
+                        os.remove(pf_)
+                    except OSError:
+                        pass
+                    log('Downloads: resumed by John')
+                    if not running:
+                        GDRIVE_NOW.set()
+                return self.send_json(200, {'ok': True, 'paused': b['op'] == 'pause'})
             if b and b.get('op') in ('first', 'unfirst'):   # (John's next: a download moved to the front: John, 15 Nov 2026)
                 fp = os.path.join(home, 'fetch-first.json')
                 f = [x for x in (load(fp, []) or []) if isinstance(x, str) and x != str(b.get('file') or '')]
@@ -3116,6 +3151,7 @@ def make_handler(g):
             waiting = [x for x in (st.get('waiting') or []) if not (now and x.get('file') == now.get('file'))
                        and not (x.get('key') in cx_ or x.get('file') in cx_ or (x.get('file') or '').strip('/') in cx_)]
             return self.send_json(200, {'setup': setup, 'running': running, 'now': now, 'waiting': waiting,
+                                        'paused': (load(os.path.join(home, 'fetch-paused.json'), None) or {}).get('at') if os.path.exists(os.path.join(home, 'fetch-paused.json')) else None,
                                         'recent': [x for x in st.get('recent') or [] if x.get('ok')],   # (only what came: John, 15 Nov 2026)
                                         # (these were inside the comment above, so never sent: the admin page's "last looked", trouble and hold
                                         # went unshown: found 7 Dec 2026)
@@ -15706,7 +15742,7 @@ def keep_fetch_unstuck():
         try:
             st = load(os.path.expanduser('~/Grifflix/fetch-status.json'), {}) or {}
             part = ((st.get('now') or {}).get('part')) or ''
-            if not part:
+            if not part or os.path.exists(os.path.expanduser('~/Grifflix/fetch-paused.json')):   # (paused by John: held, not stuck)
                 seen.clear()
                 continue
             n = 0
@@ -15788,7 +15824,9 @@ def keep_gdrive():
     time.sleep(60)
     while True:
         try:
-            if os.path.exists(script) and os.path.exists(conf):
+            if os.path.exists(os.path.expanduser('~/Grifflix/fetch-paused.json')):
+                pass   # (downloads paused by John: none started till he resumes, which looks at once)
+            elif os.path.exists(script) and os.path.exists(conf):
                 import subprocess
                 # (in a session of its own, its output to a file: a restart of the gateway (its updates) no longer stops a download part way, as
                 # it did every time, The Blade six times: John, 17 Nov 2026. If the gateway restarts, the fetch carries on and the new one waits for it)
