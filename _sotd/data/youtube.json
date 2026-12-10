@@ -7658,6 +7658,50 @@
 ],
 "embed":true,
 "secs":311
+},
+"0vItJLwvxJzu5PPw6o62A6":{
+"n":304,
+"checked":"2026-12-10",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"NYjRzQc_ch4",
+"title":"Our House (Demo)",
+"channel":"Graham Nash - Topic",
+"score":103
+},
+{
+"id":"aunVlekXjkE",
+"title":"Crosby, Stills, Nash, & Young - Our House (Official Video)",
+"channel":"Crosby, Stills, Nash & Young",
+"score":75
+},
+{
+"id":"tZzheI_VUpY",
+"title":"Our House",
+"channel":"Crosby, Stills & Nash - Topic",
+"score":68
+},
+{
+"id":"tKYjUn-SBcg",
+"title":"Our House",
+"channel":"Crosby, Stills, Nash & Young - Topic",
+"score":68
+}
+],
+"id":"NYjRzQc_ch4",
+"title":"Our House (Demo)",
+"channel":"Graham Nash - Topic",
+"kind":"audio",
+"score":103,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":164
 }
 }
 }

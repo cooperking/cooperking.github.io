@@ -3090,8 +3090,8 @@
    "moodFrom": "Claude",
    "sound": [
     "Dreamy",
-    "Mellow",
-    "Playful"
+    "Playful",
+    "Mellow"
    ],
    "claude": [
     "Playful",
@@ -3399,8 +3399,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Romantic",
-    "Bittersweet",
-    "Joyful"
+    "Joyful",
+    "Bittersweet"
    ],
    "claude": [
     "Bittersweet"
@@ -11639,8 +11639,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Mellow",
     "Dreamy",
+    "Mellow",
     "Romantic"
    ],
    "claude": [
@@ -22115,8 +22115,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Melancholy",
     "Romantic",
+    "Melancholy",
     "Bittersweet"
    ],
    "claude": [
@@ -22829,7 +22829,7 @@
    "sound": [
     "Uplifting",
     "Dreamy",
-    "Playful"
+    "Joyful"
    ],
    "claude": [
     "Joyful",
@@ -25169,7 +25169,7 @@
      ]
     ]
    ],
-   "checkWhy": "Mellow, but the audio sounds livelier than 86% of the songs",
+   "checkWhy": "Mellow, but the audio sounds livelier than 87% of the songs",
    "check": true
   },
   "7uhgdMtt4b4p35ehIYRqq6": {
@@ -26130,7 +26130,7 @@
    "moodMix": [
     [
      "Dark",
-     68
+     69
     ],
     [
      "Melancholy",
@@ -26148,7 +26148,7 @@
      [
       [
        "Dark",
-       68
+       69
       ],
       [
        "Melancholy",
@@ -26495,11 +26495,11 @@
     ],
     [
      "Romantic",
-     27
+     28
     ],
     [
      "Melancholy",
-     13
+     12
     ]
    ],
    "moodEvidence": [
@@ -26513,11 +26513,11 @@
       ],
       [
        "Romantic",
-       27
+       28
       ],
       [
        "Melancholy",
-       13
+       12
       ]
      ]
     ]
@@ -26599,7 +26599,7 @@
    "moodMix": [
     [
      "Playful",
-     32
+     33
     ],
     [
      "Joyful",
@@ -26617,7 +26617,7 @@
      [
       [
        "Playful",
-       32
+       33
       ],
       [
        "Joyful",
@@ -27554,7 +27554,7 @@
    "moodMix": [
     [
      "Playful",
-     23
+     24
     ],
     [
      "Energetic",
@@ -27572,7 +27572,7 @@
      [
       [
        "Playful",
-       23
+       24
       ],
       [
        "Energetic",
@@ -27685,11 +27685,11 @@
    "moodMix": [
     [
      "Joyful",
-     18
+     19
     ],
     [
      "Romantic",
-     18
+     17
     ],
     [
      "Energetic",
@@ -27703,11 +27703,11 @@
      [
       [
        "Joyful",
-       18
+       19
       ],
       [
        "Romantic",
-       18
+       17
       ],
       [
        "Energetic",
@@ -28305,12 +28305,13 @@
    "title": "A Lickin",
    "artist": "Breastfist",
    "moods": [
-    "Mellow"
+    "Mellow",
+    "Dreamy"
    ],
    "moodMix": [
     [
      "Mellow",
-     34
+     33
     ],
     [
      "Dreamy",
@@ -28328,7 +28329,7 @@
      [
       [
        "Mellow",
-       34
+       33
       ],
       [
        "Dreamy",
@@ -28448,7 +28449,7 @@
     ],
     [
      "Energetic",
-     14
+     15
     ]
    ],
    "moodEvidence": [
@@ -28466,7 +28467,7 @@
       ],
       [
        "Energetic",
-       14
+       15
       ]
      ]
     ]
@@ -28862,7 +28863,7 @@
    "moodMix": [
     [
      "Melancholy",
-     26
+     25
     ],
     [
      "Dark",
@@ -28880,7 +28881,7 @@
      [
       [
        "Melancholy",
-       26
+       25
       ],
       [
        "Dark",
@@ -29468,7 +29469,7 @@
    "moodMix": [
     [
      "Joyful",
-     26
+     27
     ],
     [
      "Playful",
@@ -29486,7 +29487,7 @@
      [
       [
        "Joyful",
-       26
+       27
       ],
       [
        "Playful",
@@ -29609,7 +29610,7 @@
    "moodMix": [
     [
      "Dark",
-     56
+     55
     ],
     [
      "Energetic",
@@ -29627,7 +29628,7 @@
      [
       [
        "Dark",
-       56
+       55
       ],
       [
        "Energetic",
@@ -29881,7 +29882,7 @@
    "moodMix": [
     [
      "Mellow",
-     21
+     20
     ],
     [
      "Melancholy",
@@ -29899,7 +29900,7 @@
      [
       [
        "Mellow",
-       21
+       20
       ],
       [
        "Melancholy",
@@ -30551,7 +30552,7 @@
     ],
     [
      "Playful",
-     23
+     24
     ],
     [
      "Joyful",
@@ -30569,7 +30570,7 @@
       ],
       [
        "Playful",
-       23
+       24
       ],
       [
        "Joyful",
@@ -30789,7 +30790,7 @@
    "moodMix": [
     [
      "Playful",
-     46
+     47
     ],
     [
      "Energetic",
@@ -30807,7 +30808,7 @@
      [
       [
        "Playful",
-       46
+       47
       ],
       [
        "Energetic",
@@ -30910,7 +30911,7 @@
    "moodMix": [
     [
      "Playful",
-     54
+     55
     ],
     [
      "Energetic",
@@ -30928,7 +30929,7 @@
      [
       [
        "Playful",
-       54
+       55
       ],
       [
        "Energetic",
@@ -31039,7 +31040,7 @@
     ],
     [
      "Joyful",
-     24
+     23
     ]
    ],
    "moodEvidence": [
@@ -31057,7 +31058,7 @@
       ],
       [
        "Joyful",
-       24
+       23
       ]
      ]
     ]
@@ -31119,16 +31120,16 @@
    "title": "Shame It's Not Now",
    "artist": "Girl and Girl",
    "moods": [
-    "Bittersweet",
-    "Uplifting"
+    "Uplifting",
+    "Bittersweet"
    ],
    "moodMix": [
     [
-     "Bittersweet",
+     "Uplifting",
      19
     ],
     [
-     "Uplifting",
+     "Bittersweet",
      19
     ],
     [
@@ -31142,11 +31143,11 @@
      100,
      [
       [
-       "Bittersweet",
+       "Uplifting",
        19
       ],
       [
-       "Uplifting",
+       "Bittersweet",
        19
       ],
       [
@@ -31158,8 +31159,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Bittersweet",
     "Uplifting",
+    "Bittersweet",
     "Joyful"
    ],
    "listeners": "none",
@@ -31579,15 +31580,15 @@
    "moodMix": [
     [
      "Joyful",
-     33
-    ],
-    [
-     "Mellow",
-     13
+     34
     ],
     [
      "Playful",
      13
+    ],
+    [
+     "Mellow",
+     12
     ]
    ],
    "moodEvidence": [
@@ -31597,15 +31598,15 @@
      [
       [
        "Joyful",
-       33
-      ],
-      [
-       "Mellow",
-       13
+       34
       ],
       [
        "Playful",
        13
+      ],
+      [
+       "Mellow",
+       12
       ]
      ]
     ]
@@ -31613,8 +31614,8 @@
    "moodFrom": "Weighed up",
    "sound": [
     "Joyful",
-    "Mellow",
-    "Playful"
+    "Playful",
+    "Mellow"
    ],
    "listeners": "none",
    "styles": [
@@ -31706,7 +31707,7 @@
     ],
     [
      "Mellow",
-     11
+     10
     ]
    ],
    "moodEvidence": [
@@ -31724,7 +31725,7 @@
       ],
       [
        "Mellow",
-       11
+       10
       ]
      ]
     ]
@@ -31885,6 +31886,125 @@
       ]
      ]
     ]
+   ],
+   "check": true
+  },
+  "0vItJLwvxJzu5PPw6o62A6": {
+   "n": 304,
+   "title": "Our House - Demo",
+   "artist": "Graham Nash, Joni Mitchell",
+   "moods": [
+    "Melancholy",
+    "Mellow"
+   ],
+   "moodMix": [
+    [
+     "Melancholy",
+     46
+    ],
+    [
+     "Mellow",
+     30
+    ],
+    [
+     "Bittersweet",
+     10
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Melancholy",
+       46
+      ],
+      [
+       "Mellow",
+       30
+      ],
+      [
+       "Bittersweet",
+       10
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Melancholy",
+    "Mellow",
+    "Bittersweet"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Nursery Rhymes",
+    "Folk",
+    "Lo-Fi"
+   ],
+   "genres": [
+    "Folk",
+    "Rock"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Folk",
+     45
+    ],
+    [
+     "Rock",
+     28
+    ],
+    [
+     "Pop",
+     12
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     71,
+     [
+      [
+       "Folk",
+       50
+      ],
+      [
+       "Rock",
+       33
+      ],
+      [
+       "Pop",
+       17
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     29,
+     [
+      [
+       "Folk",
+       34
+      ],
+      [
+       "Indie",
+       31
+      ],
+      [
+       "Rock",
+       15
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "folk",
+    "folk rock",
+    "pop",
+    "rock"
    ],
    "check": true
   }
