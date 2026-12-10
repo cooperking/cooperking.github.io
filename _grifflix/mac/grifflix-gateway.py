@@ -14249,11 +14249,12 @@ def pic_done(g, b, by):
 def quality_check():
     """The Library's "picture worth" rating checked against what films really look like in their darkest scenes (quality-check.py), once,
     by itself, only while nobody's watching; it only reads films (John, 10 Dec 2026, "carefully assess whether your rating for the picture
-    quality is truly right"). Started again where it stopped after a restart; done, not again."""
+    quality is truly right"; and, the same day, "we need to find a way" to know which films break up at night without looking: version 3,
+    with night scenes chosen better). Started again where it stopped after a restart; done, not again."""
     import subprocess
     time.sleep(180)
     script, out = os.path.expanduser('~/Grifflix/quality-check.py'), os.path.expanduser('~/Grifflix/quality-check.json')
-    if not os.path.exists(script) or (load(out, {}) or {}).get('done_v', 0) >= 2 or os.path.exists(os.path.expanduser('~/Grifflix/quality-check.stop')):
+    if not os.path.exists(script) or (load(out, {}) or {}).get('done_v', 0) >= 3 or os.path.exists(os.path.expanduser('~/Grifflix/quality-check.stop')):
         return
     log('Quality check: started (picture worth against films’ dark scenes; only reads them)')
     try:

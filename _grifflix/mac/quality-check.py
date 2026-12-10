@@ -13,9 +13,21 @@ working files are in ~/Grifflix/qc-tmp and deleted as it goes.
      its three darkest scenes (768 x 432 of its own pixels, shadows brought up three times, PNG), kept in ~/Grifflix/qc-frames/<id>.json,
      to be looked at: blockdetect can't be compared between formats (tried, 10 Dec 2026: x265 10-bit read 1.09 at every quality, while
      its SSIM went from 0.88 to 0.95), so the films' darkest pictures are looked at themselves.
+  C. Night scenes chosen better, and measures that need no original (10 Dec 2026, John: "we know obsession is very poor at night, and
+     it's surprising how far down the list it is ... it's impossible to get the time to check by eye. So we need to find a way"). B's
+     "darkest scenes" turned out mostly to be fades to black, titles on black and flares (Killers of the Flower Moon's title, The Burmese
+     Harp's black, Stars at Noon's headlights), so its stills and blocks said little. Now a night scene is one whose middle averages 24-60
+     (of 16-235), with something in it (its brightest tenth at least 10 above its darkest) and nothing bright (its brightest tenth no
+     more than 110): eight of them, 90 seconds apart, and in each only the frames that are themselves like that count. In them: how
+     blocky the shadows are, brought up four times (blockdetect); how much fine detail is left in them, how much is wiped flat, how much
+     lies in 8 x 8 squares of one value, and how many one-step contours (banding); and a still of three of them, at a typical frame.
+     The same for the copies of A, two night scenes of each source made again in each format and quality, with a still of each
+     (~/Grifflix/qc-frames/ladder-<id>.json): what each quality of each format looks like, to judge the films' stills against.
+     Whichever measure agrees with the stills, and with A's comparisons with the originals, can then be run on every film.
 
 Results kept in ~/Grifflix/quality-check.json as it goes; it carries on where it stopped if it's started again."""
 import base64, json, os, re, shutil, subprocess, sys, time
+from array import array
 
 HOME = os.environ.get('QC_HOME') or os.path.expanduser('~/Grifflix')   # (QC_*: for trying it out elsewhere)
 OUT = os.path.join(HOME, 'quality-check.json')
@@ -68,6 +80,8 @@ R = load(OUT, {})
 R.setdefault('started', int(time.time()))
 R.setdefault('a', {})
 R.setdefault('b', {})
+R.setdefault('a2', {})
+R.setdefault('b3', {})
 
 
 def save():
@@ -150,9 +164,331 @@ def ssim(enc, ref):
     return float(m.group(1)) if m else None
 
 
+def probe(f):
+    try:
+        p = subprocess.run([FP, '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,pix_fmt', '-of', 'csv=p=0', f],
+                           capture_output=True, text=True, timeout=120)
+        w, h, pf = p.stdout.strip().split('\n')[0].split(',')[:3]
+        return int(w), int(h), pf
+    except (ValueError, subprocess.SubprocessError, OSError):
+        return None
+
+
+def frames8(f, t=None, secs=2.0, n=4):
+    """n frames from t on: the middle of the picture (up to 1280 x 528, on the 16-pixel grid it was coded on), its brightness only, as
+    8-bit (a 10-bit picture rounded to 8 here, not dithered, so its flat patches stay flat)."""
+    pr = probe(f)
+    if not pr:
+        return None
+    iw, ih, pf = pr
+    ten = '10' in pf or '12' in pf
+    cw = min(iw, 1280) // 16 * 16
+    ch = min(int(ih * 0.6), 528) // 16 * 16
+    ox, oy = (iw - cw) // 2 // 16 * 16, (ih - ch) // 2 // 16 * 16
+    vf = 'crop=%d:%d:%d:%d,fps=%g,format=%s' % (cw, ch, ox, oy, n / float(secs), 'gray10le' if ten else 'gray')
+    try:
+        p = subprocess.run([FF, '-hide_banner', '-nostdin', '-v', 'error'] + (['-ss', '%.3f' % t] if t is not None else []) +
+                           ['-i', f, '-t', str(secs), '-map', '0:v:0', '-an', '-sn', '-dn', '-vf', vf, '-f', 'rawvideo', 'pipe:1'],
+                           capture_output=True, timeout=1800)
+    except subprocess.SubprocessError:
+        return None
+    raw, fs = p.stdout, cw * ch * (2 if ten else 1)
+    out = []
+    for i in range(min(n, len(raw) // fs)):
+        b = raw[i * fs:(i + 1) * fs]
+        if ten:
+            b = bytes(min(255, (v + 2) >> 2) for v in array('H', b))
+        out.append(b)
+    return (cw, ch, out) if out else None
+
+
+def nr_stats(w, h, frames, lo=17, hi=60):
+    """In the dark parts (8-bit 17-60): how much fine detail is left (grain, texture: each pixel against its four neighbours), the share
+    wiped flat (equal to all four), the share of 8 x 8 squares all one value ('tiles_flat') or within one step ('tiles_near'), how sharp
+    the steps on the coding grid are against those off it ('grid': 1, no block edges), and one-step contours between flat runs per
+    thousand dark pixels ('band')."""
+    nd = flat = det = 0
+    tiles = flat_t = near_t = 0
+    g_on = g_off = n_on = n_off = 0
+    steps = 0
+    for b in frames:
+        for y in range(1, h - 1, 2):
+            r0, r1, r2 = b[(y - 1) * w:y * w], b[y * w:(y + 1) * w], b[(y + 1) * w:(y + 2) * w]
+            run, last, prev_run = 1, r1[0], 0
+            for x in range(1, w - 1):
+                v, u = r1[x], r1[x - 1]
+                if lo <= v <= hi and lo <= u <= hi:
+                    d = v - u if v > u else u - v
+                    if x % 8 == 0:
+                        g_on += d
+                        n_on += 1
+                    else:
+                        g_off += d
+                        n_off += 1
+                if v == last:
+                    run += 1
+                else:
+                    prev_run = run if (v - last == 1 or last - v == 1) and lo <= v <= hi else 0
+                    run = 1
+                    last = v
+                if run == 4 and prev_run >= 4:
+                    steps += 1
+                if v < lo or v > hi:
+                    continue
+                b_, c_, d_ = r1[x + 1], r0[x], r2[x]
+                dev = 4 * v - u - b_ - c_ - d_
+                det += dev if dev > 0 else -dev
+                nd += 1
+                if u == v and b_ == v and c_ == v and d_ == v:
+                    flat += 1
+        for ty in range(0, h - 7, 8):
+            rows_ = [b[(ty + k) * w:(ty + k + 1) * w] for k in range(8)]
+            for tx in range(0, w - 7, 8):
+                mn, mx, sm = 255, 0, 0
+                for r in rows_:
+                    seg = r[tx:tx + 8]
+                    a1, a2 = min(seg), max(seg)
+                    mn, mx = min(mn, a1), max(mx, a2)
+                    sm += sum(seg)
+                if lo <= sm / 64.0 <= hi:
+                    tiles += 1
+                    if mx == mn:
+                        flat_t += 1
+                    elif mx - mn <= 1:
+                        near_t += 1
+    if not nd:
+        return {'dark': 0}
+    return {'dark': round(nd / float(len(frames) * (w - 2) * (h // 2)), 3), 'flat': round(flat / float(nd), 4), 'detail': round(det / 4.0 / nd, 3),
+            'tiles_flat': round(flat_t / float(tiles), 4) if tiles else None, 'tiles_near': round((flat_t + near_t) / float(tiles), 4) if tiles else None,
+            'grid': round((g_on / float(n_on)) / (g_off / float(n_off)), 3) if n_on and n_off and g_off else None,
+            'band': round(steps * 1000.0 / nd, 3)}
+
+
+def nr(f, t=None, secs=2.0, n=4):
+    r = frames8(f, t, secs, n)
+    return nr_stats(*r) if r else None
+
+
+def still(f, t, lift=3):
+    """One frame at t: the middle 768 x 432 of its own pixels, the shadows brought up (PNG, base64)."""
+    try:
+        p = subprocess.run([FF, '-hide_banner', '-nostdin', '-v', 'error', '-ss', '%.3f' % t, '-i', f, '-map', '0:v:0', '-frames:v', '1',
+                            '-vf', "format=yuv420p,lutyuv=y='clip((val-16)*%d+16,16,235)',crop=min(768\\,iw):min(432\\,ih)" % lift,
+                            '-f', 'image2', '-c:v', 'png', 'pipe:1'], capture_output=True, timeout=600)
+        if p.returncode == 0 and p.stdout:
+            return base64.b64encode(p.stdout).decode('ascii')
+    except subprocess.SubprocessError:
+        pass
+    return None
+
+
+NIGHT = (24, 60, 10, 110)   # (a frame's middle: average from-to, its brightest tenth at least this above its darkest, and no more than)
+
+
+def night(st):
+    return st.get('YAVG') is not None and NIGHT[0] <= st['YAVG'] <= NIGHT[1] and st.get('YHIGH', 999) <= NIGHT[3] and \
+        st.get('YHIGH', 0) - st.get('YLOW', 0) >= NIGHT[2]
+
+
+def mid_crop(f):
+    """The middle of the picture, 90% wide and 60% high (so black bars don't count), on the 16-pixel grid it was coded on."""
+    pr = probe(f)
+    if not pr:
+        return 'crop=trunc(iw*0.9/16)*16:trunc(ih*0.6/16)*16:trunc(iw*0.05/16)*16:trunc(ih*0.2/16)*16'
+    iw, ih, _ = pr
+    cw, ch = int(iw * 0.9) // 16 * 16, int(ih * 0.6) // 16 * 16
+    return 'crop=%d:%d:%d:%d' % (cw, ch, (iw - cw) // 2 // 16 * 16, (ih - ch) // 2 // 16 * 16)
+
+
+def frame_meta(err):
+    """Each frame's numbers from metadata=print: [(seconds, {key: value})]."""
+    out, cur = [], None
+    for line in err.splitlines():
+        m = re.search(r'pts_time:\s*(-?[\d.]+)', line)
+        if m:
+            cur = (float(m.group(1)), {})
+            out.append(cur)
+            continue
+        m = re.search(r'lavfi\.(?:signalstats\.)?(\w+)=(-?[\d.]+)', line)
+        if m and cur is not None:
+            cur[1][m.group(1)] = float(m.group(2))
+    return out
+
+
+def night_scenes(src, dur, n=8):
+    """Its night scenes (as NIGHT, from its keyframes), the darkest first, 90 seconds apart, not in the first or last 5%."""
+    rc, err = ff(['-v', 'info', '-skip_frame', 'nokey', '-i', src, '-map', '0:v:0', '-an', '-sn', '-dn',
+                  '-vf', 'format=yuv420p,%s,scale=320:-2,signalstats,metadata=print' % mid_crop(src), '-f', 'null', '-'], timeout=5400)
+    pick = []
+    for t, st in sorted(frame_meta(err), key=lambda x: x[1].get('YAVG', 999)):
+        if dur * .05 < t < dur * .95 - 10 and night(st) and all(abs(t - t2) > 90 for _, t2 in pick):
+            pick.append((round(st['YAVG'], 1), round(t, 2)))
+        if len(pick) >= n:
+            break
+    return pick
+
+
+def night_blocks(f, t=None, secs=4.0):
+    """How blocky a stretch is, in its night frames only (as NIGHT), the shadows brought up four times: [(seconds in, blocks)]."""
+    rc, err = ff(['-v', 'info'] + (['-ss', '%.3f' % t] if t is not None else []) + ['-i', f, '-t', str(secs), '-map', '0:v:0', '-an', '-sn', '-dn',
+                  '-vf', 'format=yuv420p,%s,signalstats,%s,blockdetect,metadata=print' % (mid_crop(f), LIFT), '-f', 'null', '-'], timeout=1800)
+    fm = frame_meta(err)
+    t0 = fm[0][0] if fm else 0
+    return [(round(tt - t0, 3), st['block']) for tt, st in fm if 'block' in st and night(st)]
+
+
+def summ(xs):
+    xs = sorted(xs)
+    if not xs:
+        return None, None
+    return round(xs[len(xs) // 2], 3), round(xs[int(len(xs) * .9)], 3)
+
+
 def rows():
     c = load(os.path.join(HOME, 'library-cache.json'), {}).get('rows') or {}
     return {k: v for k, v in c.items()}
+
+
+def cut_ref(sid, src, A):
+    """Two 8-second stretches of its darkest scenes, joined: the reference, without loss (FFV1)."""
+    ref = os.path.join(TMP, sid + '.ref.mkv')
+    if os.path.exists(ref):
+        return ref
+    os.makedirs(TMP, exist_ok=True)
+    sc = A.get('scenes') or dark_scenes(src, duration(src), 2)
+    A['scenes'] = sc
+    save()
+    if not sc:
+        A['err'] = 'no dark scenes found'
+        A['done'] = True
+        save()
+        return None
+    parts = []
+    for i, (_, t) in enumerate(sc[:2]):
+        p_ = os.path.join(TMP, '%s.p%d.mkv' % (sid, i))
+        rc, err = ff(['-v', 'error', '-y', '-ss', '%.3f' % max(0, t - 2), '-t', '8', '-i', src, '-map', '0:v:0', '-an', '-sn', '-dn',
+                      '-vf', 'format=yuv420p', '-c:v', 'ffv1', '-level', '3', p_])
+        if rc == 0:
+            parts.append(p_)
+    lst = os.path.join(TMP, sid + '.txt')
+    open(lst, 'w').write(''.join("file '%s'\n" % p_ for p_ in parts))
+    rc, err = ff(['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', ref])
+    for p_ in parts + [lst]:
+        try:
+            os.remove(p_)
+        except OSError:
+            pass
+    if rc or not os.path.exists(ref):
+        A['err'] = 'its stretch couldn’t be cut: ' + err[-200:]
+        A['done'] = True
+        save()
+        return None
+    return ref
+
+
+def part_a2(C):
+    """Two night scenes of each source of A (as NIGHT), made again in each format and quality: its blocks in the night frames, the
+    measures that need no original, SSIM against the source, and a still of each at the same frame, for judging the films' stills against."""
+    for sid in SOURCES:
+        e = C.get(sid) or {}
+        src, row = e.get('p'), e.get('r') or {}
+        A2 = R['a2'].setdefault(sid, {'name': row.get('n'), 'enc': {}})
+        if A2.get('done') or not src or not os.path.exists(src):
+            continue
+        wait_idle()
+        A2.setdefault('scenes', night_scenes(src, duration(src), 2))
+        save()
+        ref = cut_ref(sid + '.n', src, {'scenes': [(y, t + 2) for y, t in A2['scenes']]}) if A2['scenes'] else None   # (cut_ref starts 2 s before)
+        if not ref:
+            A2['done'] = True
+            A2['err'] = 'no night scenes'
+            save()
+            continue
+        secs = duration(ref) or 16.0
+        if 'ts' not in A2:
+            nb = night_blocks(ref, None, secs)
+            A2['ref_block'] = summ([b for _, b in nb])
+            first = [x for x in nb if 0.5 <= x[0] < 7.5]
+            med = summ([b for _, b in first])[0]
+            A2['ts'] = min(first, key=lambda x: abs(x[1] - med))[0] if first else 3.5
+        fr_path = os.path.join(HOME, 'qc-frames', 'ladder-%s.json' % sid)
+        os.makedirs(os.path.dirname(fr_path), exist_ok=True)
+        L = load(fr_path, {'id': sid, 'name': row.get('n'), 'stills': {}})
+        if 'ref' not in A2:
+            A2['ref'] = nr(ref, None, secs, 8)
+            L['stills']['source'] = still(ref, A2['ts'])
+            json.dump(L, open(fr_path, 'w'))
+            save()
+        for name, q, args in ENCODERS:
+            k = '%s %s' % (name, q)
+            if k in A2['enc']:
+                continue
+            wait_idle()
+            out = os.path.join(TMP, sid + '.enc.mp4')
+            rc, err = ff(['-v', 'error', '-y', '-i', ref] + args + ['-an', out])
+            if rc or not os.path.exists(out):
+                A2['enc'][k] = {'err': err[-200:]}
+                save()
+                continue
+            A2['enc'][k] = {'kbps': round(os.path.getsize(out) * 8 / secs / 1000), 'ssim': ssim(out, ref), 'nr': nr(out, None, secs, 8),
+                            'block': summ([b for _, b in night_blocks(out, None, secs)])}
+            L['stills'][k] = still(out, A2['ts'])
+            json.dump(L, open(fr_path, 'w'))
+            log(row.get('n'), 'again', k, A2['enc'][k])
+            save()
+            try:
+                os.remove(out)
+            except OSError:
+                pass
+        A2['done'] = True
+        save()
+        try:
+            os.remove(ref)
+        except OSError:
+            pass
+
+
+def part_b3(C):
+    """The sample again, with its night scenes chosen as NIGHT: eight of them, in each the blocks of its night frames (the median, and the
+    worst tenth), the measures that need no original, and a still of the three darkest at a typical frame."""
+    first = ['f34e2b60efde7e4526edf82df4177d49', '3f289b14eb163592b723b81bba35648f', 'e211d1343c507720d4121f66c8428299', '3601a66792c09244702a6614ec5c9ddd']
+    for fid in sorted(SAMPLE, key=lambda f: f not in first):   # (Obsession (2026), known to break up at night, and Marty Supreme first;
+        old = R['b3'].get(fid) or {}                           # then two near the disc's own)
+        if old.get('done') or old.get('err'):
+            continue
+        e = C.get(fid) or {}
+        src, row = e.get('p'), e.get('r') or {}
+        if not src or not os.path.exists(src):
+            R['b3'][fid] = {'name': row.get('n'), 'err': 'not found'}
+            save()
+            continue
+        wait_idle()
+        B = R['b3'][fid] = {'name': row.get('n'), 'y': row.get('y'), 'row': {k: row.get(k) for k in ('v', 'b', 'w', 'h', 'vk', 'fps', 'mbps', 'c', 'gn')}}
+        sc = night_scenes(src, duration(src), 8)
+        out, stills = [], []
+        for i, (y, t) in enumerate(sc):
+            wait_idle()
+            nb = night_blocks(src, t, 4.0)
+            md, p9 = summ([b for _, b in nb])
+            out.append({'t': t, 'luma': y, 'frames': len(nb), 'block': md, 'block90': p9, 'nr': nr(src, t + 1, 2.0, 4)})
+            if i < 3:   # (the three darkest: a still at a typical frame, not the keyframe itself)
+                later = [x for x in nb if x[0] >= 0.5]
+                if later:
+                    ts = min(later, key=lambda x: abs(x[1] - md))[0]
+                    png = still(src, t + ts)
+                    if png:
+                        stills.append({'t': round(t + ts, 2), 'luma': y, 'block': round(min(later, key=lambda x: abs(x[1] - md))[1], 3), 'png': png})
+        if stills:
+            os.makedirs(os.path.join(HOME, 'qc-frames'), exist_ok=True)
+            json.dump({'id': fid, 'stills': stills}, open(os.path.join(HOME, 'qc-frames', 'n-' + fid + '.json'), 'w'))
+        B['scenes'] = out
+        B['stills'] = len(stills)
+        bl = [x['block'] for x in out if x['block'] is not None and x['frames'] >= 10]
+        B['block'] = summ(bl)[0]
+        B['block_hi'] = round(sorted(bl)[-2], 3) if len(bl) >= 2 else (bl[0] if bl else None)   # (its second worst scene)
+        B['done'] = True
+        log(row.get('n'), 'night scenes', len(out), 'blocks', B['block'], 'second worst', B['block_hi'])
+        save()
 
 
 def part_a(C):
@@ -166,37 +502,9 @@ def part_a(C):
                 A['err'] = 'not found'
             continue
         wait_idle()
-        ref = os.path.join(TMP, sid + '.ref.mkv')
-        if not os.path.exists(ref):
-            dur = duration(src)
-            sc = A.get('scenes') or dark_scenes(src, dur, 2)
-            A['scenes'] = sc
-            save()
-            if not sc:
-                A['err'] = 'no dark scenes found'
-                A['done'] = True
-                save()
-                continue
-            parts = []
-            for i, (_, t) in enumerate(sc[:2]):   # (two 8-second stretches, joined: the reference, without loss (FFV1))
-                p_ = os.path.join(TMP, '%s.p%d.mkv' % (sid, i))
-                rc, err = ff(['-v', 'error', '-y', '-ss', '%.3f' % max(0, t - 2), '-t', '8', '-i', src, '-map', '0:v:0', '-an', '-sn', '-dn',
-                              '-vf', 'format=yuv420p', '-c:v', 'ffv1', '-level', '3', p_])
-                if rc == 0:
-                    parts.append(p_)
-            lst = os.path.join(TMP, sid + '.txt')
-            open(lst, 'w').write(''.join("file '%s'\n" % p_ for p_ in parts))
-            rc, err = ff(['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', ref])
-            for p_ in parts + [lst]:
-                try:
-                    os.remove(p_)
-                except OSError:
-                    pass
-            if rc or not os.path.exists(ref):
-                A['err'] = 'its stretch couldn’t be cut: ' + err[-200:]
-                A['done'] = True
-                save()
-                continue
+        ref = cut_ref(sid, src, A)
+        if not ref:
+            continue
         secs = duration(ref) or 16.0
         A['secs'] = round(secs, 2)
         A['ref_block'] = A.get('ref_block') or blocks(ref)
@@ -231,7 +539,7 @@ def part_a(C):
 def part_b(C):
     for fid in SAMPLE:
         old = R['b'].get(fid) or {}
-        if old.get('err') or 'stills' in old:
+        if old.get('err') or ('stills' in old and 'nr' in old):
             continue
         e = C.get(fid) or {}
         src, row = e.get('p'), e.get('r') or {}
@@ -239,7 +547,7 @@ def part_b(C):
             R['b'][fid] = dict(old, name=row.get('n'), err='not found')
             save()
             continue
-        if old.get('scenes') is not None:   # (measured by the version before, without its stills: only those now)
+        if old.get('scenes') is not None:   # (measured by a version before: only what it didn't do now)
             B = old
             sc = [(y, t) for y, t, _ in old['scenes']]
         else:
@@ -252,21 +560,22 @@ def part_b(C):
                 wait_idle()
                 out.append([round(y, 1), round(t, 1), blocks(src, t)])
             B['scenes'] = out
-        stills = []
-        for y, t in sorted(sc)[:3]:   # (its three darkest: one still from each, at its own size, the middle 768 x 432)
+        if 'stills' not in B:
+            stills = []
+            for y, t in sorted(sc)[:3]:   # (its three darkest: one still from each, at its own size, the middle 768 x 432)
+                wait_idle()
+                png = still(src, t + 1.5)
+                if png:
+                    stills.append({'t': round(t + 1.5, 1), 'luma': round(y, 1), 'png': png})
+            if stills:
+                os.makedirs(os.path.join(HOME, 'qc-frames'), exist_ok=True)
+                json.dump({'id': fid, 'stills': stills}, open(os.path.join(HOME, 'qc-frames', fid + '.json'), 'w'))
+            B['stills'] = len(stills)
+        nrs = []
+        for y, t in sc:   # (each of its six darkest scenes: 2 seconds from 1 second in, 4 frames)
             wait_idle()
-            try:
-                p = subprocess.run([FF, '-hide_banner', '-nostdin', '-v', 'error', '-ss', '%.3f' % (t + 1.5), '-i', src, '-map', '0:v:0', '-frames:v', '1',
-                                    '-vf', "format=yuv420p,lutyuv=y='clip((val-16)*3+16,16,235)',crop=min(768\\,iw):min(432\\,ih)",
-                                    '-f', 'image2', '-c:v', 'png', 'pipe:1'], capture_output=True, timeout=600)
-                if p.returncode == 0 and p.stdout:
-                    stills.append({'t': round(t + 1.5, 1), 'luma': round(y, 1), 'png': base64.b64encode(p.stdout).decode('ascii')})
-            except subprocess.SubprocessError:
-                pass
-        if stills:
-            os.makedirs(os.path.join(HOME, 'qc-frames'), exist_ok=True)
-            json.dump({'id': fid, 'stills': stills}, open(os.path.join(HOME, 'qc-frames', fid + '.json'), 'w'))
-        B['stills'] = len(stills)
+            nrs.append(nr(src, t + 1, 2.0, 4))
+        B['nr'] = nrs
         ok = [x[2] for x in B['scenes'] if x[2] is not None]
         B['block'] = round(sum(ok) / len(ok), 3) if ok else None
         B['worst'] = round(max(ok), 3) if ok else None
@@ -279,14 +588,35 @@ if __name__ == '__main__':
         os.nice(10)
     except OSError:
         pass
-    if R.get('done_v', 0) >= 2:   # (2: with the films' stills; a check finished by the version before them carries on for those)
+    if R.get('done_v', 0) >= 3:   # (2: with the films' stills; 3: with the measures that need no original; a check finished by a version
+        sys.exit(0)               # before carries on for what it didn't do)
+    said = False
+    while True:   # (one at a time: a check started by the gateway before it was restarted may still be running)
+        try:
+            ps = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, timeout=30).stdout
+        except (subprocess.SubprocessError, OSError):
+            ps = ''
+        others = [w for w in (l.split() for l in ps.splitlines()) if len(w) > 2 and w[0] != str(os.getpid()) and
+                  'ython' in os.path.basename(w[1]) and w[2].endswith('quality-check.py')]   # (Python running this script, not itself)
+        if not others:
+            break
+        if not said:
+            log('another quality check is still running: waiting for it')
+            said = True
+        time.sleep(60)
+    R.clear()
+    R.update(load(OUT, {}))
+    for k in ('a', 'b', 'a2', 'b3'):
+        R.setdefault(k, {})
+    if R.get('done_v', 0) >= 3:
         sys.exit(0)
     C = rows()
     log('quality check: %d films to compare formats on, %d films to measure' % (len(SOURCES), len(SAMPLE)))
     part_a(C)
-    part_b(C)
+    part_a2(C)
+    part_b3(C)
     R['done'] = int(time.time())
-    R['done_v'] = 2
+    R['done_v'] = 3
     save()
     shutil.rmtree(TMP, ignore_errors=True)
     log('quality check: done')
