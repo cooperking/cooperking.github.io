@@ -9,10 +9,13 @@ working files are in ~/Grifflix/qc-tmp and deleted as it goes.
      and 10-bit, and this Mac's video chip (HEVC and H.264, as Grifflix made films smaller): each compared with its source, the shadows
      brought up four times (SSIM, and blockdetect for blocks): how many Mbps each format needs for the same picture in the dark.
   B. Films: a sample of 72 of the library's own films, across the rating and the formats: how blocky their six darkest scenes are,
-     the shadows brought up four times, in the middle of the picture (so black bars don't count).
+     the shadows brought up four times, in the middle of the picture (so black bars don't count); and a still from the middle of each of
+     its three darkest scenes (768 x 432 of its own pixels, shadows brought up three times, PNG), kept in ~/Grifflix/qc-frames/<id>.json,
+     to be looked at: blockdetect can't be compared between formats (tried, 10 Dec 2026: x265 10-bit read 1.09 at every quality, while
+     its SSIM went from 0.88 to 0.95), so the films' darkest pictures are looked at themselves.
 
 Results kept in ~/Grifflix/quality-check.json as it goes; it carries on where it stopped if it's started again."""
-import json, os, re, shutil, subprocess, sys, time
+import base64, json, os, re, shutil, subprocess, sys, time
 
 HOME = os.environ.get('QC_HOME') or os.path.expanduser('~/Grifflix')   # (QC_*: for trying it out elsewhere)
 OUT = os.path.join(HOME, 'quality-check.json')
@@ -227,24 +230,44 @@ def part_a(C):
 
 def part_b(C):
     for fid in SAMPLE:
-        if fid in R['b'] and (R['b'][fid].get('scenes') is not None or R['b'][fid].get('err')):
+        old = R['b'].get(fid) or {}
+        if old.get('err') or 'stills' in old:
             continue
         e = C.get(fid) or {}
         src, row = e.get('p'), e.get('r') or {}
-        B = R['b'][fid] = {'name': row.get('n'), 'y': row.get('y'), 'row': {k: row.get(k) for k in ('v', 'b', 'w', 'h', 'vk', 'fps', 'mbps', 'c', 'gn')}}
         if not src or not os.path.exists(src):
-            B['err'] = 'not found'
+            R['b'][fid] = dict(old, name=row.get('n'), err='not found')
             save()
             continue
-        wait_idle()
-        dur = duration(src)
-        sc = dark_scenes(src, dur, 6)
-        out = []
-        for y, t in sc:
+        if old.get('scenes') is not None:   # (measured by the version before, without its stills: only those now)
+            B = old
+            sc = [(y, t) for y, t, _ in old['scenes']]
+        else:
+            B = R['b'][fid] = {'name': row.get('n'), 'y': row.get('y'), 'row': {k: row.get(k) for k in ('v', 'b', 'w', 'h', 'vk', 'fps', 'mbps', 'c', 'gn')}}
             wait_idle()
-            out.append([round(y, 1), round(t, 1), blocks(src, t)])
-        B['scenes'] = out
-        ok = [x[2] for x in out if x[2] is not None]
+            dur = duration(src)
+            sc = dark_scenes(src, dur, 6)
+            out = []
+            for y, t in sc:
+                wait_idle()
+                out.append([round(y, 1), round(t, 1), blocks(src, t)])
+            B['scenes'] = out
+        stills = []
+        for y, t in sorted(sc)[:3]:   # (its three darkest: one still from each, at its own size, the middle 768 x 432)
+            wait_idle()
+            try:
+                p = subprocess.run([FF, '-hide_banner', '-nostdin', '-v', 'error', '-ss', '%.3f' % (t + 1.5), '-i', src, '-map', '0:v:0', '-frames:v', '1',
+                                    '-vf', "format=yuv420p,lutyuv=y='clip((val-16)*3+16,16,235)',crop=min(768\\,iw):min(432\\,ih)",
+                                    '-f', 'image2', '-c:v', 'png', 'pipe:1'], capture_output=True, timeout=600)
+                if p.returncode == 0 and p.stdout:
+                    stills.append({'t': round(t + 1.5, 1), 'luma': round(y, 1), 'png': base64.b64encode(p.stdout).decode('ascii')})
+            except subprocess.SubprocessError:
+                pass
+        if stills:
+            os.makedirs(os.path.join(HOME, 'qc-frames'), exist_ok=True)
+            json.dump({'id': fid, 'stills': stills}, open(os.path.join(HOME, 'qc-frames', fid + '.json'), 'w'))
+        B['stills'] = len(stills)
+        ok = [x[2] for x in B['scenes'] if x[2] is not None]
         B['block'] = round(sum(ok) / len(ok), 3) if ok else None
         B['worst'] = round(max(ok), 3) if ok else None
         log(row.get('n'), 'blocks', B['block'], 'worst', B['worst'])
@@ -256,13 +279,14 @@ if __name__ == '__main__':
         os.nice(10)
     except OSError:
         pass
-    if R.get('done'):
+    if R.get('done_v', 0) >= 2:   # (2: with the films' stills; a check finished by the version before them carries on for those)
         sys.exit(0)
     C = rows()
     log('quality check: %d films to compare formats on, %d films to measure' % (len(SOURCES), len(SAMPLE)))
     part_a(C)
     part_b(C)
     R['done'] = int(time.time())
+    R['done_v'] = 2
     save()
     shutil.rmtree(TMP, ignore_errors=True)
     log('quality check: done')
