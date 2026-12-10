@@ -14292,12 +14292,37 @@ def night_check():
     if not os.path.exists(script) or os.path.exists(os.path.expanduser('~/Grifflix/night-check.stop')):
         return
     log('Night check: started (how much of each film is dark, and how much of that breaks up; only reads them)')
-    try:
-        with open(os.path.expanduser('~/Grifflix/night-check.log'), 'a', encoding='utf-8') as f_:
-            r = subprocess.run([sys.executable, script], stdout=f_, stderr=subprocess.STDOUT, timeout=7 * 24 * 3600)
-        log('Night check: finished (%s)' % r.returncode)
-    except Exception as e:
-        log('Night check: stopped:', e)
+    # (started again when an update brings a new night-check.py, 10 Dec 2026: the gateway itself isn't restarted for an update that
+    # changes only night-check.py, so the one already running went on measuring films the old way for hours)
+    while True:
+        try:
+            m0 = os.path.getmtime(script)
+            with open(os.path.expanduser('~/Grifflix/night-check.log'), 'a', encoding='utf-8') as f_:
+                p_ = subprocess.Popen([sys.executable, script], stdout=f_, stderr=subprocess.STDOUT, start_new_session=True)
+                t0, new_ = time.time(), False
+                while p_.poll() is None:
+                    time.sleep(60)
+                    try:
+                        new_ = os.path.getmtime(script) != m0
+                    except Exception:
+                        new_ = False
+                    if new_ or time.time() - t0 > 7 * 24 * 3600:
+                        import signal
+                        try:
+                            os.killpg(p_.pid, signal.SIGTERM)   # (its ffmpeg with it)
+                            p_.wait(60)
+                        except Exception:
+                            p_.kill()
+                        break
+            if not new_:
+                log('Night check: finished (%s)' % p_.returncode)
+                return
+            log('Night check: started again with its update')
+            if os.path.exists(os.path.expanduser('~/Grifflix/night-check.stop')):
+                return
+        except Exception as e:
+            log('Night check: stopped:', e)
+            return
 
 
 def pic_local(g):
