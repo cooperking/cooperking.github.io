@@ -76,7 +76,8 @@ SOFTWARE = [('grifflix-gateway.py', os.path.join(APP_DIR, 'grifflix-gateway.py')
             ('criterion_extras.py', os.path.join(APP_DIR, 'criterion_extras.py'), 'CRITERION'),   # (which Criterion cover, insert and booklet goes with which film: 1 Dec 2026)
             ('critbook.py', os.path.expanduser('~/Grifflix/critbook.py'), 'Criterion booklets made readable'),
             ('moviedrome.py', os.path.join(APP_DIR, 'moviedrome.py'), 'MOVIEDROME'),
-            ('quality-check.py', os.path.expanduser('~/Grifflix/quality-check.py'), 'picture worth')]   # (the rating checked against films' dark scenes, once: 10 Dec 2026)   # (Moviedrome's films, for Alex Cox's introductions: 7 Dec 2026)   # (each booklet's words read, its pages upright: 6 Dec 2026)   # (which Criterion cover, insert and booklet goes with which film: 1 Dec 2026)
+            ('quality-check.py', os.path.expanduser('~/Grifflix/quality-check.py'), 'picture worth'),
+            ('night-check.py', os.path.expanduser('~/Grifflix/night-check.py'), 'dark minutes')]   # (how much of each film is dark, and how much of that breaks up: 10 Dec 2026)   # (the rating checked against films' dark scenes, once: 10 Dec 2026)   # (Moviedrome's films, for Alex Cox's introductions: 7 Dec 2026)   # (each booklet's words read, its pages upright: 6 Dec 2026)   # (which Criterion cover, insert and booklet goes with which film: 1 Dec 2026)
 LIBS = {'movies': ('Movies', 'movies'), 'tv': ('TV', 'tvshows'), 'home': ('Home videos', 'homevideos')}
 
 
@@ -3850,6 +3851,17 @@ def make_handler(g):
                     log('Dark scenes: %s %s' % (str(b.get('name') or id_)[:120], {'fine': 'looks fine', 'bad': 'breaks up: to replace'}.get(v_, 'not looked at after all')))
             return self.send_json(200, {'marks': M})
 
+        def api_nightcheck(self, me, user, q, b):
+            """John's only: night-check.py's results, for the Replace tab: each film's minutes of dark scenes, how many of the stretches
+            measured broke into blocks, and so about how many minutes are likely to break up (John, 10 Dec 2026, "it's also worth knowing how
+            often it's likely to be an issue anyway"). GET {films: {id: {mins, dark, share, measured, blocky, breaks, bit, at}}, total, at}."""
+            if not me.get('owner'):
+                return self.send_json(403, {'error': 'Only John.'})
+            R_ = load(os.path.expanduser('~/Grifflix/night-check.json'), {}) or {}
+            F_ = {k: {k2: v.get(k2) for k2 in ('mins', 'dark', 'share', 'measured', 'blocky', 'breaks', 'bit', 'at', 'err') if v.get(k2) is not None}
+                  for k, v in (R_.get('films') or {}).items()}
+            return self.send_json(200, {'films': F_, 'total': R_.get('total') or 0, 'at': R_.get('at'), 'done': R_.get('done')})
+
         def api_bfi(self, me, user, q, b):
             """John's only: Mark Kermode's introductions, put in BFI Kermode on the G-Drive: those put with their films, and those not, with the
             likeliest films; POST {op: 'move', file, id}: one put with the film John chose; {op: 'look'}: looked at now; GET tmdb=: TMDB searched;
@@ -5384,7 +5396,7 @@ def make_handler(g):
         def look(self, what, q):
             LOOKED['at'] = time.time()
             home = os.path.expanduser('~/Grifflix')
-            LOGS = {'quality': os.path.join(home, 'quality-check.log'), 'kermode': os.path.join(home, 'kermode.log'), 'duplicates': os.path.join(home, 'duplicates.log'), 'criterion': os.path.join(home, 'criterion-covers.log'), 'criterion-auto': os.path.join(home, 'criterion-auto.log'), 'criterion-sheet': os.path.join(home, 'criterion-sheet.log'), 'gateway': os.path.join(APP_DIR, 'gateway.log'), 'tunnel': os.path.join(APP_DIR, 'tunnel.log'), 'setup': os.path.join(APP_DIR, 'setup.log'),
+            LOGS = {'quality': os.path.join(home, 'quality-check.log'), 'night': os.path.join(home, 'night-check.log'), 'kermode': os.path.join(home, 'kermode.log'), 'duplicates': os.path.join(home, 'duplicates.log'), 'criterion': os.path.join(home, 'criterion-covers.log'), 'criterion-auto': os.path.join(home, 'criterion-auto.log'), 'criterion-sheet': os.path.join(home, 'criterion-sheet.log'), 'gateway': os.path.join(APP_DIR, 'gateway.log'), 'tunnel': os.path.join(APP_DIR, 'tunnel.log'), 'setup': os.path.join(APP_DIR, 'setup.log'),
                     'convert': os.path.join(home, 'convert.log'), 'convert-out': os.path.join(home, 'convert.out'), 'gdrive': os.path.join(home, 'gdrive.log'), 'backup': os.path.join(home, 'backup.out'),
                     'move': os.path.expanduser('~/Library/Logs/grifflix-move.log')}   # (the new Mac mini's move, 28 Nov 2026: what it did, if asked)
             SECRETISH = re.compile(r'(rclone\.conf|token|secret|password|\.pickle$|client_secret|\.pem$|\.key$|settings\.json$)', re.I)
@@ -14269,6 +14281,25 @@ def quality_check():
         log('Quality check: stopped:', e)
 
 
+def night_check():
+    """How much of each film is dark, and how much of that breaks into blocks (night-check.py), by itself, only while nobody's watching; it
+    only reads films (John, 10 Dec 2026, "it's also worth knowing how often it's likely to be an issue anyway. Obsession had many key scenes
+    in the dark, so we need to go deeper into testing"). Started again where it stopped after a restart; a film measured again only if its
+    file has changed, so films that come later are measured at the next start."""
+    import subprocess
+    time.sleep(240)
+    script = os.path.expanduser('~/Grifflix/night-check.py')
+    if not os.path.exists(script) or os.path.exists(os.path.expanduser('~/Grifflix/night-check.stop')):
+        return
+    log('Night check: started (how much of each film is dark, and how much of that breaks up; only reads them)')
+    try:
+        with open(os.path.expanduser('~/Grifflix/night-check.log'), 'a', encoding='utf-8') as f_:
+            r = subprocess.run([sys.executable, script], stdout=f_, stderr=subprocess.STDOUT, timeout=7 * 24 * 3600)
+        log('Night check: finished (%s)' % r.returncode)
+    except Exception as e:
+        log('Night check: stopped:', e)
+
+
 def pic_local(g):
     """Picture subtitles read into text on the Mac mini itself, when John has chosen it and it's one that can (Apple Silicon, with macOS's
     text recognition: the new one, not the 2010 one), one at a time, never while someone's watching."""
@@ -15782,7 +15813,7 @@ UPDATE_NOW = threading.Event()   # (Claude's word that something's just gone ont
 
 
 # (the scripts an update may put on this Mac for the first time; any other a script John hasn't got here, which stays away)
-FIRST_TIME = ('grifflix-gateway.py', 'convert.py', 'subtitles.py', 'poster-add.py', 'criterion.py', 'criterion-covers.py', 'duplicates.py', 'gdrive.py', 'kermode.py', 'bfi_kermode.py', 'criterion_extras.py', 'critbook.py', 'moviedrome.py', 'picsubs.py', 'quality-check.py')   # (Moviedrome's films: it never came, being new, 7 Dec 2026)   # (picsubs.py: never came to the new Mac mini, so every picture subtitle failed there at once when John switched it on: 9 Dec 2026)
+FIRST_TIME = ('grifflix-gateway.py', 'convert.py', 'subtitles.py', 'poster-add.py', 'criterion.py', 'criterion-covers.py', 'duplicates.py', 'gdrive.py', 'kermode.py', 'bfi_kermode.py', 'criterion_extras.py', 'critbook.py', 'moviedrome.py', 'picsubs.py', 'quality-check.py', 'night-check.py')   # (Moviedrome's films: it never came, being new, 7 Dec 2026)   # (picsubs.py: never came to the new Mac mini, so every picture subtitle failed there at once when John switched it on: 9 Dec 2026)
 
 
 def keep_updating(g):
@@ -16264,6 +16295,7 @@ def serve():
     threading.Thread(target=one_percent_once, args=(g,), daemon=True).start()   # (once: 1% (Outlaws) put right: 26 Nov 2026)
     threading.Thread(target=pic_local, args=(g,), daemon=True).start()
     threading.Thread(target=quality_check, daemon=True).start()
+    threading.Thread(target=night_check, daemon=True).start()
     threading.Thread(target=bfi_loop, args=(g,), daemon=True).start()
     threading.Thread(target=md_loop, args=(g,), daemon=True).start()   # (Moviedrome's introductions: 7 Dec 2026)
     threading.Thread(target=critx_loop, args=(g,), daemon=True).start()

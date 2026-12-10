@@ -903,7 +903,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
           <p class="stat"><b>Picture worth</b> is how much its picture gets, in Mbps, counted as if it were H.264 at full 1080p at 24 frames a second, so every film can be compared. A film’s own Mbps can’t be: it includes the sound (often 0.2 to 0.6 Mbps), HEVC needs about 60% of H.264’s Mbps for the same picture, a letterboxed or smaller picture has fewer pixels to fill, and a film at 50 or 60 frames a second spreads its Mbps over twice the frames. So H.264 at 1.9 Mbps, of which the picture is 1.3, is worth 1.3, and HEVC at 1.2 Mbps, of which the picture is 1.0, is worth 1.6.</p>
           <p class="stat"><b>The check</b>, on 10 December: two judges looked at the three darkest scenes of 72 of your films, the shadows brightened to show any blocks, without knowing which film it was or its picture worth. <b>As poor as Obsession</b> means they scored it as badly as Obsession (2026). <b>Showed blocks</b> means some blocks once brightened, which may not show on a TV. <b>Looked fine</b> means no blocks even brightened.</p>
         </details>
-        <div class="state" id="dkopts" hidden><label class="rplab">Show <select id="dkshow" aria-label="Which films" style="max-width:320px"></select></label><label class="rplab">Order within each group <select id="dkord" aria-label="Order within each group" style="max-width:250px"><option value="known">Best-known first</option><option value="worst">Worst picture first</option><option value="loss">Most made smaller first</option><option value="az">A to Z</option></select></label><input type="search" id="rpq" class="name" placeholder="A film’s name" autocomplete="off" style="max-width:220px"></div>
+        <div class="state" id="dkopts" hidden><label class="rplab">Show <select id="dkshow" aria-label="Which films" style="max-width:320px"></select></label><label class="rplab">Order within each group <select id="dkord" aria-label="Order within each group" style="max-width:250px"><option value="known">Best-known first</option><option value="worst">Worst picture first</option><option value="loss">Most made smaller first</option><option value="breaks">Most minutes breaking up first</option><option value="az">A to Z</option></select></label><input type="search" id="rpq" class="name" placeholder="A film’s name" autocomplete="off" style="max-width:220px"></div>
         <p class="stat" id="rpordsay" style="margin-top:0"></p>
         <div class="state" id="dkbar" hidden><button class="btn primary" type="button" id="dksto">Open in Search Tab Opener</button><button class="btn" type="button" id="dkall">Tick all</button><button class="btn" type="button" id="dkgo" disabled>Open ticked in Grifflix</button><button class="btn" type="button" id="dkcopy">Copy for Google Sheets</button></div>
         <p class="stat" style="margin:4px 0 0">Look at a dark scene or two: <b>Looks fine</b> takes a film off the list; <b>Breaks up</b> moves it into group 1.</p>
@@ -4422,6 +4422,10 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     fetch(GW + '/api/darkcheck', { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : r.status === 404 ? { marks: {}, old: true } : Promise.reject(new Error('The Mac mini didn’t answer.')); })
       .then(function (j) { DK.marks = j.marks || {}; DK.old = !!j.old; dkDraw(); if (LB.all) lbDraw(); }).catch(function () { dkDraw(); });
+    // (how much of each film is dark, and how much of that breaks up, as the Mac mini measures them: John, 10 Dec 2026, "it's also worth
+    // knowing how often it's likely to be an issue anyway. Obsession had many key scenes in the dark")
+    fetch(GW + '/api/nightcheck', { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.films) { DK.nc = j; dkDraw(); } }).catch(function () {});
   }
   // ---- The Replace tab: the one list of films to replace (John, 10 Dec 2026, "It's not clear what order you're talking about. The admin
   // isn't clear. You have two to replace sections in it. Most important first isn't a clear measure - by what basis importance? Rework the
@@ -4442,6 +4446,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     known: { n: 'Best-known first', say: 'Within each group: the films in the most of your collections first (the three Criterion ones count as one, and the AFI lists as one), then the highest TMDB rating.' },
     worst: { n: 'Worst picture first', say: 'Within each group: the lowest picture worth first.' },
     loss: { n: 'Most made smaller first', say: 'Within each group: the films Grifflix shrank the most first (the picture worth of the copy before, divided by the copy now). Films Grifflix didn’t make smaller come after, worst picture first.' },
+    breaks: { n: 'Most minutes breaking up first', say: 'Within each group: the films with the most minutes likely to break up first (its minutes of dark scenes, times the share of the dark stretches measured in it that broke into blocks). Films not measured yet come after, worst picture first.' },
     az: { n: 'A to Z', say: 'Within each group: A to Z.' }
   };
   var DKV = { show: 'all', ord: 'known' };
@@ -4486,6 +4491,15 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     if (gn.length) S.push(esc(gn.join(', ')) + ': likely to have many night scenes');
     return S;
   }
+  function rpDarkSay(x) {   // (how much of it is dark, and how much of that breaks up, as the Mac mini measured it)
+    var c = x.rq && x.rq.nc;
+    if (!DK.nc) return '';
+    if (!c) return '<span class="why2">Dark scenes: not measured yet</span>';
+    var pc = Math.round((c.share || 0) * 100);
+    return '<span class="plan"><b>Dark scenes</b>: ' + c.dark + ' of its ' + Math.round(c.mins) + ' minutes (' + pc + '%)' +
+      (c.bit > 8 ? ' · 10-bit: it smears rather than forming blocks, so breaking up isn’t measured' :
+        c.measured ? ' · ' + c.blocky + ' of ' + c.measured + ' dark stretches measured broke into blocks · about <b>' + c.breaks + ' minutes</b> likely to break up' : ' · too few dark frames to measure blocks') + '</span>';
+  }
   function dkDraw() {
     if (!LB.all) { $('#rpsay').textContent = 'Looking at the library…'; return; }
     var M = DK.marks, mk = function (x) { return (M[x.id] || {}).v || ''; };
@@ -4494,7 +4508,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       var g = rpGroup(x);
       if (!g) { var wv = !x.tv && !x.hdrt ? lbWorth(x) : null; if (wv != null) { if (wv < 3) off.lo++; else off.hi++; if (rpMadeSmaller(x) && lbPic(x) >= GOODLINE) off.big++; } return; }
       var kn = rpKnown(x), wb = rpWas(x), wv2 = lbWorth(x);
-      x.rq = { g: g, gi: RPGI[g], kn: kn, w: wv2 == null ? 99 : wv2, loss: rpMadeSmaller(x) && wb != null && wv2 ? wb / wv2 : 0 };
+      var nc = DK.nc && DK.nc.films[x.id];
+      x.rq = { g: g, gi: RPGI[g], kn: kn, w: wv2 == null ? 99 : wv2, loss: rpMadeSmaller(x) && wb != null && wv2 ? wb / wv2 : 0, nc: nc && !nc.err ? nc : null };
       all.push(x);
     });
     var vis = all.filter(function (x) { return mk(x) !== 'fine'; }), fine = all.length - vis.length;
@@ -4510,6 +4525,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       known: function (p, q) { return q.rq.kn.n - p.rq.kn.n || q.rq.kn.r - p.rq.kn.r || p.rq.w - q.rq.w || az(p, q); },
       worst: function (p, q) { return p.rq.w - q.rq.w || az(p, q); },
       loss: function (p, q) { return q.rq.loss - p.rq.loss || p.rq.w - q.rq.w || az(p, q); },
+      breaks: function (p, q) { var bp = p.rq.nc && p.rq.nc.breaks != null ? p.rq.nc.breaks : -1, bq = q.rq.nc && q.rq.nc.breaks != null ? q.rq.nc.breaks : -1; return bq - bp || p.rq.w - q.rq.w || az(p, q); },
       az: az }[DKV.ord];
     L.sort(function (p, q) { return p.rq.gi - q.rq.gi || O(p, q); });
     DK.cur = L;
@@ -4519,7 +4535,11 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         '<small>' + g.who + (g.found ? ' <i>In the check:</i> ' + g.found : '') + '</small></div>';
     }).join('') +
       '<div class="rpg rpoff"><b>Not on the list</b> <span class="rpn">' + (off.lo + off.hi) + ' films</span><small>Picture worth 2.1 to 3: <b>' + off.lo + '</b>. In the check, 4 of 17 at this level were as poor as Obsession, so some of these will be too, but nothing in the file tells which: mark one <b>Breaks up</b> when you see it and it goes into group 1. ' +
-      'Picture worth 3 or more: <b>' + off.hi + '</b>; in the check, 1 of 33. ' + (off.big ? off.big + ' of these were made smaller by Grifflix but still have picture worth 5 or more. ' : '') + 'TV episodes and HDR films aren’t judged here.</small></div>';
+      'Picture worth 3 or more: <b>' + off.hi + '</b>; in the check, 1 of 33. ' + (off.big ? off.big + ' of these were made smaller by Grifflix but still have picture worth 5 or more. ' : '') + 'TV episodes and HDR films aren’t judged here.</small></div>' +
+      '<div class="rpg rpoff"><b>How much of each film is dark</b> <span class="rpn">' + (DK.nc ? vis.filter(function (x) { return x.rq.nc; }).length + ' of ' + vis.length + ' measured' : 'not yet') + '</span><small>The Mac mini goes through every film while nobody’s watching: the 72 looked at by eye first, then the films on this list, then the rest. ' +
+      'It measures how many minutes are dark (the middle of the picture under about a fifth of full brightness, not counting fades to black, titles or credits), then looks at 12 dark stretches spread through them and counts how many break into blocks. ' +
+      'Minutes likely to break up = the dark minutes × the share of those stretches that broke up. 10-bit films smear rather than form blocks, so only their dark minutes are measured. ' +
+      'It isn’t used to choose the groups yet: it’s being checked against the films looked at by eye first.</small></div>';
     $('#rpsay').innerHTML = '<b>' + vis.length + '</b> film' + (vis.length === 1 ? '' : 's') + ' on the list' + (fine ? ' · <b>' + fine + '</b> you’ve marked Looks fine, taken off' : '') +
       (STAND ? '' : ' · reading your collections…') + (DK.old ? ' · the Mac mini keeps what you mark once it’s updated (a few minutes)' : '') + (LB.at ? ' · as of ' + esc(when(LB.at * 1000)) : '');
     $('#dkshow').innerHTML = '<option value="all"' + (DKV.show === 'all' ? ' selected' : '') + '>Every group (' + cnt.all + ')</option>' +
@@ -4537,7 +4557,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         '<span class="spec">' + (wv != null ? '<b>Picture worth ' + wv.toFixed(2) + '</b> · ' : '') + x.g.res + (x.w ? ' · ' + x.w + '×' + x.h : '') + ' · ' + DKVN(x.v) + (x.b > 8 ? ' 10-bit' : '') +
         (x.mbps ? ' · ' + x.mbps + ' Mbps' + (x.vk ? ', the picture ' + (x.vk / 1000).toFixed(1) : '') : '') + (x.gb ? ' · ' + x.gb + ' GB' : '') + (x.mins ? ' · ' + x.mins + ' min' : '') +
         (x.fps && Math.abs(x.fps - 24) > 1.5 ? ' · ' + Math.round(x.fps) + ' frames a second' : '') + '</span>' +
-        rpSays(x).map(function (s) { return '<span class="plan">' + s + '</span>'; }).join('') +
+        rpSays(x).map(function (s) { return '<span class="plan">' + s + '</span>'; }).join('') + rpDarkSay(x) +
         '<span class="why2">' + (kn.n ? 'In ' + kn.n + ' of your collections: ' + esc(kn.c.join(' · ')) : 'In none of your collections') + (kn.r ? ' · TMDB ' + kn.r.toFixed(1) : '') + '</span>' +
         '<span class="why2">' + (m !== 'fine' ? '<button type="button" class="lbnext" data-dk="fine" data-id="' + esc(x.id) + '" data-n="' + esc(x.n) + '">Looks fine</button>' : '') +
         (m !== 'bad' ? '<button type="button" class="lbnext" data-dk="bad" data-id="' + esc(x.id) + '" data-n="' + esc(x.n) + '">Breaks up</button>' : '') +
@@ -4560,12 +4580,13 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   function dkTxt(h) { return String(h || '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&'); }
   function dkRows(list) {   // (for Search Tab Opener and a spreadsheet: one row a film, in the list's order, its group and place in it kept)
     var L = DK.cur || [];
-    return [['Film', 'Year', 'Place on the list', 'Group', 'Picture worth (as H.264 at 1080p)', 'Your collections it’s in', 'How many', 'TMDB rating', 'Now', 'Made by Grifflix', 'Before Grifflix made it smaller', 'Picture worth before', 'You looked', 'Grifflix link']].concat(list.map(function (x) {
+    return [['Film', 'Year', 'Place on the list', 'Group', 'Picture worth (as H.264 at 1080p)', 'Your collections it’s in', 'How many', 'TMDB rating', 'Now', 'Made by Grifflix', 'Before Grifflix made it smaller', 'Picture worth before', 'Dark minutes', 'Dark stretches that broke up', 'Minutes likely to break up', 'You looked', 'Grifflix link']].concat(list.map(function (x) {
       var q = x.rq, w = x.was, wb = rpWas(x), wv = lbWorth(x), ms = x.conv && !x.rp && (rpMadeSmaller(x) || rpChip(x));
       return [x.n || '', x.y || '', L.indexOf(x) + 1, RPG[q.gi].n, wv != null ? +wv.toFixed(2) : '', q.kn.c.join(', '), q.kn.n, q.kn.r ? +q.kn.r.toFixed(1) : '',
         x.g.res + ' ' + DKVN(x.v) + (x.b > 8 ? ' 10-bit' : '') + (x.mbps ? ', ' + x.mbps + ' Mbps' : '') + (x.gb ? ', ' + x.gb + ' GB' : ''),
         ms ? (rpMadeSmaller(x) ? 'Made smaller' : 'Converted') + ' on ' + (x.conv_where === 'mac' ? 'your Mac’s video chip' : 'the Mac mini') + (x.conv_at ? ', ' + new Date(x.conv_at * 1000).toISOString().slice(0, 10) : '') : '',
         ms && w && w.mbps ? w.v + ', ' + w.mbps + ' Mbps' + (w.gb ? ', ' + w.gb + ' GB' : '') : '', ms && wb != null ? +wb.toFixed(2) : '',
+        q.nc ? q.nc.dark : '', q.nc && q.nc.measured && q.nc.bit === 8 ? q.nc.blocky + ' of ' + q.nc.measured : '', q.nc && q.nc.breaks != null ? q.nc.breaks : '',
         { fine: 'Looks fine', bad: 'Breaks up' }[(DK.marks[x.id] || {}).v] || '', 'https://grifflix.co.uk/#film/' + (flId(x.n, x.y) || x.id)];
     }));
   }
