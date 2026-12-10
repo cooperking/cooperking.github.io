@@ -354,6 +354,60 @@ def cut_mins(ms, ticks):
     return None
 
 
+CUT_CHECKS = os.path.expanduser('~/Grifflix/cut-checks.json')
+
+
+def cut_checked(checks, path, est):
+    """Where a film's file stops, in minutes, as measured by reading it through (cut_real), once it has been; until then the estimate from
+    its size (cut_mins). The estimate is fair for an MP4 but not an MKV, whose stream rates are only tags: Tongues Untied was said to stop
+    at 37 minutes and stops at 14, Gladiator II at 126 of 138 when its data runs to 137 (10 Dec 2026). Measured on that file at that size,
+    so a new copy is measured again. Cut only when the data ends over 3 minutes early: a minute short is the end credits."""
+    c = (checks or {}).get(path or '')
+    if not c or c.get('end') is None:
+        return est
+    try:
+        if os.path.getsize(path) != c.get('size'):
+            return est
+    except OSError:
+        return est
+    return round(c['end'] / 60, 1) if c.get('secs') and c['end'] < c['secs'] - 180 else None
+
+
+def cut_real(path, stop):
+    """How far a film's picture really runs, in seconds: its file read from start to end, the picture copied to nowhere, as a player meets
+    it. None if it couldn't be read, or stop() said to give way (someone started watching). As a background job (taskpolicy -b), so a film
+    being watched from the same drive comes first."""
+    import subprocess
+    import tempfile
+    ff = next((c for c in ('/Applications/Jellyfin.app/Contents/MacOS/ffmpeg', '/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg') if os.path.exists(c)), 'ffmpeg')
+    cmd = [ff, '-v', 'error', '-nostdin', '-i', path, '-map', '0:v:0', '-c', 'copy', '-f', 'null', '-', '-progress', 'pipe:1', '-nostats']
+    if os.path.exists('/usr/sbin/taskpolicy'):
+        cmd = ['/usr/sbin/taskpolicy', '-b'] + cmd
+    end, t0, last = 0.0, time.time(), time.time()
+    with tempfile.TemporaryFile() as err:
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, text=True)
+        try:
+            for l_ in p.stdout:
+                if l_.startswith('out_time_us='):
+                    try:
+                        end = max(end, int(l_.split('=', 1)[1]) / 1e6)
+                    except ValueError:
+                        pass
+                if time.time() - last > 2:
+                    last = time.time()
+                    if stop() or time.time() - t0 > 3600:
+                        p.kill()
+                        p.wait()
+                        return None, 0
+            p.wait()
+        except Exception:
+            p.kill()
+            return None, 0
+        err.seek(0)
+        errs = sum(1 for _ in err)
+    return (end if end > 0 else None), errs
+
+
 def conv_why(ms):
     """What the converter will do to a film (as convert.py decides), or '' if it plays everywhere as it is."""
     ss = ms.get('MediaStreams') or []
@@ -2758,12 +2812,15 @@ def make_handler(g):
                     tot_ += b_
                 return tot_
             rows = []
+            checks_ = load(CUT_CHECKS, {}) or {}
             for it in quick:
                 c_ = cache.get(it['Id'])
                 if not c_:
                     continue
                 cv = made.get(os.path.normcase(c_.get('p') or '')) or made_n.get((c_.get('r') or {}).get('n') or '')
                 o = dict(c_['r'])
+                if o.get('cut') or (c_.get('p') or '') in checks_:   # (where it really stops, once measured)
+                    o['cut'] = cut_checked(checks_, c_.get('p'), o.get('cut'))
                 # (a film only repackaged keeps what's still to do, making it smaller included: its picture is as it was
                 # (John, 13 Nov 2026: Obsession, nearly 30 GB, couldn't be made smaller); one converted here is done)
                 o.update({'conv': bool(cv), 'was': (cv or {}).get('before'), 'rp': bool(cv) and str(cv.get('why') or '').startswith('to repackage'),
@@ -3664,7 +3721,7 @@ def make_handler(g):
             self.send_json(200, {'hls': hls, 'direct': direct, 'hv': bool(hevc and v0c in ('hevc', 'h265')), 'subs': subs, 'ps': ps, 'device': dev,
                                  'audio': sound_list(aus), 'aud': pick['Index'] if pick else (aus[0].get('Index') if aus else None),
                                  'pos': user['progress'].get(iid, {}).get('pos', 0), 'secs': round((it.get('RunTimeTicks') or 0) / 1e7),
-                                 'cut': cut_mins(ms, it.get('RunTimeTicks'))})   # (its file stopping partway: said in the player where it stops)
+                                 'cut': cut_checked(load(CUT_CHECKS, {}), ms.get('Path') or it.get('Path'), cut_mins(ms, it.get('RunTimeTicks')))})   # (its file stopping partway: said in the player where it stops)
 
         def subs_out(self, iid, ms, key):
             """A film's text subtitles for the player: each with whether it's a file beside the film (which a member can move
@@ -7776,7 +7833,62 @@ def keep_library_view(g):
                             ', '.join(x.get('n') or '?' for x in cut_[:8]) or 'none'))
         except Exception as e:
             log('The library view, by itself:', str(e)[:200])
+        try:
+            measure_cut(g)
+        except Exception as e:
+            log('Where cut-off films stop:', str(e)[:200])
         time.sleep(600)
+
+
+def measure_cut(g):
+    """Each film the library view says is cut off, read through once to find where it really stops (cut_real), never while someone's
+    watching, and the view put right at once: the Replace tab, the Replace list downloads are matched against, and the player all say
+    where it stops. A film found whole (or under 3 minutes short, its end credits) is off the cut-off list."""
+    rows_ = (load(os.path.expanduser('~/Grifflix/library-cache.json'), {}) or {}).get('rows') or {}
+    view_at = os.path.expanduser('~/Grifflix/library-view.json')
+    view = load(view_at, {}) or {}
+    checks = load(CUT_CHECKS, {}) or {}
+    todo = []
+    for x in view.get('films') or []:
+        c_ = rows_.get(x.get('id') or '') or {}
+        p_ = c_.get('p')
+        if not x.get('cut') or not p_:
+            continue
+        try:
+            sz = os.path.getsize(p_)
+        except OSError:
+            continue
+        if (checks.get(p_) or {}).get('size') != sz:
+            todo.append((x, p_, sz))
+    done = {}
+    for x, p_, sz in todo:
+        if someone_watching(g):
+            break
+        t0 = time.time()
+        end, errs = cut_real(p_, lambda: someone_watching(g))
+        if end is None:
+            if not someone_watching(g):
+                log('Where %s stops: couldn’t be read through' % (x.get('n') or '?'))
+            continue
+        secs = (x.get('mins') or 0) * 60
+        try:   # (its length as the media server has it, to the second)
+            it_ = g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, x['id'])) or {}
+            secs = (it_.get('RunTimeTicks') or 0) / 1e7 or secs
+        except Exception:
+            pass
+        checks = load(CUT_CHECKS, {}) or {}
+        checks[p_] = {'size': sz, 'end': round(end, 1), 'secs': round(secs, 1), 'errs': errs, 'name': x.get('n'), 'at': int(time.time())}
+        save(CUT_CHECKS, checks)
+        done[x['id']] = cut_checked(checks, p_, x.get('cut'))
+        log('Where %s stops, read through: %s of its %d minutes%s (said %s; %d s to read%s)' % (
+            x.get('n') or '?', '%.1f' % (end / 60), round(secs / 60), '' if done[x['id']] else ': whole, or near enough',
+            x.get('cut'), time.time() - t0, ', %d read errors' % errs if errs else ''))
+    if done:
+        view = load(view_at, {}) or {}
+        for x in view.get('films') or []:
+            if x.get('id') in done:
+                x['cut'] = done[x['id']]
+        save(view_at, view)
 
 
 def keep_beside_cut():
