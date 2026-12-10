@@ -3214,7 +3214,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
     <div class="pseekrow"><span id="ptcur">0:00</span><div class="pseek" id="pseek" role="slider" tabindex="0" aria-label="Where in the film" aria-valuemin="0"><div class="ptr"><div class="pbuf"></div><div class="pfill"></div></div><div class="pknob"></div><div class="ptip"></div></div><span id="ptend"></span></div>
     <div class="prow"><button class="pb" id="pplay" aria-label="Play"></button><button class="pb" data-sk="-10" aria-label="Back 10 seconds"></button><button class="pb" data-sk="30" aria-label="On 30 seconds"></button>
       <span class="pvol"><button class="pb" id="pmute" aria-label="Mute"></button><input type="range" id="pvolr" min="0" max="1" step="0.05" value="1" aria-label="Volume"></span>
-      <span class="phint">OK pause · ◀ 10 s · 30 s ▶</span><span class="pgap"></span>
+      <span class="phint">OK pause · ◀ ▶ move through, hold for faster · ▲ the bar</span><span class="pgap"></span>
       <button class="pb" id="phowb" aria-label="Is the Mac mini converting it?" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5" stroke-linecap="round"/></svg></button><button class="pb" id="paud" aria-label="Sound: soundtracks and commentaries" aria-haspopup="menu" hidden></button><button class="pb" id="psubs" aria-label="Subtitles" aria-haspopup="menu" hidden></button><button class="pb prate" id="prate" aria-label="Speed" aria-haspopup="menu">1×</button><button class="pb" id="ppip" aria-label="Picture in picture" hidden></button><button class="pb" id="pfs" aria-label="Full screen"></button></div>
     <div class="pmenu" id="pmenu" role="menu" hidden></div>
   </div>
@@ -3231,7 +3231,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '3bf868cc2255' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '0fa5f8892e75' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -10147,8 +10147,8 @@ var Demo = (function () {
    window.grifflixTV.key('play' | 'ff' | 'rew') and .back() (it closes the app when this answers 'page'). The arrows
    and OK reach the page as keys: the arrows move between whatever can be pressed, nearest in that direction. In the
    player, OK and play/pause pause and play, left and right (and rewind and fast-forward) move the place on the bar, 10 seconds
-   back or 30 on a press, further the more they're pressed or held, the film going there a second after (P.scrub); up and down
-   show the bar. */
+   back or 30 on a press, further the more they're pressed or held, the film going there a second after (P.scrub); up to the bar
+   (left and right then move through the film the same way), down to the buttons. */
 function pressables() {
   var scope = P.el.classList.contains('on') ? P.el : (dlg.open ? dlg : document);
   return $$('button, a[href], input, select, textarea, [tabindex="0"]', scope).filter(function (el) {
@@ -10225,11 +10225,17 @@ document.addEventListener('keydown', function (e) {
   }
   if (trailerOn()) { if (k === 'up' || k === 'down') { if (TP.peek) TP.peek(); var c = $('#tpclose'); if (c) c.focus(); e.preventDefault(); return; } if (document.activeElement && document.activeElement.id === 'tpclose' && k === 'ok') return; e.preventDefault(); trailerKeys(k); return; }
   if (P.el.classList.contains('on') && (!ae || ae === P.v || ae === document.body || !P.el.contains(ae))) {
-    if (k === 'up' || k === 'down') { if (P.scrubOff) P.scrubOff(); wake(); $('#pplay').focus(); e.preventDefault(); return; }   // (up to the controls: play first)
+    if (k === 'up' || k === 'down') { if (P.scrubOff) P.scrubOff(); wake(); $(k === 'up' ? '#pseek' : '#pplay').focus(); e.preventDefault(); return; }   // (up to the bar, to move through the film: John, 10 Dec 2026, "it should be possible to tab up to the play bar and move through that way"; down to the buttons)
     if (playerKeys(k, e.repeat)) { e.preventDefault(); return; }
   }
   if (P.el.classList.contains('on') && ae && ae.id === 'pseek' && (k === 'left' || k === 'right' || k === 'ok' || k === 'rew' || k === 'ff')) {   // (the bar itself chosen: the same)
     e.preventDefault(); e.stopPropagation(); playerKeys(k, e.repeat); return;
+  }
+  if (P.el.classList.contains('on') && ae && ae.id === 'pseek' && (k === 'up' || k === 'down')) {   // (from the bar: down to the buttons, up nowhere)
+    e.preventDefault(); e.stopPropagation(); wake(); if (k === 'down') { if (P.scrubOff) P.scrubOff(); $('#pplay').focus(); } return;
+  }
+  if (P.el.classList.contains('on') && ae && ae.closest && ae.closest('#pctl .prow') && k === 'up') {   // (from the buttons: up to the bar)
+    e.preventDefault(); e.stopPropagation(); wake(); $('#pseek').focus(); return;
   }
   if (P.el.classList.contains('on') && ae && ae.closest && ae.closest('#pctl') && !ae.closest('#pmenu') && k === 'down') { ae.blur(); wake(); e.preventDefault(); return; }   // (down from the controls: the remote back to pause and the jumps)
   if (ae && ae.classList && /\b(vday|hday|tday)\b/.test(ae.className)) {   // the month's theme: right and left through its days (and on into the next month's); up to the bar's words
