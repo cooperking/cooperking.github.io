@@ -890,6 +890,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         <div class="kicker">To replace</div>
         <h2>Films you may need to <em>replace</em></h2>
         <p class="stat">Films whose picture is likely to let you down, each with why: <b>made worse by Grifflix</b> (made smaller before 9 December, from a copy that was better), <b>night scenes</b> likely to break into blocks, as Obsession (2025) did, and <b>poor copies</b>. <b>Most important first</b> puts the ones you’ve marked <b>Breaks up</b> at the top, then weighs how well regarded each film is (Dad’s favourites, the Criterion Collection, the BFI, the AFI lists, Best Picture winners, Moviedrome, A24, a director’s collection, and its rating) together with how bad its picture is likely to be. Look at a dark scene or two: <b>Looks fine</b> takes a film off the list; <b>Breaks up</b> keeps it at the top.</p>
+        <p class="stat"><b>Worst picture first</b> goes by each film’s <b>picture worth</b>: what its picture gets, in Mbps, as if it were H.264 at full 1080p at 24 frames a second. A film’s own Mbps can’t be compared like that: it includes the sound (often 0.2–0.6 Mbps), HEVC needs about 60% of H.264’s Mbps for the same picture, a letterboxed or smaller picture has fewer pixels to fill, and a film at 50 or 60 frames a second spreads its Mbps over twice the frames. So H.264 at 1.9 Mbps, of which the picture 1.3, is worth 1.3, and comes before HEVC at 1.2 Mbps, of which the picture 1.0, worth 1.6.</p>
         <p class="stat" id="rpsay">Looking at the library…</p>
         <div class="state" id="dkopts" hidden><select id="dkshow" aria-label="Which films" style="max-width:280px"></select><select id="dkord" aria-label="Order" style="max-width:250px"><option value="imp">Most important first</option><option value="worst">Worst picture first</option><option value="known">Best-known films first</option><option value="loss">Most lost to Grifflix first</option><option value="az">A to Z</option></select></div>
         <div class="state" id="dkbar" hidden><button class="btn primary" type="button" id="dksto">Open in Search Tab Opener</button><button class="btn" type="button" id="dkall">Tick all</button><button class="btn" type="button" id="dkgo" disabled>Open ticked in Grifflix</button><button class="btn" type="button" id="dkcopy">Copy for Google Sheets</button><button class="btn" type="button" id="dkfine">Show the ones that look fine</button></div>
@@ -4236,6 +4237,10 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     var eff = /hevc|h265|vp9/.test(x.v || '') ? 1.6 : x.v === 'av1' ? 2 : x.v === 'h264' ? 1 : .6;
     return k * 1000 * eff / (x.w * x.h * (x.fps || 24)) * (x.b > 8 ? 1.3 : 1);
   }
+  // (what its picture gets as if it were H.264 at full 1080p at 24 frames a second: the figure Worst picture first goes by, shown in each row,
+  // as a film's own Mbps counts its sound and can't be compared across formats, sizes and frame rates: John, 10 Dec 2026, "Why is a picture
+  // with 1.9mbps before 1.2mbps?")
+  function lbWorth(x) { var b = lbPic(x); return b == null ? null : b * 1920 * 1080 * 24 / 1e6; }
   function lbDark(x) {
     if (x.tv || !x.w || !x.h || x.hdrt) return null;
     var k = x.vk || (x.mbps ? Math.max(0, x.mbps * 1000 - 192) : 0), bpp = lbPic(x);
@@ -4488,7 +4493,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       return '<li' + (on ? ' class="on"' : '') + '><input type="checkbox" class="dkpick" data-id="' + esc(x.id) + '"' + (on ? ' checked' : '') + ' aria-label="Tick ' + esc(x.n) + '" style="margin-right:8px;vertical-align:middle"> ' +
         '<span class="when" style="display:inline">' + (i + 1) + '.</span> ' + FL(x.n, x.y, x.id) +
         (x.y ? ' <span class="when" style="display:inline">(' + x.y + ')</span>' : '') + (m === 'bad' ? '<span class="q replace">Breaks up</span>' : m === 'fine' ? '<span class="q good">Looks fine</span>' : '') +
-        '<span class="spec">' + x.g.res + (x.w ? ' · ' + x.w + '×' + x.h : '') + ' · ' + DKVN(x.v) + (x.b > 8 ? ' 10-bit' : '') + (x.mbps ? ' · ' + x.mbps + ' Mbps' : '') + (x.gb ? ' · ' + x.gb + ' GB' : '') + (x.mins ? ' · ' + x.mins + ' min' : '') + '</span>' +
+        '<span class="spec">' + x.g.res + (x.w ? ' · ' + x.w + '×' + x.h : '') + ' · ' + DKVN(x.v) + (x.b > 8 ? ' 10-bit' : '') + (x.mbps ? ' · ' + x.mbps + ' Mbps' + (x.vk ? ', the picture ' + (x.vk / 1000).toFixed(1) : '') : '') + (x.gb ? ' · ' + x.gb + ' GB' : '') + (x.mins ? ' · ' + x.mins + ' min' : '') +
+        (x.fps && Math.abs(x.fps - 24) > 1.5 ? ' · ' + Math.round(x.fps) + ' frames a second' : '') + (lbWorth(x) != null ? ' · <b>picture worth ' + lbWorth(x).toFixed(2) + '</b>' : '') + '</span>' +
         x.rq.R.map(function (r) { return '<span class="plan">' + r.say + '</span>'; }).join('') +
         (kn.c.length || kn.r ? '<span class="why2">' + (kn.c.length ? esc(kn.c.join(' · ')) : '') + (kn.r ? (kn.c.length ? ' · ' : '') + 'rated ' + kn.r.toFixed(1) : '') + '</span>' : '') +
         '<span class="why2">' + (m !== 'fine' ? '<button type="button" class="lbnext" data-dk="fine" data-id="' + esc(x.id) + '" data-n="' + esc(x.n) + '">Looks fine</button>' : '') +
@@ -4513,9 +4519,9 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   function dkTxt(h) { return String(h || '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&'); }
   function dkRows(list) {   // (for Search Tab Opener and a spreadsheet: one row a film, in the list's order, its place in it kept)
     var L = DK.cur || [];
-    return [['Film', 'Year', 'Rank', 'Why to replace', 'Well regarded', 'Rating', 'Now', 'Before Grifflix made it smaller', 'You looked', 'Grifflix link']].concat(list.map(function (x) {
+    return [['Film', 'Year', 'Rank', 'Why to replace', 'Well regarded', 'Rating', 'Picture worth (Mbps of H.264 at 1080p)', 'Now', 'Before Grifflix made it smaller', 'You looked', 'Grifflix link']].concat(list.map(function (x) {
       var q = x.rq, w = x.was, grif = q.R.some(function (r) { return r.k === 'grif'; });
-      return [x.n || '', x.y || '', L.indexOf(x) + 1, q.R.map(function (r) { return dkTxt(r.say); }).join(' | '), q.kn.c.join(', '), q.kn.r ? q.kn.r.toFixed(1) : '',
+      return [x.n || '', x.y || '', L.indexOf(x) + 1, q.R.map(function (r) { return dkTxt(r.say); }).join(' | '), q.kn.c.join(', '), q.kn.r ? q.kn.r.toFixed(1) : '', lbWorth(x) != null ? +lbWorth(x).toFixed(2) : '',
         x.g.res + ' ' + DKVN(x.v) + (x.b > 8 ? ' 10-bit' : '') + (x.mbps ? ', ' + x.mbps + ' Mbps' : '') + (x.gb ? ', ' + x.gb + ' GB' : ''),
         grif && w && w.mbps ? w.v + ', ' + w.mbps + ' Mbps' + (w.gb ? ', ' + w.gb + ' GB' : '') : '',
         { fine: 'Looks fine', bad: 'Breaks up' }[(DK.marks[x.id] || {}).v] || '', 'https://grifflix.co.uk/#film/' + (flId(x.n, x.y) || x.id)];
