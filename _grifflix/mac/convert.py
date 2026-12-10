@@ -25,7 +25,7 @@ Safe:
 Overnight, through SSH, so it keeps going after you disconnect:
   nohup caffeinate -i python3 ~/Grifflix/convert.py go > ~/Grifflix/convert.out 2>&1 &
 """
-import csv, errno, hashlib, json, os, re, shutil, signal, subprocess, sys, threading, time, unicodedata, urllib.parse, urllib.request
+import calendar, csv, errno, hashlib, json, os, re, shutil, signal, subprocess, sys, threading, time, unicodedata, urllib.parse, urllib.request
 
 APP = os.environ.get('GRIFFLIX_DIR') or os.path.expanduser('~/Library/Application Support/Grifflix')
 HOME = os.path.expanduser('~/Grifflix')
@@ -986,6 +986,11 @@ def fingerprint(path):
 
 def convert(item, ffmpeg, ffprobe, st):
     src = item['path']
+    if not item.get('plan_only') and not item.get('extra') and not item.get('added0'):
+        try:   # (when it was first added, asked for before anything is done to it: kept with the new file, below)
+            item['added0'] = g(call('GET', '/Users/%s/Items/%s' % (s['jf_user_id'], item['id'])) or {}, 'DateCreated') or item.get('added')
+        except Exception:
+            pass
     try:   # (its fingerprint taken now, while it's as it came: kept with the new file once made, below)
         item['_fp'], item['_size'] = fingerprint(src), os.path.getsize(src)
     except OSError:
@@ -1386,11 +1391,18 @@ def convert(item, ffmpeg, ffprobe, st):
         log('  NOT SURE of its language: %s chosen (%s); the original kept. Change it on the admin page if it’s wrong' % (lang_name(main_a), chose))
     elif not item.get('redo'):
         st.get('ask', {}).pop(item['id'], None)
-    if dst != src and not item.get('extra'):   # a new name: Jellyfin will make it a new item; noted, so everything follows it once it's seen
-        try:   # (when it was first added: the new item keeps it, so a converted film isn't "new")
+    added = item.get('added0') or item.get('added') or None   # (taken before the film was touched: asked for now, Jellyfin may already have
+    # dropped it, and the new file been taken for a new film)
+    if not added:
+        try:
             added = g(call('GET', '/Users/%s/Items/%s' % (s['jf_user_id'], item['id'])) or {}, 'DateCreated')
         except Exception:
             added = None
+    if added and not item.get('extra'):   # (kept, the same name or a new one: put back if Jellyfin takes the new file for a new film.
+        # Topper Takes a Trip, made again on John's Mac with the same name, came back as added on 9 Dec 2026, among the new films: John,
+        # 10 Dec 2026, "Why is Topper take a trip in my recently added section? I don't recall downloading it")
+        st.setdefault('dates', {})[dst] = {'added': added, 'name': item['name'], 'at': int(time.time())}
+    if dst != src and not item.get('extra'):   # a new name: Jellyfin will make it a new item; noted, so everything follows it once it's seen
         st['remap'][item['id']] = {'to': dst, 'sets': sets_holding(item['id']), 'added': added}
     if not item.get('premade'):   # (one made on John's Mac: its record goes to convert-external.json, merged by the converter running here.
         # Saved over the converter's own state, it was all that state held, every film's record, and every language for John to check gone
@@ -1415,7 +1427,85 @@ def sets_holding(iid):
     return SETS.get(iid, [])
 
 
+def secs(d):
+    try:
+        return calendar.timegm(time.strptime(str(d)[:19], '%Y-%m-%dT%H:%M:%S'))
+    except (TypeError, ValueError):
+        return None
+
+
+FIXED = {'6bfdbb84c803c581d27e6819c920e1ea': ('Topper Takes a Trip', '1980-01-01T00:00:00.0000000Z'),   # (made again on John's Mac, 9 Dec)
+         'aa8ad0db6ddb91ee0268096172661ba2': ("Bob Dylan: Don't Look Back", '2024-08-05T17:31:06.0000000Z')}   # (and 8 Dec 2026)
+
+
+def keep_dates(st):
+    """Each film made again keeps the date it was first added, so it isn't shown among the new films: put back whenever Jellyfin takes the
+    new file for a new film (the same name or a new one). Looked at for three days after it's made."""
+    D = st.setdefault('dates', {})
+    if not st.get('dates_fixed_1'):   # (the two that had already come back as new, 10 Dec 2026)
+        for iid, (n, a) in FIXED.items():
+            D['id:' + iid] = {'added': a, 'name': n, 'at': int(time.time())}
+        st['dates_fixed_1'] = True
+    if not D:
+        return
+    by_path, by_id = {}, {}
+    for lib in ('movies', 'tv'):
+        lid = s.get('libraries', {}).get(lib)
+        if not lid:
+            continue
+        start = 0
+        while True:
+            r = call('GET', '/Users/%s/Items' % s['jf_user_id'], ParentId=lid, Recursive='true', IncludeItemTypes='Movie,Episode', Fields='Path,DateCreated',
+                     StartIndex=start, Limit=500)
+            for it in g(r, 'Items', []):
+                by_path[g(it, 'Path')] = by_id[g(it, 'Id')] = (g(it, 'Id'), g(it, 'DateCreated'))
+            start += 500
+            if start >= g(r, 'TotalRecordCount', 0):
+                break
+    if not by_path:
+        return
+    now_ = time.time()
+    for k, x in list(D.items()):
+        hit = by_id.get(k[3:]) if k.startswith('id:') else by_path.get(k)
+        was, age = secs(x.get('added')), now_ - float(x.get('at') or 0)
+        if hit and was is not None:
+            iid, cur = hit
+            c = secs(cur)
+            if c is not None and c > was + 3600:
+                try:
+                    full = call('GET', '/Users/%s/Items/%s' % (s['jf_user_id'], iid))
+                    full['DateCreated'] = x['added']
+                    call('POST', '/Items/%s' % iid, full)
+                    log('%s: its date added put back (%s, not %s), so it isn\u2019t among the new films' % (x.get('name'), str(x['added'])[:10], str(cur)[:10]))
+                    x['put'] = int(now_)
+                except Exception as e:
+                    log('%s: couldn\u2019t put its date added back: %s' % (x.get('name'), e))
+                continue
+            if age > 86400:   # (right, a day on: no longer watched)
+                del D[k]
+                continue
+        if age > 3 * 86400:
+            del D[k]
+    save_state(st)
+
+
+KD = [0.0]
+
+
 def follow_up(st):
+    """follow_names(st), and every five minutes or so, each film made again checked for the date it was first added (keep_dates)."""
+    try:
+        follow_names(st)
+    finally:
+        if time.time() - KD[0] > 290:
+            KD[0] = time.time()
+            try:
+                keep_dates(st)
+            except Exception as e:
+                log('couldn\u2019t look at the dates films were added:', e)
+
+
+def follow_names(st):
     """Films with a new file name: once Jellyfin has them as new items, put them back in their collections, and move
     calendars, lists and progress over to them."""
     ra = os.path.join(HOME, 'remap-add.json')   # (films a better download replaced (gdrive.py), with a new file name: followed the same way)
@@ -1521,7 +1611,7 @@ def merge_ext():
         os.remove(EXTF)
     except (OSError, ValueError):
         return
-    for k in ('done', 'failed', 'remap', 'ask'):
+    for k in ('done', 'failed', 'remap', 'ask', 'dates'):
         st.setdefault(k, {}).update(ext.get(k) or {})
     save_state(st)
 
@@ -1812,7 +1902,7 @@ if CMD in ('plan', 'finish'):   # (John's "Convert on this Mac", 16 Nov 2026: th
             print(json.dumps({'error': '%s: %s' % (type(e).__name__, e)}))
         sys.exit()
     it = json.loads(sys.stdin.read())
-    ext = {'done': {}, 'failed': {}, 'remap': {}, 'ask': {}}
+    ext = {'done': {}, 'failed': {}, 'remap': {}, 'ask': {}, 'dates': {}}
     try:
         convert(dict(it, premade=True), ffmpeg_, ffprobe_, ext)
         try:
