@@ -935,7 +935,9 @@ RL = {}   # (the Replace tab's films, by their folder: worked out once a fetch)
 
 
 def rl_key(d):
-    return unicodedata.normalize('NFC', os.path.normcase(d.rstrip('/')))   # (the media server's paths and the Mac's own can differ in their accents' form)
+    # (and in their letters' case: the G-Drive doesn't tell "Pat And Mike (1952)" from "Pat and Mike (1952)", so its whole copy was offered
+    # beside it, not fetched in its place: 10 Dec 2026)
+    return unicodedata.normalize('NFC', os.path.normcase(d.rstrip('/'))).casefold()   # (the media server's paths and the Mac's own can differ in their accents' form)
 
 
 def lib_tmdb():
