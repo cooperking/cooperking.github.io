@@ -938,6 +938,25 @@ def rl_key(d):
     return unicodedata.normalize('NFC', os.path.normcase(d.rstrip('/')))   # (the media server's paths and the Mac's own can differ in their accents' form)
 
 
+def lib_tmdb():
+    """{TMDB number: the folder its film is in}, for the library's films: a download TMDB dates a year apart from the folder here (Tongues
+    Untied, "(1989)" here, 1990 on TMDB: its whole copy would have come in beside it as a second film, not in its place: 10 Dec 2026)."""
+    if RL.get('tm_at', 0) > time.time() - 600:
+        return RL.get('tm') or {}
+    by = {}
+    try:
+        r, _ = jf('GET', '/Items', Recursive='true', IncludeItemTypes='Movie', Fields='Path,ProviderIds')
+        for x in (r or {}).get('Items', []):
+            t = str((x.get('ProviderIds') or {}).get('Tmdb') or '')
+            if t and x.get('Path'):
+                by.setdefault(t, os.path.dirname(x['Path']))
+    except Exception as e:
+        log('  The library’s TMDB numbers couldn’t be read (%s)' % str(e)[:120])
+        return RL.get('tm') or {}
+    RL['tm'], RL['tm_at'] = by, time.time()
+    return by
+
+
 def replace_list():
     """The films on the admin page's Replace tab, worked out as it does (grifflix/admin.html, rpGroup): marked Breaks up, Dolby Vision only,
     picture worth under 2.1, made in H.264 by John's Mac's video chip, or made smaller by Grifflix with picture worth under 5; not those he's
@@ -1008,15 +1027,17 @@ def est_worth(name, size, here):
     if k <= 0:
         return None
     eff = 1.6 if re.search(r'x265|h[ .]?265|hevc', n, re.I) else 2 if re.search(r'\bav1\b', n, re.I) else 1
-    px = 3840 * 2160 if re.search(r'2160p|\b4k\b|uhd', n, re.I) else 1280 * 720 if re.search(r'720p', n, re.I) else 1920 * 1080
+    # (a 1080p copy made from a UHD Blu-ray says "1080p UHD": 1080p, not 4K (Midsommar, 10 Dec 2026, guessed at a quarter of its worth))
+    px = 3840 * 2160 if re.search(r'2160p|\b4k\b', n, re.I) or (re.search(r'uhd', n, re.I) and not re.search(r'1080[pi]|720p', n, re.I)) else \
+        1280 * 720 if re.search(r'720p', n, re.I) else 1920 * 1080
     return k * 1000 * eff / (px * (here.get('fps') or 24)) * (1.3 if re.search(r'10.?bit|hdr|dv\b|dovi', n, re.I) else 1) * 1920 * 1080 * 24 / 1e6
 
 
 def res_of(name):
     """A download's picture width, from its name (2160p, 1080p, 720p, DVD): 0 if it doesn't say."""
     n = name or ''
-    return 3840 if re.search(r'2160p|\b4k\b|uhd', n, re.I) else 1920 if re.search(r'1080[pi]', n, re.I) else 1280 if re.search(r'720p', n, re.I) else \
-        720 if re.search(r'576p|480p|\bdvd', n, re.I) else 0
+    return 3840 if re.search(r'2160p|\b4k\b', n, re.I) else 1920 if re.search(r'1080[pi]', n, re.I) else 1280 if re.search(r'720p', n, re.I) else \
+        3840 if re.search(r'uhd', n, re.I) else 720 if re.search(r'576p|480p|\bdvd', n, re.I) else 0
 
 
 def real_worth(f, mins=None):
@@ -1782,6 +1803,18 @@ def _run(check):
             if ga and mine is ga['mine']:   # (in the folder with its TMDB number; John's own name for it, given on the admin page, stays his)
                 dest_dir = os.path.join(root, ga['dir'])
                 dest = os.path.join(dest_dir, os.path.relpath(dest, os.path.join(root, title)))
+            tid_ = str((tm or {}).get('tmdb') or (mine or {}).get('tmdb') or '')
+            if not series and not xser and not ga and tid_ and not os.path.isdir(dest_dir):   # (the same film here in a folder named otherwise)
+                d0_ = lib_tmdb().get(tid_)
+                if d0_ and os.path.isdir(d0_) and rl_key(os.path.dirname(d0_)) == rl_key(root):
+                    if xf is None:
+                        dest = os.path.join(d0_, os.path.basename(d0_) + ext)
+                    else:
+                        dest = os.path.join(d0_, os.path.relpath(dest, dest_dir))
+                    if key not in RL.setdefault('said', set()) and xf is None:
+                        RL['said'].add(key)
+                        log('  %s is here already as %s (the same film on TMDB)' % (title, os.path.basename(d0_)))
+                    dest_dir, title = d0_, os.path.basename(d0_)
             replace = rl_here = None
             if (os.path.exists(dest) if series or xf is not None else os.path.isdir(dest_dir) and any(n.lower().endswith(VIDEO) for n in os.listdir(dest_dir))):
                 # (a film already here: shown on the admin page beside the one here, to replace it with this or ignore it; a series' episode or an
@@ -1800,7 +1833,7 @@ def _run(check):
                         RL['said'].add(key)
                         log('On the Replace list: %s, its file cut off at about %s of its %s minutes. This copy in %s comes in in its place once it’s '
                             'checked as whole; the one here goes to Grifflix Originals' % (title, here.get('cut'), here.get('mins'), src['name']))
-                elif here and est is not None and here.get('worth') is not None and here.get('g') != 'cut' and est >= max(here['worth'] * 1.3, 2.1) and \
+                elif here and est is not None and here.get('worth') is not None and here.get('g') != 'cut' and est >= here['worth'] * 1.15 and \
                         res_of(f['Name'] + ' ' + path) >= (here.get('w') or 1920) * .9 and \
                         not (here['g'] == 'dv' and re.search(r'\bdv\b|dovi|dolby.?vision', path, re.I)):
                     d_ = 'replace'
