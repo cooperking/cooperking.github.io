@@ -7788,8 +7788,18 @@ def keep_beside_cut():
     while True:
         try:
             v_ = load(os.path.expanduser('~/Grifflix/library-view.json'), {}) or {}
-            if os.path.exists(script) and any(x.get('cut') and not x.get('tv') for x in v_.get('films') or []):
+            cut_ = {x.get('id'): x for x in v_.get('films') or [] if x.get('cut') and not x.get('tv') and x.get('id')}
+            if os.path.exists(script) and cut_:
                 subprocess.run([sys.executable, script, 'beside'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900)
+            # (and a converter started before it knew about cut-off files, on one: given up, as John's Skip does, so the next (a whole copy just
+            # put in, waiting to be repackaged) isn't kept waiting hours behind a film that would come out cut off too: Gladiator II, 10 Dec 2026)
+            cn_ = load(os.path.expanduser('~/Grifflix/convert-now.json'), {}) or {}
+            if cn_.get('id') in cut_ and cn_.get('state') in ('converting', 'paused') and conv_alive(cn_):
+                sk_ = os.path.expanduser('~/Grifflix/convert-skip')
+                if not (os.path.exists(sk_) and open(sk_).read().strip() == cn_['id']):
+                    with open(sk_, 'w') as f_:
+                        f_.write(cn_['id'])
+                    log('Conversions: %s skipped: its file is cut off (it stops at about %s minutes), so what it made would be too' % (cn_.get('name') or cn_['id'], cut_[cn_['id']].get('cut')))
         except Exception as e:
             log('A whole copy beside a cut-off film:', str(e)[:200])
         time.sleep(180)
