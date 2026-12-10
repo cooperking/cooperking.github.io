@@ -25,7 +25,7 @@ Safe:
 Overnight, through SSH, so it keeps going after you disconnect:
   nohup caffeinate -i python3 ~/Grifflix/convert.py go > ~/Grifflix/convert.out 2>&1 &
 """
-import csv, hashlib, json, os, re, shutil, signal, subprocess, sys, threading, time, unicodedata, urllib.parse, urllib.request
+import csv, errno, hashlib, json, os, re, shutil, signal, subprocess, sys, threading, time, unicodedata, urllib.parse, urllib.request
 
 APP = os.environ.get('GRIFFLIX_DIR') or os.path.expanduser('~/Library/Application Support/Grifflix')
 HOME = os.path.expanduser('~/Grifflix')
@@ -157,6 +157,63 @@ def real_path(p):
         return os.path.join(d, hit[0]) if len(hit) == 1 else os.path.join(d, b)
     except OSError:
         return p
+
+
+def delete_original(p):
+    """A film's original deleted, by other ways if the drive won't by its name though it's there (Léon: The Professional, 9-10 Dec 2026:
+    found by its name, never deleted by it, whichever way its accent was written, while La Jetée's and Léon Morin, Priest's were): by its name
+    as the drive lists it, renamed first, with rm. What worked is said; if none did, what had it open and what each said, so it can be put
+    right. '' when deleted at once."""
+    try:
+        os.remove(p)
+        return ''
+    except FileNotFoundError:
+        if not os.path.exists(p):
+            raise
+    d, b = os.path.split(p)
+    tried = []
+    try:
+        names = [n for n in os.listdir(d) if unicodedata.normalize('NFC', n) == unicodedata.normalize('NFC', b)]
+    except OSError as e:
+        names = []
+        tried.append('listing: %s' % e.strerror)
+    for n in list(dict.fromkeys(names + [unicodedata.normalize('NFC', b), unicodedata.normalize('NFD', b)])):
+        try:
+            fd = os.open(d, os.O_RDONLY)
+            try:
+                os.unlink(n, dir_fd=fd)
+            finally:
+                os.close(fd)
+            if not os.path.exists(p):
+                return 'deleted by its name as the drive lists it'
+        except OSError as e:
+            tried.append('%s: %s' % ('as listed' if n in names else unicodedata.is_normalized('NFC', n) and 'composed' or 'decomposed', e.strerror))
+    plain = os.path.join(d, '.grifflix-deleting')
+    for n in names or [b]:
+        try:
+            os.rename(os.path.join(d, n), plain)
+            os.remove(plain)
+            return 'renamed, then deleted'
+        except OSError as e:
+            tried.append('renamed: %s' % e.strerror)
+    try:
+        r = subprocess.run(['/bin/rm', '-f', '--', p], capture_output=True, text=True, timeout=60)
+        if not os.path.exists(p):
+            return 'deleted with rm'
+        tried.append('rm: %s' % (r.stderr.strip()[:80] or r.returncode))
+    except Exception as e:
+        tried.append('rm: %s' % e)
+    try:
+        who = subprocess.run(['/usr/sbin/lsof', '-F', 'c', '--', p], capture_output=True, text=True, timeout=60).stdout
+        who = ', '.join(sorted(set(l[1:] for l in who.splitlines() if l.startswith('c')))) or 'nothing'
+    except Exception as e:
+        who = '? (%s)' % e
+    try:
+        st_ = os.stat(p)
+        fl = 'flags %s, %d link%s' % (oct(getattr(st_, 'st_flags', 0)), st_.st_nlink, '' if st_.st_nlink == 1 else 's')
+    except OSError as e:
+        fl = 'stat: %s' % e.strerror
+    raise OSError(errno.ENOENT, 'the drive finds its original but won’t delete it (open in: %s; %s; tried %s)' % (who, fl, '; '.join(tried)[:400]), p)
 
 
 def load_json(path):
@@ -1278,7 +1335,14 @@ def convert(item, ffmpeg, ffprobe, st):
         shutil.move(src, keep_at)
     else:
         keep_at = None
-        os.remove(src)
+        try:
+            how_ = delete_original(src)
+        except OSError:
+            if os.path.exists(tmp):   # (the new file not left beside an original that stays: made again once it can be deleted)
+                os.remove(tmp)
+            raise
+        if how_:
+            log('  its original %s' % how_)
     shutil.move(tmp, dst)   # (the same drive: a rename)
     mins = (time.time() - t0) / 60
     log('  done in %d min: %.1f GB → %.1f GB; original %s' % (mins, item['gb'], os.path.getsize(dst) / 1e9, ('kept in ' + os.path.dirname(keep_at)) if keep_at else 'deleted'))
@@ -1898,6 +1962,12 @@ def asks_back():
         log('languages for you to check, lost from the record and found again (%d): %s' % (len(back), ', '.join(back)))
 
 
+# (a film whose original the drive wouldn't delete, tried once more with the other ways of deleting it (delete_original): Léon: The
+# Professional, 10 Dec 2026; one that fails again says why, and isn't tried again)
+for k_, x_ in list((st.get('failed') or {}).items()):
+    if 'No such file or directory' in (x_.get('why') or '') and 'won’t delete' not in (x_.get('why') or '') and os.path.exists(x_.get('path') or ''):
+        st['failed'].pop(k_, None)
+        log('trying %s again: other ways of deleting its original' % x_.get('name'))
 items = [i for i in fresh(gather(), st) if i['id'] not in st['done'] and i['id'] not in st['failed']]
 if CMD != 'go':
     with open(os.path.join(HOME, 'convert-plan.csv'), 'w', newline='') as f:
