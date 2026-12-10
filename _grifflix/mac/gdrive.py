@@ -1817,6 +1817,7 @@ def _run(check):
                 dest_dir = os.path.join(root, ga['dir'])
                 dest = os.path.join(dest_dir, os.path.relpath(dest, os.path.join(root, title)))
             tid_ = str((tm or {}).get('tmdb') or (mine or {}).get('tmdb') or '')
+            other_title = False   # (here under another title: perhaps another version of it, so never in its place by itself)
             if not series and not xser and not ga and tid_ and not os.path.isdir(dest_dir):   # (the same film here in a folder named otherwise)
                 d0_ = lib_tmdb().get(tid_)
                 if d0_ and os.path.isdir(d0_) and rl_key(os.path.dirname(d0_)) == rl_key(root):
@@ -1827,6 +1828,7 @@ def _run(check):
                     if key not in RL.setdefault('said', set()) and xf is None:
                         RL['said'].add(key)
                         log('  %s is here already as %s (the same film on TMDB)' % (title, os.path.basename(d0_)))
+                    other_title = re.sub(r'\s*\(\d{4}\)$', '', title).casefold() != re.sub(r'\s*\(\d{4}\)$', '', os.path.basename(d0_)).casefold()
                     dest_dir, title = d0_, os.path.basename(d0_)
             replace = rl_here = None
             if (os.path.exists(dest) if series or xf is not None else os.path.isdir(dest_dir) and any(n.lower().endswith(VIDEO) for n in os.listdir(dest_dir))):
@@ -1840,7 +1842,11 @@ def _run(check):
                 est = est_worth(f['Name'] + ' ' + path, size, here) if here else None
                 # (and no smaller a picture: a 720p copy has more bits for each of its pixels than a starved 1080p one, but fewer of them)
                 # (one whose file stops partway: any copy that isn't starved and is as sharp, checked once it's here that it's whole)
-                if here and here.get('g') == 'cut' and est is not None and est >= 1.5 and res_of(f['Name'] + ' ' + path) >= (here.get('w') or 1920) * .9:
+                # (one here under another title (The Swimming Pool, the English version, for La Piscine here): offered, never fetched in its
+                # place by itself: John chooses)
+                if other_title and xf is None and not series:
+                    pass
+                elif here and here.get('g') == 'cut' and est is not None and est >= 1.5 and res_of(f['Name'] + ' ' + path) >= (here.get('w') or 1920) * .9:
                     d_ = 'replace'
                     if key not in RL.setdefault('said', set()):
                         RL['said'].add(key)
