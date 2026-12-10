@@ -2199,10 +2199,71 @@ def tidy():
     print('%d folder(s) put right.' % n if n else 'Nothing to put right.')
 
 
+def beside_cut():
+    """A whole copy put in a cut-off film's folder by hand (John, 10 Dec 2026, Backrooms: "I've bought backrooms in separately - how quickly
+    can it be converted and added to the library? Asap as we were watching"): once it's settled (copied in, nothing written to it for 2
+    minutes) and checked whole, it takes the cut-off one's place as a download on the Replace list does (replace_film: the cut-off file to
+    Grifflix Originals, the film's collections, days and progress kept), and an MKV goes to the top of the converter's list to be
+    repackaged. Run by the gateway every few minutes; quick when there's nothing to do."""
+    try:
+        view = (json.load(open(os.path.join(HOME, 'library-view.json'))) or {}).get('films') or []
+    except (OSError, ValueError):
+        return 0
+    cut = [x for x in view if x.get('cut') and not x.get('tv') and x.get('id')]
+    if not cut:
+        return 0
+    r, _ = jf('GET', '/Items', Ids=','.join(x['id'] for x in cut), Fields='Path,MediaSources')
+    n = 0
+    for it in (r or {}).get('Items', []):
+        paths = [m.get('Path') for m in it.get('MediaSources') or [] if m.get('Path')] or [it.get('Path') or '']
+        for old in paths:
+            if not old or not os.path.isfile(old):
+                continue
+            folder = os.path.dirname(old)
+            others = []
+            for nm in os.listdir(folder):
+                f_ = os.path.join(folder, nm)
+                if nm.startswith('.') or nm == os.path.basename(old) or not nm.lower().endswith(VIDEO) or '.adding' in nm or not os.path.isfile(f_):
+                    continue
+                st_ = os.stat(f_)
+                if st_.st_size > 300e6 and time.time() - st_.st_mtime > 120:
+                    others.append(f_)
+            for new in sorted(others, key=os.path.getsize, reverse=True):
+                ok_, at_, mins_ = whole(new)
+                if ok_ is not True:
+                    log('%s: %s is beside the cut-off copy, but %s' % (it.get('Name'), os.path.basename(new), 'it’s cut off too' if ok_ is False else 'it couldn’t be read'))
+                    continue
+                title = os.path.basename(folder)
+                ext = os.path.splitext(new)[1].lower()
+                put, kept = replace_film(old, new, ext, os.path.dirname(folder), title)
+                log('%s: the whole copy put beside it (%s, %.1f GB) is in its place; the cut-off one is in %s' % (title, os.path.basename(new), os.path.getsize(put) / 1e9, kept))
+                if ext not in ('.mp4', '.m4v'):   # (repackaged next, as a download is)
+                    try:
+                        nf = os.path.join(HOME, 'convert-new.json')
+                        try:
+                            have = json.load(open(nf))
+                        except (OSError, ValueError):
+                            have = []
+                        json.dump(have + [{'path': put, 'name': title, 'at': int(time.time())}], open(nf, 'w'))
+                    except OSError:
+                        pass
+                try:   # (the gateway told at once: the media server asked to look, the converter woken)
+                    s_ = json.load(open(os.path.join(APP, 'settings.json')))
+                    urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:%s/local/fetched' % s_.get('port', 8097), data=json.dumps({'path': put}).encode(),
+                                           method='POST', headers={'X-Grifflix-Secret': s_.get('secret', ''), 'Content-Type': 'application/json'}), timeout=30).read()
+                except Exception:
+                    pass
+                n += 1
+                break
+    return n
+
+
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd == 'setup':
         setup()
+    elif cmd == 'beside':
+        beside_cut()
     elif cmd in ('run', 'check'):
         run(check=cmd == 'check')
     elif cmd == 'tidy':
