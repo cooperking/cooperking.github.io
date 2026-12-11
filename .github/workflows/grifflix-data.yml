@@ -48,7 +48,9 @@ jobs:
             if [ "$MODE" = full ]; then python3 _grifflix/a24_stills.py || echo "A24 stills: skipped"; fi
             # (BFI Player's own picture for any film newly in the BFI collection: John, 26 Nov 2026)
             if [ "$MODE" = full ]; then python3 _grifflix/bfi_stills.py || echo "BFI pictures: skipped"; fi
-            git add -A grifflix/data grifflix/img/a24 grifflix/img/bfi
+            # (NEON's own still for any film newly in the NEON collection: John, 11 Dec 2026)
+            if [ "$MODE" = full ]; then python3 _grifflix/neon_stills.py || echo "NEON stills: skipped"; fi
+            git add -A grifflix/data grifflix/img/a24 grifflix/img/bfi grifflix/img/neon
             if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
             git commit --quiet -m "Grifflix data ($MODE)"
             git push --quiet origin HEAD:main && exit 0
