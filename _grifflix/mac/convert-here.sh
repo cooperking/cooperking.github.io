@@ -314,6 +314,22 @@ if [[ "${args[*]}" == *-q:v* ]]; then
     echo "Grifflix: made smaller at quality $qv (as small as its picture allows)."
   fi
 fi
+# (a picture made again in software (x265), as the Mac mini makes it, never this Mac's video chip, which starved night scenes: John, 11 Dec
+# 2026, "we should speed up conversions as suggested, but not to the point of ruining them". Tried on a moment of test picture first: 10-bit
+# if this ffmpeg can, else 8-bit; with no x265 at all, the film goes back to the Mac mini, and this Mac takes no conversions for a day)
+if [[ "${args[*]}" == *libx265* ]]; then
+  pf=yuv420p; [[ "${args[*]}" == *yuv420p10le* ]] && pf=yuv420p10le
+  x265ok() { "$FF" -hide_banner -nostdin -v error -f lavfi -i testsrc2=size=640x360:rate=24 -t 1 -c:v libx265 -preset medium -crf 18 -x265-params log-level=error -pix_fmt "$1" -f null - 2>/dev/null; }
+  if ! x265ok "$pf"; then
+    if [[ "$pf" == yuv420p10le ]] && x265ok yuv420p; then
+      for i in {1..${#args}}; do [[ "${args[i]}" == yuv420p10le ]] && args[i]=yuv420p; [[ "${args[i]}" == main10 ]] && args[i]=main; done
+      echo "Grifflix: this Mac's x265 makes 8-bit only: made 8-bit."
+    else
+      fail "This Mac's ffmpeg can't make HEVC in software (it has no x265). The film goes back to the Mac mini. Get the full ffmpeg from osxexperts.net into ~/bin (or: brew install ffmpeg)." "nox265: this Mac's ffmpeg has no x265 (get the osxexperts.net ffmpeg, or brew install ffmpeg)"
+    fi
+  fi
+  echo "Grifflix: made in software (x265), as the Mac mini makes it: slower than the video chip, and this Mac busy meanwhile."
+fi
 echo "Converting $name on this Mac."
 # (each step told to the Mac mini, so the film's Edit panel says where it's got to, and a stall shows: John, 17 Nov 2026, "it got stuck and I
 # shut the terminal - nothing is happening", "it still says converting")
@@ -345,7 +361,8 @@ args[-1]="$lt"
       fin=1; echo; echo "Grifflix: the film is converted. Putting the file together on this Mac (a minute or so)."
       curl -fsS -m 10 -X POST -H 'Content-Type: application/json' -d '{"stage":"finishing: putting the file together on your Mac (a minute or so)"}' "$url/progress" >/dev/null 2>&1
     fi
-    [[ "$t" == <-> ]] && ans=$(curl -fsS -m 10 -X POST -H 'Content-Type: application/json' -d "{\"t\":$((t / 1000000)),\"speed\":\"$sp\"}" "$url/progress" 2>/dev/null)
+    sz=$(stat -f %z "$lt" 2>/dev/null); [[ "$sz" == <-> ]] || sz=0   # (how big it's got: one made smaller that would save too little is stopped early)
+    [[ "$t" == <-> ]] && ans=$(curl -fsS -m 10 -X POST -H 'Content-Type: application/json' -d "{\"t\":$((t / 1000000)),\"speed\":\"$sp\",\"size\":$sz}" "$url/progress" 2>/dev/null)
     # (cancelled from the admin page: ffmpeg stopped, its part-made file deleted: John, 22 Nov 2026, "how can I cancel converts on my mac")
     if [[ "$ans" == *'"cancel"'* ]]; then : > "$lt.cancel"; pkill -TERM -P $$ -f ffmpeg 2>/dev/null; fi   # (its own ffmpeg: a film's name has brackets a pattern would misread)
   done ) &
@@ -354,7 +371,8 @@ trap 'kill $reporter 2>/dev/null; rm -f "$prog"; echo; echo "Stopped."; curl -fs
 # (ffmpeg's own words kept as well as shown, so a failure says why on the Mac mini and the admin page, not just "ffmpeg failed": John, 20 Nov
 # 2026, "ffmpeg failed on Pat Garrett and Billy the Kid, do we know why?")
 errf=$(mktemp)
-if "$FF" -nostdin -y -v error -stats -progress "$prog" "${args[@]}" 2> >(tee "$errf" >&2); then
+# (at a lower call on the processors, so this Mac stays usable while x265 works)
+if /usr/bin/nice -n 10 "$FF" -nostdin -y -v error -stats -progress "$prog" "${args[@]}" 2> >(tee "$errf" >&2); then
   rm -f "$errf"
   kill $reporter 2>/dev/null
   # (made only so far: the film read over the network, which went a moment, and ffmpeg took that for its end (La Bola Negra, 2 h 30 of 2 h 39,

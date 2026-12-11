@@ -1766,19 +1766,6 @@ def make_handler(g):
                     busy = [j for j in CONVJOBS.values() if j.get('mac') and j.get('state') in ('started', 'converting') and now - (j.get('seen') or j['at']) < 900]
                     if busy:
                         return self.send_json(200, {'wait': 'busy'})
-                    for t_, j in list(CONVJOBS.items()):   # (one planned to have its picture made again (not HDR), not yet handed out: the Mac
-                        # mini's, carefully, in software (convert.py CAREFUL, 9 Dec 2026): John's Mac uses its video chip, which starved night scenes)
-                        it_ = (j.get('plan') or {}).get('item') or {}
-                        pl_ = j.get('plan') or {}
-                        if j.get('mac') and j.get('state') == 'waiting' and not j.get('ended') and not j.get('given') and not pl_.get('remux') \
-                                and 'tonemap' not in ' '.join(str(c) for c in (pl_.get('cmd') or [])):
-                            j['state'], j['ended'], j['error'] = 'failed', now, 'made on the Mac mini now, carefully'
-                            log('Queue for John’s Mac: %s made on the Mac mini now, carefully, not on John’s Mac' % (it_.get('name') or j.get('id')))
-                            convjobs_save()
-                            Q = load(MACQ, []) or []
-                            if it_.get('mode') in ('convert', 'shrink') and j.get('id') and not any(x.get('id') == j['id'] for x in Q):   # (back for the Mac mini)
-                                Q.append({'id': j['id'], 'name': it_.get('name') or '', 'at': int(now), 'from': 'mini', 'kind': it_.get('mode'), 'why': str(it_.get('why') or '')[:160]})
-                                save(MACQ, Q)
                     ready = sorted([(j['at'], t_) for t_, j in CONVJOBS.items() if j.get('mac') and j.get('state') == 'waiting' and not j.get('ended') and not j.get('given')])
                     if ready:
                         t_ = ready[0][1]
@@ -1805,12 +1792,16 @@ def make_handler(g):
                         # (every MKV that's a quick repackaging first on the Mac mini, extras too; John's Mac working meanwhile, from the
                         # queue's front, where the MKVs whose picture must be made again are: John, 28 Nov 2026, "Both Macs from now", in
                         # place of his Mac waiting the week the Mac mini would take for all 3,685 MKVs on its own)
-                        # (and a picture to make again, not HDR, left to the Mac mini: it does it in software, slowly and carefully; John's Mac would use
-                        # its video chip, which starved night scenes: convert.py CAREFUL, John, 9 Dec 2026, "Go back to converting carefully")
-                        at_ = next((i_ for i_, y in enumerate(Q) if not (mini_on and y.get('from') == 'mini' and y.get('kind') == 'remux')
-                                    and not (y.get('from') == 'mini' and y.get('kind') in ('convert', 'shrink'))), None)
+                        # (and the pictures to make again, in software as on the Mac mini (x265, never his video chip, which starved night scenes),
+                        # those that can't play as they are first, while the Mac mini sees to the repackagings: John, 11 Dec 2026, "we should speed
+                        # up conversions as suggested, but not to the point of ruining them" ... "repackages need to be sorted first". Not if his
+                        # Mac's ffmpeg had no x265 in the last day: left to the Mac mini)
+                        nox_ = time.time() - float((g.st.get('macagent') or {}).get('nox265') or 0) < 86400
+                        ok_ = [i_ for i_, y in enumerate(Q) if not (mini_on and y.get('from') == 'mini' and y.get('kind') == 'remux')
+                               and not (nox_ and y.get('from') == 'mini' and y.get('kind') in ('convert', 'shrink'))]
+                        at_ = next((i_ for i_ in ok_ if str(Q[i_].get('why') or '').startswith('format')), ok_[0] if ok_ else None)
                         if at_ is None:
-                            return self.send_json(200, {'wait': 'empty' if not Q else 'the Mac mini is repackaging the rest'})
+                            return self.send_json(200, {'wait': 'empty' if not Q else 'the Mac mini is repackaging the rest' if not nox_ else 'the Mac mini has the rest'})
                         x = Q.pop(at_)
                         save(MACQ, Q)
                         save(MACQ + '.planning', x)   # (kept till it's a job: a restart meanwhile puts it back, not loses it: John, 20 Nov 2026,
@@ -1831,13 +1822,6 @@ def make_handler(g):
                                 os.remove(MACQ + '.planning')
                             except OSError:
                                 pass
-                            pl_ = (CONVJOBS.get(j.get('token')) or {}).get('plan') or {} if code == 200 else {}
-                            if code == 200 and not pl_.get('remux') and 'tonemap' not in ' '.join(str(c) for c in (pl_.get('cmd') or [])):
-                                # (its picture to be made again, not HDR: not on John's Mac, whose video chip starved night scenes; the Mac mini
-                                # does it, carefully, if it needs it: convert.py CAREFUL, 9 Dec 2026)
-                                CONVJOBS[j['token']].update(state='failed', ended=time.time(), error='made on the Mac mini now, carefully')
-                                convjobs_save()
-                                code, j = 0, {'error': 'its picture is made again on the Mac mini only now, slowly and carefully, not on your Mac (whose video chip starved night scenes); it does it by itself if the film needs it'}
                             if code == 200:
                                 CONVJOBS[j['token']].update(mac=True, force=forced)
                                 convjobs_save()
@@ -1864,6 +1848,17 @@ def make_handler(g):
                         # (a film being made smaller: at a quality, with the set rate to fall back on where this Mac's encoder won't take one)
                         # (every film whose picture is made again, not only those made smaller: at a set rate the hardware encoder starved
                         # compact films, graded Replace after: 25 Nov 2026)
+                        # (a picture made again carefully, in software, sent as the Mac mini planned it: x265, never his video chip, which starved
+                        # night scenes: John, 11 Dec 2026, "we should speed up conversions as suggested, but not to the point of ruining them")
+                        if careful_cmd(pl['cmd']):
+                            pl['item']['careful'] = 1
+                            try:
+                                job['srcsize'] = os.path.getsize(pl['src'])
+                            except OSError:
+                                job['srcsize'] = 0
+                            convjobs_save()
+                            return self.send_json(200, {'name': pl['item'].get('name'), 'src': pl['src'], 'tmp': pl['tmp'], 'dur': pl['dur'], 'args': pl['cmd'],
+                                                        'args_rate': [], 'careful': 1})
                         aq_, ar_ = vt_args(pl['cmd'], VT_Q), vt_args(pl['cmd'])
                         return self.send_json(200, {'name': pl['item'].get('name'), 'src': pl['src'], 'tmp': pl['tmp'], 'dur': pl['dur'], 'args': aq_,
                                                     'args_rate': ar_ if aq_ != ar_ else []})
@@ -1888,6 +1883,12 @@ def make_handler(g):
                         job['t'], job['speed'], job['state'], job['seen'] = float(body.get('t') or 0), str(body.get('speed') or '')[:12], 'converting', time.time()
                         MACAGENT['seen'], MACAGENT['home'] = int(time.time()), True   # (converting: on, and reaching the G-Drive)
                         macagent_note()
+                        early_ = mac_early(job, float(body.get('size') or 0))
+                        if early_:
+                            job['cancel'], job['early'] = 'early', early_
+                            convjobs_save()
+                            claim_renew(job['id'])
+                            return self.send_json(200, {'ok': True, 'cancel': True})
                         if time.time() - job.get('saved', 0) > 30:
                             job['saved'] = time.time()
                             convjobs_save()
@@ -1895,7 +1896,10 @@ def make_handler(g):
                         return self.send_json(200, {'ok': True})
                     home = os.path.expanduser('~/Grifflix')
                     job['state'] = 'checking' if body.get('ok') else 'cancelled' if job.get('cancel') else 'failed'
-                    job['error'] = str(body.get('error') or '')[:200]
+                    job['error'] = str(job.get('early') or body.get('error') or '')[:200]
+                    if str(body.get('error') or '').startswith('nox265') and not body.get('ok'):
+                        mac_nox265(g, job, str(body.get('error') or ''))
+                        job['cancel'] = job.get('cancel') or 'nox265'
                     def finish(job=job, ok=bool(body.get('ok'))):
                         try:
                             if ok:
@@ -9699,12 +9703,27 @@ def mac_job(iid, force=False):
     cur = load(os.path.join(home, 'convert-now.json'), None) or {}
     if cur.get('id') == iid and conv_alive(cur):   # (the Mac mini at it already: not both)
         return 409, {'error': 'The Mac mini is converting it itself right now (%s%%): it carries on.' % cur.get('pct', 0)}
-    r = subprocess.run([sys.executable, os.path.join(home, 'convert.py'), 'plan', iid] + (['force'] if force else []), capture_output=True, text=True, timeout=600, cwd=home)
+    cf_ = os.path.join(home, 'convert-claims.json')
+    claims = load(cf_, {}) or {}
+    claims[iid] = time.time()   # (claimed while it's planned too: the Mac mini's converter could start it meanwhile, both at it)
+    save(cf_, claims)
+
+    def unclaim():
+        c_ = load(cf_, {}) or {}
+        if c_.pop(iid, None) is not None:
+            save(cf_, c_)
+    try:
+        r = subprocess.run([sys.executable, os.path.join(home, 'convert.py'), 'plan', iid] + (['force'] if force else []), capture_output=True, text=True, timeout=600, cwd=home)
+    except Exception:
+        unclaim()
+        raise
     try:
         plan = json.loads([l for l in (r.stdout or '').splitlines() if l.startswith('{')][-1])
     except (IndexError, ValueError):
+        unclaim()
         return 500, {'error': 'The Mac mini couldn’t plan it: ' + (r.stderr or '').strip()[-200:]}
     if plan.get('error'):
+        unclaim()
         return 400, {'error': plan['error']}
     try:   # (a half-made file left where it will go, from the Mac mini's own converting before: cleared, or it's taken for John's film)
         if plan.get('tmp') and os.path.exists(plan['tmp']):
@@ -9720,6 +9739,51 @@ def mac_job(iid, force=False):
     save(os.path.join(home, 'convert-claims.json'), claims)
     log('To be converted on John’s Mac: %s' % plan['item'].get('name'))
     return 200, {'token': tok, 'name': plan['item'].get('name')}
+
+
+def careful_cmd(cmd):
+    """A plan whose picture is made again carefully, in software (convert.py CAREFUL: x265, more bits for dark areas)."""
+    return any(str(c) == 'libx265' for c in cmd or []) and any('aq-mode=3' in str(c) for c in cmd or [])
+
+
+def mac_early(job, size):
+    """A film being made smaller on John's Mac that's on course to save little or nothing (more than 85% of its size), a tenth of the way in
+    or ten minutes, whichever is later: stopped there, its original kept, and not made smaller again, as on the Mac mini (convert.py, The Long
+    Farewell, 10 Dec 2026). What to say, or ''."""
+    pl_ = job.get('plan') or {}
+    it_ = pl_.get('item') or {}
+    dur, t, src_b = float(pl_.get('dur') or 0), float(job.get('t') or 0), float(job.get('srcsize') or 0)
+    if it_.get('mode') != 'shrink' or not it_.get('careful') or not size or not dur or not src_b or t < max(600, dur * .1) or job.get('cancel'):
+        return ''
+    proj_ = size * dur / t
+    if proj_ <= src_b * .85:
+        return ''
+    try:
+        f = os.path.expanduser('~/Grifflix/convert-noshrink.json')
+        ns_ = load(f, {}) or {}
+        ns_[job['id']] = {'name': it_.get('name'), 'at': int(time.time()), 'was_gb': round(src_b / 1e9, 1), 'made_gb': round(proj_ / 1e9, 1), 'early': True, 'where': 'mac'}
+        save(f, ns_)
+    except Exception:
+        pass
+    why = 'made smaller, it would save too little (on course for %.1f GB from %.1f GB): the original kept as it is' % (proj_ / 1e9, src_b / 1e9)
+    log('Converted on John’s Mac: %s: stopped %d%% of the way in: %s' % (it_.get('name'), t / dur * 100, why))
+    return why
+
+
+def mac_nox265(g, job, why):
+    """John's Mac's ffmpeg has no software HEVC encoder (x265): the film back on the queue for the Mac mini, and his Mac given no conversions
+    for a day (repackagings and subtitles still), rather than one made with its video chip."""
+    it_ = (job.get('plan') or {}).get('item') or {}
+    ma_ = g.st.get('macagent') or {}
+    ma_['nox265'] = int(time.time())
+    g.st['macagent'] = ma_
+    save(SETTINGS, g.st)
+    Q = load(MACQ, []) or []
+    if job.get('id') and not any(x.get('id') == job['id'] for x in Q):
+        Q.insert(0, {'id': job['id'], 'name': it_.get('name') or '', 'at': int(time.time()), 'from': 'mini', 'kind': it_.get('mode') or 'convert',
+                     'why': str(it_.get('why') or '')[:160]})
+        save(MACQ, Q)
+    log('Queue for John’s Mac: %s back for the Mac mini: his Mac’s ffmpeg can’t make it in software (%s)' % (it_.get('name'), why[:160]))
 
 
 def claim_renew(iid):
