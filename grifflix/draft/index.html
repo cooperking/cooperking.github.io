@@ -2990,7 +2990,7 @@ html.tv .a24list { --ayw: 150px; } html.tv .a24r .af { font-size: 34px; } html.t
    ALL FILMS in NEON's tall heavy capitals, its films four across, each its own still with rounded corners and its name in capitals under it; a
    film's page as NEON's own for a film: its still across the top, its name over it in the film's own colour, then its words under small headings.
    NEON's Girott and Focal if John keeps them (admin, Fonts), Anton and Inter standing in */
-:root { --neon-page: #fff; --neon-ink: #000; --neon-grey: #f3f3f3; --neon-sub: #6d6d6d; --neon-line: #dcdcdc; --neon-green: #aeff00;
+:root { --neon-page: #fff; --neon-ink: #000; --neon-grey: #f3f3f3; --neon-sub: #6d6d6d; --neon-line: #dcdcdc; --neon-green: #aeff00; --neon-red: #ff2a36;
   --neon-display: "NeonDisplay", "Anton", "Arial Narrow", sans-serif; --neon-sans: "NeonSans", "Inter", system-ui, sans-serif; }
 .neonm { display: inline-block; line-height: 0; vertical-align: middle; } .neonm svg { display: block; height: .72em; width: auto; fill: currentColor; }
 /* its button in the bar, beside Moviedrome's: NEON's own wordmark */
@@ -3002,7 +3002,7 @@ html.gneon .bar-top .neonbtn { background: var(--neon-ink) !important; color: va
 @media (max-width: 389px) { .neonbtn { height: 28px; padding: 0 4px !important; } .neonbtn .neonm svg { height: 9px; } }
 /* its cover on the shelf: black, NEON lit green as a sign is, at GRIFFLIX */
 .card.coll .ccov.neonc { background: #000; color: #eaffb8; border-color: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8% 7%; --gc-ink: #fff; --gcx-bg: #000; }
-.neonc .neonm { font-size: 31cqw; filter: drop-shadow(0 0 .6cqw #aeff00) drop-shadow(0 0 2.4cqw rgba(174, 255, 0, .55)); }
+.neonc .neonm { font-size: 31cqw; color: #ffdadb; filter: drop-shadow(0 0 .6cqw var(--neon-red)) drop-shadow(0 0 2.4cqw rgba(255, 42, 54, .55)); }   /* (red, as NEON's own sign: John, 11 Dec 2026) */
 .neonc i { display: block; margin: 10% 0 6%; font: normal 500 5.4cqw/1 var(--neon-sans); letter-spacing: .22em; text-transform: uppercase; color: #9a9a9a; }
 .neonc .gcx { display: block; font-size: 9.6cqw; }
 .neonc small { display: block; margin-top: 11%; font: 500 5cqw/1 var(--neon-sans); letter-spacing: .12em; text-transform: uppercase; color: #9a9a9a; }
@@ -3094,13 +3094,14 @@ html.phone #sheetIn .film.fneon .neoncols { grid-template-columns: minmax(0, 1fr
    GRIFFLIX under it, and how many films and the years they span */
 .neonin { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; overflow: hidden; background: #060606; color: #fff; cursor: pointer; transition: opacity .5s ease; }
 .neonin.out { opacity: 0; pointer-events: none; }
-.neonin::before { content: ""; position: absolute; left: 50%; top: 44%; width: 150vmax; height: 95vmax; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(174, 255, 0, .2), rgba(174, 255, 0, .05) 45%, transparent 75%); opacity: 0; pointer-events: none; }
+.neonin::before { content: ""; position: absolute; left: 50%; top: 44%; width: 150vmax; height: 95vmax; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(255, 42, 54, .22), rgba(255, 42, 54, .06) 45%, transparent 75%); opacity: 0; pointer-events: none; }
 .neonin.lit::before { opacity: 1; } .neonin.half::before { opacity: .4; }
 .neonin .core { position: relative; text-align: center; }
-.neonin .big { font-size: clamp(120px, 26vw, 330px); color: #23261c; }
-.neonin.lit .big { color: #efffc6; filter: drop-shadow(0 0 .012em #aeff00) drop-shadow(0 0 .05em #aeff00) drop-shadow(0 0 .16em rgba(174, 255, 0, .7)); }
-.neonin.half .big { color: #86b52a; filter: drop-shadow(0 0 .04em rgba(174, 255, 0, .45)); }
-html.tv .neonin.lit .big { filter: drop-shadow(0 0 .05em #aeff00); }
+/* (its tubes red, as NEON's own sign: John, 11 Dec 2026, "make the flashing Neon intro red more like the actual Neon logo") */
+.neonin .big { font-size: clamp(120px, 26vw, 330px); color: #2a1a1b; }
+.neonin.lit .big { color: #ffdadb; filter: drop-shadow(0 0 .012em var(--neon-red)) drop-shadow(0 0 .05em var(--neon-red)) drop-shadow(0 0 .16em rgba(255, 42, 54, .75)); }
+.neonin.half .big { color: #c2343c; filter: drop-shadow(0 0 .04em rgba(255, 42, 54, .5)); }
+html.tv .neonin.lit .big { filter: drop-shadow(0 0 .05em var(--neon-red)); }
 .neonin .at { display: block; margin: 28px 0 12px; font: 500 12px/1 var(--neon-sans); letter-spacing: .3em; text-transform: uppercase; color: #8a8a8a; opacity: 0; }
 .neonin .g { display: block; font-size: clamp(24px, 5vw, 46px); --gc-ink: #fff; opacity: 0; }
 .neonin .n { display: block; margin: 26px auto 0; font: 500 12px/1.4 var(--neon-sans); letter-spacing: .12em; text-transform: uppercase; color: #8a8a8a; opacity: 0; font-variant-numeric: tabular-nums; }
@@ -3403,7 +3404,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '85ee458c13a2' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '57d3cafeac99' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -8088,7 +8089,7 @@ function neonDraw(g, items, fq) {   // (NEON's All films: four across, each its 
     neonDraw(g, items, fq);
   }; });
 }
-function neonIntro() {   // (in the dark, NEON's own sign, its tubes striking on in green with a crackle, flickering, then steady, humming and glowing on the
+function neonIntro() {   // (in the dark, NEON's own sign, its tubes striking on in red with a crackle, flickering, then steady, humming and glowing on the
   // wall; at GRIFFLIX under it, how many films and the years they span; then the NEON page)
   if ($('.neonin')) return; neonFonts();
   var el = document.createElement('div'); el.className = 'neonin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'NEON at Grifflix');
