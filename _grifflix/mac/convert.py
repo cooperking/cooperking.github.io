@@ -238,16 +238,25 @@ NO_SHRINK_SAY = 'not made smaller: Grifflix doesn’t make films smaller now, as
 # it and way of doing it was not clear though" ... "Go back to converting carefully"). Only a file far bigger than a good streaming service's
 # best 1080p is made smaller: its picture at least 10 Mbps in H.264, or 7 in HEVC or VP9, at 1080p (less for a smaller picture: 720p 5.8 and
 # 4.1, smaller 3.3 and 2.3), about 9 GB and 6.5 GB for two hours; and a picture bigger than 1080p brought down to it (not HDR). Every
-# picture made again (those, and those that can't play as they are) is made on the Mac mini by the slow software encoder: x265, slow, quality
-# 18 (16 for a format that can't play), 10-bit, more bits for dark areas; never Apple's video chip, whose quality setting starved night
-# scenes (Marty Supreme, Obsession), so not on John's Mac either, which uses its chip (HDR, made ordinary there, stays his Mac's). No size cap:
-# it comes out as big as its picture needs. Then its darkest scenes are checked against the original's (dark_check) before the original goes;
-# one that saves less than a quarter, or shows more blocks in the dark, isn't kept. The first is kept beside it, in Grifflix Originals, for
-# John to compare)
+# picture made again (those, and those that can't play as they are) is made by the software encoder, x265, on the Mac mini or on John's Mac
+# alike, 10-bit, more bits for dark areas; never Apple's video chip, whose quality setting starved night scenes (Marty Supreme, Obsession).
+# At x265's standard setting (medium) and quality 18 (17 for a format that can't play), not its slow setting at 18 and 16 as from 9 Dec:
+# about twice as fast, the picture the same to the eye (John, 11 Dec 2026, "we should speed up conversions as suggested, but not to the point
+# of ruining them" ... "I think we can speed up beyond the careful conversion settings, which is a bit extreme"; One Battle After Another,
+# a 4.1 GB AV1 copy, came out 42.2 GB at 16). A film made smaller has no size cap but must save a quarter; one converted for its format no
+# more than its own rate (twice that from AV1 or VP9, which need less than HEVC). Then its darkest scenes are checked against the original's
+# (dark_check) before the original goes; one that saves less than a quarter, or shows more blocks in the dark, isn't kept)
 CAREFUL = True
 CAREFUL_H264, CAREFUL_HEVC = 10.0, 7.0   # (Mbps of picture at 1080p from which a film is made smaller: H.264's, and HEVC's or VP9's)
-CAREFUL_CRF, CAREFUL_CRF_FORMAT = 18, 16
-CAREFUL_SAY = 'made on the Mac mini only now, by the slow careful encoder (your Mac uses its video chip, which starved night scenes): it does it by itself if the film needs it'
+CAREFUL_PRESET = 'medium'
+CAREFUL_CRF, CAREFUL_CRF_FORMAT = 18, 17
+CAREFUL_SAY = 'made in software (x265), never a video chip: on the Mac mini or your Mac, whichever is free'
+
+
+def over_1080(w, h):
+    """Bigger than 1080p: wider than 1920, or taller than 1080 with more picture than 1080p by a quarter. Not a 1920 x 1280 open-matte
+    picture (Suddenly, Obsession): made again only to lose 200 lines, a second compression for nothing (11 Dec 2026)."""
+    return w > MAX_W + 8 or (h > MAX_H + 8 and w * h > MAX_W * MAX_H * 1.25)
 
 
 def is_hdr(v):
@@ -292,7 +301,7 @@ def worth_smaller(mbps, w, h, vc=''):
     what it would be made at (6 Mbps at 1080p, 3.5 at 720p, 2 below), whatever its format, as it comes out H.264 at no more than that: a third
     smaller at least, and still well above a good copy; or bigger than 1080p. John, 25 Nov 2026, "I have films that are very large marked as
     good which is confusing"."""
-    if w > MAX_W + 8 or h > MAX_H + 8:
+    if over_1080(w, h):
         return True
     if CAREFUL:
         return careful_worth(mbps, w, h, vc)
@@ -335,7 +344,7 @@ def reencode_reason(v, mbps, hdr, pic=None):
     prof = (g(v, 'Profile') or '').lower()
     if hdr:
         return None
-    if (w > MAX_W + 8 or h > MAX_H + 8) and (CAREFUL or not NO_SHRINK):
+    if (over_1080(w, h)) and (CAREFUL or not NO_SHRINK):
         return 'bigger than 1080p (%dx%d)' % (w, h) + (': brought down to it, carefully' if CAREFUL else '')
     b_ = pic_bpp(mbps, w, h, vc)
     if b_ is not None and b_ < POOR:
@@ -387,7 +396,7 @@ def why(ms):
     # (an HDR picture (HDR10, Dolby Vision, HLG) is never made smaller or turned into 1080p here: its colours need converting too, which
     # this ffmpeg can't, and it came out washed out. It's kept as it is, only repackaged if need be: 18 Nov 2026, Wild at Heart)
     hdr = is_hdr(v)
-    if (w > MAX_W + 8 or h > MAX_H + 8) and not hdr:
+    if (over_1080(w, h)) and not hdr:
         return 'bigger than 1080p (%dx%d)' % (w, h)
     # (10-bit HEVC left as it is too, like 8-bit: every player John has plays it, and a device that can't is sent a conversion made as
     # it plays (John, 16 Nov 2026: "new films already turned to mp4, but now being converted again just because HEVC. I haven't found a
@@ -441,7 +450,7 @@ def shrinks(ms):
     if NO_SHRINK or not v or is_hdr(v):
         return 0
     w, h = g(v, 'Width', 0), g(v, 'Height', 0)
-    if w > MAX_W + 8 or h > MAX_H + 8:
+    if over_1080(w, h):
         return 0
     mbps = (g(ms, 'Bitrate') or g(v, 'BitRate') or 0) / 1e6
     if not mbps and g(ms, 'Size') and g(ms, 'RunTimeTicks'):
@@ -1130,7 +1139,7 @@ def convert(item, ffmpeg, ffprobe, st):
     # ordinary ones (zscale and tonemap, Hable's curve), then 8-bit like every other film; John, 20 Nov 2026. The Mac mini's own ffmpeg can't,
     # so here it's never converted, only planned for his Mac)
     hdr_ = (v.get('color_transfer') or '') in ('smpte2084', 'arib-std-b67')
-    if NO_SHRINK and item.get('mode') == 'shrink' and not hdr_ and (item.get('premade') or not CAREFUL):   # (one made on John's Mac: not kept)
+    if NO_SHRINK and item.get('mode') == 'shrink' and not hdr_ and ((item.get('premade') and not item.get('careful')) or not CAREFUL):   # (one his video chip made: not kept)
         if item.get('premade'):
             try:
                 os.remove(tmp)
@@ -1205,10 +1214,16 @@ def convert(item, ffmpeg, ffprobe, st):
     cmd += ['-map_metadata', '0', '-map_chapters', '0']
     if remux:   # (the picture copied as it is; HEVC labelled hvc1, as Apple's devices need, not hev1)
         cmd += ['-c:v', 'copy', '-disposition:v:0', 'default'] + (['-tag:v', 'hvc1'] if v.get('codec_name') == 'hevc' else [])
-    elif CAREFUL and HEVC_OUT and not hdr_:   # (carefully: x265, slow, at a quality, 10-bit where this ffmpeg can, more bits for dark areas)
-        crf_ = CAREFUL_CRF if item.get('mode') == 'shrink' or str(item.get('why') or '').startswith('bigger than') else CAREFUL_CRF_FORMAT
+    elif CAREFUL and HEVC_OUT:   # (in software: x265, medium, at a quality, 10-bit where this ffmpeg can, more bits for dark areas; HDR too, on John's Mac)
+        fmt_ = not (item.get('mode') == 'shrink' or str(item.get('why') or '').startswith('bigger than'))
+        crf_ = CAREFUL_CRF_FORMAT if fmt_ else CAREFUL_CRF
         ten_ = x265_10(ffmpeg)
-        cmd += ['-c:v', 'libx265', '-preset', 'slow', '-crf', str(crf_), '-x265-params', 'aq-mode=3:no-sao=1:log-level=error',
+        # (one converted for its format: no more than its own rate, twice it from AV1 or VP9; never below the line for a good copy)
+        vbv_ = []
+        if fmt_ and src_kbps > 0:
+            top_ = int(max(floor_, 1500, src_kbps * (2 if (v.get('codec_name') or '') in ('av1', 'vp9') else 1)))
+            vbv_ = ['-maxrate', '%dk' % top_, '-bufsize', '%dk' % (top_ * 2)]
+        cmd += ['-c:v', 'libx265', '-preset', CAREFUL_PRESET, '-crf', str(crf_)] + vbv_ + ['-x265-params', 'aq-mode=3:no-sao=1:log-level=error',
                 '-profile:v', 'main10' if ten_ else 'main', '-tag:v', 'hvc1', '-pix_fmt', 'yuv420p10le' if ten_ else 'yuv420p', '-vf', vf, '-disposition:v:0', 'default']
     elif HEVC_OUT:   # (HEVC, 8-bit, labelled hvc1; on John's Mac, Apple's hardware encoder at a quality: the gateway's vt_args)
         cmd += ['-c:v', 'libx265', '-preset', 'medium', '-crf', '22', '-maxrate', '%dk' % cap, '-bufsize', '%dk' % (cap * 2),
@@ -1939,6 +1954,13 @@ def mini_pick(rest):
     # play at all. John, 11 Dec 2026, "It shouldn't play in the Mac mini until converted but anything that can't play should be converted as
     # a priority": Ingmar Bergman Makes a Movie's DVD parts waited behind 323 MKVs that play already)
     order = {y.get('id'): i for i, y in enumerate(Q)}
+    # (but every repackaging before that: minutes each, the picture untouched, the film on the drive; the films that can't play go to John's
+    # Mac meanwhile, in software: John, 11 Dec 2026, "repackages need to be sorted first")
+    if SPLIT:
+        m = [x for x in rest if x.get('mode') == 'remux' and not x.get('redo') and not job_claimed(x['id'])]
+        if m:
+            m.sort(key=lambda x: (0 if (x.get('new') or x.get('fetched') or x.get('urgent')) else 1, bool(x.get('extra')), order.get(x['id'], len(order))))
+            return m[0]
     cant = [x for x in rest if cant_play(x) and not x.get('redo') and not job_claimed(x['id'])]
     if cant:
         cant.sort(key=lambda x: (0 if (x.get('new') or x.get('fetched') or x.get('urgent')) else 1, order.get(x['id'], len(order))))
@@ -1995,9 +2017,6 @@ def shrink_item(iid, name=None, mac=False):
     rt = g(v, 'VideoRangeType') or g(v, 'VideoRange') or 'HDR'
     if NO_SHRINK and not CAREFUL and not is_hdr(v):
         SKIPWHY[iid] = NO_SHRINK_SAY + '.'
-        return None
-    if CAREFUL and mac and not is_hdr(v):   # (not on John's Mac: its video chip)
-        SKIPWHY[iid] = CAREFUL_SAY + '.'
         return None
     if is_hdr(v) and not mac:
         SKIPWHY[iid] = 'it’s HDR (%s): converted on your Mac only (queue it for your Mac).' % rt
