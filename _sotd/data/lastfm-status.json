@@ -1,8 +1,8 @@
 {
  "about": "How the last Last.fm fetch went (counts only; the tags themselves stay out of the repo).",
- "at": "2026-12-10T14:22:08Z",
- "songs": 2584,
- "fetched": 571,
+ "at": "2026-12-11T06:15:30Z",
+ "songs": 2585,
+ "fetched": 572,
  "cached": 2563,
  "withTrackTags": 316,
  "songNumbersWithTrackTags": [
@@ -326,6 +326,6 @@
  "withArtistTags": 2518,
  "trackTagsFrom": {},
  "problems": {
-  "error 33": 1642
+  "error 33": 1645
  }
 }
