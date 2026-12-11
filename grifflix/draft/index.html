@@ -459,6 +459,13 @@ html.tv .ptip { bottom: 30px; padding: 8px 12px; font-size: 22px; }   /* (where 
 .pb svg { width: 24px; height: 24px; } .pb.on { color: #f08a4b; } .pb[hidden] { display: none; }
 .prate { width: auto; min-width: 44px; padding: 0 6px; font: 600 13px/1 var(--kfont); letter-spacing: .04em; }
 .pgap { flex: 1; } .phint { display: none; }
+/* (John's trim of a Moviedrome introduction: his start and end marked as he watches, what's cut off shaded on the bar: 11 Dec 2026) */
+.ptrim { display: inline-flex; gap: 6px; margin-left: 10px; } .ptrim[hidden], .ptrim .pill[hidden] { display: none; }
+.player .ptrim .pill { min-height: 32px; padding: 0 12px; font: 600 12.5px/1 var(--kfont); letter-spacing: .04em; color: #fff; border-color: rgba(255, 255, 255, .5); background: rgba(0, 0, 0, .35); }
+.player .ptrim .pill:hover, .player .ptrim .pill:focus-visible { background: #fff; color: #111; border-color: #fff; outline: none; }
+html.tv .player .ptrim .pill { min-height: 40px; font-size: 16px; padding: 0 16px; }
+.ptz { position: absolute; top: -3px; bottom: -3px; display: none; background: rgba(8, 9, 12, .78); pointer-events: none; } .ptz.on { display: block; }
+.ptz0 { left: 0; border-right: 2px solid #fff; } .ptz1 { right: 0; border-left: 2px solid #fff; }
 .pvol { display: inline-flex; align-items: center; } .pvol input { width: 0; opacity: 0; margin: 0; accent-color: #f08a4b; transition: width .2s, opacity .2s; }
 .pvol:hover input, .pvol input:focus-visible { width: 90px; opacity: 1; margin: 0 8px 0 2px; }
 .pmenu { position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: calc(100% - 40px); min-width: 200px; max-height: 50vh; overflow: auto; padding: 8px 0; background: rgba(12, 14, 18, .95); border: 1px solid rgba(255, 255, 255, .18); }
@@ -3211,10 +3218,11 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
   <button class="pill on nextup" id="pnext">Next episode</button>
   <button class="pill on skipin" id="pskip">Skip introduction</button>
   <div class="pctl" id="pctl">
-    <div class="pseekrow"><span id="ptcur">0:00</span><div class="pseek" id="pseek" role="slider" tabindex="0" aria-label="Where in the film" aria-valuemin="0"><div class="ptr"><div class="pbuf"></div><div class="pfill"></div></div><div class="pknob"></div><div class="ptip"></div></div><span id="ptend"></span></div>
+    <div class="pseekrow"><span id="ptcur">0:00</span><div class="pseek" id="pseek" role="slider" tabindex="0" aria-label="Where in the film" aria-valuemin="0"><div class="ptr"><div class="pbuf"></div><div class="pfill"></div><div class="ptz ptz0"></div><div class="ptz ptz1"></div></div><div class="pknob"></div><div class="ptip"></div></div><span id="ptend"></span></div>
     <div class="prow"><button class="pb" id="pplay" aria-label="Play"></button><button class="pb" data-sk="-10" aria-label="Back 10 seconds"></button><button class="pb" data-sk="30" aria-label="On 30 seconds"></button>
       <span class="pvol"><button class="pb" id="pmute" aria-label="Mute"></button><input type="range" id="pvolr" min="0" max="1" step="0.05" value="1" aria-label="Volume"></span>
-      <span class="phint">OK pause · ◀ ▶ move through, hold for faster · ▲ the bar</span><span class="pgap"></span>
+      <span class="phint">OK pause · ◀ ▶ move through, hold for faster · ▲ the bar</span>
+      <span class="ptrim" id="ptrim" hidden><button type="button" class="pill" id="ptrs">Starts here</button><button type="button" class="pill" id="ptre">Ends here</button><button type="button" class="pill" id="ptrx" hidden>Untrim</button></span><span class="pgap"></span>
       <button class="pb" id="phowb" aria-label="Is the Mac mini converting it?" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5" stroke-linecap="round"/></svg></button><button class="pb" id="paud" aria-label="Sound: soundtracks and commentaries" aria-haspopup="menu" hidden></button><button class="pb" id="psubs" aria-label="Subtitles" aria-haspopup="menu" hidden></button><button class="pb prate" id="prate" aria-label="Speed" aria-haspopup="menu">1×</button><button class="pb" id="ppip" aria-label="Picture in picture" hidden></button><button class="pb" id="pfs" aria-label="Full screen"></button></div>
     <div class="pmenu" id="pmenu" role="menu" hidden></div>
   </div>
@@ -3231,7 +3239,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '0fa5f8892e75' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '4a1f80580e4d' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -9301,14 +9309,19 @@ function play(it, queue, fromStart) {
     }
     P.info = info;
     var v = P.v, start = P.startAt != null ? P.startAt : fromStart ? 0 : (info.pos || 0); P.startAt = null;   // (sent from a phone: from where it was)
+    // (a Moviedrome introduction John has trimmed: from his start, and on to the film at his end (below), till the file itself is cut)
+    var trS = info.trim && !info.trim.cut && info.trim.start > 0 ? info.trim.start : 0;
+    if (trS && start < trS) start = trS;
+    var at0 = start > 5 || (trS > 0 && start >= trS);
+    $('#ptrim').hidden = !(info.owner && mdIsIntro(it)); P.trimLast = 0; P.trimArm = true; trimDraw();
     clearInterval(P.hwT); if (P.hwFall) { v.removeEventListener('error', P.hwFall); P.hwFall = null; }   // (the last play's watch over: this one has its own)
     while (v.firstChild) v.removeChild(v.firstChild);
     (info.subs || []).forEach(function (s, i) { var t = document.createElement('track'); t.kind = 'subtitles'; t.label = s.label; t.srclang = s.lang || 'en'; t.src = gwUrl(s.url); v.appendChild(t); });
     P.subsInit();
     $('#paud').hidden = !(info.audio && info.audio.length > 1); $('#paud').classList.toggle('on', !!(info.audio && info.audio.length && info.aud !== info.audio[0].i));
-    var begin = function () { if (start > 5) try { v.currentTime = start; } catch (e) {} v.play().catch(function () {}); };
+    var begin = function () { if (at0) try { v.currentTime = start; } catch (e) {} v.play().catch(function () {}); };
     if (P.hls) { P.hls.destroy(); P.hls = null; }
-    if (NV) v.nvStart = start > 5 ? start : 0;   // (the app's player opens it where it's to start, not at the start and then a jump)
+    if (NV) v.nvStart = at0 ? start : 0;   // (the app's player opens it where it's to start, not at the start and then a jump)
     if (info.direct && !Q.has('hls')) { v.src = gwUrl(info.direct); v.addEventListener('loadedmetadata', begin, { once: true }); }
     // (a stream in pieces: Apple's own player on Apple's devices; elsewhere the page's own (hls.js), which the page sizes. The Fire TV's
     // browser view also says it plays these streams itself, but hands them to Android's player, which draws the film full screen and
@@ -9317,7 +9330,7 @@ function play(it, queue, fromStart) {
     if (info.direct && !Q.has('hls')) {}   // (the whole file, above: not then swapped for the stream, as it was from 11 Nov 2026 to 12 Nov, when nothing played whole)
     else if (native) { v.src = gwUrl(info.hls); v.addEventListener('loadedmetadata', begin, { once: true }); }
     else if (window.Hls && Hls.isSupported()) {
-      P.hls = new Hls({ startPosition: start > 5 ? start : -1, maxBufferLength: 40 });
+      P.hls = new Hls({ startPosition: at0 ? start : -1, maxBufferLength: 40 });
       P.hls.loadSource(gwUrl(info.hls)); P.hls.attachMedia(v);
       P.hls.on(Hls.Events.MANIFEST_PARSED, function () { v.play().catch(function () {}); });
       P.hls.on(Hls.Events.ERROR, function (e, d) {
@@ -9522,6 +9535,44 @@ $('#pclose').onclick = function () { stopPlayer(); };
   P.fit = fit;
 })();
 P.v.addEventListener('ended', function () { saveProgress(); if (P.queue.length) { var n = P.queue.shift(); play(n, P.queue); } else stopPlayer(); });
+// ---- John's trim of a Moviedrome introduction (John, 11 Dec 2026, "a simple trimming tool, so as I watch the movie drome intros I can clip them
+// correctly and then they can be trimmed to that time. They mainly overrun and start too early"): Starts here and Ends here mark where it is
+// now; it plays from his start and goes on to the film at his end at once, and the Mac mini cuts the file itself a day after his last mark
+// (time to put a wrong one right). Played on past his end by moving there (to move the end later), it carries on: only playing up to it ends it
+function trimLive() { var t = P.info && P.info.trim; return t && !t.cut ? t : null; }
+function trimDraw() {
+  var t = trimLive(), d = pDur(), z0 = $('.ptz0'), z1 = $('.ptz1');
+  $('#ptrs').textContent = 'Starts here' + (t && t.start ? ' · ' + clock(t.start) : '');
+  $('#ptre').textContent = 'Ends here' + (t && t.end ? ' · ' + clock(t.end) : '');
+  $('#ptrx').hidden = !(t && (t.start || t.end));
+  z0.classList.toggle('on', !!(t && t.start && d)); z1.classList.toggle('on', !!(t && t.end && d));
+  if (t && d) { z0.style.width = (Math.min(1, (t.start || 0) / d) * 100).toFixed(2) + '%'; z1.style.width = (Math.max(0, 1 - (t.end || d) / d) * 100).toFixed(2) + '%'; }
+}
+function trimSave(b, say) {
+  if (!P.it) return;
+  var it = P.it;
+  mac('mdtrim', Object.assign({ id: it.id }, b)).then(function (r) {
+    if (P.it !== it || !P.info) return;
+    P.info.trim = r.trim; trimDraw();
+    toast(say(r.trim));
+  }).catch(oops);
+}
+$('#ptrs').onclick = function () {
+  var at = Math.round(P.v.currentTime * 10) / 10;
+  trimSave({ start: at }, function (t) { return 'It starts at ' + clock(at) + ' now. The file itself is cut to it tomorrow, unless you change it.'; });
+};
+$('#ptre').onclick = function () {
+  var at = Math.round(P.v.currentTime * 10) / 10; P.trimArm = false;   // (it plays on from his new end, so a moment later is another press: on to the film only from before it again)
+  trimSave({ end: at }, function (t) { return t && t.end ? 'It ends at ' + clock(at) + ' now. The file itself is cut to it tomorrow, unless you change it.' : 'That’s its very end: nothing cut there.'; });
+};
+$('#ptrx').onclick = function () { trimSave({ clear: 1 }, function () { return 'Untrimmed: it plays as it is, and nothing is cut.'; }); $('#ptrs').focus(); };
+P.v.addEventListener('loadedmetadata', trimDraw); P.v.addEventListener('durationchange', trimDraw);
+P.v.addEventListener('timeupdate', function () {
+  var t = trimLive(), now = P.v.currentTime, last = P.trimLast || 0; P.trimLast = now;
+  if (!t || !t.end || P.v.paused || P.v.seeking) return;
+  if (now < t.end - 1) P.trimArm = true;
+  if (P.trimArm && last < t.end && now >= t.end && now - last < 2) { P.v.pause(); P.v.dispatchEvent(new Event('ended')); }   // (played up to his end: on to the film)
+});
 P.v.addEventListener('timeupdate', function () { var d = pDur(), left = d - P.v.currentTime; $('#pnext').classList.toggle('on', !P.pre && P.queue.length > 0 && d > 0 && left < 40); });
 $('#pnext').onclick = function () { saveProgress(); var n = P.queue.shift(); play(n, P.queue); };
 P.skipIntro = function () { if (!P.pre || !P.queue.length) return; saveProgress(); var n = P.queue.shift(); play(n, P.queue); };
