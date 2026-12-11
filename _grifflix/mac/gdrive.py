@@ -1140,6 +1140,9 @@ TB_UNSEEN = []
 # Torbox as ready to download along with a few others". Path -> (kind, its id, the file's id))
 TB_API = {}
 TB_API_ITEMS = []
+# (and kept for the next run: each run asks TorBox's own list only after reading its file view, so what it found then was lost when the run
+# ended, and no download its file view hides ever came: John, 11 Dec 2026, "Why can't I download and god created women?")
+TB_API_FILE = os.path.join(HOME, 'torbox-api-files.json')
 
 
 def torbox_pending():
@@ -1194,6 +1197,10 @@ def torbox_pending():
                         'eta': int(x.get('eta') or 0), 'gb': round((x.get('size') or 0) / 1e9, 1)})
     if TB_SEEN:   # (only when its file view was read this time: else those already shown there would be fetched twice over)
         TB_API_ITEMS[:] = api_
+        try:
+            json.dump(api_, open(TB_API_FILE, 'w'))
+        except OSError:
+            pass
     return out[:60]
 
 
@@ -2128,6 +2135,11 @@ def _run(check):
                 TB_SEEN.add(tb_norm(os.path.splitext(x['Path'].split('/')[0])[0]))
                 TB_SEEN.add(tb_norm(os.path.splitext(x['Name'])[0]))
             # (those ready in TorBox that its file view didn't show last time, as TorBox's own list has them, unless it shows them now)
+            if not TB_API_ITEMS:
+                try:
+                    TB_API_ITEMS[:] = [x for x in json.load(open(TB_API_FILE)) or [] if isinstance(x, dict) and x.get('Path') and len(x.get('api') or ()) == 3]
+                except (OSError, ValueError):
+                    pass
             more_ = [dict(x) for x in TB_API_ITEMS if tb_norm(x['Path'].split('/')[0]) not in TB_SEEN]
             TB_API.clear()
             TB_API.update({x['Path']: tuple(x['api']) for x in more_})
