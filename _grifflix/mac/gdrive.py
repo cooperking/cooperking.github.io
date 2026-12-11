@@ -1222,11 +1222,13 @@ def tb_norm(n):
 DISC_INNER = re.compile(r'(?i)(^|/)(VIDEO_TS|AUDIO_TS|BDMV|CERTIFICATE)/')   # (a disc's own folders: its menus' pictures in them aren't a booklet)
 
 
-def torbox_tidy(listing, keep=()):
+def torbox_tidy(listing, keep=(), only=None):
     """Each TorBox download whose films and extras have all come whole into Grifflix, deleted from TorBox through its own API (its WebDAV
     is read-only), when John has switched it on (John, 17 Nov 2026: "can films be deleted from torbox automatically when downloaded?").
     One whose film was already in Grifflix, or didn't come, is left; one John cancelled goes an hour after he cancelled it
-    (cancelled_drops)."""
+    (cancelled_drops). With only (download names): just those, straight after one of their films has gone onto the G-Drive, not at the
+    end of the whole run, hours later for a big one, TorBox's space held all that time (John, 11 Dec 2026, "torbox downloads need to delete
+    from torbox as soon as finished rather than waiting as it holds up the space")."""
     try:
         conf = json.load(open(TORBOX))
     except (OSError, ValueError):
@@ -1249,8 +1251,8 @@ def torbox_tidy(listing, keep=()):
             continue
         tops.setdefault(f['Path'].split('/')[0], []).append('torbox:%s|%d' % (f['Path'], max(0, int(f.get('Size') or 0))))
     have = got_ok()
-    ready = [t for t, ks in tops.items() if ks and all(k in have for k in ks)]
-    drop = cancelled_drops(listing, have)   # (and those John cancelled, an hour after: CX_TB_FROM, above)
+    ready = [t for t, ks in tops.items() if ks and all(k in have for k in ks) and (only is None or t in only)]
+    drop = cancelled_drops(listing, have) if only is None else {}   # (and those John cancelled, an hour after: CX_TB_FROM, above)
     targets = ready + [t for t in drop if t not in ready]
     if not targets:
         return
@@ -2613,6 +2615,15 @@ def _run(check):
         except OSError:
             pass
 
+    def tb_now(p):
+        """Its TorBox download deleted now if all of it has come (its subtitles too, fetched by land), not at the end of the run."""
+        if check or not TBL or (p.get('src') or {}).get('remote') != 'torbox':
+            return
+        try:
+            torbox_tidy(TBL, TBD, only={str(p.get('path') or '').split('/')[0]})
+        except Exception as e:
+            log('TorBox: deleting %s didn’t work (%s)' % (str(p.get('path') or '').split('/')[0], str(e)[:160]))
+
     def flush_held(block):
         """Those downloaded and waiting put on the G-Drive, each once the film before it is repackaged; with block, waited for; else only
         those whose turn it is, the rest left waiting while the next download comes in (John, 26 Nov 2026, The Eight Mountains: "waiting for
@@ -2647,6 +2658,7 @@ def _run(check):
             h = HELD.pop(0)
             status(held=[x['p']['title'] for x in HELD] or None, heldfor=None)
             land(h['p'], h['work'], h['part'], h['said'])
+            tb_now(h['p'])
         status(held=None, heldfor=None)
 
     while plan:
@@ -2753,6 +2765,7 @@ def _run(check):
                                                                                                     else 'once %s is repackaged' % (PENDING.get('title') or 'the film before')))
             continue
         land(p, None, part, said)
+        tb_now(p)
     if not check:
         flush_held(True)
     if not check:
