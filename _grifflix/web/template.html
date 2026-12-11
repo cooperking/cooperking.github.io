@@ -216,7 +216,13 @@ html.gcrit #cbody .clrow .clbs { color: var(--gc-label); opacity: 1; font-family
 .incoll a:hover { text-decoration-color: currentColor; }
 .asound { margin-top: 8px; } .asound b { font-weight: 500; } .asound small { opacity: .6; font-size: 12px; }
 .cfeat { margin: 26px 4px 10px; } .cfeat h3 { font: 600 13px/1 var(--kfont); letter-spacing: .16em; text-transform: uppercase; margin: 0 0 10px; padding-bottom: 10px; border-bottom: 2px solid var(--gc-ink, currentColor); }
-.cfeat h3 small { opacity: .6; margin-left: 6px; letter-spacing: .08em; } .cfeat ul { list-style: none; margin: 0; padding: 0; }
+.cfeat h3 small { opacity: .6; margin-left: 6px; letter-spacing: .08em; }
+/* (a box set's own extras, played from its page: Ingmar Bergman Makes a Movie, A Film Trilogy by Ingmar Bergman's: John, 11 Dec 2026) */
+.csetx { margin: 26px 4px 10px; } .csetx h3 { font: 600 13px/1 var(--kfont); letter-spacing: .16em; text-transform: uppercase; margin: 0; padding-bottom: 10px; border-bottom: 2px solid var(--gc-ink, currentColor); }
+.csetx .xrow { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; width: 100%; padding: 11px 4px; border: 0; border-bottom: 1px solid var(--gc-line, rgba(127,127,127,.25)); background: none; color: inherit; font: 400 15px/1.4 var(--kfont); text-align: left; cursor: pointer; }
+.csetx .xrow .xpl { font-size: 11px; opacity: .6; } .csetx .xrow .s { font: 500 12px/1 var(--kfont); letter-spacing: .12em; opacity: .6; white-space: nowrap; }
+.csetx .xrow:hover .t, .csetx .xrow:focus-visible .t { text-decoration: underline; text-underline-offset: 3px; }
+.csetx .xrow .bar { position: absolute; left: 0; bottom: -1px; height: 2px; background: currentColor; } .cfeat ul { list-style: none; margin: 0; padding: 0; }
 .cfeat li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--gc-line, rgba(127,127,127,.25)); font: 400 15px/1.4 var(--kfont); }
 .cfeat li.fh { display: block; padding: 18px 4px 6px; font: 600 12px/1.3 var(--kfont); letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
 .cfeat li i { font-style: normal; opacity: .3; } .cfeat li.have i { opacity: 1; color: #3c9a5f; font-weight: 700; } .cfeat li.have { font-weight: 500; }
@@ -240,7 +246,7 @@ html.tv #main .csetrow .card { scroll-margin: 0 12px !important; }   /* (along t
 html.tv .csetrow .card { flex: 0 0 96px; } html.tv .csetrow .card .t { font-size: 13px; } html.tv .csetrow .card .s { font-size: 10px; }
 html.tv .csetopen { margin-bottom: 14px; }
 html.tv #main :is(button, a[href], input, [tabindex="0"]) { scroll-margin: 130px 0 70px; }
-html.tv .cfeat li[tabindex]:focus, html.tv .csmiss li[tabindex]:focus { outline: 3px solid #f08a4b; outline-offset: -3px; background: rgba(240, 138, 75, .1); }
+html.tv .cfeat li[tabindex]:focus, html.tv .csmiss li[tabindex]:focus, html.tv .csetx .xrow:focus { outline: 3px solid #f08a4b; outline-offset: -3px; background: rgba(240, 138, 75, .1); }
 html.gcrit.tv #cbody .collhead { grid-template-columns: 96px minmax(0, 1fr); gap: 20px; padding: 10px 24px; }
 html.gcrit.tv #cbody .colltitle { font-size: 34px !important; }
 .csetcov { width: 100%; height: auto; display: block; border: 1px solid var(--gc-line, rgba(255,255,255,.2)); box-shadow: 0 18px 44px rgba(0,0,0,.14); }
@@ -6686,6 +6692,11 @@ function collectionView(id, into) {
       var ecl = SPINEOK && (SF.f.cats || []).indexOf('Eclipse') >= 0;
       if (SPINEOK && (csets || ecl) && !editing) {
         var pool = ecl ? sfSort(c.items.filter(sfFits(Object.assign({}, SF.f, { cats: (SF.f.cats || []).filter(function (x) { return x !== 'Eclipse'; }) }))).filter(fits), sfKey(), sfDirOf()) : items;
+        // (a box set's own extras, kept with one of its films (csetx): Ingmar Bergman Makes a Movie's five parts, A Film Trilogy by Ingmar
+        // Bergman's, as they are on its DVD: John, 11 Dec 2026, "It shouldn't be joined if it's not joined on the dvd. It should be added as
+        // extras on the box set if that's the best way of displaying it as criterion would on their site". Members only, as a film's are)
+        var BSX = {}; if (!PUBLIC && LIB) c.items.forEach(function (i) { if (i.csetx) Object.keys(i.csetx).forEach(function (k) { (i.csetx[k] || []).forEach(function (id) { var x = LIB.items[id]; if (x && (BSX[k] = BSX[k] || []).indexOf(x) < 0) BSX[k].push(x); }); }); });
+        Object.keys(BSX).forEach(function (k) { BSX[k].sort(function (a, b) { return extraName(a).localeCompare(extraName(b), undefined, { numeric: true }); }); });
         var BSD = {}, BSM = {}, BSF = {}; c.items.forEach(function (i) { if (i.csetfeat) Object.keys(i.csetfeat).forEach(function (k) { BSF[k] = i.csetfeat[k]; }); if (i.csetdesc) Object.keys(i.csetdesc).forEach(function (k) { BSD[k] = i.csetdesc[k]; }); if (i.csetmiss) Object.keys(i.csetmiss).forEach(function (k) { BSM[k] = i.csetmiss[k]; }); });
         var BS = {}, BSP = {}, BSI = {}; pool.forEach(function (i) { (i.cset || []).forEach(function (b, n) { if ((!ecl || /^eclipse/i.test(b)) && (BS[b] || []).indexOf(i) < 0) { (BS[b] = BS[b] || []).push(i); if ((i.csetsp || [])[n]) BSP[b] = +i.csetsp[n]; if ((i.csetimg || [])[n]) BSI[b] = i.csetimg[n]; } }); });
         // (in Criterion's order: by the set's own spine number, those without one (Eclipse, by its series number) after; or by title)
@@ -6719,9 +6730,12 @@ function collectionView(id, into) {
             // big, sized to the size of the tv in the left. Caption on the right. Films in the bottom, scrolling left or right")
             (TV ? '<div class="gridcards csetrow">' + L.map(function (i) { return cardHTML(i, false, true, SC[i.id]); }).join('') + '</div>' : '') +
             '</div></div></div>' + (TV ? '' : '<div class="gridcards">' + L.map(function (i) { return cardHTML(i, false, true, SC[i.id]); }).join('') + '</div>') +
-            featHTML(BSF[openSet], [].concat.apply([], L.map(function (i) { return LIB && i.extras ? i.extras.map(function (id) { return LIB.items[id]; }).filter(Boolean).map(extraName) : []; })), 'The set’s special features', true) +
+            (BSX[openSet] && BSX[openSet].length ? '<div class="csetx"><h3>The set’s extras</h3>' + BSX[openSet].map(function (x) {
+              return '<button type="button" class="xrow" data-xt="' + x.id + '"><span class="xpl" aria-hidden="true">▶\uFE0E</span><span class="t">' + esc(extraName(x)) + '</span><span class="s">' + (x.mins ? x.mins + ' min' : '') + '</span>' + progBar(x) + '</button>'; }).join('') + '</div>' : '') +
+            featHTML(BSF[openSet], [].concat.apply((BSX[openSet] || []).map(extraName), L.map(function (i) { return LIB && i.extras ? i.extras.map(function (id) { return LIB.items[id]; }).filter(Boolean).map(extraName) : []; })), 'The set’s special features', true) +
             (BSM[openSet] && BSM[openSet].length ? '<div class="csmiss"><h3>Not in Grifflix yet <small>' + BSM[openSet].length + '</small></h3><ul>' + BSM[openSet].map(function (m) { return '<li' + (TV ? ' tabindex="0"' : '') + '><span class="cls">' + esc(m[2] || '') + '</span><b>' + esc(m[0]) + '</b><span>' + esc(m[1] || '') + '</span></li>'; }).join('') + '</ul></div>' : '');
           var was_ = openSet;
+          $$('.csetx [data-xt]', g).forEach(function (b) { b.onclick = function () { var x = LIB && LIB.items[b.dataset.xt]; if (x) play(x); }; });
           $('#csetback').onclick = function () { openSet = null; if (setFrom) { csets = false; setFrom = ''; } draw(); if (TV) { var c_ = $$('[data-cset]', g).filter(function (x) { return x.dataset.cset === was_; })[0]; if (c_) { c_.focus({ preventScroll: true }); c_.scrollIntoView({ block: 'center' }); } } };
           // (the TV: a set opened with its first film lit, the set's top under the bar; Back to all the box sets: John, 18 Nov 2026, "Just
           // looked at box sets on fire tv and needs work")
@@ -8389,6 +8403,9 @@ function bodyHTML(it, ctx) {
   // (its soundtracks and commentaries, from the Mac mini, a commentary played from here: John, 18 Nov 2026, "Audio tracks need to be listed on a titles page too")
   if (!PUBLIC && !it.ext && !DEMO && (it.type === 'movie' || it.type === 'episode' || it.type === 'video')) h += '<div class="incoll asound" id="asound" hidden></div>';
   var xs = !PUBLIC && LIB && it.extras ? it.extras.map(function (id) { return LIB.items[id]; }).filter(Boolean) : [];
+  // (not a box set's own extras kept with it (csetx): those on the set's page alone, Ingmar Bergman Makes a Movie's parts on A Film
+  // Trilogy by Ingmar Bergman's, not Winter Light's: John, 11 Dec 2026)
+  if (it.csetx) { var sx_ = [].concat.apply([], Object.keys(it.csetx).map(function (k) { return it.csetx[k] || []; })); xs = xs.filter(function (x) { return sx_.indexOf(x.id) < 0; }); }
   // (and its Criterion booklet, covers and inserts, from its Extras on the Mac, members only: the booklet opened to read, the pictures one at a
   // time, full size: John, 1 Dec 2026, "I have Criterion inserts and booklets which should go in the extras of the correct film". Not on a TV)
   var cb = !PUBLIC && !TV && !DEMO && GW && it.cbook ? it.cbook : [], cbp = cb.filter(function (x) { return x.t === 'pic'; });

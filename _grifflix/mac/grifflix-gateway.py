@@ -534,10 +534,7 @@ SPINE_SEED = {'Martha Graham-Dance on Film (1959)': 406, 'A Hollis Frampton Odys
               # (Criterion's "The Complete Mr. Arkadin", its three versions of the film: here as the film, Mr. Arkadin, the versions its Extras
               # (John, 11 Dec 2026, "It's important the complete mr Arkadin is stored in the right format for the criterion collection. There
               # is a cover waiting for it in the covers & inserts section")
-              'Mr. Arkadin (1955)': 322,
-              # (Vilgot Sjöman's documentary, the fourth disc of Criterion's A Film Trilogy by Ingmar Bergman, with a spine of its own that
-              # Criterion's list doesn't have as a film: John, 11 Dec 2026, "Have ingmar bergman makes a movie … been added correctly now?")
-              'Ingmar Bergman Makes a Movie (1963)': 212}
+              'Mr. Arkadin (1955)': 322}
 # (and Criterion's films TMDB has by another title, by their TMDB numbers (criterion-tmdb.json, title|year → [number, kind]), where TMDB's
 # search found none: "The Complete Mr. Arkadin" is TMDB's Mr. Arkadin)
 CRIT_TMDB_SEED = {'thecompletemrarkadin|1955': [44026, 'movie']}
@@ -2620,6 +2617,19 @@ def make_handler(g):
                 bfi_catalogue()   # (the BFI's own words got ready for members, if the Mac's copy is old or not there yet)
             except Exception as e:
                 log('Kermode days on the site: %s' % str(e)[:200])
+            try:   # (a box set's own extras (SET_EXTRAS): the film they're kept with carrying them for the set, as csetx {set: [their ids]}, for
+                # the set's page; still among its extras too, for a page from before (the site's page leaves them off the film's own): Ingmar
+                # Bergman Makes a Movie's five parts, A Film Trilogy by Ingmar Bergman's)
+                for o_ in items.values():
+                    o_.pop('csetx', None)
+                for o_ in items.values():
+                    for set_ in o_.get('cset') or []:
+                        pre_ = SET_EXTRAS.get(set_)
+                        mine_ = [x_ for x_ in o_.get('extras') or [] if pre_ and str((items.get(x_) or {}).get('name') or '').startswith(pre_)]
+                        if mine_:
+                            o_.setdefault('csetx', {})[set_] = mine_
+            except Exception as e:
+                log('Box sets’ own extras: %s' % str(e)[:200])
             try:
                 bw = {}
                 for v0 in ((load(BFIF, {}) or {}).get('tmdb') or {}).values():
@@ -13090,14 +13100,99 @@ EXTRA_NAMES = {
         ('Comprehensive Version extra 2', 'On the Comprehensive Version'),
         ('Comprehensive Version extra 3', 'The Spanish actresses - two alternate scenes'),
     ],
-    'Ingmar Bergman Makes a Movie (1963)': [
-        ('DVD', 'Part 1 of 5'),
-        ('DVD extra 1', 'Part 2 of 5'),
-        ('DVD extra 2', 'Part 3 of 5'),
-        ('DVD extra 3', 'Part 4 of 5'),
-        ('DVD extra 4', 'Part 5 of 5'),
-    ],
 }
+
+
+# (a box set's own extras, not one film's, by the set's name: the extras of its films whose names start so, shown on the set's page and not
+# on the film's. Ingmar Bergman Makes a Movie, Vilgot Sjöman's 1963 documentary, is one of the special features of Criterion's A Film
+# Trilogy by Ingmar Bergman, its five parts as they are on the DVD, not joined: John, 11 Dec 2026, "It shouldn't be joined if it's not joined
+# on the dvd. It should be added as extras on the box set if that's the best way of displaying it as criterion would on their site")
+SET_EXTRAS = {'A Film Trilogy by Ingmar Bergman': ('Ingmar Bergman Makes a Movie - ',)}
+# (and files moved for it, from a film's folder to another's (or, to None, to Grifflix Originals, for John to delete), each name with
+# whatever comes after it, any extension, so a part the converter has made already and a sidecar go too; never while someone's watching,
+# never over a file already there, nothing that isn't there now. The documentary's parts kept with Winter Light, made while it was being
+# filmed; the AVI that was its film only part one, the same as the DVD's first part, with its two subtitles; the disc's Criterion cover kept
+# beside the parts, under a name its own (not shown on Winter Light's page as its cover). The folder, left empty, taken away)
+EXTRA_MOVES = [
+    ('Ingmar Bergman Makes a Movie (1963)/Extras/Part %d of 5' % n, 'Winter Light (1963)/Extras/Ingmar Bergman Makes a Movie - Part %d of 5' % n)
+    for n in range(1, 6)] + [
+    ('Ingmar Bergman Makes a Movie (1963)/Extras/Criterion cover', 'Winter Light (1963)/Extras/Criterion documentary cover'),
+    ('Ingmar Bergman Makes a Movie (1963)/Ingmar Bergman Makes a Movie (1963)', None),
+]
+EXTRA_MOVES_EMPTY = ('Ingmar Bergman Makes a Movie (1963)',)
+
+
+def extra_moves_now(g):
+    """EXTRA_MOVES done: each file still where it was moved, and both folders read again by the media server."""
+    if someone_watching(g):
+        return []
+    roots = [l for v in g.jf.call('GET', '/Library/VirtualFolders') or [] if (v.get('CollectionType') or '') in ('movies', 'tvshows')
+             for l in v.get('Locations') or []]
+    done, touched = [], []
+    for src, dst in EXTRA_MOVES:
+        for root in roots:
+            d = os.path.join(root, os.path.dirname(src))
+            try:
+                names = sorted(os.listdir(d))
+            except OSError:
+                continue
+            stem = os.path.basename(src)
+            for n in names:
+                if n.startswith('.') or not n.startswith(stem + '.') or not os.path.isfile(os.path.join(d, n)):
+                    continue
+                if dst:
+                    to = os.path.join(root, os.path.dirname(dst), os.path.basename(dst) + n[len(stem):])
+                else:
+                    to = os.path.join(os.path.dirname(root.rstrip('/')), 'Grifflix Originals', os.path.basename(root.rstrip('/')), os.path.dirname(src), n)
+                if os.path.exists(to) or (dst and not os.path.isdir(os.path.dirname(to))):
+                    continue
+                try:
+                    os.makedirs(os.path.dirname(to), exist_ok=True)
+                    os.rename(os.path.join(d, n), to)
+                    done.append('%s → %s' % (os.path.join(os.path.dirname(src), n), os.path.relpath(to, os.path.dirname(root.rstrip('/')))))
+                    for t_ in (d, os.path.dirname(to)) if dst else (d,):
+                        if t_ not in touched:
+                            touched.append(t_)
+                except OSError as e:
+                    log('Extras moved, %s: %s' % (n, e))
+    for root in roots:   # (a folder they left empty: its own empty Extras, then itself; a hidden file of the Mac's own alone counts as empty)
+        for f_ in EXTRA_MOVES_EMPTY:
+            d = os.path.join(root, f_)
+            if not os.path.isdir(d):
+                continue
+            for sub in [os.path.join(d, x) for x in os.listdir(d) if os.path.isdir(os.path.join(d, x))] + [d]:
+                try:
+                    left = os.listdir(sub)
+                    if all(x.startswith('.') and os.path.isfile(os.path.join(sub, x)) for x in left):
+                        for x in left:
+                            os.remove(os.path.join(sub, x))
+                        os.rmdir(sub)
+                        if os.path.dirname(sub) not in touched:
+                            touched.append(os.path.dirname(sub))
+                except OSError:
+                    pass
+    if done:
+        log('Extras moved: %s' % '; '.join(done)[:2000])
+        try:
+            g.jf.call('POST', '/Library/Media/Updated', {'Updates': [{'Path': x, 'UpdateType': 'Modified'} for x in touched]})
+        except Exception as e:
+            log('Extras moved, the media server not told: %s' % e)
+        for x in touched:   # (each film there asked to read its extras again, as extra_names_now does)
+            d = x if os.path.basename(x) not in ('Extras', 'extras', 'Other') else os.path.dirname(x)
+            if not os.path.isdir(d):
+                continue
+            try:
+                r_ = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'Movie', 'Fields': 'Path',
+                                                                       'SearchTerm': re.sub(r'\s*\(\d{4}\)$', '', os.path.basename(d))}) or {}
+                for it in r_.get('Items') or []:
+                    if os.path.realpath(os.path.dirname(it.get('Path') or '')) == os.path.realpath(d):
+                        g.jf.call('POST', '/Items/%s/Refresh' % it['Id'], query={'Recursive': 'true', 'MetadataRefreshMode': 'Default',
+                                                                               'ImageRefreshMode': 'Default', 'ReplaceAllMetadata': 'false',
+                                                                               'ReplaceAllImages': 'false'})
+            except Exception as e:
+                log('Extras moved, %s not read again: %s' % (os.path.basename(d), e))
+        g.forget()
+    return done
 
 
 def extra_names_now(g):
@@ -13165,6 +13260,10 @@ def extra_names_loop(g):
     time.sleep(120)
     while True:
         try:
+            extra_moves_now(g)
+        except Exception as e:
+            log('Extras moved: %s' % str(e)[:200])
+        try:
             extra_names_now(g)
         except Exception as e:
             log('Extras named: %s' % str(e)[:200])
@@ -13173,8 +13272,8 @@ def extra_names_loop(g):
 
 # (Criterion releases with a spine of their own that Criterion's list doesn't have as a film, a disc in a box: put in The Criterion Collection
 # here, once each, with their Criterion cover (in their Extras) as their picture; criterion-covers.py goes only by the list, so never would.
-# Taken out again by John, it stays out)
-CRIT_OFF_LIST = ('Ingmar Bergman Makes a Movie (1963)',)
+# Taken out again by John, it stays out. Ingmar Bergman Makes a Movie was, 11 Dec 2026, till it became its box set's extras)
+CRIT_OFF_LIST = ()
 
 
 def crit_off_list_put(g):
