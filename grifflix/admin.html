@@ -3797,8 +3797,10 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   function rnJob(x) {
     if (x.from !== 'mini') return 'Queued by you · full conversion on your Mac' + (x.why ? ': ' + rnWhy(x.why) : '');
     var pre = x.new ? 'Just came in · ' : '';
-    if (x.kind === 'remux') return pre + 'Simple repackaging on the Mac mini, the picture untouched' + (x.why ? ': ' + rnWhy(x.why) : '');
-    return pre + 'Full conversion on your Mac' + (x.why ? ': ' + rnWhy(x.why) : '');
+    if (x.kind === 'remux') return pre + 'Simple repackaging on the Mac mini, on the drive itself, the picture untouched (your Mac takes these only while the Mac mini’s converter is off)' + (x.why ? ': ' + rnWhy(x.why) : '');
+    // (made carefully on the Mac mini, in software, since 9 Dec 2026 (convert.py CAREFUL): your Mac's video chip starved night scenes; the
+    // queue said "on your Mac" all the same: John, 11 Dec 2026, "my mac is on and working but it's not doing anything")
+    return pre + 'Full conversion on the Mac mini, carefully, in software (your Mac’s video chip starved night scenes)' + (x.why ? ': ' + rnWhy(x.why) : '');
   }
   function rnLook() {
     clearTimeout(rnT); if (!TOKEN) return; if (!GW) { rnT = setTimeout(rnLook, 3000); return; }
@@ -3887,19 +3889,28 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   function cvQueue() {
     clearTimeout(cqT); if (!TOKEN) return; if (!GW) { cqT = setTimeout(cvQueue, 3000); return; }
     var call = function (body) { return fetch(GW + '/api/macqueue', { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' }).then(function (r) { if (r.status === 404) throw new Error('old'); return r.json(); }); };
-    call().then(function (j) {
+    // (and what his Mac is doing for the subtitles meanwhile: it asks for the next film only between them, so "last checked in 12 min ago (off
+    // or asleep)" while it was working: John, 11 Dec 2026, "my mac is on and working but it's not doing anything")
+    var spGet = fetch(GW + '/api/subprep', { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    Promise.all([call(), spGet]).then(function (r2) {
+      var j = r2[0], sp = r2[1] || {}, spm = sp.mac || {};
       if ($('#cqcmd') && $('#cqcmd').innerHTML) { cqT = setTimeout(cvQueue, 30000); return; }   // (the setup command left showing while it's copied)
-      var Q = j.queue || [], ago = j.seen ? Math.round((Date.now() / 1000 - j.seen) / 60) : null;
+      var seen_ = Math.max(j.seen || 0, spm.seen || 0, spm.asked || 0), Q = j.queue || [], ago = seen_ ? Math.round((Date.now() / 1000 - seen_) / 60) : null;
+      var spNow = (sp.now || []).filter(function (x) { return Date.now() / 1000 - (x.stepat || x.at || 0) < 1800; })[0];
+      var mini_ = Q.filter(function (x) { return x.from === 'mini' && x.kind !== 'remux'; }).length, rmx_ = Q.filter(function (x) { return x.from === 'mini' && x.kind === 'remux'; }).length;
+      var whose_ = Q.length && mini_ + rmx_ === Q.length ? ' Nothing queued is for your Mac now: ' + [mini_ ? mini_ + (mini_ === 1 ? ' conversion is' : ' conversions are') + ' made on the Mac mini, carefully, in software' : '', rmx_ ? rmx_ + (rmx_ === 1 ? ' repackaging is' : ' repackagings are') + ' done by the Mac mini on the drive itself' : ''].filter(Boolean).join(', and ') + '.' : '';
       // (Library's "Queued for your Mac ✓" as the Mac's own queue says, not as this page last pressed: a film that dropped out could never be
       // queued again: John, 20 Nov 2026, "I can't queue again, as it won't let me as it says it's in the queue")
       var mq_ = {}; Q.forEach(function (x) { mq_[x.id] = 1; }); (j.now || []).forEach(function (x) { mq_[x.id] = 'now'; });
       var key_ = function (o) { return Object.keys(o).sort().map(function (k) { return k + o[k]; }).join(); };
       if (key_(mq_) !== key_(LB.MQ)) { LB.MQ = mq_; if (LB.all && typeof lbDraw === 'function') try { lbDraw(); } catch (e) {} }
       var conv_ = (j.now || []).filter(function (x) { return x.state === 'converting' || x.state === 'started'; })[0];
-      var st = !j.setup ? 'Your Mac isn’t set up to take films yet.' : j.paused ? 'Paused by you: your Mac takes nothing new till you let it go on (Right now).' : conv_ ? 'Your Mac is on and converting: it takes the next film when this one is made.' : ago == null ? 'Your Mac hasn’t checked in since the Mac mini last restarted.' : ago <= 3 ? 'Your Mac is on' + (j.home ? ' and at home: it takes the next film within a minute.' : ', but not at home: films wait until it is.') : 'Your Mac last checked in ' + (ago < 120 ? ago + ' min' : Math.round(ago / 60) + ' hours') + ' ago (off or asleep): films wait until it’s on.';
+      var st = !j.setup ? 'Your Mac isn’t set up to take films yet.' : j.paused ? 'Paused by you: your Mac takes nothing new till you let it go on (Right now).' : conv_ ? 'Your Mac is on and converting: it takes the next film when this one is made.' :
+        spNow ? 'Your Mac is on and working: checking the English subtitles of ' + spNow.name + (spNow.year ? ' (' + spNow.year + ')' : '') + (spNow.step ? ': ' + String(spNow.step).replace(/\.$/, '').replace(/^./, function (c) { return c.toLowerCase(); }) : '') + ' (Library › Subtitles).' + whose_ :
+        ago != null && ago <= 3 && whose_ ? 'Your Mac is on' + (j.home ? ' and at home.' : ', but not at home.') + whose_ + ' It checks subtitles meanwhile (Library › Subtitles).' : ago == null ? 'Your Mac hasn’t checked in since the Mac mini last restarted.' : ago <= 3 ? 'Your Mac is on' + (j.home ? ' and at home: it takes the next film within a minute.' : ', but not at home: films wait until it is.') : 'Your Mac last checked in ' + (ago < 120 ? ago + ' min' : Math.round(ago / 60) + ' hours') + ' ago (off or asleep): films wait until it’s on.';
       // (in the order your Mac takes them, numbered, after what it's making now: John, 24 Nov 2026, "the queue isn't clear")
       var nowL = (j.now || []).map(function (x) { var pc = x.dur ? Math.min(100, x.t / x.dur * 100) : 0; return FL(x.name, null, x.id) + ' <span class="when" style="display:inline">· ' + esc(x.state === 'converting' ? 'converting, ' + pc.toFixed(0) + '%' : x.state === 'copying' ? 'made: copying to the Mac mini' : x.state === 'checking' ? 'made: being put in place' : x.state === 'waiting' ? 'about to start' : 'starting') + '</span>'; });
-      $('#cvq').innerHTML = '<p class="stat" style="margin:14px 0 6px"><b>Queued for your Mac</b> (' + Q.length + ') · ' + esc(st) + '</p>' +
+      $('#cvq').innerHTML = '<p class="stat" style="margin:14px 0 6px"><b>' + (whose_ ? 'The queue' : 'Queued for your Mac') + '</b> (' + Q.length + ') · ' + esc(st) + '</p>' +
         (nowL.length ? '<p class="stat" style="margin:0 0 8px">Now: ' + nowL.join('; ') + (Q.length ? '. Then, in this order:' : '') + '</p>' : '') +
         (Q.length ? '<ul class="changes">' + Q.slice(0, cvQueue.all ? Q.length : 30).map(function (x, i) { return '<li><span class="when" style="display:inline;margin-right:6px">' + (i + 1) + '.</span>' + FL(x.name, null, x.id) + '<span class="stat" style="display:block;margin-top:2px">' + esc(rnJob(x)) + '</span>' + '<span class="state" style="margin-top:4px">' + (i ? '<button class="btn" type="button" data-cqf="' + x.id + '" data-n="' + esc(x.name) + '">First</button>' : '') + '<button class="btn" type="button" data-cqr="' + x.id + '" data-n="' + esc(x.name) + '">Take off</button></span></li>'; }).join('') + '</ul>' +
           (Q.length > 30 && !cvQueue.all ? '<div class="state"><button class="btn" type="button" id="cqall">Show all ' + Q.length.toLocaleString('en-GB') + '</button></div>' : '') : '<p class="stat" style="margin:0 0 6px">Queue films from their Edit panel (Queue for my Mac), from any device.</p>') +
