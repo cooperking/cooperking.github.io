@@ -755,6 +755,223 @@ def criterion_booklets(root):
     log('Criterion booklets: %d files unpacked (%d new) into %s' % (len(listing), n, out))
 
 
+# (a Criterion set's own printed matter, when it comes in its download: The Complete Mr. Arkadin's DVDs came with the set's booklet scanned page by
+# page and pictures of its box, case and discs (John, 11 Dec 2026, "It's important the complete mr Arkadin is stored in the right format for the
+# criterion collection"). Got beside the zip's (Grifflix › Criterion booklets › From downloads), the booklet's pages made one PDF, and listed in
+# criterion-extras-more.json, where the gateway's Criterion covers, inserts and booklets take them up as they do the zip's: put in the film's
+# Extras as "Criterion booklet.pdf", "Criterion box cover.jpg" and so on, and the booklet read.)
+PRINTED = os.path.join(HOME, 'criterion-extras-more.json')
+TB_ITEMS = [None, None]   # (TorBox's file view this run, and where it is: for criterion_printed)
+
+
+def crit_of_download(name):
+    """Criterion's own entry for a download named as its release ("The Complete Mr. Arkadin"), if its name is the title of exactly one of
+    Criterion's (its year, if it gives one, a year either side): (spine, title, year), else None."""
+    try:
+        lst = json.load(open(os.path.join(HOME, 'criterion-list.json')))
+    except (OSError, ValueError):
+        return None
+    plain_ = lambda t: unicodedata.normalize('NFKD', str(t or '')).encode('ascii', 'ignore').decode().lower()
+    k_ = lambda t: (lambda x: x[3:] if x.startswith('the') and len(x) > 6 else x)(re.sub(r'[^a-z0-9]', '', plain_(t)))
+    nm = re.sub(r'[\(\[][^\)\]]*[\)\]]', ' ', name)
+    ym = re.findall(r'\b(19\d\d|20\d\d)\b', nm)
+    nm = re.sub(r'\b(19\d\d|20\d\d)\b', ' ', nm)
+    nm = re.sub(r'(?i)\b(the\s+)?criterion(\s+collection)?\b|\b(ntsc|pal|dvd\d*|dvd9|dvd5|r1|r2|bd\d*|' + JUNK[1:-1] + r')\b', ' ', re.sub(r'[._]+', ' ', nm))
+    want = k_(nm)
+    if len(want) < 4:
+        return None
+    hits = [f for f in lst if k_(f.get('title')) == want and str(f.get('spine') or '').isdigit()
+            and (not ym or not re.match(r'^\d{4}$', str(f.get('year') or '')) or abs(int(f['year']) - int(ym[-1])) <= 1)]
+    if len({str(f['spine']) for f in hits}) != 1:
+        return None
+    f = hits[0]
+    return int(f['spine']), str(f.get('title') or ''), str(f.get('year') or '')
+
+
+def printed_kind(path):
+    """What a picture or document in a release's download is, by its own name, then its folder's: 'booklet', 'disc', 'box cover', 'inlay',
+    'cover'; None if it says nothing (a download's own poster, a site's logo: left)."""
+    n_, d_ = os.path.splitext(os.path.basename(path))[0].lower(), os.path.basename(os.path.dirname(path)).lower()
+    if re.search(r'\b(yts|yify|rarbg|www)\b', n_):
+        return None
+    if path.lower().endswith(DOCS) or re.search(r'booklet|insert|leaflet|liner.?notes|essay|^bk\s*\d', n_) or \
+            (re.search(r'booklet|insert|leaflet|liner.?notes|essay', d_) and not re.search(r'box|case|dis[ck]|dvd|cover', n_)):
+        return 'booklet'
+    for t_ in (n_, d_):
+        if re.search(r'^(dvd|bd|dis[ck]|blu.?ray)\s*-?\s*\d|\bdis[ck]s?\b|^dvd|^bd\d', t_):
+            return 'disc'
+        if re.search(r'\bbox|^box', t_):
+            return 'box cover'
+        if re.search(r'case|inlay|sleeve|wrap|back|spine|tray', t_):
+            return 'inlay'
+        if re.search(r'cover|front|poster', t_):
+            return 'cover'
+    return None
+
+
+def nat_key(name):
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r'(\d+)', name)]
+
+
+def jpeg_size(data):
+    """A JPEG's width, height and colour channels, from its frame header."""
+    i = 2
+    while i + 9 < len(data):
+        if data[i] != 0xFF:
+            i += 1
+            continue
+        m = data[i + 1]
+        if m in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+            return (data[i + 7] << 8) | data[i + 8], (data[i + 5] << 8) | data[i + 6], data[i + 9]
+        if m in (0xD8, 0x01) or 0xD0 <= m <= 0xD7:
+            i += 2
+            continue
+        i += 2 + ((data[i + 2] << 8) | data[i + 3])
+    raise ValueError('not a JPEG')
+
+
+def pdf_of_jpegs(jpgs, out, dpi=200):
+    """One PDF of these JPEGs, a page each at its own size (dpi), each picture as it is (no re-making): a booklet scanned page by page made
+    one booklet, as the zip's are, for the film's page and its reading."""
+    pages = []
+    for j in jpgs:
+        data = open(j, 'rb').read()
+        w, h, c = jpeg_size(data)
+        pages.append((data, w, h, c))
+    buf, offs = bytearray(b'%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'), {}
+    def obj(i, body):
+        offs[i] = len(buf)
+        buf.extend(b'%d 0 obj\n' % i + body + b'\nendobj\n')
+    n = len(pages)
+    obj(1, b'<< /Type /Catalog /Pages 2 0 R >>')
+    obj(2, ('<< /Type /Pages /Kids [%s] /Count %d >>' % (' '.join('%d 0 R' % (3 + 3 * k) for k in range(n)), n)).encode())
+    for k, (data, w, h, c) in enumerate(pages):
+        p_, c_, im = 3 + 3 * k, 4 + 3 * k, 5 + 3 * k
+        W, H = w * 72.0 / dpi, h * 72.0 / dpi
+        obj(p_, ('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /XObject << /Im0 %d 0 R >> >> /Contents %d 0 R >>' % (W, H, im, c_)).encode())
+        cs = ('q %.2f 0 0 %.2f 0 0 cm /Im0 Do Q' % (W, H)).encode()
+        obj(c_, b'<< /Length %d >>\nstream\n' % len(cs) + cs + b'\nendstream')
+        space = {1: '/DeviceGray', 3: '/DeviceRGB', 4: '/DeviceCMYK /Decode [1 0 1 0 1 0 1 0]'}.get(c, '/DeviceRGB')
+        obj(im, ('<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace %s /BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n'
+                 % (w, h, space, len(data))).encode() + data + b'\nendstream')
+    x = len(buf)
+    buf.extend(b'xref\n0 %d\n0000000000 65535 f \n' % (2 + 3 * n + 1))
+    for i in range(1, 3 + 3 * n):
+        buf.extend(b'%010d 00000 n \n' % offs[i])
+    buf.extend(b'trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (3 + 3 * n, x))
+    with open(out + '.part', 'wb') as f:
+        f.write(buf)
+    os.replace(out + '.part', out)
+
+
+def as_jpeg(src, dst, most=2400, q=82):
+    """A picture as a JPEG, its longer side at most `most`, by macOS's own sips (a JPEG already small enough copied as it is)."""
+    if src.lower().endswith(('.jpg', '.jpeg')) and os.path.getsize(src) < 1.5e6:
+        shutil.copyfile(src, dst)
+        return
+    r = subprocess.run(['sips', '-Z', str(most), '-s', 'format', 'jpeg', '-s', 'formatOptions', str(q), src, '--out', dst], capture_output=True, text=True, timeout=300)
+    if r.returncode != 0 or not os.path.exists(dst) or os.path.getsize(dst) < 1000:
+        raise RuntimeError('sips: %s' % (r.stderr or r.stdout or '?').strip()[:160])
+
+
+def criterion_printed(root):
+    """A Criterion release's own booklet and box, case and disc pictures, from its download in TorBox (its films come in as ever): got once
+    each, the booklet's pages made one PDF, and listed for the gateway to put in the film's Extras (PRINTED). Not while someone's watching,
+    nor while downloads are paused."""
+    items, loc = TB_ITEMS
+    if not items or not loc or watching_lately() or paused():
+        return
+    try:
+        st = json.load(open(PRINTED))
+    except (OSError, ValueError):
+        st = {}
+    rows, done = st.setdefault('rows', []), st.setdefault('done', {})
+    tops = {}
+    for x in items:
+        tops.setdefault(x['Path'].split('/')[0], {})[x['Path']] = x
+    for o in TB_OTHER:   # (and TorBox's own list's, which its file view may not show: got by its own link)
+        n_ = str(o.get('name') or '')
+        if o.get('done') and '/' in n_ and '..' not in n_.split('/') and o.get('file') is not None:
+            tops.setdefault(n_.split('/')[0], {}).setdefault(n_, {'Path': n_, 'Name': n_.split('/')[-1], 'Size': int(o.get('size') or 0),
+                                                                 'api': [o.get('kind'), o.get('id'), o.get('file')]})
+    inner = re.compile(r'(?i)(^|/)(VIDEO_TS|AUDIO_TS|BDMV|CERTIFICATE)/')
+    for top, fs in sorted(tops.items()):
+        if top in done and (not done[top].get('err') or time.time() - (done[top].get('at') or 0) < 86400):
+            continue
+        xs = list(fs.values())
+        if not any(x['Path'].lower().endswith(VIDEO) for x in xs):
+            continue   # (a release with its film or discs only)
+        got = [(x, printed_kind(x['Path'])) for x in xs if x['Path'].lower().endswith(PICS + DOCS) and not inner.search(x['Path'])]
+        got = [(x, k) for x, k in got if k]
+        # (only a release's own: one that says it's Criterion's, or a whole disc with its booklet. Another's poster or cover beside a Criterion
+        # film isn't Criterion's)
+        whole_ = any(inner.search(x['Path']) for x in xs) and any(k == 'booklet' for _, k in got)
+        if not got or not (re.search(r'(?i)criterion', top + ' ' + ' '.join(x['Path'] for x in xs)) or whole_) or all(k == 'cover' for _, k in got):
+            continue
+        c = crit_of_download(top)
+        if not c:
+            continue
+        spine, title, year = c
+        safe = lambda t: re.sub(r'[:*?"<>|\\/]', '-', t).strip()
+        base = os.path.join(os.path.dirname(root.rstrip('/')), 'Criterion booklets', 'From downloads', safe('%d-%s' % (spine, title)))
+        tmp = os.path.join(HOME, 'printed-tmp')
+        shutil.rmtree(tmp, ignore_errors=True)
+        os.makedirs(tmp, exist_ok=True)
+        os.makedirs(base, exist_ok=True)
+        log('%s: Criterion’s %d, its own booklet and pictures (%d files) to go with it' % (top, spine, len(got)))
+        new, pages = [], {}
+        try:
+            for x, k in sorted(got, key=lambda y: nat_key(y[0]['Path'])):
+                if watching_lately() or paused():
+                    raise InterruptedError
+                if x.get('api'):
+                    TB_API[x['Path']] = tuple(x['api'])
+                local = os.path.join(tmp, '%03d%s' % (len(new) + sum(len(v) for v in pages.values()), os.path.splitext(x['Path'])[1].lower()))
+                fetch(loc, x['Path'], local + '.part')
+                if not os.path.exists(local + '.part'):
+                    raise RuntimeError('%s didn’t come' % x['Path'])
+                os.replace(local + '.part', local)
+                if k == 'booklet' and not local.endswith(DOCS):
+                    pages.setdefault(os.path.dirname(x['Path']), []).append(local)
+                    continue
+                stem = safe(os.path.splitext(x['Path'][len(top) + 1:].replace('/', ' - '))[0])
+                if local.endswith(DOCS):
+                    dst = os.path.join(base, stem + os.path.splitext(local)[1])
+                    shutil.copyfile(local, dst + '.part')
+                    os.replace(dst + '.part', dst)
+                else:
+                    dst = os.path.join(base, stem + '.jpg')
+                    as_jpeg(local, dst + '.part.jpg', most=3000, q=88)
+                    os.replace(dst + '.part.jpg', dst)
+                new.append([dst, k, [spine], []])
+            for d_, ps in sorted(pages.items()):
+                jp = []
+                for p_ in ps:
+                    j_ = os.path.splitext(p_)[0] + '.page.jpg'
+                    as_jpeg(p_, j_)
+                    jp.append(j_)
+                dst = os.path.join(base, safe(('%s booklet' % title) if len(pages) == 1 else '%s - %s' % (title, os.path.basename(d_) or 'booklet')) + '.pdf')
+                pdf_of_jpegs(jp, dst)
+                new.insert(0, [dst, 'booklet', [spine], []])
+                log('  its booklet: %d pages, one PDF (%.0f MB)' % (len(jp), os.path.getsize(dst) / 1e6))
+        except InterruptedError:
+            log('  held: someone’s watching, or downloads are paused (the rest next time)')
+            return
+        except Exception as e:   # (tried again in a day, not every few minutes)
+            log('  its booklet and pictures: %s' % str(e)[:200])
+            done[top] = {'at': int(time.time()), 'err': str(e)[:200] or 'failed'}
+            json.dump(st, open(PRINTED + '.tmp', 'w'), ensure_ascii=False)
+            os.replace(PRINTED + '.tmp', PRINTED)
+            continue
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        rows[:] = [r_ for r_ in rows if r_[0] not in {n_[0] for n_ in new}] + new
+        done[top] = {'at': int(time.time()), 'spine': spine, 'title': title, 'files': [n_[0] for n_ in new]}
+        json.dump(st, open(PRINTED + '.tmp', 'w'), ensure_ascii=False)
+        os.replace(PRINTED + '.tmp', PRINTED)
+        log('  ready for the film: %s' % ', '.join('%s (%s)' % (os.path.basename(n_[0]), n_[1]) for n_ in new)[:400])
+
+
 def films_root():
     """The films folder, from the media server (as the Mac's own scripts find it)."""
     s = json.load(open(os.path.join(APP, 'settings.json')))
@@ -1843,6 +2060,7 @@ def _run(check):
             if t_ not in trouble:
                 trouble.append(t_)
         if src['remote'] == 'torbox':
+            TB_ITEMS[:] = [items, loc]   # (for its Criterion releases' own booklets and pictures: criterion_printed)
             TB_SEEN.clear()
             for x in items:
                 TB_SEEN.add(tb_norm(x['Path'].split('/')[0]))
@@ -2062,6 +2280,10 @@ def _run(check):
                      'waiting': [dict(wait_entry(p), noroom=free0 < p['size'] + 20e9) for p in plan]})
     else:
         status(checked=int(time.time()), trouble=trouble, upgrades=UPG, attorbox=at_tb, tbother=TB_OTHER[:1500], waiting=[dict(wait_entry(p), noroom=free0 < p['size'] + 20e9) for p in plan], now=None, peek=None)
+        try:   # (a Criterion release's own booklet and pictures, from its download: 11 Dec 2026)
+            criterion_printed(root)
+        except Exception as e:
+            log('Criterion booklets from downloads: %s' % str(e)[:200])
     HELD = []   # (downloaded whole on the Mac's own disk, waiting to go onto the G-Drive till the film before is repackaged)
 
     def land(p, work, part, said):
