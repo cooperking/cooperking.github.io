@@ -3245,7 +3245,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '21a8887d7263' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: 'ffeb93c784c4' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -9459,13 +9459,11 @@ function howLook(info, it, now) {   // whether the Mac mini is converting this f
       el.textContent = j.how === 'asis' ? 'Playing as it is' : j.how === 'wait' ? 'Starting…' :
         'Converted by the Mac mini' + (j.why ? ': ' + j.why : '') + (j.speed ? ' · ' + (j.speed >= 1 ? 'keeping up' : 'slower than the film, it may stop') + ' (' + j.speed + '×)' : '');
       el.title = j.say || '';
-      if (NV && P.v.nvPic) {   // (the TV's own player: the picture it shows, by which decoder; or none)
-        var q = P.v.nvPic();
-        if (q.nov) el.textContent += ' · no picture: ' + q.nov;
-        else if (q.fr != null) el.textContent += ' · TV’s player: ' + (q.fr ? q.fr.toLocaleString('en-GB') + ' pictures shown' + (q.dr ? ', ' + q.dr.toLocaleString('en-GB') + ' dropped' : '') : 'no pictures yet') + (q.dec ? (q.fr ? ' by ' : ', decoder ') + q.dec : '') + (q.way === 'texture' ? ' (picture the other way)' : '');
-      }
+      // (the TV's own player: only if it shows no picture, and why; not its count of pictures shown and dropped, or its decoder: John, 11 Dec
+      // 2026, "Can we remove the number of pictures message that appears on the player when it converts". Still in the Mac mini's log)
+      if (NV && P.v.nvPic && P.v.nvPic().nov) el.textContent += ' · no picture: ' + P.v.nvPic().nov;
       el.className = 'phow ' + j.how; el.hidden = !P.showHow;
-      if (j.how === 'wait' || j.how === 'conv' || (NV && n < 6)) P.howT = setTimeout(function () { look(n + 1); }, n < 3 ? 6000 : 30000);   // (the TV's own player: its pictures counted for a while)
+      if (j.how === 'wait' || j.how === 'conv') P.howT = setTimeout(function () { look(n + 1); }, n < 3 ? 6000 : 30000);
     }).catch(function () {});   // (an older Mac: nothing shown)
   };
   P.howT = setTimeout(function () { look(0); }, now ? 0 : info.direct ? 1500 : 7000);
