@@ -1097,6 +1097,11 @@ SOURCES = [{'remote': REMOTE, 'path': FOLDER, 'name': 'Google Drive', 'delete': 
            {'remote': 'torbox', 'path': '', 'name': 'TorBox', 'delete': False}]
 SEEN = os.path.join(HOME, 'fetched.json')
 UNSEEN_ONCE = ('The Boxer 1997 1080p BluRay HEVC x265 5.1 BONE/',)
+# (downloads never fetched or offered, though left where they are: an AVI copy of Ingmar Bergman Makes a Movie, its five parts in five files,
+# the Criterion DVD's own five parts now A Film Trilogy by Ingmar Bergman's extras; when the film made from its first file went, the second
+# came in as the film again (11 Dec 2026). John, "It shouldn't be joined if it's not joined on the dvd. It should be added as extras on the
+# box set")
+NEVER_FETCH = ('torbox:Ingmar.Bergman.Makes.a.Movie.1963.dvdrip_[teko]/',)
 MINE = os.path.getmtime(os.path.abspath(__file__))   # (this version: a newer one, put here by Update everything, taken up between films)
 STATUS = os.path.join(HOME, 'fetch-status.json')
 FIRST = os.path.join(HOME, 'fetch-first.json')   # (John's: the downloads he wants next, from the admin page: John, 15 Nov 2026, "Can I prioritise what's coming in next from torbox?")
@@ -2156,6 +2161,8 @@ def _run(check):
             key = '%s:%s|%d' % (src['remote'], path, size)
             if not src['delete'] and key in seen:
                 continue   # (fetched before: TorBox keeps its copy)
+            if key.startswith(NEVER_FETCH):
+                continue
             xf = None if path in ownp else (extra_of(path) or SIDE.get(path))   # (a film in its own right among the extras: a film, as above)
             xep = None
             if xf is not None:   # (an extra: named after its film, the film in that folder of the download, as that is named)

@@ -13161,8 +13161,12 @@ def extra_moves_now(g):
                     continue
                 if dst:
                     to = os.path.join(root, os.path.dirname(dst), os.path.basename(dst) + n[len(stem):])
-                else:
+                else:   # (to Grifflix Originals; another of the same name there already: beside it, numbered, as the second AVI that came in)
                     to = os.path.join(os.path.dirname(root.rstrip('/')), 'Grifflix Originals', os.path.basename(root.rstrip('/')), os.path.dirname(src), n)
+                    k_ = 2
+                    while os.path.exists(to) and k_ < 10:
+                        to = os.path.join(os.path.dirname(to), stem + ' %d' % k_ + n[len(stem):])
+                        k_ += 1
                 if os.path.exists(to) or (dst and not os.path.isdir(os.path.dirname(to))):
                     continue
                 try:
