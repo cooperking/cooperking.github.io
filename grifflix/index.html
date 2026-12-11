@@ -1039,12 +1039,6 @@ html[data-theme=hotel] .leaf2 { border-color: #6c77b8; background: #f498b5; }
 html[data-theme=hotel] .leaf2 i { background: #6c77b8; color: #fff; }
 html[data-theme=hotel] .leaf2 b { color: #5a3d4e; }
 /* Bedford Falls (It's a Wonderful Life): the street at night in snow */
-.bsky { position: absolute; inset: 0; background: linear-gradient(#062b2a, #0b4946 70%); }
-.bfalls { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
-.bfalls .bhill { fill: #0e3a38; } .bfalls .bstreet { fill: #e8eef0; } .bfalls .btree { fill: #0f5a3e; stroke: #f6d47f; stroke-width: 1.5; stroke-dasharray: 2 10; } .bfalls .btrunk { fill: #3b2a1e; }
-.bbell { position: absolute; width: 28px; height: 32px; transform-origin: 50% 0; pointer-events: none; } .bbell svg { width: 100%; height: 100%; fill: #e3c183; }
-.bbanner { position: absolute; left: 50%; top: 96px; transform: translateX(-30%); padding: 4px 26px; background: #e8402a; color: #f9ead1; font: 400 30px/1 "Stint Ultra Condensed", serif; text-transform: uppercase; letter-spacing: .08em; box-shadow: 0 6px 14px rgba(0, 0, 0, .3); }
-.bbanner:empty { display: none; }
 /* Every Time a Bell Rings (It's a Wonderful Life, 16 Nov 2026) */
 .th-bells .blbg { position: absolute; background: url(/grifflix/img/iawl-bell.webp?v=1) center / 100% 100%; }
 .th-bells .blring { position: absolute; left: 31.25%; top: 15.38%; width: 28.125%; height: 56.41%; background: url(/grifflix/img/iawl-bell-ring.webp?v=1) 0 0 / 700% 500%; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); opacity: 0; }
@@ -1125,24 +1119,68 @@ html[data-theme=bijou] .hinfo { visibility: hidden; }   /* (the day's words are 
 .th-xbook .vday.soon .pp { display: none; }
 html[data-theme=xbook] .hinfo { visibility: hidden; }   /* (the day's words are on its page) */
 html[data-theme=xbook] .leaf2 { border-color: #151515; background: #d9d6cf; } html[data-theme=xbook] .leaf2 i { background: #151515; color: #d9d6cf; } html[data-theme=xbook] .leaf2 b { color: #151515; }
-.th-bedford .vday { width: 180px; height: 250px; background: none; overflow: visible; }
-.th-bedford .vday .vn { top: auto; bottom: -26px; color: #f9ead1; }
-.th-bedford .vday:not(.front) .vn { display: none; }
-.th-bedford .sf { position: absolute; inset: 0; background: var(--fc); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .25); font-style: normal; }
-.th-bedford .sf .cn { position: absolute; left: -8px; right: -8px; top: -10px; height: 16px; background: #2b2420; box-shadow: 0 -6px 0 #fff; }   /* (the cornice, snow on it) */
-.th-bedford .sf u { position: absolute; left: 12%; right: 12%; top: 22px; height: 150px; background: #f6d47f center / cover; background-image: var(--p); box-shadow: 0 0 0 5px #2b2420, 0 0 26px 6px rgba(246, 212, 127, .55); }
-.th-bedford .sf .dr { position: absolute; left: 50%; bottom: 0; width: 34px; height: 56px; margin-left: -17px; background: #2b2420; box-shadow: inset 0 0 0 3px #4a3d33; }
-.th-bedford .vday:not(.front) { filter: brightness(.68) saturate(.8); }
-.th-bedford .vday.soon .cs { top: 22px; bottom: auto; height: 150px; color: #2b2420; font-size: min(22px, 12cqw); }
-.th-bedford .vday.soon .sf u { background: #f6d47f; }
-html[data-theme=bedford] .hinfo { width: max-content; max-width: min(620px, 44vw); padding: 24px 30px 20px; margin: 0 0 -20px -30px; background: #f9ead1; color: #0b4946; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }   /* (the day's words on the 1946 one-sheet's paper) */
-html[data-theme=bedford] .hinfo .w > span { color: #e8402a; text-shadow: .04em .04em 0 rgba(103, 91, 62, .35); }
+/* Bedford Falls: the pop-up book */
+.th-bedford { background: radial-gradient(ellipse 70% 62% at 62% 55%, #14605b 0%, #0b4946 45%, #062b2a 100%); }
+.th-bedford .snowfront { z-index: 900; }
+.th-bedford .snow { z-index: 1; }
+.th-bedford .bpcover, .th-bedford .bpstrip, .th-bedford .bpleaf, .th-bedford .vday { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.th-bedford .bpcover { background: #7d231c; border-radius: 6px; box-shadow: 0 40px 60px rgba(0, 0, 0, .45), inset 0 0 0 3px #5d1913; }
+.th-bedford .bpcover::before { content: ""; position: absolute; left: 12px; right: 12px; top: 10px; bottom: 10px; background: linear-gradient(#e9dcc0, #f3e6c9 49.6%, #c9b997 50%, #f3e6c9 50.4%, #e9dcc0); box-shadow: 0 0 0 1px #b9a77f, 0 2px 0 #d8c8a4, 0 4px 0 #cbb994, 0 6px 0 #d8c8a4; border-radius: 2px; }
+.th-bedford .bpleaf { transform-style: preserve-3d; pointer-events: none; }
+.th-bedford .bpleaf > i { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; font-style: normal; }
+.th-bedford .bpa { background: linear-gradient(rgba(60, 40, 10, .22), transparent 14%), radial-gradient(ellipse 120% 60% at 50% 100%, #fbf6ea 0 30%, transparent 31%), linear-gradient(#f6ecd6, #f1e3c4); }
+.th-bedford .bpa::after { content: ""; position: absolute; inset: 14px; border: 2px solid rgba(232, 64, 42, .55); }
+.th-bedford .bpfr { position: absolute; transform-origin: 50% 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.th-bedford .bpfr svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.th-bedford .bpb { transform: rotateX(180deg); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 280' preserveAspectRatio='none'%3E%3Cpath d='M0 280V190 Q60 150 120 176 T250 160 T380 172 T520 150 T600 168 V280Z' fill='%23083b39'/%3E%3Cpath d='M0 280V226 h30v-22l14-12 14 12v22h26v-34h22v34h40v-18l12-10 12 10v18h34v-28h28v28h46v-40l16-14 16 14v40h40v-24h30v24h50v-30l14-12 14 12v30h40v-20h26v20h52v54Z' fill='%23052826'/%3E%3C/svg%3E") 0 100% / 100% 70% no-repeat, radial-gradient(circle at 78% 24%, #fbf1d6 0 5%, rgba(251, 241, 214, .25) 5.5%, transparent 14%), radial-gradient(1px 1px at 12% 30%, #fff 50%, transparent), radial-gradient(1.5px 1.5px at 30% 14%, #fff 50%, transparent), radial-gradient(1px 1px at 52% 34%, #fff 50%, transparent), radial-gradient(1.5px 1.5px at 64% 12%, #fff 50%, transparent), radial-gradient(1px 1px at 90% 40%, #fff 50%, transparent), linear-gradient(#0e3d3b, #0b4946 60%, #136059); box-shadow: inset 0 0 0 10px #f1e3c4; }
+.th-bedford .bpt { position: absolute; width: var(--tw); height: 22px; left: var(--tx); font: 400 15px/22px "Stint Ultra Condensed", serif; text-align: center; color: #0b4946; background: #f1e3c4; box-shadow: inset 0 0 0 1px #c9b78f; }
+.th-bedford .bpa .bpt { top: 100%; border-radius: 0 0 4px 4px; }
+.th-bedford .bpb .bpt { bottom: 100%; border-radius: 4px 4px 0 0; }
+.th-bedford .bpt.on { background: #e8402a; color: #f9ead1; box-shadow: none; }
+.th-bedford .bpstrip { pointer-events: none; }
+.th-bedford .bpstrip .bpt { top: 0; }
+.th-bedford .bpstrip.far .bpt { top: auto; bottom: 0; border-radius: 4px 4px 0 0; }
+.th-bedford .bpstrip.near .bpt { border-radius: 0 0 4px 4px; }
+.th-bedford .vday { background: none; overflow: visible; transition: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.th-bedford .vday .vn { display: none; }
+.th-bedford .vday svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.th-bedford .bpwin { position: absolute; left: var(--wx); top: var(--wy); width: var(--ww); height: var(--wh); background: #f6d47f center / cover; background-image: var(--p); box-shadow: 0 0 0 6px #2b2420, 0 0 0 9px #f9ead1, 0 0 46px 14px rgba(246, 212, 127, .55); }
+.th-bedford .vday.podd .bpwin { background-size: contain; background-repeat: no-repeat; background-color: #2b2420; }
+.th-bedford .vday.soon .bpwin { background: #f6d47f; }
+.th-bedford .vday.soon, .th-lasso .vday.soon { background: none; box-shadow: none; }   /* (no card behind the shop, or the moon) */
+.th-bedford .vday.soon .cs { inset: 18.75% auto auto 37%; width: 26%; height: 73.1%; padding: 6%; color: #2b2420; font-size: 26px; }   /* (in the shop's window: where cell puts it) */
+.th-bedford .bpsign { position: absolute; left: var(--wx); width: var(--ww); top: calc(var(--wy) - 46px); height: 30px; display: grid; place-items: center; background: #e8402a; color: #f9ead1; font: 400 21px/1 "Stint Ultra Condensed", serif; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; overflow: hidden; box-shadow: 0 3px 0 #8b2a1f; }
+html[data-theme=bedford] .hinfo { width: max-content; max-width: min(440px, 32vw); padding: 24px 30px 20px; margin: 0 0 -20px -30px; background: #f9ead1; color: #0b4946; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+html[data-theme=bedford]:not(.mob) .hinfo .w { font-size: min(84px, 6.2vw); }   /* (WEDNESDAY in its card, on a TV too) */
+html[data-theme=bedford] .hinfo .w > span { color: #e8402a; }
 html[data-theme=bedford] .hinfo .k, html[data-theme=bedford] .hinfo .y { color: #675b3e; }
-html[data-theme=bedford] .hinfo h2 { color: #025f92; }
+html[data-theme=bedford] .hinfo h2 { color: #025f92; font-size: 34px; }
 html.mob[data-theme=bedford] .hinfo { max-width: none; width: auto; margin: 0; padding: 14px 16px; }
-html[data-theme=bedford] .leaf2 { border-color: #f9ead1; background: #f9ead1; }
-html[data-theme=bedford] .leaf2 i { background: #e8402a; color: #f9ead1; }
-html[data-theme=bedford] .leaf2 b { color: #0b4946; }
+html[data-theme=bedford] .leaf2 { border-color: #f9ead1; background: #f9ead1; } html[data-theme=bedford] .leaf2 i { background: #e8402a; color: #f9ead1; } html[data-theme=bedford] .leaf2 b { color: #0b4946; }
+.th-bedford .vday:focus, .th-bedford .vday:focus-visible, html.tv .th-bedford .vday:focus { outline: 0 !important; box-shadow: none !important; }
+.th-bedford .vday:focus-visible .bpwin, html.tv .th-bedford .vday:focus .bpwin { outline: 4px solid #e8402a; outline-offset: 7px; }   /* (red: the shop front round the window is cream) */
+/* Lasso the Moon */
+.th-lasso { background: #031110; }
+.th-lasso .blhouse { position: absolute; background: url(/grifflix/img/iawl-granville-wide.webp?v=1) center / 100% 100%; }
+.th-lasso .blrope { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 80; }
+.th-lasso .vday { width: 200px; height: 300px; transition: none; background: none; overflow: visible; }
+.th-lasso .vday::before { content: ""; position: absolute; left: 50%; top: 50%; width: 350px; height: 350px; margin: -175px 0 0 -175px; border-radius: 50%; background: radial-gradient(circle at 30% 34%, rgba(170, 160, 132, .45) 0 7%, transparent 8%), radial-gradient(circle at 66% 62%, rgba(170, 160, 132, .4) 0 10%, transparent 11%), radial-gradient(circle at 72% 26%, rgba(170, 160, 132, .35) 0 5%, transparent 6%), radial-gradient(circle at 42% 40%, #fbf3dc, #eadfc4 58%, #d5c8a6 70.5%, rgba(213, 200, 166, 0) 71%); box-shadow: 0 0 70px 22px rgba(246, 234, 208, .22); }
+.th-lasso .blp { position: absolute; inset: 0; background: #0d302c center / cover; background-image: var(--p); box-shadow: 0 0 0 3px #f6ead0, 0 8px 22px rgba(0, 0, 0, .5); }
+.th-lasso .vday.podd .blp { background-size: contain; background-repeat: no-repeat; }
+.th-lasso .vday.soon .blp { background: #0d302c; } .th-lasso .vday .cs { z-index: 1; }
+.th-lasso .vday .vn { display: none; }
+.th-lasso .vday.soon .cs { color: #f6ead0; font-size: 28px; }
+html[data-theme=lasso] .hinfo { width: max-content; max-width: min(440px, 32vw); padding: 24px 30px 20px; margin: 0 0 -20px -30px; background: #f6ead0; color: #0b1f1d; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); z-index: 6; }
+html[data-theme=lasso] .hinfo .w > span { color: #8b2a1f; }
+html[data-theme=lasso] .hinfo .k, html[data-theme=lasso] .hinfo .y { color: #5b5340; }
+html[data-theme=lasso] .hinfo h2 { color: #0b4946; font-size: 34px; }
+html.mob[data-theme=lasso] .hinfo { max-width: none; width: auto; margin: 0; padding: 14px 16px; }
+html.mob[data-theme=lasso] .blline { display: none; }
+html[data-theme=lasso] .leaf2 { border-color: #f6ead0; background: #f6ead0; } html[data-theme=lasso] .leaf2 i { background: #8b2a1f; color: #f6ead0; } html[data-theme=lasso] .leaf2 b { color: #0b1f1d; }
+.th-lasso .vday:focus, .th-lasso .vday:focus-visible, html.tv .th-lasso .vday:focus { outline: 0 !important; box-shadow: none !important; }
+.th-lasso .vday:focus-visible .blp, html.tv .th-lasso .vday:focus .blp { outline: 3px solid #f6ead0; outline-offset: 5px; }
+
+html[data-theme=lasso] .leaf2 { border-color: #f6ead0; background: #f6ead0; } html[data-theme=lasso] .leaf2 i { background: #8b2a1f; color: #f6ead0; } html[data-theme=lasso] .leaf2 b { color: #0b1f1d; }
 .extnote { align-self: center; font: italic 400 14px/1.3 var(--serif); color: var(--fg-2); }
 /* the spiral */
 .th-spiral .vday { width: 170px; height: 255px; transition: opacity .25s; will-change: transform; }   /* (moved along the spiral frame by frame) */
@@ -3404,7 +3442,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: false, v: '57d3cafeac99' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: false, v: '6df486fc18b8' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -4145,6 +4183,7 @@ var THEMES_LATER = [
   { key: 'bijou', mob: [0, 0, 1280, 720], name: 'The Bijou', film: 'It’s a Wonderful Life', year: 1946, by: 'Frank Capra', bg: '#101010', ink: '#fff', font: '"Oswald", sans-serif', tw: 500, tt: 'uppercase' },
   { key: 'xbook', mob: [0, 0, 1280, 720], name: 'The Christmas Book', film: 'It’s a Wonderful Life', year: 1946, by: 'Frank Capra', bg: '#0e0e0e', ink: '#fff', font: '"GF-xbook", "Almendra", serif', tw: 700, tt: 'none' },
   { key: 'bedford', mob: [0, 0, 1280, 720], name: 'Bedford Falls', film: 'It’s a Wonderful Life', year: 1946, by: 'Frank Capra', bg: '#0b4946', ink: '#fff', font: '"Stint Ultra Condensed", serif', tw: 400, tt: 'uppercase' },
+  { key: 'lasso', mob: [0, 0, 1280, 720], name: 'Lasso the Moon', film: 'It’s a Wonderful Life', year: 1946, by: 'Frank Capra', bg: '#0b4946', ink: '#fff', font: '"Stint Ultra Condensed", serif', tw: 400, tt: 'uppercase' },
   { key: 'autumn', mob: [0, 250, 1280, 640], name: 'Late Autumn', film: 'Late Autumn', year: 1960, by: 'Ozu', bg: '#c4321f', ink: '#fff', font: '"Yuji Syuku", serif', tw: 400, tt: 'none' },
 ];
 // the months' order and choice, set on the admin page (kept by the Worker, sent with the calendar; this device remembers the
@@ -5080,7 +5119,7 @@ function drawTheme(t, C, n, m, mine) {
   themeStart(fx, c);
 }
 document.addEventListener('click', function (e) {
-  var mid = e.target.closest && e.target.closest('#cal .zstagef, #cal .bigmoon, #cal .mfilm, #cal .globe, #cal .codepic, #cal .reelscreen, #cal .cposter, #cal .tcentre h2');
+  var mid = e.target.closest && e.target.closest('#cal .zstagef, #cal .bpcover, #cal .bigmoon, #cal .mfilm, #cal .globe, #cal .codepic, #cal .reelscreen, #cal .cposter, #cal .tcentre h2');
   var f = mid && $('#cal .front'); if (f && f.dataset.day && S.calData && S.calData.days[f.dataset.day] && !S.calData.days[f.dataset.day].secret) daySheet(f.dataset.day);
 });
 function themeEls() { return $$('#cal .vday, #cal .hday, #cal .tday'); }
@@ -5099,8 +5138,9 @@ function themeStart(fx, c) {
       if (el.classList.contains('front') && S.theme && S.theme.fx && S.theme.fx.info) { try { S.theme.fx.info(el); } catch (e) {} } };
     im.src = u[1]; });
   if (fx.ready) fx.ready(c);
-  $$('#cal .snow').forEach(function (h) { var kane = !!h.closest('.th-globe'); snowfall(h, kane ? { alpha: .75, density: .00034, big: 3.4 } : { density: .0006, big: 4.6 });   // (Kane's heavier, in and out of the globe: John, 11 Nov 2026)
-    if (!kane && h.parentNode) { var fr = document.createElement('div'); fr.className = 'snow snowfront'; h.parentNode.appendChild(fr); snowfall(fr, { near: true, density: .000035, big: 7, alpha: .85, slow: 1.15 }); } });   // (and a few large, soft, near flakes in front of the street)
+  $$('#cal .snow').forEach(function (h) { var kane = !!h.closest('.th-globe'); snowfall(h, kane ? { alpha: .75, density: .00034, big: 3.4 } : { density: .0006, big: 4.6, res: TV ? .5 : 1 });   // (Kane's heavier, in and out of the globe: John, 11 Nov 2026)
+    if (!kane && !TV && h.parentNode) { var fr = document.createElement('div'); fr.className = 'snow snowfront'; h.parentNode.appendChild(fr); snowfall(fr, { near: true, density: .000035, big: 7, alpha: .85, slow: 1.15 }); } });   // (and a few large, soft, near flakes in front of the street; a TV: its one layer, at half its size (soft flakes, a quarter of the
+    // drawing): with the pop-up book over it, two full layers made it the heaviest theme at rest)
   $$('#cal .gsnow').forEach(function (h) { snowfall(h, { density: .0075, slow: .4, big: 3.6, wind: 0 }); });
   $$('#cal button.vday, #cal button.hday, #cal button.tday').forEach(function (b) { b.onclick = function () { daySheet(b.dataset.day); }; b.addEventListener('focus', function () { themeTurn(b); }); });
   var was = S.resumeDay && $('#cal button[data-day="' + S.resumeDay + '"]'); S.resumeDay = null;   // (reloaded: the day you were on)
@@ -6435,7 +6475,7 @@ function snowfall(host, o) {
   if (TV) o.density = (o.density || .00016) * .45;   // (a TV's little computer: fewer flakes, drawn at its own size)
   // (soft flakes drawn at the screen's own size, 30 times a second: the same snow for a fraction of the work. At the iPhone's full
   // sharpness and 60 a second, two layers of it made Kane's globe the heaviest theme by far: John, 14 Nov 2026)
-  var dpr = 1, W = 0, H = 0, F = [], t0 = performance.now(), last = t0, raf = 0, slow = o.slow || 1, nf = 0, STEP = 1000 / (TV ? 20 : 30) - 4;   // (a TV: 20 a second, still falling softly)
+  var dpr = o.res || 1, W = 0, H = 0, F = [], t0 = performance.now(), last = t0, raf = 0, slow = o.slow || 1, nf = 0, STEP = 1000 / (TV ? 20 : 30) - 4;   // (a TV: 20 a second, still falling softly)
   function size() { var r = host.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); }
   function flake(anywhere) { var z = o.near ? .82 + Math.random() * .18 : Math.pow(Math.random(), 1.6);   // (most far away; a front layer all near)
     return { z: z, x: Math.random() * W, y: anywhere ? Math.random() * H : -10 - Math.random() * 40, r: .7 + z * z * (o.big || 4.2), v: (14 + z * 62) * slow, a: (.25 + .65 * z) * (o.alpha || 1),
@@ -6466,35 +6506,179 @@ function snowfall(host, o) {
   host._snow = { stir: function () { if (CALM) return; F.forEach(function (f) { f.kx = (Math.random() - .5) * 320; f.ky = -(60 + Math.random() * 260); }); } };   // (the globe shaken)
   return host._snow;
 }
-// Bedford Falls (It's a Wonderful Life): its main street at night in the snow, a shop a day, the day's film in its lit window;
-// going on a day walks you down the street; a bell rings on the street's Christmas tree as you reach each one
+// Bedford Falls (It's a Wonderful Life), as a Christmas pop-up book: each day is a spread, and the swipe turns the page. As it
+// turns, the day's street folds up out of the book with the film in its lit shop window, the day before's folds flat under the
+// page, and on the near page the town's sign ("You are now in Bedford Falls", the sign George passes in the snow) stands up in
+// front. It is a real pop-up's mechanics, not a played animation: each street stands at half the angle between its two pages, the
+// sign at half the angle between its page and the one before, so everything rises and falls with the page wherever it is.
+// Shop names are Bedford Falls' own (Bailey Bros. Building & Loan, Gower Drugs, the Bijou, the Emporium, Martini's, the Trust &
+// Savings, Bailey Park, the hotel); the date tabs on the pages' edges show the month, those gone at the back, those to come at
+// the front. Colours from the 1946 one-sheet: cream #f9ead1, its red title #e8402a, blue #025f92, Mary's green #0b4946 for the
+// ground, the window yellow #f6d47f; Stint Ultra Condensed for the lettering. Chosen by John from pictures and clips, 11 Dec 2026
+// ("Use picture book - save the other one for later use too"); the other, Lasso the Moon, is the theme after this one.
+// (What's in front: the pages and streets all hinge on the spine, and of two, the one whose angle is nearer the eye's hides the
+// other; see draw.)
 THEMEFX.bedford = {
-  cell: function (d) { var cols = ['#8b3a2e', '#f9ead1', '#025f92', '#675b3e', '#6e2a22'], col = cols[d % cols.length]; return '<i class="sf" style="--fc:' + col + '"><i class="cn"></i><u></u><i class="dr"></i></i>'; },
-  decor: function (c) {
-    var gy = c.mob ? 640 : c.H * .74, h = '';
-    h += '<div class="bsky"></div><div class="snow"></div>';
-    var hill = 'M0,' + (gy - 60) + ' Q' + (c.W * .2) + ',' + (gy - 140) + ' ' + (c.W * .45) + ',' + (gy - 80) + ' T' + c.W + ',' + (gy - 110) + ' V' + gy + ' H0 Z';
-    var tx = c.mob ? 680 : c.W - 120, ty = gy;
-    h += '<svg class="bfalls" width="' + c.W + '" height="' + c.H + '"><path class="bhill" d="' + hill + '"/><rect class="bstreet" x="0" y="' + gy + '" width="' + c.W + '" height="' + (c.H - gy) + '"/>' +
-      '<path class="btree" d="M' + tx + ',' + (ty - 230) + ' l-52,90 h24 l-40,70 h26 l-44,70 h172 l-44,-70 h26 l-40,-70 h24 Z"/><rect class="btrunk" x="' + (tx - 9) + '" y="' + (ty - 1) + '" width="18" height="18"/></svg>' +
-      '<div class="bbell" id="bbell" style="left:' + (tx - 14) + 'px;top:' + (ty - 136) + 'px"><svg viewBox="0 0 40 46"><path d="M20,4 C9,4 7,16 7,26 L3,34 H37 L33,26 C33,16 31,4 20,4 Z"/><circle cx="20" cy="38" r="4"/><rect x="18" y="0" width="4" height="5"/></svg></div>' +
-      '<div class="bbanner">' + (c.mob ? '' : 'Bedford Falls') + '</div>';
-    return h;
+  g: function (c) {
+    if (c.mob) { var bw0 = 720; return { cx: 390, cy: 500, bw: bw0, pd: bw0 * .46, fh: bw0 * .437, fw: bw0 * .82, t: 60, per: 1700 }; }
+    var bw = Math.min(c.W * .56, c.H * .98, 900);
+    return { cx: c.W * .64, cy: c.H * .56, bw: bw, pd: bw * .46, fh: bw * .437, fw: bw * .82, t: 60, per: 2300 };
   },
-  swipe: function (c) { return c.mob ? { x: -1, y: 0, px: 70 } : { x: -1, y: 0, px: 120 }; },   // (walking down the street)
-  place: function (all, at, c) {
-    var gy = c.mob ? 640 : c.H * .74;
-    all.forEach(function (el, j) {
-      var k = j - at, nf = near(k), x = (c.mob ? 360 : c.W * .6) + k * (c.mob ? 200 : 210), s = (c.mob ? 1.15 : 1) * (1 + .22 * nf);
-      var o = c.mob ? (Math.abs(k) > 3 ? 0 : 1) : clamp01((x - c.W * .42) / 90);
-      vAt(el, x, gy - 125 * s, s, 0, o, nf > .5 ? 50 : 10 - Math.round(Math.abs(k)));
+  shops: ['Bailey Bros. Building & Loan', 'Gower Drugs', 'Bijou', 'Emporium', 'Martini’s', 'Bedford Falls Trust & Savings', 'Bailey Park', 'Bedford Falls Hotel'],
+  cell: function (d, it, key, c) {
+    var g = this.g(c), W = 600, H = Math.round(600 * g.fh / g.fw), sd = d * 7 + 3, r = function () { sd += 1; return seeded(sd); }, cols = ['#8b3a2e', '#1f5c7a', '#c79a3a', '#0e3a38', '#6e2a22', '#3d6b5a'], h = '';
+    var sky = function (x, w, ht, col, gable) {   // (one paper building: wall, snow on its roof, its lit windows)
+      var y = H - ht, s = '<g><rect x="' + (x + 5) + '" y="' + (y + 6) + '" width="' + w + '" height="' + ht + '" fill="rgba(0,0,0,.22)"/>';
+      if (gable) s += '<path d="M' + (x - 6) + ',' + y + ' L' + (x + w / 2) + ',' + (y - w * .42) + ' L' + (x + w + 6) + ',' + y + ' Z" fill="#2b2420"/><path d="M' + (x - 8) + ',' + (y + 2) + ' L' + (x + w / 2) + ',' + (y - w * .42 - 4) + ' L' + (x + w + 8) + ',' + (y + 2) + ' L' + (x + w + 2) + ',' + (y + 6) + ' L' + (x + w / 2) + ',' + (y - w * .3) + ' L' + (x - 2) + ',' + (y + 6) + ' Z" fill="#fbf7ee"/>';
+      s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + ht + '" fill="' + col + '"/>';
+      if (!gable) s += '<rect x="' + (x - 6) + '" y="' + (y - 8) + '" width="' + (w + 12) + '" height="12" fill="#2b2420"/><rect x="' + (x - 8) + '" y="' + (y - 14) + '" width="' + (w + 16) + '" height="8" rx="4" fill="#fbf7ee"/>';
+      for (var yy = y + 18; yy < H - 40; yy += 42) for (var xx = x + 12; xx < x + w - 22; xx += 30) s += '<rect x="' + xx + '" y="' + yy + '" width="16" height="22" fill="' + (r() > .3 ? '#f6d47f' : '#3a2f27') + '"/>';
+      s += '<rect x="' + (x + w / 2 - 10) + '" y="' + (H - 34) + '" width="20" height="34" fill="#2b2420"/>';
+      return s + '</g>';
+    };
+    h += sky(14, 92, 150 + Math.round(r() * 50), cols[(d + 1) % 6], r() > .5);
+    h += sky(112, 84, 200 + Math.round(r() * 40), cols[(d + 3) % 6], false);
+    h += sky(404, 88, 190 + Math.round(r() * 50), cols[(d + 2) % 6], false);
+    h += sky(498, 86, 140 + Math.round(r() * 40), cols[(d + 4) % 6], true);
+    // (the day's shop in the middle: its own front, a sign with one of Bedford Falls' names, the film in its window)
+    var mx = 202, mw = 196, my = 8;
+    h += '<rect x="' + (mx + 6) + '" y="' + (my + 8) + '" width="' + mw + '" height="' + (H - my) + '" fill="rgba(0,0,0,.25)"/><rect x="' + mx + '" y="' + my + '" width="' + mw + '" height="' + (H - my) + '" fill="#f1e3c4"/>';
+    h += '<rect x="' + (mx - 8) + '" y="' + (my - 8) + '" width="' + (mw + 16) + '" height="14" fill="#2b2420"/><rect x="' + (mx - 10) + '" y="' + (my - 14) + '" width="' + (mw + 20) + '" height="9" rx="4" fill="#fbf7ee"/>';
+    // (a paper fir and a street lamp, standing with the street)
+    h += '<path d="M586,' + H + ' l-26,0 l12,-30 h-10 l12,-30 h-8 l12,-34 l12,34 h-8 l12,30 h-10 l12,30 Z" transform="translate(-8,0)" fill="#0f5a3e"/>';
+    h += '<rect x="4" y="' + (H - 120) + '" width="5" height="120" fill="#2b2420"/><circle cx="6.5" cy="' + (H - 126) + '" r="9" fill="#f6d47f"/>';
+    var ww = mw - 40, wh = Math.min(ww * 1.5, H - 86);
+    ww = wh / 1.5;
+    var wx = (mx + (mw - ww) / 2) / W * 100, wy = (H - wh - 26) / H * 100;
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' + h + '</svg>' +
+      '<i class="bpsign" style="--wx:' + (mx / W * 100).toFixed(2) + '%;--ww:' + (mw / W * 100).toFixed(2) + '%;--wy:' + wy.toFixed(2) + '%">' + this.shops[d % this.shops.length] + '</i>' +
+      '<i class="bpwin" style="--wx:' + wx.toFixed(2) + '%;--wy:' + wy.toFixed(2) + '%;--ww:' + (ww / W * 100).toFixed(2) + '%;--wh:' + (wh / H * 100).toFixed(2) + '%"></i>' + '<span class="vn"></span>';
+  },
+  decor: function () {
+    return '<div class="snow"></div><div class="bpcover"></div><div class="bpstrip far"></div><div class="bpstrip near"></div>';
+  },
+  ready: function (c) { fxReset(this); this.c = c; this.lv = {}; this.j0 = null; },
+  place: function (all, at, c) { this.all = all; this.c = c; fxTween(this, at, 1000); },
+  book: function (g) { return 'translate(' + g.cx.toFixed(1) + 'px,' + g.cy.toFixed(1) + 'px) rotateX(' + g.t + 'deg) '; },
+  leaf: function (k) {   // (a page: its near side the day before's, its far side the day's sky; the day's tab on its edge)
+    var me = this, all = me.all, g = me.g(me.c), el = document.createElement('div'), N = all.length;
+    var tw = Math.max(16, g.bw * .9 / N), tx = g.bw * .05 + (g.bw * .9 - tw) * k / Math.max(1, N - 1);
+    var dn = function (i) { var b = all[i]; return b ? +b.dataset.n : ''; };
+    var tab = '<b class="bpt' + '" style="--tw:' + tw.toFixed(1) + 'px;--tx:' + tx.toFixed(1) + 'px">' + dn(k) + '</b>';
+    el.className = 'bpleaf'; el.style.width = g.bw + 'px'; el.style.height = g.pd + 'px';
+    // (the front row of the day before's pop-up, on this page: a snowbank, the town's sign, a lamp, a fir; it stands up as the page opens)
+    var fw2 = g.bw * .9, fh2 = g.pd * .34, V = Math.round(600 * fh2 / fw2), sv = '<svg viewBox="0 0 600 ' + V + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="M0,' + V + ' V' + (V - 26) + ' Q40,' + (V - 44) + ' 90,' + (V - 30) + ' T190,' + (V - 36) + ' T300,' + (V - 28) + ' T420,' + (V - 40) + ' T520,' + (V - 30) + ' T600,' + (V - 38) + ' V' + V + ' Z" fill="#fbf7ee"/>' +
+      '<path d="M0,' + V + ' V' + (V - 10) + ' Q60,' + (V - 18) + ' 140,' + (V - 8) + ' T300,' + (V - 12) + ' T460,' + (V - 6) + ' T600,' + (V - 14) + ' V' + V + ' Z" fill="#d9e4ea"/>' +
+      '<rect x="92" y="' + (V - 96) + '" width="7" height="70" fill="#2b2420"/><rect x="221" y="' + (V - 96) + '" width="7" height="70" fill="#2b2420"/>' +
+      '<rect x="74" y="' + (V - 128) + '" width="172" height="58" fill="#f1e3c4" stroke="#2b2420" stroke-width="4"/><rect x="70" y="' + (V - 134) + '" width="180" height="9" rx="4" fill="#fbf7ee"/>' +
+      '<text x="160" y="' + (V - 106) + '" text-anchor="middle" font-family="Stint Ultra Condensed, serif" font-size="17" fill="#0b4946">YOU ARE NOW IN</text><text x="160" y="' + (V - 80) + '" text-anchor="middle" font-family="Stint Ultra Condensed, serif" font-size="27" fill="#e8402a">BEDFORD FALLS</text>' +
+      '<rect x="468" y="' + (V - 150) + '" width="6" height="128" fill="#2b2420"/><circle cx="471" cy="' + (V - 156) + '" r="11" fill="#f6d47f"/><circle cx="471" cy="' + (V - 156) + '" r="26" fill="rgba(246,212,127,.25)"/>' +
+      '<path d="M548,' + (V - 22) + ' l-24,0 l11,-28 h-9 l11,-27 h-7 l11,-30 l11,30 h-7 l11,27 h-9 l11,28 Z" fill="#0f5a3e"/></svg>';
+    el.innerHTML = '<i class="bpa">' + tab + '</i><i class="bpb">' + tab + '</i><i class="bpfr" style="width:' + fw2.toFixed(0) + 'px;height:' + fh2.toFixed(0) + 'px;left:' + ((g.bw - fw2) / 2).toFixed(0) + 'px;top:' + (g.pd * .54 - fh2).toFixed(0) + 'px">' + sv + '</i>';
+    el._fr = el.lastChild;
+    $('#cal .th-bedford').appendChild(el); return el;
+  },
+  strips: function (j) {
+    var me = this, all = me.all, g = me.g(me.c), N = all.length, tw = Math.max(16, g.bw * .9 / N), far = '', nr = '';
+    all.forEach(function (b, k) {
+      var tx = g.bw * .05 + (g.bw * .9 - tw) * k / Math.max(1, N - 1), t = '<b class="bpt" style="--tw:' + tw.toFixed(1) + 'px;--tx:' + tx.toFixed(1) + 'px">' + b.dataset.n + '</b>';
+      if (k < j) far += t; else if (k > j + 2) nr += t;
     });
+    var f = $('#cal .bpstrip.far'), n = $('#cal .bpstrip.near');
+    if (f) f.innerHTML = far; if (n) n.innerHTML = nr;
   },
-  front: function (b, c, quiet) {   // (every time a bell rings: on each day reached)
-    var bl = $('#bbell'); if (bl && bl.animate && !quiet && !CALM) bl.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(22deg)' }, { transform: 'rotate(-18deg)' }, { transform: 'rotate(12deg)' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(0)' }], { duration: 1300, easing: 'ease-out' });
+  draw: function (at) {
+    var me = this, all = me.all, c = me.c, g = me.g(c), B = me.book(g), N = all.length; if (!all || !N) return;
+    var th = $('#cal .th-bedford'); if (!th) return;
+    if (!me.set) { me.set = 1; th.style.perspective = g.per + 'px'; th.style.perspectiveOrigin = g.cx.toFixed(0) + 'px ' + (g.cy - g.pd * .25).toFixed(0) + 'px';
+      var cv = $('#cal .bpcover'); cv.style.width = (g.bw + 34) + 'px'; cv.style.height = (g.pd * 2 + 30) + 'px'; cv.style.transform = B + 'translate(' + (-g.bw / 2 - 17) + 'px,' + (-g.pd - 15) + 'px)'; cv.style.zIndex = 2;
+      var sf = $('#cal .bpstrip.far'), sn = $('#cal .bpstrip.near');
+      sf.style.width = sn.style.width = g.bw + 'px'; sf.style.height = sn.style.height = '22px';
+      sf.style.transform = B + 'translate(' + (-g.bw / 2) + 'px,' + (-g.pd - 22) + 'px)'; sn.style.transform = B + 'translate(' + (-g.bw / 2) + 'px,' + g.pd + 'px)'; sf.style.zIndex = sn.style.zIndex = 3;
+      all.forEach(function (b) { b.style.width = g.fw + 'px'; b.style.height = g.fh + 'px'; });
+    }
+    var j = Math.max(0, Math.min(N - 1, Math.floor(at + 1e-6))), th_ = function (k) { return 180 * clamp01(at - k + 1); };
+    // (what's in front: every page and front hinges on the spine, and of two such, the one whose angle is nearer the eye's (90 less the
+    // book's tilt) hides the other; ties (pages lying flat together) go to the page on top of the pile)
+    var E = 90 - g.t, zf = function (a, tb) { return 60 + Math.round((180 - Math.abs(a - E)) * 4) + tb; };
+    if (me.j0 !== j) { me.j0 = j; me.strips(j); }
+    // (the pages near the day: the one under the day's sky, the one turning, the one under it)
+    for (var k in me.lv) if (+k < j - 1 || +k > j + 2) { me.lv[k].remove(); delete me.lv[k]; }
+    for (var k2 = Math.max(0, j - 1); k2 <= Math.min(N - 1, j + 2); k2++) {
+      var L = me.lv[k2] || (me.lv[k2] = me.leaf(k2)), a = th_(k2);
+      L.style.transform = B + 'translateX(' + (-g.bw / 2) + 'px) rotateX(' + a.toFixed(2) + 'deg)';
+      L.style.zIndex = zf(a, k2 <= j ? 2 + (k2 - j) : 2 - (k2 - j - 1));
+      var psi = (th_(k2 - 1) - a) / 2; L._fr.style.transform = 'translateZ(1px) rotateX(' + (-psi).toFixed(2) + 'deg)'; L._fr.style.visibility = psi < .5 ? 'hidden' : '';
+      $$('.bpt', L).forEach(function (t) { t.classList.toggle('on', k2 === Math.round(at)); });
+    }
+    all.forEach(function (b, k) {
+      var phi = (th_(k) + th_(k + 1)) / 2, vis = (k === j || k === j + 1) && phi > .5 && phi < 179.5;
+      if (!vis) { b.style.opacity = 0; b.style.pointerEvents = 'none'; return; }
+      b.style.opacity = 1; b.style.pointerEvents = phi > 60 && phi < 120 ? '' : 'none';
+      b.style.transform = B + 'translate(' + (-g.fw / 2) + 'px,' + (-g.fh) + 'px) translateY(' + g.fh + 'px) rotateX(' + (phi - 180).toFixed(2) + 'deg) translateY(' + (-g.fh) + 'px)';
+      b.style.zIndex = zf(phi, 3);
+    });
   }
 };
-
+// Lasso the Moon (It's a Wonderful Life): "What is it you want, Mary? You want the moon?" The days hang as moons in the night
+// sky over the old Granville house (the film's own frame at 0:26:00, George and Mary from behind, in the film's night green
+// #031110 to cream; widened on its left into the dark), along the moon's arc: those gone to the left, those to come to the right.
+// The swipe throws George's lasso: the day you were on is let go and floats back up into the sky, the loop flies out to the next
+// and the rope pulls it down to the front, taut; in the air the rope trails slack. Made with the pop-up Bedford Falls for
+// December 2026; John chose the pop-up and kept this one for later (11 Dec 2026).
+THEMEFX.lasso = {
+  g: function (c) {
+    // (the frame, widened on its left into the dark (iawl-granville-wide, 2500x1225, the film's own 1600 on the right), fitted to the
+    // height and kept to the right; k: its scale, ox: where the film's own frame begins)
+    var k = c.H / 1225, w = 2500 * k, x = c.W - w, ox = x + 900 * k, hx = ox + 760 * k, hy = 880 * k;
+    if (c.mob) return { bx: x, bw: w, hx: hx, hy: hy, F: [Math.min(560, ox + 1000 * k), 410], fs: 1.25, ay: 120, ad: 60, x0: 10, x1: 770, ss: .24, ab: 1.6 };
+    return { bx: x, bw: w, hx: hx, hy: hy, F: [ox + 1000 * k, c.H * .45], fs: Math.min(1.25, c.H / 700), ay: c.H * .21, ad: c.H * .17, x0: c.W * .04, x1: c.W * .985, ss: Math.min(.4, c.H / 2200), ab: 1.15 };
+  },
+  decor: function (c) {
+    var g = this.g(c);
+    return '<div class="blhouse" style="left:' + g.bx.toFixed(0) + 'px;top:0;width:' + g.bw.toFixed(0) + 'px;height:' + c.H + 'px"></div>' +
+      '<canvas class="blrope"></canvas>';   // (the rope drawn on a canvas: an SVG's path changed every frame laid the page out every frame)
+  },
+  cell: function () { return '<i class="blp"></i>'; },
+  ready: function (c) { fxReset(this); this.c = c; },
+  place: function (all, at, c) { this.all = all; this.c = c; fxTween(this, at, 1100); },
+  sky: function (g, k) {   // (a day's place in the sky: along the moon's arc, those to come to the right, those gone to the left)
+    var u = .5 + Math.max(-7, Math.min(7, k)) * .068, x = g.x0 + (g.x1 - g.x0) * u, y = g.ay + g.ad * (1 - Math.sin(Math.PI * u)) * g.ab;
+    return [x, y, g.ss * Math.max(.6, 1 - .07 * (Math.abs(k) - 1))];
+  },
+  draw: function (at) {
+    var me = this, all = me.all, g = me.g(me.c), F = g.F, j = Math.floor(at + 1e-6), u = at - j;
+    var ease = function (x) { x = clamp01(x); return x * x * (3 - 2 * x); };
+    var pos = function (k) {   // (k: this day less where you are)
+      if (k >= 1 || k <= -1) return me.sky(g, k);
+      if (k >= 0) { var q = 1 - k, s1 = me.sky(g, 1); if (q < .5) return s1; var e = ease((q - .5) / .5); return [s1[0] + (F[0] - s1[0]) * e, s1[1] + (F[1] - s1[1]) * e, s1[2] + (g.fs - s1[2]) * e]; }
+      var q2 = -k, s0 = me.sky(g, -1), e2 = ease(q2 / .55); return [F[0] + (s0[0] - F[0]) * e2, F[1] + (s0[1] - F[1]) * e2, g.fs + (s0[2] - g.fs) * e2];
+    };
+    all.forEach(function (el, i) {
+      var k = i - at, p = pos(k), ak = Math.abs(k), sw = ak < 1 ? Math.sin(ak * Math.PI) * 6 * (k < 0 ? -1 : 1) : 0;
+      vAt(el, p[0], p[1], p[2], sw, ak > 7.2 ? 0 : 1, ak < .5 ? 60 : 40 - Math.round(ak));
+    });
+    // (the rope: from George's hand to the loop; in the air it trails slack, pulling it's taut)
+    var loopAt = function (p) { return [p[0], p[1] + 150 * p[2] * .62, 100 * p[2] * 1.18, 300 * p[2] * .07]; };
+    var L, slack;
+    if (u < 1e-4) { L = loopAt(pos(j - at)); slack = .04; }
+    else if (u < .5) { var a = loopAt([F[0], F[1], g.fs]), b = loopAt(me.sky(g, 1)), e = ease(u / .5);
+      L = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e - Math.sin(Math.PI * e) * g.ad * .9, (a[2] + (b[2] - a[2]) * e) * (1 + .5 * Math.sin(Math.PI * e)), (a[3] + (b[3] - a[3]) * e) * (1 + 1.5 * Math.sin(Math.PI * e))]; slack = .35 * Math.sin(Math.PI * e) + .08; }
+    else { L = loopAt(pos(j + 1 - at)); slack = .03; }
+    var hx = g.hx, hy = g.hy, mx = (hx + L[0]) / 2, my = (hy + L[1] + L[3]) / 2, dx = L[0] - hx, dy = L[1] + L[3] - hy, len = Math.sqrt(dx * dx + dy * dy);
+    var cx = mx + dy * slack * .3, cy = my + len * slack;
+    var cv = me.cv && me.cv.isConnected ? me.cv : (me.cv = $('#cal .blrope')), q = cv && cv.getContext('2d'); if (!q) return;
+    var W = me.c.W, H = me.c.H, dp = TV ? 1 : Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dp)) { cv.width = Math.round(W * dp); cv.height = Math.round(H * dp); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
+    q.setTransform(dp, 0, 0, dp, 0, 0); q.clearRect(0, 0, W, H); q.lineCap = 'round';
+    var rope = function () { q.beginPath(); q.moveTo(hx, hy); q.quadraticCurveTo(cx, cy, L[0], L[1] + L[3]); };
+    var loop = function () { q.beginPath(); q.ellipse(L[0], L[1], Math.max(1, L[2]), Math.max(4, L[3]), 0, 0, Math.PI * 2); };
+    q.strokeStyle = 'rgba(0, 0, 0, .55)'; q.lineWidth = 7; rope(); q.stroke(); loop(); q.stroke();   // (its shadow)
+    q.strokeStyle = '#d9c79c'; q.lineWidth = 3.6; rope(); q.stroke(); loop(); q.stroke();
+    q.strokeStyle = '#8f7c55'; q.setLineDash([2, 6]); rope(); q.stroke(); q.setLineDash([]);   // (its twist)
+  }
+};
 // Every Time a Bell Rings (It's a Wonderful Life): the real close-up of the bell on the Baileys' tree, which rings (its own 35 frames
 // from the film) as you reach each day; the days hung on the tree as picture ornaments, the one you're on beside the bell
 THEMEFX.bells = {
