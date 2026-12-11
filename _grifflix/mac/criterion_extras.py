@@ -222,7 +222,7 @@ CRITERION = [
     ('209-Through A Glass Darkly.jpg', 'cover', (209,), ()),
     ('210-Winter Light.jpg', 'cover', (210,), ()),
     ('211-The Silence.jpg', 'cover', (211,), ()),
-    ('212-Ingmar bergman Makes A Movie.jpg', 'cover', (212,), ()),
+    ('212-Ingmar bergman Makes A Movie.jpg', 'cover', (212,), (('Ingmar Bergman Makes a Movie', 1963),)),   # (the Bergman trilogy's fourth disc, not on Criterion's list by itself: its title and year, so his Search Tab Opener takes it: John, 11 Dec 2026)
     ('213-Richard III.jpg', 'cover', (213,), ()),
     ('214-The Devil And Daniel Webster.jpg', 'cover', (214,), ()),
     ('215-Knife In The Water.jpg', 'cover', (215,), ()),
