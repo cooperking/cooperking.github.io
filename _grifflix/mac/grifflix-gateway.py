@@ -3654,8 +3654,10 @@ def make_handler(g):
                   'BreakOnNonKeyFrames': 'True', 'RequireAvc': 'false', 'g': key}
             # (an HEVC film on a device that can't play HEVC (or 10-bit HEVC on one that plays only 8-bit): made into H.264 by the Mac mini's
             # video chip as it plays, 1080p at most, at a rate any old stick manages, not refused: John, 9 Dec 2026, on the first Fire TV Stick
-            # (2014), which has no HEVC, "Set up the stream for the mini". Only this: other formats still get the message why)
-            live = bool(vs0) and not plays and v0c in ('hevc', 'h265')
+            # (2014), which has no HEVC, "Set up the stream for the mini". And the same for every other picture a device can't play as it is
+            # (a DVD's MPEG-2, XviD or DivX, VC-1, AV1, 10-bit H.264…), till the converter has made it into one it plays: John, 11 Dec 2026,
+            # Ingmar Bergman Makes a Movie (XviD) and its DVD's parts (MPEG-2) refused on his iPhone the hour they came in)
+            live = bool(vs0) and not plays and bool(v0c)
             if live:
                 hq.update(VideoCodec='h264', MaxStreamingBitrate=min(br, LIVE_BR), MaxWidth=1920, MaxHeight=1080, AllowVideoStreamCopy='false',
                           # (the picture's rate said, as the media server's own apps say it: without it the media server took it as 0 and made the
@@ -3703,11 +3705,9 @@ def make_handler(g):
                 return self.send_json(200, {'cant': why_['say'], 'plays_on': why_['on'], 'queued': pos_, 'making': live_, 'owner': bool(me.get('owner')), 'id': iid,
                                             'secs': round((it.get('RunTimeTicks') or 0) / 1e7), 'extra': bool(it.get('ExtraType'))})
             if live:
-                log('Converting as it plays: %s on %s: %s, which it %s, made H.264 by the Mac mini’s video chip' % (
-                    it.get('Name') or iid, (q.get('kind') or 'a device')[:40], '10-bit HEVC' if v0b > 8 else 'HEVC',
-                    'plays only in 8-bit' if q.get('hevc') == '1' else 'can’t play'))
-                record('Converting as it plays', film=it.get('Name'), id=iid, device=(q.get('kind') or '')[:40], who=me.get('name'),
-                       why='10-bit HEVC' if v0b > 8 else 'HEVC')
+                why_ = cant_play_why(v0c, v0b, hevc_dev=q.get('hevc') == '1', vp9_dev=q.get('vp9') == '1')
+                log('Converting as it plays: %s on %s: %s; made H.264 by the Mac mini' % (it.get('Name') or iid, (q.get('kind') or 'a device')[:40], why_['short']))
+                record('Converting as it plays', film=it.get('Name'), id=iid, device=(q.get('kind') or '')[:40], who=me.get('name'), why=why_['short'])
             # (every film played, in a line: on what, how, and a Fire TV's own decoder; a TV's own player that played the sound and no picture
             # asks again, saying so (John, 9 Dec 2026, Nirvanna on the first stick: "black screen sound only. Says playing as is"))
             log('Play: %s on %s: %s%s%s' % (it.get('Name') or iid, (q.get('kind') or 'a device')[:40],
