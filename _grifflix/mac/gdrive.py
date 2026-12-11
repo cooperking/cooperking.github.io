@@ -1112,10 +1112,13 @@ GOT = os.path.join(HOME, 'fetched-ok.json')   # (what came whole from TorBox, by
 CANCEL = os.path.join(HOME, 'fetch-cancelled.json')
 CANCEL_NAMES = os.path.join(HOME, 'fetch-cancelled-names.json')   # (when each was cancelled: the gateway's)
 CX_GONE = os.path.join(HOME, 'fetch-cancelled-gone.json')   # (each cancelled one deleted from TorBox, and when: for the admin page)
-# (John's cancelled downloads deleted from TorBox an hour after he cancels them, so he can bring one back till then; those cancelled
-# before 11 Dec 2026, 14:40 UTC, were cancelled when that left them there, so they stay: John, 11 Dec 2026, "I just cancelled the
-# download of Bladerunner 2049 as I accidentally added a huge file - can relevant downloads be removed")
-CX_TB_FROM, CX_TB_WAIT = 1797000000, 3600
+# (John's cancelled downloads deleted from TorBox an hour after he cancels them, so he can bring one back till then: John, 11 Dec 2026,
+# "I just cancelled the download of Bladerunner 2049 as I accidentally added a huge file - can relevant downloads be removed"; and those
+# he cancelled before, when that left them there, too: "yes do all that")
+CX_TB_FROM, CX_TB_WAIT = 0, 3600
+# (a copy bigger than this never comes in in a film's place by itself, even one on the Replace list or cut off: it waits for John under
+# "Already here". Blade Runner 2049's 83.7 GB 4K remux came in by itself, added to TorBox by mistake: John, 11 Dec 2026, "yes do all that")
+AUTO_MAX = 30e9
 UPGRADE = os.path.join(HOME, 'fetch-upgrades.json')   # (John's choice for a download of a film already here: replace it with this, or ignore it)   # (John's: downloads he doesn't want, from the admin page, never fetched: John, 17 Nov 2026, "I need to be able to cancel downloads")
 
 
@@ -2356,6 +2359,11 @@ def _run(check):
                 # place by itself: John chooses)
                 if other_title and xf is None and not series:
                     pass
+                elif here and xf is None and not series and size > AUTO_MAX:
+                    if key not in RL.setdefault('said', set()):
+                        RL['said'].add(key)
+                        log('On the Replace list: %s. This copy in %s is %.1f GB, over %d GB, so it waits for John (Already here) rather than '
+                            'coming in by itself' % (title, src['name'], size / 1e9, AUTO_MAX / 1e9))
                 elif here and here.get('g') == 'cut' and est is not None and est >= 1.5 and res_of(f['Name'] + ' ' + path) >= res_here(here) * .9:
                     d_ = 'replace'
                     if key not in RL.setdefault('said', set()):
@@ -2396,7 +2404,8 @@ def _run(check):
                 elif d_ != 'replace':
                     UPG.append({'key': key, 'from': src['name'], 'file': path, 'to': title, 'gb': round(size / 1e9, 1),
                                 'have': os.path.basename(vids[0]), 'have_gb': round(os.path.getsize(vids[0]) / 1e9, 1),
-                                'rl': {'worth': round(here['worth'], 2) if here.get('worth') is not None else None, 'est': round(est, 2) if est is not None else None} if here else None})
+                                'rl': {'worth': round(here['worth'], 2) if here.get('worth') is not None else None, 'est': round(est, 2) if est is not None else None,
+                                       'big': size > AUTO_MAX, 'cut': here.get('g') == 'cut'} if here else None})
                     continue
                 else:
                     replace = vids[0]
