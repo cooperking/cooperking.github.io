@@ -204,7 +204,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
 .btab td { padding: 7px 10px; vertical-align: baseline; border-bottom: 1px solid var(--line, rgba(255,255,255,.12)); }
 .btab td.by, .btab td.bc { white-space: nowrap; font-variant-numeric: tabular-nums; opacity: .8; } .btab td.bw { opacity: .75; }
 .btab td small { display: block; margin-top: 2px; font-size: 12px; opacity: .65; }
-.btab .ck { width: 22px; padding-right: 0; } .btab tr.on td { background: rgba(var(--kink, 255, 255, 255), .07); } .btab tr.on b { text-decoration: underline; text-underline-offset: 3px; }
+.btab .nedot { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; vertical-align: 0; box-shadow: 0 0 0 1px rgba(255,255,255,.25); } .btab .ck { width: 22px; padding-right: 0; } .btab tr.on td { background: rgba(var(--kink, 255, 255, 255), .07); } .btab tr.on b { text-decoration: underline; text-underline-offset: 3px; }
 .btab tbody tr { cursor: pointer; } .btab tr.putrow { cursor: default; } .btab tr.putrow td { background: none; }
 .btab .bmob { display: none; } .btab td.ba { text-align: right; white-space: nowrap; } .btab td.ba .btn + .btn, .btab td.ba a.btn { margin-left: 4px; }
 .btab .bfivid { display: block; width: 100%; max-width: 640px; aspect-ratio: 16 / 9; background: #000; margin: 4px 0 8px; }
@@ -456,7 +456,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   <div id="app" hidden>
     <div class="top"><button type="button" class="reload" id="reload" aria-label="Reload" title="Reload" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button><h1>Grifflix <em>admin</em></h1><p class="sub" id="hello"></p></div>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Admin">
-      <button type="button" role="tab" data-go="updates">Home</button><button type="button" role="tab" data-go="downloads">Downloads</button><button type="button" role="tab" data-go="convert">Conversions</button><button type="button" role="tab" data-go="library">Library</button><button type="button" role="tab" data-go="replace">Replace</button><button type="button" role="tab" data-go="criterion">Criterion</button><button type="button" role="tab" data-go="a24">A24</button><button type="button" role="tab" data-go="bfi">BFI</button><button type="button" role="tab" data-go="moviedrome">Moviedrome</button><button type="button" role="tab" data-go="tocheck">To check</button><button type="button" role="tab" data-go="calendar">Calendar</button><button type="button" role="tab" data-go="members">Members</button><button type="button" role="tab" data-go="mac">Mac mini</button><button type="button" role="tab" data-go="dupes" id="dupetab" hidden>Copies</button>
+      <button type="button" role="tab" data-go="updates">Home</button><button type="button" role="tab" data-go="downloads">Downloads</button><button type="button" role="tab" data-go="convert">Conversions</button><button type="button" role="tab" data-go="library">Library</button><button type="button" role="tab" data-go="replace">Replace</button><button type="button" role="tab" data-go="criterion">Criterion</button><button type="button" role="tab" data-go="a24">A24</button><button type="button" role="tab" data-go="bfi">BFI</button><button type="button" role="tab" data-go="moviedrome">Moviedrome</button><button type="button" role="tab" data-go="neon">NEON</button><button type="button" role="tab" data-go="tocheck">To check</button><button type="button" role="tab" data-go="calendar">Calendar</button><button type="button" role="tab" data-go="members">Members</button><button type="button" role="tab" data-go="mac">Mac mini</button><button type="button" role="tab" data-go="dupes" id="dupetab" hidden>Copies</button>
     </nav>
     <nav class="subtabs" id="subtabs" aria-label="In this tab" hidden></nav>
     <div class="cards">
@@ -978,6 +978,19 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         <h2>Put with <em>their films</em></h2>
         <p class="stat" id="mdmsay">Each one in its film’s Extras folder, shown with the film’s extras.</p>
         <ul class="changes" id="mdmoved"></ul>
+      </section>
+      <!-- (NEON's films, from NEON's own list (neonrated.com/films/all, kept with the site as neon-list.json): those Grifflix has and those it
+           hasn't, as the BFI's and Moviedrome's tables: sortable, ticked, the ticked (or all shown) to his Search Tab Opener: John, 11 Dec 2026,
+           "can you add a Neon section to admin with films we have and film not got, like the others") -->
+      <section class="card" data-tab="neon">
+        <div class="kicker">Films</div>
+        <h2>NEON’s <em>films</em></h2>
+        <p class="stat">Every film in NEON’s own list (neonrated.com/films/all), checked against Grifflix each time this tab is opened. A film you have goes in the NEON collection by itself within about ten minutes of coming in, and gets NEON’s look when it’s opened from the NEON page. The dot by each title is the colour NEON’s own page draws it in.</p>
+        <p class="stat" id="nesay">Looking…</p>
+        <div class="state"><input type="search" id="neq" placeholder="Find a title, year or director" style="flex:1 1 220px"><span id="neshow" class="state" style="margin:0"></span></div>
+        <div class="state" id="nebar" hidden><button class="btn primary" type="button" id="nesto">Search Tab Opener</button><button class="btn" type="button" id="netext">Select as text</button><button class="btn" type="button" id="necsv">Download (CSV)</button><span class="stat" id="nen" style="margin:0"></span></div>
+        <pre id="nebox" hidden style="white-space:pre-wrap;user-select:text;-webkit-user-select:text;max-height:320px;overflow:auto;margin:10px 0;padding:10px 12px;border:1px solid var(--line, rgba(255,255,255,.2));border-radius:8px;font:14px/1.5 ui-monospace,Menlo,monospace"></pre>
+        <div id="netable" class="btabw"></div>
       </section>
       <section class="card" data-tab="mac">
         <div class="kicker">Claude</div>
@@ -1983,6 +1996,122 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'moviedrome-films' + (MDT.show === 'miss' ? '-missing' : '') + '.csv'; document.body.appendChild(a); a.click(); a.remove();
   };
   $('#mdq').addEventListener('input', function () { mdTable(); });
+  // ---- NEON: every film in NEON's own list, those in Grifflix and those not, matched as the Mac mini matches them for the NEON collection
+  // (neon_now: the title folded, or the part after a colon, and the year a year either way, or either without a year), and any film already
+  // in the collection counted as had. As Moviedrome's table: sortable by its headings, ticked, the ticked (or all shown) to his Search Tab
+  // Opener, selected as text or downloaded (John, 11 Dec 2026, "can you add a Neon section to admin with films we have and film not got, like the others")
+  var NET = { F: [], sort: 'r', dir: -1, show: 'miss', pick: {}, at: 0, busy: false }, NSTO = { url: '', csv: '', name: '', n: 0 };
+  var neFold = function (t) {
+    var R = { ii: 2, iii: 3, iv: 4, vi: 6, vii: 7, viii: 8, ix: 9, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16, xvii: 17, xviii: 18, xix: 19, xx: 20 },
+      N = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+    t = String(t || '').replace(/&/g, ' and ').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/\b(xviii|viii|xiii|xvii|iii|vii|xii|xiv|xvi|xix|ii|iv|vi|ix|xi|xv|xx)\b/g, function (m) { return String(R[m]); })
+      .replace(/\b(\d{1,2})\b/g, function (m) { return +m <= 20 ? N[+m] : m; }).replace(/[^a-z0-9]/g, '');
+    return t.indexOf('the') === 0 && t.length > 6 ? t.slice(3) : t;
+  };
+  var neArt = function (t) { return String(t).replace(/^(the|a|an)\s+/i, '').toLowerCase(); };
+  var neDay = function (d) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
+  var neToday = function () { return new Date().toISOString().slice(0, 10); };
+  function neLook() {
+    if (NET.busy || (NET.F.length && Date.now() - NET.at < 120000)) return;   // (looked again when the tab's opened, not more than every two minutes)
+    NET.busy = true;
+    Promise.all([fetch('/grifflix/data/library.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }), fetch('/grifflix/neon-list.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })]).then(function (r) {
+      var L = r[0], A = r[1], I = L.items || {}, by = {}, inN = {};
+      var nid = Object.keys(I).filter(function (k) { return I[k].type === 'collection' && /^neon$/i.test(I[k].name || ''); })[0];
+      ((L.sets || {})[nid] || []).forEach(function (id) { inN[id] = 1; });
+      Object.keys(I).forEach(function (k) { var i = I[k]; if (i.type !== 'movie' || i.extra) return; var n = i.name || '', ks = [neFold(n)];
+        if (n.indexOf(':') > 0) ks.push(neFold(n.split(':').slice(1).join(':')));
+        ks.forEach(function (x) { (by[x] = by[x] || []).push({ id: k, name: n, year: +i.year || 0 }); }); });
+      NET.F = (A.films || []).map(function (f) {
+        var y = +f.y || 0, m = (by[neFold(f.t)] || []).filter(function (i) { return !y || !i.year || Math.abs(i.year - y) <= 1; });
+        m.sort(function (a, b) { return (inN[b.id] ? 1 : 0) - (inN[a.id] ? 1 : 0); });
+        var i = m[0] || null, coming = !i && ((f.r && f.r > neToday()) || !y);
+        return { key: f.u || f.t + '|' + y, t: f.t, y: y, d: f.d || [], r: f.r || '', u: f.u || '', c: (f.c || [])[0] || '', film: i, inN: !!(i && inN[i.id]), coming: coming };
+      });
+      NET.at = Date.now(); NET.from = A.at; NET.busy = false; neDraw();
+    }).catch(function (e) { NET.busy = false; $('#nesay').textContent = 'Couldn’t read NEON’s list just now: ' + e.message; });
+  }
+  var neIs = {
+    miss: function (f) { return !f.film && !f.coming; },
+    coming: function (f) { return !f.film && f.coming; },
+    have: function (f) { return !!f.film; },
+    all: function () { return true; }
+  };
+  function neDraw() {
+    var F = NET.F, have = F.filter(neIs.have).length, out = F.filter(function (f) { return f.film && !f.inN; });
+    $('#nesay').innerHTML = '<b>' + have + '</b> of NEON’s <b>' + F.length + '</b> films are in Grifflix; <b>' + F.filter(neIs.miss).length + '</b> out now that you haven’t got, and <b>' +
+      F.filter(neIs.coming).length + '</b> not out yet.' + (out.length ? ' <b>' + out.length + '</b> in Grifflix aren’t in the NEON collection yet (' + out.map(function (f) { return esc(f.t); }).join(', ') + '): the Mac mini puts them in within about ten minutes.' : '') +
+      (NET.from ? ' NEON’s list as it was on ' + esc(new Date(NET.from * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })) + '.' : '');
+    neTable();
+  }
+  function neShown() {
+    var q = ($('#neq').value || '').trim().toLowerCase(), d = NET.dir;
+    var R = NET.F.filter(neIs[NET.show] || neIs.all).filter(function (f) { return !q || [f.t, f.y || '', f.d.join(' '), neDay(f.r), f.film ? 'in grifflix' : 'not in grifflix'].join(' ').toLowerCase().indexOf(q) >= 0; });
+    R.sort(function (a, b) {
+      if (NET.sort === 't') return d * neArt(a.t).localeCompare(neArt(b.t)) || a.y - b.y;
+      if (NET.sort === 'y') { if (!a.y !== !b.y) return a.y ? 1 : -1; return d * (a.y - b.y) || neArt(a.t).localeCompare(neArt(b.t)); }
+      if (NET.sort === 'd') return d * String(a.d[0] || '~').localeCompare(String(b.d[0] || '~')) || neArt(a.t).localeCompare(neArt(b.t));
+      if (!a.r !== !b.r) return a.r ? -1 : 1;   // (no release day from NEON: last, whichever way)
+      return d * a.r.localeCompare(b.r) || neArt(a.t).localeCompare(neArt(b.t));
+    });
+    return R;
+  }
+  function neTable() {
+    var F = NET.F, R = neShown(), n = function (k) { return F.filter(neIs[k]).length; };
+    $('#neshow').innerHTML = !F.length ? '' : [['miss', 'Not in Grifflix', 'NEON’s films out now that aren’t in Grifflix'], ['coming', 'Not out yet', 'NEON’s films not released yet (by NEON’s own release day), not in Grifflix'],
+      ['have', 'In Grifflix', 'NEON’s films you have'], ['all', 'All', 'Every film in NEON’s list']].map(function (s_) {
+      return '<button class="btn' + (NET.show === s_[0] ? ' primary' : '') + '" type="button" data-neshow="' + s_[0] + '" title="' + esc(s_[2]) + '">' + s_[1] + ' (' + n(s_[0]) + ')</button>'; }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-neshow]'), function (b) { b.onclick = function () { NET.show = b.dataset.neshow; neTable(); }; });
+    $('#nebar').hidden = !F.length;
+    var np = R.filter(function (f) { return NET.pick[f.key]; }).length;
+    $('#nen').textContent = np ? np + ' ticked' : R.length + ' shown, none ticked: Search Tab Opener takes all shown';
+    var sy = window.scrollY, hd = function (k, t, c) { return '<th class="' + c + '" data-ns="' + k + '">' + t + (NET.sort === k ? (NET.dir > 0 ? ' ↑' : ' ↓') : '') + '</th>'; };
+    var all = R.length && R.every(function (f) { return NET.pick[f.key]; });
+    $('#netable').innerHTML = !F.length ? '' : !R.length ? '<p class="stat">None' + (($('#neq').value || '').trim() ? ' found.' : '.') + '</p>' :
+      '<table class="btab"><thead><tr><th class="ck"><input type="checkbox" class="cbpick" id="neckall" aria-label="Tick all shown"' + (all ? ' checked' : '') + '></th>' +
+      hd('t', 'Film', 'bt') + hd('y', 'Year', 'by') + hd('d', 'Directed by', 'bw') + hd('r', 'NEON’s release', 'bp') + '<th class="bw">In Grifflix</th><th></th></tr></thead><tbody>' +
+      R.map(function (f) {
+        var on = !!NET.pick[f.key], g_ = f.film ? (f.inN ? 'In the NEON collection' : 'In Grifflix, going in the NEON collection') : f.coming ? 'Not out yet' : 'Not in Grifflix';
+        return '<tr data-k="' + esc(f.key) + '"' + (on ? ' class="on"' : '') + '><td class="ck"><input type="checkbox" class="cbpick nepk"' + (on ? ' checked' : '') + ' aria-label="Tick ' + esc(f.t) + '"></td>' +
+          '<td>' + (/^#[0-9a-f]{6}$/i.test(f.c) ? '<i class="nedot" style="background:' + f.c + '" title="The colour NEON’s page draws its title in: ' + esc(f.c) + '"></i>' : '') + '<b>' + esc(f.t) + '</b>' +
+            '<small class="bmob">' + esc([f.y || '', f.d.join(', '), f.r ? 'NEON ' + neDay(f.r) : ''].filter(Boolean).join(' · ')) + '</small><small class="bmob">' + esc(g_) + '</small></td>' +
+          '<td class="by">' + esc(String(f.y || '–')) + '</td><td class="bw">' + esc(f.d.join(', ') || '–') + '</td><td class="bp">' + (f.r ? esc(neDay(f.r)) : '–') + '</td>' +
+          '<td class="bw">' + (f.film ? FL(f.film.name, f.film.year, f.film.id) + (f.inN ? '' : '<small>Going in the NEON collection</small>') : esc(g_)) + '</td>' +
+          '<td class="ba">' + (f.u ? '<a class="btn small" href="https://www.neonrated.com/film/' + esc(f.u) + '" target="_blank" rel="noopener" title="Its page on NEON’s site">NEON</a>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy);
+    Array.prototype.forEach.call(document.querySelectorAll('#netable th[data-ns]'), function (th) { th.onclick = function () { if (NET.sort === th.dataset.ns) NET.dir = -NET.dir; else { NET.sort = th.dataset.ns; NET.dir = th.dataset.ns === 'r' || th.dataset.ns === 'y' ? -1 : 1; } neTable(); }; });
+    var ck = $('#neckall'); if (ck) ck.onchange = function () { R.forEach(function (f) { if (ck.checked) NET.pick[f.key] = 1; else delete NET.pick[f.key]; }); neTable(); };
+    Array.prototype.forEach.call(document.querySelectorAll('#netable tbody tr[data-k]'), function (tr) {
+      var k = tr.dataset.k, cb = tr.querySelector('.nepk');
+      var set = function (v) { if (v) NET.pick[k] = 1; else delete NET.pick[k]; cb.checked = v; tr.classList.toggle('on', v); var n_ = R.filter(function (x) { return NET.pick[x.key]; }).length;
+        $('#nen').textContent = n_ ? n_ + ' ticked' : R.length + ' shown, none ticked: Search Tab Opener takes all shown'; var a_ = $('#neckall'); if (a_) a_.checked = R.every(function (x) { return NET.pick[x.key]; }); neStoPrep(); };
+      cb.onchange = function () { set(cb.checked); };
+      tr.onclick = function (e) { if (e.target.closest('input, button, a')) return; set(!cb.checked); };   // (the whole row ticks it)
+    });
+    neStoPrep();
+  }
+  function neChosen() { var R = neShown(), P = R.filter(function (f) { return NET.pick[f.key]; }); return P.length ? { P: P, ch: true } : { P: R, ch: false }; }
+  function neStoPrep() {   // (ready before the click, as the BFI's: the tab must open in the click itself)
+    var c = neChosen(), P = c.P;
+    var rows = [['Box set', 'Set spine', 'Film', 'Year', 'Spine', 'Director', 'Country']].concat(P.map(function (f) { return ['', '', f.t, f.y || '', '', f.d.join(', '), '']; }));
+    var csv = '﻿' + rows.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n');
+    NSTO = stoMake(csv, (c.ch ? 'NEON films chosen ' : 'NEON films ' + ({ miss: 'missing ', coming: 'not out yet ', have: 'in Grifflix ' }[NET.show] || '')) + new Date().toISOString().slice(0, 10), P.length, c.ch);
+  }
+  $('#nesto').onclick = function () { if (!NSTO.n) neStoPrep(); stoOpen(NSTO); };
+  $('#netext').onclick = function () {
+    var P = neChosen().P, box = $('#nebox');
+    box.textContent = P.map(function (f) { return f.t + (f.y ? ' ' + f.y : ''); }).join('\n'); box.hidden = false;
+    try { var sel = window.getSelection(); sel.removeAllRanges(); var rg = document.createRange(); rg.selectNodeContents(box); sel.addRange(rg); } catch (e) {}
+    box.scrollIntoView({ block: 'nearest' });
+    toast(P.length + ' film' + (P.length === 1 ? '' : 's') + ' selected: open them with your Search Tab Opener');
+  };
+  $('#necsv').onclick = function () {
+    var c = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }, P = neChosen().P;
+    var csv = ['Film,Year,Directed by,NEON’s release,In Grifflix,NEON’s page'].concat(P.map(function (f) { return [f.t, f.y || '', f.d.join(', '), f.r, f.film ? f.film.name + (f.film.year ? ' (' + f.film.year + ')' : '') : f.coming ? 'Not out yet' : 'No', f.u ? 'https://www.neonrated.com/film/' + f.u : ''].map(c).join(','); })).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'neon-films-' + (NET.show === 'miss' ? 'missing-' : '') + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+  };
+  $('#neq').addEventListener('input', function () { neTable(); });
   $('#mdlook').onclick = function () { var b = this; b.disabled = true; b.textContent = 'Looking…';
     mdGo({ op: 'look' }).then(function () { toast('Looking now: the list follows in a minute'); setTimeout(function () { b.disabled = false; b.textContent = 'Look now'; mdLook(true); }, 20000); })
       .catch(function (e) { b.disabled = false; b.textContent = 'Look now'; toast(e.message); }); };
@@ -5585,7 +5714,7 @@ var feats = function (doc) {
   (function () {   // ---- the tabs: one group of cards at a time, the last one chosen kept (and #themes etc. in the address)
     // (each kind of thing in a tab of its own, so nothing needs scrolling for: John, 18 Nov 2026, "Can you tidy up admin putting everything
     // into clear findable tabs, so I don't have to always scroll to find things"; the old tabs' names lead to the new)
-    var TABS = ['updates', 'downloads', 'convert', 'library', 'replace', 'criterion', 'a24', 'bfi', 'moviedrome', 'tocheck', 'calendar', 'members', 'mac', 'dupes'], OLD = { films: 'library', themes: 'calendar', requests: 'downloads' };
+    var TABS = ['updates', 'downloads', 'convert', 'library', 'replace', 'criterion', 'a24', 'bfi', 'moviedrome', 'neon', 'tocheck', 'calendar', 'members', 'mac', 'dupes'], OLD = { films: 'library', themes: 'calendar', requests: 'downloads' };
     function show(t, push) {
       t = OLD[t] || t;
       if (TABS.indexOf(t) < 0) t = 'updates';
@@ -5602,6 +5731,7 @@ var feats = function (doc) {
       if (t === 'criterion' && GW && typeof cmfLook === 'function' && !CMF.rows) cmfLook();
       if (t === 'bfi' && typeof bfiLook === 'function') bfiLook(true);
       if (t === 'moviedrome' && typeof mdLook === 'function') mdLook(true);
+      if (t === 'neon' && typeof neLook === 'function') neLook();
       if (push) { try { history.replaceState(null, '', '#' + t); } catch (e) {} }
       dispatchEvent(new Event('resize'));   // (the theme explorer's preview, sized now it can be seen)
     }

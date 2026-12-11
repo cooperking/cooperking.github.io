@@ -97,6 +97,11 @@ def read(page):
         except ValueError:
             cids = []
         cols = [pal[x.rsplit('/', 1)[-1]] for x in cids if isinstance(x, str) and x.rsplit('/', 1)[-1] in pal]
+        # (first the colour NEON's own page for the film draws its title in, where it has one (Exit 8's yellow, Paper Tiger's red),
+        # then its palette's: John, 11 Dec 2026, "Each film page title font also has a colour")
+        pc = val(o.get('cmsPrimaryColor'))
+        if re.match(r'^#[0-9a-fA-F]{6}$', pc):
+            cols = [pc.lower()] + [c for c in cols if c.lower() != pc.lower()]
         fi = o.get('featuredImage')
         img = stills.get(slug) or (fi.get('url') if isinstance(fi, dict) else '')
         films.append({'t': html.unescape(str(o['title'])).strip(), 'y': int(y) if y.isdigit() else None, 'd': d, 'u': slug,
