@@ -6,7 +6,8 @@ workflow after each Update and by the weekly NEON list: a film newly in the NEON
   python3 _grifflix/neon_stills.py
 
 grifflix/neon-list.json is NEON's list: each film's title (t), year (y) and its still (img), matched to Grifflix's films by title (its "The"
-and punctuation aside) and year (a year either way). One already here is left.
+and punctuation aside) and year (a year either way). One already here is left. The colours NEON gives each film (its page drawn in them,
+Anora's pink, Parasite's blue) kept beside them, colours.json.
 """
 import io
 import json
@@ -40,13 +41,15 @@ def main():
     except ImportError:
         Image = None
     os.makedirs(OUT, exist_ok=True)
-    got = 0
+    got, cols = 0, {}
     for iid in (lib.get('sets') or {}).get(coll, []):
         it = items.get(iid) or {}
-        if iid in have and os.path.exists(os.path.join(OUT, iid + '.jpg')):
-            continue
         f = next((f for f in byname.get(fold(it.get('name')), []) if not it.get('year') or not f.get('y') or abs(int(f['y']) - int(it['year'])) <= 1), None)
         if not f:
+            continue
+        if f.get('c'):   # (the colours NEON draws the film's own page in: its page at Grifflix in them too)
+            cols[iid] = f['c']
+        if iid in have and os.path.exists(os.path.join(OUT, iid + '.jpg')):
             continue
         url = f['img'] + ('&' if '?' in f['img'] else '?') + 'w=1920&fm=jpg&q=80'
         try:
@@ -63,6 +66,7 @@ def main():
             print('Couldn’t fetch NEON’s still for %s: %s' % (it.get('name'), e))
     if got or not os.path.exists(idx_path):
         json.dump(sorted(have), open(idx_path, 'w'))
+    json.dump(cols, open(os.path.join(OUT, 'colours.json'), 'w'), sort_keys=True)
     if Image:   # (those not wide, listed, as A24's are)
         tall = []
         for iid in sorted(have):

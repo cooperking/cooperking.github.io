@@ -2654,7 +2654,7 @@ html.public .mdbtn { display: none !important; }
 @media (max-width: 440px) and (min-width: 430px) {
   html .bar-top nav#barnav, html body div#shnav { gap: 4px !important; }
   html .bar-top .critbtn, html #shnav .critbtn { width: 26px; }
-  html .bar-top .a24btn, html #shnav .a24btn { padding: 0 3px !important; }
+  html .bar-top .a24btn, html #shnav .a24btn, html .bar-top .neonbtn, html #shnav .neonbtn { padding: 0 3px !important; }
   html .bar-top .bfibtn, html .bar-top .mdbtn, html #shnav .bfibtn, html #shnav .mdbtn { width: 26px; height: 28px; }
   html .bar-top .bfibtn .bfim, html #shnav .bfibtn .bfim { font-size: 18px; } html .bar-top .mdbtn svg, html #shnav .mdbtn svg { width: 18px; height: 18px; }
   html .bar-top #barnav button[data-nv="search"], html #shnav button[data-nv="search"] { width: 24px; }
@@ -2669,8 +2669,18 @@ html.public .hmb { display: none !important; }
   html .bar-top .hmb, html #shnav .hmb { flex: none; display: inline-grid; place-items: center; width: 30px; height: 28px; padding: 0 !important; margin: 0;
     border: 1px solid var(--gc-c, rgba(var(--kink), .45)) !important; background: transparent !important; color: var(--gc-c, var(--fg)) !important; cursor: pointer; }
   html .hmb svg { width: 18px; height: 18px; display: block; }
-  html .hmb[aria-expanded="true"], html.gcrit .bar-top .hmb, html.ga24 .bar-top .hmb, html.gbfi .bar-top .hmb, html.gmd .bar-top .hmb { background: var(--gc-c, rgb(var(--kink))) !important; color: var(--bg) !important; }
+  html .hmb[aria-expanded="true"], html.gcrit .bar-top .hmb, html.ga24 .bar-top .hmb, html.gbfi .bar-top .hmb, html.gmd .bar-top .hmb, html.gneon .bar-top .hmb { background: var(--gc-c, rgb(var(--kink))) !important; color: var(--bg) !important; }
 }
+/* (and wherever else they don't all fit, measured, not guessed from the width: with NEON's beside the others the sound and the profile were off
+   the edge on bigger phones and tablets too (11 Dec 2026); barFit() sets html.hmbfit) */
+html.hmbfit .bar-top .houses, html.hmbfit #shnav .houses { display: none; }
+html.hmbfit .bar-top .hmb, html.hmbfit #shnav .hmb { flex: none; display: inline-grid; place-items: center; width: 34px; height: 32px; padding: 0 !important; margin: 0;
+  border: 1px solid var(--gc-c, rgba(var(--kink), .45)) !important; background: transparent !important; color: var(--gc-c, var(--fg)) !important; cursor: pointer; }
+html.hmbfit .hmb svg { width: 18px; height: 18px; display: block; }
+html.hmbfit .hmb[aria-expanded="true"], html.hmbfit.gcrit .bar-top .hmb, html.hmbfit.ga24 .bar-top .hmb, html.hmbfit.gbfi .bar-top .hmb, html.hmbfit.gmd .bar-top .hmb, html.hmbfit.gneon .bar-top .hmb { background: var(--gc-c, rgb(var(--kink))) !important; color: var(--bg) !important; }
+@media (max-width: 440px) { html.hmbfit .bar-top .hmb, html.hmbfit #shnav .hmb { width: 30px; height: 28px; } }
+/* (and on a tablet or a narrow window, where even then GRIFFLIX, the switch's words, Film, TV and the profile were off the edge: a little closer) */
+@media (min-width: 601px) { html.hmbfit:not(.tv) .bar-top { gap: 16px !important; } html.hmbfit:not(.tv) .bar-top #barnav { gap: 16px !important; margin-left: 14px !important; } }
 #hpanel { position: fixed; z-index: 2147483000; width: 260px; max-width: calc(100vw - 32px); padding: 6px; background: var(--bg, #0b0b0e); color: var(--fg, #f2f2f2);
   border: 1px solid rgba(var(--kink, 255, 255, 255), .35); border-radius: 12px; box-shadow: 0 18px 40px rgba(0, 0, 0, .55); }
 #hpanel .hrow { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 8px 12px; margin: 0; border: 0; border-radius: 8px; background: transparent;
@@ -2679,7 +2689,7 @@ html.public .hmb { display: none !important; }
 #hpanel .hrow:hover, #hpanel .hrow:focus-visible { background: rgba(var(--kink, 255, 255, 255), .12); outline: none; }
 #hpanel .hico { flex: none; display: inline-grid; place-items: center; width: 40px; height: 34px; border: 1px solid rgba(var(--kink, 255, 255, 255), .4); border-radius: 4px; }
 #hpanel .hico svg { width: 22px; height: 22px; display: block; fill: currentColor; } #hpanel .hr-moviedrome .hico svg { fill: none; }
-#hpanel .hico .a24m svg { width: 30px; height: 12px; } #hpanel .hico .bfim svg { width: 24px; height: 24px; }
+#hpanel .hico .a24m svg { width: 30px; height: 12px; } #hpanel .hico .bfim svg { width: 24px; height: 24px; } #hpanel .hico .neonm svg { width: 32px; height: 9px; }
 html.gmd .bar-top .mdbtn { background: var(--md-ink) !important; color: var(--md-bg) !important; border-color: var(--md-ink) !important; }
 /* the wordmark: heavy, leaning, its colours not quite on top of each other, as a worn copy's are; under it the four stripes of an old tape's box */
 .mdw { display: inline-block; font: 400 clamp(30px, 5.2vw, 60px)/1 var(--md-disp); letter-spacing: .03em; color: var(--md-ink); text-shadow: -2px 0 rgba(255, 40, 80, .8), 2px 0 rgba(0, 210, 255, .75); transform: skewX(-7deg); white-space: nowrap; }
@@ -2975,6 +2985,128 @@ html.ga24 #cbody .card .t, html.ga24 #cbody .card .s, html.ga24 #cbody .empty { 
   #cbody .a24head .a24top .hsub { display: none; }
 }
 html.tv .a24list { --ayw: 150px; } html.tv .a24r .af { font-size: 34px; } html.tv .a24still { bottom: 0; }
+/* ---- NEON at Grifflix: every film on NEON's own list of its films, as A24's are (John, 11 Dec 2026: "can we have a new look for all Neon films
+   based on https://www.neonrated.com/films/all same rules applying to our other specialist collections"). Its page as NEON's All films: white,
+   ALL FILMS in NEON's tall heavy capitals, its films four across, each its own still with rounded corners and its name in capitals under it; a
+   film's page as NEON's own for a film: its still across the top, its name over it in the film's own colour, then its words under small headings.
+   NEON's Girott and Focal if John keeps them (admin, Fonts), Anton and Inter standing in */
+:root { --neon-page: #fff; --neon-ink: #000; --neon-grey: #f3f3f3; --neon-sub: #6d6d6d; --neon-line: #dcdcdc; --neon-green: #aeff00;
+  --neon-display: "NeonDisplay", "Anton", "Arial Narrow", sans-serif; --neon-sans: "NeonSans", "Inter", system-ui, sans-serif; }
+.neonm { display: inline-block; line-height: 0; vertical-align: middle; } .neonm svg { display: block; height: .72em; width: auto; fill: currentColor; }
+/* its button in the bar, beside Moviedrome's: NEON's own wordmark */
+html.public .neonbtn { display: none !important; }
+.neonbtn { flex: none; display: inline-grid; place-items: center; height: 32px; padding: 0 6px !important; margin-left: 2px; border: 1px solid var(--gc-c, rgba(var(--kink), .45)) !important; background: transparent !important; color: var(--gc-c, var(--fg)) !important; border-radius: 0 !important; cursor: pointer; }
+.neonbtn .neonm svg { height: 11px; }
+.neonbtn:hover, .neonbtn:focus-visible { background: var(--gc-c, rgb(var(--kink))) !important; color: var(--bg) !important; }
+html.gneon .bar-top .neonbtn { background: var(--neon-ink) !important; color: var(--neon-page) !important; border-color: var(--neon-ink) !important; }
+@media (max-width: 389px) { .neonbtn { height: 28px; padding: 0 4px !important; } .neonbtn .neonm svg { height: 9px; } }
+/* its cover on the shelf: black, NEON lit green as a sign is, at GRIFFLIX */
+.card.coll .ccov.neonc { background: #000; color: #eaffb8; border-color: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8% 7%; --gc-ink: #fff; --gcx-bg: #000; }
+.neonc .neonm { font-size: 31cqw; filter: drop-shadow(0 0 .6cqw #aeff00) drop-shadow(0 0 2.4cqw rgba(174, 255, 0, .55)); }
+.neonc i { display: block; margin: 10% 0 6%; font: normal 500 5.4cqw/1 var(--neon-sans); letter-spacing: .22em; text-transform: uppercase; color: #9a9a9a; }
+.neonc .gcx { display: block; font-size: 9.6cqw; }
+.neonc small { display: block; margin-top: 11%; font: 500 5cqw/1 var(--neon-sans); letter-spacing: .12em; text-transform: uppercase; color: #9a9a9a; }
+/* its page: NEON's All films, white */
+html.gneon { --bg: #fff !important; --kink: 0, 0, 0 !important; --line: rgba(0, 0, 0, .12) !important; --tile: rgba(0, 0, 0, .05) !important; --shadow: rgba(0, 0, 0, .1) !important; color-scheme: light; }
+html.gneon, html.gneon body { background: var(--neon-page) !important; }
+html.gneon .bar-top, html.gneon .bar-top .brand { --fg: var(--neon-ink); --gc-ink: var(--neon-ink); --gc-c: var(--neon-ink); }
+html.gneon .bar-top { background: var(--neon-page) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.gneon body::before, html.gneon body::after { background-color: var(--neon-page) !important; background-image: none !important; }
+html.gneon #main > .tabs:first-child { display: none; }
+html.gneon .wrap { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+html.gneon #cbody { color: var(--neon-ink); font-family: var(--neon-sans); }
+#cbody .neonhead { display: block; margin: 8px 0 0; padding: 0; }
+.neonhead .neontop { display: flex; align-items: center; gap: 12px 18px; padding: 10px 0 12px; border-bottom: 1px solid var(--neon-line); }
+.neonhead:has(.ctoolic) .neontop { padding-right: 50px; } #cbody .neonhead > div { position: relative; } .neonhead .ctoolic { top: 2px; border-radius: 0; }   /* (the edit button beside the count, not over it) */
+.neonhead .neonlock { display: inline-flex; align-items: center; margin-right: auto; color: var(--neon-ink); }
+.neonhead .neonlock .neonm { font-size: 30px; }
+#cbody .neonhead .hsub, #cbody .neonhead .hsub i { margin: 0; color: var(--neon-sub); font: 500 12px/1 var(--neon-sans) !important; font-style: normal !important; letter-spacing: .02em; text-transform: uppercase; }
+#cbody .neonhead h1.colltitle { margin: clamp(40px, 7vw, 110px) 0 0 !important; font: 700 clamp(78px, 12.4vw, 196px)/.8 var(--neon-display) !important; font-synthesis: none; letter-spacing: -.015em !important; text-transform: uppercase !important; color: var(--neon-ink) !important; }
+#cbody .neonhead .ov { max-width: 60ch; margin: 20px 0 0; font: 400 16px/1.45 var(--neon-sans); color: var(--neon-sub); }
+#cbody .neonhead + .tabs { margin: clamp(28px, 4vw, 56px) 0 0; gap: 8px; }
+html.gneon #cbody .cfind { border: 1px solid var(--neon-ink); border-radius: 3px; background: #fff; color: var(--neon-ink); font: 500 14px/1 var(--neon-sans); }
+html.gneon #cbody .cfind::placeholder { color: var(--neon-sub); opacity: 1; }
+html.gneon #cbody .pill { border: 1px solid var(--neon-ink); color: var(--neon-ink); background: none; font: 700 12px/1 var(--neon-sans); letter-spacing: .01em; text-transform: uppercase; border-radius: 3px; }
+html.gneon #cbody .pill.on { background: var(--neon-ink); color: var(--neon-page); }
+html.gneon #cbody .empty { color: var(--neon-ink); font-family: var(--neon-sans); }
+.neonord { display: inline-flex; gap: 6px; }
+/* its films: four across (three, then two, as the screen narrows), each its still with rounded corners, its name in capitals under it; pointed
+   at, the still washed in the film's own colour */
+.neongrid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(36px, 5vw, 66px) clamp(16px, 4.3vw, 60px); margin: 34px 0 64px; }
+@media (max-width: 1100px) { .neongrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .neongrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 14px; } }
+.neonf { display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none; color: var(--neon-ink); text-align: left; cursor: pointer; font: inherit; }
+.neonf .ph { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--neon-grey); }
+.neonf .ph img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
+.neonf .ph img.tall { object-fit: contain; }
+.neonf .ph::after { content: ""; position: absolute; inset: 0; background: var(--nc, var(--neon-green)); mix-blend-mode: multiply; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.neonf:hover .ph::after, .neonf:focus-visible .ph::after { opacity: .5; }
+.neonf:hover .ph img, .neonf:focus-visible .ph img { transform: scale(1.035); }
+.neonf .ph .no { position: absolute; inset: 0; display: grid; place-items: center; padding: 10px; font: 700 clamp(22px, 2.4vw, 34px)/.9 var(--neon-display); font-synthesis: none; text-transform: uppercase; text-align: center; color: var(--neon-ink); }
+.neonf .tg { position: absolute; left: 12px; top: 12px; z-index: 1; font: 700 12px/1 var(--neon-sans); text-transform: uppercase; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .55); }
+.neonf .t { display: block; margin-top: 14px; font: 400 14px/1.1 var(--neon-sans); letter-spacing: -.01em; text-transform: uppercase; }
+.neonf:focus-visible { outline: none; } .neonf:focus-visible .t { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+html.tv .neongrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 28px; } html.tv .neonf .t { font-size: 20px; }
+html.tv .neonf:focus .ph { outline: 4px solid var(--neon-ink); outline-offset: 4px; }
+/* a NEON film's page: white, NEON's buttons; its still across the top with its name over it in the film's own colour, as NEON's page for a film
+   (neonShape; on the Fire TV, whose film page is its own, the colours and lettering only) */
+#sheet .sheet:has(.film.fneon) { background: #fff !important; }
+#sheetIn .film.fneon { background: #fff; color: var(--neon-ink); --fg: #000; --fg-2: #6d6d6d; --line: #dcdcdc; --bg: #fff; --kink: 0, 0, 0; }
+#sheetIn .film.fneon h2, #sheetIn .film.fneon .date, #sheetIn .film.fneon .meta, #sheetIn .film.fneon .tag, #sheetIn .film.fneon .ov, #sheetIn .film.fneon .people, #sheetIn .film.fneon .chips, #sheetIn .film.fneon .chips *, #sheetIn .film.fneon .incoll, #sheetIn .film.fneon .cred, #sheetIn .film.fneon .credits, #sheetIn .film.fneon h3, #sheetIn .film.fneon .xh, #sheetIn .film.fneon .eps .t, #sheetIn .film.fneon .eps .s { font-family: var(--neon-sans) !important; color: var(--neon-ink) !important; }
+#sheetIn .film.fneon h2 { font: 700 clamp(48px, 6vw, 96px)/.86 var(--neon-display) !important; font-synthesis: none; text-transform: uppercase !important; letter-spacing: -.01em !important; }
+#sheetIn .film.fneon .tag { font-style: normal !important; }
+#sheetIn .film.fneon h3, #sheetIn .film.fneon .xh { font-weight: 700 !important; letter-spacing: 0 !important; text-transform: uppercase !important; }
+#sheetIn .film.fneon .meta, #sheetIn .film.fneon .date, #sheetIn .film.fneon .chips * { letter-spacing: .01em !important; text-transform: uppercase !important; font-weight: 500 !important; }
+#sheetIn .film.fneon .meta .c { border-color: var(--neon-ink) !important; }
+#sheetIn .film.fneon .incoll a { color: var(--neon-ink) !important; text-decoration-color: var(--neon-sub) !important; }
+#sheetIn .film.fneon .pill, #sheetIn .film.fneon .ico, #sheetIn .film.fneon .fback { background: #fff !important; color: #000 !important; border: 1px solid #000 !important; border-radius: 3px !important; box-shadow: none !important; font-family: var(--neon-sans) !important; font-weight: 700 !important; letter-spacing: .01em !important; text-transform: uppercase !important; }
+#sheetIn .film.fneon .pill:hover, #sheetIn .film.fneon .ico:hover, #sheetIn .film.fneon .fback:hover, #sheetIn .film.fneon .pill.go#aplay { background: #000 !important; color: #fff !important; }
+#sheetIn .film.fneon .pill.go#aplay:hover { background: #fff !important; color: #000 !important; }
+html.tv #sheetIn .film.fneon :focus { outline-color: #000 !important; }
+html.tv #sheetIn .film.fneon .pill:focus, html.tv #sheetIn .film.fneon .ico:focus { background: #000 !important; color: #fff !important; }
+html.tv #sheetIn .film.fneon .pill.go#aplay:focus { background: #fff !important; color: #000 !important; }
+html:not(.tv) #sheetIn .film.fneon.neonsh { display: block !important; padding: 0 0 70px !important; }
+#sheetIn .film.fneon.neonsh .ipost { display: none !important; }
+#sheetIn .film.fneon.neonsh .heroimg, html:not(.phone) #sheetIn .film.fneon.neonsh .heroimg { display: block !important; position: relative !important; inset: auto !important; left: 0 !important; width: 100% !important; height: min(82vh, 58vw) !important; min-height: min(380px, 70vh); margin-top: var(--neontop, 0px) !important; aspect-ratio: auto !important; border: 0 !important; background: #000; }
+html.phone #sheetIn .film.fneon.neonsh .heroimg { height: min(118vw, 68vh) !important; min-height: 0; }
+#sheetIn .film.fneon.neonsh .heroimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#sheetIn .film.fneon.neonsh .heroimg::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(0, 0, 0, .45), rgba(0, 0, 0, .1) 55%, transparent); }
+#sheetIn .film.fneon .neontitle { position: absolute; z-index: 2; left: clamp(16px, 2.2vw, 30px); right: 16px; top: 50%; transform: translateY(-42%); }
+html.phone #sheetIn .film.fneon .neontitle { top: auto; bottom: 22px; transform: none; }
+#sheetIn .film.fneon .neontitle h2 { margin: 0 !important; max-width: 13ch; font: 700 clamp(64px, 9.4vw, 150px)/.84 var(--neon-display) !important; font-synthesis: none; letter-spacing: -.01em !important; text-transform: uppercase !important; color: var(--nc, #fff) !important; text-shadow: 0 2px 40px rgba(0, 0, 0, .25); overflow-wrap: break-word; }
+html.phone #sheetIn .film.fneon .neontitle h2 { font-size: clamp(46px, 14vw, 76px) !important; }
+#sheetIn .film.fneon .neontitle .ny { display: block; margin-top: 26px; font: 700 13px/1 var(--neon-sans); color: var(--nc, #fff); text-shadow: 0 1px 12px rgba(0, 0, 0, .3); }
+#sheetIn .film.fneon.neonsh .in { max-width: 1340px !important; margin: 30px auto 0 !important; padding: 0 clamp(16px, 2.2vw, 30px) !important; box-sizing: border-box; }
+#sheetIn .film.fneon.neonsh .in > .date:not(:has(.dnav)) { display: none !important; }
+#sheetIn .film.fneon .neoncols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: clamp(36px, 7vw, 110px); max-width: 1000px; margin: 44px 0 50px; }
+html.phone #sheetIn .film.fneon .neoncols { grid-template-columns: minmax(0, 1fr); row-gap: 38px; margin-top: 30px; }
+#sheetIn .film.fneon .neoncols h4 { margin: 0 0 22px; padding: 0 0 12px; border-bottom: 1px solid var(--neon-line); font: 700 13px/1 var(--neon-sans); letter-spacing: 0; text-transform: uppercase; color: var(--neon-ink); }
+#sheetIn .film.fneon .ncl .tag { margin: 0 0 16px !important; font: 500 20px/1.25 var(--neon-sans) !important; color: var(--neon-ink) !important; }
+#sheetIn .film.fneon .ncl .ov { margin: 0 !important; max-width: none !important; font: 400 20px/1.3 var(--neon-sans) !important; letter-spacing: -.01em !important; color: var(--neon-ink) !important; }
+#sheetIn .film.fneon .nsec { margin: 0 0 24px; }
+#sheetIn .film.fneon .nsec b, #sheetIn .film.fneon .ncr .people b, #sheetIn .film.fneon .ncr .incoll > span { display: block !important; margin: 0 0 8px !important; font: 700 13px/1.2 var(--neon-sans) !important; text-transform: uppercase !important; letter-spacing: 0 !important; color: var(--neon-ink) !important; }
+#sheetIn .film.fneon .ncr .people b:not(:first-child) { margin-top: 20px !important; }
+#sheetIn .film.fneon .nsec span { display: block; font: 400 16px/1.5 var(--neon-sans); color: var(--neon-ink); }
+#sheetIn .film.fneon .nsec .ncert { display: inline-block; padding: 3px 7px 2px; border: 2px solid var(--neon-ink); border-radius: 6px; font: 700 14px/1 var(--neon-sans); }
+#sheetIn .film.fneon .ncr .people, #sheetIn .film.fneon .ncr .incoll { display: block !important; margin: 0 0 24px !important; font: 400 16px/1.5 var(--neon-sans) !important; color: var(--neon-ink) !important; opacity: 1 !important; text-transform: none !important; letter-spacing: 0 !important; }
+#sheetIn .film.fneon .ncr .incoll a { display: inline !important; margin: 0 12px 0 0 !important; padding: 0 !important; border: 0 !important; background: none !important; font: 400 16px/1.5 var(--neon-sans) !important; color: var(--neon-ink) !important; text-decoration: underline !important; text-underline-offset: 3px; }
+/* the intro: in the dark, NEON's own sign, its tubes flickering on green with a buzz as a sign's strike, then steady and glowing on the wall; at
+   GRIFFLIX under it, and how many films and the years they span */
+.neonin { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; overflow: hidden; background: #060606; color: #fff; cursor: pointer; transition: opacity .5s ease; }
+.neonin.out { opacity: 0; pointer-events: none; }
+.neonin::before { content: ""; position: absolute; left: 50%; top: 44%; width: 150vmax; height: 95vmax; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(174, 255, 0, .2), rgba(174, 255, 0, .05) 45%, transparent 75%); opacity: 0; pointer-events: none; }
+.neonin.lit::before { opacity: 1; } .neonin.half::before { opacity: .4; }
+.neonin .core { position: relative; text-align: center; }
+.neonin .big { font-size: clamp(120px, 26vw, 330px); color: #23261c; }
+.neonin.lit .big { color: #efffc6; filter: drop-shadow(0 0 .012em #aeff00) drop-shadow(0 0 .05em #aeff00) drop-shadow(0 0 .16em rgba(174, 255, 0, .7)); }
+.neonin.half .big { color: #86b52a; filter: drop-shadow(0 0 .04em rgba(174, 255, 0, .45)); }
+html.tv .neonin.lit .big { filter: drop-shadow(0 0 .05em #aeff00); }
+.neonin .at { display: block; margin: 28px 0 12px; font: 500 12px/1 var(--neon-sans); letter-spacing: .3em; text-transform: uppercase; color: #8a8a8a; opacity: 0; }
+.neonin .g { display: block; font-size: clamp(24px, 5vw, 46px); --gc-ink: #fff; opacity: 0; }
+.neonin .n { display: block; margin: 26px auto 0; font: 500 12px/1.4 var(--neon-sans); letter-spacing: .12em; text-transform: uppercase; color: #8a8a8a; opacity: 0; font-variant-numeric: tabular-nums; }
+.neonin .n b { color: #fff; font-weight: 700; }
+.neonin.end .at { animation: gcUp .5s ease .1s forwards; } .neonin.end .g { animation: gcUp .6s ease .25s forwards; } .neonin.end .n { animation: gcUp .5s ease .55s forwards; }
+@media (prefers-reduced-motion: reduce) { .neonin *, .neonin.end * { animation-duration: .01s !important; animation-delay: 0s !important; } }
 /* the switch square, as every other button of the bar (John, 11 Nov 2026: "the theme calendar toggle is rounded") */
 #barnav button.vtog, #shnav button.vtog, .vtog::before { border-radius: 0 !important; }
 /* the bar on every phone, down to the smallest (320 wide): a little tighter, the draft's tag a yellow dot, and on the smallest no
@@ -3016,7 +3148,7 @@ html.tv .a24list { --ayw: 150px; } html.tv .a24r .af { font-size: 34px; } html.t
   @media (max-width: 440px) {   /* (phones: Film and TV beside the rest, room kept for the music and the profile) */
     html #barnav, html.phone #barnav { gap: 8px !important; }   /* (apart, not crammed together: John, 21 Nov 2026, "The icons in the top bar are just very close together") */
     @media (max-width: 380px) { html #barnav, html.phone #barnav { gap: 3px !important; } }   /* (the smallest phones (an iPhone SE): close again, so search clears the sound) */
-    html .a24btn { padding: 0 4px !important; } html .critbtn { width: 28px; }
+    html .a24btn, html .neonbtn { padding: 0 4px !important; } html .critbtn { width: 28px; }
     html #barnav button[data-nv="movies"], html #shnav button[data-nv="movies"], html #barnav button[data-nv="tv"], html #shnav button[data-nv="tv"] { width: 22px; }
     html #barnav button[data-nv="movies"]::after, html #barnav button[data-nv="tv"]::after, html #shnav button[data-nv="movies"]::after, html #shnav button[data-nv="tv"]::after { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
   }
@@ -3036,6 +3168,32 @@ html.tv .a24list { --ayw: 150px; } html.tv .a24r .af { font-size: 34px; } html.t
    bar over A24's "at GRIFFLIX": "the spacing is correct on the lower one and not on the top") */
 @media (max-width: 600px) { html .bar-top .brand, html.phone .bar-top .brand, html #shbrand { letter-spacing: .5em !important; } }
 @media (max-width: 359px) { html .bar-top .brand, html.phone .bar-top .brand, html #shbrand { font-size: 10px !important; letter-spacing: .45em !important; } }
+/* the bar on a phone, tidy (John, 11 Dec 2026: "Make sure all logos in the top bar are the same height on mobile, so it doesn't look messy.
+   Grifflix logo can be made smaller with a G icon for Grifflix on mobile and spread out more"): GRIFFLIX its G alone; the switch, the houses
+   and the menu button boxes of one height, 30px, the mark in each the same size; spread evenly from the G to the music and the profile.
+   Where they still don't all fit (with at least 8px between), the houses go into the menu button (barFit) */
+@media (max-width: 600px) {
+  html:not(.tv) .bar-top { justify-content: space-between; gap: 8px !important; }
+  html:not(.tv) .bar-top .brand, html:not(.tv) #shbrand { font-size: 22px !important; letter-spacing: 0 !important; line-height: 1 !important; padding: 0 !important; }
+  html:not(.tv) .bar-top .brand .gxg, html:not(.tv) #shbrand .gxg { display: block; width: 22px; height: 22px; stroke-width: 1.6px; }
+  html:not(.tv) .bar-top #barnav { display: contents; }   /* (its buttons each spaced as the bar's others) */
+  html:not(.tv) #shnav { justify-content: space-between; gap: 8px !important; }
+  html:not(.tv) .bar-top .drafttag, html:not(.tv) .bar-top .homeic { margin: 0 !important; }
+  @media (max-width: 440px) { html:not(.tv) .bar-top .homeic { display: none !important; } }   /* (no separate home on any phone: the G and the switch do it, and it leaves the houses room) */
+  html:not(.tv) .bar-top #barnav button.vtog, html:not(.tv) #shnav button.vtog { box-sizing: border-box; height: 30px; padding: 2px; }
+  html:not(.tv) .bar-top .vtog::before, html:not(.tv) #shnav .vtog::before { top: 2px; bottom: 2px; left: 2px; width: calc(100% - 4px) !important; }
+  html:not(.tv) .bar-top .vtog span, html:not(.tv) #shnav .vtog span { width: 24px; height: 24px; }
+  html:not(.tv) .bar-top .critbtn, html:not(.tv) #shnav .critbtn, html:not(.tv) .bar-top .bfibtn, html:not(.tv) #shnav .bfibtn,
+  html:not(.tv) .bar-top .mdbtn, html:not(.tv) #shnav .mdbtn, html:not(.tv).hmbfit .bar-top .hmb, html:not(.tv).hmbfit #shnav .hmb { box-sizing: border-box; width: 30px !important; height: 30px !important; margin: 0 !important; }
+  html:not(.tv) .bar-top .hmb, html:not(.tv) #shnav .hmb { box-sizing: border-box; width: 30px !important; height: 30px !important; margin: 0 !important; }
+  html:not(.tv) .bar-top .a24btn, html:not(.tv) #shnav .a24btn, html:not(.tv) .bar-top .neonbtn, html:not(.tv) #shnav .neonbtn { box-sizing: border-box; height: 30px !important; padding: 0 5px !important; margin: 0 !important; }
+  html:not(.tv) .bar-top .critbtn svg, html:not(.tv) #shnav .critbtn svg, html:not(.tv) .bar-top .mdbtn svg, html:not(.tv) #shnav .mdbtn svg, html:not(.tv) .hmb svg { width: 18px !important; height: 18px !important; }
+  html:not(.tv) .bar-top .bfibtn .bfim, html:not(.tv) #shnav .bfibtn .bfim { font-size: 19px !important; }
+  html:not(.tv) .bar-top .a24btn .a24m svg, html:not(.tv) #shnav .a24btn .a24m svg { height: 12px !important; }
+  html:not(.tv) .bar-top .neonbtn .neonm svg, html:not(.tv) #shnav .neonbtn .neonm svg { height: 10px !important; }
+  html:not(.tv) #barnav button[data-nv="search"], html:not(.tv) #shnav button[data-nv="search"] { height: 30px; }
+  html:not(.tv) .bar-top #tmute, html:not(.tv) .bar-top > .ico[data-go="profile"], html:not(.tv) .bar-top > #who { height: 30px; margin-left: 0 !important; }
+}
 /* the TV: one highlight for whatever's chosen, everywhere: a white ring a little out from it, a dark band between, so it reads on
    a light picture or a dark room; the same thickness and gap however large the chosen thing is drawn (--ks: one over its scale)
    (John, 11 Nov 2026: "highlighting can sometimes be a white box sometimes a white border, depending on the theme. Either way
@@ -3132,7 +3290,7 @@ html .th-picture .vday.has::before { content: ""; position: absolute; left: 50%;
 .homeic[hidden] { display: none !important; }
 /* (Criterion's and A24's pages: the bar on solid ground right across the screen, down to its line, which runs edge to edge, so nothing shows through
    beside it as the page scrolls: John, 19 Nov 2026, "top bar ... doesn't go all the way across the page") */
-html.ga24:not(.tv) .bar-top::before, html.gcrit:not(.tv) .bar-top::before { content: "" !important; position: absolute !important; left: -100vw !important; right: -100vw !important; top: -160px !important; bottom: 0 !important; height: auto !important; background: var(--a24-page) !important; border-bottom: 1px solid var(--a24-line); z-index: -1 !important; pointer-events: none; }
+html.ga24:not(.tv) .bar-top::before, html.gcrit:not(.tv) .bar-top::before, html.gneon:not(.tv) .bar-top::before { content: "" !important; position: absolute !important; left: -100vw !important; right: -100vw !important; top: -160px !important; bottom: 0 !important; height: auto !important; background: var(--a24-page) !important; border-bottom: 1px solid var(--a24-line); z-index: -1 !important; pointer-events: none; }
 html.gcrit:not(.tv) .bar-top::before { background: var(--gc-page) !important; border-bottom-color: var(--gc-line); }
 /* (the BFI's and Moviedrome's pages: their own colour behind the bar, right across the screen: John, 8 Dec 2026) */
 html.gbfi:not(.tv) .bar-top::before, html.gmd:not(.tv) .bar-top::before { content: "" !important; position: absolute !important; left: -100vw !important; right: -100vw !important; top: -160px !important; bottom: 0 !important; height: auto !important; background: #000 !important; z-index: -1 !important; pointer-events: none; }
@@ -3150,7 +3308,7 @@ html.hall[data-page] #main, html.table[data-page] #main { padding-top: 0 !import
 html.hall[data-page]:not(.tv) .bar-top, html.table[data-page]:not(.tv) .bar-top { position: sticky !important; top: max(8px, calc(env(safe-area-inset-top) + 10px)) !important; left: auto !important; right: auto !important; box-shadow: none !important; }
 html.hall[data-page]:not(.tv) .bar-top::before, html.table[data-page]:not(.tv) .bar-top::before { content: ""; position: absolute; left: -100vw; right: -100vw; top: -160px; bottom: 0; height: auto; background: var(--bg); z-index: -1; pointer-events: none; }
 html:not(.tv):not(.phone):not(.hall):not(.table) .bar-top { margin: 0 !important; }   /* (the calendar on its own page: no more set down and in) */
-html.ga24 .bar-top, html.gcrit .bar-top, html.gbfi .bar-top, html.gmd .bar-top { box-shadow: none !important; }   /* (a home icon hidden over pop-ups showed all the same, alone in the top corner of a phone) */
+html.ga24 .bar-top, html.gcrit .bar-top, html.gbfi .bar-top, html.gmd .bar-top, html.gneon .bar-top { box-shadow: none !important; }   /* (a home icon hidden over pop-ups showed all the same, alone in the top corner of a phone) */
 html:not(.hall):not(.table):not(.tv) .bar-top::before { content: ""; position: absolute; left: -100vw; right: -100vw; top: -160px; bottom: 0; height: auto; background: var(--bg); z-index: -1; pointer-events: none; }   /* (the bar on its own ground, as the page scrolls under it: the calendar's films showed through CALENDAR and THEME; solid to the bar's foot, not fading under it, where a film's name showed through on a phone: John, 8 Dec 2026, "so the background doesn't appear behind it") */
 html:not(.phone):not(.tv) #sheet #sq, html.tv #sheet #sq { width: 100% !important; }   /* (Search's box to the edge: the room kept for the X it no longer has) */
 #sheet input::placeholder, #sq::placeholder { color: var(--fg-2); opacity: 1; }   /* (the hint readable in every theme's colours) */
@@ -3245,7 +3403,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: 'ffeb93c784c4' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '85ee458c13a2' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -3270,7 +3428,7 @@ function editBadge() {
 // (the draft's own view settings, apart from the main site's: the two are one site to the phone, which keeps one set of settings for both, so
 // a sort, a view or the box sets chosen in the draft changed the main site's grid of posters too: John, 6 Dec 2026, "Yes do that". The sign-in,
 // the sound, subtitles and the like stay shared)
-var DRAFTKEYS = /^grifflix-(sf|sfc|sfb|clist|csets|csort|a24sort|a24dir|tvview|themes)$/;
+var DRAFTKEYS = /^grifflix-(sf|sfc|sfb|clist|csets|csort|a24sort|a24dir|neonsort|tvview|themes)$/;
 var store = { k: function (k) { return BUILD.draft && DRAFTKEYS.test(k) ? 'grifflix-draft-' + k.slice(9) : k; },
               get: function (k) { try { return localStorage.getItem(store.k(k)); } catch (e) { return null; } },
               set: function (k, v) { try { k = store.k(k); if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} } };
@@ -3314,7 +3472,7 @@ var IN_APP = TV || /GrifflixApp\//.test(navigator.userAgent) || !!(window.Capaci
 if (TV) document.documentElement.classList.add('tv');   // the Song of the Day sign-in: same site, so the same storage
 var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 var DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-var HOUSECLS = { gcrit: 'crit', ga24: 'a24', gbfi: 'bfi', gmd: 'md' };   // (the page's class while a house's collection is shown, and its look's name (filmHouse))
+var HOUSECLS = { gcrit: 'crit', ga24: 'a24', gbfi: 'bfi', gmd: 'md', gneon: 'neon' };   // (the page's class while a house's collection is shown, and its look's name (filmHouse))
 var S = { view: 'home', cal: 'motd', calData: null, cals: [], month: null, browse: 'movies', sort: 'year', lists: null, csort: store.get('grifflix-csort') || 'new' };
 // a collection's own sort (John, 8 Nov 2026): newest to oldest first, as Films and TV; a box set by its newest film's year
 var CSORTS = [['new', 'Newest to oldest'], ['old', 'Oldest to newest'], ['name', 'A–Z'], ['rating', 'Rating'], ['added', 'Recently added']];
@@ -6622,6 +6780,7 @@ function collCard(c) {   // a collection's cover, drawn rather than a picture: a
   var long = nm.length > 26 ? ' xl' : (nm.length > 13 ? ' l' : ''), n = c.children ? c.children + (c.children === 1 ? ' title' : ' titles') : 'Collection';
   if (/criterion/i.test(c.name)) return '<a class="card coll" href="#collection/' + c.id + '" aria-label="' + esc(c.name + ', ' + n) + '">' + gcCover(c, n) + '<div class="t">' + esc(c.name) + '</div><div class="s">' + n + '</div></a>';
   if (/^bfi$/i.test(c.name)) { bfiFonts(); return '<a class="card coll" href="#collection/' + c.id + '" aria-label="' + esc(c.name + ', ' + n) + '"><div class="pic ccov bfic">' + bfiMark() + '<i>at</i><b class="gcx" aria-label="Grifflix">' + gxSvg(.5) + '</b><small>' + esc(n) + '</small></div><div class="t">' + esc(c.name) + '</div><div class="s">' + n + '</div></a>'; }   // (BFI at Grifflix, the BFI's own logo: 26 Nov 2026)
+  if (/^neon$/i.test(c.name)) { neonFonts(); return '<a class="card coll" href="#collection/' + c.id + '" aria-label="' + esc(c.name + ', ' + n) + '"><div class="pic ccov neonc">' + neonMark() + '<i>at</i><b class="gcx" aria-label="Grifflix">' + gxSvg(.5) + '</b><small>' + esc(n) + '</small></div><div class="t">' + esc(c.name) + '</div><div class="s">' + n + '</div></a>'; }   // (NEON at Grifflix, NEON's own wordmark lit: 11 Dec 2026)
   if (/^a24$/i.test(c.name)) { a24Fonts(); return '<a class="card coll" href="#collection/' + c.id + '" aria-label="' + esc(c.name + ', ' + n) + '"><div class="pic ccov a24c">' + a24Mark() + '<i>at</i><b class="gcx" aria-label="Grifflix">' + gxSvg(.5) + '</b><small>' + esc(n) + '</small></div><div class="t">' + esc(c.name) + '</div><div class="s">' + n + '</div></a>'; }
   return '<a class="card coll" href="#collection/' + c.id + '" aria-label="' + esc(c.name + ', ' + n) + '"><div class="pic ccov" data-cn="' + esc(c.name) + '" data-nm="' + esc(nm) + '" data-ch="' + h + '">' + collArt(h, nm, c.name) +
     '<div class="cc">' + (k ? '<small>' + esc(k) + '</small>' : '') + '<b class="' + long + '">' + esc(nm) + '</b><i></i><span>' + n + '</span></div></div><div class="t">' + esc(c.name) + '</div><div class="s">' + n + '</div></a>';   // (its name under it too, as a film's: John, 8 Nov 2026)
@@ -6661,11 +6820,12 @@ function collectionView(id, into) {
     var A24 = /^a24$/i.test(c.name); document.documentElement.classList.toggle('ga24', A24); if (A24) a24Fonts();   // (A24 at Grifflix: A24's own list: John, 19 Nov 2026)
     var BFI = /^bfi$/i.test(c.name); document.documentElement.classList.toggle('gbfi', BFI); if (BFI) bfiFonts();   // (BFI at Grifflix: BFI Player's own look: 26 Nov 2026)
     var MD = /^moviedrome$/i.test(c.name); document.documentElement.classList.toggle('gmd', MD); if (MD) mdFonts();   // (Moviedrome at Grifflix: a shelf of off-air tapes: 7 Dec 2026)
+    var NEON = /^neon$/i.test(c.name); document.documentElement.classList.toggle('gneon', NEON); if (NEON) neonFonts();   // (NEON at Grifflix: NEON's own All films: 11 Dec 2026)
     var cov = collCard({ id: c.id, name: c.name, children: c.items.length }).replace(/^<a [^>]*>|<\/a>$/g, '');   // (its drawn cover, as on the shelf)
     $('#cbody').innerHTML = (A24 ? '<div class="collhead a24head"><div><div class="a24top"><span class="a24lock">' + a24Mark() + '</span><span class="hsub"><i>' + c.items.length + ' films</i></span></div>' +
       '<h1 class="colltitle">All films</h1>' + (c.overview ? '<p class="ov">' + esc(c.overview) + '</p>' : '') + '</div></div>' +
       '<div class="tabs"><input type="search" class="cfind" id="cfind" placeholder="Find an A24 film" aria-label="Find in A24" autocomplete="off"><span class="sp"></span></div>' +
-      '<div id="cadd" hidden></div><div class="gridcards" id="cgrid"></div>' : BFI ? bfiHead(c) : MD ? mdHead(c) : '<div class="collhead"><div class="card coll collpic">' + cov + '</div>' +
+      '<div id="cadd" hidden></div><div class="gridcards" id="cgrid"></div>' : NEON ? neonHead(c) : BFI ? bfiHead(c) : MD ? mdHead(c) : '<div class="collhead"><div class="card coll collpic">' + cov + '</div>' +
       '<div><div class="kick">Collection</div><h1 class="colltitle' + (/criterion/i.test(c.name) ? ' gctitle"><span class="gclk">' + gcMark('gctm') + (/^the criterion collection$/i.test(c.name) ? '<span class="gcw gcws" role="img" aria-label="' + esc(c.name) + '">' + gcWord() + '</span>' : '<span class="gcw">' + esc(c.name) + '</span>') + '</span>'   /* (no "at GRIFFLIX": John, 20 Nov 2026) */ : '">' + esc(c.name)) + '</h1><div class="hsub"><i>' + c.items.length + (c.items.length === 1 ? ' title' : ' titles') + '</i></div>' +
       // (Criterion's: what's in it at a glance, in the room the big cover took)
       (/criterion/i.test(c.name) ? '<div class="cstats">' + cStatsOf(c.items) + '</div>' : '') +
@@ -6684,7 +6844,8 @@ function collectionView(id, into) {
       if (A24 && !editing) return a24Draw($('#cgrid'), c.items.filter(fits), fq);
       if (BFI && !editing) return bfiDraw($('#cgrid'), c.items.filter(fits), fq);
       if (MD && !editing) return mdDraw($('#cgrid'), c.items.filter(fits), fq);
-      if ($('#cgrid')) $('#cgrid').classList.remove('bfigrid', 'mdgrid');
+      if (NEON && !editing) return neonDraw($('#cgrid'), c.items.filter(fits), fq);
+      if ($('#cgrid')) $('#cgrid').classList.remove('bfigrid', 'mdgrid', 'neongrid');
       var items = sfSort(c.items.filter(sfFits(SF.f)).filter(fits), sfKey(), sfDirOf());
       var cs_ = $('#cbody .cstats'); if (cs_) cs_.innerHTML = cStatsOf(items);
       // (box sets as tiles, each opened to its films; the Eclipse filter shows Eclipse's sets, not their films: John, 18 Nov 2026, "The actual
@@ -6817,12 +6978,12 @@ function collectionView(id, into) {
           .catch(function (e) { b.disabled = false; b.textContent = 'Take out'; oops(e); });
       }; });
     };
-    var count = function () { var h = $('#cbody .hsub i'); if (h) h.textContent = c.items.length + (A24 ? ' films' : MD ? (c.items.length === 1 ? ' tape' : ' tapes') : c.items.length === 1 ? ' title' : ' titles'); };
+    var count = function () { var h = $('#cbody .hsub i'); if (h) h.textContent = c.items.length + (A24 || NEON ? ' films' : MD ? (c.items.length === 1 ? ' tape' : ' tapes') : c.items.length === 1 ? ' title' : ' titles'); };
     var ft = 0; $('#cfind').oninput = function () { var v = this.value.trim().toLowerCase(); clearTimeout(ft); ft = setTimeout(function () { fq = v; draw(); }, 120); };
-    sfMode(/criterion/i.test(c.name), BFI, MD); if (!A24) sfWire($('#cbody'), c.items, draw);   // (A24's page has no sort and filter bar to wire)
+    sfMode(/criterion/i.test(c.name), BFI, MD); if (!A24 && !NEON) sfWire($('#cbody'), c.items, draw);   // (A24's page, and NEON's, have no sort and filter bar to wire)
     if (c._later && !c.overview) c._later.then(function (ov) {   // (its description, once its file is here)
       if (!ov || c.overview || !$('#cbody') || BFI || MD) return; c.overview = ov;   // (none under the BFI's logo: its page as BFI Player's)
-      var d = $('#cbody .collhead > div:last-child'), at = d && d.querySelector(A24 ? '.colltitle' : '.hsub'); if (!at || d.querySelector('.ov')) return;
+      var d = $('#cbody .collhead > div:last-child'), at = d && d.querySelector(A24 || NEON ? '.colltitle' : '.hsub'); if (!at || d.querySelector('.ov')) return;
       var p = document.createElement('p'); p.className = 'ov'; p.textContent = ov; at.after(p);
       var cd = $('#cdesc'); if (cd) cd.textContent = 'Change the description';
     });
@@ -6871,7 +7032,7 @@ function collectionView(id, into) {
         $('#cdok').onclick = function () { var v = $('#cdtext').value.trim(), b = this; b.disabled = true;
           api('collections', { op: 'describe', id: c.id, text: v }).then(function () { closeSheet(); c.overview = v; toast('Description saved'); collectionPaint(); }).catch(function (e) { b.disabled = false; oops(e); }); };
       };
-      var collectionPaint = function () { var d = $('#cbody .collhead > div:last-child'), ov = d && d.querySelector('.ov'); if (!d) return; if (v0()) { if (!ov) { ov = document.createElement('p'); ov.className = 'ov'; d.querySelector(A24 ? '.colltitle' : '.hsub').after(ov); } ov.textContent = c.overview; } else if (ov) ov.remove(); $('#cdesc').textContent = c.overview ? 'Change the description' : 'Add a description'; };
+      var collectionPaint = function () { var d = $('#cbody .collhead > div:last-child'), ov = d && d.querySelector('.ov'); if (!d) return; if (v0()) { if (!ov) { ov = document.createElement('p'); ov.className = 'ov'; d.querySelector(A24 || NEON ? '.colltitle' : '.hsub').after(ov); } ov.textContent = c.overview; } else if (ov) ov.remove(); $('#cdesc').textContent = c.overview ? 'Change the description' : 'Add a description'; };
       var v0 = function () { return !!c.overview; };
       $('#crename').onclick = function () { ask('Rename the collection', 'Its name', c.name, function (v) { api('collections', { op: 'rename', id: c.id, name: v }).then(function () { toast('Renamed'); c.name = v; var h = $('#cbody .colltitle'); if (h) h.textContent = v; }).catch(oops); }); };
       $('#cdelete').onclick = function () { var b = this; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again: its films stay'; return; }
@@ -7101,7 +7262,7 @@ function toSeries(ctx) {   // an episode's page, opened from its series: back to
 // the same place no matter what the format")
 // (the house buttons' list, from the menu button on a phone: each house's mark and its name, a full row to tap; shut by a tap outside, Escape,
 // or choosing one)
-var HOUSES = function () { return [['criterion', gcMark(), 'The Criterion Collection'], ['a24', a24Mark(), 'A24'], ['bfi', bfiMark(), 'BFI'], ['moviedrome', MDTAPE, 'Moviedrome']]; };
+var HOUSES = function () { return [['a24', a24Mark(), 'A24'], ['bfi', bfiMark(), 'BFI'], ['criterion', gcMark(), 'The Criterion Collection'], ['moviedrome', MDTAPE, 'Moviedrome'], ['neon', neonMark(), 'NEON']]; };   // (A to Z: 11 Dec 2026)
 function hmbShut() { var p = $('#hpanel'); if (p) p.remove(); $$('.hmb[aria-expanded="true"]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); }
 function hmbOpen(b) {
   if ($('#hpanel')) return hmbShut();
@@ -7133,13 +7294,15 @@ function navWords(on) {
   // see one or the other"); its other side what a press takes you to; Search beside it)
   var base = on === 'calendar' || on === 'theme' ? on : VIEW() === 'themes' && !S.mcal ? 'theme' : 'calendar';
   return '<button type="button" class="vtog ' + (base === 'theme' ? 'vt-thm' : 'vt-cal') + '" role="switch" aria-checked="' + (base === 'theme') + '" aria-label="Calendar or theme" data-nv="' + (base === 'theme' ? 'calendar' : 'theme') + '"><span>Calendar</span><span>Theme</span></button>' +
-    (PUBLIC && !DEMO ? '' : '<span class="houses"><button type="button" class="critbtn" data-nv="criterion" aria-label="The Criterion Collection at Grifflix" title="The Criterion Collection at Grifflix">' + gcMark() + '</button>' +
-      '<button type="button" class="a24btn" data-nv="a24" aria-label="A24 at Grifflix" title="A24 at Grifflix">' + a24Mark() + '</button>' +   // (A24's beside it: John, 19 Nov 2026)
+    (PUBLIC && !DEMO ? '' : '<span class="houses">' +   // (in the order of their names: John, 11 Dec 2026, "Make the order Alphabetical, so A24, BFI, Criterion, Moviedrome, Neon")
+      '<button type="button" class="a24btn" data-nv="a24" aria-label="A24 at Grifflix" title="A24 at Grifflix">' + a24Mark() + '</button>' +   // (A24's: John, 19 Nov 2026)
       '<button type="button" class="bfibtn" data-nv="bfi" aria-label="BFI at Grifflix" title="BFI at Grifflix">' + bfiMark() + '</button>' +   // (and the BFI's: 26 Nov 2026)
-      '<button type="button" class="mdbtn" data-nv="moviedrome" aria-label="Moviedrome at Grifflix" title="Moviedrome at Grifflix">' + MDTAPE + '</button></span>' +   // (and Moviedrome's, a tape: 7 Dec 2026)
+      '<button type="button" class="critbtn" data-nv="criterion" aria-label="The Criterion Collection at Grifflix" title="The Criterion Collection at Grifflix">' + gcMark() + '</button>' +   // (Criterion's, the first: 17 Nov 2026)
+      '<button type="button" class="mdbtn" data-nv="moviedrome" aria-label="Moviedrome at Grifflix" title="Moviedrome at Grifflix">' + MDTAPE + '</button>' +   // (and Moviedrome's, a tape: 7 Dec 2026)
+      '<button type="button" class="neonbtn" data-nv="neon" aria-label="NEON at Grifflix" title="NEON at Grifflix">' + neonMark() + '</button></span>' +   // (and NEON's, its own wordmark: 11 Dec 2026)
       // (on a phone, where they don't all fit, one button for the four, opening a list of them: John, 7 Dec 2026, "if it doesn't fit on a small
       // phone we need a hamburger option")
-      '<button type="button" class="hmb" aria-label="Collections: Criterion, A24, BFI and Moviedrome" aria-haspopup="true" aria-expanded="false" title="Collections">' +
+      '<button type="button" class="hmb" aria-label="Collections: A24, BFI, Criterion, Moviedrome and NEON" aria-haspopup="true" aria-expanded="false" title="Collections">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>') +
     // (named for what it finds, Film & TV; on a phone, its magnifying glass as before: John, 18 Nov 2026)
     // (Film and TV, each its own: its page, out of Criterion's or A24's look: John, 19 Nov 2026, "The Film & TV link at the top of the screen
@@ -7872,14 +8035,139 @@ function mdIntro() {   // (a tape put in at night: snow, a VCR's blue with PLAY 
   auto = setTimeout(function () { go(true); }, calm ? 3200 : 6200);
   mdFind().then(function (c) { coll = c; if (!c) return; return api('collection?id=' + encodeURIComponent(c.id)).then(function (d) { n = (d.items || []).length; if (el.classList.contains('end')) count(); }); }).catch(function () {});
 }
+// ---- NEON at Grifflix: its button beside Moviedrome's, its intro, its page (NEON's All films) and its films' pages (NEON's own), for every film on
+// NEON's own list of its films, neonrated.com/films/all (John, 11 Dec 2026: "can we have a new look for all Neon films based on
+// https://www.neonrated.com/films/all same rules applying to our other specialist collections"). Its look on a film's page only when the film is
+// opened from the NEON page, as every house's (filmHouse)
+function neonFonts() {   // (NEON's own, Girott for its titles and Focal for its words, if John keeps them; Anton and Inter stand in)
+  if (neonFonts.d) return; neonFonts.d = 1; neonImgs();
+  keptFonts([[/^girott/, 'NeonDisplay'], [/^focal/, 'NeonSans']]);
+  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;700&display=swap'; document.head.appendChild(l);
+}
+var NEONPATH = 'M41.44 0.73V0.66H41.35C40.77 0.25 40.06 0 39.29 0H33.56C31.65 0 30.1 1.5 30.1 3.35V12.64C30.1 14.39 31.5 15.83 33.27 15.98V16H36.6V15.99H39.29C40.01 15.99 40.69 15.77 41.24 15.4H41.45V15.26C42.24 14.64 42.75 13.7 42.75 12.64V3.35C42.75 2.29 42.24 1.35 41.45 0.73H41.44ZM40.97 12.57C40.97 13.56 40.14 14.37 39.12 14.37H36.48C36.3 14.37 36.15 14.22 36.15 14.04C36.15 13.86 36.3 13.72 36.48 13.72H39.12C39.77 13.72 40.3 13.2 40.3 12.57V3.62C40.3 2.98 39.77 2.47 39.12 2.47H33.73C33.08 2.47 32.55 2.98 32.55 3.62V12.57C32.55 13.2 33.08 13.72 33.73 13.72H35.64C35.83 13.72 35.98 13.86 35.98 14.04C35.98 14.22 35.83 14.37 35.64 14.37H33.73C32.71 14.37 31.88 13.56 31.88 12.57V3.62C31.88 2.62 32.71 1.82 33.73 1.82H39.12C40.14 1.82 40.97 2.62 40.97 3.62V12.57ZM34.52 11.98C34.43 11.98 34.35 11.94 34.3 11.88C34.26 11.84 34.25 11.78 34.25 11.72V11.42C34.25 11.34 34.24 11.29 34.24 11.22V4.27C34.24 4.13 34.36 4.01 34.51 4.01H38.37C38.52 4.01 38.64 4.13 38.64 4.27V11.72C38.64 11.86 38.52 11.98 38.37 11.98H34.52ZM13.06 0H10.48C9.91 0 9.45 0.45 9.45 1V6.39C9.44 7.17 9.44 7.4 9.7 7.87C9.74 7.93 9.75 7.98 9.75 8.01C9.71 7.99 9.67 7.95 9.61 7.87C9.57 7.8 4.91 0.63 4.57 0.28L4.55 0.27C4.36 0.1 4.11 0 3.85 0H1.27C0.7 0 0.24 0.45 0.24 1V14.99C0.24 15.54 0.7 15.99 1.27 15.99H3.85C4.42 15.99 4.88 15.54 4.88 14.99V7.73L4.93 7.8C4.93 7.82 4.93 7.84 4.92 7.85C4.92 7.91 4.88 8.44 5.16 8.86C5.17 8.87 5.28 9.04 5.47 9.31C9.1 14.79 9.66 15.61 9.74 15.7L9.75 15.71C9.95 15.89 10.2 15.99 10.48 15.99H13.06C13.63 15.99 14.09 15.54 14.09 14.99V1C14.09 0.45 13.63 0 13.06 0ZM12.09 13.02C12.09 13.54 11.84 13.93 11.43 14.04C11.01 14.16 10.56 13.93 10.24 13.44C10.24 13.44 3.96 3.81 3.5 3.09C3.33 2.84 3.16 2.75 3.06 2.78C2.98 2.8 2.9 2.93 2.9 3.17V13.8C2.9 13.98 2.75 14.12 2.56 14.12C2.37 14.12 2.22 13.98 2.22 13.8V3.17C2.22 2.65 2.47 2.26 2.88 2.15C3.3 2.03 3.75 2.25 4.07 2.74C4.53 3.46 10.81 13.09 10.81 13.09C10.98 13.35 11.15 13.44 11.25 13.41C11.34 13.38 11.41 13.22 11.41 13.02V2.14C11.41 1.96 11.56 1.82 11.75 1.82C11.93 1.82 12.09 1.96 12.09 2.14V13.02H12.09ZM54.67 0C54.11 0 53.64 0.45 53.64 1V5.47C53.64 6.5 53.62 6.63 53.5 6.76C53.41 6.84 53.33 6.94 53.27 7.03C51.61 4.49 49.02 0.54 48.77 0.28L48.75 0.27C48.56 0.1 48.31 0 48.05 0H45.47C44.9 0 44.44 0.45 44.44 1V14.99C44.44 15.54 44.9 15.99 45.47 15.99H48.05C48.62 15.99 49.08 15.54 49.08 14.99V8.39C49.09 8.42 49.1 8.45 49.12 8.48C51.2 11.65 53.72 15.47 53.94 15.7L53.95 15.7C54.15 15.89 54.4 15.99 54.67 15.99H57.26C57.83 15.99 58.29 15.54 58.29 14.99V1C58.29 0.45 57.83 0 57.26 0H54.67ZM56.28 13.02C56.28 13.54 56.03 13.93 55.62 14.04C55.2 14.16 54.75 13.93 54.43 13.44H54.43C54.43 13.44 48.15 3.81 47.69 3.09C47.52 2.84 47.35 2.75 47.25 2.78C47.17 2.8 47.09 2.93 47.09 3.17V13.8C47.09 13.98 46.94 14.12 46.75 14.12C46.56 14.12 46.41 13.98 46.41 13.8V3.17C46.41 2.65 46.66 2.26 47.07 2.15C47.49 2.03 47.94 2.25 48.26 2.74C48.72 3.46 55 13.09 55 13.09C55.17 13.35 55.34 13.44 55.44 13.41C55.53 13.38 55.6 13.22 55.6 13.02V2.14C55.6 1.96 55.75 1.82 55.94 1.82C56.13 1.82 56.28 1.96 56.28 2.14V13.02ZM20.5 4.01H27.38C27.95 4.01 28.41 3.56 28.41 3.01V1C28.41 0.45 27.95 0 27.38 0H19.24C17.33 0 15.78 1.5 15.78 3.35V12.64C15.78 14.49 17.33 15.99 19.24 15.99H27.38C27.95 15.99 28.41 15.54 28.41 14.99V12.98C28.41 12.43 27.95 11.98 27.38 11.98H20.5C20.5 11.98 20.49 11.98 20.48 11.98L20.47 11.98C20.47 11.98 20.46 11.98 20.46 11.98L20.45 11.97C20.44 11.97 20.44 11.97 20.43 11.97L20.43 11.97C20.42 11.96 20.41 11.96 20.41 11.96C20.39 11.95 20.37 11.93 20.36 11.92C20.34 11.89 20.32 11.87 20.29 11.85V11.41C20.31 11.36 20.32 11.32 20.32 11.27V10.18C20.32 10.08 20.4 10 20.5 10H25.08C25.65 10 26.11 9.55 26.11 9V6.99C26.11 6.44 25.65 5.99 25.08 5.99H20.5C20.4 5.99 20.32 5.91 20.32 5.81V4.19C20.32 4.09 20.4 4.01 20.5 4.01ZM19.41 7.73H23.95C24.13 7.73 24.28 7.88 24.28 8.06C24.28 8.24 24.13 8.38 23.95 8.38H19.41C18.76 8.38 18.23 8.9 18.23 9.53V12.5C18.23 13.13 18.76 13.64 19.41 13.64H26.3C26.49 13.64 26.64 13.79 26.64 13.97C26.64 14.15 26.49 14.3 26.3 14.3H19.41C18.38 14.3 17.55 13.49 17.55 12.5V9.53C17.55 8.94 17.85 8.39 18.34 8.06C17.85 7.72 17.55 7.17 17.55 6.58V3.61C17.55 2.62 18.38 1.81 19.41 1.81H26.3C26.49 1.81 26.64 1.96 26.64 2.14C26.64 2.32 26.49 2.47 26.3 2.47H19.41C18.76 2.47 18.23 2.98 18.23 3.61V6.58C18.23 7.21 18.76 7.73 19.41 7.73V7.73Z';
+function neonMark(cls) { return '<span class="neonm' + (cls ? ' ' + cls : '') + '" aria-hidden="true"><svg viewBox="0 0 59 16"><path d="' + NEONPATH + '"/></svg></span>'; }
+function neonFind() { return api('collections').then(function (r) { return (r.collections || []).filter(function (c) { return /^neon$/i.test(c.name); })[0]; }); }
+// (NEON's own still of each of its films, and the colours NEON draws each one's page in, kept with the site by neon_stills.py)
+var NEONIMG = {}, NEONCOL = {}, NEONTALL = {}, NEONP = null;
+function neonImgs() {
+  NEONP = NEONP || Promise.all([getJSON('/grifflix/img/neon/index.json', 1).catch(function () { return []; }), getJSON('/grifflix/img/neon/colours.json', 1).catch(function () { return {}; }), getJSON('/grifflix/img/neon/tall.json', 1).catch(function () { return []; })]).then(function (r) {
+    (r[0] || []).forEach(function (id) { NEONIMG[id] = 1; }); Object.assign(NEONCOL, r[1] || {}); (r[2] || []).forEach(function (id) { NEONTALL[id] = 1; });
+  });
+  return NEONP;
+}
+function neonCol(id) {   // (the film's own colour, as NEON draws its page; one too dark to read over its picture, none)
+  var c = (NEONCOL[id] || [])[0]; if (!c || !/^#[0-9a-f]{6}$/i.test(c)) return '';
+  var n = parseInt(c.slice(1), 16), L = (.2126 * (n >> 16 & 255) + .7152 * (n >> 8 & 255) + .0722 * (n & 255)) / 255;
+  return L < .1 ? '' : c;
+}
+var NEONS = store.get('grifflix-neonsort') === 'new' ? 'new' : 'az';
+function neonHead(c) {   // (NEON's wordmark small and how many beside it, then ALL FILMS, large, as NEON's page; a find and the order under it)
+  return '<div class="collhead neonhead"><div><div class="neontop"><span class="neonlock">' + neonMark() + '</span><span class="hsub"><i>' + c.items.length + ' films</i></span></div>' +
+    '<h1 class="colltitle">All films</h1>' + (c.overview ? '<p class="ov">' + esc(c.overview) + '</p>' : '') + '</div></div>' +
+    '<div class="tabs"><input type="search" class="cfind" id="cfind" placeholder="Find a NEON film" aria-label="Find in NEON" autocomplete="off"><span class="sp"></span>' +
+    '<span class="neonord" role="group" aria-label="Order">' + [['az', 'A–Z'], ['new', 'Newest']].map(function (m) { return '<button type="button" class="pill' + (NEONS === m[0] ? ' on' : '') + '" data-neons="' + m[0] + '" aria-pressed="' + (NEONS === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</span></div>' +
+    '<div id="cadd" hidden></div><div class="gridcards" id="cgrid"></div>';
+}
+function neonDraw(g, items, fq) {   // (NEON's All films: four across, each its still, its corners rounded, its name in capitals under it; A to Z as NEON's,
+  // its "The" aside, or the newest first)
+  if (!g) return;
+  if (!neonDraw.w && !Object.keys(NEONIMG).length) { neonDraw.w = 1; neonImgs().then(function () { if (g.isConnected && Object.keys(NEONIMG).length) neonDraw(g, items, fq); }); }
+  var nk = function (i) { return showName(i).replace(/^(the|a|an)\s+/i, '').toLowerCase(); }, when = function (i) { return String(i.premiere || i.year || ''); };
+  var L = items.slice().sort(NEONS === 'new' ? function (a, b) { return when(b).localeCompare(when(a)) || nk(a).localeCompare(nk(b)); } : function (a, b) { return nk(a).localeCompare(nk(b)) || (b.year || 0) - (a.year || 0); });
+  var NEW = Date.now() - 30 * 864e5;
+  g.className = 'gridcards neongrid';
+  g.innerHTML = L.length ? L.map(function (i) {
+    var src = NEONIMG[i.id] ? '/grifflix/img/neon/' + i.id + '.jpg' : i.backdrop ? img(i.backdrop, 'Backdrop', 780) : '', c = neonCol(i.id);
+    return '<button type="button" class="neonf" data-item="' + i.id + '"' + (c ? ' style="--nc:' + c + '"' : '') + '><span class="ph">' + (src ? '<img loading="lazy" alt=""' + (NEONTALL[i.id] ? ' class="tall"' : '') + ' src="' + esc(src) + '">' : '<span class="no">' + esc(showName(i)) + '</span>') +
+      (i.added && Date.parse(i.added) > NEW ? '<span class="tg">Just added</span>' : '') + '</span><span class="t">' + esc(showName(i)) + '</span></button>';
+  }).join('') : '<div class="empty">' + (fq ? 'No NEON film called that.' : 'No films in it yet.') + '</div>';
+  wireCards(g, L);
+  $$('[data-neons]').forEach(function (b) { b.onclick = function () {
+    NEONS = b.dataset.neons; store.set('grifflix-neonsort', NEONS);
+    $$('[data-neons]').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+    neonDraw(g, items, fq);
+  }; });
+}
+function neonIntro() {   // (in the dark, NEON's own sign, its tubes striking on in green with a crackle, flickering, then steady, humming and glowing on the
+  // wall; at GRIFFLIX under it, how many films and the years they span; then the NEON page)
+  if ($('.neonin')) return; neonFonts();
+  var el = document.createElement('div'); el.className = 'neonin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'NEON at Grifflix');
+  el.innerHTML = '<div class="core">' + neonMark('big') + '<span class="at">at</span><span class="g gcx" aria-label="Grifflix">' + gxSvg(.5) + '</span><span class="n" aria-live="polite">&nbsp;</span></div>';
+  document.body.appendChild(el); var unTop = introTop('#060606');
+  var coll = null, data = null, done = false, auto = 0, timers = [], ended = false, counted = false;
+  var later = function (f, ms) { timers.push(setTimeout(f, ms)); };
+  var key = function (e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  var go = function (byItself) {
+    if (done) return; done = true; clearTimeout(auto); timers.forEach(clearTimeout); if (snd) snd.stop(byItself === true ? 1.6 : .5);   // (by itself: the hum let fade over the page)
+    if (coll) location.hash = '#collection/' + coll.id;
+    el.classList.add('out'); setTimeout(function () { el.remove(); unTop(); }, 600);
+    document.removeEventListener('keydown', key, true);
+  };
+  document.addEventListener('keydown', key, true);
+  el.onclick = function () { go(); };
+  var count = function () {   // (how many, and the years they span, counted up under the name)
+    var box = $('.neonin .n'); if (!box || counted || !ended) return;
+    if (!data) { if (coll === false) box.textContent = 'No NEON collection in Grifflix yet'; return; }
+    counted = true;
+    var it = (data.items || []).filter(function (x) { return x.year; }), n = (data.items || []).length, ys = it.map(function (x) { return x.year; }), lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), st = 0;
+    var tick = function () { if (!st) st = Date.now(); var k = Math.min(1, (Date.now() - st) / 1100), e = 1 - Math.pow(1 - k, 3);
+      box.innerHTML = '<b>' + Math.round(n * e) + '</b> films' + (ys.length ? ' · <b>' + lo + '</b>–<b>' + Math.round(lo + (hi - lo) * e) + '</b>' : '');
+      if (k < 1 && !done) requestAnimationFrame(tick); };
+    later(tick, 650);
+  };
+  var end = function () { if (ended || done) return; ended = true; el.classList.add('end'); count(); auto = setTimeout(function () { go(true); }, 3300); };
+  var snd = neonSound();
+  // (the strike: on, off, on, a dim flutter, as a sign's tubes catch; then steady. With reduce motion, simply on)
+  var steps = CALM ? [[300, 1]] : [[520, 1], [70, 0], [60, 1], [80, 0], [240, 2], [110, 0], [50, 1], [60, 0], [45, 1]], t = 0;
+  steps.forEach(function (s) { t += s[0]; later(function () { el.classList.toggle('lit', s[1] === 1); el.classList.toggle('half', s[1] === 2); if (snd) snd.flick(s[1]); }, t); });
+  later(function () { if (snd) snd.steady(); end(); }, t + 420);
+  neonFind().then(function (c) { coll = c || false; if (!c) return count(); return api('collection?id=' + encodeURIComponent(c.id)).then(function (d) { data = d; count(); }); }).catch(function () {});
+}
+// (the sign's sound, made by the browser, nothing to fetch: a crackle as each tube strikes and the buzz of its current, then the steady hum of a lit
+// sign with a warm low chord coming in under the name, fading. Only when Grifflix's music is on; the theme's music quietened while it plays)
+function neonSound() {
+  if (!TMUS.on || CALM) return null;
+  var c = musicCtx(); if (!c) return null;
+  try { musicHush(); } catch (e) {}
+  var out = c.createGain(); out.gain.value = .5; out.connect(c.destination);
+  var hum = c.createGain(); hum.gain.value = 0; var hf = c.createBiquadFilter(); hf.type = 'lowpass'; hf.frequency.value = 1100; hum.connect(hf); hf.connect(out);
+  var oscs = [[100, 'sawtooth', .14], [200, 'square', .035], [50, 'sine', .3]].map(function (n) { var o = c.createOscillator(), g = c.createGain(); o.type = n[1]; o.frequency.value = n[0]; g.gain.value = n[2]; o.connect(g); g.connect(hum); o.start(); return o; });
+  var noise = function (len) { var b = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate), d = b.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < .3 ? 1 : .25); return b; };
+  var stopped = false;
+  return {
+    flick: function (on) {   // (each strike: the buzz on or off at once, and on, a crackle)
+      if (stopped) return; var t = c.currentTime;
+      hum.gain.cancelScheduledValues(t); hum.gain.setTargetAtTime(on === 1 ? .6 : on === 2 ? .22 : 0, t, .006);
+      if (!on) return;
+      var n = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain(); n.buffer = noise(.07); hp.type = 'highpass'; hp.frequency.value = 2200;
+      g.gain.setValueAtTime(.45, t); g.gain.exponentialRampToValueAtTime(.001, t + .07); n.connect(hp); hp.connect(g); g.connect(out); n.start(t);
+    },
+    steady: function () {   // (lit: the buzz settling to a quiet hum, and the chord, E major, low and warm, blooming under it)
+      if (stopped) return; var t = c.currentTime;
+      hum.gain.cancelScheduledValues(t); hum.gain.setValueAtTime(hum.gain.value, t); hum.gain.linearRampToValueAtTime(.5, t + .15); hum.gain.setTargetAtTime(.1, t + .9, .7);
+      var ch = c.createGain(), cf = c.createBiquadFilter(); cf.type = 'lowpass'; cf.frequency.setValueAtTime(700, t); cf.frequency.linearRampToValueAtTime(2200, t + 1.4);
+      ch.gain.setValueAtTime(.0001, t); ch.gain.exponentialRampToValueAtTime(.3, t + .8); ch.gain.setValueAtTime(.3, t + 1.8); ch.gain.exponentialRampToValueAtTime(.0001, t + 4.8);
+      ch.connect(cf); cf.connect(out);
+      [[82.41, 'triangle', .8], [123.47, 'triangle', .5], [164.81, 'sine', .6], [207.65, 'sine', .45], [246.94, 'sine', .35], [329.63, 'sine', .2]].forEach(function (n, j) {
+        [-4, 4].forEach(function (cents) { var o = c.createOscillator(), g = c.createGain(); o.type = n[1]; o.frequency.value = n[0]; o.detune.value = cents; g.gain.value = n[2] / 2; o.connect(g); g.connect(ch); o.start(t + j * .04); o.stop(t + 5); });
+      });
+    },
+    stop: function (secs) {   // (faded out: quickly at a tap, slowly as the page comes by itself)
+      if (stopped) return; stopped = true; var t = c.currentTime, d = secs || .5;
+      out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(Math.max(.0001, out.gain.value), t); out.gain.exponentialRampToValueAtTime(.0001, t + d);
+      setTimeout(function () { oscs.forEach(function (x) { try { x.stop(); } catch (e) {} }); try { out.disconnect(); } catch (e) {} }, d * 1000 + 200);
+    }
+  };
+}
 // (the admin page's Intros preview: ?intro=criterion or ?intro=a24 plays that one as the page opens: John, 19 Nov 2026, "Can we add the
 // intros to the theme section for review too")
-(function () { var m = /[?&]intro=(criterion|a24|bfi|moviedrome)(&|$)/.exec(location.search); if (!m) return; var n = 0, t = setInterval(function () { if (!ME && ++n < 20) return; clearInterval(t); if (m[1] === 'a24') a24Intro(); else if (m[1] === 'bfi') bfiIntro(); else if (m[1] === 'moviedrome') mdIntro(); else critIntro(); }, 300); })();
+(function () { var m = /[?&]intro=(criterion|a24|bfi|moviedrome|neon)(&|$)/.exec(location.search); if (!m) return; var n = 0, t = setInterval(function () { if (!ME && ++n < 20) return; clearInterval(t); if (m[1] === 'a24') a24Intro(); else if (m[1] === 'bfi') bfiIntro(); else if (m[1] === 'moviedrome') mdIntro(); else if (m[1] === 'neon') neonIntro(); else critIntro(); }, 300); })();
 function navGo(w) {
   if (w === 'criterion') { if (dlg.open) closeSheet(); return critIntro(); }
   if (w === 'a24') { if (dlg.open) closeSheet(); return a24Intro(); }
   if (w === 'bfi') { if (dlg.open) closeSheet(); return bfiIntro(); }
   if (w === 'moviedrome') { if (dlg.open) closeSheet(); return mdIntro(); }
+  if (w === 'neon') { if (dlg.open) closeSheet(); return neonIntro(); }
   var oncal = dlg.open && !!$('#sheetIn .tcal'), onsearch = dlg.open && !!$('#sheetIn #sq'), d = dlg.open ? S.sheetDate : null;
   if (w === 'search') { if (dlg.open) closeSheet(); location.hash = '#browse/now'; window.scrollTo(0, 0); return; }   // (to Now showing, its search bar and its rows: John, 20 Nov 2026)
   if (w === 'movies' || w === 'tv') { if (dlg.open) closeSheet(); location.hash = '#browse/' + w; window.scrollTo(0, 0); return; }
@@ -7926,17 +8214,31 @@ function gxSvg(ls) {   // ls: the space between letters, in em (as letter-spacin
 }
 function gxMark(el) {
   if (!el) return;
-  var cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) || 15, ls = (parseFloat(cs.letterSpacing) || 0) / fs, key = ls.toFixed(3);
+  var cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) || 15, ls = (parseFloat(cs.letterSpacing) || 0) / fs, g = !TV && matchMedia('(max-width: 600px)').matches, key = (g ? 'G' : '') + ls.toFixed(3);
   if (el._gx === key && el.querySelector('.gxs')) return; el._gx = key;
-  el.innerHTML = gxSvg(ls);
+  el.innerHTML = g ? gxG() : gxSvg(ls);
 }
+// (on a phone, its G alone, as an icon: John, 11 Dec 2026, "Grifflix logo can be made smaller with a G icon for Grifflix on mobile")
+function gxG() { var g = GXP.G; return '<svg class="gxs gxg" viewBox="' + (g[2] - 40) + ' -1640 ' + (g[3] - g[2] + 80) + ' 1700" aria-hidden="true" focusable="false"><path d="' + g[1] + '"/></svg>'; }
 function gxMarks() { $$('.bar-top .brand, #shbrand').forEach(gxMark); }
 addEventListener('resize', function () { clearTimeout(gxMarks._t); gxMarks._t = setTimeout(gxMarks, 120); });
+// (the houses folded into the one menu button wherever the bar's buttons don't all fit on the screen; tried without it first each time, so a
+// wider window gets them back)
+function barFit() {
+  var R = document.documentElement; if (TV || !$('.bar-top')) return;
+  R.classList.remove('hmbfit');
+  var room = innerWidth - 4, over = $$('.bar-top button, .bar-top a').some(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.right > room; }), n = $('#barnav');
+  if (n && n.offsetParent && n.scrollWidth > n.clientWidth + 1) over = true;
+  R.classList.toggle('hmbfit', over);
+}
+addEventListener('resize', function () { clearTimeout(barFit._t); barFit._t = setTimeout(barFit, 100); });
+try { document.fonts.ready.then(function () { barFit(); }); } catch (e) {}
 function navBar() {
   try { gxMarks(); } catch (e) {}
   var n = $('#barnav'); if (!n) { ($('.bar-top .homeic') || $('.bar-top .brand')).insertAdjacentHTML('afterend', '<nav id="barnav" aria-label="Grifflix"></nav>'); n = $('#barnav'); }
   n.innerHTML = navWords(VIEW() === 'themes' && !S.mcal ? 'theme' : S.view === 'browse' ? 'browse' : 'calendar');   // (on Film & TV, not Calendar marked)
   $$('#barnav [data-nv]').forEach(function (b) { b.onclick = function () { navGo(b.dataset.nv); }; });
+  barFit(); setTimeout(barFit, 300);   // (and again once the profile and the sound beside it are drawn)
 }
 function shBrand() {   // GRIFFLIX over a pop-up, just where the bar's is (the bar is behind it): home from there too
   var b = $('#shbrand'), src = $$('.bar-top .brand').filter(function (x) { return x.offsetParent; })[0];
@@ -7954,6 +8256,11 @@ function shBrand() {   // GRIFFLIX over a pop-up, just where the bar's is (the b
   nav.innerHTML = navWords(oncal ? 'calendar' : onsearch ? 'search' : ''); nav.hidden = false;
   $$('#shnav [data-nv]').forEach(function (x) { x.onclick = function () { navGo(x.dataset.nv); }; });
   var bn = $('#barnav'), br = bn && bn.offsetParent ? bn.getBoundingClientRect() : null;
+  if (bn && !br && !TV) {   // (on a phone its buttons are the bar's own, each spaced as the rest: from the first of them to the last)
+    var bk = $$('[data-nv], .hmb', bn).filter(function (x) { return x.getBoundingClientRect().width > 0; }).map(function (x) { return x.getBoundingClientRect(); });
+    if (bk.length) br = { left: bk[0].left, top: Math.min.apply(null, bk.map(function (q) { return q.top; })), right: bk[bk.length - 1].right, bottom: Math.max.apply(null, bk.map(function (q) { return q.bottom; })) }, br.width = br.right - br.left;
+  }
+  nav.style.width = br && !TV && matchMedia('(max-width: 600px)').matches ? Math.round(br.width) + 'px' : '';
   nav.style.top = Math.round(br ? br.top : r.top) + 'px'; nav.style.left = Math.round(br ? br.left : (hi ? hi.getBoundingClientRect().right : r.right) + 28) + 'px';   // (after the home icon, not on it: John, 18 Nov 2026, "calendar is pressed against home") nav.style.height = Math.round(br ? br.height : r.height) + 'px';
   b.hidden = false; b.style.left = Math.round(r.left) + 'px'; b.style.top = Math.round(r.top) + 'px'; b.style.width = Math.round(r.width) + 'px'; b.style.height = Math.round(r.height) + 'px'; ['fontFamily', 'fontWeight', 'fontSize', 'lineHeight', 'letterSpacing', 'color', 'textTransform'].forEach(function (k) { b.style[k] = cs[k]; }); gxMark(b);
   // (the pop-up's own words start below the logo and its words, never under them: John, 9 Nov 2026: "profile pop up on computer
@@ -8269,7 +8576,7 @@ function itemSheet(it, ctx) {
   var pst = ctx.cover || (it.poster && it.type !== 'episode' ? img(it.poster, 'Primary', 400) : '');   // (ctx.cover: as it was in the box set it was opened from)   // (the poster, whole, beside the words on a big screen)
   S.sheetIt = it; S.sheetCtx = ctx;
   var kept = sheetKeep() || (($('#sheetIn > .film') || S.backItem) && SHEETBACK.length) || ctx.kept;   // (from a page of films: that page kept, and a way back to it)
-  var hse = filmHouse(it, ctx); ctx.house = hse; if (hse === 'a24') a24Fonts(); if (hse === 'crit') critFonts(); if (hse === 'bfi') bfiFonts(); if (hse === 'md') mdFonts();
+  var hse = filmHouse(it, ctx); ctx.house = hse; if (hse === 'a24') a24Fonts(); if (hse === 'crit') critFonts(); if (hse === 'bfi') bfiFonts(); if (hse === 'md') mdFonts(); if (hse === 'neon') neonFonts();
   // (a Criterion film: its director above its title, in gold, as Criterion's own page for a film has it; its spine with its year below: John,
   // 7 Dec 2026, "Use the same layout as criterion does for the films")
   var critBy = hse === 'crit' && !ctx.date ? String(it.cdir || '').trim() : '';
@@ -8277,6 +8584,8 @@ function itemSheet(it, ctx) {
   // (a BFI film: BFI Player's own picture of it across the top, as its page there has it: John, 26 Nov 2026, "Can each film's background
   // and picture be the same as the site")
   if (hse === 'bfi' && BFIIMG[it.id]) top = '<div class="heroimg"><img alt="" src="/grifflix/img/bfi/' + it.id + '.jpg"></div>';
+  // (a NEON film: NEON's own still of it across the top, as its page at NEON: John, 11 Dec 2026)
+  if (hse === 'neon' && NEONIMG[it.id] && !NEONTALL[it.id]) top = '<div class="heroimg"><img alt="" src="/grifflix/img/neon/' + it.id + '.jpg"></div>';
   openSheet('<div class="film' + (hse ? ' f' + hse : '') + (pst ? ' hasposter' : '') + (it.type === 'series' ? ' series' : '') + '">' + (!TV ? '<button type="button" class="fback" id="fback" aria-label="Back">‹ Back</button>' : '') + top + (pst ? '<div class="ipost"><img alt="" src="' + esc(pst) + '"></div>' : '') + '<div class="in"><div class="date">' + (ctx.date ? dnav(-1) + '<span>' + esc(longDate(ctx.date)) + '</span>' + dnav(1) : critBy ? esc(critBy) : esc(typeName(it)) + (it.spine ? ' · Criterion no. ' + esc(String(it.spine)) : '') + (inSet(it, /^bfi$/i) ? ' · BFI' : '') + (hse === 'md' && inSet(it, /^moviedrome$/i) ? ' · Moviedrome' : '')) + '</div><h2>' + esc(showName(it)) + '</h2><div id="isbody">' + bodyHTML(it, ctx) + '</div></div></div>');
   S.sheetHouse = hse;   // (what opens from this page keeps its look, or its lack of one)
   $$('#sheetIn [data-dstep]').forEach(function (b) { b.onclick = function () { dayStep(+b.dataset.dstep); }; });
@@ -8469,8 +8778,35 @@ function bfiShape(it) {   // (a BFI film's page as BFI Player's own film page: i
   $$(':scope > .meta, :scope > .chips, :scope > .people', body).forEach(function (x) { x.remove(); });
   var after = body.querySelector(':scope > .acts'); if (after) after.after(cols); else body.insertBefore(cols, body.firstChild);
 }
+function neonShape(it) {   // (a NEON film's page as NEON's own page for a film, Anora's: its still across the top, its name over it, large, in the film's
+  // own colour, its year under it; under the picture its words on the left under SYNOPSIS, and on the right under ADDITIONAL DETAILS who directed it,
+  // who's in it, its genre, length and rating, each under its heading. On the Fire TV, whose film page is its own, the film's colour only)
+  var fm = $('#sheetIn .film.fneon'), hero = fm && fm.querySelector(':scope > .heroimg'), body = $('#isbody');
+  if (!fm || !body) return;
+  var c = neonCol(it.id); if (c) fm.style.setProperty('--nc', c);
+  if (TV || !hero) return;
+  fm.classList.add('neonsh');
+  var bar = $('.bar-top'), bb = bar && bar.getBoundingClientRect(); fm.style.setProperty('--neontop', (bb && bb.bottom > 0 ? Math.round(bb.bottom + 10) : 0) + 'px');   // (under Grifflix's bar, not behind it)
+  var top = hero.querySelector('.neontitle'); if (!top) { top = document.createElement('div'); top.className = 'neontitle'; hero.appendChild(top); }
+  var h2 = fm.querySelector('.in > h2'); if (h2) { top.insertBefore(h2, top.firstChild); if (it.year) top.insertAdjacentHTML('beforeend', '<span class="ny">' + esc(String(it.year)) + '</span>'); }
+  if (body.querySelector('.neoncols')) return;
+  var dir = it.directors && it.directors.length ? it.directors : it.cdir ? [it.cdir] : [];
+  var hm = it.mins ? (it.mins >= 60 ? Math.floor(it.mins / 60) + ' h' + (it.mins % 60 ? ' ' + it.mins % 60 + ' min' : '') : it.mins + ' min') : '';
+  var lines = function (L) { return L.map(function (x) { return esc(String(x)); }).join('<br>'); };
+  var sec = function (t, v) { return v ? '<div class="nsec"><b>' + t + '</b><span>' + v + '</span></div>' : ''; };
+  var R = sec('Directed by', lines(dir)) + sec('Starring', lines((it.cast || []).slice(0, 5))) + sec('Genre', esc((it.genres || []).join(', '))) + sec('Running time', esc(hm)) +
+    sec('Rating', it.cert ? '<i class="ncert">' + esc(String(it.cert).replace(/^[A-Z]{2}-/, '')) + '</i>' : '');
+  var cols = document.createElement('div'); cols.className = 'neoncols';
+  cols.innerHTML = '<div class="ncl"><h4>Synopsis</h4></div><div class="ncr"><h4>Additional details</h4>' + R + '</div>';
+  var l = cols.firstChild, r = cols.lastChild;
+  $$(':scope > .tag, :scope > .ov, :scope > .note, :scope > details.afih', body).forEach(function (x) { l.appendChild(x); });
+  $$(':scope > .people.dist, :scope > .people.afis, :scope > .incoll:not(.asound)', body).forEach(function (x) { r.appendChild(x); });
+  $$(':scope > .meta, :scope > .chips, :scope > .people', body).forEach(function (x) { x.remove(); });
+  if (l.children.length < 2) l.remove();
+  var after = body.querySelector(':scope > .acts'); if (after) after.after(cols); else body.insertBefore(cols, body.firstChild);
+}
 function wireBody(it, ctx) {
-  bfiShape(it);
+  bfiShape(it); neonShape(it);
   if ($('#asound')) mac('sound?id=' + it.id).then(function (j) {
     var el = $('#asound'), au = j.audio || []; if (!el || !au.length) return;
     el.innerHTML = '<span>Sound</span>' + au.map(function (a, n) {
