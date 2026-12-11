@@ -2236,6 +2236,14 @@ def _run(check):
             TBD[:] = [x for x in items if is_booklet(x['Path'])]
             status(booklets=[{'path': x['Path'], 'size': int(x.get('Size') or 0)} for x in TBD][:3000],
                    pics=len([x for x in items if x['Path'].lower().endswith(PICS)]))
+            # (and every download already all in Grifflix deleted from TorBox now, at the start, not left till this run's end: one taken
+            # up again after an update, or a run of many films, held TorBox's space for hours: John, 11 Dec 2026, "torbox downloads need to
+            # delete from torbox as soon as finished rather than waiting as it holds up the space")
+            if not check and films:
+                try:
+                    torbox_tidy(TBL, TBD)
+                except Exception as e:
+                    log('TorBox: tidying up didn’t work (%s)' % str(e)[:160])
         subs = [x for x in items if x['Path'].lower().endswith('.srt')]
         xs = [f for f in films if extra_of(f['Path'])]
         SIDE = side_extras([f for f in films if not extra_of(f['Path'])])   # (and an extra beside its film in its own folder)
