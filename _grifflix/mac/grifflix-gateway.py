@@ -10408,7 +10408,7 @@ def new_follow_up(paths=()):
     def run():
         NEW_FU['t'] = None
         only_, NEW_FU['folders'] = NEW_FU['folders'], set()
-        for f in (lambda: covers_now(only_ or None), a24_now, bom_now, subprep_scan, set_covers_now, crit_missing_now):   # (new foreign films on the subtitles list then, not hours later)
+        for f in (lambda: covers_now(only_ or None), a24_now, neon_now, bom_now, subprep_scan, set_covers_now, crit_missing_now):   # (new foreign films on the subtitles list then, not hours later)
             try:
                 f()
             except Exception as e:
@@ -10538,7 +10538,7 @@ def after_fixes():
     def run():
         AFTER_FIX[0] = None
         SCAN_NOW.set()
-        for f in (covers_now, a24_now, bom_now, set_covers_now, crit_missing_now):
+        for f in (covers_now, a24_now, neon_now, bom_now, set_covers_now, crit_missing_now):
             try:
                 time.sleep(60)
                 f()
@@ -15322,6 +15322,47 @@ def a24_now():
         log('A24, for what came in: %s' % e)
 
 
+def neon_now():
+    """A film in NEON's own list (neonrated.com/films/all, kept with the site as neon-list.json), put in the NEON collection, made if it
+    isn't there, as A24's films go in A24's (John, 11 Dec 2026: "can we have a new look for all Neon films based on
+    https://www.neonrated.com/films/all same rules applying to our other specialist collections"). Matched by title and year (a year either
+    way; a film NEON lists without a year yet, by its title alone)."""
+    g = G_REF[0] if G_REF else None
+    if not g:
+        return
+    try:
+        with urllib.request.urlopen(urllib.request.Request('https://cooperking.github.io/grifflix/neon-list.json', headers={'User-Agent': 'Grifflix gateway'}), timeout=60, context=tls()) as r_:
+            films = json.loads(r_.read().decode('utf-8')).get('films') or []
+        if not films:
+            return
+        libs = g.st.get('libraries', {})
+        if not libs.get('movies'):
+            return
+        sets = g.items(Recursive='true', IncludeItemTypes='BoxSet', Fields='').get('Items', [])
+        neon = next((x for x in sets if (x.get('Name') or '').strip().lower() == 'neon'), None)
+        held = set()
+        if neon:
+            held = {i['Id'] for i in g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': neon['Id'], 'Fields': ''}).get('Items', [])}
+        want = {}
+        for f in films:
+            want.setdefault(fold(f.get('t')), []).append(int(f.get('y') or 0))
+        movies = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': libs['movies'], 'Recursive': 'true', 'IncludeItemTypes': 'Movie', 'Fields': 'ProductionYear'}).get('Items', [])
+        names_ = lambda m: [fold(m.get('Name'))] + ([fold((m.get('Name') or '').split(':', 1)[1])] if ':' in (m.get('Name') or '') else [])
+        add = [m for m in movies if m['Id'] not in held and any(not y or not m.get('ProductionYear') or abs(y - int(m['ProductionYear'])) <= 1
+                                                                  for n_ in names_(m) for y in want.get(n_, []))]
+        if not add:
+            return
+        if neon:
+            g.jf.call('POST', '/Collections/%s/Items' % neon['Id'], query={'Ids': ','.join(m['Id'] for m in add)})
+        else:
+            g.jf.call('POST', '/Collections', query={'Name': 'NEON', 'IsLocked': 'true', 'Ids': ','.join(m['Id'] for m in add)})
+        g.forget()
+        g.publish_soon = time.time() + 120
+        log('NEON: put in the NEON collection%s: %s' % ('' if neon else ' (made now)', ', '.join('%s (%s)' % (m.get('Name'), m.get('ProductionYear') or '?') for m in add)[:1500]))
+    except Exception as e:
+        log('NEON: %s' % e)
+
+
 IDS_GIVEN = {   # (a film or series the media server had no details for, its IMDb number given by John)
     '7cf4dda6bea6adc9e3d8d38e10a0e1dd': 'tt2125012',   # (Agnès de ci de là Varda: John, 22 Nov 2026, its IMDb page)
 }
@@ -16970,6 +17011,7 @@ def serve():
     threading.Thread(target=covers_once, daemon=True).start()
     threading.Timer(420, bom_now).start()   # (any film come in while it was off: its distributor, or streaming service: 20 Nov 2026)
     threading.Timer(200, a24_now).start()
+    threading.Timer(260, neon_now).start()
     threading.Timer(420, set_covers_now).start()
     threading.Timer(300, crit_missing_now).start()   # (the Criterion films missing, kept ready: 24 Nov 2026)
     threading.Thread(target=one_percent_once, args=(g,), daemon=True).start()   # (once: 1% (Outlaws) put right: 26 Nov 2026)

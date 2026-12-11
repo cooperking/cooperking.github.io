@@ -1,0 +1,36 @@
+name: NEON list
+# NEON's own list of its films read afresh each week, so a new NEON film is recognised: the Mac puts it in the NEON collection as it
+# comes in, and its still is fetched (John, 11 Dec 2026).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 5 * * 1"   # (Mondays, early, after A24's)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: grifflix-data
+  cancel-in-progress: false
+
+jobs:
+  neon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: pip install --quiet pillow
+      - name: NEON's list, and stills for NEON films without one
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          python3 _grifflix/neon_list.py
+          python3 _grifflix/neon_stills.py || echo "NEON stills: skipped"
+          git add grifflix/neon-list.json grifflix/img/neon
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git commit --quiet -m "NEON's list, read afresh"
+          for i in 1 2 3 4 5; do git pull --quiet --rebase origin main && git push --quiet origin HEAD:main && exit 0; sleep 5; done
+          exit 1
