@@ -30,7 +30,8 @@ LOG = os.path.join(HOME, 'gdrive.log')
 LOCK = os.path.join(HOME, 'gdrive.lock')
 REMOTE, FOLDER = 'gdrive', 'Grifflix'
 VERSION = '1.63.1'
-VIDEO = ('.mp4', '.mkv', '.m4v', '.mov', '.avi', '.m2ts')   # (.m2ts: a Blu-ray's titles, taken from a whole disc (discs, below): 9 Dec 2026)
+VIDEO = ('.mp4', '.mkv', '.m4v', '.mov', '.avi', '.m2ts', '.vob')   # (.m2ts: a Blu-ray's titles, taken from a whole disc (discs, below): 9 Dec 2026;
+# .vob: a DVD's titles, each joined from its pieces (dvds, below): 11 Dec 2026)
 # (a release's printed matter: Criterion's booklets and inserts, as PDFs or scanned pages: John, 1 Dec 2026, "I have Criterion inserts and booklets
 # which should go in the extras of the correct film. They were in torbox, but not sure if they downloaded". Only films and subtitles were ever
 # fetched, so none of these came; and a download was deleted from TorBox once its films had, these with it)
@@ -274,6 +275,104 @@ def discs(items):
     for v in vids:
         v.pop('_n', None)
         v.pop('_sz', None)
+    return vids, side, bad
+
+
+# (a download that's a whole DVD, as it came off the disc (VIDEO_TS/VTS_01_1.VOB and the rest): John, 11 Dec 2026, "I have the criterion disc of
+# the complete mr Arkadin coming in but in Vob form. Can we get that into a suitable format?". Each title set's pieces (VTS_01_1.VOB,
+# VTS_01_2.VOB ... a GB each) are one title, fetched in turn and joined; its menus (VIDEO_TS.VOB, VTS_01_0.VOB) left)
+DVDS = re.compile(r'^(.*?)/VIDEO_TS/VTS_(\d\d)_([1-9])\.VOB$', re.I)
+
+
+def dvds(items):
+    """Each whole DVD in a download: ([its titles to fetch, each with its pieces in order], {an extra's path: its film's folder}, [trouble]).
+    The biggest title of the download's first disc is the film, named for the download; the disc's other titles of 100 MB or more are its
+    extras (Disc 1 extra 1, 2 ...). A set of several discs is one film: each later disc's biggest title is an extra too, named for its disc
+    (Disc 2 ...), and its other titles after it (Disc 2 extra 1 ...). A series' disc: its titles of about an episode's size its episodes,
+    as a Blu-ray's are."""
+    by = {}
+    for x in items:
+        m = DVDS.match(x['Path'])
+        if m:
+            by.setdefault(m.group(1), {}).setdefault(m.group(2), []).append(dict(x, _p=int(m.group(3))))
+    vids, side, bad, epn = [], {}, [], {}
+    film_of = {}   # (each download's film: its folder, for the later discs' titles)
+    disc_no, n_discs = {}, {}
+    for root in by:
+        n_discs[root.split('/')[0]] = n_discs.get(root.split('/')[0], 0) + 1
+    for root in sorted(by, key=disc_order):
+        parts = root.split('/')
+        top = parts[0]
+        vts_dir = root + '/VIDEO_TS'
+        titles = []
+        for n_, ps_ in sorted(by[root].items()):
+            ps_ = sorted(ps_, key=lambda x: x['_p'])
+            sz_ = sum(max(0, int(x.get('Size') or 0)) for x in ps_)
+            if sz_ >= DISC_X:
+                titles.append(dict(ps_[0], Size=sz_, parts=[x['Path'] for x in ps_], _sz=sz_, _n=int(n_)))
+        if not titles:
+            continue
+        disc_no[top] = disc_no.get(top, 0) + 1
+        dn = disc_no[top]
+        # (its name among the extras: "Disc 2", and what its folder says it is beyond the film's own name, "Disc 2 - Corinth Version"; never a
+        # year, or it would be taken for a film in its own right)
+        dname = 'Disc %d' % dn if n_discs.get(top, 1) > 1 else 'DVD'
+        if len(parts) > 1:
+            own_ = re.sub(r'\s*\((?:19|20)\d\d\)$', '', disc_label([top])).lower()
+            left_ = re.sub(r'[._]+', ' ', parts[-1])
+            left_ = re.sub(r'[\[(]?\b(?:19|20)\d\d\b[\])]?', ' ', left_)
+            left_ = re.sub(re.escape(own_), ' ', left_, flags=re.I) if own_ else left_
+            left_ = re.sub(r'\b(?:dis[ck]|dvd|d)\s*\d+\b|\bcriterion(?: collection)?\b|\bdvd\d*\b|\b(?:ntsc|pal|r[0-9])\b', ' ', left_, flags=re.I)
+            left_ = re.sub(r'[/:\\]', '-', re.sub(r'\s+', ' ', left_)).strip(' -_.,[]()')
+            if left_:
+                dname += ' - ' + left_
+        # (a series' disc, its titles its episodes: not "The Complete Mr. Arkadin", whose "complete" is the film's three versions)
+        raw = next((p_ for p_ in parts if SEASON.search(p_) and SEASON.search(p_).group(0).strip(' ._-[(').lower() not in ('complete', 'the complete')), None)
+        sm = SEASON.search(raw) if raw else None
+        if sm:   # (a series' disc: as a Blu-ray's, its titles of about an episode's size its episodes, the rest its extras)
+            show = disc_label([re.sub(r'[._]+', ' ', raw[:SEASON.search(raw).start()]).strip(' -([') or raw] + parts)
+            show = re.sub(r'\s*\((?:19|20)\d\d\)$', '', show) if not re.search(r'(?:19|20)\d\d', raw[:SEASON.search(raw).start()]) else show
+            sn = int(sm.group(1) or sm.group(2) or 1)
+            szs = sorted(x['_sz'] for x in titles)
+            med = szs[len(szs) // 2]
+            eps = [x for x in titles if x['_sz'] >= 300e6 and .5 * med <= x['_sz'] <= 1.8 * med]
+            if len(eps) >= 2:
+                k_ = (show, sn)
+                xk = 0
+                for x in titles:
+                    if x in eps:
+                        epn[k_] = epn.get(k_, 0) + 1
+                        vids.append(dict(x, Name='%s S%02dE%02d.vob' % (show, sn, epn[k_])))
+                    else:
+                        xk += 1
+                        vids.append(dict(x, Name='%s extra %d.vob' % (dname, xk)))
+                        side[x['Path']] = vts_dir
+                continue
+        main = max(titles, key=lambda x: x['_sz'])
+        if top not in film_of:   # (the first disc: its biggest title the film)
+            film_of[top] = vts_dir
+            # (named for the download, "The Complete Mr. Arkadin (1955)" a set of the film's versions: the film, "Mr Arkadin (1955)")
+            fn_ = re.sub(r'\s+', ' ', disc_label([top] + parts[1:])).strip()
+            fn_ = re.sub(r'^the complete\s+(?=\S)', '', fn_, flags=re.I) if n_discs.get(top, 1) > 1 else fn_
+            vids.append(dict(main, Name=fn_ + '.vob', dvd_disc=dname))
+            xk = 0
+            for x in titles:
+                if x is not main:
+                    xk += 1
+                    vids.append(dict(x, Name='%s extra %d.vob' % (dname, xk)))
+                    side[x['Path']] = vts_dir
+        else:   # (a later disc of the same set: all of it the film's extras, its biggest title first, named for its disc)
+            vids.append(dict(main, Name='%s.vob' % dname))
+            side[main['Path']] = film_of[top]
+            xk = 0
+            for x in titles:
+                if x is not main:
+                    xk += 1
+                    vids.append(dict(x, Name='%s extra %d.vob' % (dname, xk)))
+                    side[x['Path']] = film_of[top]
+    for v in vids:
+        for k in ('_n', '_sz', '_p'):
+            v.pop(k, None)
     return vids, side, bad
 
 
@@ -573,6 +672,36 @@ def fetch(loc, path, part, show=False, streams=16):
             except OSError:
                 pass
         shutil.rmtree(tmpd, ignore_errors=True)
+
+
+def fetch_parts(loc, paths, part, show=False, streams=16, said_piece=None):
+    """A DVD's title, in its pieces as the disc has them (VTS_01_1.VOB, VTS_01_2.VOB ..., a GB each), fetched one after another and joined
+    into one file at `part`, in order, as the disc plays them: the pieces are one stream cut at a GB, so joined they are the title whole (John,
+    11 Dec 2026, Mr. Arkadin's Criterion DVDs). Each piece comes to `part` itself, as any download does (so its progress, Pause and the
+    watchdog work as they do), then is added to the joined file and deleted, so the drive needs only the title and one piece's room.
+    `said_piece(i, n, before)` is told as each piece starts, with what has come before it."""
+    if len(paths) <= 1:
+        return fetch(loc, paths[0], part, show, streams)
+    joined, said, before = part + '.join', [], 0
+    try:
+        with open(joined, 'wb') as out:
+            for i, pp in enumerate(paths):
+                if said_piece:
+                    said_piece(i + 1, len(paths), before)
+                said.append(fetch(loc, pp, part, show, streams) or '')
+                if not os.path.exists(part):
+                    raise RuntimeError('piece %d of %d (%s) didn’t come%s' % (i + 1, len(paths), os.path.basename(pp), (': ' + said[-1][-200:]) if said[-1] else ''))
+                with open(part, 'rb') as f_:
+                    shutil.copyfileobj(f_, out, 16 << 20)
+                before += os.path.getsize(part)
+                os.remove(part)
+        os.replace(joined, part)
+    finally:
+        try:
+            os.remove(joined)
+        except OSError:
+            pass
+    return '\n'.join(x for x in said if x)
 
 
 CB = os.path.join(HOME, 'criterion-booklets.json')   # (John's Criterion covers, inserts and booklets: got, unpacked, and what's in them)
@@ -1028,7 +1157,9 @@ def est_worth(name, size, here):
     k = size * 8 / (mins * 60) / 1000 - snd
     if k <= 0:
         return None
-    eff = 1.6 if re.search(r'x265|h[ .]?265|hevc', n, re.I) else 2 if re.search(r'\bav1\b', n, re.I) else 1
+    eff = 1.6 if re.search(r'x265|h[ .]?265|hevc', n, re.I) else 2 if re.search(r'\bav1\b', n, re.I) else .6 if re.search(r'\.vob$|\bmpeg-?2\b', n, re.I) else 1
+    if re.search(r'\.vob$', n, re.I):   # (a DVD's title: MPEG-2 at the DVD's own picture size)
+        return k * 1000 * eff / (720 * 480 * (here.get('fps') or 24)) * 1920 * 1080 * 24 / 1e6
     # (a 1080p copy made from a UHD Blu-ray says "1080p UHD": 1080p, not 4K (Midsommar, 10 Dec 2026, guessed at a quarter of its worth))
     px = 3840 * 2160 if re.search(r'2160p|\b4k\b', n, re.I) or (re.search(r'uhd', n, re.I) and not re.search(r'1080[pi]|720p', n, re.I)) else \
         1280 * 720 if re.search(r'720p', n, re.I) else 1920 * 1080
@@ -1039,7 +1170,7 @@ def res_of(name):
     """A download's picture width, from its name (2160p, 1080p, 720p, DVD): 0 if it doesn't say."""
     n = name or ''
     return 3840 if re.search(r'2160p|\b4k\b', n, re.I) else 1920 if re.search(r'1080[pi]', n, re.I) else 1280 if re.search(r'720p', n, re.I) else \
-        3840 if re.search(r'uhd', n, re.I) else 720 if re.search(r'576p|480p|\bdvd', n, re.I) else 0
+        3840 if re.search(r'uhd', n, re.I) else 720 if re.search(r'576p|480p|\bdvd|\.vob$', n, re.I) else 0
 
 
 def real_worth(f, mins=None):
@@ -1053,6 +1184,9 @@ def real_worth(f, mins=None):
         v = next(x for x in j['streams'] if x.get('codec_type') == 'video')
         dur = float(j['format'].get('duration') or 0) or (mins or 0) * 60
         k = float(v.get('bit_rate') or 0) / 1000
+        if 'mpeg' == (j['format'].get('format_name') or '') or f.lower().endswith('.vob'):   # (a DVD's title: its picture's rate is the disc's
+            # most, not what it has; its length the film's here, as a title's joined pieces can say anything)
+            dur, k = (mins or 0) * 60 or dur, 0
         if not k and dur:   # (an MKV's picture has no rate of its own: the file's, less its sound)
             k = os.path.getsize(f) * 8 / dur / 1000 - sum(float(a.get('bit_rate') or 192000) / 1000 for a in j['streams'] if a.get('codec_type') == 'audio')
         a_, b_ = (v.get('avg_frame_rate') or '24/1').split('/')
@@ -1079,7 +1213,8 @@ def whole(f):
                             '-of', 'json', f], capture_output=True, text=True, timeout=120)
         j = json.loads(p.stdout or '{}')
         dur = float((j.get('format') or {}).get('duration') or 0)
-        if dur < 60:
+        if dur < 60 or (j.get('format') or {}).get('format_name') == 'mpeg':   # (a DVD's title: its index-less stream can't be told this way;
+            # its pieces were each checked whole, by their size, as they came)
             return None, None, None
         size, need = os.path.getsize(f), 0.0
         for x in j.get('streams') or []:
@@ -1698,10 +1833,13 @@ def _run(check):
             log('%s: couldn’t look (%s)' % (src['name'], e))
             trouble.append('Couldn’t look in %s: %s' % (src['name'], str(e)[-200:]))   # (shown on the admin page, not "nothing waiting")
             continue
-        films = [x for x in items if x['Path'].lower().endswith(VIDEO) and 'sample' not in x['Name'].lower() and not BDS.match(x['Path'])]
+        films = [x for x in items if x['Path'].lower().endswith(VIDEO) and 'sample' not in x['Name'].lower() and not BDS.match(x['Path'])
+                 and not re.search(r'(?:^|/)VIDEO_TS/', x['Path'], re.I)]
         dv_, dx_, dt_ = discs(items)   # (a whole Blu-ray: its titles, named for what each is)
-        films += dv_
-        for t_ in dt_:
+        dv2_, dx2_, dt2_ = dvds(items)   # (a whole DVD: its titles, each joined from its pieces)
+        films += dv_ + dv2_
+        dx_.update(dx2_)
+        for t_ in dt_ + dt2_:
             if t_ not in trouble:
                 trouble.append(t_)
         if src['remote'] == 'torbox':
@@ -1715,7 +1853,11 @@ def _run(check):
             TB_API.clear()
             TB_API.update({x['Path']: tuple(x['api']) for x in more_})
             items = items + more_
-            films += [x for x in more_ if x['Path'].lower().endswith(VIDEO) and 'sample' not in x['Name'].lower()]
+            films += [x for x in more_ if x['Path'].lower().endswith(VIDEO) and 'sample' not in x['Name'].lower() and not BDS.match(x['Path'])
+                      and not re.search(r'(?:^|/)VIDEO_TS/', x['Path'], re.I)]
+            dv3_, dx3_, dt3_ = dvds(more_)   # (a whole DVD there too: its titles, joined)
+            films += dv3_
+            dx_.update(dx3_)
             if more_:
                 log('TorBox: %d file(s) of %s from TorBox’s own list, as its file view doesn’t show them' % (len(more_), ', '.join(sorted({x['Path'].split('/')[0] for x in more_}))[:200]))
             TBL[:] = films
@@ -1860,6 +2002,15 @@ def _run(check):
                         RL['said'].add(key)
                         log('On the Replace list: %s (picture worth %.2f here). This copy in %s looks better (about %.2f), so it comes in in its place; '
                             'the one here goes to Grifflix Originals' % (title, here['worth'], src['name'], est))
+                elif f.get('dvd_disc') and xf is None and not series and d_ not in ('replace', 'ignore'):
+                    # (a DVD set's film, the film here already: the disc's version of it comes in beside the one here, among its extras, named
+                    # for its disc, as the set's other discs do (John, 11 Dec 2026, Mr. Arkadin: the film here in HD, 1444 by 1080, and the
+                    # Criterion DVDs' three versions of it, at 720 by 480); not offered in its place)
+                    dvd_x = re.sub(r'[/:\\]', '-', side_name(f['dvd_disc'] + ext, f['Name']))   # ("Disc 1 - Corinth version": "Corinth version", as its other discs')
+                    dest = os.path.join(dest_dir, 'Extras', dvd_x)
+                    if os.path.exists(dest):
+                        continue
+                    f = dict(f, xname=dvd_x)
                 elif series or xf is not None or (src['delete'] and not here):
                     if key not in seen:
                         log('Left in %s: %s ("%s" is already in Grifflix)' % (src['name'], path, title))
@@ -1872,18 +2023,22 @@ def _run(check):
                 vids = sorted((os.path.join(dest_dir, n) for n in os.listdir(dest_dir) if n.lower().endswith(VIDEO) and not n.startswith('._')), key=lambda x: -os.path.getsize(x))
                 if not vids:
                     continue
-                if d_ != 'replace':
+                if f.get('xname') and xf is None:   # (a DVD set's film, as an extra beside the one here: above)
+                    pass
+                elif d_ != 'replace':
                     UPG.append({'key': key, 'from': src['name'], 'file': path, 'to': title, 'gb': round(size / 1e9, 1),
                                 'have': os.path.basename(vids[0]), 'have_gb': round(os.path.getsize(vids[0]) / 1e9, 1),
                                 'rl': {'worth': round(here['worth'], 2) if here.get('worth') is not None else None, 'est': round(est, 2) if est is not None else None} if here else None})
                     continue
-                replace = vids[0]
-                rl_here = dict(here, est=est) if here else None
+                else:
+                    replace = vids[0]
+                    rl_here = dict(here, est=est) if here else None
             if check and (os.path.exists(dest + '.adding') or os.path.exists(dest + '.adding.d')):
                 continue   # (coming in now)
             plan.append(dict(src=src, loc=loc, path=path, size=size, key=key, folder=folder, title=title, year=year, ext=ext,
                              dest_dir=dest_dir, dest=dest, name=f['Name'], subs=subs, series=series, nkey=nkey, named=bool(mine), extra=f.get('xname'), xser=xser,
-                             ep='S%02dE%02d' % (int(m.group(1)), int(m.group(2))) if m else '', tmdb=bool(tm) or bool(mine), replace=replace, tid=str((tm or {}).get('tmdb') or (mine or {}).get('tmdb') or ''), rl=rl_here))
+                             ep='S%02dE%02d' % (int(m.group(1)), int(m.group(2))) if m else '', tmdb=bool(tm) or bool(mine), replace=replace, tid=str((tm or {}).get('tmdb') or (mine or {}).get('tmdb') or ''), rl=rl_here,
+                             parts=f.get('parts')))
     try:
         json.dump(TC, open(TMDBC, 'w'))
     except OSError:
@@ -2034,7 +2189,8 @@ def _run(check):
             except Exception as e:
                 log('  its subtitles %s: %s' % (s_['Name'], e))
         if src['delete']:
-            rc('deletefile', '--drive-use-trash=false', loc(path))
+            for pp_ in (p.get('parts') or [path]):   # (a DVD's title: each of its pieces)
+                rc('deletefile', '--drive-use-trash=false', loc(pp_))
         seen[key] = int(time.time())
         log('  done: on the G-Drive' + (', and deleted from ' + src['name'] if src['delete'] else '') +
             ('' if year else '. NOTE: "%s" has no year in its name, so the media server may match the wrong film: if it does, Fix match on it in Grifflix' % title))
@@ -2179,10 +2335,16 @@ def _run(check):
                 status(heldwhy=None)
             if PENDING.get('dest') and os.path.exists(PENDING['dest']):
                 wait_repack(PENDING['dest'], PENDING['title'], PENDING.get('at')); PENDING.clear()
-        status(now={'from': src['name'], 'file': path, 'to': title, 'extra': p.get('extra'), 'size': size, 'part': work or part, 'since': int(time.time()), 'tid': p.get('tid') or ''})
+        nowd = {'from': src['name'], 'file': path, 'to': title, 'extra': p.get('extra'), 'size': size, 'part': work or part, 'since': int(time.time()), 'tid': p.get('tid') or ''}
+        status(now=nowd)
         said = ''
         try:   # (in Terminal: how far, how fast, how long to go, as it downloads)
-            said = fetch(loc, path, work or part, show=sys.stdout.isatty(), streams=16 if work else 0)
+            if p.get('parts') and len(p['parts']) > 1:   # (a DVD's title: its pieces one after another, joined)
+                log('  a DVD title in %d pieces: fetched one after another and joined' % len(p['parts']))
+                said = fetch_parts(loc, p['parts'], work or part, show=sys.stdout.isatty(), streams=16 if work else 0,
+                                   said_piece=lambda i_, n_, b_: status(now=dict(nowd, before=b_, piece='%d of %d' % (i_, n_))))
+            else:
+                said = fetch(loc, path, work or part, show=sys.stdout.isatty(), streams=16 if work else 0)
         except Exception as e:
             log('  the download failed (%s): left in %s' % (e, src['name']))
             status(now=None, came={'tid': p.get('tid') or '', 'to': title, 'dir': os.path.dirname(dest_dir) if p.get('series') else dest_dir, 'kind': 'series' if p.get('series') else 'movie', 'named': bool(p.get('named')), 'from': src['name'], 'gb': round(size / 1e9, 1), 'at': int(time.time()), 'ok': False, 'why': 'the download failed: left in %s' % src['name']})

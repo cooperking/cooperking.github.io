@@ -685,9 +685,63 @@ def tools():
     sys.exit('No ffmpeg found (Jellyfin’s own, normally in Jellyfin.app). Tell Claude.')
 
 
+DVDLIKE = ('.vob', '.mpg', '.mpeg')
+
+
+def in_opts(path):
+    """How far into a file to look for what's in it before reading it: a DVD's title (MPEG-2 in a .vob, its pieces joined: John, 11 Dec 2026,
+    Mr. Arkadin's Criterion DVDs) says nothing at its start about its subtitles and some of its sound, which first come minutes in, so it's
+    looked at further, the same way every time it's read, so each read finds the same tracks."""
+    return ['-analyzeduration', '100M', '-probesize', '200M'] if path.lower().endswith(DVDLIKE) else []
+
+
 def probe(ffprobe, path):
-    r = subprocess.run([ffprobe, '-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', path], capture_output=True, text=True)
+    r = subprocess.run([ffprobe, '-v', 'error'] + in_opts(path) + ['-print_format', 'json', '-show_format', '-show_streams', path], capture_output=True, text=True)
     return json.loads(r.stdout or '{}')
+
+
+def dvd_filters(ffmpeg, src, v, dur):
+    """For a DVD's picture (MPEG-2, from a .vob or a DVD copied whole into an .mkv), what to do first, as a DVD player does: (filters, what
+    was found). A film made for a DVD at 30 frames a second from its 24 (telecine: every other frame two films' frames woven together) is
+    unwoven to its own 24 again (field matching, then the copies dropped); a picture made interlaced (television's, a frame in two halves
+    taken a moment apart) is put back together (bwdif) so it doesn't show combs in movement; and its pixels, which on a DVD are taller or
+    wider than square (720 across for 4:3 and 16:9 alike), made square, at the picture's own shape. Which it is, is read from three stretches
+    of it (ffmpeg's idet)."""
+    pre, said = [], []
+    c_ = (v.get('codec_name') or '').lower()
+    if c_ not in ('mpeg2video', 'mpeg1video'):
+        return '', ''
+    tff = bff = prog = rn = rt = 0
+    for at in (.25, .5, .75):
+        try:
+            p_ = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-nostats', '-v', 'info', '-ss', '%.1f' % (dur * at), '-t', '20'] + in_opts(src) +
+                                ['-i', src, '-map', '0:v:0', '-vf', 'idet', '-an', '-sn', '-dn', '-f', 'null', '-'], capture_output=True, text=True, timeout=600)
+            e_ = p_.stderr or ''
+            m1 = re.findall(r'Multi frame detection: TFF:\s*(\d+) BFF:\s*(\d+) Progressive:\s*(\d+)', e_)
+            m2 = re.findall(r'Repeated Fields: Neither:\s*(\d+) Top:\s*(\d+) Bottom:\s*(\d+)', e_)
+            if m1:
+                a, b, c = map(int, m1[-1]); tff += a; bff += b; prog += c
+            if m2:
+                a, b, c = map(int, m2[-1]); rn += a; rt += b + c
+        except Exception:
+            pass
+    fr_ = v.get('r_frame_rate') or '0/1'
+    try:
+        fps_ = float(fr_.split('/')[0]) / float(fr_.split('/')[1] or 1)
+    except (ValueError, ZeroDivisionError):
+        fps_ = 0
+    tot, rtot = tff + bff + prog, rn + rt
+    if rtot and rt / rtot >= .15 and 29 < fps_ < 31:
+        pre.append('fieldmatch=order=%s:combmatch=full,yadif=deint=interlaced,decimate' % ('bff' if bff > tff else 'tff'))
+        said.append('made for a DVD from film at 24 frames a second (%d%% of its fields repeated): put back to its own 24' % round(100 * rt / rtot))
+    elif tot and (tff + bff) / tot >= .6:   # (only the frames the disc says are interlaced: a film's own frames left as they are)
+        pre.append('bwdif=mode=send_frame:parity=%s:deint=interlaced' % ('bff' if bff > tff else 'tff'))
+        said.append('interlaced (%d%% of its frames): put together' % round(100 * (tff + bff) / tot))
+    sar_ = v.get('sample_aspect_ratio') or ''
+    if sar_ and sar_ not in ('1:1', '0:1', 'N/A'):
+        pre.append("scale=w='trunc(iw*sar/2)*2':h=ih,setsar=1")
+        said.append('its pixels (%s) made square' % sar_)
+    return ','.join(pre), '; '.join(said)
 
 
 # the film's own language, for the sound everyone hears (the player can't change soundtrack): its production country's language
@@ -883,7 +937,7 @@ def save_pics(ffmpeg, ffprobe, src, bdst, pics, have=()):
 
     def run(args):
         try:
-            r_ = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-y', '-v', 'error', '-i', src] + args, capture_output=True, text=True, timeout=3600)
+            r_ = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-y', '-v', 'error'] + in_opts(src) + ['-i', src] + args, capture_output=True, text=True, timeout=3600)
             return r_.returncode, ((r_.stderr or '').strip().splitlines() or [''])[-1][:160]
         except Exception as e:
             return 1, str(e)[:160]
@@ -1002,7 +1056,7 @@ def whole_file(ffprobe, f, dur=None):
                             '-of', 'json', f], capture_output=True, text=True, timeout=120)
         j = json.loads(p.stdout or '{}')
         d = float((j.get('format') or {}).get('duration') or 0) or float(dur or 0)
-        if d < 60:
+        if d < 60 or (j.get('format') or {}).get('format_name') == 'mpeg':   # (a DVD's title (MPEG-2 in a .vob): no index to tell by)
             return None, None
         need = 0.0
         for x in j.get('streams') or []:
@@ -1089,7 +1143,13 @@ def convert(item, ffmpeg, ffprobe, st):
         tin = 'arib-std-b67' if v.get('color_transfer') == 'arib-std-b67' else 'smpte2084'
         vf += (',zscale=tin=%s:pin=bt2020:min=bt2020nc:t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,'
                'zscale=t=bt709:m=bt709:r=tv,format=yuv420p' % tin)
-    cmd = [ffmpeg, '-hide_banner', '-nostdin', '-y', '-i', src, '-map', '0:%d' % v['index']]
+    if not remux:   # (a DVD's picture: unwoven or put together, and its pixels made square, first)
+        dvf_, dsay_ = dvd_filters(ffmpeg, src, v, dur)
+        if dvf_:
+            vf = dvf_ + ',' + vf
+            log('  a DVD’s picture: ' + dsay_)
+    cmd = [ffmpeg, '-hide_banner', '-nostdin', '-y'] + in_opts(src) + (['-fflags', '+genpts'] if src.lower().endswith(DVDLIKE) else []) + \
+          ['-i', src, '-map', '0:%d' % v['index']]
     main_a, chose, unsure = pick_sound(audio, item, s)
     if item.get('extra'):   # (an extra: its film's language isn't known by it; its first soundtrack, no question asked, the original deleted)
         unsure = False

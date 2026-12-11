@@ -3171,6 +3171,7 @@ def make_handler(g):
                                 break
                 except (OSError, ValueError, KeyError, TypeError):
                     pass
+                got += int(now.get('before') or 0)   # (a DVD's title in pieces: those already joined, as well as the one coming)
                 # (its speed now, over the last minute or so, not since it began; and how long nothing has come, if it's stalled)
                 now_t = time.time(); h = FETCH_SEEN.get(part)
                 if not h or h['got'] > got:
