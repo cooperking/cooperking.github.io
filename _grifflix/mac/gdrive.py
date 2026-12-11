@@ -1096,7 +1096,7 @@ def run(check=False):
 SOURCES = [{'remote': REMOTE, 'path': FOLDER, 'name': 'Google Drive', 'delete': True},
            {'remote': 'torbox', 'path': '', 'name': 'TorBox', 'delete': False}]
 SEEN = os.path.join(HOME, 'fetched.json')
-UNSEEN_ONCE = ('The Boxer 1997 1080p BluRay HEVC x265 5.1 BONE/',)
+UNSEEN_ONCE = ('The Boxer 1997 1080p BluRay HEVC x265 5.1 BONE/', 'The Hunchback Of Notre Dame (1939) [1080p] [BluRay] [YTS.MX]/')
 # (downloads never fetched or offered, though left where they are: an AVI copy of Ingmar Bergman Makes a Movie, its five parts in five files,
 # the Criterion DVD's own five parts now A Film Trilogy by Ingmar Bergman's extras; when the film made from its first file went, the second
 # came in as the film again (11 Dec 2026). John, "It shouldn't be joined if it's not joined on the dvd. It should be added as extras on the
@@ -1210,6 +1210,9 @@ def tb_norm(n):
     return re.sub(r'[^0-9a-z]+', '', unicodedata.normalize('NFKD', str(n or '')).encode('ascii', 'ignore').decode().lower())
 
 
+DISC_INNER = re.compile(r'(?i)(^|/)(VIDEO_TS|AUDIO_TS|BDMV|CERTIFICATE)/')   # (a disc's own folders: its menus' pictures in them aren't a booklet)
+
+
 def torbox_tidy(listing, keep=()):
     """Each TorBox download whose films and extras have all come whole into Grifflix, deleted from TorBox through its own API (its WebDAV
     is read-only), when John has switched it on (John, 17 Nov 2026: "can films be deleted from torbox automatically when downloaded?").
@@ -1223,8 +1226,17 @@ def torbox_tidy(listing, keep=()):
     tops = {}
     for f in listing:
         tops.setdefault(f['Path'].split('/')[0], []).append('torbox:%s|%d' % (f['Path'], max(0, int(f.get('Size') or 0))))
-    # (a download with a booklet or insert in it isn't "all of it in Grifflix" until that has come too: 1 Dec 2026)
+    # (a download with a booklet or insert in it isn't "all of it in Grifflix" until that has come too: 1 Dec 2026. Come means its booklet and
+    # pictures made for the film (criterion_printed); a disc's own menu pictures aren't a booklet. The Complete Mr. Arkadin, its booklet made,
+    # and The Long Farewell's Blu-ray, with only its menus' pictures, were kept for ever: John, 11 Dec 2026, "It also hasn't deleted files that
+    # have been downloaded")
+    try:
+        made_ = {k: v for k, v in ((json.load(open(PRINTED)) or {}).get('done') or {}).items() if v.get('files') and not v.get('err')}
+    except (OSError, ValueError, AttributeError):
+        made_ = {}
     for f in keep:
+        if DISC_INNER.search(f['Path']) or f['Path'].split('/')[0] in made_:
+            continue
         tops.setdefault(f['Path'].split('/')[0], []).append('torbox:%s|%d' % (f['Path'], max(0, int(f.get('Size') or 0))))
     have = got_ok()
     ready = [t for t, ks in tops.items() if ks and all(k in have for k in ks)]
@@ -1253,7 +1265,8 @@ def torbox_tidy(listing, keep=()):
                 t = c_[0] if len(c_) == 1 else None
             if not t or t in gone:
                 continue
-            if any(is_booklet(str(x.get('name') or '')) for x in it.get('files') or []):
+            if any(is_booklet(str(x.get('name') or '')) and not DISC_INNER.search(str(x.get('name') or '')) for x in it.get('files') or []) and \
+                    not (names | {t}) & set(made_):
                 continue   # (a booklet or insert in it, as TorBox's own list has its files: kept till that has come too, 1 Dec 2026)
             try:
                 r = call('/%s/%s' % (kind, ctl), {idk: it.get('id'), 'operation': 'delete'})
@@ -1368,7 +1381,7 @@ def replace_list():
                 g = 'shrunk'
             if g:
                 by[rl_key(os.path.dirname(path[x['id']]))] = {'id': x['id'], 'n': x.get('n'), 'y': x.get('y'), 'worth': w, 'g': g,
-                                                                      'mins': x.get('mins'), 'fps': x.get('fps') or 24, 'w': x.get('w') or 0, 'cut': x.get('cut')}
+                                                                      'mins': x.get('mins'), 'fps': x.get('fps') or 24, 'w': x.get('w') or 0, 'h': x.get('h') or 0, 'cut': x.get('cut')}
     except Exception as e:
         log('  (couldn’t work out the Replace list: %s)' % str(e)[:160])
         return RL.get('by') or {}
@@ -1403,8 +1416,17 @@ def res_of(name):
         3840 if re.search(r'uhd', n, re.I) else 720 if re.search(r'576p|480p|\bdvd|\.vob$', n, re.I) else 0
 
 
+def res_here(h):
+    """How sharp the picture of a film here is (the Replace list's), as the width of a 16:9 picture as tall: as real_worth's."""
+    return max(int(h.get('w') or 0), int(h.get('h') or 0) * 16 // 9) or 1920
+
+
+TB_GOES = ', and goes from TorBox with the rest of its download'
+
+
 def real_worth(f, mins=None):
-    """A file's picture worth, from what's in it (ffprobe): as the admin page's, and its picture's width. (None, 0) if it can't be read."""
+    """A file's picture worth, from what's in it (ffprobe): as the admin page's, and how sharp its picture is, as the width of a 16:9 picture
+    as tall (1472 by 1080 is 1920, as sharp as 1920 by 1080). (None, 0) if it can't be read."""
     fp = '/Applications/Jellyfin.app/Contents/MacOS/ffprobe'
     try:
         p = subprocess.run([fp if os.path.exists(fp) else 'ffprobe', '-v', 'error', '-show_entries',
@@ -1425,7 +1447,8 @@ def real_worth(f, mins=None):
         eff = 1.6 if c in ('hevc', 'vp9') else 2 if c == 'av1' else 1 if c == 'h264' else .6
         if k <= 0 or not v.get('width') or not v.get('height'):
             return None, 0
-        return k * 1000 * eff / (v['width'] * v['height'] * (fps or 24)) * (1.3 if '10' in (v.get('pix_fmt') or '') else 1) * 1920 * 1080 * 24 / 1e6, v['width']
+        return k * 1000 * eff / (v['width'] * v['height'] * (fps or 24)) * (1.3 if '10' in (v.get('pix_fmt') or '') else 1) * 1920 * 1080 * 24 / 1e6, \
+            max(v['width'], v['height'] * 16 // 9)
     except Exception:
         return None, 0
 
@@ -2281,14 +2304,14 @@ def _run(check):
                 # place by itself: John chooses)
                 if other_title and xf is None and not series:
                     pass
-                elif here and here.get('g') == 'cut' and est is not None and est >= 1.5 and res_of(f['Name'] + ' ' + path) >= (here.get('w') or 1920) * .9:
+                elif here and here.get('g') == 'cut' and est is not None and est >= 1.5 and res_of(f['Name'] + ' ' + path) >= res_here(here) * .9:
                     d_ = 'replace'
                     if key not in RL.setdefault('said', set()):
                         RL['said'].add(key)
                         log('On the Replace list: %s, its file cut off at about %s of its %s minutes. This copy in %s comes in in its place once it’s '
                             'checked as whole; the one here goes to Grifflix Originals' % (title, here.get('cut'), here.get('mins'), src['name']))
                 elif here and est is not None and here.get('worth') is not None and here.get('g') != 'cut' and est >= here['worth'] * 1.15 and \
-                        res_of(f['Name'] + ' ' + path) >= (here.get('w') or 1920) * .9 and \
+                        res_of(f['Name'] + ' ' + path) >= res_here(here) * .9 and \
                         not (here['g'] == 'dv' and re.search(r'\bdv\b|dovi|dolby.?vision', path, re.I)):
                     d_ = 'replace'
                     if key not in RL.setdefault('said', set()):
@@ -2402,13 +2425,15 @@ def _run(check):
         wh_, wat_, wof_ = whole(part, runtime_of(p.get('tid')))
         if wh_ is False:
             if p.get('replace'):
-                log('  %s: this copy is cut off too (it stops at about %s of its %s minutes): the one here kept, this left in %s' % (title, wat_, wof_, src['name']))
+                log('  %s: this copy is cut off too (it stops at about %s of its %s minutes): the one here kept, this not%s' % (title, wat_, wof_, TB_GOES if src['remote'] == 'torbox' else ' (left in %s)' % src['name']))
                 try:
                     os.remove(part)
                 except OSError:
                     pass
                 seen[key] = int(time.time())
-                came(False, 'this copy is cut off (it stops at about %s of %s minutes): left in %s' % (wat_, wof_, src['name']))
+                if src['remote'] == 'torbox':
+                    got_ok(key)
+                came(False, 'this copy is cut off (it stops at about %s of %s minutes)' % (wat_, wof_))
                 try:
                     json.dump(seen, open(SEEN + '.tmp', 'w'))
                     os.replace(SEEN + '.tmp', SEEN)
@@ -2423,15 +2448,17 @@ def _run(check):
         elif rl_ and p.get('replace') and rl_.get('worth') is not None:   # (on the Replace list, fetched by itself: in place of the one here only if
             # what's in it is really better, not just its size and name)
             rw, rwd = real_worth(part, rl_.get('mins'))
-            if rw is not None and (rw < rl_['worth'] * 1.15 or rwd < (rl_.get('w') or 0) * .9):
-                log('  %s: this copy isn’t better than the one here after all (picture worth %.2f, %d wide; the one here %.2f, %d wide): the one here '
-                    'kept, this left in %s' % (title, rw, rwd, rl_['worth'], rl_.get('w') or 0, src['name']))
+            if rw is not None and (rw < rl_['worth'] * 1.15 or rwd < res_here(rl_) * .9):
+                log('  %s: this copy isn’t better than the one here after all (picture worth %.2f, %dp; the one here %.2f, %dp): the one here '
+                    'kept, this not%s' % (title, rw, rwd * 9 // 16, rl_['worth'], res_here(rl_) * 9 // 16, TB_GOES if src['remote'] == 'torbox' else ' (left in %s)' % src['name']))
                 try:
                     os.remove(part)
                 except OSError:
                     pass
                 seen[key] = int(time.time())
-                came(False, 'no better than the one here (picture worth %.2f against %.2f): left in %s' % (rw, rl_['worth'], src['name']))
+                if src['remote'] == 'torbox':
+                    got_ok(key)
+                came(False, 'no better than the one here (picture worth %.2f against %.2f)' % (rw, rl_['worth']))
                 try:
                     json.dump(seen, open(SEEN + '.tmp', 'w'))
                     os.replace(SEEN + '.tmp', SEEN)
