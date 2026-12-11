@@ -707,16 +707,18 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       <section class="card" data-tab="calendar">
         <div class="kicker">Intros</div>
         <h2>The <em>intros</em></h2>
-        <p class="stat">Grifflix’s openings, each played here as it is on the draft: where it is, when it plays, and where it takes you after.</p>
+        <p class="stat">Grifflix’s openings, each played here as it is on the draft: where it is, when it plays, and where it takes you after. On a phone, or wherever the collections’ buttons don’t all fit in the bar, they’re in its menu button (☰) instead, in the same order.</p>
         <div class="inxlist">
           <div class="inx"><div><b>The 3 2 1</b> <small>(Grifflix’s film leader: 3, 2, 1, a flash, GRIFFLIX)</small>
             <p><i>Where:</i> over the home page as Grifflix opens, on a phone, a computer, the TV and the apps, for everyone, signed in or not.<br><i>When:</i> the first time Grifflix is opened, then again whenever someone comes back after three hours or more. Not with “reduce motion” switched on; a tap skips it.<br><i>Then:</i> the month’s theme, and its music.</p></div><button class="btn primary" type="button" data-inx="leader">Play it</button></div>
-          <div class="inx"><div><b>The Criterion Collection at Grifflix</b>
-            <p><i>Where:</i> the <b>C</b> button in the bar, beside Calendar and Theme, for members signed in (not visitors).<br><i>When:</i> each time the C is pressed; about four seconds, or a tap or Enter skips it.<br><i>Then:</i> The Criterion Collection’s page.</p></div><button class="btn primary" type="button" data-inx="criterion">Play it</button></div>
           <div class="inx"><div><b>A24 at Grifflix</b>
-            <p><i>Where:</i> the <b>A24</b> button in the bar, beside the C, for members signed in (not visitors).<br><i>When:</i> each time A24 is pressed; about five seconds, or a tap or Enter skips it.<br><i>Then:</i> the A24 page, A24’s list of its films.</p></div><button class="btn primary" type="button" data-inx="a24">Play it</button></div>
+            <p><i>Where:</i> the <b>A24</b> button in the bar, the first of the collections, beside Calendar and Theme, for members signed in (not visitors).<br><i>When:</i> each time A24 is pressed; about five seconds, or a tap or Enter skips it.<br><i>Then:</i> the A24 page, A24’s list of its films.</p></div><button class="btn primary" type="button" data-inx="a24">Play it</button></div>
           <div class="inx"><div><b>BFI at Grifflix</b>
             <p><i>Where:</i> the <b>BFI</b> button in the bar, beside A24, for members signed in (not visitors).<br><i>When:</i> each time it’s pressed; about seven seconds, or a tap or Enter skips it. After the BFI’s own intro: in the dark, B, F and I each lit from behind in turn by a projector’s light, then the BFI logo flaring on and settling white on black where it is, and as it flares, “at GRIFFLIX” coming into focus under it from behind, far back and blurred, then drawn forward and sharp.<br><i>Then:</i> the BFI page, in BFI Player’s own look: every film in the BFI collection.</p></div><button class="btn primary" type="button" data-inx="bfi">Play it</button></div>
+          <div class="inx"><div><b>The Criterion Collection at Grifflix</b>
+            <p><i>Where:</i> the <b>C</b> button in the bar, after A24 and the BFI, for members signed in (not visitors).<br><i>When:</i> each time the C is pressed; about four seconds, or a tap or Enter skips it.<br><i>Then:</i> The Criterion Collection’s page.</p></div><button class="btn primary" type="button" data-inx="criterion">Play it</button></div>
+          <div class="inx"><div><b>NEON at Grifflix</b>
+            <p><i>Where:</i> the <b>NEON</b> button in the bar, the last of the collections, after Moviedrome’s tape, for members signed in (not visitors).<br><i>When:</i> each time it’s pressed; about five seconds, or a tap or Enter skips it. In the dark, NEON’s own sign, its tubes striking on in green with a crackle, flickering, then steady, humming and glowing on the wall; “at GRIFFLIX” under it, then how many NEON films are in Grifflix and the years they span.<br><i>Then:</i> the NEON page, in NEON’s own look: its films as NEON shows them, each in NEON’s own still.</p></div><button class="btn primary" type="button" data-inx="neon">Play it</button></div>
         </div>
         <div class="thxview" id="inxview" hidden><div class="row"><b id="inxname"></b><span class="state"><a class="btn" id="inxopen" target="grifflix-preview" rel="noopener">Open it full screen</a></span></div><div class="thxfmt" id="inxfmt" role="group" aria-label="Shown on"><button type="button" data-fmt="computer" class="on">Computer</button><button type="button" data-fmt="iphone">iPhone</button><button type="button" data-fmt="ipad">iPad</button><button type="button" data-fmt="tv">TV</button></div><div class="thxbox" id="inxbox"><iframe id="inxf" title="The intro, playing" allow="autoplay"></iframe></div></div>
       </section>
@@ -5418,7 +5420,7 @@ var feats = function (doc) {
   });
   addEventListener('resize', thxFit);
   // (the intros: each played in its own preview, from the draft)
-  var INX = null, INF = 'computer', INXN = { leader: 'The 3 2 1', criterion: 'The Criterion Collection at Grifflix', a24: 'A24 at Grifflix', bfi: 'BFI at Grifflix' };
+  var INX = null, INF = 'computer', INXN = { leader: 'The 3 2 1', criterion: 'The Criterion Collection at Grifflix', a24: 'A24 at Grifflix', bfi: 'BFI at Grifflix', neon: 'NEON at Grifflix' };
   function inxFit() {
     var f = FMT[INF], box = $('#inxbox'), wrap = $('#inxview'); if (!box || wrap.hidden) return;
     var k = Math.min(wrap.clientWidth / f[0], Math.max(320, innerHeight * .78) / f[1], 1);

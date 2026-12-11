@@ -5,7 +5,7 @@ other specialist collections"). A new NEON film is then recognised: the Mac puts
   python3 _grifflix/neon_list.py
 
 Each film: its title (t), year (y), directors (d), its address on NEON's site (u), the still NEON shows for it (img), its release date
-(r) and NEON's one line about it (h).
+(r), NEON's one line about it (h) and the colours NEON draws its page in (c).
 A list that comes back much shorter than the one kept (NEON's page changed, or didn't load) is not saved: the old one stays.
 
 Read from the page itself, as it comes from NEON's server: its films' details are in the data the page carries (its "RSC" payload),
@@ -73,6 +73,8 @@ def read(page):
         im = re.search(r'<img[^>]+src="/_next/image\?url=([^&"]+)', card)
         if m and im and m.group(1) not in stills:
             stills[m.group(1)] = urllib.parse.unquote(html.unescape(im.group(1)))
+    # (the colours NEON gives its films, each film's own (Anora's pink, Parasite's blue): its page drawn in them, as NEON's is)
+    pal = dict(re.findall(r'\{"id":"gid://shopify/Metaobject/(\d+)","fields":\[\{"key":"color","value":"(#[0-9a-fA-F]{6})"', raw))
     films, seen = [], set()
     for m in re.finditer(r'"path":"/film/([^"]+)"', raw):
         slug = m.group(1)
@@ -89,10 +91,16 @@ def read(page):
         if not re.match(r'^(19|20)\d\d$', y):
             y = (o.get('releaseDate') or '')[:4]
         d = [str(x.get('name') or '').strip() for x in o.get('directedBy') or [] if isinstance(x, dict) and str(x.get('name') or '').strip()]
+        cp = o.get('colorPalette')
+        try:
+            cids = json.loads(cp.get('value') or '[]') if isinstance(cp, dict) else []
+        except ValueError:
+            cids = []
+        cols = [pal[x.rsplit('/', 1)[-1]] for x in cids if isinstance(x, str) and x.rsplit('/', 1)[-1] in pal]
         fi = o.get('featuredImage')
         img = stills.get(slug) or (fi.get('url') if isinstance(fi, dict) else '')
         films.append({'t': html.unescape(str(o['title'])).strip(), 'y': int(y) if y.isdigit() else None, 'd': d, 'u': slug,
-                      'img': img or '', 'r': val(o.get('releaseDate')), 'h': val(o.get('headline'))[:400]})
+                      'img': img or '', 'r': val(o.get('releaseDate')), 'h': val(o.get('headline'))[:400], 'c': cols[:2]})
     films.sort(key=lambda f: (-(f['y'] or 9999), f['t'].lower()))
     return films
 
