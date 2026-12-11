@@ -1096,6 +1096,7 @@ def run(check=False):
 SOURCES = [{'remote': REMOTE, 'path': FOLDER, 'name': 'Google Drive', 'delete': True},
            {'remote': 'torbox', 'path': '', 'name': 'TorBox', 'delete': False}]
 SEEN = os.path.join(HOME, 'fetched.json')
+UNSEEN_ONCE = ('The Boxer 1997 1080p BluRay HEVC x265 5.1 BONE/',)
 MINE = os.path.getmtime(os.path.abspath(__file__))   # (this version: a newer one, put here by Update everything, taken up between films)
 STATUS = os.path.join(HOME, 'fetch-status.json')
 FIRST = os.path.join(HOME, 'fetch-first.json')   # (John's: the downloads he wants next, from the admin page: John, 15 Nov 2026, "Can I prioritise what's coming in next from torbox?")
@@ -1417,12 +1418,54 @@ def real_worth(f, mins=None):
         return None, 0
 
 
-def whole(f):
+def runtime_of(tid):
+    """A film's running time on TMDB, in minutes, as the gateway keeps it (~/Grifflix/tmdb-runtimes.json); 0 if not known."""
+    try:
+        return int((json.load(open(os.path.join(HOME, 'tmdb-runtimes.json'))).get(str(tid or '')) or {}).get('rt') or 0)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 0
+
+
+def picture_end(f):
+    """How far a file's picture really runs, in seconds: read through, the picture copied to nowhere (as the gateway's cut_real), as a
+    background job. None if it couldn't be read."""
+    ff = '/Applications/Jellyfin.app/Contents/MacOS/ffmpeg'
+    ff = ff if os.path.exists(ff) else 'ffmpeg'
+    cmd = [ff, '-v', 'error', '-nostdin', '-i', f, '-map', '0:v:0', '-c', 'copy', '-f', 'null', '-', '-progress', 'pipe:1', '-nostats']
+    if os.path.exists('/usr/sbin/taskpolicy'):
+        cmd = ['/usr/sbin/taskpolicy', '-b'] + cmd
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=1800).stdout
+    except Exception:
+        return None
+    t = [int(l.split('=', 1)[1]) for l in out.splitlines() if l.startswith('out_time_us=') and l.split('=', 1)[1].strip().isdigit()]
+    return max(t) / 1e6 if t else None
+
+
+def whole(f, rt=0):
     """Whether a film's file holds all of it: (True, None, mins) when it does, (False, at, mins) when it stops partway, at about `at` of its
     `mins` minutes; (None, None, None) if it can't be told. A file can say it's 111 minutes long and stop at 47, its index whole and the rest
     of its data missing (John, 10 Dec 2026, Backrooms: "it stops at 47 no matter what I do"): its picture and sound by the index need more
     bytes than the file has (an MP4's index lists every piece; an MKV's tags give each stream's bytes), and nothing can be read from its
-    last minute."""
+    last minute. One that looks cut off that way is read through, and is whole if its picture runs to within 3 minutes of its file's length
+    or of the film's own running time (rt, minutes, TMDB's): The Boxer's Blu-ray copy, its sound 7 minutes past its picture, 113.6 of 120.5
+    and TMDB's 114, was turned away as cut off (John, 11 Dec 2026, "I thought I'd replaced the boxer but the message to replace is still
+    there")."""
+    r = whole_(f)
+    if r[0] is not False:
+        return r
+    end = picture_end(f)
+    if end is None:
+        return r
+    dur = (r[2] or 0) * 60
+    if end >= dur - 180 or (rt and end >= rt * 60 - 180):
+        log('  %s: its picture runs to %.1f minutes, %s: whole' % (os.path.basename(f), end / 60, 'its running time on TMDB (%d)' % rt if rt and end < dur - 180 else 'its end'))
+        return True, None, r[2]
+    return False, round(end / 60, 1), r[2]
+
+
+def whole_(f):
+    """whole's quick look: the file's index and size, and its last minute."""
     fp = '/Applications/Jellyfin.app/Contents/MacOS/ffprobe'
     fp = fp if os.path.exists(fp) else 'ffprobe'
     try:
@@ -1976,6 +2019,19 @@ def _run(check):
         seen = json.load(open(SEEN))
     except (OSError, ValueError):
         seen = {}
+    try:   # (a download turned away wrongly, offered again, once each: The Boxer's Blu-ray copy, said to be cut off, 11 Dec 2026)
+        once_f = os.path.join(HOME, 'fetched-again.json')
+        once = json.load(open(once_f)) if os.path.exists(once_f) else []
+        again = [k for k in seen for a in UNSEEN_ONCE if a not in once and a in k]
+        if again or any(a not in once for a in UNSEEN_ONCE):
+            for k in again:
+                seen.pop(k, None)
+                log('Offered again: %s (turned away as cut off when it wasn’t)' % k.split(':', 1)[-1].split('|')[0])
+            json.dump(seen, open(SEEN + '.tmp', 'w'))
+            os.replace(SEEN + '.tmp', SEEN)
+            json.dump(sorted(set(once) | set(UNSEEN_ONCE)), open(once_f, 'w'))
+    except (OSError, ValueError) as e:
+        log('Offered again: %s' % e)
     if not check and os.path.isdir(STAGE):   # (the Mac's own disk too)
         for n_ in os.listdir(STAGE):
             x_ = os.path.join(STAGE, n_)
@@ -2324,7 +2380,7 @@ def _run(check):
             return
         # (all of the film in it, not an index for 111 minutes and the data for 47 (Backrooms, 10 Dec 2026)): one to go in place of a film here
         # only if it's whole; a new one comes in all the same, said, and is on the Replace tab
-        wh_, wat_, wof_ = whole(part)
+        wh_, wat_, wof_ = whole(part, runtime_of(p.get('tid')))
         if wh_ is False:
             if p.get('replace'):
                 log('  %s: this copy is cut off too (it stops at about %s of its %s minutes): the one here kept, this left in %s' % (title, wat_, wof_, src['name']))
@@ -2665,7 +2721,7 @@ def beside_cut():
                 if st_.st_size > 300e6 and time.time() - st_.st_mtime > 120:
                     others.append(f_)
             for new in sorted(others, key=os.path.getsize, reverse=True):
-                ok_, at_, mins_ = whole(new)
+                ok_, at_, mins_ = whole(new, runtime_of((it.get('ProviderIds') or {}).get('Tmdb')))
                 if ok_ is not True:
                     log('%s: %s is beside the cut-off copy, but %s' % (it.get('Name'), os.path.basename(new), 'it’s cut off too' if ok_ is False else 'it couldn’t be read'))
                     continue

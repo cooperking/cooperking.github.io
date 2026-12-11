@@ -361,7 +361,10 @@ def cut_checked(checks, path, est):
     """Where a film's file stops, in minutes, as measured by reading it through (cut_real), once it has been; until then the estimate from
     its size (cut_mins). The estimate is fair for an MP4 but not an MKV, whose stream rates are only tags: Tongues Untied was said to stop
     at 37 minutes and stops at 14, Gladiator II at 126 of 138 when its data runs to 137 (10 Dec 2026). Measured on that file at that size,
-    so a new copy is measured again. Cut only when the data ends over 3 minutes early: a minute short is the end credits."""
+    so a new copy is measured again. Cut only when the data ends over 3 minutes early: a minute short is the end credits. And not when its
+    picture runs to the film's own running time on TMDB (rt), though its file says it's longer: The Boxer's sound runs 7 minutes past its
+    picture, 113.6 minutes of 120, and TMDB has it at 114 (John, 11 Dec 2026, "I thought I'd replaced the boxer but the message to replace is
+    still there": its Blu-ray copy, the same, was turned away as cut off too)."""
     c = (checks or {}).get(path or '')
     if not c or c.get('end') is None:
         return est
@@ -370,7 +373,8 @@ def cut_checked(checks, path, est):
             return est
     except OSError:
         return est
-    return round(c['end'] / 60, 1) if c.get('secs') and c['end'] < c['secs'] - 180 else None
+    short = c.get('secs') and c['end'] < c['secs'] - 180 and not (c.get('rt') and c['end'] >= c['rt'] - 180)
+    return round(c['end'] / 60, 1) if short else None
 
 
 def cut_real(path, stop):
@@ -7910,7 +7914,15 @@ def measure_cut(g):
     view_at = os.path.expanduser('~/Grifflix/library-view.json')
     view = load(view_at, {}) or {}
     checks = load(CUT_CHECKS, {}) or {}
-    todo = []
+    todo, done = [], {}
+
+    def rt_of(x):   # (the film's own running time on TMDB, in seconds; 0 if not known)
+        try:
+            it_ = g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, x['id'])) or {}
+            tid_ = (it_.get('ProviderIds') or {}).get('Tmdb')
+            return (tmdb_runtime(g, tid_)['rt'] or 0) * 60 if tid_ and it_.get('Type') == 'Movie' else 0
+        except Exception:
+            return 0
     for x in view.get('films') or []:
         c_ = rows_.get(x.get('id') or '') or {}
         p_ = c_.get('p')
@@ -7922,7 +7934,14 @@ def measure_cut(g):
             continue
         if (checks.get(p_) or {}).get('size') != sz:
             todo.append((x, p_, sz))
-    done = {}
+        elif 'rt' not in checks[p_]:   # (read through before its running time was kept with it: that added, no need to read it again)
+            checks = load(CUT_CHECKS, {}) or {}
+            checks.setdefault(p_, {})['rt'] = rt_of(x)
+            save(CUT_CHECKS, checks)
+            done[x['id']] = cut_checked(checks, p_, x.get('cut'))
+            if not done[x['id']]:
+                log('Where %s stops: %.1f minutes, its whole running time on TMDB (%d), though its file says %d: not cut off' % (
+                    x.get('n') or '?', checks[p_]['end'] / 60, round(checks[p_]['rt'] / 60), round((checks[p_].get('secs') or 0) / 60)))
     for x, p_, sz in todo:
         if someone_watching(g):
             break
@@ -7939,7 +7958,7 @@ def measure_cut(g):
         except Exception:
             pass
         checks = load(CUT_CHECKS, {}) or {}
-        checks[p_] = {'size': sz, 'end': round(end, 1), 'secs': round(secs, 1), 'errs': errs, 'name': x.get('n'), 'at': int(time.time())}
+        checks[p_] = {'size': sz, 'end': round(end, 1), 'secs': round(secs, 1), 'rt': rt_of(x), 'errs': errs, 'name': x.get('n'), 'at': int(time.time())}
         save(CUT_CHECKS, checks)
         done[x['id']] = cut_checked(checks, p_, x.get('cut'))
         log('Where %s stops, read through: %s of its %d minutes%s (said %s; %d s to read%s)' % (
