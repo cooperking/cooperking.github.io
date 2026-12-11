@@ -1,4 +1,74 @@
 {
- "songs": {},
+ "songs": {
+  "7wK3vFraZXIjVxOqObajAL": {
+   "n": 305,
+   "title": "スポーツマン - 2019 Remastering",
+   "artist": "Haruomi Hosono",
+   "written": "2026-12-11T06:17:47+00:00",
+   "s": [
+    {
+     "t": "When Haruomi Hosono played it at a show in Bali about 40 years on, the crowd of foreigners all sang along, leaving him baffled: “Why does everyone know it?”",
+     "u": "https://www.hitachi.com/ja-jp/products/digital/highlights/insights/liberal-arts/17728769/",
+     "src": "Hitachi: 細野晴臣氏 interview with Shu Yamaguchi (19 Nov 2024) (saved: pages/hitachi_hosono_interview.txt)",
+     "q": "このあいだ、バリ島でライブをやったんですけど、「スポーツマン」という40年くらい前の曲を演奏したら、みんなが歌うんですよね。お客さんは外国人ですよ。「えっ？なんでみんな知っているんだろう」って、びっくりしました。"
+    },
+    {
+     "t": "Haruomi Hosono recorded it for Philharmony, an album he set out to make entirely on his new Emulator sampler, serial number 060; Stevie Wonder had got the first.",
+     "u": "https://www.redbullmusicacademy.com/lectures/haruomi-hosono",
+     "src": "Red Bull Music Academy: Haruomi Hosono lecture, Tokyo 2014 (saved: pages/rbma_hosono_lecture.txt)",
+     "q": "a musical sampler called the Emulator was released and I bought one even though it was expensive. ... The Emulator is an American product and Stevie Wonder got the first unit. It had serial numbers on it and mine was 060. I decided to record a whole album with it ... I was sleeping on the studio floor"
+    },
+    {
+     "t": "Haruomi Hosono’s song had no music video for over 40 years until 2 July 2024, when a visualiser built from the Philharmony sleeve artwork came out.",
+     "u": "https://www.110107.com/s/oto/news/detail/TP03352?ima=0000&oto=ROBO004",
+     "src": "otonano (Sony Music): ‘スポーツマン’ visualiser MV news, 2 July 2024 (saved: pages/otonano_sportsman_visualizer.txt)",
+     "q": "収録曲「スポーツマン」は、発売から40年以上経った今でも、日本のみならず海外で圧倒的な人気を誇っている。これまで同曲のミュージック・ビデオは存在しなかったが、今回アルバム・ジャケットのアートワークを駆使したヴィジュアライザーMVが制作された"
+    },
+    {
+     "t": "Light in the Attic put Haruomi Hosono’s song on Pacific Breeze in 2019, the first fully licensed collection of Japanese city pop released outside Japan.",
+     "u": "https://thequietus.com/articles/26182-light-in-the-attic-pacific-breeze-japanese-pop",
+     "src": "The Quietus: Light In The Attic Announces Japanese Pop Compilation (12 March 2019)",
+     "q": "the compilation is the first fully-licensed collection of Japanese City Pop outside of the country. ... Listen to Haruomi Hosono’s track ‘Sports Men’, which features on the compilation, above."
+    }
+   ],
+   "a": {
+    "370nbSkMB9kDWyTypwWYak": {
+     "name": "Haruomi Hosono",
+     "f": [
+      {
+       "t": "Harry Styles said his 2022 album Harry’s House was named after Haruomi Hosono and Hosono House, the album he released in the 1970s.",
+       "u": "https://en.wikipedia.org/wiki/Haruomi_Hosono",
+       "src": "Wikipedia: Haruomi Hosono (saved: pages/Haruomi_Hosono.txt)",
+       "q": "Harry Styles, who explained that his 2022 album, Harry's House, was \"named after Haruomi Hosono, who released an album in the '70s called Hosono's House.\""
+      },
+      {
+       "t": "When Yellow Magic Orchestra, his band, and Snakeman Show sampled only the intro of Elmer Bernstein’s The Magnificent Seven theme, Bernstein demanded credit and expensive royalties; never again, he says.",
+       "u": "https://www.redbullmusicacademy.com/lectures/haruomi-hosono",
+       "src": "Red Bull Music Academy: Haruomi Hosono lecture, Tokyo 2014",
+       "q": "when YMO and Snakeman Show released an album that contained a sample from Elmer Bernstein ... It’s “The Magnificent Seven.” ... We only used its intro but Bernstein asked us for his credit and royalties. They’re expensive. We won’t let it happen again."
+      },
+      {
+       "t": "He once spotted John Lennon in Karuizawa but thought it better to leave him alone, explaining that the Japanese, like him, are quiet.",
+       "u": "https://www.redbullmusicacademy.com/lectures/haruomi-hosono",
+       "src": "Red Bull Music Academy: Haruomi Hosono lecture, Tokyo 2014",
+       "q": "Japanese are quiet. I saw John Lennon at Karuizawa, but thought better to leave him alone. Most Japanese are like me."
+      },
+      {
+       "t": "His stage name, Harry Hosono, was inspired by Japanese Americans in Hawaii; he saw himself playing a comedian’s role, like Japanese comics with westernised names such as Frankie Sakai.",
+       "u": "https://www.redbullmusicacademy.com/lectures/haruomi-hosono",
+       "src": "Red Bull Music Academy: Haruomi Hosono lecture, Tokyo 2014",
+       "q": "My stage name was Harry Hosono. It was inspired by Japanese Americans in Hawaii. In Japan, there were many comedians with westernized names, like Frankie Sakai or Tani Kei. I was sort of playing a role of comedian."
+      }
+     ]
+    }
+   },
+   "nf": {
+    "t": "Forty years on, a Bali crowd sang it back to its writer, who had no idea how they knew it",
+    "u": "https://www.hitachi.com/ja-jp/products/digital/highlights/insights/liberal-arts/17728769/",
+    "src": "Hitachi: 細野晴臣氏 interview (19 Nov 2024)",
+    "q": "このあいだ、バリ島でライブをやったんですけど、「スポーツマン」という40年くらい前の曲を演奏したら、みんなが歌うんですよね。お客さんは外国人ですよ。「えっ？なんでみんな知っているんだろう」って、びっくりしました。"
+   }
+  }
+ },
  "about": "Song facts written and checked, waiting for John to sign them off on the Songs tab of songs/admin.html. Each fact: t the fact, u and src its source, q the words in the source that back it."
 }
