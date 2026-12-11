@@ -142,7 +142,7 @@ Grep these when adding a theme that needs special handling:
 - `'picture'`/`'blank'` T:2517–2522 (`monthTint` own palette), 3170–3175 (music).
 - `'globe'` T:2529, 3434, plus CSS 989–997 (page background image).
 - `.th-globe` snow T:3376–3378.
-- Click-through selector list T:3363 (`.zstagef, .bigmoon, .mfilm, .globe, .codepic, .reelscreen, .cposter, .tcentre h2`). A new centrepiece that should open the day's film must be added here.
+- Click-through selector list T:3363 (`.zstagef, .bpcover, .bigmoon, .mfilm, .globe, .codepic, .reelscreen, .cposter, .tcentre h2`; `.bpcover` is Bedford Falls' book). A new centrepiece that should open the day's film must be added here.
 - theme_films.py skips picture and blank; admin `firstJob` skips picture and blank.
 
 ---
@@ -187,7 +187,8 @@ Secret days show `<h2>Coming soon</h2>`. Position and size come from CSS (`.hinf
 - `vAt(el,x,y,s,r,o,z)` T:3150–3154: transform, opacity and z-index; pointer-events are off when o<.3.
 - `near(k)` T:3155. `seeded(n)` T:3141.
 - `fxTween`/`fxReset`/`clamp01` T:3892–3914.
-- `snowfall(host, o)` T:4690–4726 (canvas).
+- `snowfall(host, o)` T:4690–4726 (canvas). Options: `density`, `big`, `alpha`, `slow`, `wind`, `near`, and `res` (the canvas's scale: Bedford Falls draws at .5 on a TV). `themeStart` gives every `.snow` a canvas, and outside Kane's globe a `.snowfront` layer in front (not on a TV).
+- 3D pages (Bedford Falls' pop-up book): a perspective on the theme's `.th`, each page and street with its own transform from the book's centre, pages `preserve-3d`, and z-index from each plane's angle to the eye (`zf`).
 
 **Performance measures for Fire TV**:
 - Canvas DPR is 1 on TV (T:3985, 4696). Snow density is ×0.45 on TV (T:4695).

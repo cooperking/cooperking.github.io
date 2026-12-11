@@ -204,6 +204,8 @@ Sources: John's messages (7–14 Nov 2026), 15 session summaries, and the dated 
 - Baseline, 14 Nov (perf.js, TV, 6× slower), work while idle / layouts in six moves: corridor .007/6, slices .002/189, umbrellas .005/11, code .020/6, spiral .007/6, tron .009/12, pinboard .004/6, moon .005/162, reel .008/6, oz .008/6, table .126/6, **globe 2.56/127 (heaviest by far: its snow canvas runs constantly; 34 fps moving)**. Slices and moon still lay out every frame while moving, without dropping frames yet.
 - 14 Nov, Kane's globe fixed (John: "It's on December for last year so should be fixed"): snow drawn at the screen's own size (dpr 1) and 30 times a second (20 on a TV), each flake size drawn once and copied (`flakeAt`), its canvas size checked once a second, nothing drawn while the page is hidden; the globe placed on the picture now and then rather than every step (`fit()` measured the page each step); the shake by `element.animate` rather than a class taken off and on (`void offsetWidth` laid the page out each day). Result: idle 2.56 → about 1.1–1.3 s, layouts in six moves 127 → 13, 34 → 53+ fps moving. Falling snow is a canvas drawn constantly, so a snow theme stays above the idle budget: keep flakes few, never more than one full-screen snow layer per scene if building a new one, and consider pre-rendered snow tiles moved by `transform` (no per-frame drawing) for any new snow.
 
+- 11 Dec 2026 (perf.js, TV, 6× slower), idle work / layouts in six moves / work moving / frames: the old Bedford Falls 1.92 s / 6 / 3.95 s / 47 fps; Kane's globe 1.40 / 19 / 3.08 / 57. The snow canvas is all of that idle work: the pop-up book without snow was .008 s at rest. The new Bedford Falls draws one snow layer at half size on a TV: .74 / 12 / 3.3 / 55 (only the snow over the idle budget). Lasso the Moon: .007 / 6 / 3.35 / 57.
+
 ### Reduced motion and accessibility
 - `CALM` (`prefers-reduced-motion`): tweens are instant, the wipe becomes a fade, and decorative CSS animations stop (twinkles, Big Board paths, flicker, grain, projector).
 - Ink must be readable: check WCAG contrast for every pairing (done for brand colours: cream on blue 9.6:1, orange accent 4.7:1).
@@ -347,6 +349,11 @@ Sources: John's messages (7–14 Nov 2026), 15 session summaries, and the dated 
 66. Films not pulled onto the month's 1st after setting themes → admin Save does all 1sts, past months too.
 67. Kane image black for John because the browser cached a 404 from before Pages deployed → version asset URLs (`?v=2`).
 68. Grifflix's film strip lost its sprocket holes, and its film sat off centre, on frames whose poster isn't 2:3 (20 Nov 2026: "there's no sprockets on the film here - and the pictures are drifting again") → the shared `.podd` rule (`background-size: contain`, for odd-shaped posters) was sizing the frame's own background, which in `picture` is the film and its holes. A theme that draws its film or frame in a day's background must be left out of `.podd` (`.th:not(.th-picture)`) and fit the poster in its own layer (`::before`).
+69. Lasso the Moon's rope was an SVG path whose `d` was set every frame: 229 layouts in six moves (11 Dec 2026) → a line that changes every frame is drawn on a canvas, not as SVG attributes.
+70. Bedford Falls' "Coming soon" sat on a side building, not in the shop window: the rule set `left`/`top` and then `inset: auto`, which put them back to auto → never follow `left`/`top` with `inset` in the same rule; use `inset: top right bottom left`.
+71. A dark box showed behind a day to come in the pop-up book: the shared `.th .vday.soon` background (three classes) beat the theme's `.th-x .vday { background: none }` → a theme that draws its own day clears `.th-x .vday.soon` too.
+72. The pop-up book's TV ring was cream round a window in a cream shop front, so nothing showed → the focus ring's colour must stand out against what is round it, checked on the TV screenshot after a key press.
+73. Bedford Falls looked "basic" (11 Dec 2026): flat blocks in a row, sliding along → the movement is the idea; John chose the rework from short clips as well as pictures. When the idea is how the days move, send clips (Playwright `recordVideo`, made mp4 with ffmpeg) with the pictures.
 
 ---
 
@@ -514,12 +521,23 @@ The default order (`THEMES`/`themes.json`) is Jan corridor, Feb slices, Mar umbr
 - History: dropped as "least interesting" (8 Nov), brought back (9 Nov).
 
 **Bedford Falls: It's a Wonderful Life (1946, Capra)**
-- A new theme on 9 Nov.
-- Idea: the main street at night in snow, a shop per day with the film in its lit window; a bell rings on the Christmas tree at each.
+- A new theme on 9 Nov: the main street at night in snow, a shop per day with the film in its lit window; a bell rang on the Christmas tree at each. On December 2026.
+- Reworked 11 Dec 2026. John: "Can we redo the current Bedford Falls theme to look less basic. The most interesting thing about themes is an innovative way that the films move, so that would be good."
+- Two concepts were sent as pictures and short clips (computer, TV, iPhone): a pop-up book and Lasso the Moon. John: "Use picture book - save the other one for later use too" (11 Dec).
+- Idea now: a Christmas pop-up book. Each day is a spread and the swipe turns the page. The day's street (paper buildings with snow on their roofs and lit windows, the day's shop in the middle with a Bedford Falls name on its sign: Bailey Bros. Building & Loan, Gower Drugs, the Bijou, the Emporium, Martini's, the Trust & Savings, Bailey Park, the hotel) folds up out of the book with the film in its window. The day before's street folds flat under the turning page. On the near page the "You are now in Bedford Falls" sign, a lamp and a fir stand up in front. Date tabs on the pages' edges show the month: days gone at the back, days to come at the front.
+- Mechanics (real, wherever the finger stops): page k's angle is `180 × clamp01(at − k + 1)`. Each day's street stands at half the angle between its two pages. The near page's front row stands at half the angle between that page and the one before. Pages, streets and the front row are CSS 3D (each element's own transform; pages `preserve-3d`), and only the pages and streets near the day exist.
+- What hides what: every page and street hinges on the spine. Of two such planes, the one whose angle is nearer the eye's (90° less the book's tilt) is in front; ties (pages lying flat together) go to the top of the pile. That one rule gives the right order through the whole turn (`zf` in `draw`).
 - Colour: the 1946 one-sheet: cream #f9ead1, red title #e8402a, blue #025f92, Mary's green #0b4946 as the background, yellow #f6d47f.
 - Font: Stint Ultra Condensed.
-- Snow: canvas, realistic ("can snow be much better", 9 Nov).
+- Snow: canvas, realistic ("can snow be much better", 9 Nov). A back layer and a few big near flakes in front; on a TV, the back layer only, drawn at half size.
 - Music: Dimitri Tiomkin, "Main Title / Heaven".
+- Tapping the book (`.bpcover`) opens the day's film. The keyboard and TV ring is red round the shop window: cream would vanish against the cream shop front.
+
+**Lasso the Moon: It's a Wonderful Life (1946, Capra)** (`lasso`, parked 11 Dec 2026, "save the other one for later use")
+- Made alongside the pop-up Bedford Falls. Idea: "You want the moon?" The days hang as moons over the old Granville house, along the moon's arc: days gone to the left, days to come to the right. The swipe throws George's lasso: the day you were on is let go and floats back up, the loop flies out to the next day, and the rope pulls it down to the front, taut. In the air the rope trails slack.
+- The frame: 0:26:00, George and Mary from behind at the old Granville house at night, from the 1080p BDRip on the Internet Archive (a colorised copy, made black and white with `hue=s=0`). Duotone night green #031110 to cream #f6ead0, levels lifted. Widened on its left into the dark (`iawl-granville-wide.webp`, 2500×1225, the film's own 1600 on the right: a mirrored, blurred and darkened extension), fitted to the height and kept to the right. George's hand is at (760, 880) of the film's own frame.
+- Each day is a poster on a cream moon disc (`::before`, with craters); the poster is its own layer (`.blp`). The rope is drawn on a canvas (an SVG path changed every frame laid the page out every frame).
+- Colour and font: Bedford Falls'. Not yet given music or a month.
 
 **The Deep: Jaws (1975, Spielberg)**
 - Idea: the poster's composition, with the surface above and days sinking into the deep. Then John's 12-frame attack image (`jaws-attack.webp`) was animated with the swipe, always forward, once per movement, the sea's surface swelling with the strike. Days are to the left, never over the shark.

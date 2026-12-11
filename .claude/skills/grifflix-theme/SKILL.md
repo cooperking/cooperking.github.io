@@ -41,6 +41,8 @@ Write the findings, with sources and confidence, into the theme's `//` comment a
 Make two or three distinct ideas for how the month's days move through the scene (the movement must be creative, real
 rather than faked, and driven by the swipe, not a played animation). Build each roughly enough to screenshot, run
 `preview.js` on each, and **send John the pictures** (computer, iPhone, TV). He decides from pictures, never descriptions.
+When the idea is how the days move, send short clips too (a few day steps each way, computer and phone: Playwright
+`recordVideo`, then ffmpeg to mp4): Bedford Falls' rework was chosen from its clips (11 Dec 2026).
 
 ### 4. Build the chosen one
 Follow anatomy.md's checklist (registry entry, fonts, `THEMEFX.<key>`, CSS, images, music, theme film). Edit only

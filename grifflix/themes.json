@@ -189,6 +189,13 @@
    "film": "It’s a Wonderful Life",
    "year": 1946
   },
+  "lasso": {
+   "bg": "#0b4946",
+   "ink": "#fff",
+   "name": "Lasso the Moon",
+   "film": "It’s a Wonderful Life",
+   "year": 1946
+  },
   "autumn": {
    "bg": "#c4321f",
    "ink": "#fff",
