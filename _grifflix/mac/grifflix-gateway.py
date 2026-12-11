@@ -1799,7 +1799,14 @@ def make_handler(g):
                         nox_ = time.time() - float((g.st.get('macagent') or {}).get('nox265') or 0) < 86400
                         ok_ = [i_ for i_, y in enumerate(Q) if not (mini_on and y.get('from') == 'mini' and y.get('kind') == 'remux')
                                and not (nox_ and y.get('from') == 'mini' and y.get('kind') in ('convert', 'shrink'))]
-                        at_ = next((i_ for i_ in ok_ if str(Q[i_].get('why') or '').startswith('format')), ok_[0] if ok_ else None)
+                        # (and then the heaviest to stream first: the whole aim is films that play easily over Grifflix: John, 11 Dec 2026)
+                        def heavy_(i_):
+                            m_ = re.search(r'\(([\d.]+) Mbps', str(Q[i_].get('why') or ''))
+                            return float(m_.group(1)) if m_ and Q[i_].get('kind') in ('convert', 'shrink') else 0.0
+                        at_ = next((i_ for i_ in ok_ if str(Q[i_].get('why') or '').startswith('format')), None)
+                        if at_ is None and ok_:
+                            hv_ = max(ok_, key=heavy_)
+                            at_ = hv_ if heavy_(hv_) > 0 else ok_[0]
                         if at_ is None:
                             return self.send_json(200, {'wait': 'empty' if not Q else 'the Mac mini is repackaging the rest' if not nox_ else 'the Mac mini has the rest'})
                         x = Q.pop(at_)
@@ -9741,6 +9748,30 @@ def mac_job(iid, force=False):
     return 200, {'token': tok, 'name': plan['item'].get('name')}
 
 
+def queue_fix_1211(g):
+    """Once: the films passed over on 11 Dec 2026 at 18:45-18:50, when their plans failed on a fault of Grifflix's own ("x265_10 is not
+    defined"), back on the queue as they were, not left off it for a week (Suddenly not: a 1920 x 1280 picture isn't made again now)."""
+    if g.st.get('fix1211'):
+        return
+    back = [('50c3e6929172f67137fb3f5ce061cb79', 'One Battle After Another', '34.4 Mbps of picture, HEVC', 37.3),
+            ('ec7a102f3453a9c8ff8ca2d46740a2d6', 'Je Tu Il Elle', '36.8 Mbps of picture, H.264', 21.4),
+            ('e211d1343c507720d4121f66c8428299', 'The Burmese Harp', '28.0 Mbps of picture, H.264', 21.1),
+            ('c06352844ec4fd2de7be735918dd273a', 'Masculin Féminin (1966)', '12.0 Mbps of picture, HEVC', 6.7)]
+    P_ = load(MACQ + '.passed', []) or []
+    save(MACQ + '.passed', [y for y in P_ if 'is not defined' not in str(y.get('why') or '')])
+    Q = load(MACQ, []) or []
+    have = set(y.get('id') for y in Q)
+    k = next((i for i, y in enumerate(Q) if not y.get('first')), len(Q))
+    for iid, name, rate, save_ in reversed(back):
+        if iid not in have:
+            Q.insert(k, {'id': iid, 'name': name, 'at': int(time.time()), 'from': 'mini', 'kind': 'shrink', 'force': True, 'save': save_,
+                         'why': 'to make smaller, carefully (%s: far bigger than it need be)' % rate})
+    save(MACQ, Q)
+    g.st['fix1211'] = int(time.time())
+    save(SETTINGS, g.st)
+    log('Queue for John’s Mac: One Battle After Another, Je Tu Il Elle, The Burmese Harp and Masculin Féminin back on the queue (passed over on a fault of Grifflix’s own)')
+
+
 def careful_cmd(cmd):
     """A plan whose picture is made again carefully, in software (convert.py CAREFUL: x265, more bits for dark areas)."""
     return any(str(c) == 'libx265' for c in cmd or []) and any('aq-mode=3' in str(c) for c in cmd or [])
@@ -17025,6 +17056,10 @@ def serve():
         SUBS.SUBDL['key'] = (g.st.get('subdl') or {}).get('key') or ''   # (Subdl, a second place to look for subtitles, with John's key)
         SUBS.SUBDL['log'] = log
     G_REF.append(g)   # (for what runs on its own: covers_now's synopses)
+    try:
+        queue_fix_1211(g)
+    except Exception as e:
+        log('Queue for John’s Mac: putting back the films passed over on 11 Dec didn’t work (%s)' % e)
     # (looks for duplicates left running by the gateway before this one (they only read the drive): stopped, so they don't pile up and starve
     # the media server; nine at once on 21 Nov 2026, load 85, and the site couldn't update)
     try:

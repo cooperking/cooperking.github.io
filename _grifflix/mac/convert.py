@@ -251,6 +251,17 @@ CAREFUL_H264, CAREFUL_HEVC = 10.0, 7.0   # (Mbps of picture at 1080p from which 
 CAREFUL_PRESET = 'medium'
 CAREFUL_CRF, CAREFUL_CRF_FORMAT = 18, 17
 CAREFUL_SAY = 'made in software (x265), never a video chip: on the Mac mini or your Mac, whichever is free'
+# (and every film made again no heavier than streams easily over Grifflix, whatever its quality setting asks: at most 10 Mbps at 1080p, 6 at
+# 720p, 4 smaller, as the Mac mini's own conversions as they play (LIVE_BR in the gateway), above a good streaming service's best. John, 11 Dec
+# 2026, "the whole aim is always to make the files playable easily over Grifflix. That is the full aim of the entire project": One Battle
+# After Another came out 34.8 Mbps, 42.2 GB. A film made smaller once before this and kept as it was (The Long Farewell, 36 Mbps, its grain
+# taking all a quality setting gave it) is tried again under it)
+CEIL_SINCE = 1797017400   # (11 Dec 2026, 19:30 UTC)
+
+
+def stream_top(w, h):
+    """The most a film made again may take (kbps), by the size it comes out at."""
+    return 10000 if (w >= 1700 or h >= 900) else 6000 if (w >= 1100 or h >= 600) else 4000
 
 
 def over_1080(w, h):
@@ -498,8 +509,8 @@ def gather():
                         log('  %s: the media server had no details of its file (read while being copied in?): asked to read it again' % g(it, 'Name'))
                     except Exception:
                         pass
-                if w and not w.startswith(REPACK) and g(it, 'Id') in NS_:   # (made once, and it saved too little, or came out poorer: left as it is)
-                    w = None
+                if w and not w.startswith(REPACK) and g(it, 'Id') in NS_ and not (CAREFUL and w.startswith(SHRINK) and (NS_[g(it, 'Id')] or {}).get('at', 0) < CEIL_SINCE):
+                    w = None   # (made once, and it saved too little, or came out poorer: left as it is; one from before the streaming ceiling tried again)
                 if w and g(it, 'Path') and os.path.exists(g(it, 'Path')):
                     name = g(it, 'Name') if types == 'Movie' else '%s S%02dE%02d' % (g(it, 'SeriesName'), g(it, 'ParentIndexNumber', 0), g(it, 'IndexNumber', 0))
                     out.append({'id': g(it, 'Id'), 'name': name, 'year': g(it, 'ProductionYear', ''), 'lib': lib, 'why': w, 'mode': 'remux' if w.startswith(REPACK) else 'shrink' if w.startswith(SHRINK) else 'convert',
@@ -1218,11 +1229,13 @@ def convert(item, ffmpeg, ffprobe, st):
         fmt_ = not (item.get('mode') == 'shrink' or str(item.get('why') or '').startswith('bigger than'))
         crf_ = CAREFUL_CRF_FORMAT if fmt_ else CAREFUL_CRF
         ten_ = x265_10(ffmpeg)
-        # (one converted for its format: no more than its own rate, twice it from AV1 or VP9; never below the line for a good copy)
-        vbv_ = []
+        # (no more than streams easily (stream_top); one converted for its format no more than its own rate either, twice it from AV1 or VP9;
+        # never below the line for a good copy)
+        top_ = stream_top(int(ow_), oh)
         if fmt_ and src_kbps > 0:
-            top_ = int(max(floor_, 1500, src_kbps * (2 if (v.get('codec_name') or '') in ('av1', 'vp9') else 1)))
-            vbv_ = ['-maxrate', '%dk' % top_, '-bufsize', '%dk' % (top_ * 2)]
+            top_ = min(top_, src_kbps * (2 if (v.get('codec_name') or '') in ('av1', 'vp9') else 1))
+        top_ = int(max(floor_, 1500, top_))
+        vbv_ = ['-maxrate', '%dk' % top_, '-bufsize', '%dk' % (top_ * 2)]
         cmd += ['-c:v', 'libx265', '-preset', CAREFUL_PRESET, '-crf', str(crf_)] + vbv_ + ['-x265-params', 'aq-mode=3:no-sao=1:log-level=error',
                 '-profile:v', 'main10' if ten_ else 'main', '-tag:v', 'hvc1', '-pix_fmt', 'yuv420p10le' if ten_ else 'yuv420p', '-vf', vf, '-disposition:v:0', 'default']
     elif HEVC_OUT:   # (HEVC, 8-bit, labelled hvc1; on John's Mac, Apple's hardware encoder at a quality: the gateway's vt_args)
@@ -2042,6 +2055,85 @@ def shrink_item(iid, name=None, mac=False):
             'rating': g(it, 'CommunityRating') or 0, 'gb': round(os.path.getsize(path) / 1e9, 1), 'added': g(it, 'DateCreated') or ''}
 
 
+# (what a careful conversion and its check use, defined before plan and finish below: John's Mac's plans failed with "x265_10 is not
+# defined", 11 Dec 2026)
+X265_10 = {}
+
+
+def x265_10(ffmpeg):
+    """Whether this ffmpeg's x265 makes 10-bit (a moment of test picture, once)."""
+    if ffmpeg not in X265_10:
+        try:
+            r = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=24', '-t', '0.5',
+                                '-c:v', 'libx265', '-preset', 'ultrafast', '-x265-params', 'log-level=error', '-profile:v', 'main10', '-pix_fmt', 'yuv420p10le', '-f', 'null', '-'],
+                               capture_output=True, timeout=120)
+            X265_10[ffmpeg] = r.returncode == 0
+        except Exception:
+            X265_10[ffmpeg] = False
+        log('  x265 here makes %s' % ('10-bit' if X265_10[ffmpeg] else '8-bit only'))
+    return X265_10[ffmpeg]
+
+
+LIFT = "lutyuv=y='clip((val-16)*4+16,16,235)'"   # (the shadows brought up four times, so blocks and bands in them show)
+
+
+def dark_scenes(ffmpeg, src, dur, n=6):
+    """A film's darkest moments that aren't black (a fade, titles): its keyframes' brightness, read quickly (keyframes only, small), the n
+    darkest at least a minute apart, between the first and last 3%."""
+    p = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-nostats', '-v', 'info', '-skip_frame', 'nokey', '-i', src, '-map', '0:v:0', '-an', '-sn', '-dn',
+                        '-vf', 'scale=320:-2,format=yuv420p,signalstats,metadata=print:key=lavfi.signalstats.YAVG', '-f', 'null', '-'],
+                       capture_output=True, text=True, timeout=5400)
+    seen, t_ = [], None
+    for line in p.stderr.splitlines():
+        m = re.search(r'pts_time:\s*([\d.]+)', line)
+        if m:
+            t_ = float(m.group(1))
+            continue
+        m = re.search(r'YAVG=([\d.]+)', line)
+        if m and t_ is not None:
+            seen.append((float(m.group(1)), t_))
+            t_ = None
+    pick = []
+    for y, t in sorted(x for x in seen if dur * .03 < x[1] < dur * .97 - 4 and x[0] >= 20):
+        if all(abs(t - t2) > 60 for _, t2 in pick):
+            pick.append((y, t))
+        if len(pick) >= n:
+            break
+    return pick
+
+
+def blockiness(ffmpeg, f, t, secs=3, size=None):
+    """How blocky a few seconds of a film are at t, its shadows brought up (ffmpeg's blockdetect: higher, more blocks)."""
+    vf = ('scale=%d:%d,' % size if size else '') + 'format=yuv420p,' + LIFT + ',blockdetect'
+    p = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-nostats', '-ss', '%.3f' % t, '-t', str(secs), '-i', f, '-map', '0:v:0', '-an', '-sn', '-dn',
+                        '-vf', vf, '-f', 'null', '-'], capture_output=True, text=True, timeout=1800)
+    m = re.findall(r'block mean: ([\d.]+)', p.stderr)
+    return float(m[-1]) if m else None
+
+
+def dark_check(ffmpeg, src, new, dur, w, h):
+    """A film made again, against the original, in its darkest scenes, its shadows brought up: no more blocks than the original had, give
+    or take a quarter (or half a point). Tried here (9 Dec 2026): a careful copy of a dark, grainy test scene had no more blocks than the
+    original (1.9 against 2.3); one at quality 22, 8-bit, 1.4 times (3.2); one starved as Obsession was, 3.4 times (7.9)."""
+    sc = dark_scenes(ffmpeg, src, dur)
+    if not sc:
+        return {'error': 'no scenes found to compare'}
+    a_, b_ = [], []
+    for _, t in sc:
+        x_ = blockiness(ffmpeg, src, t, size=(w, h) if w and h else None)
+        y_ = blockiness(ffmpeg, new, t)
+        if x_ is not None and y_ is not None:
+            a_.append(x_)
+            b_.append(y_)
+    if not a_:
+        return {'error': 'its scenes couldn’t be read'}
+    sa, sb = sum(a_) / len(a_), sum(b_) / len(b_)
+    worst = max(y_ - max(x_ * 1.5, x_ + 1.0) for x_, y_ in zip(a_, b_))
+    ok = sb <= max(sa * 1.25, sa + 0.5) and worst <= 0
+    return {'ok': ok, 'src': round(sa, 2), 'new': round(sb, 2), 'scenes': [[round(x_, 2), round(y_, 2)] for x_, y_ in zip(a_, b_)],
+            'at': [round(t, 1) for _, t in sc][:len(a_)], 'luma': [round(y, 1) for y, _ in sc][:len(a_)]}
+
+
 HWENC = ''   # (the Mac mini's own video chip: tested below, for its own converting only. Planning and putting in place a film made on John's Mac
 # never encode here: before this, every one made there failed to be put in place (HWENC not yet set), 83 left waiting: 29 Nov 2026)
 if CMD in ('plan', 'finish'):   # (John's "Convert on this Mac", 16 Nov 2026: the plan made here, the film made there, put in place here)
@@ -2340,82 +2432,6 @@ def hw_test():
             pass
     return ''
 
-
-X265_10 = {}
-
-
-def x265_10(ffmpeg):
-    """Whether this ffmpeg's x265 makes 10-bit (a moment of test picture, once)."""
-    if ffmpeg not in X265_10:
-        try:
-            r = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=24', '-t', '0.5',
-                                '-c:v', 'libx265', '-preset', 'ultrafast', '-x265-params', 'log-level=error', '-profile:v', 'main10', '-pix_fmt', 'yuv420p10le', '-f', 'null', '-'],
-                               capture_output=True, timeout=120)
-            X265_10[ffmpeg] = r.returncode == 0
-        except Exception:
-            X265_10[ffmpeg] = False
-        log('  x265 here makes %s' % ('10-bit' if X265_10[ffmpeg] else '8-bit only'))
-    return X265_10[ffmpeg]
-
-
-LIFT = "lutyuv=y='clip((val-16)*4+16,16,235)'"   # (the shadows brought up four times, so blocks and bands in them show)
-
-
-def dark_scenes(ffmpeg, src, dur, n=6):
-    """A film's darkest moments that aren't black (a fade, titles): its keyframes' brightness, read quickly (keyframes only, small), the n
-    darkest at least a minute apart, between the first and last 3%."""
-    p = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-nostats', '-v', 'info', '-skip_frame', 'nokey', '-i', src, '-map', '0:v:0', '-an', '-sn', '-dn',
-                        '-vf', 'scale=320:-2,format=yuv420p,signalstats,metadata=print:key=lavfi.signalstats.YAVG', '-f', 'null', '-'],
-                       capture_output=True, text=True, timeout=5400)
-    seen, t_ = [], None
-    for line in p.stderr.splitlines():
-        m = re.search(r'pts_time:\s*([\d.]+)', line)
-        if m:
-            t_ = float(m.group(1))
-            continue
-        m = re.search(r'YAVG=([\d.]+)', line)
-        if m and t_ is not None:
-            seen.append((float(m.group(1)), t_))
-            t_ = None
-    pick = []
-    for y, t in sorted(x for x in seen if dur * .03 < x[1] < dur * .97 - 4 and x[0] >= 20):
-        if all(abs(t - t2) > 60 for _, t2 in pick):
-            pick.append((y, t))
-        if len(pick) >= n:
-            break
-    return pick
-
-
-def blockiness(ffmpeg, f, t, secs=3, size=None):
-    """How blocky a few seconds of a film are at t, its shadows brought up (ffmpeg's blockdetect: higher, more blocks)."""
-    vf = ('scale=%d:%d,' % size if size else '') + 'format=yuv420p,' + LIFT + ',blockdetect'
-    p = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-nostats', '-ss', '%.3f' % t, '-t', str(secs), '-i', f, '-map', '0:v:0', '-an', '-sn', '-dn',
-                        '-vf', vf, '-f', 'null', '-'], capture_output=True, text=True, timeout=1800)
-    m = re.findall(r'block mean: ([\d.]+)', p.stderr)
-    return float(m[-1]) if m else None
-
-
-def dark_check(ffmpeg, src, new, dur, w, h):
-    """A film made again, against the original, in its darkest scenes, its shadows brought up: no more blocks than the original had, give
-    or take a quarter (or half a point). Tried here (9 Dec 2026): a careful copy of a dark, grainy test scene had no more blocks than the
-    original (1.9 against 2.3); one at quality 22, 8-bit, 1.4 times (3.2); one starved as Obsession was, 3.4 times (7.9)."""
-    sc = dark_scenes(ffmpeg, src, dur)
-    if not sc:
-        return {'error': 'no scenes found to compare'}
-    a_, b_ = [], []
-    for _, t in sc:
-        x_ = blockiness(ffmpeg, src, t, size=(w, h) if w and h else None)
-        y_ = blockiness(ffmpeg, new, t)
-        if x_ is not None and y_ is not None:
-            a_.append(x_)
-            b_.append(y_)
-    if not a_:
-        return {'error': 'its scenes couldn’t be read'}
-    sa, sb = sum(a_) / len(a_), sum(b_) / len(b_)
-    worst = max(y_ - max(x_ * 1.5, x_ + 1.0) for x_, y_ in zip(a_, b_))
-    ok = sb <= max(sa * 1.25, sa + 0.5) and worst <= 0
-    return {'ok': ok, 'src': round(sa, 2), 'new': round(sb, 2), 'scenes': [[round(x_, 2), round(y_, 2)] for x_, y_ in zip(a_, b_)],
-            'at': [round(t, 1) for _, t in sc][:len(a_)], 'luma': [round(y, 1) for y, _ in sc][:len(a_)]}
 
 
 def hw_args(cmd, q=None):
