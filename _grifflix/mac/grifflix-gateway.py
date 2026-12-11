@@ -534,7 +534,10 @@ SPINE_SEED = {'Martha Graham-Dance on Film (1959)': 406, 'A Hollis Frampton Odys
               # (Criterion's "The Complete Mr. Arkadin", its three versions of the film: here as the film, Mr. Arkadin, the versions its Extras
               # (John, 11 Dec 2026, "It's important the complete mr Arkadin is stored in the right format for the criterion collection. There
               # is a cover waiting for it in the covers & inserts section")
-              'Mr. Arkadin (1955)': 322}
+              'Mr. Arkadin (1955)': 322,
+              # (Vilgot Sjöman's documentary, the fourth disc of Criterion's A Film Trilogy by Ingmar Bergman, with a spine of its own that
+              # Criterion's list doesn't have as a film: John, 11 Dec 2026, "Have ingmar bergman makes a movie … been added correctly now?")
+              'Ingmar Bergman Makes a Movie (1963)': 212}
 # (and Criterion's films TMDB has by another title, by their TMDB numbers (criterion-tmdb.json, title|year → [number, kind]), where TMDB's
 # search found none: "The Complete Mr. Arkadin" is TMDB's Mr. Arkadin)
 CRIT_TMDB_SEED = {'thecompletemrarkadin|1955': [44026, 'movie']}
@@ -13168,6 +13171,47 @@ def extra_names_loop(g):
         time.sleep(600)
 
 
+# (Criterion releases with a spine of their own that Criterion's list doesn't have as a film, a disc in a box: put in The Criterion Collection
+# here, once each, with their Criterion cover (in their Extras) as their picture; criterion-covers.py goes only by the list, so never would.
+# Taken out again by John, it stays out)
+CRIT_OFF_LIST = ('Ingmar Bergman Makes a Movie (1963)',)
+
+
+def crit_off_list_put(g):
+    mk = os.path.expanduser('~/Grifflix/criterion-off-list.json')
+    done = load(mk, {}) or {}
+    todo = [f for f in CRIT_OFF_LIST if f not in done]
+    if not todo:
+        return
+    movies = os.path.join(os.environ.get('GRIFFLIX_MEDIA') or '/Volumes/G-Drive/Grifflix', 'Movies')
+    box = next((x for x in (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'BoxSet'}) or {}).get('Items') or []
+                if (x.get('Name') or '').strip().lower() == 'the criterion collection'), None)
+    if not box:
+        return
+    held = set(x['Id'] for x in (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': box['Id']}) or {}).get('Items') or [])
+    for f in todo:
+        d = os.path.join(movies, f)
+        cov = next((p for p in (os.path.join(d, 'Extras', 'Criterion cover.jpg'), os.path.join(d, 'Extras', 'Criterion cover.png')) if os.path.isfile(p)), None)
+        if not cov:   # (not here yet, or its cover not yet put with it: next hour)
+            continue
+        its = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'Movie', 'Fields': 'Path',
+                                                                  'SearchTerm': re.sub(r'\s*\(\d{4}\)$', '', f)}) or {}).get('Items') or []
+        it = next((x for x in its if os.path.realpath(os.path.dirname(x.get('Path') or '')) == os.path.realpath(d)), None)
+        if not it:
+            continue
+        try:
+            if it['Id'] not in held:
+                g.jf.call('POST', '/Collections/%s/Items' % box['Id'], query={'Ids': it['Id']})
+            with open(cov, 'rb') as f_:
+                g.jf.raw('POST', '/Items/%s/Images/Primary' % it['Id'], base64.b64encode(f_.read()), 'image/png' if cov.endswith('.png') else 'image/jpeg')
+            done[f] = time.strftime('%Y-%m-%d %H:%M')
+            log('Criterion, not on Criterion’s list: %s in The Criterion Collection (#%s), its Criterion cover its picture' % (it.get('Name') or f, SPINE_SEED.get(f, '?')))
+        except Exception as e:
+            log('Criterion, not on Criterion’s list, %s: %s' % (f, str(e)[:200]))
+    save(mk, done)
+    g.forget()
+
+
 def critx_loop(g):
     """critx_now 5 minutes after the start, then hourly: those of a film that's come in since put with it."""
     time.sleep(300)
@@ -13176,6 +13220,10 @@ def critx_loop(g):
             critx_now(g)
         except Exception as e:
             log('Criterion covers, inserts and booklets: %s' % str(e)[:200])
+        try:
+            crit_off_list_put(g)
+        except Exception as e:
+            log('Criterion, not on Criterion’s list: %s' % str(e)[:200])
         time.sleep(3600)
 
 
