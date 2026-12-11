@@ -3245,7 +3245,7 @@ def make_handler(g):
                                         # (downloaded on the Mac's own disk, waiting to go onto the G-Drive while the next downloads: 26 Nov 2026)
                                         'held': (st.get('held') or []) if running else [], 'heldfor': st.get('heldfor') if running else None,
                                         'upgrades': st.get('upgrades') or [], 'chosen': load(os.path.join(home, 'fetch-upgrades.json'), {}) or {},
-                                        'cancelled': [dict(v, key=k) for k, v in (load(os.path.join(home, 'fetch-cancelled-names.json'), {}) or {}).items() if isinstance(v, dict) and not v.get('hid')],
+                                        'cancelled': [dict(v, key=k, gone=(load(os.path.join(home, 'fetch-cancelled-gone.json'), {}) or {}).get(k)) for k, v in (load(os.path.join(home, 'fetch-cancelled-names.json'), {}) or {}).items() if isinstance(v, dict) and not v.get('hid')],   # (gone: when it was deleted from TorBox, cancelled: 11 Dec 2026)
                                         'first': load(os.path.join(home, 'fetch-first.json'), []) or [], 'names': load(os.path.join(home, 'fetch-names.json'), {}) or {}})
 
         def api_convert(self, me, user, q, b):

@@ -1110,6 +1110,12 @@ FIRST = os.path.join(HOME, 'fetch-first.json')   # (John's: the downloads he wan
 TORBOX = os.path.join(HOME, 'torbox.json')   # (John's TorBox key, from the admin page, and whether to delete what's come: never shown again)
 GOT = os.path.join(HOME, 'fetched-ok.json')   # (what came whole from TorBox, by its key: a TorBox download is deleted once all of it has come)
 CANCEL = os.path.join(HOME, 'fetch-cancelled.json')
+CANCEL_NAMES = os.path.join(HOME, 'fetch-cancelled-names.json')   # (when each was cancelled: the gateway's)
+CX_GONE = os.path.join(HOME, 'fetch-cancelled-gone.json')   # (each cancelled one deleted from TorBox, and when: for the admin page)
+# (John's cancelled downloads deleted from TorBox an hour after he cancels them, so he can bring one back till then; those cancelled
+# before 11 Dec 2026, 14:40 UTC, were cancelled when that left them there, so they stay: John, 11 Dec 2026, "I just cancelled the
+# download of Bladerunner 2049 as I accidentally added a huge file - can relevant downloads be removed")
+CX_TB_FROM, CX_TB_WAIT = 1797000000, 3600
 UPGRADE = os.path.join(HOME, 'fetch-upgrades.json')   # (John's choice for a download of a film already here: replace it with this, or ignore it)   # (John's: downloads he doesn't want, from the admin page, never fetched: John, 17 Nov 2026, "I need to be able to cancel downloads")
 
 
@@ -1216,7 +1222,8 @@ DISC_INNER = re.compile(r'(?i)(^|/)(VIDEO_TS|AUDIO_TS|BDMV|CERTIFICATE)/')   # (
 def torbox_tidy(listing, keep=()):
     """Each TorBox download whose films and extras have all come whole into Grifflix, deleted from TorBox through its own API (its WebDAV
     is read-only), when John has switched it on (John, 17 Nov 2026: "can films be deleted from torbox automatically when downloaded?").
-    One whose film was already in Grifflix, or was cancelled, or didn't come, is left."""
+    One whose film was already in Grifflix, or didn't come, is left; one John cancelled goes an hour after he cancelled it
+    (cancelled_drops)."""
     try:
         conf = json.load(open(TORBOX))
     except (OSError, ValueError):
@@ -1240,7 +1247,9 @@ def torbox_tidy(listing, keep=()):
         tops.setdefault(f['Path'].split('/')[0], []).append('torbox:%s|%d' % (f['Path'], max(0, int(f.get('Size') or 0))))
     have = got_ok()
     ready = [t for t, ks in tops.items() if ks and all(k in have for k in ks)]
-    if not ready:
+    drop = cancelled_drops(listing, have)   # (and those John cancelled, an hour after: CX_TB_FROM, above)
+    targets = ready + [t for t in drop if t not in ready]
+    if not targets:
         return
     api = 'https://api.torbox.app/v1/api'
     hd = {'Authorization': 'Bearer ' + conf['key'], 'User-Agent': 'Grifflix', 'Content-Type': 'application/json'}
@@ -1256,16 +1265,16 @@ def torbox_tidy(listing, keep=()):
             continue
         for it in mine if isinstance(mine, list) else []:
             names = {str(it.get('name') or '')} | {str(x.get('name') or '').split('/')[0] for x in it.get('files') or []}
-            t = next((t for t in ready if t in names), None)
+            t = next((t for t in targets if t in names), None)
             if not t:
                 # (or by its letters and numbers alone: TorBox's own name has what its WebDAV leaves out, "Stan & Ollie (2018) …" there
                 # "Stan  Ollie (2018) …", so it was never deleted: John, 30 Nov 2026, "Stan & Ollie wasn't deleted from torbox")
                 nn = {tb_norm(n_) for n_ in names}
-                c_ = [t_ for t_ in ready if tb_norm(t_) in nn]
+                c_ = [t_ for t_ in targets if tb_norm(t_) in nn]
                 t = c_[0] if len(c_) == 1 else None
             if not t or t in gone:
                 continue
-            if any(is_booklet(str(x.get('name') or '')) and not DISC_INNER.search(str(x.get('name') or '')) for x in it.get('files') or []) and \
+            if t not in drop and any(is_booklet(str(x.get('name') or '')) and not DISC_INNER.search(str(x.get('name') or '')) for x in it.get('files') or []) and \
                     not (names | {t}) & set(made_):
                 continue   # (a booklet or insert in it, as TorBox's own list has its files: kept till that has come too, 1 Dec 2026)
             try:
@@ -1273,7 +1282,19 @@ def torbox_tidy(listing, keep=()):
                 if r.get('success') is False:
                     raise RuntimeError(r.get('detail') or r.get('error') or 'refused')
                 gone.append(t)
-                log('TorBox: deleted %s (all of it is in Grifflix)' % t)
+                if t in drop:
+                    log('TorBox: deleted %s (cancelled by John)' % t)
+                    try:
+                        G_ = json.load(open(CX_GONE)) or {}
+                    except (OSError, ValueError):
+                        G_ = {}
+                    G_.update({c: int(time.time()) for c in drop[t]})
+                    cx_ = cancelled()
+                    tmp_ = CX_GONE + '.tmp'
+                    json.dump({k: v for k, v in G_.items() if k in cx_}, open(tmp_, 'w'))
+                    os.replace(tmp_, CX_GONE)
+                else:
+                    log('TorBox: deleted %s (all of it is in Grifflix)' % t)
             except Exception as e:
                 log('TorBox: couldn’t delete %s (%s)' % (t, str(e)[:160]))
 
@@ -1583,6 +1604,37 @@ def cancelled():
         return set(str(x) for x in json.load(open(CANCEL)))
     except (OSError, ValueError, TypeError):
         return set()
+
+
+def cancelled_drops(listing, have):
+    """Each TorBox download John has cancelled, to be deleted from TorBox (CX_TB_FROM, above): every film in it cancelled, or in Grifflix
+    already, so a pack with one film cancelled stays, and an hour gone since. {its top folder: the cancelled entries in it}"""
+    cx = cancelled()
+    if not cx:
+        return {}
+    try:
+        names = json.load(open(CANCEL_NAMES)) or {}
+    except (OSError, ValueError):
+        names = {}
+    by, out, now = {}, {}, time.time()
+    for f in listing:
+        by.setdefault(f['Path'].split('/')[0], []).append(f)
+    for t, fs in by.items():
+        hit, rest = [], True
+        for f in fs:
+            p = f['Path']
+            c = next((c for c in cx if p == c or p.startswith(c.rstrip('/') + '/')), None)   # (a film by its file, a series by its folder)
+            if c:
+                hit.append(c)
+            elif 'torbox:%s|%d' % (p, max(0, int(f.get('Size') or 0))) not in have:
+                rest = False
+        if not (hit and rest):
+            continue
+        ats = [int((names.get(c) or {}).get('at') or 0) if isinstance(names.get(c), dict) else 0 for c in hit]
+        if min(ats) < CX_TB_FROM or now - max(ats) < CX_TB_WAIT:
+            continue
+        out[t] = sorted(set(hit))
+    return out
 
 
 def firsts():
