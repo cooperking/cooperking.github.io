@@ -1579,8 +1579,8 @@
    "moodFrom": "Claude",
    "sound": [
     "Joyful",
-    "Playful",
-    "Uplifting"
+    "Uplifting",
+    "Playful"
    ],
    "claude": [
     "Uplifting",
@@ -3090,8 +3090,8 @@
    "moodFrom": "Claude",
    "sound": [
     "Dreamy",
-    "Playful",
-    "Mellow"
+    "Mellow",
+    "Playful"
    ],
    "claude": [
     "Playful",
@@ -3399,8 +3399,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Romantic",
-    "Joyful",
-    "Bittersweet"
+    "Bittersweet",
+    "Joyful"
    ],
    "claude": [
     "Bittersweet"
@@ -7195,7 +7195,7 @@
     "r&b",
     "soul"
    ],
-   "checkWhy": "Mellow, but the audio sounds livelier than 94% of the songs",
+   "checkWhy": "Mellow, but the audio sounds livelier than 93% of the songs",
    "check": true
   },
   "3lJ70fh0ENq6hzgtOfOGYZ": {
@@ -17832,8 +17832,8 @@
    ],
    "moodFrom": "Claude",
    "sound": [
-    "Energetic",
     "Joyful",
+    "Energetic",
     "Romantic"
    ],
    "claude": [
@@ -20708,8 +20708,8 @@
    "moodFrom": "Claude",
    "sound": [
     "Mellow",
-    "Dreamy",
-    "Melancholy"
+    "Melancholy",
+    "Dreamy"
    ],
    "claude": [
     "Romantic",
@@ -25169,7 +25169,7 @@
      ]
     ]
    ],
-   "checkWhy": "Mellow, but the audio sounds livelier than 87% of the songs",
+   "checkWhy": "Mellow, but the audio sounds livelier than 86% of the songs",
    "check": true
   },
   "7uhgdMtt4b4p35ehIYRqq6": {
@@ -26273,11 +26273,11 @@
      44
     ],
     [
-     "Playful",
+     "Dreamy",
      13
     ],
     [
-     "Dreamy",
+     "Playful",
      13
     ]
    ],
@@ -26291,11 +26291,11 @@
        44
       ],
       [
-       "Playful",
+       "Dreamy",
        13
       ],
       [
-       "Dreamy",
+       "Playful",
        13
       ]
      ]
@@ -26304,8 +26304,8 @@
    "moodFrom": "Weighed up",
    "sound": [
     "Joyful",
-    "Playful",
-    "Dreamy"
+    "Dreamy",
+    "Playful"
    ],
    "listeners": "none",
    "styles": [
@@ -26495,7 +26495,7 @@
     ],
     [
      "Romantic",
-     28
+     27
     ],
     [
      "Melancholy",
@@ -26513,7 +26513,7 @@
       ],
       [
        "Romantic",
-       28
+       27
       ],
       [
        "Melancholy",
@@ -26603,7 +26603,7 @@
     ],
     [
      "Joyful",
-     30
+     29
     ],
     [
      "Uplifting",
@@ -26621,7 +26621,7 @@
       ],
       [
        "Joyful",
-       30
+       29
       ],
       [
        "Uplifting",
@@ -27109,16 +27109,16 @@
    "title": "We Need a Bigger Dumpster",
    "artist": "Cheekface",
    "moods": [
-    "Energetic",
-    "Joyful"
+    "Joyful",
+    "Energetic"
    ],
    "moodMix": [
     [
-     "Energetic",
+     "Joyful",
      37
     ],
     [
-     "Joyful",
+     "Energetic",
      37
     ],
     [
@@ -27132,11 +27132,11 @@
      100,
      [
       [
-       "Energetic",
+       "Joyful",
        37
       ],
       [
-       "Joyful",
+       "Energetic",
        37
       ],
       [
@@ -27148,8 +27148,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Energetic",
     "Joyful",
+    "Energetic",
     "Playful"
    ],
    "listeners": "none",
@@ -27554,7 +27554,7 @@
    "moodMix": [
     [
      "Playful",
-     24
+     23
     ],
     [
      "Energetic",
@@ -27572,7 +27572,7 @@
      [
       [
        "Playful",
-       24
+       23
       ],
       [
        "Energetic",
@@ -27685,11 +27685,11 @@
    "moodMix": [
     [
      "Joyful",
-     19
+     18
     ],
     [
      "Romantic",
-     17
+     18
     ],
     [
      "Energetic",
@@ -27703,11 +27703,11 @@
      [
       [
        "Joyful",
-       19
+       18
       ],
       [
        "Romantic",
-       17
+       18
       ],
       [
        "Energetic",
@@ -28059,7 +28059,7 @@
     ],
     [
      "Romantic",
-     14
+     15
     ],
     [
      "Dreamy",
@@ -28077,7 +28077,7 @@
       ],
       [
        "Romantic",
-       14
+       15
       ],
       [
        "Dreamy",
@@ -28449,7 +28449,7 @@
     ],
     [
      "Energetic",
-     15
+     14
     ]
    ],
    "moodEvidence": [
@@ -28467,7 +28467,7 @@
       ],
       [
        "Energetic",
-       15
+       14
       ]
      ]
     ]
@@ -29473,7 +29473,7 @@
     ],
     [
      "Playful",
-     25
+     24
     ],
     [
      "Energetic",
@@ -29491,7 +29491,7 @@
       ],
       [
        "Playful",
-       25
+       24
       ],
       [
        "Energetic",
@@ -29610,7 +29610,7 @@
    "moodMix": [
     [
      "Dark",
-     55
+     56
     ],
     [
      "Energetic",
@@ -29628,7 +29628,7 @@
      [
       [
        "Dark",
-       55
+       56
       ],
       [
        "Energetic",
@@ -30552,11 +30552,11 @@
     ],
     [
      "Playful",
-     24
+     23
     ],
     [
      "Joyful",
-     23
+     22
     ]
    ],
    "moodEvidence": [
@@ -30570,11 +30570,11 @@
       ],
       [
        "Playful",
-       24
+       23
       ],
       [
        "Joyful",
-       23
+       22
       ]
      ]
     ]
@@ -30911,7 +30911,7 @@
    "moodMix": [
     [
      "Playful",
-     55
+     54
     ],
     [
      "Energetic",
@@ -30929,7 +30929,7 @@
      [
       [
        "Playful",
-       55
+       54
       ],
       [
        "Energetic",
@@ -31032,7 +31032,7 @@
    "moodMix": [
     [
      "Energetic",
-     35
+     34
     ],
     [
      "Playful",
@@ -31050,7 +31050,7 @@
      [
       [
        "Energetic",
-       35
+       34
       ],
       [
        "Playful",
@@ -31588,7 +31588,7 @@
     ],
     [
      "Mellow",
-     12
+     13
     ]
    ],
    "moodEvidence": [
@@ -31606,7 +31606,7 @@
       ],
       [
        "Mellow",
-       12
+       13
       ]
      ]
     ]
@@ -32005,6 +32005,101 @@
     "folk rock",
     "pop",
     "rock"
+   ],
+   "check": true
+  },
+  "7wK3vFraZXIjVxOqObajAL": {
+   "n": 305,
+   "title": "スポーツマン - 2019 Remastering",
+   "artist": "Haruomi Hosono",
+   "moods": [
+    "Energetic",
+    "Playful"
+   ],
+   "moodMix": [
+    [
+     "Energetic",
+     40
+    ],
+    [
+     "Playful",
+     25
+    ],
+    [
+     "Joyful",
+     20
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Energetic",
+       40
+      ],
+      [
+       "Playful",
+       25
+      ],
+      [
+       "Joyful",
+       20
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Energetic",
+    "Playful",
+    "Joyful"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Synth-pop",
+    "Electro",
+    "Funk"
+   ],
+   "genres": [
+    "Electronic",
+    "Soul & R&B"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Electronic",
+     47
+    ],
+    [
+     "Soul & R&B",
+     29
+    ],
+    [
+     "Pop",
+     24
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Electronic",
+       47
+      ],
+      [
+       "Soul & R&B",
+       29
+      ],
+      [
+       "Pop",
+       24
+      ]
+     ]
+    ]
    ],
    "check": true
   }
