@@ -530,7 +530,14 @@ SPINES = {'at': 0, 'map': {}}
 SPINE_SEED = {'Martha Graham-Dance on Film (1959)': 406, 'A Hollis Frampton Odyssey (1966)': 607, 'Symbiopsychotaxiplasm - Take One (1968)': 360,
               'Secrets and Lies (1996)': 1070, 'Lady Snowblood 2 Love Song Of Vengeance (1974)': 791, 'By Brakhage An Anthlogy Vol 1-2 (1954)': 184,
               'By Brakhage - An Anthology, Volume One (2003)': 184, 'By Brakhage - An Anthology, Volume Two (2010)': 517,
-              'Fanny and Alexander (1983)': 262, 'Fanny And Alexander (1982)': 263, 'The Making Of Fanny And Alexander (1984)': 264}
+              'Fanny and Alexander (1983)': 262, 'Fanny And Alexander (1982)': 263, 'The Making Of Fanny And Alexander (1984)': 264,
+              # (Criterion's "The Complete Mr. Arkadin", its three versions of the film: here as the film, Mr. Arkadin, the versions its Extras
+              # (John, 11 Dec 2026, "It's important the complete mr Arkadin is stored in the right format for the criterion collection. There
+              # is a cover waiting for it in the covers & inserts section")
+              'Mr. Arkadin (1955)': 322}
+# (and Criterion's films TMDB has by another title, by their TMDB numbers (criterion-tmdb.json, title|year → [number, kind]), where TMDB's
+# search found none: "The Complete Mr. Arkadin" is TMDB's Mr. Arkadin)
+CRIT_TMDB_SEED = {'thecompletemrarkadin|1955': [44026, 'movie']}
 
 
 def spine_of(path, folder=False):
@@ -12849,6 +12856,7 @@ def md_loop(g):
 CRITX_F = os.path.join(APP_DIR, 'criterion_extras.py')   # (which file goes with which films)
 CRITX_S = os.path.expanduser('~/Grifflix/criterion-extras.json')   # (what's been put where)
 CRITX_CB = os.path.expanduser('~/Grifflix/criterion-booklets.json')   # (gdrive.py's: where they were unpacked)
+CRITX_MORE = os.path.expanduser('~/Grifflix/criterion-extras-more.json')   # (gdrive.py's: a Criterion release's own, from its download)
 CRITX_SMALL = os.path.expanduser('~/Grifflix/criterion-small')   # (smaller copies of the pictures, for the film's page)
 CRITX = [None, '', []]
 CRITX_ORDER = ('booklet', 'cover', 'box cover', 'inside cover', 'inlay', 'disc', 'supplements cover')
@@ -12883,7 +12891,10 @@ def critx_data():
         with open(CRITX_F, encoding='utf-8') as f:
             exec(compile(f.read(), 'criterion_extras.py', 'exec'), ns)
         CRITX[:] = [m, ns.get('TOP') or '', [tuple(x) for x in ns.get('CRITERION') or [] if len(x) >= 4]]
-    return CRITX[1], CRITX[2]
+    # (and a Criterion release's own booklet and pictures, got from its download by gdrive.py (criterion_printed), each by its whole path:
+    # The Complete Mr. Arkadin's, 11 Dec 2026)
+    more = [tuple(x) for x in (load(CRITX_MORE, {}) or {}).get('rows') or [] if isinstance(x, list) and len(x) >= 4 and os.path.isabs(str(x[0]))]
+    return CRITX[1], CRITX[2] + more
 
 
 CRITX_SIPS = threading.BoundedSemaphore(3)   # (a few made at a time: a page asking for a hundred at once had some fail: John, 5 Dec 2026)
@@ -16992,10 +17003,25 @@ def serve():
     try:   # (the spines set by hand, where criterion.py, for the Google sheet, reads them too)
         f_ = os.path.expanduser('~/Grifflix/criterion-spines-own.json')
         own_ = load(f_, {}) or {}
-        if any(k not in own_ for k in SPINE_SEED):
+        seeded_ = [k for k in SPINE_SEED if k not in own_]
+        if seeded_:
             save(f_, dict(SPINE_SEED, **own_))
-    except Exception:
-        pass
+        ft_ = os.path.expanduser('~/Grifflix/criterion-tmdb.json')
+        ct_ = load(ft_, {}) or {}
+        if ct_ and any(not (ct_.get(k) or [0])[0] for k in CRIT_TMDB_SEED):
+            for k, v in CRIT_TMDB_SEED.items():
+                if not (ct_.get(k) or [0])[0]:
+                    ct_[k] = v
+            save(ft_, ct_)
+        # (a film newly given its spine here: everything a Criterion film has (its cover, its place in The Criterion Collection), as one just
+        # come in, now, not when the covers are next run over the whole drive)
+        mv_ = os.path.join(os.environ.get('GRIFFLIX_MEDIA') or '/Volumes/G-Drive/Grifflix', 'Movies')
+        came_ = [os.path.join(mv_, k) for k in seeded_ if os.path.isdir(os.path.join(mv_, k))]
+        if came_:
+            log('Criterion, spines set here: %s' % ', '.join('%s (%s)' % (os.path.basename(p_), SPINE_SEED[os.path.basename(p_)]) for p_ in came_))
+            new_follow_up(came_)
+    except Exception as e:
+        log('Criterion, spines set here: %s' % str(e)[:160])
     def countries_once():   # (once: every Criterion film given Criterion's country now, then each as it comes in)
         mk = os.path.expanduser('~/Grifflix/criterion-countries.done')
         if os.path.exists(mk):

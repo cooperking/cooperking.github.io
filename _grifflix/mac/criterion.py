@@ -227,6 +227,12 @@ def tmdb_find(title, year):
     hit = look(title, False)
     if hit:
         return hit
+    # (a set of one film's versions, "The Complete Mr. Arkadin": the film itself, of its year: John, 11 Dec 2026)
+    bare = re.sub(r'(?i)^(the\s+)?complete\s+', '', title).strip()
+    if bare != title and len(bare) >= 3:
+        hit = look(bare, False)
+        if hit:
+            return hit
     short = re.sub(r'\s*[\(\[][^)\]]*(version|cut|edition|restored|remastered)[^)\]]*[\)\]]', '', title, flags=re.I).strip()
     hit = look(title, True) or (look(short, True) if short != title else None)
     if hit:
