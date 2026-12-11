@@ -13070,6 +13070,104 @@ def critx_now(g):
         return put
 
 
+# (extras from a disc, which come in as "<film> extra 1", "extra 2"… (a DVD doesn't name its extras), given their proper names: each film's
+# folder, then [(the name it has now, without its ending; the name to give it)]. Each file of that name is renamed, its subtitles and the
+# like with it, and so is the file the converter makes from it later. Names with no dots or colons, nothing like "Part 3" or "- pt2" at the
+# end (the media server would join those into one). John, 11 Dec 2026, "Have ingmar bergman makes a movie and the complete mr Arkadin been
+# added correctly now? Extras need to be labelled correctly". Matched by length to Criterion's discs: the radio episodes 86 minutes,
+# Reviving Harry Lime 20, Men of Mystery 25, the outtakes and rushes 30, On the Comprehensive Version 21, the two Spanish scenes 4 and 7;
+# Ingmar Bergman Makes a Movie is Vilgot Sjöman's 1963 television film in five parts, the five titles on its disc in order. More can go
+# in ~/Grifflix/extra-names.json, in the same shape.)
+EXTRA_NAMES = {
+    'Mr. Arkadin (1955)': [
+        ('Corinth version extra 1', 'The Lives of Harry Lime - three radio episodes'),
+        ('Corinth version extra 2', 'Reviving Harry Lime'),
+        ('Confidential Report extra 1', 'Men of Mystery - Simon Callow interview'),
+        ('Comprehensive Version extra 1', 'Outtakes and rushes'),
+        ('Comprehensive Version extra 2', 'On the Comprehensive Version'),
+        ('Comprehensive Version extra 3', 'The Spanish actresses - two alternate scenes'),
+    ],
+    'Ingmar Bergman Makes a Movie (1963)': [
+        ('DVD', 'Part 1 of 5'),
+        ('DVD extra 1', 'Part 2 of 5'),
+        ('DVD extra 2', 'Part 3 of 5'),
+        ('DVD extra 3', 'Part 4 of 5'),
+        ('DVD extra 4', 'Part 5 of 5'),
+    ],
+}
+
+
+def extra_names_now(g):
+    """EXTRA_NAMES (and ~/Grifflix/extra-names.json) done: each extra still under its old name renamed, and the film's folder read again by
+    the media server. Never while someone's watching (one of them might be playing), never over a file already there."""
+    if someone_watching(g):
+        return []
+    plan = {k: list(v) for k, v in EXTRA_NAMES.items()}
+    for k, v in (load(os.path.expanduser('~/Grifflix/extra-names.json'), {}) or {}).items():
+        if isinstance(v, list):
+            plan.setdefault(k, []).extend(tuple(p) for p in v if isinstance(p, (list, tuple)) and len(p) == 2)
+    roots = [l for v in g.jf.call('GET', '/Library/VirtualFolders') or [] if (v.get('CollectionType') or '') in ('movies', 'tvshows')
+             for l in v.get('Locations') or []]
+    done, touched = [], []
+    for folder, pairs in plan.items():
+        for root in roots:
+            for xd in ('Extras', 'extras', 'Other'):
+                x = os.path.join(root, folder, xd)
+                try:
+                    names = sorted(os.listdir(x))
+                except OSError:
+                    continue
+                for old, new in pairs:
+                    new = re.sub(r'[/:\\]', '-', new).strip(' .')
+                    if not new or new == old:
+                        continue
+                    for n in names:
+                        if n.startswith('.') or not n.startswith(old + '.'):
+                            continue
+                        dst = os.path.join(x, new + n[len(old):])
+                        if os.path.exists(dst):
+                            continue
+                        try:
+                            os.rename(os.path.join(x, n), dst)
+                            done.append('%s → %s' % (n, os.path.basename(dst)))
+                            if x not in touched:
+                                touched.append(x)
+                        except OSError as e:
+                            log('Extras named, %s/%s: %s' % (folder, n, e))
+    if done:
+        log('Extras given their proper names: %s' % '; '.join(done)[:2000])
+        try:
+            g.jf.call('POST', '/Library/Media/Updated', {'Updates': [{'Path': os.path.dirname(x), 'UpdateType': 'Modified'} for x in touched]})
+        except Exception as e:
+            log('Extras named, the media server not told: %s' % e)
+        for x in touched:   # (and each film asked to read its extras again, as extras_fix does: the folder's word alone may not reach them)
+            d = os.path.dirname(x)
+            try:
+                r_ = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'Movie,Series', 'Fields': 'Path',
+                                                                       'SearchTerm': re.sub(r'\s*\(\d{4}\)$', '', os.path.basename(d))}) or {}
+                for it in r_.get('Items') or []:
+                    p_ = it.get('Path') or ''
+                    if os.path.realpath(p_ if it.get('Type') == 'Series' else os.path.dirname(p_)) == os.path.realpath(d):
+                        g.jf.call('POST', '/Items/%s/Refresh' % it['Id'], query={'Recursive': 'true', 'MetadataRefreshMode': 'Default',
+                                                                               'ImageRefreshMode': 'Default', 'ReplaceAllMetadata': 'false',
+                                                                               'ReplaceAllImages': 'false'})
+            except Exception as e:
+                log('Extras named, %s not read again: %s' % (os.path.basename(d), e))
+        g.forget()
+    return done
+
+
+def extra_names_loop(g):
+    """extra_names_now 2 minutes after the start, then every 10 minutes (an extra the converter makes later renamed soon after)."""
+    time.sleep(120)
+    while True:
+        try:
+            extra_names_now(g)
+        except Exception as e:
+            log('Extras named: %s' % str(e)[:200])
+        time.sleep(600)
+
+
 def critx_loop(g):
     """critx_now 5 minutes after the start, then hourly: those of a film that's come in since put with it."""
     time.sleep(300)
@@ -16711,6 +16809,7 @@ def serve():
     threading.Thread(target=bfi_loop, args=(g,), daemon=True).start()
     threading.Thread(target=md_loop, args=(g,), daemon=True).start()   # (Moviedrome's introductions: 7 Dec 2026)
     threading.Thread(target=critx_loop, args=(g,), daemon=True).start()
+    threading.Thread(target=extra_names_loop, args=(g,), daemon=True).start()
     threading.Thread(target=critbook_loop, args=(g,), daemon=True).start()
     t_cs = threading.Timer(600, sheet_now)   # (the Criterion sheet brought up to date 10 minutes after starting: 6 Dec 2026)
     t_cs.daemon = True
