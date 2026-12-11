@@ -1788,6 +1788,12 @@ def plays_first(x):
     return os.path.splitext(x.get('path') or '')[1].lower() not in ('.mp4', '.m4v', '.mov') or str(x.get('why') or '').startswith('format')
 
 
+def cant_play(x):
+    """Whether a film's or an extra's picture plays nowhere as it is (a format, not a container: an MKV of H.264 plays, repackaged as it's
+    sent): converted before everything else, on both Macs."""
+    return str(x.get('why') or '').startswith('format')
+
+
 def fresh_in(x, pins):
     """One for the top of the queue: just brought in (a download that's come), today's or tomorrow's Movie of the Day, or one John pinned. Not
     every film added or changed in the last fortnight, as the converter's own order has it: with films repackaged and converted all day, that
@@ -1877,7 +1883,9 @@ def to_mac(items):
     keep_ = lambda y: y.get('from') != 'mini' or y.get('new') or y.get('first')
     head_ = [y for y in Q if keep_(y)]
     mk_ = set(x['id'] for x in items if x.get('mkv'))   # (and of those, the MKVs first: John's Mac takes them first, 28 Nov 2026)
-    tail_ = sorted([y for y in Q if not keep_(y)] + end, key=lambda y: (0 if y.get('play') else 1, 0 if y.get('id') in mk_ else 1, -(y.get('save') or 0)))   # (those that don't play everywhere yet first)
+    # (and of all those, first the ones whose picture plays nowhere as it is: John, 11 Dec 2026, "anything that can't play should be converted
+    # as a priority")
+    tail_ = sorted([y for y in Q if not keep_(y)] + end, key=lambda y: (0 if cant_play(y) else 1 if y.get('play') else 2, 0 if y.get('id') in mk_ else 1, -(y.get('save') or 0)))   # (those that don't play everywhere yet first)
     k = next((i for i, y in enumerate(head_) if not y.get('first')), len(head_))   # (after any John put first)
     Q = head_[:k] + top + moved + head_[k:] + tail_
     queue_write(Q)
@@ -1926,6 +1934,15 @@ def mini_pick(rest):
     Mac idle all that time). Without SPLIT, as before: only a simple repackaging."""
     byid = {x['id']: x for x in rest if not x.get('redo')}
     Q = queue_read()
+    # (first of all, anything whose picture can't play as it is (a DVD's MPEG-2, XviD or DivX, VC-1, AV1, 10-bit H.264), films and extras
+    # alike, one just brought in before the rest, then in the queue's order: it isn't converted as it plays, so until it's made it doesn't
+    # play at all. John, 11 Dec 2026, "It shouldn't play in the Mac mini until converted but anything that can't play should be converted as
+    # a priority": Ingmar Bergman Makes a Movie's DVD parts waited behind 323 MKVs that play already)
+    order = {y.get('id'): i for i, y in enumerate(Q)}
+    cant = [x for x in rest if cant_play(x) and not x.get('redo') and not job_claimed(x['id'])]
+    if cant:
+        cant.sort(key=lambda x: (0 if (x.get('new') or x.get('fetched') or x.get('urgent')) else 1, order.get(x['id'], len(order))))
+        return cant[0]
     if SPLIT:
         m = mkv_left(rest)
         if m:
