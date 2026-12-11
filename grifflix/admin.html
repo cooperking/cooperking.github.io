@@ -4447,6 +4447,35 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     // knowing how often it's likely to be an issue anyway. Obsession had many key scenes in the dark")
     fetch(GW + '/api/nightcheck', { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.films) { DK.nc = j; dkDraw(); } }).catch(function () {});
+    // (and what's downloading: a film whose better copy is on its way is taken off the list (rpWay, below))
+    fetch(GW + '/api/fetching', { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) { DK.fj = j; dkDraw(); } }).catch(function () {});
+  }
+  // ---- A film whose better copy is on its way (coming in now, downloaded and going onto the G-Drive, waiting its turn to come in in its
+  // place, or come since the library was last looked at) is taken off the list, and shown apart, "On their way" (John, 11 Dec 2026, "can
+  // the replace section not include files on their way"). Matched by its name and year, as Downloads names it.
+  function rpNorm(t) { return String(t || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ''); }
+  function rpWayFrom(j) {
+    var W = {}, put = function (to, say) {
+      var t = String(to || ''); if (!t || / · extra: /.test(t)) return;
+      var y = +((t.match(/\((\d{4})\)$/) || [])[1] || 0), k = rpNorm(t.replace(/\s*\(\d{4}\)$/, ''));
+      (W[k] = W[k] || []).push({ y: y, say: say });
+    };
+    if (j.now && !j.now.extra) put(j.now.to, 'coming in now from ' + (j.now.from || 'TorBox') + (j.now.size ? ', ' + (j.now.size / 1e9).toFixed(1) + ' GB' : ''));
+    (j.held || []).forEach(function (t) { put(t, 'downloaded, going onto the G-Drive next'); });
+    (j.waiting || []).forEach(function (w) {
+      if (w.replace && !w.extra && !w.series) put(w.to, 'waiting its turn to come in from ' + (w.from || 'TorBox') + (w.gb ? ', ' + w.gb + ' GB' : '') + (w.rl && w.rl.est != null ? ', picture worth about ' + w.rl.est : ''));
+    });
+    (j.recent || []).forEach(function (r) {
+      if (r.ok && r.kind !== 'series' && LB.at && r.at > LB.at) put(r.to, 'came in ' + when(r.at * 1000) + ' from ' + (r.from || 'TorBox') + '; the list goes by it once the library is looked at again');
+    });
+    return W;
+  }
+  function rpWay(x) {
+    var L = DK.way && DK.way[rpNorm(x.n)];
+    if (!L) return null;
+    for (var i = 0; i < L.length; i++) if (!L[i].y || !x.y || Math.abs(L[i].y - x.y) <= 1) return L[i].say;
+    return null;
   }
   // ---- The Replace tab: the one list of films to replace (John, 10 Dec 2026, "It's not clear what order you're talking about. The admin
   // isn't clear. You have two to replace sections in it. Most important first isn't a clear measure - by what basis importance? Rework the
@@ -4555,21 +4584,23 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     if (!LB.all) { $('#rpsay').textContent = 'Looking at the library…'; return; }
     var M = DK.marks, mk = function (x) { return (M[x.id] || {}).v || ''; };
     var all = [], off = { lo: 0, hi: 0, big: 0 };
+    DK.way = DK.fj ? rpWayFrom(DK.fj) : null;
     LB.all.forEach(function (x) {
       var g = rpGroup(x);
       if (!g) { var wv = !x.tv && !x.hdrt ? lbWorth(x) : null; if (wv != null) { if (wv < 3) off.lo++; else off.hi++; if (rpMadeSmaller(x) && lbPic(x) >= GOODLINE) off.big++; } return; }
       var kn = rpKnown(x), wb = rpWas(x), wv2 = lbWorth(x);
       var nc = DK.nc && DK.nc.films[x.id];
-      x.rq = { g: g, gi: RPGI[g], kn: kn, w: wv2 == null ? 99 : wv2, loss: rpMadeSmaller(x) && wb != null && wv2 ? wb / wv2 : 0, nc: nc && !nc.err ? nc : null };
+      x.rq = { g: g, gi: RPGI[g], kn: kn, w: wv2 == null ? 99 : wv2, loss: rpMadeSmaller(x) && wb != null && wv2 ? wb / wv2 : 0, nc: nc && !nc.err ? nc : null, way: rpWay(x) };
       all.push(x);
     });
-    var vis = all.filter(function (x) { return mk(x) !== 'fine'; }), fine = all.length - vis.length;
+    var vis = all.filter(function (x) { return mk(x) !== 'fine' && !x.rq.way; }), wayL = all.filter(function (x) { return x.rq.way; }),
+      fine = all.filter(function (x) { return mk(x) === 'fine' && !x.rq.way; }).length;
     var cnt = { all: vis.length, fine: fine }; RPG.forEach(function (g) { cnt[g.k] = 0; }); vis.forEach(function (x) { cnt[x.rq.g]++; });
     var shown = RPG.filter(function (g) { return g.k === 'bad' || cnt[g.k]; }), num = {};
     shown.forEach(function (g, i) { num[g.k] = i + 1; });
-    if (DKV.show !== 'all' && DKV.show !== 'fine' && !cnt[DKV.show]) DKV.show = 'all';
+    if (DKV.show === 'way' ? !wayL.length : DKV.show !== 'all' && DKV.show !== 'fine' && !cnt[DKV.show]) DKV.show = 'all';
     var qq = ($('#rpq').value || '').trim().toLowerCase();
-    var L = (DKV.show === 'fine' ? all.filter(function (x) { return mk(x) === 'fine'; }) : vis.filter(function (x) { return DKV.show === 'all' || x.rq.g === DKV.show; }))
+    var L = (DKV.show === 'fine' ? all.filter(function (x) { return mk(x) === 'fine' && !x.rq.way; }) : DKV.show === 'way' ? wayL : vis.filter(function (x) { return DKV.show === 'all' || x.rq.g === DKV.show; }))
       .filter(function (x) { return !qq || (x.n || '').toLowerCase().indexOf(qq) >= 0; });
     var az = function (p, q) { return (p.n || '').localeCompare(q.n || '') || (p.y || 0) - (q.y || 0); };
     var O = {
@@ -4596,10 +4627,12 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       'Checked against the 72 films looked at by eye: it agrees with you on Obsession (about 60 of its 109 minutes), and for H.264 films it shows how often each is likely to break up. But HEVC and 10-bit copies often smear dark areas rather than forming blocks: of the other 5 HEVC films as poor as Obsession by eye, 4 measured no blocks at all. So an HEVC film with blocks shows at least that many minutes, and one without shows only its dark minutes. ' +
       'Picture worth still ranked the 72 films better, so it isn’t used to choose the groups.</small></div>';
     $('#rpsay').innerHTML = '<b>' + vis.length + '</b> film' + (vis.length === 1 ? '' : 's') + ' on the list' + (fine ? ' · <b>' + fine + '</b> you’ve marked Looks fine, taken off' : '') +
+      (wayL.length ? ' · <b>' + wayL.length + '</b> with a better copy on its way, taken off (Show: On their way)' : '') +
       (STAND ? '' : ' · reading your collections…') + (DK.old ? ' · the Mac mini keeps what you mark once it’s updated (a few minutes)' : '') + (LB.at ? ' · as of ' + esc(when(LB.at * 1000)) : '');
     $('#dkshow').innerHTML = '<option value="all"' + (DKV.show === 'all' ? ' selected' : '') + '>Every group (' + cnt.all + ')</option>' +
       shown.filter(function (g) { return cnt[g.k]; }).map(function (g) { return '<option value="' + g.k + '"' + (g.k === DKV.show ? ' selected' : '') + '>' + num[g.k] + '. ' + g.n + ' (' + cnt[g.k] + ')</option>'; }).join('') +
-      (fine ? '<option value="fine"' + (DKV.show === 'fine' ? ' selected' : '') + '>Marked Looks fine (' + fine + ')</option>' : '');
+      (fine ? '<option value="fine"' + (DKV.show === 'fine' ? ' selected' : '') + '>Marked Looks fine (' + fine + ')</option>' : '') +
+      (wayL.length ? '<option value="way"' + (DKV.show === 'way' ? ' selected' : '') + '>On their way (' + wayL.length + ')</option>' : '');
     $('#dkord').value = DKV.ord;
     $('#rpordsay').textContent = RPO[DKV.ord].say + (FL_ ? ' Films whose file is cut off, and films you’ve marked Breaks up, still come first; then the films measured, worst first; then those the measure can’t judge, most dark minutes first; then those not measured yet. Each film says which group it’s in.' : ' The groups always come in their order, 1 first.');
     var last = null;
@@ -4613,6 +4646,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         '<span class="spec">' + (wv != null ? '<b>Picture worth ' + wv.toFixed(2) + '</b> · ' : '') + x.g.res + (x.w ? ' · ' + x.w + '×' + x.h : '') + ' · ' + DKVN(x.v) + (x.b > 8 ? ' 10-bit' : '') +
         (x.mbps ? ' · ' + x.mbps + ' Mbps' + (x.vk ? ', the picture ' + (x.vk / 1000).toFixed(1) : '') : '') + (x.gb ? ' · ' + x.gb + ' GB' : '') + (x.mins ? ' · ' + x.mins + ' min' : '') +
         (x.fps && Math.abs(x.fps - 24) > 1.5 ? ' · ' + Math.round(x.fps) + ' frames a second' : '') + '</span>' +
+        (x.rq.way ? '<span class="plan"><b>A better copy is on its way:</b> ' + esc(x.rq.way) + '</span>' : '') +
         rpSays(x).map(function (s) { return '<span class="plan">' + s + '</span>'; }).join('') + rpDarkSay(x) +
         (FL_ && x.rq.sec > 1 ? '<span class="why2">In group ' + num[g.k] + ': ' + g.n + '</span>' : '') +
         '<span class="why2">' + (kn.n ? 'In ' + kn.n + ' of your collections: ' + esc(kn.c.join(' · ')) : 'In none of your collections') + (kn.r ? ' · TMDB ' + kn.r.toFixed(1) : '') + '</span>' +
@@ -4649,7 +4683,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   }
   function dkStoPrep() {
     var L = DK.cur || [], on = dkOn(), list = on.length ? on : L;
-    var gk = RPGI[DKV.show], nm = 'Grifflix films to replace' + (on.length ? ' (ticked)' : gk != null ? ' (' + RPG[gk].n.toLowerCase() + ')' : DKV.show === 'fine' ? ' (marked looks fine)' : '') + ', ' + RPO[DKV.ord].n.toLowerCase() + ' ' + new Date().toISOString().slice(0, 10);
+    var gk = RPGI[DKV.show], nm = 'Grifflix films to replace' + (on.length ? ' (ticked)' : gk != null ? ' (' + RPG[gk].n.toLowerCase() + ')' : DKV.show === 'fine' ? ' (marked looks fine)' : DKV.show === 'way' ? ' (on their way)' : '') + ', ' + RPO[DKV.ord].n.toLowerCase() + ' ' + new Date().toISOString().slice(0, 10);
     return stoMake(csvOf(dkRows(list)), nm, list.length, on.length);
   }
   $('#dksto').onclick = function () { stoOpen(DK.sto || dkStoPrep()); };   // (its list made ready as the ticks or the list change (dkSync): a tab opened after a wait is blocked)
