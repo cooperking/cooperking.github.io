@@ -46,7 +46,7 @@
    "added": "2026-11-18",
    "optional": true,
    "title": "Decide on a second drive for the films",
-   "why": "The films themselves aren't backed up; a 16 TB drive (about £220–£260) with a nightly copy covers the G-Drive failing.",
+   "why": "The films themselves aren't backed up; a 16 TB drive with a nightly copy covers the G-Drive failing. In December 2026 the cheapest are about £365–£425 (Seagate Expansion 16 TB: £424.99 at Argos, £364.99 with a code on HotUKDeals; WD My Book 16 TB about £418 on Amazon UK).",
    "how": "Tell Claude if you buy one, and the nightly copy will be set up."
   },
   {
