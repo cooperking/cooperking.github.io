@@ -9772,6 +9772,26 @@ def queue_fix_1211(g):
     log('Queue for John’s Mac: One Battle After Another, Je Tu Il Elle, The Burmese Harp and Masculin Féminin back on the queue (passed over on a fault of Grifflix’s own)')
 
 
+def queue_fix_1211b(g):
+    """Once: One Battle After Another off the queue (its 42 GB copy is to be replaced, not made smaller: John, 11 Dec 2026, "One Battle
+    After Another is pointless - did we lose the original? I'll just get it again"), and The Merchant of Four Seasons, passed over at 18:50
+    on the same fault of Grifflix's own, back on it."""
+    if g.st.get('fix1211b'):
+        return
+    obaa, mer = '50c3e6929172f67137fb3f5ce061cb79', 'efa60a8643124d7a27ae9c0389003845'
+    P_ = load(MACQ + '.passed', []) or []
+    save(MACQ + '.passed', [y for y in P_ if y.get('id') != mer])
+    Q = [y for y in (load(MACQ, []) or []) if y.get('id') != obaa]
+    if not any(y.get('id') == mer for y in Q):
+        k = next((i for i, y in enumerate(Q) if not y.get('first')), len(Q))
+        Q.insert(k, {'id': mer, 'name': 'The Merchant of Four Seasons', 'at': int(time.time()), 'from': 'mini', 'kind': 'shrink', 'force': True, 'save': 6.7,
+                     'why': 'to make smaller, carefully (13.7 Mbps of picture, HEVC: far bigger than it need be)'})
+    save(MACQ, Q)
+    g.st['fix1211b'] = int(time.time())
+    save(SETTINGS, g.st)
+    log('Queue for John’s Mac: One Battle After Another taken off (John is getting it again); The Merchant of Four Seasons back on')
+
+
 def careful_cmd(cmd):
     """A plan whose picture is made again carefully, in software (convert.py CAREFUL: x265, more bits for dark areas)."""
     return any(str(c) == 'libx265' for c in cmd or []) and any('aq-mode=3' in str(c) for c in cmd or [])
@@ -17060,6 +17080,10 @@ def serve():
         queue_fix_1211(g)
     except Exception as e:
         log('Queue for John’s Mac: putting back the films passed over on 11 Dec didn’t work (%s)' % e)
+    try:
+        queue_fix_1211b(g)
+    except Exception as e:
+        log('Queue for John’s Mac: the queue’s second fix of 11 Dec didn’t work (%s)' % e)
     # (looks for duplicates left running by the gateway before this one (they only read the drive): stopped, so they don't pile up and starve
     # the media server; nine at once on 21 Nov 2026, load 85, and the site couldn't update)
     try:
