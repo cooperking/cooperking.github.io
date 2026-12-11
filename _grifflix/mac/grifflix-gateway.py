@@ -3722,7 +3722,8 @@ def make_handler(g):
             self.send_json(200, {'hls': hls, 'direct': direct, 'hv': bool(hevc and v0c in ('hevc', 'h265')), 'subs': subs, 'ps': ps, 'device': dev,
                                  'audio': sound_list(aus), 'aud': pick['Index'] if pick else (aus[0].get('Index') if aus else None),
                                  'pos': user['progress'].get(iid, {}).get('pos', 0), 'secs': round((it.get('RunTimeTicks') or 0) / 1e7),
-                                 'cut': cut_checked(load(CUT_CHECKS, {}), ms.get('Path') or it.get('Path'), cut_mins(ms, it.get('RunTimeTicks')))})   # (its file stopping partway: said in the player where it stops)
+                                 'cut': cut_checked(load(CUT_CHECKS, {}), ms.get('Path') or it.get('Path'), cut_mins(ms, it.get('RunTimeTicks'))),   # (its file stopping partway: said in the player where it stops)
+                                 'owner': bool(me.get('owner')), 'trim': md_trim_of(ms.get('Path') or it.get('Path'), it.get('Name'))})   # (a Moviedrome introduction: where it's to start and end)
 
         def subs_out(self, iid, ms, key):
             """A film's text subtitles for the player: each with whether it's a file beside the film (which a member can move
@@ -4706,6 +4707,46 @@ def make_handler(g):
                     d.pop(iid, None)
                 save(at, d)
             return self.send_json(200, {'done': d})
+
+        def api_mdtrim(self, me, user, q, b):
+            """John's only: where a Moviedrome introduction is to start and end, marked as he watches it (John, 11 Dec 2026, "a simple trimming
+            tool, so as I watch the movie drome intros I can clip them correctly and then they can be trimmed to that time. They mainly overrun
+            and start too early"). b: {id, start} or {id, end} (seconds into it as it is now), or {id, clear}. Played that way at once; the file
+            itself cut a day after his last mark, so a wrong one can be put right first (md_trim_cut)."""
+            if not me.get('owner'):
+                return self.send_json(403, {'error': 'Only John.'})
+            iid = g.now_id(str(b.get('id') or ''))
+            it = g.one(iid) if iid else None
+            if not it or not MD_INTRO.search(it.get('Name') or ''):
+                return self.send_json(400, {'error': 'That isn’t a Moviedrome introduction.'})
+            path = ((it.get('MediaSources') or [{}])[0].get('Path')) or it.get('Path')
+            secs = round((it.get('RunTimeTicks') or 0) / 1e7, 1)
+            with MDTRIM_LOCK:
+                T = load(MDTRIM_F, {}) or {}
+                t = T.get(path) or {}
+                if t.get('cut'):   # (cut already: new marks are on the file as it is now)
+                    t = {'was': t.get('was')}
+                if b.get('clear'):
+                    T.pop(path, None)
+                    save(MDTRIM_F, T)
+                    log('Moviedrome introduction: John’s trim taken off %s' % it.get('Name'))
+                    return self.send_json(200, {'ok': True, 'trim': None})
+                for k_ in ('start', 'end'):
+                    if b.get(k_) is not None:
+                        try:
+                            x_ = max(0.0, round(float(b[k_]), 2))
+                        except (TypeError, ValueError):
+                            return self.send_json(400, {'error': 'Where?'})
+                        t[k_] = x_ if (k_ == 'end' or x_ > 0) else None
+                if t.get('end') and secs and t['end'] >= secs - .5:
+                    t['end'] = None   # (at its very end: nothing cut there)
+                if t.get('start') is not None and t.get('end') and t['end'] - t['start'] < 5:
+                    return self.send_json(400, {'error': 'The end has to be after the start.'})
+                t.update(name=it.get('Name'), id=iid, secs=secs, at=int(time.time()))
+                T[path] = t
+                save(MDTRIM_F, T)
+            log('Moviedrome introduction: John’s trim of %s: from %s to %s (of %s)' % (it.get('Name'), clockf(t.get('start') or 0), clockf(t['end']) if t.get('end') else 'the end', clockf(secs)))
+            return self.send_json(200, {'ok': True, 'trim': md_trim_of(path, it.get('Name'))})
 
         def api_macqueue(self, me, user, q, b):
             """John's only: films queued for his own Mac, which takes them up by itself, one after another, wherever he queued them from
@@ -12695,6 +12736,98 @@ def md_get_once(g, tries=1):
         save(MDGET_F, st)
 
 
+# (John's trims of the introductions: where each is to start and end, as he marks them watching it; played so at once, and the file itself
+# cut a day after his last mark: John, 11 Dec 2026, "They mainly overrun and start too early")
+MD_INTRO = re.compile(r'^\s*moviedrome\b.*\bintroduces\b', re.I)
+MDTRIM_F = os.path.expanduser('~/Grifflix/moviedrome-trims.json')
+MDTRIM_LOCK = threading.Lock()
+MDTRIM_WAIT = 24 * 3600   # (a day after his last mark: time to put a wrong one right before the file is cut)
+
+
+def clockf(x):
+    x = int(round(float(x or 0)))
+    return '%d:%02d' % (x // 60, x % 60)
+
+
+def md_trim_of(path, name=None):
+    """An introduction's trim, for the player: {start, end, cut_at (when the file will be cut), cut (when it was)}, or None."""
+    if not path or not MD_INTRO.search(name or os.path.basename(path or '')):
+        return None
+    t = (load(MDTRIM_F, {}) or {}).get(path)
+    if not t:
+        return None
+    if t.get('cut'):
+        return {'cut': t['cut'], 'was': t.get('was')}
+    return {'start': t.get('start') or 0, 'end': t.get('end'), 'cut_at': int(t.get('at') or 0) + MDTRIM_WAIT}
+
+
+def md_trim_cut(g):
+    """Each introduction John trimmed, a day after his last mark and while nobody watches: made again from his start to his end (its
+    picture and sound made again, so it starts and stops exactly there, not at the nearest whole picture), in place of the file, by the same
+    name, so the media server keeps it as the same extra. Not kept as it was: they're there to be watched, and there's no room to keep both
+    (John, 11 Dec 2026, "We still need to save space")."""
+    with MDTRIM_LOCK:
+        T = load(MDTRIM_F, {}) or {}
+    due = [(p, t) for p, t in T.items() if not t.get('cut') and (t.get('start') or t.get('end')) and time.time() - (t.get('at') or 0) >= MDTRIM_WAIT]
+    if not due:
+        return
+    ff = crl_ffmpeg(g)
+    if not ff:
+        return
+    fp = os.path.join(os.path.dirname(ff), 'ffprobe')
+    import subprocess
+    for path, t in due:
+        if someone_watching(g):
+            return
+        if not os.path.exists(path):
+            with MDTRIM_LOCK:
+                T = load(MDTRIM_F, {}) or {}
+                T.pop(path, None)
+                save(MDTRIM_F, T)
+            continue
+        s_, e_ = float(t.get('start') or 0), t.get('end')
+        try:
+            d_ = float(subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], capture_output=True, text=True, timeout=60).stdout.strip() or 0)
+        except Exception:
+            d_ = 0
+        e_ = float(e_) if e_ else d_
+        if not d_ or e_ - s_ < 5:
+            continue
+        tmp = os.path.join(MD_IN if os.path.isdir(MD_IN) else os.path.dirname(path), os.path.splitext(os.path.basename(path))[0][:150] + '.converting.mp4')
+        vc = md_vcodec(fp, path)
+        cmd = [ff, '-hide_banner', '-nostdin', '-y', '-v', 'error', '-i', path, '-ss', '%.2f' % s_, '-to', '%.2f' % e_, '-map', '0:v:0', '-map', '0:a?',
+               '-map_metadata', '0'] + (['-c:v', 'libx265', '-preset', 'slow', '-crf', '18', '-tag:v', 'hvc1'] if vc == 'hevc' else
+                                       ['-c:v', 'libx264', '-preset', 'slow', '-crf', '18']) + \
+              ['-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]
+        try:
+            r = subprocess.run(['/usr/sbin/taskpolicy', '-b'] + cmd if os.path.exists('/usr/sbin/taskpolicy') else cmd, capture_output=True, text=True, timeout=3600)
+            nd_ = float(subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', tmp], capture_output=True, text=True, timeout=60).stdout.strip() or 0) if os.path.exists(tmp) else 0
+            if r.returncode or abs(nd_ - (e_ - s_)) > 2:
+                raise RuntimeError((r.stderr or '').strip()[-200:] or 'it came out %.0f s long, not %.0f' % (nd_, e_ - s_))
+            os.replace(tmp, path)
+        except Exception as x:
+            rm_any(tmp) if os.path.exists(tmp) else None
+            log('Moviedrome introduction %s not trimmed: %s' % (t.get('name'), str(x)[:200]))
+            with MDTRIM_LOCK:
+                T = load(MDTRIM_F, {}) or {}
+                if path in T and T[path].get('at') == t.get('at'):
+                    T[path]['at'] = int(time.time())   # (tried again in a day)
+                    T[path]['err'] = str(x)[:200]
+                    save(MDTRIM_F, T)
+            continue
+        with MDTRIM_LOCK:
+            T = load(MDTRIM_F, {}) or {}
+            if path in T and T[path].get('at') == t.get('at'):   # (not marked again while it was being cut)
+                T[path] = {'name': t.get('name'), 'id': t.get('id'), 'cut': int(time.time()), 'was': {'start': s_, 'end': e_, 'secs': d_}, 'secs': round(nd_, 1)}
+                save(MDTRIM_F, T)
+        log('Moviedrome introduction trimmed as John marked it: %s, now %s to %s of its %s (%s long)' % (t.get('name'), clockf(s_), clockf(e_), clockf(d_), clockf(nd_)))
+        record('Moviedrome introduction trimmed', file=os.path.basename(path), start=round(s_, 2), end=round(e_, 2), was=round(d_, 1))
+        try:
+            g.jf.call('POST', '/Items/%s/Refresh' % t.get('id'), None, {'MetadataRefreshMode': 'Default', 'ImageRefreshMode': 'None'})   # (its new length)
+        except Exception:
+            pass
+
+
 def md_loop(g):
     threading.Timer(600, md_get_once, args=(g,)).start()   # (once: the introductions Grifflix hasn't, got from YouTube: 7 Dec 2026)
     time.sleep(240)
@@ -12704,6 +12837,10 @@ def md_loop(g):
                 md_now(g)
         except Exception as e:
             log('Moviedrome introductions: %s' % str(e)[:200])
+        try:
+            md_trim_cut(g)
+        except Exception as e:
+            log('Moviedrome introductions’ trims: %s' % str(e)[:200])
         time.sleep(600)
 
 
