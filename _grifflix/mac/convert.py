@@ -1687,9 +1687,17 @@ def follow_names(st):
             start += 500
             if start >= g(r, 'TotalRecordCount', 0):
                 break
-    m = {}
+    m, same = {}, []
     for old, x in list(st['remap'].items()):
         new = by_path.get(x['to'])
+        if not new and not os.path.exists(x['to']):
+            # (a better copy, come in as an MKV and repackaged since into an MP4 of the same name: followed on to that. Its film waited here
+            # for the MKV for good, out of its collections, as the MP4 often has the film's old path and so its old id, which the media server
+            # had taken out of them when the old file went: Indiana Jones and the Last Crusade, Union Pacific, Something Wild, The Three
+            # Musketeers, 15 at once: John, 12 Dec 2026, "The criterion ones in the no group sheet should be part of the collection and I'm
+            # not sure why they're not")
+            stem = os.path.splitext(x['to'])[0]
+            new = next((by_path[stem + e] for e in ('.mp4', '.m4v') if by_path.get(stem + e)), None)
         if not new:
             continue
         for b in x.get('sets', []):
@@ -1704,7 +1712,15 @@ def follow_names(st):
                 call('POST', '/Items/%s' % new, full)
             except Exception as e:
                 log('  couldn’t keep its date added:', e)
-        m[old] = new
+        if new == old:   # (the same id again: nothing to move over, only its collections and date, done above)
+            same.append(old)
+        else:
+            m[old] = new
+    if same:
+        for old in same:
+            del st['remap'][old]
+        log('%d made again under their old name: back in their collections' % len(same))
+        save_state(st)
     if m:
         try:
             r = urllib.request.Request(GW + '/local/remap', data=json.dumps({'map': m}).encode(), method='POST',
