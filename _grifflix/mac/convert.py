@@ -59,20 +59,6 @@ def mac_converting():
         return False
 
 
-def downloading():
-    """A film coming in from TorBox or Google Drive this minute (gdrive.py's lock, its process alive), and not waiting for one it
-    brought in to be repackaged. Repackaging older films waits for it: the G-Drive can't do both at speed (John, 15 Nov 2026,
-    "Downloads first but then when downloaded it should be repackaged first with priority if necessary before moving back to downloads")."""
-    try:
-        if os.path.exists(os.path.join(HOME, 'fetch-waiting')):
-            return False
-        pid = int((open(os.path.join(HOME, 'gdrive.lock')).read().split() or ['0'])[0])
-        os.kill(pid, 0)
-        return pid > 0
-    except (OSError, ValueError):
-        return False
-
-
 def _stopped(*a):   # (stopped (an update, a restart): its ffmpeg stopped too, never left running, or frozen, beside the next converter on
     raise SystemExit('stopped')   # the same film: Moonrise at 0%, twice: John, 14 and 15 Nov 2026)
 
@@ -1385,7 +1371,10 @@ def convert(item, ffmpeg, ffprobe, st):
                 if mac_converting() and not remux and not SPLIT:   # (stopped and cleared, not paused: John, 18 Nov 2026; a repackaging carries on: 25 Nov 2026;
                     # both at once since 28 Nov 2026, the work shared: the new Mac mini's drive is on USB-C, not the old one's USB 2)
                     raise MacBusy()
-                why_ = 'someone is watching' if watching() else 'a film is downloading' if item.get('mode') == 'remux' and not item.get('fetched') and not item.get('new') and not item.get('redo') and downloading() else ('it’s past %d am: on again at %d am' % (NIGHT[1], NIGHT[0]) if not night() and not item.get('urgent') else '')
+                # (no longer paused while a film downloads: that was for the old Mac mini's USB 2 drive, which couldn't take a download and a
+                # repackaging at once; the new one's is on USB-C: John, 12 Dec 2026, "Is there any reason why a film can't convert and download at
+                # the same time or is that a hangover from the old Mac mini?")
+                why_ = 'someone is watching' if watching() else ('it’s past %d am: on again at %d am' % (NIGHT[1], NIGHT[0]) if not night() and not item.get('urgent') else '')
                 if why_ and not paused:
                     p.send_signal(signal.SIGSTOP); paused = True; log('  paused: ' + why_)
                 elif not why_ and paused:
@@ -2395,9 +2384,6 @@ def ordered(rest):
             sorted([x for x in others if x.get('mode') == 'shrink'], key=lambda x: -x.get('gb', 0))   # (making smaller last of all, the biggest first)
     else:
         others = [x for x in others if x.get('mode') != 'shrink'] + sorted([x for x in others if x.get('mode') == 'shrink'], key=lambda x: -x.get('gb', 0))
-    if downloading():   # (while a film downloads: conversions go on as before, older films' repackaging after them, the drive left to it)
-        old = lambda x: x.get('mode') == 'remux' and not x.get('fetched') and not x.get('new') and not x.get('redo')   # (a film brought in lately, however it came, is never held back: John, 16 Nov 2026)
-        others = [x for x in others if not old(x)] + [x for x in others if old(x)]
     return first + others
 
 

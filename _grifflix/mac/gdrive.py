@@ -2621,12 +2621,11 @@ def _run(check):
         if ext == '.mkv' and not check:   # (repackaged first: John, 15 Nov 2026, "when downloaded it should be repackaged first")
             # (an MKV only: an AVI or the like is converted, on John's Mac or later, not repackaged in minutes, so there's nothing to wait for;
             # Coup de Grâce's AVI held the next film 45 minutes: John, 12 Dec 2026, "What is stopping downloads?")
-            if shutil.disk_usage(STAGE if os.path.isdir(STAGE) else HOME).free > 60e9:
-                # (the next download made on the Mac's own disk while this one's repackaged; only its copy onto the G-Drive waits)
-                PENDING.update(dest=dest, title=title, at=time.time())
-                log('  %s: being repackaged; the next download comes in meanwhile on the Mac’s own disk' % title)
-            else:   # (no room on the Mac's own disk: the next would be made on the G-Drive itself, so it waits, as before)
-                wait_repack(dest, title)
+            # (repackaged straight away, as the next download comes in and goes onto the G-Drive: it no longer waits for this one's
+            # repackaging, a wait for the old Mac mini's USB 2 drive, which did one big thing at a time; the new one's is on USB-C: John,
+            # 12 Dec 2026, "Is there any reason why a film can't convert and download at the same time or is that a hangover from the old
+            # Mac mini?")
+            log('  %s: being repackaged; the next download comes in and goes onto the G-Drive meanwhile' % title)
         if src['delete']:
             rc('rmdirs', '--leave-root', loc('').rstrip('/'), check=False)   # (download folders left empty)
         try:
