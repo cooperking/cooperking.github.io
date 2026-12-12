@@ -4749,7 +4749,8 @@ def make_handler(g):
         def api_mdtrim(self, me, user, q, b):
             """John's only: where a Moviedrome introduction is to start and end, marked as he watches it (John, 11 Dec 2026, "a simple trimming
             tool, so as I watch the movie drome intros I can clip them correctly and then they can be trimmed to that time. They mainly overrun
-            and start too early"). b: {id, start} or {id, end} (seconds into it as it is now), {id, clear}, or {id, now}: his Confirm. Played that
+            and start too early"). b: {id, start} or {id, end} (seconds into it as it is now), {id, clear}, {id, fine}: it needs no trim (John,
+            12 Dec 2026, "Can Moviedrome intros that don't need trimming have a button so I can mark those ones as not needed"), or {id, now}: his Confirm. Played that
             way at once; the file itself cut only when he confirms, as soon as it isn't playing (md_trim_cut): John, 12 Dec 2026, "Rather than
             waiting, can there be a confirm button to start the trim"."""
             if not me.get('owner'):
@@ -4765,6 +4766,13 @@ def make_handler(g):
                 t = T.get(path) or {}
                 if t.get('cut'):   # (cut already: new marks are on the file as it is now)
                     t = {'was': t.get('was')}
+                if t.get('fine'):   # (marked as needing none: marked after all, it's trimmed)
+                    t = {}
+                if b.get('fine'):
+                    T[path] = {'name': it.get('Name'), 'id': iid, 'secs': secs, 'fine': int(time.time())}
+                    save(MDTRIM_F, T)
+                    log('Moviedrome introduction: John says %s needs no trim' % it.get('Name'))
+                    return self.send_json(200, {'ok': True, 'trim': md_trim_of(path, it.get('Name'))})
                 if b.get('clear'):
                     T.pop(path, None)
                     save(MDTRIM_F, T)
@@ -12923,8 +12931,8 @@ def clockf(x):
 
 
 def md_trim_of(path, name=None):
-    """An introduction's trim, for the player: {start, end, now (confirmed: being cut), err (why it wasn't)}, or {cut (when it was), was},
-    or None."""
+    """An introduction's trim, for the player: {start, end, now (confirmed: being cut), err (why it wasn't)}, {cut (when it was), was},
+    {fine (when John said it needs none)}, or None."""
     if not path or not MD_INTRO.search(name or os.path.basename(path or '')):
         return None
     t = (load(MDTRIM_F, {}) or {}).get(path)
@@ -12932,6 +12940,8 @@ def md_trim_of(path, name=None):
         return None
     if t.get('cut'):
         return {'cut': t['cut'], 'was': t.get('was')}
+    if t.get('fine'):
+        return {'fine': t['fine']}
     return {'start': t.get('start') or 0, 'end': t.get('end'), 'now': t.get('now') or None, 'err': t.get('err') or None}
 
 
