@@ -4747,7 +4747,7 @@ def make_handler(g):
             """John's only: where a Moviedrome introduction is to start and end, marked as he watches it (John, 11 Dec 2026, "a simple trimming
             tool, so as I watch the movie drome intros I can clip them correctly and then they can be trimmed to that time. They mainly overrun
             and start too early"). b: {id, start} or {id, end} (seconds into it as it is now), or {id, clear}. Played that way at once; the file
-            itself cut a day after his last mark, so a wrong one can be put right first (md_trim_cut)."""
+            itself cut 15 minutes after his last mark, so a slip can be put right first (md_trim_cut)."""
             if not me.get('owner'):
                 return self.send_json(403, {'error': 'Only John.'})
             iid = g.now_id(str(b.get('id') or ''))
@@ -12891,11 +12891,12 @@ def md_get_once(g, tries=1):
 
 
 # (John's trims of the introductions: where each is to start and end, as he marks them watching it; played so at once, and the file itself
-# cut a day after his last mark: John, 11 Dec 2026, "They mainly overrun and start too early")
+# cut 15 minutes after his last mark: John, 11 Dec 2026, "They mainly overrun and start too early")
 MD_INTRO = re.compile(r'^\s*moviedrome\b.*\bintroduces\b', re.I)
 MDTRIM_F = os.path.expanduser('~/Grifflix/moviedrome-trims.json')
 MDTRIM_LOCK = threading.Lock()
-MDTRIM_WAIT = 24 * 3600   # (a day after his last mark: time to put a wrong one right before the file is cut)
+MDTRIM_WAIT = 15 * 60   # (15 minutes after his last mark: time to put a slip right before the file is cut. It was a day, and John asked for them
+                        # sooner: John, 12 Dec 2026, "Can you trim any Moviedrome intros now?". His corrections come within a couple of minutes.)
 
 
 def clockf(x):
@@ -12916,7 +12917,7 @@ def md_trim_of(path, name=None):
 
 
 def md_trim_cut(g):
-    """Each introduction John trimmed, a day after his last mark and while nobody watches: made again from his start to his end (its
+    """Each introduction John trimmed, 15 minutes after his last mark and while nobody watches: made again from his start to his end (its
     picture and sound made again, so it starts and stops exactly there, not at the nearest whole picture), in place of the file, by the same
     name, so the media server keeps it as the same extra. Not kept as it was: they're there to be watched, and there's no room to keep both
     (John, 11 Dec 2026, "We still need to save space")."""

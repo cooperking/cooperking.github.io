@@ -3442,7 +3442,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '0bc8ed1765f8' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: 'b58dff65bab2' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -10145,7 +10145,7 @@ $('#pclose').onclick = function () { stopPlayer(); };
 P.v.addEventListener('ended', function () { saveProgress(); if (P.queue.length) { var n = P.queue.shift(); play(n, P.queue); } else stopPlayer(); });
 // ---- John's trim of a Moviedrome introduction (John, 11 Dec 2026, "a simple trimming tool, so as I watch the movie drome intros I can clip them
 // correctly and then they can be trimmed to that time. They mainly overrun and start too early"): Starts here and Ends here mark where it is
-// now; it plays from his start and goes on to the film at his end at once, and the Mac mini cuts the file itself a day after his last mark
+// now; it plays from his start and goes on to the film at his end at once, and the Mac mini cuts the file itself 15 minutes after his last mark
 // (time to put a wrong one right). Played on past his end by moving there (to move the end later), it carries on: only playing up to it ends it
 function trimLive() { var t = P.info && P.info.trim; return t && !t.cut ? t : null; }
 function trimDraw() {
@@ -10167,11 +10167,11 @@ function trimSave(b, say) {
 }
 $('#ptrs').onclick = function () {
   var at = Math.round(P.v.currentTime * 10) / 10;
-  trimSave({ start: at }, function (t) { return 'It starts at ' + clock(at) + ' now. The file itself is cut to it tomorrow, unless you change it.'; });
+  trimSave({ start: at }, function (t) { return 'It starts at ' + clock(at) + ' now. The file itself is cut to it in about 15 minutes, once nobody’s watching, unless you change it.'; });
 };
 $('#ptre').onclick = function () {
   var at = Math.round(P.v.currentTime * 10) / 10; P.trimArm = false;   // (it plays on from his new end, so a moment later is another press: on to the film only from before it again)
-  trimSave({ end: at }, function (t) { return t && t.end ? 'It ends at ' + clock(at) + ' now. The file itself is cut to it tomorrow, unless you change it.' : 'That’s its very end: nothing cut there.'; });
+  trimSave({ end: at }, function (t) { return t && t.end ? 'It ends at ' + clock(at) + ' now. The file itself is cut to it in about 15 minutes, once nobody’s watching, unless you change it.' : 'That’s its very end: nothing cut there.'; });
 };
 $('#ptrx').onclick = function () { trimSave({ clear: 1 }, function () { return 'Untrimmed: it plays as it is, and nothing is cut.'; }); $('#ptrs').focus(); };
 P.v.addEventListener('loadedmetadata', trimDraw); P.v.addEventListener('durationchange', trimDraw);
