@@ -158,7 +158,7 @@ Drawn by the generic `drawTheme(t, C, n, m, mine)` T:3342–3361, then `themeSta
 | `cell(d, it, key, c)` → HTML | T:3351 | Inner HTML of each day button. Default: `<span class="vn">Mon 3</span>`. |
 | `own: true` | T:3349 | Only this month's days (no neighbour days). |
 | `whole: true` | T:3405 | Don't apply `.xwin` (the theme limits its own visible days). |
-| `ready(c)` | T:3375 | Once after the DOM is built. Typically `fxReset(this); this.c = c`. |
+| `ready(c)` | T:3375 | Once after the DOM is built, which is again on every month change (the whole theme is drawn anew). Typically `fxReset(this); this.c = c`; clear here anything `draw` sets up only once, or key it to the theme element. |
 | `place(all, at, c, frontBtn)` | T:3398 | **Required.** Position every day for a fractional index `at` (it is called continuously during drags). Either set transforms directly (CSS transitions animate) or call `fxTween(this, at, ms)`, which calls `draw`. |
 | `draw(at, now)` | from `fxTween` T:3906–3911 | Per-frame drawing. Return truthy to keep the rAF loop running. |
 | `front(b, c, dragging)` | T:3393 | The front day changed: swap the centre picture etc. (skip flourishes while dragging). |

@@ -3442,7 +3442,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '26d65bace88b' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '04ce06553da0' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -6564,7 +6564,7 @@ THEMEFX.bedford = {
   decor: function () {
     return '<div class="snow"></div><div class="bpcover"></div><div class="bpstrip far"></div><div class="bpstrip near"></div>';
   },
-  ready: function (c) { fxReset(this); this.c = c; this.lv = {}; this.j0 = null; },
+  ready: function (c) { fxReset(this); this.c = c; this.lv = {}; this.j0 = null; this.set = null; },
   place: function (all, at, c) { this.all = all; this.c = c; fxTween(this, at, 1000); },
   book: function (g) { return 'translate(' + g.cx.toFixed(1) + 'px,' + g.cy.toFixed(1) + 'px) rotateX(' + g.t + 'deg) '; },
   leaf: function (k) {   // (a page: its near side the day before's, its far side the day's sky; the day's tab on its edge)
@@ -6598,7 +6598,9 @@ THEMEFX.bedford = {
   draw: function (at) {
     var me = this, all = me.all, c = me.c, g = me.g(c), B = me.book(g), N = all.length; if (!all || !N) return;
     var th = $('#cal .th-bedford'); if (!th) return;
-    if (!me.set) { me.set = 1; th.style.perspective = g.per + 'px'; th.style.perspectiveOrigin = g.cx.toFixed(0) + 'px ' + (g.cy - g.pd * .25).toFixed(0) + 'px';
+    // (the book's sizes, once for each time the theme is drawn: when the month was left and come back to, the theme is drawn anew, its
+    // book, buildings and pages new and unsized: John, 12 Dec 2026, back a month and forward again, the shop's picture gone and out of place)
+    if (me.set !== th) { me.set = th; th.style.perspective = g.per + 'px'; th.style.perspectiveOrigin = g.cx.toFixed(0) + 'px ' + (g.cy - g.pd * .25).toFixed(0) + 'px';
       var cv = $('#cal .bpcover'); cv.style.width = (g.bw + 34) + 'px'; cv.style.height = (g.pd * 2 + 30) + 'px'; cv.style.transform = B + 'translate(' + (-g.bw / 2 - 17) + 'px,' + (-g.pd - 15) + 'px)'; cv.style.zIndex = 2;
       var sf = $('#cal .bpstrip.far'), sn = $('#cal .bpstrip.near');
       sf.style.width = sn.style.width = g.bw + 'px'; sf.style.height = sn.style.height = '22px';
