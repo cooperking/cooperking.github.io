@@ -174,7 +174,9 @@ Sources: John's messages (7–14 Nov 2026), 15 session summaries, and the dated 
 
 ### Music
 - Each theme plays a 30-second preview of the film's **most recognisable** piece and part: "Make sure the most recognisable part from the film is playing, otherwise it's strange" (9 Nov). For the Matrix: "can the well known part of the song be playing as a preview - not the bit that is playing" (10 Nov).
-- It plays once, faded in and out.
+- It plays once, faded in and out, and **once a day on each device for each theme** (12 Dec): "Can the musical intro only play once a day on each device for the theme". It counts as heard after 10 seconds, so a film opened at its start doesn't use up the day's. Turning the music on again plays it again, and admin's preview (`sound=1`) always plays it. The page keeps the days in `grifflix-music-heard`.
+- It plays through Web Audio (`musicPlay`), because an iPhone ignores a page's volume on a recording: the fades did nothing there, so the music came in at full and stopped dead with the clip. It falls back to a plain recording (`musicEl`) where Web Audio can't be used. The Worker lets grifflix.co.uk fetch the clips (CORS) for this.
+- A clip that ends on a quiet part can carry it on instead of stopping: `carry: [from, at, n]` on its entry in thememusic.json, put in by hand. Reaching `at` in the clip, it goes back to `from` n times, crossfaded where the quiet phrase begins again, and fades out over the last time. Pick the points from the clip's loudness (ffmpeg astats every 0.1 s) and render it offline to check for clicks. Bedford Falls: `[18.55, 28.5, 2]`, so the "Heaven" part carries on to about 50 s ("Can the quiet part carry on? It ends suddenly", 12 Dec).
 - It stops when:
   - a film is chosen;
   - the calendar, Search or Browse is open;
@@ -356,6 +358,7 @@ Sources: John's messages (7–14 Nov 2026), 15 session summaries, and the dated 
 73. Bedford Falls looked "basic" (11 Dec 2026): flat blocks in a row, sliding along → the movement is the idea; John chose the rework from short clips as well as pictures. When the idea is how the days move, send clips (Playwright `recordVideo`, made mp4 with ffmpeg) with the pictures.
 74. The pop-up book's long shop names (Bailey Bros. Building & Loan, Bedford Falls Trust & Savings) were cut off on their signs on the TV, phones and smaller windows (12 Dec 2026: "Can we make sure the building name fits on the sign?"): one line at a fixed 21px, clipped → words on a theme's signs or labels are fitted to the space at every screen size, on two lines where a name is long, and checked on every screen (computer, small laptop, iPhone, 320px phone, TV) by measuring that nothing overflows.
 75. The pop-up book lost its sizes when a month was left and come back to (12 Dec 2026, John on his iPhone: "I moved back a month and then forward a month and the picture was missing and in the wrong place"): `draw` sized the book, its pages and the days once, behind a flag (`me.set = 1`) that `ready` never cleared, but each month change draws the theme anew with new, unsized elements → anything a theme sets up once in `draw` is keyed to that drawing (`if (me.set !== th) { me.set = th; ... }`) and cleared in `ready`; check every theme by leaving its month and coming back, not only as opened.
+76. The theme's music ended suddenly on the iPhone and played every time the page was opened (12 Dec 2026): its fades set the recording's volume, which an iPhone ignores, so it stopped dead with the 30-second clip → the music plays through Web Audio with real fades, a quiet ending can be carried on (`carry`), and it plays once a day per device per theme. Check a sound change on the iPhone's terms, not only in a desktop browser, where `volume` works.
 
 ---
 
