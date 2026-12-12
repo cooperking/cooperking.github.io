@@ -3172,6 +3172,8 @@ def make_handler(g):
                     import subprocess
                     PEEK['p'] = subprocess.Popen([sys.executable, os.path.join(home, 'gdrive.py'), 'check'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=home)
                     PEEK['at'] = time.time()
+                if not running:   # (and with nothing coming in, the downloads started now, not at the next quarter of an hour: John, 12 Dec 2026)
+                    GDRIVE_NOW.set()
                 return self.send_json(200, {'ok': True, 'peeking': True})
             if b and b.get('look'):
                 if not setup:
@@ -16638,6 +16640,7 @@ def keep_gdrive():
         log('Google Drive: couldn’t look for an older fetch:', e)
     time.sleep(60)
     while True:
+        more = False
         try:
             if os.path.exists(os.path.expanduser('~/Grifflix/fetch-paused.json')):
                 pass   # (downloads paused by John: none started till he resumes, which looks at once)
@@ -16659,14 +16662,20 @@ def keep_gdrive():
                 for line in (r.stdout or '').splitlines():
                     if 'film(s) fetched' in line or 'film(s) from Google Drive' in line or 'failed' in line or 'Not enough room' in line:
                         log('Google Drive:', line[17:])
+                    if 'film(s) fetched' in line and not r.returncode:
+                        more = True
                 GDRIVE_ERR[0] = ((r.stderr or r.stdout or '').strip()[-300:] or 'it stopped') if r.returncode else ''
                 if r.returncode:
                     log('Google Drive: didn’t work:', (r.stderr or '').strip()[-300:])
         except Exception as e:
             log('Google Drive:', e)
             GDRIVE_ERR[0] = str(e)[-300:]
-        GDRIVE_NEXT[0] = time.time() + 900
-        GDRIVE_NOW.wait(900)
+        # (a run that brought films in looks again in a minute, not 15: what finished at TorBox while it ran (it lists TorBox once, at its
+        # start) came in next, not a quarter of an hour later: Enys Men, Memoria, Shelby Oaks and more ready and waiting after The Trip's 15
+        # episodes: John, 12 Dec 2026, "why is it waiting but not downloading from torbox?")
+        wait_ = 60 if more else 900
+        GDRIVE_NEXT[0] = time.time() + wait_
+        GDRIVE_NOW.wait(wait_)
         GDRIVE_NOW.clear()
 
 
