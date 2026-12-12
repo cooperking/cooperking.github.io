@@ -1148,8 +1148,8 @@ html[data-theme=xbook] .leaf2 { border-color: #151515; background: #d9d6cf; } ht
 .th-bedford .vday.podd .bpwin { background-size: contain; background-repeat: no-repeat; background-color: #2b2420; }
 .th-bedford .vday.soon .bpwin { background: #f6d47f; }
 .th-bedford .vday.soon, .th-lasso .vday.soon { background: none; box-shadow: none; }   /* (no card behind the shop, or the moon) */
-.th-bedford .vday.soon .cs { inset: 18.75% auto auto 37%; width: 26%; height: 73.1%; padding: 6%; color: #2b2420; font-size: 26px; }   /* (in the shop's window: where cell puts it) */
-.th-bedford .bpsign { position: absolute; left: var(--wx); width: var(--ww); top: calc(var(--wy) - 46px); height: 30px; display: grid; place-items: center; background: #e8402a; color: #f9ead1; font: 400 21px/1 "Stint Ultra Condensed", serif; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; overflow: hidden; box-shadow: 0 3px 0 #8b2a1f; }
+.th-bedford .vday.soon .cs { inset: 23.13% auto auto 37.78%; width: 24.44%; height: 68.75%; padding: 6%; color: #2b2420; font-size: 26px; }   /* (in the shop's window: where cell puts it) */
+.th-bedford .bpsign { position: absolute; display: grid; place-items: center; align-content: center; min-height: 1.45em; padding: .22em 0; box-sizing: border-box; background: #e8402a; color: #f9ead1; font-family: "Stint Ultra Condensed", serif; font-style: normal; font-weight: 400; line-height: 1.02; text-align: center; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; box-shadow: 0 3px 0 #8b2a1f; }   /* (its place and size from cell: fitted to the name) */
 html[data-theme=bedford] .hinfo { width: max-content; max-width: min(440px, 32vw); padding: 24px 30px 20px; margin: 0 0 -20px -30px; background: #f9ead1; color: #0b4946; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
 html[data-theme=bedford]:not(.mob) .hinfo .w { font-size: min(84px, 6.2vw); }   /* (WEDNESDAY in its card, on a TV too) */
 html[data-theme=bedford] .hinfo .w > span { color: #e8402a; }
@@ -3442,7 +3442,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '6df486fc18b8' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '26d65bace88b' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -6524,7 +6524,7 @@ THEMEFX.bedford = {
     var bw = Math.min(c.W * .56, c.H * .98, 900);
     return { cx: c.W * .64, cy: c.H * .56, bw: bw, pd: bw * .46, fh: bw * .437, fw: bw * .82, t: 60, per: 2300 };
   },
-  shops: ['Bailey Bros. Building & Loan', 'Gower Drugs', 'Bijou', 'Emporium', 'Martini’s', 'Bedford Falls Trust & Savings', 'Bailey Park', 'Bedford Falls Hotel'],
+  shops: ['Bailey Bros.|Building & Loan', 'Gower Drugs', 'Bijou', 'Emporium', 'Martini’s', 'Bedford Falls|Trust & Savings', 'Bailey Park', 'Bedford Falls|Hotel'],   // (| where a long name breaks onto a second line)
   cell: function (d, it, key, c) {
     var g = this.g(c), W = 600, H = Math.round(600 * g.fh / g.fw), sd = d * 7 + 3, r = function () { sd += 1; return seeded(sd); }, cols = ['#8b3a2e', '#1f5c7a', '#c79a3a', '#0e3a38', '#6e2a22', '#3d6b5a'], h = '';
     var sky = function (x, w, ht, col, gable) {   // (one paper building: wall, snow on its roof, its lit windows)
@@ -6547,11 +6547,18 @@ THEMEFX.bedford = {
     // (a paper fir and a street lamp, standing with the street)
     h += '<path d="M586,' + H + ' l-26,0 l12,-30 h-10 l12,-30 h-8 l12,-34 l12,34 h-8 l12,30 h-10 l12,30 Z" transform="translate(-8,0)" fill="#0f5a3e"/>';
     h += '<rect x="4" y="' + (H - 120) + '" width="5" height="120" fill="#2b2420"/><circle cx="6.5" cy="' + (H - 126) + '" r="9" fill="#f6d47f"/>';
-    var ww = mw - 40, wh = Math.min(ww * 1.5, H - 86);
+    var ww = mw - 40, wh = Math.min(ww * 1.5, H - 100);   // (the window a little below the shop's top: room for a sign of two lines)
     ww = wh / 1.5;
     var wx = (mx + (mw - ww) / 2) / W * 100, wy = (H - wh - 26) / H * 100;
+    // (the shop's name fitted to its sign at this size of street, whatever the screen: on one line or on two (at its |), whichever
+    // reads bigger, up to 21px; never wider than the sign, nor taller than the room between the cornice and the window (a sign of n
+    // lines is (1.02n + .44) of its letters high). Stint Ultra Condensed in capitals, spaced .06em, is .38 to .45em a letter: .43)
+    var name = this.shops[d % this.shops.length], gap = Math.max(4, g.fh * .02), sw = g.fw * mw / W * .88, room = g.fh * (wy / 100 - 16 / H) - gap - 2;
+    var em = function (t) { return t.length * .43; }, flat = name.replace('|', ' '), two = name.split('|'), ln = [flat];
+    var fs = Math.min(21, sw / em(flat), room / 1.46);
+    if (two.length > 1) { var f2 = Math.min(21, sw / Math.max(em(two[0]), em(two[1])), room / 2.48); if (f2 > fs + .5 && fs < 19) { ln = two; fs = f2; } }
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' + h + '</svg>' +
-      '<i class="bpsign" style="--wx:' + (mx / W * 100).toFixed(2) + '%;--ww:' + (mw / W * 100).toFixed(2) + '%;--wy:' + wy.toFixed(2) + '%">' + this.shops[d % this.shops.length] + '</i>' +
+      '<i class="bpsign" style="left:' + (mx / W * 100).toFixed(2) + '%;width:' + (mw / W * 100).toFixed(2) + '%;bottom:calc(' + (100 - wy).toFixed(2) + '% + ' + gap.toFixed(1) + 'px);font-size:' + fs.toFixed(1) + 'px">' + ln.join('<br>') + '</i>' +
       '<i class="bpwin" style="--wx:' + wx.toFixed(2) + '%;--wy:' + wy.toFixed(2) + '%;--ww:' + (ww / W * 100).toFixed(2) + '%;--wh:' + (wh / H * 100).toFixed(2) + '%"></i>' + '<span class="vn"></span>';
   },
   decor: function () {
