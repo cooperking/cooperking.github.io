@@ -3425,7 +3425,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
     <div class="prow"><button class="pb" id="pplay" aria-label="Play"></button><button class="pb" data-sk="-10" aria-label="Back 10 seconds"></button><button class="pb" data-sk="30" aria-label="On 30 seconds"></button>
       <span class="pvol"><button class="pb" id="pmute" aria-label="Mute"></button><input type="range" id="pvolr" min="0" max="1" step="0.05" value="1" aria-label="Volume"></span>
       <span class="phint">OK pause · ◀ ▶ move through, hold for faster · ▲ the bar</span>
-      <span class="ptrim" id="ptrim" hidden><button type="button" class="pill" id="ptrs">Starts here</button><button type="button" class="pill" id="ptre">Ends here</button><button type="button" class="pill" id="ptrx" hidden>Untrim</button></span><span class="pgap"></span>
+      <span class="ptrim" id="ptrim" hidden><button type="button" class="pill" id="ptra" hidden>Already trimmed · trim again</button><button type="button" class="pill" id="ptrs">Starts here</button><button type="button" class="pill" id="ptre">Ends here</button><button type="button" class="pill" id="ptrok" hidden>Confirm trim</button><button type="button" class="pill" id="ptrx" hidden>Untrim</button><button type="button" class="pill" id="ptrn" hidden>No trim needed</button></span><span class="pgap"></span>
       <button class="pb" id="phowb" aria-label="Is the Mac mini converting it?" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5" stroke-linecap="round"/></svg></button><button class="pb" id="paud" aria-label="Sound: soundtracks and commentaries" aria-haspopup="menu" hidden></button><button class="pb" id="psubs" aria-label="Subtitles" aria-haspopup="menu" hidden></button><button class="pb prate" id="prate" aria-label="Speed" aria-haspopup="menu">1×</button><button class="pb" id="ppip" aria-label="Picture in picture" hidden></button><button class="pb" id="pfs" aria-label="Full screen"></button></div>
     <div class="pmenu" id="pmenu" role="menu" hidden></div>
   </div>
@@ -3442,7 +3442,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: false, v: '0bc8ed1765f8' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: false, v: '5d538972e09a' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -8483,12 +8483,17 @@ addEventListener('resize', function () { clearTimeout(gxMarks._t); gxMarks._t = 
 // wider window gets them back)
 function barFit() {
   var R = document.documentElement; if (TV || !$('.bar-top')) return;
+  // (GRIFFLIX or its G put as the new width has it before anything is measured: turned to landscape and back, the bar was measured with the
+  // landscape's whole GRIFFLIX still in it, the G put in its place a moment later, and the houses stayed in the menu button with room for
+  // them: John, 12 Dec 2026, "When you look at a collection horizontally and then back to vertical, the top bar goes to the hamburger menu
+  // style even when there's room". And the other way round, the whole GRIFFLIX put in after the measuring pushed the profile off the edge.)
+  try { gxMarks(); } catch (e) {}
   R.classList.remove('hmbfit');
   var room = innerWidth - 4, over = $$('.bar-top button, .bar-top a').some(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.right > room; }), n = $('#barnav');
   if (n && n.offsetParent && n.scrollWidth > n.clientWidth + 1) over = true;
   R.classList.toggle('hmbfit', over);
 }
-addEventListener('resize', function () { clearTimeout(barFit._t); barFit._t = setTimeout(barFit, 100); });
+addEventListener('resize', function () { clearTimeout(barFit._t); barFit._t = setTimeout(function () { barFit(); barFit._t = setTimeout(barFit, 400); }, 100); });   // (and again once a turned phone has settled)
 try { document.fonts.ready.then(function () { barFit(); }); } catch (e) {}
 function navBar() {
   try { gxMarks(); } catch (e) {}
@@ -9387,7 +9392,7 @@ function profile() {
   }
   var admin = ME.owner ? '<a class="pill adminpill" href="/grifflix/admin.html">Admin</a>' : '';
   // (edit mode switched on and off from here: John, 24 Nov 2026, "can you put a button for edit mode on my profile"; the draft's always on)
-  if (ME.owner && !TV) admin += BUILD.draft ? '<button class="pill" id="editmode" disabled>Editing on (the draft)</button>' : '<button class="pill' + (editMode() ? ' on' : '') + '" id="editmode" aria-pressed="' + editMode() + '">Edit mode' + (editMode() ? ' · on' : '') + '</button>';
+  if (ME.owner) admin += BUILD.draft ? '<button class="pill" id="editmode" disabled>Editing on (the draft)</button>' : '<button class="pill' + (editMode() ? ' on' : '') + '" id="editmode" aria-pressed="' + editMode() + '">Edit mode' + (editMode() ? ' · on' : '') + '</button>';
   openSheet('<div class="form prof" style="position:relative"><div class="profhead"><span class="chiplabel">Profile</span>' + admin + '</div>' +
     '<h2 class="profname">' + esc(ME.name || 'You') + '</h2>' +
     (ME.libraries ? '<div class="chips" style="margin-top:6px">' + ['movies', 'tv'].map(function (k) { return '<span>' + (ME.libraries[k] || 0) + ' ' + { movies: 'films', tv: 'series' }[k] + '</span>'; }).join('') + '</div>' : '') +
@@ -9923,7 +9928,8 @@ function play(it, queue, fromStart) {
     var trS = info.trim && !info.trim.cut && info.trim.start > 0 ? info.trim.start : 0;
     if (trS && start < trS) start = trS;
     var at0 = start > 5 || (trS > 0 && start >= trS);
-    $('#ptrim').hidden = !(info.owner && mdIsIntro(it)); P.trimLast = 0; P.trimArm = true; trimDraw();
+    // (in edit mode only: John, 12 Dec 2026, "Can the trim options only be shown in edit mode")
+    $('#ptrim').hidden = !(info.owner && mdIsIntro(it) && editMode()); P.trimLast = 0; P.trimArm = true; P.trimAgain = false; trimDraw();
     clearInterval(P.hwT); if (P.hwFall) { v.removeEventListener('error', P.hwFall); P.hwFall = null; }   // (the last play's watch over: this one has its own)
     while (v.firstChild) v.removeChild(v.firstChild);
     (info.subs || []).forEach(function (s, i) { var t = document.createElement('track'); t.kind = 'subtitles'; t.label = s.label; t.srclang = s.lang || 'en'; t.src = gwUrl(s.url); v.appendChild(t); });
@@ -10145,14 +10151,24 @@ $('#pclose').onclick = function () { stopPlayer(); };
 P.v.addEventListener('ended', function () { saveProgress(); if (P.queue.length) { var n = P.queue.shift(); play(n, P.queue); } else stopPlayer(); });
 // ---- John's trim of a Moviedrome introduction (John, 11 Dec 2026, "a simple trimming tool, so as I watch the movie drome intros I can clip them
 // correctly and then they can be trimmed to that time. They mainly overrun and start too early"): Starts here and Ends here mark where it is
-// now; it plays from his start and goes on to the film at his end at once, and the Mac mini cuts the file itself a day after his last mark
-// (time to put a wrong one right). Played on past his end by moving there (to move the end later), it carries on: only playing up to it ends it
-function trimLive() { var t = P.info && P.info.trim; return t && !t.cut ? t : null; }
+// now; it plays from his start and goes on to the film at his end at once, and the Mac mini cuts the file itself when he presses Confirm trim,
+// once it isn't playing (John, 12 Dec 2026, "Rather than waiting, can there be a confirm button to start the trim"). One already cut says so,
+// its marks behind "trim again" (John, 12 Dec 2026, "films already trimmed in Moviedrome have an already trimmed instead of trimming option
+// (press to trim again)"). Played on past his end by moving there (to move the end later), it carries on: only playing up to it ends it
+// (and one that needs none marked so, the same way: John, 12 Dec 2026, "Can Moviedrome intros that don't need trimming have a button so I can
+// mark those ones as not needed")
+function trimLive() { var t = P.info && P.info.trim; return t && !t.cut && !t.fine ? t : null; }
 function trimDraw() {
-  var t = trimLive(), d = pDur(), z0 = $('.ptz0'), z1 = $('.ptz1');
+  var tr = P.info && P.info.trim, t = trimLive(), d = pDur(), z0 = $('.ptz0'), z1 = $('.ptz1');
+  var cut = !!(tr && (tr.cut || tr.fine)) && !P.trimAgain, marked = !!(t && (t.start || t.end)), ok = $('#ptrok');
+  $('#ptra').hidden = !cut; $('#ptrs').hidden = cut; $('#ptre').hidden = cut;
+  $('#ptra').textContent = tr && tr.fine ? 'No trim needed · trim it' : 'Already trimmed · trim again';
+  $('#ptrn').hidden = cut || marked;
   $('#ptrs').textContent = 'Starts here' + (t && t.start ? ' · ' + clock(t.start) : '');
   $('#ptre').textContent = 'Ends here' + (t && t.end ? ' · ' + clock(t.end) : '');
-  $('#ptrx').hidden = !(t && (t.start || t.end));
+  $('#ptrx').hidden = cut || !marked;
+  ok.hidden = cut || !marked; ok.disabled = !!(t && t.now);
+  ok.textContent = t && t.now ? 'Trimming…' : t && t.err ? 'Not trimmed · confirm again' : 'Confirm trim';
   z0.classList.toggle('on', !!(t && t.start && d)); z1.classList.toggle('on', !!(t && t.end && d));
   if (t && d) { z0.style.width = (Math.min(1, (t.start || 0) / d) * 100).toFixed(2) + '%'; z1.style.width = (Math.max(0, 1 - (t.end || d) / d) * 100).toFixed(2) + '%'; }
 }
@@ -10167,13 +10183,20 @@ function trimSave(b, say) {
 }
 $('#ptrs').onclick = function () {
   var at = Math.round(P.v.currentTime * 10) / 10;
-  trimSave({ start: at }, function (t) { return 'It starts at ' + clock(at) + ' now. The file itself is cut to it tomorrow, unless you change it.'; });
+  trimSave({ start: at }, function (t) { return 'It starts at ' + clock(at) + ' now. Press Confirm trim when both ends are right, and its file is cut to them.'; });
 };
 $('#ptre').onclick = function () {
   var at = Math.round(P.v.currentTime * 10) / 10; P.trimArm = false;   // (it plays on from his new end, so a moment later is another press: on to the film only from before it again)
-  trimSave({ end: at }, function (t) { return t && t.end ? 'It ends at ' + clock(at) + ' now. The file itself is cut to it tomorrow, unless you change it.' : 'That’s its very end: nothing cut there.'; });
+  trimSave({ end: at }, function (t) { return t && t.end ? 'It ends at ' + clock(at) + ' now. Press Confirm trim when both ends are right, and its file is cut to them.' : 'That’s its very end: nothing cut there.'; });
 };
 $('#ptrx').onclick = function () { trimSave({ clear: 1 }, function () { return 'Untrimmed: it plays as it is, and nothing is cut.'; }); $('#ptrs').focus(); };
+$('#ptra').onclick = function () { P.trimAgain = true; trimDraw(); $('#ptrs').focus(); toast('Mark where it starts and ends now, then Confirm trim.'); };
+$('#ptrn').onclick = function () { P.trimAgain = false; trimSave({ fine: 1 }, function () { $('#ptra').focus(); return 'Marked: it needs no trim, and plays as it is.'; }); };
+$('#ptrok').onclick = function () {
+  var t = trimLive(); if (!t) return;
+  var span = clock(t.start || 0) + ' to ' + (t.end ? clock(t.end) : 'its end');
+  trimSave({ now: 1 }, function () { return 'Confirmed: its file is cut to ' + span + ' once it isn’t playing, when you’re on to the film.'; });
+};
 P.v.addEventListener('loadedmetadata', trimDraw); P.v.addEventListener('durationchange', trimDraw);
 P.v.addEventListener('timeupdate', function () {
   var t = trimLive(), now = P.v.currentTime, last = P.trimLast || 0; P.trimLast = now;
