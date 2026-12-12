@@ -1870,6 +1870,9 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       if (MDT.sort === 'title') return d * mdArt(a.title).localeCompare(mdArt(b.title)) || a.year - b.year;
       if (MDT.sort === 'year') return d * (a.year - b.year) || mdArt(a.title).localeCompare(mdArt(b.title));
       if (MDT.sort === 'by') return d * String(a.by || '~').localeCompare(String(b.by || '~')) || String(a.day || '9').localeCompare(String(b.day || '9'));
+      // (in Grifflix first; its introduction: with the film, waiting in the folder, on YouTube, none: the headings that did nothing on a phone, as NEON's)
+      if (MDT.sort === 'film') return d * ((a.film ? 0 : 1) - (b.film ? 0 : 1)) || mdArt(a.title).localeCompare(mdArt(b.title));
+      if (MDT.sort === 'intro') { var ir = function (f) { return f.intro === 'placed' ? 0 : f.intro === 'waiting' ? 1 : f.yt ? 2 : 3; }; return d * (ir(a) - ir(b)) || mdArt(a.title).localeCompare(mdArt(b.title)); }
       if (!a.day !== !b.day) return a.day ? -1 : 1;   // (never shown: last, whichever way)
       return d * String(a.day || '').localeCompare(String(b.day || '')) || mdArt(a.title).localeCompare(mdArt(b.title));
     });
@@ -1888,7 +1891,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     var all = R.length && R.every(function (f) { return MDT.pick[f.key]; });
     $('#mdtable').innerHTML = !F.length ? '' : !R.length ? '<p class="stat">None' + (($('#mdq').value || '').trim() ? ' found.' : '.') + '</p>' :
       '<table class="btab"><thead><tr><th class="ck"><input type="checkbox" class="cbpick" id="mdckall" aria-label="Tick all shown"' + (all ? ' checked' : '') + '></th>' +
-      hd('day', 'Shown', 'bp') + hd('title', 'Film', 'bt') + hd('year', 'Year', 'by') + hd('by', 'Introduced by', 'bw') + '<th class="bw">In Grifflix</th><th class="bw">Introduction</th><th></th></tr></thead><tbody>' +
+      hd('day', 'Shown', 'bp') + hd('title', 'Film', 'bt') + hd('year', 'Year', 'by') + hd('by', 'Introduced by', 'bw') + hd('film', 'In Grifflix', 'bw') + hd('intro', 'Introduction', 'bw') + '<th></th></tr></thead><tbody>' +
       R.map(function (f) {
         var on = !!MDT.pick[f.key], it = f.intro === 'placed' ? 'With the film' : f.intro === 'waiting' ? 'In the folder, waiting for the film' : f.yt ? 'On YouTube' : 'None found';
         return '<tr data-k="' + esc(f.key) + '"' + (on ? ' class="on"' : '') + '><td class="ck"><input type="checkbox" class="cbpick mdpk"' + (on ? ' checked' : '') + ' aria-label="Tick ' + esc(f.title) + '"></td>' +
@@ -2051,6 +2054,9 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       if (NET.sort === 't') return d * neArt(a.t).localeCompare(neArt(b.t)) || a.y - b.y;
       if (NET.sort === 'y') { if (!a.y !== !b.y) return a.y ? 1 : -1; return d * (a.y - b.y) || neArt(a.t).localeCompare(neArt(b.t)); }
       if (NET.sort === 'd') return d * String(a.d[0] || '~').localeCompare(String(b.d[0] || '~')) || neArt(a.t).localeCompare(neArt(b.t));
+      // (whether it's in Grifflix: in the NEON collection, then in Grifflix going into it, not out yet, not in Grifflix; on a phone the headings
+      // are the buttons to sort by, and this one did nothing: John, 12 Dec 2026, "The in grifflix button isn't working on neon iPhone admin")
+      if (NET.sort === 'g') { var gr = function (f) { return f.film ? (f.inN ? 0 : 1) : f.coming ? 2 : 3; }; return d * (gr(a) - gr(b)) || neArt(a.t).localeCompare(neArt(b.t)); }
       if (!a.r !== !b.r) return a.r ? -1 : 1;   // (no release day from NEON: last, whichever way)
       return d * a.r.localeCompare(b.r) || neArt(a.t).localeCompare(neArt(b.t));
     });
@@ -2069,7 +2075,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     var all = R.length && R.every(function (f) { return NET.pick[f.key]; });
     $('#netable').innerHTML = !F.length ? '' : !R.length ? '<p class="stat">None' + (($('#neq').value || '').trim() ? ' found.' : '.') + '</p>' :
       '<table class="btab"><thead><tr><th class="ck"><input type="checkbox" class="cbpick" id="neckall" aria-label="Tick all shown"' + (all ? ' checked' : '') + '></th>' +
-      hd('t', 'Film', 'bt') + hd('y', 'Year', 'by') + hd('d', 'Directed by', 'bw') + hd('r', 'NEON’s release', 'bp') + '<th class="bw">In Grifflix</th><th></th></tr></thead><tbody>' +
+      hd('t', 'Film', 'bt') + hd('y', 'Year', 'by') + hd('d', 'Directed by', 'bw') + hd('r', 'NEON’s release', 'bp') + hd('g', 'In Grifflix', 'bw') + '<th></th></tr></thead><tbody>' +
       R.map(function (f) {
         var on = !!NET.pick[f.key], g_ = f.film ? (f.inN ? 'In the NEON collection' : 'In Grifflix, going in the NEON collection') : f.coming ? 'Not out yet' : 'Not in Grifflix';
         return '<tr data-k="' + esc(f.key) + '"' + (on ? ' class="on"' : '') + '><td class="ck"><input type="checkbox" class="cbpick nepk"' + (on ? ' checked' : '') + ' aria-label="Tick ' + esc(f.t) + '"></td>' +
