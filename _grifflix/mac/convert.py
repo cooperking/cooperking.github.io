@@ -2181,8 +2181,9 @@ if CMD in ('plan', 'finish'):   # (John's "Convert on this Mac", 16 Nov 2026: th
             old = json.load(open(EXTF))
         except (OSError, ValueError):
             old = {}
-        for k in ext:
-            old.setdefault(k, {}).update(ext[k])
+        for k in ('done', 'failed', 'remap', 'ask', 'dates'):   # (its records only: a count kept with them, careful_n, an int, made every film
+            # from John's Mac since 10 Dec fail here once in place, "'int' object is not iterable", its records lost: 12 Dec 2026)
+            old.setdefault(k, {}).update(ext.get(k) or {})
         json.dump(old, open(EXTF, 'w'))
         print(json.dumps({'ok': True}))
     except (RuntimeError, SystemExit) as e:
