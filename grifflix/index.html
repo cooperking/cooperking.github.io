@@ -3442,7 +3442,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: false, v: '04ce06553da0' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: false, v: '39af362b251b' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -4867,7 +4867,7 @@ function muteBtn() {   // (the bar's button showing whether the music's on)
 }
 function muteToggle() {
   TMUS.on = !TMUS.on; store.set('grifflix-music', TMUS.on ? 'on' : 'off');
-  if (TMUS.on) { TMUS.ok = true; musicCtx(); var k = TMUS.k; TMUS.k = null; if (k) themeMusic(k); } else musicHush();
+  if (TMUS.on) { TMUS.ok = true; musicCtx(); var k = TMUS.k; TMUS.k = null; if (k) themeMusic(k, true); } else musicHush();
   muteBtn();
   toast(TMUS.on ? 'Music on' : 'Music off');
 }
@@ -4920,7 +4920,7 @@ function musicAsMedia() {
   } catch (e) {}
 }
 function musicCtx() { var A = window.AudioContext || window.webkitAudioContext; if (!A) return null; musicAsMedia(); if (!TMUS.ctx) TMUS.ctx = new A(); if (TMUS.ctx.state === 'suspended') TMUS.ctx.resume(); return TMUS.ctx; }
-function themeMusic(k) {   // the theme on the page now (null: none)
+function themeMusic(k, force) {   // the theme on the page now (null: none); force: the music just turned on, so played again
   if (k === TMUS.k && (TMUS.a || TMUS.pj || !TMUS.ok)) return;
   musicHush(); TMUS.k = k;
   if (!k || !TMUS.on || !TMUS.ok) return;
@@ -4934,11 +4934,70 @@ function themeMusic(k) {   // the theme on the page now (null: none)
     // sound effects")
   } else {
     var t = TMUS.list && TMUS.list[k]; if (!t) return;
+    // (once a day on each device for each theme: John, 12 Dec 2026, "Can the musical intro only play once a day on each device for the
+    // theme"; heard once it has played 10 seconds, so a film opened at its start doesn't use up the day's; played again when the music's
+    // turned on, and always in admin's preview)
+    if (!force && !/[?&]sound=1/.test(location.search) && musicHeard(k)) return;
     src = 'https://sotd-playlists.cooperking.workers.dev/gm/' + k + '-' + t.h + '.m4a?src=' + encodeURIComponent(t.src);
   }
+  // (played through the page's own sound (Web Audio) where it can be: an iPhone ignores a page's volume on a recording, so the music came
+  // in at full and stopped dead with the clip (John, 12 Dec 2026: "Can the quiet part carry on? It ends suddenly"); here it's faded on
+  // every device, and a quiet ending carried on (thememusic.json's carry). The recording's own way where that can't be: no Web Audio,
+  // the clip not to be had that way, or sound not allowed yet)
+  var c = window.fetch && (window.AudioContext || window.webkitAudioContext) ? musicCtx() : null;
+  if (!c) { musicEl(k, src, vol); return; }
+  var me = { wait: true, hush: function () { me.dead = true; }, pause: function () { me.dead = true; } }; TMUS.a = me;
+  musicBuf(src).then(function (buf) {
+    if (TMUS.a !== me || me.dead) return;
+    if (c.state !== 'running') { TMUS.a = null; musicEl(k, src, vol); return; }
+    TMUS.a = musicPlay(k, buf, vol, t.carry);
+  }, function () { if (TMUS.a === me && !me.dead) { TMUS.a = null; musicEl(k, src, vol); } });
+}
+function musicHeard(k) { try { return JSON.parse(store.get('grifflix-music-heard') || '{}')[k] === iso(new Date()); } catch (e) { return false; } }
+function musicMark(k) { try { var h = JSON.parse(store.get('grifflix-music-heard') || '{}'); h[k] = iso(new Date()); store.set('grifflix-music-heard', JSON.stringify(h)); } catch (e) {} }
+function musicBuf(src) {   // (a clip fetched and made ready once)
+  TMUS.bufs = TMUS.bufs || {};
+  if (!TMUS.bufs[src]) {
+    TMUS.bufs[src] = fetch(src, { mode: 'cors' }).then(function (r) { if (!r.ok) throw new Error('clip ' + r.status); return r.arrayBuffer(); })
+      .then(function (ab) { return new Promise(function (ok, no) { TMUS.ctx.decodeAudioData(ab, ok, no); }); });
+    TMUS.bufs[src].catch(function () { delete TMUS.bufs[src]; });
+  }
+  return TMUS.bufs[src];
+}
+function musicPlay(k, buf, vol, carry) {   // a clip on Web Audio: faded in; at its end faded out, or its quiet ending carried on and faded slowly
+  var c = TMUS.ctx, out = c.createGain(), live = [], t0 = c.currentTime + (TV ? .9 : .06), D = buf.duration, end;
+  out.connect(c.destination); out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(vol, t0 + 1.8);
+  var play = function (at, off, len) { var s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.connect(g); g.connect(out); s.start(at, off, len); live.push(s); return g.gain; };
+  if (carry && carry[1] < D && carry[0] < carry[1] - 2) {
+    // (carry [from, at, n]: reaching `at` in the clip, back to `from`, n times, crossfaded where its phrase begins again; the last time
+    // faded out over its whole length)
+    var from = carry[0], at = carry[1], n = carry[2] || 1, xf = .3, L = at - from, t = t0, g = play(t, 0, at + xf);
+    g.setValueAtTime(1, t + at); g.linearRampToValueAtTime(0, t + at + xf); t += at;
+    for (var i = 0; i < n; i++) {
+      var last = i === n - 1, gi = play(t, from, last ? D - from : L + xf);
+      gi.setValueAtTime(0, t); gi.linearRampToValueAtTime(1, t + xf);
+      if (!last) { gi.setValueAtTime(1, t + L); gi.linearRampToValueAtTime(0, t + L + xf); t += L; }
+      else { out.gain.setValueAtTime(vol, t); out.gain.linearRampToValueAtTime(0, t + D - from - .1); end = t + D - from; }
+    }
+  } else { play(t0, 0, D); out.gain.setValueAtTime(vol, t0 + D - 3); out.gain.linearRampToValueAtTime(0, t0 + D - .1); end = t0 + D; }
+  var me = { k: k, at0: t0, end: end };
+  me.hush = function (now) {   // (quiet: at once, or in a moment)
+    if (me.done) return; me.done = true; var ct = c.currentTime, w = now ? 0 : .6, v = out.gain.value;
+    try { out.gain.cancelScheduledValues(ct); out.gain.setValueAtTime(now ? 0 : v, ct); if (w) out.gain.linearRampToValueAtTime(0, ct + w); } catch (e) {}
+    live.forEach(function (s) { try { s.stop(ct + w + .05); } catch (e) {} });
+    setTimeout(function () { try { out.disconnect(); } catch (e) {} }, (w + .3) * 1000);
+  };
+  me.pause = function () { me.hush(true); };
+  var ms = function (x) { return Math.max(0, (x - c.currentTime) * 1000); };
+  setTimeout(function () { if (TMUS.a === me) musicMark(k); }, ms(t0 + Math.min(10, D - 1)));
+  setTimeout(function () { if (TMUS.a === me) TMUS.a = null; if (!me.done) { me.done = true; try { out.disconnect(); } catch (e) {} } }, ms(end) + 300);
+  return me;
+}
+function musicEl(k, src, vol) {   // a clip played as a recording (its fades where the device lets a page set the volume)
   var a = new Audio(); a.preload = 'auto'; a.src = src; a.volume = 0; TMUS.a = a;
   var fade = function (to, ms, then) { var v0 = a.volume, t0 = performance.now(); (function f() { var u = Math.min(1, (performance.now() - t0) / ms); a.volume = v0 + (to - v0) * u; if (u < 1 && TMUS.a === a) requestAnimationFrame(f); else if (then) then(); })(); };
-  a.addEventListener('timeupdate', function () { if (a.duration && a.currentTime > a.duration - 3 && !a.dataset.out) { a.dataset.out = 1; fade(0, 2800); } });
+  a.addEventListener('timeupdate', function () { if (a.duration && a.currentTime > a.duration - 3 && !a.dataset.out) { a.dataset.out = 1; fade(0, 2800); }
+    if (a.currentTime >= 10 && !a.dataset.heard && TMUS.a === a && !a.muted) { a.dataset.heard = 1; musicMark(k); } });
   a.addEventListener('ended', function () { if (TMUS.a === a) TMUS.a = null; });
   // (loaded before it starts, so it never stutters while it fills: John, 9 Nov 2026: "sound is slow to load on a firestick and
   // initially a bit jerky"; on a TV a moment more, for the theme's opening to settle. Started silently at once, in the tap that
@@ -4958,7 +5017,8 @@ function musicHush(now) {   // (quiet: a film or trailer starting, the page hidd
   var a = TMUS.a; TMUS.a = null;
   // (hidden, or the app left: stopped at once, since a fade's frames stop with the page and it would never finish; John, 10 Nov 2026:
   // "The music carries on when you leave the app too - which is not good")
-  if (a && (now || document.hidden)) a.pause();
+  if (a && a.hush) a.hush(now || document.hidden);   // (played on Web Audio, or still loading for it)
+  else if (a && (now || document.hidden)) a.pause();
   else if (a) { var v0 = a.volume, t0 = performance.now(); (function f() { var u = Math.min(1, (performance.now() - t0) / 600); a.volume = v0 * (1 - u); if (u < 1) requestAnimationFrame(f); else a.pause(); })(); }
   if (TMUS.pj) { TMUS.pj.stop(); TMUS.pj = null; }
 }
