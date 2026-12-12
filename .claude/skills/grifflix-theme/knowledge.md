@@ -354,6 +354,7 @@ Sources: John's messages (7–14 Nov 2026), 15 session summaries, and the dated 
 71. A dark box showed behind a day to come in the pop-up book: the shared `.th .vday.soon` background (three classes) beat the theme's `.th-x .vday { background: none }` → a theme that draws its own day clears `.th-x .vday.soon` too.
 72. The pop-up book's TV ring was cream round a window in a cream shop front, so nothing showed → the focus ring's colour must stand out against what is round it, checked on the TV screenshot after a key press.
 73. Bedford Falls looked "basic" (11 Dec 2026): flat blocks in a row, sliding along → the movement is the idea; John chose the rework from short clips as well as pictures. When the idea is how the days move, send clips (Playwright `recordVideo`, made mp4 with ffmpeg) with the pictures.
+74. The pop-up book's long shop names (Bailey Bros. Building & Loan, Bedford Falls Trust & Savings) were cut off on their signs on the TV, phones and smaller windows (12 Dec 2026: "Can we make sure the building name fits on the sign?"): one line at a fixed 21px, clipped → words on a theme's signs or labels are fitted to the space at every screen size, on two lines where a name is long, and checked on every screen (computer, small laptop, iPhone, 320px phone, TV) by measuring that nothing overflows.
 
 ---
 
