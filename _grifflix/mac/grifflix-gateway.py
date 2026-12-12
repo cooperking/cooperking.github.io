@@ -2394,6 +2394,9 @@ def make_handler(g):
                                         o_['spine'] = sp
                                     d_ = d_ or str(f2_.get('director') or '')[:160]
                                     c_ = c_ or str(f2_.get('country') or '')[:60]
+                                fr_ = FILM_ON_RELEASE.get(unicodedata.normalize('NFC', os.path.basename(fd_ or ''))) if key == 'movies' else None
+                                if fr_:   # (a film on another film's release: its own director and country, not the release's (FILM_ON_RELEASE))
+                                    d_, c_ = fr_[2], fr_[3]
                                 if sl0_:
                                     OWNED.add(sl0_)
                                 for x_ in s_:
@@ -13420,6 +13423,16 @@ CRIT_OFF_LIST = ()
 # then and hasn't now; those taken out on purpose left out (Disney's Beauty and the Beast out of Criterion, Emma Dante's Misericordia, the
 # A24 and BFI lists' corrections). John, 12 Dec 2026, "The criterion ones in the no group sheet should be part of the collection and I'm not
 # sure why they're not")
+# (a film that comes on another film's Criterion release, not listed by Criterion as a film of its own: a film here still, with its own page
+# and poster, in The Criterion Collection with the release's number and shown in the release (as a box set named for it, with the release's
+# own film); its own director and country, not the release's. The Front Page (Lewis Milestone, 1931) is on His Girl Friday's, 849: John,
+# 12 Dec 2026, "I believe the front page was included as part of his girl Friday criterion release", a film, in Criterion as #849)
+# folder → (the release's film's folder, the release's name, its own director, its own country)
+FILM_ON_RELEASE = {
+    'The Front Page (1931)': ('His Girl Friday (1940)', 'His Girl Friday', 'Lewis Milestone', 'United States'),
+}
+RELEASES_OF_FILMS = {v[1] for v in FILM_ON_RELEASE.values()}
+
 LOST_SETS_12DEC = (
     ('A Little Princess', 1995, 'd0ae29cf8ef6ba655ccb9ed0ff218750', ('Directed by Alfonso Cuarón',)),
     ('Alps', 2011, 'ae2849d279a60e674a6e431535b00278', ('Directed by Yorgos Lanthimos',)),
@@ -15393,6 +15406,8 @@ def set_covers_now():
     spines_ = collections.Counter(i.get('spine') for i in items.values() if i.get('spine'))
     for iid, i in items.items():
         c, sp, im, f = i.get('cset') or [], i.get('csetsp') or [], i.get('csetimg') or [], i.get('csetfimg') or []
+        if any(x_ in RELEASES_OF_FILMS for x_ in c):
+            continue   # (a film on another film's release, and that film: each keeps its own poster (FILM_ON_RELEASE))
         url = next((im[n] for n in range(len(c)) if n < len(im) and im[n] and not (n < len(f) and f[n]) and i.get('spine')
                     and str(sp[n] if n < len(sp) else '') == str(i.get('spine'))), '')
         # (a short on one volume of a set, the volume its own release with its own cover, shared by every film on it: that volume's cover:
@@ -17571,6 +17586,43 @@ def serve():
         except Exception as e:
             log('Collections put back: %s' % str(e)[:200])
     threading.Thread(target=collections_back_once, daemon=True).start()
+
+    def films_on_release_once():   # (once each: FILM_ON_RELEASE in The Criterion Collection, shown in its release's set)
+        mk = os.path.expanduser('~/Grifflix/films-on-release.json')
+        done = load(mk, {}) or {}
+        todo = {k: v for k, v in FILM_ON_RELEASE.items() if k not in done}
+        if not todo:
+            return
+        time.sleep(170)
+        try:
+            q = lambda **k: (g.jf.call('GET', '/Users/%s/Items' % g.uid, query=k) or {}).get('Items', [])
+            crit = next((b for b in q(Recursive='true', IncludeItemTypes='BoxSet') if (b.get('Name') or '').strip().lower() == 'the criterion collection'), None)
+            movies = q(Recursive='true', IncludeItemTypes='Movie', Fields='Path')
+            byf = {}
+            for m in movies:
+                byf.setdefault(unicodedata.normalize('NFC', os.path.basename(os.path.dirname(m.get('Path') or ''))), m)
+            mf = os.path.expanduser('~/Grifflix/criterion-set-members.json')
+            mem = load(mf, {}) or {}
+            put = []
+            for folder, (rel_folder, rel_name, _d, _c) in todo.items():
+                it, rel = byf.get(folder), byf.get(rel_folder)
+                if not it or not rel or not crit:
+                    log('Criterion release: %s or %s not found, tried again at the next start' % (folder, rel_folder))
+                    continue
+                fs = [os.path.dirname(rel['Path']), os.path.dirname(it['Path'])]
+                mem[rel_name] = sorted(set(mem.get(rel_name, [])) | set(fs))
+                save(mf, mem)
+                g.jf.call('POST', '/Collections/%s/Items' % crit['Id'], query={'Ids': it['Id']})
+                done[folder] = time.strftime('%Y-%m-%d %H:%M')
+                put.append('%s, with %s' % (folder, rel_name))
+            save(mk, done)
+            if put:
+                log('Criterion release: into The Criterion Collection, in its release: %s' % '; '.join(put))
+                g.forget()
+                g.publish_soon = time.time() + 120
+        except Exception as e:
+            log('Criterion release: %s' % str(e)[:200])
+    threading.Thread(target=films_on_release_once, daemon=True).start()
 
     def misericordia_fix():   # (once: Emma Dante's Misericordia (2023), TMDB's Mercy, in its folder "Misericordia (2023)", had been taken for
         # Criterion's Misericordia (Alain Guiraudie, 2024) by its name and a year out: given Criterion's cover, put in The Criterion Collection,
