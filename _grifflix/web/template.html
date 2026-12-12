@@ -3425,7 +3425,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
     <div class="prow"><button class="pb" id="pplay" aria-label="Play"></button><button class="pb" data-sk="-10" aria-label="Back 10 seconds"></button><button class="pb" data-sk="30" aria-label="On 30 seconds"></button>
       <span class="pvol"><button class="pb" id="pmute" aria-label="Mute"></button><input type="range" id="pvolr" min="0" max="1" step="0.05" value="1" aria-label="Volume"></span>
       <span class="phint">OK pause · ◀ ▶ move through, hold for faster · ▲ the bar</span>
-      <span class="ptrim" id="ptrim" hidden><button type="button" class="pill" id="ptra" hidden>Already trimmed · trim again</button><button type="button" class="pill" id="ptrs">Starts here</button><button type="button" class="pill" id="ptre">Ends here</button><button type="button" class="pill" id="ptrok" hidden>Confirm trim</button><button type="button" class="pill" id="ptrx" hidden>Untrim</button></span><span class="pgap"></span>
+      <span class="ptrim" id="ptrim" hidden><button type="button" class="pill" id="ptra" hidden>Already trimmed · trim again</button><button type="button" class="pill" id="ptrs">Starts here</button><button type="button" class="pill" id="ptre">Ends here</button><button type="button" class="pill" id="ptrok" hidden>Confirm trim</button><button type="button" class="pill" id="ptrx" hidden>Untrim</button><button type="button" class="pill" id="ptrn" hidden>No trim needed</button></span><span class="pgap"></span>
       <button class="pb" id="phowb" aria-label="Is the Mac mini converting it?" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5" stroke-linecap="round"/></svg></button><button class="pb" id="paud" aria-label="Sound: soundtracks and commentaries" aria-haspopup="menu" hidden></button><button class="pb" id="psubs" aria-label="Subtitles" aria-haspopup="menu" hidden></button><button class="pb prate" id="prate" aria-label="Speed" aria-haspopup="menu">1×</button><button class="pb" id="ppip" aria-label="Picture in picture" hidden></button><button class="pb" id="pfs" aria-label="Full screen"></button></div>
     <div class="pmenu" id="pmenu" role="menu" hidden></div>
   </div>
@@ -10155,11 +10155,15 @@ P.v.addEventListener('ended', function () { saveProgress(); if (P.queue.length) 
 // once it isn't playing (John, 12 Dec 2026, "Rather than waiting, can there be a confirm button to start the trim"). One already cut says so,
 // its marks behind "trim again" (John, 12 Dec 2026, "films already trimmed in Moviedrome have an already trimmed instead of trimming option
 // (press to trim again)"). Played on past his end by moving there (to move the end later), it carries on: only playing up to it ends it
-function trimLive() { var t = P.info && P.info.trim; return t && !t.cut ? t : null; }
+// (and one that needs none marked so, the same way: John, 12 Dec 2026, "Can Moviedrome intros that don't need trimming have a button so I can
+// mark those ones as not needed")
+function trimLive() { var t = P.info && P.info.trim; return t && !t.cut && !t.fine ? t : null; }
 function trimDraw() {
   var tr = P.info && P.info.trim, t = trimLive(), d = pDur(), z0 = $('.ptz0'), z1 = $('.ptz1');
-  var cut = !!(tr && tr.cut) && !P.trimAgain, marked = !!(t && (t.start || t.end)), ok = $('#ptrok');
+  var cut = !!(tr && (tr.cut || tr.fine)) && !P.trimAgain, marked = !!(t && (t.start || t.end)), ok = $('#ptrok');
   $('#ptra').hidden = !cut; $('#ptrs').hidden = cut; $('#ptre').hidden = cut;
+  $('#ptra').textContent = tr && tr.fine ? 'No trim needed · trim it' : 'Already trimmed · trim again';
+  $('#ptrn').hidden = cut || marked;
   $('#ptrs').textContent = 'Starts here' + (t && t.start ? ' · ' + clock(t.start) : '');
   $('#ptre').textContent = 'Ends here' + (t && t.end ? ' · ' + clock(t.end) : '');
   $('#ptrx').hidden = cut || !marked;
@@ -10187,6 +10191,7 @@ $('#ptre').onclick = function () {
 };
 $('#ptrx').onclick = function () { trimSave({ clear: 1 }, function () { return 'Untrimmed: it plays as it is, and nothing is cut.'; }); $('#ptrs').focus(); };
 $('#ptra').onclick = function () { P.trimAgain = true; trimDraw(); $('#ptrs').focus(); toast('Mark where it starts and ends now, then Confirm trim.'); };
+$('#ptrn').onclick = function () { P.trimAgain = false; trimSave({ fine: 1 }, function () { $('#ptra').focus(); return 'Marked: it needs no trim, and plays as it is.'; }); };
 $('#ptrok').onclick = function () {
   var t = trimLive(); if (!t) return;
   var span = clock(t.start || 0) + ' to ' + (t.end ? clock(t.end) : 'its end');
