@@ -3187,8 +3187,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Uplifting",
-    "Playful",
-    "Joyful"
+    "Joyful",
+    "Playful"
    ],
    "claude": [
     "Joyful",
@@ -12769,8 +12769,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Energetic",
-    "Playful",
-    "Joyful"
+    "Joyful",
+    "Playful"
    ],
    "claude": [
     "Uplifting",
@@ -17832,8 +17832,8 @@
    ],
    "moodFrom": "Claude",
    "sound": [
-    "Joyful",
     "Energetic",
+    "Joyful",
     "Romantic"
    ],
    "claude": [
@@ -25100,8 +25100,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Romantic",
-    "Playful",
-    "Joyful"
+    "Joyful",
+    "Playful"
    ],
    "claude": [
     "Dreamy",
@@ -26499,7 +26499,7 @@
     ],
     [
      "Melancholy",
-     12
+     13
     ]
    ],
    "moodEvidence": [
@@ -26517,7 +26517,7 @@
       ],
       [
        "Melancholy",
-       12
+       13
       ]
      ]
     ]
@@ -26599,11 +26599,11 @@
    "moodMix": [
     [
      "Playful",
-     33
+     32
     ],
     [
      "Joyful",
-     29
+     30
     ],
     [
      "Uplifting",
@@ -26617,11 +26617,11 @@
      [
       [
        "Playful",
-       33
+       32
       ],
       [
        "Joyful",
-       29
+       30
       ],
       [
        "Uplifting",
@@ -27109,16 +27109,16 @@
    "title": "We Need a Bigger Dumpster",
    "artist": "Cheekface",
    "moods": [
-    "Joyful",
-    "Energetic"
+    "Energetic",
+    "Joyful"
    ],
    "moodMix": [
     [
-     "Joyful",
+     "Energetic",
      37
     ],
     [
-     "Energetic",
+     "Joyful",
      37
     ],
     [
@@ -27132,11 +27132,11 @@
      100,
      [
       [
-       "Joyful",
+       "Energetic",
        37
       ],
       [
-       "Energetic",
+       "Joyful",
        37
       ],
       [
@@ -27148,8 +27148,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Joyful",
     "Energetic",
+    "Joyful",
     "Playful"
    ],
    "listeners": "none",
@@ -27252,11 +27252,11 @@
    "moodMix": [
     [
      "Joyful",
-     31
+     30
     ],
     [
      "Uplifting",
-     20
+     21
     ],
     [
      "Energetic",
@@ -27270,11 +27270,11 @@
      [
       [
        "Joyful",
-       31
+       30
       ],
       [
        "Uplifting",
-       20
+       21
       ],
       [
        "Energetic",
@@ -27437,7 +27437,7 @@
       ],
       [
        "Playful",
-       22
+       21
       ]
      ]
     ]
@@ -28059,7 +28059,7 @@
     ],
     [
      "Romantic",
-     15
+     14
     ],
     [
      "Dreamy",
@@ -28077,7 +28077,7 @@
       ],
       [
        "Romantic",
-       15
+       14
       ],
       [
        "Dreamy",
@@ -28172,16 +28172,16 @@
    "title": "Must of Got Lost",
    "artist": "The J. Geils Band",
    "moods": [
-    "Energetic",
-    "Melancholy"
+    "Melancholy",
+    "Energetic"
    ],
    "moodMix": [
     [
-     "Energetic",
+     "Melancholy",
      20
     ],
     [
-     "Melancholy",
+     "Energetic",
      20
     ],
     [
@@ -28195,11 +28195,11 @@
      100,
      [
       [
-       "Energetic",
+       "Melancholy",
        20
       ],
       [
-       "Melancholy",
+       "Energetic",
        20
       ],
       [
@@ -28211,8 +28211,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Energetic",
     "Melancholy",
+    "Energetic",
     "Joyful"
    ],
    "listeners": "none",
@@ -28305,8 +28305,7 @@
    "title": "A Lickin",
    "artist": "Breastfist",
    "moods": [
-    "Mellow",
-    "Dreamy"
+    "Mellow"
    ],
    "moodMix": [
     [
@@ -28863,7 +28862,7 @@
    "moodMix": [
     [
      "Melancholy",
-     25
+     26
     ],
     [
      "Dark",
@@ -28881,7 +28880,7 @@
      [
       [
        "Melancholy",
-       25
+       26
       ],
       [
        "Dark",
@@ -29469,7 +29468,7 @@
    "moodMix": [
     [
      "Joyful",
-     27
+     26
     ],
     [
      "Playful",
@@ -29487,7 +29486,7 @@
      [
       [
        "Joyful",
-       27
+       26
       ],
       [
        "Playful",
@@ -29618,7 +29617,7 @@
     ],
     [
      "Joyful",
-     12
+     11
     ]
    ],
    "moodEvidence": [
@@ -29636,7 +29635,7 @@
       ],
       [
        "Joyful",
-       12
+       11
       ]
      ]
     ]
@@ -30548,7 +30547,7 @@
    "moodMix": [
     [
      "Uplifting",
-     29
+     30
     ],
     [
      "Playful",
@@ -30566,7 +30565,7 @@
      [
       [
        "Uplifting",
-       29
+       30
       ],
       [
        "Playful",
@@ -30790,11 +30789,11 @@
    "moodMix": [
     [
      "Playful",
-     47
+     46
     ],
     [
      "Energetic",
-     24
+     25
     ],
     [
      "Joyful",
@@ -30808,11 +30807,11 @@
      [
       [
        "Playful",
-       47
+       46
       ],
       [
        "Energetic",
-       24
+       25
       ],
       [
        "Joyful",
@@ -30911,11 +30910,11 @@
    "moodMix": [
     [
      "Playful",
-     54
+     53
     ],
     [
      "Energetic",
-     38
+     39
     ],
     [
      "Joyful",
@@ -30929,11 +30928,11 @@
      [
       [
        "Playful",
-       54
+       53
       ],
       [
        "Energetic",
-       38
+       39
       ],
       [
        "Joyful",
@@ -31032,7 +31031,7 @@
    "moodMix": [
     [
      "Energetic",
-     34
+     35
     ],
     [
      "Playful",
@@ -31040,7 +31039,7 @@
     ],
     [
      "Joyful",
-     23
+     24
     ]
    ],
    "moodEvidence": [
@@ -31050,7 +31049,7 @@
      [
       [
        "Energetic",
-       34
+       35
       ],
       [
        "Playful",
@@ -31058,7 +31057,7 @@
       ],
       [
        "Joyful",
-       23
+       24
       ]
      ]
     ]
@@ -31134,7 +31133,7 @@
     ],
     [
      "Joyful",
-     17
+     16
     ]
    ],
    "moodEvidence": [
@@ -31152,7 +31151,7 @@
       ],
       [
        "Joyful",
-       17
+       16
       ]
      ]
     ]
@@ -31364,7 +31363,7 @@
    "moodMix": [
     [
      "Dark",
-     30
+     31
     ],
     [
      "Energetic",
@@ -31382,7 +31381,7 @@
      [
       [
        "Dark",
-       30
+       31
       ],
       [
        "Energetic",
@@ -31580,15 +31579,15 @@
    "moodMix": [
     [
      "Joyful",
-     34
-    ],
-    [
-     "Playful",
-     13
+     33
     ],
     [
      "Mellow",
      13
+    ],
+    [
+     "Playful",
+     12
     ]
    ],
    "moodEvidence": [
@@ -31598,15 +31597,15 @@
      [
       [
        "Joyful",
-       34
-      ],
-      [
-       "Playful",
-       13
+       33
       ],
       [
        "Mellow",
        13
+      ],
+      [
+       "Playful",
+       12
       ]
      ]
     ]
@@ -31614,8 +31613,8 @@
    "moodFrom": "Weighed up",
    "sound": [
     "Joyful",
-    "Playful",
-    "Mellow"
+    "Mellow",
+    "Playful"
    ],
    "listeners": "none",
    "styles": [
@@ -31814,7 +31813,7 @@
    "moodMix": [
     [
      "Playful",
-     60
+     59
     ],
     [
      "Joyful",
@@ -31832,7 +31831,7 @@
      [
       [
        "Playful",
-       60
+       59
       ],
       [
        "Joyful",
@@ -32023,7 +32022,7 @@
     ],
     [
      "Playful",
-     25
+     24
     ],
     [
      "Joyful",
@@ -32041,7 +32040,7 @@
       ],
       [
        "Playful",
-       25
+       24
       ],
       [
        "Joyful",
@@ -32097,6 +32096,100 @@
       [
        "Pop",
        24
+      ]
+     ]
+    ]
+   ],
+   "check": true
+  },
+  "2NIIJ5WfrK4ANNPHcOhSeb": {
+   "n": 306,
+   "title": "Come On Home",
+   "artist": "The Lijadu Sisters",
+   "moods": [
+    "Playful"
+   ],
+   "moodMix": [
+    [
+     "Playful",
+     67
+    ],
+    [
+     "Joyful",
+     13
+    ],
+    [
+     "Romantic",
+     12
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Playful",
+       67
+      ],
+      [
+       "Joyful",
+       13
+      ],
+      [
+       "Romantic",
+       12
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Playful",
+    "Joyful",
+    "Romantic"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Disco",
+    "Disco",
+    "Funk"
+   ],
+   "genres": [
+    "Soul & R&B",
+    "Pop"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Soul & R&B",
+     64
+    ],
+    [
+     "Pop",
+     25
+    ],
+    [
+     "Electronic",
+     10
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Soul & R&B",
+       64
+      ],
+      [
+       "Pop",
+       25
+      ],
+      [
+       "Electronic",
+       10
       ]
      ]
     ]

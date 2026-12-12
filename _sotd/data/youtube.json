@@ -7735,6 +7735,50 @@
 }
 ],
 "id":null
+},
+"2NIIJ5WfrK4ANNPHcOhSeb":{
+"n":306,
+"checked":"2026-12-12",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"RyQry-WRv_M",
+"title":"The Lijadu Sisters \"Come on Home\" (Horizon Unlimited, 1979)",
+"channel":"The Lijadu Sisters",
+"score":95
+},
+{
+"id":"OV-fCfK0KMg",
+"title":"The Lijadu Sisters - Come on Home (HD Visualizer)",
+"channel":"numerogroup",
+"score":73
+},
+{
+"id":"VsGu2494N6k",
+"title":"The Lijadu Sisters - Come On Home",
+"channel":"osmosis",
+"score":65
+},
+{
+"id":"myEv3Qr3Efo",
+"title":"Lijadu Sisters - Come On Home",
+"channel":"blightytater",
+"score":55
+}
+],
+"id":"RyQry-WRv_M",
+"title":"The Lijadu Sisters \"Come on Home\" (Horizon Unlimited, 1979)",
+"channel":"The Lijadu Sisters",
+"kind":"other",
+"score":95,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":316
 }
 }
 }
