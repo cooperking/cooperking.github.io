@@ -3442,7 +3442,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '39af362b251b' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: '0bc8ed1765f8' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -3966,8 +3966,11 @@ function sNear(w, t) {   // a word one letter out (two in a long one) from a wor
 function sScore(i, q) {   // how well it matches (0: not at all)
   q = sFold(q); if (!q) return 1;
   var t = i._st || (i._st = sFold(i.name)), more = i._sm || (i._sm = sFold([i.year, i.cdir, i.ccty, (i.cset || []).join(' '), (i.csetsp || []).filter(Boolean).map(function (n) { return 'no ' + n; }).join(' '), i.spine ? 'no ' + i.spine + ' spine ' + i.spine : ''].join(' ')));
-  if (t === q) return 1000;
-  if (t.replace(/ /g, '').indexOf(q.replace(/ /g, '')) >= 0) return t.indexOf(q) === 0 || t.replace(/ /g, '').indexOf(q.replace(/ /g, '')) === 0 ? 600 : 400;
+  // (the title's own "The", "A" or "An" aside for a whole or starting match: "odyssey" finds The Odyssey first, ahead of 2001: A Space Odyssey,
+  // and "godfather" The Godfather ahead of its Part II: John, 12 Dec 2026, "Searching for odyssey doesn't bring up The odyssey")
+  var ta = t.replace(/^(the|a|an) /, ''), qa = q.replace(/^(the|a|an) /, '');
+  if (t === q || ta === qa) return 1000;
+  if (t.replace(/ /g, '').indexOf(q.replace(/ /g, '')) >= 0) return t.indexOf(q) === 0 || ta.indexOf(qa) === 0 || t.replace(/ /g, '').indexOf(q.replace(/ /g, '')) === 0 ? 600 : 400;
   var sc = 300, ws = q.split(' ');
   for (var n = 0; n < ws.length; n++) {
     var w = ws[n];
