@@ -8483,12 +8483,17 @@ addEventListener('resize', function () { clearTimeout(gxMarks._t); gxMarks._t = 
 // wider window gets them back)
 function barFit() {
   var R = document.documentElement; if (TV || !$('.bar-top')) return;
+  // (GRIFFLIX or its G put as the new width has it before anything is measured: turned to landscape and back, the bar was measured with the
+  // landscape's whole GRIFFLIX still in it, the G put in its place a moment later, and the houses stayed in the menu button with room for
+  // them: John, 12 Dec 2026, "When you look at a collection horizontally and then back to vertical, the top bar goes to the hamburger menu
+  // style even when there's room". And the other way round, the whole GRIFFLIX put in after the measuring pushed the profile off the edge.)
+  try { gxMarks(); } catch (e) {}
   R.classList.remove('hmbfit');
   var room = innerWidth - 4, over = $$('.bar-top button, .bar-top a').some(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.right > room; }), n = $('#barnav');
   if (n && n.offsetParent && n.scrollWidth > n.clientWidth + 1) over = true;
   R.classList.toggle('hmbfit', over);
 }
-addEventListener('resize', function () { clearTimeout(barFit._t); barFit._t = setTimeout(barFit, 100); });
+addEventListener('resize', function () { clearTimeout(barFit._t); barFit._t = setTimeout(function () { barFit(); barFit._t = setTimeout(barFit, 400); }, 100); });   // (and again once a turned phone has settled)
 try { document.fonts.ready.then(function () { barFit(); }); } catch (e) {}
 function navBar() {
   try { gxMarks(); } catch (e) {}
