@@ -1774,6 +1774,17 @@ def repack_over(dest, t0):
             return True
     except (OSError, ValueError, TypeError):
         pass
+    # (the converter paused on another film because a download is running: it's waiting for the downloads, so they mustn't wait for it.
+    # Each film then waited the full 45 minutes before the next went onto the G-Drive, and a Hitchcock episode sat paused for three hours
+    # meanwhile: Indiana Jones, Spider-Man, WALL-E downloaded by 15:06 and in Grifflix only at 17:11: John, 12 Dec 2026, "What is stopping
+    # downloads?". The Mac mini's drive is on USB-C, and takes a copy and a repackaging at once.)
+    try:
+        cn = json.load(open(os.path.join(HOME, 'convert-now.json'))) or {}
+        if time.time() - t0 > 60 and cn.get('state') == 'paused' and cn.get('why') == 'a film is downloading' and \
+                os.path.splitext(os.path.basename(dest))[0] not in (cn.get('name') or '', os.path.splitext(os.path.basename(cn.get('path') or ''))[0]):
+            return True
+    except (OSError, ValueError, TypeError):
+        pass
     # (the converter not heard from for ten minutes (it says how far it's got every 20 seconds): stuck, so nothing is being repackaged;
     # Altered States' extras waited the full 45 minutes on one stuck since the morning: John, 24 Nov 2026, "Altered states has been on
     # 99% for a long time")
@@ -2607,7 +2618,9 @@ def _run(check):
                 json.dump(have + [{'path': dest, 'name': title, 'at': int(time.time())}], open(nf, 'w'))
             except OSError:
                 pass
-        if ext not in ('.mp4', '.m4v') and not check:   # (repackaged first: John, 15 Nov 2026, "when downloaded it should be repackaged first")
+        if ext == '.mkv' and not check:   # (repackaged first: John, 15 Nov 2026, "when downloaded it should be repackaged first")
+            # (an MKV only: an AVI or the like is converted, on John's Mac or later, not repackaged in minutes, so there's nothing to wait for;
+            # Coup de Grâce's AVI held the next film 45 minutes: John, 12 Dec 2026, "What is stopping downloads?")
             if shutil.disk_usage(STAGE if os.path.isdir(STAGE) else HOME).free > 60e9:
                 # (the next download made on the Mac's own disk while this one's repackaged; only its copy onto the G-Drive waits)
                 PENDING.update(dest=dest, title=title, at=time.time())
