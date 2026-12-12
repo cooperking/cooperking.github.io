@@ -13414,6 +13414,53 @@ def extra_names_loop(g):
 # Taken out again by John, it stays out. Ingmar Bergman Makes a Movie was, 11 Dec 2026, till it became its box set's extras)
 CRIT_OFF_LIST = ()
 
+# (films that fell out of their collections, put back once (collections_back_once): each replaced by a better copy or made again, while the
+# converter waited for good for an MKV since repackaged (follow_names, now put right), or else when the Mac mini changed over (28 Nov: the
+# Alfonso Cuarón collection emptied, North by Northwest out of Hitchcock's). Found from the site's lists since 8 Nov, the collections each had
+# then and hasn't now; those taken out on purpose left out (Disney's Beauty and the Beast out of Criterion, Emma Dante's Misericordia, the
+# A24 and BFI lists' corrections). John, 12 Dec 2026, "The criterion ones in the no group sheet should be part of the collection and I'm not
+# sure why they're not")
+LOST_SETS_12DEC = (
+    ('A Little Princess', 1995, 'd0ae29cf8ef6ba655ccb9ed0ff218750', ('Directed by Alfonso Cuarón',)),
+    ('Alps', 2011, 'ae2849d279a60e674a6e431535b00278', ('Directed by Yorgos Lanthimos',)),
+    ("B.F.'s Daughter", 1948, '2c18aafe5904ac3abfd3b9b82d20dc71', ('Barbara Stanwyck',)),
+    ('Beau Is Afraid', 2023, '47d8e1d5997291c2feb5dc09e28d0d54', ('Joaquin Phoenix',)),
+    ('Casablanca', 1943, '958927c0d2ba83e8294c518080048fb6', ('AFI 100 Years... 100 Passions', 'AFI 100 Years... 100 Thrills', 'AFI Top 100', 'AFI Top 100 (1998)', 'Best Picture Winners')),
+    ('Cat People', 1942, '2287532902047b02fec2bc22c1b4142f', ('Criterion USA',)),
+    ('Children of Men', 2006, 'b0c8d8f00c6998add3ba6b703d7fb0b3', ('Directed by Alfonso Cuarón',)),
+    ('Cry Wolf', 1947, '13cab9c7f8c6d70eb604798e2abee5c8', ('Barbara Stanwyck',)),
+    ('Fear and Desire', 1953, 'e76caa9a1c9a9d099093bdbe094d691e', ('Directed by Stanley Kubrick',)),
+    ('Gravity', 2013, '97df606f7ceeeb5b17d6c298286126d6', ('Directed by Alfonso Cuarón',)),
+    ('Great Expectations', 1998, 'c680469074a05797ab57a819270bc552', ('Directed by Alfonso Cuarón',)),
+    ('Hapax Legomena III: Critical Mass', 1971, '0d3e8cfc8fdc4d671c6e89884a6b1d99', ('The Criterion Collection',)),
+    ('Harry Potter and the Prisoner of Azkaban', 2004, '91f97725b77777d864b70d4746b9dfc3', ('Directed by Alfonso Cuarón',)),
+    ('Indiana Jones and the Kingdom of the Crystal Skull', 2008, 'ac1c0742cd847d32e66ce8cfc5a6217a', ('Directed by Steven Spielberg',)),
+    ('Indiana Jones and the Last Crusade', 1989, 'a413f4fd4643bae69a2ede05607f6eff', ('Directed by Steven Spielberg',)),
+    ('Indiana Jones and the Temple of Doom', 1984, 'edd78e82efd9018475130e19d2b96fb5', ('Directed by Steven Spielberg',)),
+    ('Jimi Plays Monterey', 1987, '0bb4f41078772e4c237827cb6502ec7b', ('Criterion USA', 'The Criterion Collection')),
+    ("Maxwell's Demon", 1968, '8dbc4ffe0500fb461bb5adaf678427c7', ('The Criterion Collection',)),
+    ('No Country for Old Men', 2007, 'ab11ef8f3d0c05ace0bcaf38c929d64d', ('Best Picture Winners', "Dad's favourites", 'Directed by the Coen Brothers')),
+    ('North by Northwest', 1959, '365a27dd19d4173412ba5a6b4d5685f3', ('AFI 100 Years... 100 Thrills', 'AFI Top 100', 'AFI Top 100 (1998)', 'Cary Grant', 'Directed by Alfred Hitchcock')),
+    ('Nothing Sacred', 1937, 'ec50a4f86eb7a9294396bd3fdf4cff1c', ('Carole Lombard',)),
+    ('Original Cast Album: Company', 1970, '4048e383a37196b4939d9f57db50e1a4', ('Criterion USA',)),
+    ("Paris Je T'aime", 2006, '95ac2f88143d390dcac164cc50977ec5', ('Directed by Alfonso Cuarón',)),
+    ('Pat and Mike', 1952, 'c8b5c510029196b1875b2236f8765d48', ('Katharine Hepburn',)),
+    ('Process Red', 1966, '92555f5e1c907e78439d8dca5ec2daf5', ('The Criterion Collection',)),
+    ('Roma', 2018, 'e16ea9a9eea6c7dd949cf9b8d5a7245f', ('Directed by Alfonso Cuarón',)),
+    ('Sense and Sensibility', 1995, '72776ead513788f5d34977599b5818e9', ('AFI 100 Years... 100 Passions',)),
+    ('Silver Streak', 1976, '67bcaaa6879588d334b3ddfc38ed4f22', ('AFI 100 Years... 100 Laughs',)),
+    ('Something Wild', 1986, '35e9b51b50ea5617904fdb5eadd3e6c9', ('Criterion USA', 'Moviedrome')),
+    ('Surface Tension', 1968, 'ce24b2f9db98f01b1f06d3471804d18d', ('The Criterion Collection',)),
+    ('Sólo con tu pareja', 1991, 'c84441d74e15cc37e091f8981134e4d1', ('Directed by Alfonso Cuarón',)),
+    ('The Last of the Mohicans', 1992, '02a63ecd38eba200b824acb793140419', ('Daniel Day-Lewis',)),
+    ('The Three Musketeers', 1973, 'a2ff7ea831d6eaf8c2c95885e9dca2f8', ('Criterion UK', 'Criterion USA')),
+    ('The Wizard of Oz', 1939, '10ae500b370bd89242cabf57e0c053a0', ('AFI 100 Years... 100 Thrills', 'AFI Top 100', 'AFI Top 100 (1998)')),
+    ('Union Pacific', 1939, '932c58191a64b4c5df0ebbd19293c464', ('Barbara Stanwyck',)),
+    ('WALL·E', 2008, '3cb0bf50b1565c1953f36c67fb77234d', ('Criterion USA',)),
+    ("What's Up, Doc?", 1972, '8a0d199888ca6706e36e0dc62ea4e44d', ('AFI 100 Years... 100 Laughs', 'AFI 100 Years... 100 Passions', 'Directed by Peter Bogdanovich')),
+    ('Y Tu Mamá También', 2001, 'fcf30454420b1ee49d8f6ab9ad961646', ('Directed by Alfonso Cuarón',)),
+)
+
 
 def crit_off_list_put(g):
     mk = os.path.expanduser('~/Grifflix/criterion-off-list.json')
@@ -17486,6 +17533,44 @@ def serve():
         except Exception as e:
             log('By Brakhage into The Criterion Collection:', e)
     threading.Thread(target=brak_into_criterion, daemon=True).start()
+
+    def collections_back_once():   # (once, film by film: LOST_SETS_12DEC back in their collections)
+        mk = os.path.expanduser('~/Grifflix/collections-back-12dec.json')
+        done = load(mk, {}) or {}
+        todo = [r for r in LOST_SETS_12DEC if '%s (%s)' % (r[0], r[1]) not in done]
+        if not todo:
+            return
+        time.sleep(150)
+        try:
+            q = lambda **k: (g.jf.call('GET', '/Users/%s/Items' % g.uid, query=k) or {}).get('Items', [])
+            boxes = {(b.get('Name') or '').strip(): b['Id'] for b in q(Recursive='true', IncludeItemTypes='BoxSet')}
+            put, missing = [], []
+            for name, year, iid, colls in todo:
+                try:
+                    it = g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, iid)) or None
+                except Exception:
+                    it = None
+                if not it or fold(it.get('Name')) != fold(name):   # (made again since, a new id: by its name and year)
+                    it = next((x for x in q(Recursive='true', IncludeItemTypes='Movie', SearchTerm=name, Fields='ProductionYear')
+                               if fold(x.get('Name')) == fold(name) and abs((x.get('ProductionYear') or 0) - year) <= 1), None)
+                if not it:
+                    missing.append(name)
+                    continue
+                ins = [c for c in colls if c in boxes]
+                for c in ins:
+                    g.jf.call('POST', '/Collections/%s/Items' % boxes[c], query={'Ids': it['Id']})
+                done['%s (%s)' % (name, year)] = time.strftime('%Y-%m-%d %H:%M')
+                put.append('%s (%s)' % (name, ', '.join(ins)))
+            save(mk, done)
+            if put:
+                log('Collections put back, %d films: %s' % (len(put), '; '.join(put)[:2000]))
+                g.forget()
+                g.publish_soon = time.time() + 120
+            if missing:
+                log('Collections put back: not found, tried again at the next start: %s' % ', '.join(missing))
+        except Exception as e:
+            log('Collections put back: %s' % str(e)[:200])
+    threading.Thread(target=collections_back_once, daemon=True).start()
 
     def misericordia_fix():   # (once: Emma Dante's Misericordia (2023), TMDB's Mercy, in its folder "Misericordia (2023)", had been taken for
         # Criterion's Misericordia (Alain Guiraudie, 2024) by its name and a year out: given Criterion's cover, put in The Criterion Collection,
