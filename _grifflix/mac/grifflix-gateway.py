@@ -4749,8 +4749,9 @@ def make_handler(g):
         def api_mdtrim(self, me, user, q, b):
             """John's only: where a Moviedrome introduction is to start and end, marked as he watches it (John, 11 Dec 2026, "a simple trimming
             tool, so as I watch the movie drome intros I can clip them correctly and then they can be trimmed to that time. They mainly overrun
-            and start too early"). b: {id, start} or {id, end} (seconds into it as it is now), or {id, clear}. Played that way at once; the file
-            itself cut 15 minutes after his last mark, so a slip can be put right first (md_trim_cut)."""
+            and start too early"). b: {id, start} or {id, end} (seconds into it as it is now), {id, clear}, or {id, now}: his Confirm. Played that
+            way at once; the file itself cut only when he confirms, as soon as it isn't playing (md_trim_cut): John, 12 Dec 2026, "Rather than
+            waiting, can there be a confirm button to start the trim"."""
             if not me.get('owner'):
                 return self.send_json(403, {'error': 'Only John.'})
             iid = g.now_id(str(b.get('id') or ''))
@@ -4769,6 +4770,18 @@ def make_handler(g):
                     save(MDTRIM_F, T)
                     log('Moviedrome introduction: John’s trim taken off %s' % it.get('Name'))
                     return self.send_json(200, {'ok': True, 'trim': None})
+                if b.get('now'):
+                    if not (t.get('start') or t.get('end')):
+                        return self.send_json(400, {'error': 'Mark where it starts or ends first.'})
+                    t.update(now=int(time.time()), err=None)
+                    T[path] = t
+                    save(MDTRIM_F, T)
+                    log('Moviedrome introduction: John confirmed his trim of %s: from %s to %s, cut as soon as it isn’t playing'
+                        % (it.get('Name'), clockf(t.get('start') or 0), clockf(t['end']) if t.get('end') else 'the end'))
+                    threading.Thread(target=md_trim_cut, args=(g,), kwargs={'only': path}, daemon=True).start()
+                    return self.send_json(200, {'ok': True, 'trim': md_trim_of(path, it.get('Name'))})
+                t.pop('now', None)   # (marked again after confirming: confirmed again before it's cut)
+                t.pop('err', None)
                 for k_ in ('start', 'end'):
                     if b.get(k_) is not None:
                         try:
@@ -12898,8 +12911,10 @@ def md_get_once(g, tries=1):
 MD_INTRO = re.compile(r'^\s*moviedrome\b.*\bintroduces\b', re.I)
 MDTRIM_F = os.path.expanduser('~/Grifflix/moviedrome-trims.json')
 MDTRIM_LOCK = threading.Lock()
-MDTRIM_WAIT = 15 * 60   # (15 minutes after his last mark: time to put a slip right before the file is cut. It was a day, and John asked for them
-                        # sooner: John, 12 Dec 2026, "Can you trim any Moviedrome intros now?". His corrections come within a couple of minutes.)
+MDCUT_LOCK = threading.Lock()   # (one cut at a time: his Confirm's and md_loop's)
+# (cut when John confirms, not after a wait: a day, then 15 minutes (John, 12 Dec 2026, "Can you trim any Moviedrome intros now?"), then his
+# Confirm alone: John, 12 Dec 2026, "Rather than waiting, can there be a confirm button to start the trim". Marked and not confirmed, it plays
+# as marked and its file stays as it is)
 
 
 def clockf(x):
@@ -12908,7 +12923,8 @@ def clockf(x):
 
 
 def md_trim_of(path, name=None):
-    """An introduction's trim, for the player: {start, end, cut_at (when the file will be cut), cut (when it was)}, or None."""
+    """An introduction's trim, for the player: {start, end, now (confirmed: being cut), err (why it wasn't)}, or {cut (when it was), was},
+    or None."""
     if not path or not MD_INTRO.search(name or os.path.basename(path or '')):
         return None
     t = (load(MDTRIM_F, {}) or {}).get(path)
@@ -12916,17 +12932,32 @@ def md_trim_of(path, name=None):
         return None
     if t.get('cut'):
         return {'cut': t['cut'], 'was': t.get('was')}
-    return {'start': t.get('start') or 0, 'end': t.get('end'), 'cut_at': int(t.get('at') or 0) + MDTRIM_WAIT}
+    return {'start': t.get('start') or 0, 'end': t.get('end'), 'now': t.get('now') or None, 'err': t.get('err') or None}
 
 
-def md_trim_cut(g):
-    """Each introduction John trimmed, 15 minutes after his last mark and while nobody watches: made again from his start to his end (its
+def md_playing(g, iid):
+    """That introduction open in someone's player now (its place sent every 10 seconds, paused or not)."""
+    with g.plays_lock:
+        return any(x.get('iid') == iid and time.time() - (x.get('seen') or 0) < 30 for x in g.plays.values())
+
+
+def md_trim_cut(g, only=None):
+    if only:   # (John's Confirm: cut once it isn't open in a player, his own as he confirms: when he's on to the film or out of it, not under it)
+        iid_, w_ = ((load(MDTRIM_F, {}) or {}).get(only) or {}).get('id'), time.time()
+        while iid_ and md_playing(g, iid_) and time.time() - w_ < 3 * 3600:
+            time.sleep(15)
+    with MDCUT_LOCK:
+        md_trim_cut_(g, only)
+
+
+def md_trim_cut_(g, only=None):
+    """Each introduction John trimmed and confirmed, as soon as nobody has it open: made again from his start to his end (its
     picture and sound made again, so it starts and stops exactly there, not at the nearest whole picture), in place of the file, by the same
     name, so the media server keeps it as the same extra. Not kept as it was: they're there to be watched, and there's no room to keep both
     (John, 11 Dec 2026, "We still need to save space")."""
     with MDTRIM_LOCK:
         T = load(MDTRIM_F, {}) or {}
-    due = [(p, t) for p, t in T.items() if not t.get('cut') and (t.get('start') or t.get('end')) and time.time() - (t.get('at') or 0) >= MDTRIM_WAIT]
+    due = [(p, t) for p, t in T.items() if not t.get('cut') and t.get('now') and (t.get('start') or t.get('end')) and (not only or p == only)]
     if not due:
         return
     ff = crl_ffmpeg(g)
@@ -12935,8 +12966,8 @@ def md_trim_cut(g):
     fp = os.path.join(os.path.dirname(ff), 'ffprobe')
     import subprocess
     for path, t in due:
-        if someone_watching(g):
-            return
+        if md_playing(g, t.get('id')):
+            continue   # (open in a player: cut when it isn't)
         if not os.path.exists(path):
             with MDTRIM_LOCK:
                 T = load(MDTRIM_F, {}) or {}
@@ -12969,7 +13000,7 @@ def md_trim_cut(g):
             with MDTRIM_LOCK:
                 T = load(MDTRIM_F, {}) or {}
                 if path in T and T[path].get('at') == t.get('at'):
-                    T[path]['at'] = int(time.time())   # (tried again in a day)
+                    T[path]['now'] = None   # (not tried again by itself: said in the player, his Confirm tries again)
                     T[path]['err'] = str(x)[:200]
                     save(MDTRIM_F, T)
             continue
