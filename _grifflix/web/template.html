@@ -59,10 +59,6 @@ html { background: var(--bg); }
 html.ready { transition: background-color .9s ease; }
 html.loading body { visibility: hidden; }
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg-2); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
-/* never wider than the screen: anything sticking out past its right edge cut off there, not the whole page made wider for it, which on an
-   iPhone made it scroll sideways, a film's page and its name larger than the screen and its Play button off the edge (John, 13 Dec 2026,
-   Cuckoo, "Films aren't always showing on the page correctly and so there's some horizontal scroll"). clip, not hidden: the bar stays put */
-html:not(.tv), html:not(.tv) body { overflow-x: clip; }
 button { font: inherit; color: inherit; cursor: pointer; }
 a { color: inherit; }
 :focus-visible { outline: 1.5px solid var(--fg); outline-offset: 3px; }
@@ -4572,7 +4568,6 @@ function drawMonth() {
   document.documentElement.classList.toggle('hall', HALL(m));
   document.documentElement.classList.toggle('mob', VIEW() === 'themes' && MOB());
   document.documentElement.classList.toggle('tview', VIEW() === 'themes'); muteBtn();
-  try { barFit(); } catch (e) {}   // (the music's button in the bar or out of it: the houses into the menu button if they no longer fit, not the bar run off the screen)
   themeMusic(VIEW() === 'themes' ? themeFor(m).key : null);
   if (VIEW() === 'themes') {
     var th0 = themeFor(m), R0 = document.documentElement.style; document.documentElement.dataset.theme = th0.key;
@@ -8498,10 +8493,41 @@ function barFit() {
   // style even when there's room". And the other way round, the whole GRIFFLIX put in after the measuring pushed the profile off the edge.)
   try { gxMarks(); } catch (e) {}
   R.classList.remove('hmbfit');
-  var room = Math.min(innerWidth, document.documentElement.clientWidth || innerWidth) - 4, over = $$('.bar-top button, .bar-top a').some(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.right > room; }), n = $('#barnav');
+  var room = innerWidth - 4, over = $$('.bar-top button, .bar-top a').some(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.right > room; }), n = $('#barnav');
   if (n && n.offsetParent && n.scrollWidth > n.clientWidth + 1) over = true;
   R.classList.toggle('hmbfit', over);
 }
+// (the draft only, for John, for now: what on his iPhone makes a page wider than its screen, named on a yellow strip at the foot of the screen,
+// and why the bar has put the houses in the menu button. Chromium, all that can be tried here, has nothing wider than the screen at any
+// size (John, 13 Dec 2026: Cuckoo's page wider than the screen, and the menu button on a big iPhone with room for the houses))
+function wideDbg() {
+  if (!BUILD.draft || TV || !ME || !ME.owner) return;
+  var W = innerWidth, de = document.documentElement, d = document.querySelector('dialog[open]') && $('#sheetIn'), say = [];   // (a film's page scrolls in #sheetIn)
+  var sw = de.scrollWidth, dsw = d ? d.scrollWidth - d.clientWidth : 0;
+  var clipped = function (e) { for (var p = e.parentElement; p && p !== document.body && p !== d; p = p.parentElement) { var o = getComputedStyle(p).overflowX; if (o !== 'visible') return true; } return false; };
+  if (sw > W + 1 || dsw > 1) {
+    var all = document.querySelectorAll('body *');
+    for (var i = 0; i < all.length && say.length < 3; i++) {
+      var e = all[i]; if (e.id === 'widedbg') continue; var r = e.getBoundingClientRect();
+      if (!(r.width > 0 && r.right > W + 1) || getComputedStyle(e).visibility === 'hidden' || clipped(e)) continue;
+      var p = e.parentElement, pr = p && p.getBoundingClientRect(); if (p && p !== document.body && p !== d && pr.right > W + 1 && !clipped(p)) continue;   // (the outermost one sticking out)
+      say.push(e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + ' ' + Math.round(r.left) + '–' + Math.round(r.right) + ' (' + Math.round(r.width) + ' wide)');
+    }
+  }
+  var menu = de.classList.contains('hmbfit'), why = '';
+  if (menu) {
+    de.classList.remove('hmbfit');
+    var room = W - 4, o = $$('.bar-top button, .bar-top a').filter(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.right > room; }), n = $('#barnav');
+    why = o.map(function (x) { return (x.className || x.dataset.nv || x.tagName).split(' ')[0] + ' to ' + Math.round(x.getBoundingClientRect().right); }).join(', ') + (n && n.offsetParent && n.scrollWidth > n.clientWidth + 1 ? ' nav ' + n.scrollWidth + '>' + n.clientWidth : '');
+    de.classList.add('hmbfit');
+  }
+  var b = $('#widedbg');
+  if (!say.length && !menu) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'widedbg'; b.style.cssText = 'position:fixed;left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:2147483646;padding:6px 8px;background:#ffe600;color:#000;font:11px/1.35 ui-monospace,Menlo,monospace;border:1px solid #000;word-break:break-all;'; b.onclick = function () { b.remove(); wideDbg.off = Date.now(); }; document.body.appendChild(b); }
+  b.textContent = 'screen ' + W + ' (page ' + sw + (d ? ', film page +' + dsw : '') + ', html ' + de.clientWidth + ', vv ' + (window.visualViewport ? Math.round(visualViewport.width) : '?') + ')' +
+    (say.length ? ' · wider: ' + say.join(' · ') : '') + (menu ? ' · menu: ' + (why || 'fits now') : '');
+}
+if (BUILD.draft) setInterval(function () { if (!document.hidden && !(wideDbg.off && Date.now() - wideDbg.off < 20000)) try { wideDbg(); } catch (e) {} }, 2500);
 addEventListener('resize', function () { clearTimeout(barFit._t); barFit._t = setTimeout(function () { barFit(); barFit._t = setTimeout(barFit, 400); }, 100); });   // (and again once a turned phone has settled)
 try { document.fonts.ready.then(function () { barFit(); }); } catch (e) {}
 function navBar() {
