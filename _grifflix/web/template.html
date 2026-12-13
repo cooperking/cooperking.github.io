@@ -4444,6 +4444,10 @@ function goHome() {   // the logo: home, the month's theme, and the month it is 
 // the logo: look again, and stay where you were: the same page, month, day, and the pop-up that was open (John, 9 Nov 2026:
 // "Can grifflix have a little home icon next to it and can reload keep you on your current page"); home is the house beside it
 function reloadHere() { refreshAll(); }   // (the address stays as it is: the same page)
+// (where the bar has no home icon beside it (a phone, its G alone), the G goes home instead: the home icon was taken off the phone's bar for
+// the houses' room: John, 13 Dec 2026, "Could the G icon on mobile take you back to the homepage as you removed the home icon for space")
+function brandHome() { return !TV && !$$('.bar-top .homeic').some(function (x) { return x.offsetParent; }); }
+function brandGo() { return brandHome() ? goHome() : reloadHere(); }
 (function () {   // (just reloaded: back where you were)
   var r = null; try { r = JSON.parse(sessionStorage.getItem('grifflix-resume') || 'null'); sessionStorage.removeItem('grifflix-resume'); } catch (e) {}
   if (!r || Date.now() - r.t > 60000) return;
@@ -4464,7 +4468,7 @@ window.addEventListener('hashchange', route);
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && trailerOn()) { e.preventDefault(); trailerClose(); } });
 $$('[data-go]').forEach(function (b) { b.addEventListener('click', function () { var g = b.dataset.go; if (g === 'search') return searchSheet(); if (g === 'profile') return profile();
   if (g === 'home') return goHome();
-  if (g === 'reload') return reloadHere();
+  if (g === 'reload') return brandGo();
   if (g === 'browse' && VIEW() === 'themes' && S.view === 'home') return browseSheet('movies');   // (the month's theme stays behind: Browse and Collections as pop-ups in its style)
   location.hash = '#' + g; }); });
 
@@ -8506,7 +8510,14 @@ function gxMark(el) {
 }
 // (on a phone, its G alone, as an icon: John, 11 Dec 2026, "Grifflix logo can be made smaller with a G icon for Grifflix on mobile")
 function gxG() { var g = GXP.G; return '<svg class="gxs gxg" viewBox="' + (g[2] - 40) + ' -1640 ' + (g[3] - g[2] + 80) + ' 1700" aria-hidden="true" focusable="false"><path d="' + g[1] + '"/></svg>'; }
-function gxMarks() { $$('.bar-top .brand, #shbrand').forEach(gxMark); }
+function gxMarks() {
+  $$('.bar-top .brand, #shbrand').forEach(gxMark);
+  var h = brandHome();   // (what it says it does, as it does it)
+  $$('.bar-top .brand, #shbrand').forEach(function (b) {
+    b.setAttribute('aria-label', h ? 'Grifflix: home, this month’s theme' : 'Grifflix: look again, staying here');
+    if (b.closest('.bar-top')) b.title = h ? 'Home: this month’s theme' : 'Look again (you stay where you are)';
+  });
+}
 addEventListener('resize', function () { clearTimeout(gxMarks._t); gxMarks._t = setTimeout(gxMarks, 120); });
 // (the houses folded into the one menu button wherever the bar's buttons don't all fit on the screen; tried without it first each time, so a
 // wider window gets them back)
@@ -8564,7 +8575,7 @@ function navBar() {
 }
 function shBrand() {   // GRIFFLIX over a pop-up, just where the bar's is (the bar is behind it): home from there too
   var b = $('#shbrand'), src = $$('.bar-top .brand').filter(function (x) { return x.offsetParent; })[0];
-  if (!b) { dlg.insertAdjacentHTML('afterbegin', '<button class="brand" id="shbrand" type="button" aria-label="Grifflix: look again, staying here">Grifflix</button><button class="homeic" id="shhome" type="button" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></button>'); b = $('#shbrand'); b.onclick = reloadHere; $('#shhome').onclick = goHome; }
+  if (!b) { dlg.insertAdjacentHTML('afterbegin', '<button class="brand" id="shbrand" type="button" aria-label="Grifflix: look again, staying here">Grifflix</button><button class="homeic" id="shhome" type="button" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></button>'); b = $('#shbrand'); b.onclick = brandGo; $('#shhome').onclick = goHome; }
   var hi = $$('.bar-top .homeic').filter(function (x) { return x.offsetParent; })[0], sh = $('#shhome');
   if (sh) { sh.hidden = !hi || !src; if (hi && src) { var hr = hi.getBoundingClientRect(); sh.style.left = Math.round(hr.left) + 'px'; sh.style.top = Math.round(hr.top) + 'px'; sh.style.width = Math.round(hr.width) + 'px'; sh.style.height = Math.round(hr.height) + 'px'; sh.style.color = getComputedStyle(hi).color; } }
   if (!src) { b.hidden = true; return; }
