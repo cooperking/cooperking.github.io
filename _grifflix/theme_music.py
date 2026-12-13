@@ -6,10 +6,12 @@ grifflix/data/thememusic.json: { key: { title, artist, src, h } }. The page asks
 Worker downloads the preview once from Apple into Grifflix's own storage (R2) and serves it from there, so the clips stay
 off GitHub. h is the first 12 hex of the preview URL's sha256, so a stored clip always matches its source.
 
-An entry may also have carry: [from, at, n], put in by hand: a quiet ending carried on instead of stopping with the clip (John, 12 Dec
-2026: "Can the quiet part carry on? It ends suddenly"). Reaching `at` seconds into the clip, the page goes back to `from`, n times,
-crossfaded where the quiet phrase begins again, and fades out over the last time. This script keeps entries it has already found, so
-a carry stays.
+An entry may also have, put in by hand (this script keeps entries it has already found, so they stay):
+- fade: s, the clip fading slowly from s seconds to its end instead of in its last 3 (John, 12 Dec 2026: "Can the quiet part carry on?
+  It ends suddenly"). Bedford Falls' has it: its quiet part is "O Come All Ye Faithful", cut by the preview halfway through its first line.
+- carry: [from, at, n]: reaching `at` seconds into the clip, the page goes back to `from`, n times, crossfaded, and fades out over the
+  last time. Only for a quiet part with no tune: a tune taken back to its start starts and stops (John, 13 Dec 2026: "Oh come all ye
+  faithful starts and stops", when Bedford Falls' had it).
 
 Run: python3 _grifflix/theme_music.py
 """
