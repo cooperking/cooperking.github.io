@@ -3106,13 +3106,17 @@ html.tv #sheetIn .film.fneon .pill.go#aplay:focus { background: #fff !important;
 html:not(.tv) #sheetIn .film.fneon.neonsh { display: block !important; padding: 0 0 70px !important; }
 #sheetIn .film.fneon.neonsh .ipost { display: none !important; }
 #sheetIn .film.fneon.neonsh .heroimg, html:not(.phone) #sheetIn .film.fneon.neonsh .heroimg { display: block !important; position: relative !important; inset: auto !important; left: 0 !important; width: 100% !important; height: min(82vh, 58vw) !important; min-height: min(380px, 70vh); margin-top: var(--neontop, 0px) !important; aspect-ratio: auto !important; border: 0 !important; background: #000; }
-html.phone #sheetIn .film.fneon.neonsh .heroimg { height: min(118vw, 68vh) !important; min-height: 0; }
+/* on a phone as NEON's own on a phone: the still down the screen, under Grifflix's bar, to just above Play; its name in the middle, its year under
+   it, the picture evenly dimmed (John, 13 Dec 2026, NEON's Borg vs. McEnroe beside Grifflix's) */
+html.phone #sheetIn .film.fneon.neonsh .heroimg { height: max(400px, calc(100svh - var(--neontop, 0px) - 80px)) !important; min-height: 0; }
+html.phone #sheetIn .film.fneon.neonsh .heroimg::before { background: linear-gradient(rgba(0, 0, 0, .1), rgba(0, 0, 0, .2) 50%, rgba(0, 0, 0, .1)); }
 #sheetIn .film.fneon.neonsh .heroimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
 #sheetIn .film.fneon.neonsh .heroimg::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(0, 0, 0, .45), rgba(0, 0, 0, .1) 55%, transparent); }
 #sheetIn .film.fneon .neontitle { position: absolute; z-index: 2; left: clamp(16px, 2.2vw, 30px); right: 16px; top: 50%; transform: translateY(-42%); }
-html.phone #sheetIn .film.fneon .neontitle { top: auto; bottom: 22px; transform: none; }
-#sheetIn .film.fneon .neontitle h2 { margin: 0 !important; max-width: 13ch; font: 700 clamp(64px, 9.4vw, 150px)/.84 var(--neon-display) !important; font-synthesis: none; letter-spacing: -.01em !important; text-transform: uppercase !important; color: var(--nc, #fff) !important; text-shadow: 0 2px 40px rgba(0, 0, 0, .25); overflow-wrap: break-word; }
-html.phone #sheetIn .film.fneon .neontitle h2 { font-size: clamp(46px, 14vw, 76px) !important; }
+html.phone #sheetIn .film.fneon .neontitle { left: 16px; right: 16px; top: 52%; bottom: auto; transform: translateY(-50%); text-align: center; }
+#sheetIn .film.fneon .neontitle h2 { margin: 0 !important; max-width: 13ch; font: 700 clamp(64px, 9.4vw, 150px)/.96 var(--neon-display) !important; font-synthesis: none; letter-spacing: -.01em !important; text-transform: uppercase !important; color: var(--nc, #fff) !important; text-shadow: 0 2px 40px rgba(0, 0, 0, .25); overflow-wrap: break-word; }
+html.phone #sheetIn .film.fneon .neontitle h2 { max-width: none; margin: 0 auto !important; font-size: clamp(46px, 14vw, 76px) !important; line-height: 1 !important; }
+html.phone #sheetIn .film.fneon .neontitle .ny { margin-top: 16px; font-size: 15px; }
 #sheetIn .film.fneon .neontitle .ny { display: block; margin-top: 26px; font: 700 13px/1 var(--neon-sans); color: var(--nc, #fff); text-shadow: 0 1px 12px rgba(0, 0, 0, .3); }
 #sheetIn .film.fneon.neonsh .in { max-width: 1340px !important; margin: 30px auto 0 !important; padding: 0 clamp(16px, 2.2vw, 30px) !important; box-sizing: border-box; }
 #sheetIn .film.fneon.neonsh .in > .date:not(:has(.dnav)) { display: none !important; }
@@ -3442,7 +3446,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '5d538972e09a' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: 'c44f313c35d0' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
