@@ -10599,7 +10599,7 @@ def crit_quick():
     # (and its place in NEON or A24 now too, not when films stop coming in (new_follow_up), up to half an hour on: John, 13 Dec 2026,
     # "Films coming in arent automatically being added to neon", Arco, Broker, Cuckoo and Handling the Undead going in at 00:45)
     if set(want) - set(waiting):
-        for f_ in (a24_now, neon_now):
+        for f_ in (a24_now, neon_now, lambda: people_now(set(want) - set(waiting))):
             try:
                 f_()
             except Exception as e:
@@ -15502,6 +15502,83 @@ def set_covers_now():
         g.publish_soon = time.time() + 120
 
 
+def people_parts(name):
+    """The directors a "Directed by" collection is named for: "Directed by Steven Spielberg" → Steven Spielberg; "Directed by the Coen
+    Brothers" → Coen; "Directed by Powell / Pressburger" → Powell, Pressburger (a surname alone: matched only by a director who already
+    directs a film in it)."""
+    x = name.strip()[len('directed by '):].strip()
+    x = x[4:] if x.lower().startswith('the ') else x
+    x = re.sub(r'\s+brothers?$', '', x, flags=re.I)
+    return [p.strip() for p in re.split(r'\s*/\s*|\s+and\s+|\s*&\s*', x) if p.strip()]
+
+
+def people_now(folders=None, since=None):
+    """A film come in put in the collections kept for its director or its star ("Directed by Steven Spielberg", "Joaquin Phoenix"), as a
+    film on A24's or NEON's list goes in theirs. They were only ever filled by hand, so a new film by or with them never went in (John, 13
+    Dec 2026, "Can you check everything recently added has also been added to the correct collections?": Disclosure Day, One Battle After
+    Another and Eddington hadn't). Only films just come in (folders), or come in since a date (since, for a catch-up): one John has taken
+    out of such a collection stays out. A star's collection only for a part played, not archive footage or as themselves (EPiC's Cary
+    Grant, The Comedian's Claudette Colbert introducing it)."""
+    g = G_REF[0] if G_REF else None
+    if not g or (folders is not None and not folders):
+        return
+    media = os.environ.get('GRIFFLIX_MEDIA') or '/Volumes/G-Drive/Grifflix'
+    movies = os.path.join(media, 'Movies')
+    XD = ('other', 'others', 'extras', 'extra', 'featurettes', 'behind the scenes', 'deleted scenes', 'interviews', 'trailers', 'shorts', 'scenes', 'bonus')
+    its = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'Movie', 'Fields': 'Path,People,DateCreated,ProductionYear',
+                                                            'SortBy': 'DateCreated', 'SortOrder': 'Descending', 'Limit': '100' if since is None else '3000'}, timeout=120) or {}).get('Items') or []
+    new = []
+    for it in its:
+        rel = os.path.relpath(it.get('Path') or '/', movies)
+        parts = rel.split(os.sep)
+        if rel.startswith('..') or len(parts) < 2 or (len(parts) > 2 and parts[1].lower() in XD):
+            continue
+        if folders is not None and unicodedata.normalize('NFC', parts[0]) not in folders:
+            continue
+        if since and (it.get('DateCreated') or '') < since:
+            continue
+        new.append(it)
+    if not new:
+        return
+    own_role = lambda r: not re.search(r'archive|^(self|himself|herself|themselves)\b', (r or '').strip().lower())
+    sets = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'BoxSet'}) or {}).get('Items') or []
+    done = []
+    for b in sets:
+        nm = (b.get('Name') or '').strip()
+        kids = None
+        want = []
+        for it in new:
+            ppl = it.get('People') or []
+            if nm.lower().startswith('directed by '):
+                ps = people_parts(nm)
+                for p in ppl:
+                    full = (p.get('Name') or '').strip()
+                    if p.get('Type') != 'Director' or not full:
+                        continue
+                    if full in ps:
+                        want.append(it)
+                        break
+                    if full.split()[-1] in [x for x in ps if ' ' not in x]:
+                        if kids is None:   # (a surname alone: a director already directing one of its films)
+                            kids = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': b['Id'], 'Fields': 'People'}) or {}).get('Items') or []
+                        if any(q.get('Type') == 'Director' and (q.get('Name') or '').strip() == full for k in kids for q in k.get('People') or []):
+                            want.append(it)
+                            break
+            elif any(p.get('Type') == 'Actor' and (p.get('Name') or '').strip() == nm and own_role(p.get('Role')) for p in ppl):
+                want.append(it)
+        if not want:
+            continue
+        held = set(x['Id'] for x in (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': b['Id']}) or {}).get('Items') or [])
+        add = [it for it in want if it['Id'] not in held]
+        if add:
+            g.jf.call('POST', '/Collections/%s/Items' % b['Id'], query={'Ids': ','.join(it['Id'] for it in add)})
+            done.append('%s: %s' % (nm, ', '.join('%s (%s)' % (it.get('Name'), it.get('ProductionYear') or '?') for it in add)))
+    if done:
+        log('Directors and stars, for what came in: put in %s' % '; '.join(done)[:1500])
+        g.forget()
+        g.publish_soon = time.time() + 120
+
+
 def a24_now():
     """A film in A24's own list (a24films.com/films, kept with the site as a24-list.json), put in the A24 collection when it comes in,
     as a Criterion film goes in The Criterion Collection (John, 19 Nov 2026: "Misty Green and Tony should have been added to the A24
@@ -17662,6 +17739,18 @@ def serve():
         except Exception as e:
             log('Collections put back: %s' % str(e)[:200])
     threading.Thread(target=collections_back_once, daemon=True).start()
+
+    def people_catchup_once():   # (once: the films come in since 1 Nov 2026 put in their director's or star's collection: John, 13 Dec 2026)
+        mk = os.path.expanduser('~/Grifflix/people-catchup-1.done')
+        if os.path.exists(mk):
+            return
+        time.sleep(240)
+        try:
+            people_now(since='2026-11-01')
+            open(mk, 'w').write(time.strftime('%Y-%m-%d %H:%M'))
+        except Exception as e:
+            log('Directors and stars, catching up: %s' % str(e)[:200])
+    threading.Thread(target=people_catchup_once, daemon=True).start()
 
     def films_on_release_once():   # (once each: FILM_ON_RELEASE in The Criterion Collection, shown in its release's set)
         mk = os.path.expanduser('~/Grifflix/films-on-release.json')
