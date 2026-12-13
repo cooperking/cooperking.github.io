@@ -1513,16 +1513,45 @@ def whole(f, rt=0):
     and TMDB's 114, was turned away as cut off (John, 11 Dec 2026, "I thought I'd replaced the boxer but the message to replace is still
     there")."""
     r = whole_(f)
+    if r[0] is True:
+        ENDS[f] = (r[2] * 60, r[2] * 60)
     if r[0] is not False:
         return r
     end = picture_end(f)
     if end is None:
         return r
     dur = (r[2] or 0) * 60
+    ENDS[f] = (end, dur)
     if end >= dur - 180 or (rt and end >= rt * 60 - 180):
         log('  %s: its picture runs to %.1f minutes, %s: whole' % (os.path.basename(f), end / 60, 'its running time on TMDB (%d)' % rt if rt and end < dur - 180 else 'its end'))
         return True, None, r[2]
     return False, round(end / 60, 1), r[2]
+
+
+ENDS = {}   # (what whole found of a file: how far its picture runs and its length, in seconds)
+
+
+def keep_end(f, dest, title, rt=0):
+    """What whole found of a download, kept where the gateway keeps where films stop (cut-checks.json, as its own read-through), for the
+    file as it now is in Grifflix: the gateway's guess from an MKV's tags, which can be far out, isn't then taken for it. Cuckoo, its file
+    whole to 102.4 minutes, was said on the Replace tab to stop at 19 (an MKV saying its picture was 17 Mbps, the rate of the disc it was
+    made from) till the gateway read it through itself, not while anyone was watching (John, 13 Dec 2026, "admin says cuckoo cuts off after
+    19 minutes but doesn't seem to for me")."""
+    e_ = ENDS.pop(f, None)
+    if not e_ or not dest:
+        return
+    at_ = os.path.join(HOME, 'cut-checks.json')
+    try:
+        try:
+            c_ = json.load(open(at_))
+        except (OSError, ValueError):
+            c_ = {}
+        c_[dest] = {'size': os.path.getsize(dest), 'end': round(e_[0], 1), 'secs': round(e_[1], 1), 'rt': (rt or 0) * 60, 'errs': 0,
+                    'name': title, 'at': int(time.time()), 'by': 'download'}
+        json.dump(c_, open(at_ + '.tmp', 'w'))
+        os.replace(at_ + '.tmp', at_)
+    except (OSError, ValueError, TypeError):
+        pass
 
 
 def whole_(f):
@@ -2552,6 +2581,7 @@ def _run(check):
         if p.get('replace') and os.path.exists(p['replace']):   # (a better copy: in place of the one here)
             try:
                 dest, kept = replace_film(p['replace'], part, ext, root, title)
+                keep_end(part, dest, title, runtime_of(p.get('tid')))
                 log('  replaced %s with this copy (the old one is in %s)' % (title, os.path.dirname(kept)))
                 u_ = upgrades(); u_.pop(key, None)
                 json.dump(u_, open(UPGRADE, 'w'))
@@ -2565,6 +2595,7 @@ def _run(check):
                 return
         else:
             os.replace(part, dest)
+            keep_end(part, dest, title, runtime_of(p.get('tid')))
         if src['remote'] == 'torbox':
             got_ok(key)
         if p.get('extra'):   # (an extra: nothing more to do, the media server finds it in Other)
