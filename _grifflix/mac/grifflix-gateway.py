@@ -15764,6 +15764,16 @@ def same_person(a, b):
     return (len(la) >= 3 and la in pl(b)) or (len(lb) >= 3 and lb in pl(a))
 
 
+EDITION_RE = re.compile(r"""\s*(?:[:(\[\-–]\s*)?(?:the\s+)?(?:uncut|unrated|director['’]?s\s+cut|extended(?:\s+cut|\s+edition)?|theatrical\s+cut|final\s+cut)\s*[)\]]?\s*$""", re.I)
+
+
+def edition_off(t):
+    """A title without the cut it names at its end: NEON lists Infinity Pool as "Infinity Pool: Uncut", the film John has (John, 13 Dec 2026,
+    "Infinity pool in the library is infinity pool uncut")."""
+    t2 = EDITION_RE.sub('', t or '').strip()
+    return t2 or (t or '')
+
+
 def neon_now():
     """A film in NEON's own list (neonrated.com/films/all, kept with the site as neon-list.json), put in the NEON collection, made if it
     isn't there, as A24's films go in A24's (John, 11 Dec 2026: "can we have a new look for all Neon films based on
@@ -15787,7 +15797,7 @@ def neon_now():
             held = {i['Id'] for i in g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': neon['Id'], 'Fields': ''}).get('Items', [])}
         want = {}
         for f in films:
-            want.setdefault(fold(f.get('t')), []).append(int(f.get('y') or 0))
+            want.setdefault(fold(edition_off(f.get('t'))), []).append(int(f.get('y') or 0))
         movies = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': libs['movies'], 'Recursive': 'true', 'IncludeItemTypes': 'Movie', 'Fields': 'ProductionYear'}).get('Items', [])
         names_ = lambda m: [fold(m.get('Name'))] + ([fold((m.get('Name') or '').split(':', 1)[1])] if ':' in (m.get('Name') or '') else [])
         add = [m for m in movies if m['Id'] not in held and any(not y or not m.get('ProductionYear') or abs(y - int(m['ProductionYear'])) <= 1
@@ -15796,7 +15806,7 @@ def neon_now():
         # Julia Ducournau's, and The Actor (2024), Richard Blake's, not Duke Johnson's: John, 13 Dec 2026, "Have all neon films been added?")
         ndir = {}
         for f in films:
-            ndir.setdefault(fold(f.get('t')), []).extend(f.get('d') or [])
+            ndir.setdefault(fold(edition_off(f.get('t'))), []).extend(f.get('d') or [])
 
         def his_(m):
             nd_ = [d_ for n_ in names_(m) for d_ in ndir.get(n_, [])]
@@ -15812,7 +15822,7 @@ def neon_now():
         # NEON lists as 2023: John, 13 Dec 2026). In if its director is the one NEON names; the others with that name, not)
         dirs = {}
         for f in films:
-            dirs.setdefault(fold(f.get('t')), []).append({fold(d_) for d_ in f.get('d') or []})
+            dirs.setdefault(fold(edition_off(f.get('t'))), []).append({fold(d_) for d_ in f.get('d') or []})
         for m in movies:
             if m['Id'] in held or m in add or not any(n_ in want for n_ in names_(m)):
                 continue
