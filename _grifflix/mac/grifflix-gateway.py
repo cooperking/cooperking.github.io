@@ -13307,8 +13307,11 @@ EXTRA_MOVES = [
     for n in range(1, 6)] + [
     ('Ingmar Bergman Makes a Movie (1963)/Extras/Criterion cover', 'Winter Light (1963)/Extras/Criterion documentary cover'),
     ('Ingmar Bergman Makes a Movie (1963)/Ingmar Bergman Makes a Movie (1963)', None),
+    # (Haunters of the Deep, the Children's Film Foundation's 1984 film, is one of the extras on the BFI's Enys Men, in its Featurettes; it
+    # came in as a film of its own: John, 13 Dec 2026, "Haunters of the deep is an extra on enys men")
+    ('Haunters of the Deep (1984)/Haunters of the Deep (1984)', 'Enys Men (2023)/Extras/Haunters of the Deep (1984)'),
 ]
-EXTRA_MOVES_EMPTY = ('Ingmar Bergman Makes a Movie (1963)',)
+EXTRA_MOVES_EMPTY = ('Ingmar Bergman Makes a Movie (1963)', 'Haunters of the Deep (1984)')
 
 
 def extra_moves_now(g):
