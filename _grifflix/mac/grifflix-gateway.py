@@ -17752,6 +17752,33 @@ def serve():
             log('Directors and stars, catching up: %s' % str(e)[:200])
     threading.Thread(target=people_catchup_once, daemon=True).start()
 
+    def people_older_once():   # (once: older films missing from their director's or star's collection, found by the check: John, 13 Dec 2026, "Yes")
+        mk = os.path.expanduser('~/Grifflix/people-older-1.done')
+        if os.path.exists(mk):
+            return
+        time.sleep(300)
+        put = {'Directed by Alfred Hitchcock': ['324376165199daeb9353e4d966db53b5'],                       # Murder! (1930)
+               'Directed by Martin Scorsese': ['e11580202b82958df47ba97cc335460b', 'b32e5cb71ca4c23a250eca409c54093b',
+                                               'b2ce42fe736b6e393907d452b60531a9', 'd9daecd7044bf81cd4be3cd0dcfaa694'],   # American Boy, The Big Shave, Italianamerican, It's Not Just You, Murray!
+               'Carole Lombard': ['c001b587715c40b6254f8a03f4bea81c']}                                       # Mr. & Mrs. Smith (1941)
+        try:
+            g = G_REF[0] if G_REF else None
+            if not g:
+                return
+            sets = {x['Name']: x['Id'] for x in g.items(Recursive='true', IncludeItemTypes='BoxSet', Fields='').get('Items', [])}
+            done = []
+            for name, ids in put.items():
+                if name in sets:
+                    g.jf.call('POST', '/Collections/%s/Items' % sets[name], query={'Ids': ','.join(ids)})
+                    done.append('%s (%d)' % (name, len(ids)))
+            log('Directors and stars, older films: put in %s' % ', '.join(done))
+            g.forget()
+            g.publish_soon = time.time() + 120
+            open(mk, 'w').write(time.strftime('%Y-%m-%d %H:%M'))
+        except Exception as e:
+            log('Directors and stars, older films: %s' % str(e)[:200])
+    threading.Thread(target=people_older_once, daemon=True).start()
+
     def films_on_release_once():   # (once each: FILM_ON_RELEASE in The Criterion Collection, shown in its release's set)
         mk = os.path.expanduser('~/Grifflix/films-on-release.json')
         done = load(mk, {}) or {}
