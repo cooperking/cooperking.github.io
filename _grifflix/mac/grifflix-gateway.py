@@ -10596,6 +10596,14 @@ def crit_quick():
             CRIT_Q['tries'].pop(f, None)
     for f in set(want) - set(waiting):
         CRIT_Q['tries'].pop(f, None)
+    # (and its place in NEON or A24 now too, not when films stop coming in (new_follow_up), up to half an hour on: John, 13 Dec 2026,
+    # "Films coming in arent automatically being added to neon", Arco, Broker, Cuckoo and Handling the Undead going in at 00:45)
+    if set(want) - set(waiting):
+        for f_ in (a24_now, neon_now):
+            try:
+                f_()
+            except Exception as e:
+                log('After new films: %s' % e)
     if again:
         crit_quick_soon(again, 240)
 
@@ -15571,6 +15579,24 @@ def neon_now():
         names_ = lambda m: [fold(m.get('Name'))] + ([fold((m.get('Name') or '').split(':', 1)[1])] if ':' in (m.get('Name') or '') else [])
         add = [m for m in movies if m['Id'] not in held and any(not y or not m.get('ProductionYear') or abs(y - int(m['ProductionYear'])) <= 1
                                                                   for n_ in names_(m) for y in want.get(n_, []))]
+        # (its name on NEON's list but its year years out: NEON's year is when NEON brought it out (Bait, Mark Jenkin's 2019 film, which
+        # NEON lists as 2023: John, 13 Dec 2026). In if its director is the one NEON names; the others with that name, not)
+        dirs = {}
+        for f in films:
+            dirs.setdefault(fold(f.get('t')), []).append({fold(d_) for d_ in f.get('d') or []})
+        for m in movies:
+            if m['Id'] in held or m in add or not any(n_ in want for n_ in names_(m)):
+                continue
+            nd_ = [d_ for n_ in names_(m) for d_ in dirs.get(n_, []) if d_]
+            if not nd_:
+                continue
+            try:
+                ppl = (g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, m['Id'])) or {}).get('People') or []
+            except Exception:
+                continue
+            md_ = {fold(p_.get('Name')) for p_ in ppl if p_.get('Type') == 'Director'}
+            if any(md_ & d_ for d_ in nd_):
+                add.append(m)
         if not add:
             return
         if neon:
