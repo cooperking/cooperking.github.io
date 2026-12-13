@@ -3379,6 +3379,15 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 html:not(.phone):not(.tv):not(.mob) .tcal, html:not(.phone):not(.tv) #sheet .form:has(#sq) { padding-left: 16px !important; padding-right: 16px !important; }
 html.big:not(.phone):not(.tv):not(.mob) .tcal, html.big:not(.phone):not(.tv) #sheet .form:has(#sq) { padding-left: 28px !important; padding-right: 28px !important; }
 html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px !important; }
+/* Text boxes on a touch screen: never under 16px. An iPhone zooms the whole page in when a box with smaller text is tapped,
+   and stays zoomed, so the page and the film opened from it run off the screen and scroll sideways (John, 13 Dec 2026: "If you
+   find the neon film via search in neon the view overflows"; NEON's box was 14px, Criterion's and A24's 13px, the others 15px).
+   Last in the sheet, and as specific as each house's own rule, so it wins over theirs; Moviedrome's (22px) stays as it is. */
+@media (pointer: coarse) {
+  html:not(.tv) .cfind, html:not(.tv) #cbody .cfind, html:not(.tv) #sfdirq,
+  html:not(.tv) .psf select, html:not(.tv) .psf input[type=search] { font-size: 16px !important; }
+  html.gmd:not(.tv) #cbody .cfind { font-size: 22px !important; }
+}
 </style>
 <script>/* a computer's screen (wide, with a mouse) or the TV: the whole calendar in the window, as on the songs' site */
 (function () { if (/GRIFFLIXTV\//.test(navigator.userAgent) || /[?&]tv=1(&|$)/.test(location.search)) { var vp = document.querySelector('meta[name=viewport]'); if (vp) vp.setAttribute('content', 'width=1280'); } })();   /* a TV: laid out 1280 wide and shrunk to the screen, as the songs' page is (a Fire Stick's browser is 960 wide: everything came out a third too big) */
