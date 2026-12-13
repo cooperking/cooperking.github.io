@@ -59,6 +59,10 @@ html { background: var(--bg); }
 html.ready { transition: background-color .9s ease; }
 html.loading body { visibility: hidden; }
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg-2); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+/* never wider than the screen: anything sticking out past its right edge cut off there, not the whole page made wider for it, which on an
+   iPhone made it scroll sideways, a film's page and its name larger than the screen and its Play button off the edge (John, 13 Dec 2026,
+   Cuckoo, "Films aren't always showing on the page correctly and so there's some horizontal scroll"). clip, not hidden: the bar stays put */
+html:not(.tv), html:not(.tv) body { overflow-x: clip; }
 button { font: inherit; color: inherit; cursor: pointer; }
 a { color: inherit; }
 :focus-visible { outline: 1.5px solid var(--fg); outline-offset: 3px; }
@@ -4568,6 +4572,7 @@ function drawMonth() {
   document.documentElement.classList.toggle('hall', HALL(m));
   document.documentElement.classList.toggle('mob', VIEW() === 'themes' && MOB());
   document.documentElement.classList.toggle('tview', VIEW() === 'themes'); muteBtn();
+  try { barFit(); } catch (e) {}   // (the music's button in the bar or out of it: the houses into the menu button if they no longer fit, not the bar run off the screen)
   themeMusic(VIEW() === 'themes' ? themeFor(m).key : null);
   if (VIEW() === 'themes') {
     var th0 = themeFor(m), R0 = document.documentElement.style; document.documentElement.dataset.theme = th0.key;
@@ -8493,7 +8498,7 @@ function barFit() {
   // style even when there's room". And the other way round, the whole GRIFFLIX put in after the measuring pushed the profile off the edge.)
   try { gxMarks(); } catch (e) {}
   R.classList.remove('hmbfit');
-  var room = innerWidth - 4, over = $$('.bar-top button, .bar-top a').some(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.right > room; }), n = $('#barnav');
+  var room = Math.min(innerWidth, document.documentElement.clientWidth || innerWidth) - 4, over = $$('.bar-top button, .bar-top a').some(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.right > room; }), n = $('#barnav');
   if (n && n.offsetParent && n.scrollWidth > n.clientWidth + 1) over = true;
   R.classList.toggle('hmbfit', over);
 }
