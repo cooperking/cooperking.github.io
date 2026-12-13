@@ -59,10 +59,6 @@ html { background: var(--bg); }
 html.ready { transition: background-color .9s ease; }
 html.loading body { visibility: hidden; }
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg-2); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
-/* never wider than the screen: anything sticking out past its right edge cut off there, not the whole page made wider for it, which on an
-   iPhone made it scroll sideways, a film's page and its name larger than the screen and its Play button off the edge (John, 13 Dec 2026,
-   Cuckoo, "Films aren't always showing on the page correctly and so there's some horizontal scroll"). clip, not hidden: the bar stays put */
-html:not(.tv), html:not(.tv) body { overflow-x: clip; }
 button { font: inherit; color: inherit; cursor: pointer; }
 a { color: inherit; }
 :focus-visible { outline: 1.5px solid var(--fg); outline-offset: 3px; }
@@ -3383,6 +3379,15 @@ html:not(.phone):not(.tv):not(.mob) .tcal { padding-left: 64px !important; paddi
 html:not(.phone):not(.tv):not(.mob) .tcal, html:not(.phone):not(.tv) #sheet .form:has(#sq) { padding-left: 16px !important; padding-right: 16px !important; }
 html.big:not(.phone):not(.tv):not(.mob) .tcal, html.big:not(.phone):not(.tv) #sheet .form:has(#sq) { padding-left: 28px !important; padding-right: 28px !important; }
 html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px !important; }
+/* Text boxes on a touch screen: never under 16px. An iPhone zooms the whole page in when a box with smaller text is tapped,
+   and stays zoomed, so the page and the film opened from it run off the screen and scroll sideways (John, 13 Dec 2026: "If you
+   find the neon film via search in neon the view overflows"; NEON's box was 14px, Criterion's and A24's 13px, the others 15px).
+   Last in the sheet, and as specific as each house's own rule, so it wins over theirs; Moviedrome's (22px) stays as it is. */
+@media (pointer: coarse) {
+  html:not(.tv) .cfind, html:not(.tv) #cbody .cfind, html:not(.tv) #sfdirq,
+  html:not(.tv) .psf select, html:not(.tv) .psf input[type=search] { font-size: 16px !important; }
+  html.gmd:not(.tv) #cbody .cfind { font-size: 22px !important; }
+}
 </style>
 <script>/* a computer's screen (wide, with a mouse) or the TV: the whole calendar in the window, as on the songs' site */
 (function () { if (/GRIFFLIXTV\//.test(navigator.userAgent) || /[?&]tv=1(&|$)/.test(location.search)) { var vp = document.querySelector('meta[name=viewport]'); if (vp) vp.setAttribute('content', 'width=1280'); } })();   /* a TV: laid out 1280 wide and shrunk to the screen, as the songs' page is (a Fire Stick's browser is 960 wide: everything came out a third too big) */
@@ -3450,7 +3455,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: false, v: 'b7faffd53776' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: false, v: '12710194f985' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -4572,7 +4577,6 @@ function drawMonth() {
   document.documentElement.classList.toggle('hall', HALL(m));
   document.documentElement.classList.toggle('mob', VIEW() === 'themes' && MOB());
   document.documentElement.classList.toggle('tview', VIEW() === 'themes'); muteBtn();
-  try { barFit(); } catch (e) {}   // (the music's button in the bar or out of it: the houses into the menu button if they no longer fit, not the bar run off the screen)
   themeMusic(VIEW() === 'themes' ? themeFor(m).key : null);
   if (VIEW() === 'themes') {
     var th0 = themeFor(m), R0 = document.documentElement.style; document.documentElement.dataset.theme = th0.key;
@@ -4954,16 +4958,16 @@ function themeMusic(k, force) {   // the theme on the page now (null: none); for
   }
   // (played through the page's own sound (Web Audio) where it can be: an iPhone ignores a page's volume on a recording, so the music came
   // in at full and stopped dead with the clip (John, 12 Dec 2026: "Can the quiet part carry on? It ends suddenly"); here it's faded on
-  // every device, and a quiet ending carried on (thememusic.json's carry). The recording's own way where that can't be: no Web Audio,
+  // every device, and a quiet ending faded slowly (thememusic.json's fade) or carried on (its carry). The recording's own way where that can't be: no Web Audio,
   // the clip not to be had that way, or sound not allowed yet)
   var c = window.fetch && (window.AudioContext || window.webkitAudioContext) ? musicCtx() : null;
-  if (!c) { musicEl(k, src, vol); return; }
+  if (!c) { musicEl(k, src, vol, t && t.fade); return; }
   var me = { wait: true, hush: function () { me.dead = true; }, pause: function () { me.dead = true; } }; TMUS.a = me;
   musicBuf(src).then(function (buf) {
     if (TMUS.a !== me || me.dead) return;
-    if (c.state !== 'running') { TMUS.a = null; musicEl(k, src, vol); return; }
-    TMUS.a = musicPlay(k, buf, vol, t.carry);
-  }, function () { if (TMUS.a === me && !me.dead) { TMUS.a = null; musicEl(k, src, vol); } });
+    if (c.state !== 'running') { TMUS.a = null; musicEl(k, src, vol, t.fade); return; }
+    TMUS.a = musicPlay(k, buf, vol, t.fade ? null : t.carry, t.fade);   // (a fade wins over a carry: the live page, before this, knows only carry)
+  }, function () { if (TMUS.a === me && !me.dead) { TMUS.a = null; musicEl(k, src, vol, t.fade); } });
 }
 function musicHeard(k) { try { return JSON.parse(store.get('grifflix-music-heard') || '{}')[k] === iso(new Date()); } catch (e) { return false; } }
 function musicMark(k) { try { var h = JSON.parse(store.get('grifflix-music-heard') || '{}'); h[k] = iso(new Date()); store.set('grifflix-music-heard', JSON.stringify(h)); } catch (e) {} }
@@ -4976,7 +4980,7 @@ function musicBuf(src) {   // (a clip fetched and made ready once)
   }
   return TMUS.bufs[src];
 }
-function musicPlay(k, buf, vol, carry) {   // a clip on Web Audio: faded in; at its end faded out, or its quiet ending carried on and faded slowly
+function musicPlay(k, buf, vol, carry, fadeAt) {   // a clip on Web Audio: faded in; at its end faded out, or its quiet ending faded slowly
   var c = TMUS.ctx, out = c.createGain(), live = [], t0 = c.currentTime + (TV ? .9 : .06), D = buf.duration, end;
   out.connect(c.destination); out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(vol, t0 + 1.8);
   var play = function (at, off, len) { var s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.connect(g); g.connect(out); s.start(at, off, len); live.push(s); return g.gain; };
@@ -4991,6 +4995,13 @@ function musicPlay(k, buf, vol, carry) {   // a clip on Web Audio: faded in; at 
       if (!last) { gi.setValueAtTime(1, t + L); gi.linearRampToValueAtTime(0, t + L + xf); t += L; }
       else { out.gain.setValueAtTime(vol, t); out.gain.linearRampToValueAtTime(0, t + D - from - .1); end = t + D - from; }
     }
+  } else if (fadeAt > 2 && fadeAt < D - 2) {
+    // (fade: [s] in thememusic.json: from s seconds to the clip's end, dying away slowly instead of in its last 3 seconds, for a clip cut
+    // in the middle of a quiet tune. Bedford Falls': "O Come All Ye Faithful", which the preview cuts halfway through its first line; going
+    // back to the tune's start made it start and stop (John, 13 Dec 2026: "Oh come all ye faithful starts and stops"))
+    play(t0, 0, D); var cv = new Float32Array(64);
+    for (var j = 0; j < 64; j++) cv[j] = vol * Math.cos(j / 63 * Math.PI / 2);
+    out.gain.setValueCurveAtTime(cv, t0 + fadeAt, D - fadeAt - .05); end = t0 + D;
   } else { play(t0, 0, D); out.gain.setValueAtTime(vol, t0 + D - 3); out.gain.linearRampToValueAtTime(0, t0 + D - .1); end = t0 + D; }
   var me = { k: k, at0: t0, end: end };
   me.hush = function (now) {   // (quiet: at once, or in a moment)
@@ -5005,10 +5016,11 @@ function musicPlay(k, buf, vol, carry) {   // a clip on Web Audio: faded in; at 
   setTimeout(function () { if (TMUS.a === me) TMUS.a = null; if (!me.done) { me.done = true; try { out.disconnect(); } catch (e) {} } }, ms(end) + 300);
   return me;
 }
-function musicEl(k, src, vol) {   // a clip played as a recording (its fades where the device lets a page set the volume)
+function musicEl(k, src, vol, fadeAt) {   // a clip played as a recording (its fades where the device lets a page set the volume)
   var a = new Audio(); a.preload = 'auto'; a.src = src; a.volume = 0; TMUS.a = a;
   var fade = function (to, ms, then) { var v0 = a.volume, t0 = performance.now(); (function f() { var u = Math.min(1, (performance.now() - t0) / ms); a.volume = v0 + (to - v0) * u; if (u < 1 && TMUS.a === a) requestAnimationFrame(f); else if (then) then(); })(); };
-  a.addEventListener('timeupdate', function () { if (a.duration && a.currentTime > a.duration - 3 && !a.dataset.out) { a.dataset.out = 1; fade(0, 2800); }
+  a.addEventListener('timeupdate', function () { var f0 = fadeAt > 2 && a.duration && fadeAt < a.duration - 2 ? fadeAt : a.duration - 3;
+    if (a.duration && a.currentTime > f0 && !a.dataset.out) { a.dataset.out = 1; fade(0, Math.max(800, (a.duration - a.currentTime) * 1000 - 200)); }
     if (a.currentTime >= 10 && !a.dataset.heard && TMUS.a === a && !a.muted) { a.dataset.heard = 1; musicMark(k); } });
   a.addEventListener('ended', function () { if (TMUS.a === a) TMUS.a = null; });
   // (loaded before it starts, so it never stutters while it fills: John, 9 Nov 2026: "sound is slow to load on a firestick and
@@ -8498,10 +8510,41 @@ function barFit() {
   // style even when there's room". And the other way round, the whole GRIFFLIX put in after the measuring pushed the profile off the edge.)
   try { gxMarks(); } catch (e) {}
   R.classList.remove('hmbfit');
-  var room = Math.min(innerWidth, document.documentElement.clientWidth || innerWidth) - 4, over = $$('.bar-top button, .bar-top a').some(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.right > room; }), n = $('#barnav');
+  var room = innerWidth - 4, over = $$('.bar-top button, .bar-top a').some(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.right > room; }), n = $('#barnav');
   if (n && n.offsetParent && n.scrollWidth > n.clientWidth + 1) over = true;
   R.classList.toggle('hmbfit', over);
 }
+// (the draft only, for John, for now: what on his iPhone makes a page wider than its screen, named on a yellow strip at the foot of the screen,
+// and why the bar has put the houses in the menu button. Chromium, all that can be tried here, has nothing wider than the screen at any
+// size (John, 13 Dec 2026: Cuckoo's page wider than the screen, and the menu button on a big iPhone with room for the houses))
+function wideDbg() {
+  if (!BUILD.draft || TV || !ME || !ME.owner) return;
+  var W = innerWidth, de = document.documentElement, d = document.querySelector('dialog[open]') && $('#sheetIn'), say = [];   // (a film's page scrolls in #sheetIn)
+  var sw = de.scrollWidth, dsw = d ? d.scrollWidth - d.clientWidth : 0;
+  var clipped = function (e) { for (var p = e.parentElement; p && p !== document.body && p !== d; p = p.parentElement) { var o = getComputedStyle(p).overflowX; if (o !== 'visible') return true; } return false; };
+  if (sw > W + 1 || dsw > 1) {
+    var all = document.querySelectorAll('body *');
+    for (var i = 0; i < all.length && say.length < 3; i++) {
+      var e = all[i]; if (e.id === 'widedbg') continue; var r = e.getBoundingClientRect();
+      if (!(r.width > 0 && r.right > W + 1) || getComputedStyle(e).visibility === 'hidden' || clipped(e)) continue;
+      var p = e.parentElement, pr = p && p.getBoundingClientRect(); if (p && p !== document.body && p !== d && pr.right > W + 1 && !clipped(p)) continue;   // (the outermost one sticking out)
+      say.push(e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + ' ' + Math.round(r.left) + '–' + Math.round(r.right) + ' (' + Math.round(r.width) + ' wide)');
+    }
+  }
+  var menu = de.classList.contains('hmbfit'), why = '';
+  if (menu) {
+    de.classList.remove('hmbfit');
+    var room = W - 4, o = $$('.bar-top button, .bar-top a').filter(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.right > room; }), n = $('#barnav');
+    why = o.map(function (x) { return (x.className || x.dataset.nv || x.tagName).split(' ')[0] + ' to ' + Math.round(x.getBoundingClientRect().right); }).join(', ') + (n && n.offsetParent && n.scrollWidth > n.clientWidth + 1 ? ' nav ' + n.scrollWidth + '>' + n.clientWidth : '');
+    de.classList.add('hmbfit');
+  }
+  var b = $('#widedbg');
+  if (!say.length && !menu) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'widedbg'; b.style.cssText = 'position:fixed;left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:2147483646;padding:6px 8px;background:#ffe600;color:#000;font:11px/1.35 ui-monospace,Menlo,monospace;border:1px solid #000;word-break:break-all;'; b.onclick = function () { b.remove(); wideDbg.off = Date.now(); }; document.body.appendChild(b); }
+  b.textContent = 'screen ' + W + ' (page ' + sw + (d ? ', film page +' + dsw : '') + ', html ' + de.clientWidth + ', vv ' + (window.visualViewport ? Math.round(visualViewport.width) : '?') + ')' +
+    (say.length ? ' · wider: ' + say.join(' · ') : '') + (menu ? ' · menu: ' + (why || 'fits now') : '');
+}
+if (BUILD.draft) setInterval(function () { if (!document.hidden && !(wideDbg.off && Date.now() - wideDbg.off < 20000)) try { wideDbg(); } catch (e) {} }, 2500);
 addEventListener('resize', function () { clearTimeout(barFit._t); barFit._t = setTimeout(function () { barFit(); barFit._t = setTimeout(barFit, 400); }, 100); });   // (and again once a turned phone has settled)
 try { document.fonts.ready.then(function () { barFit(); }); } catch (e) {}
 function navBar() {
