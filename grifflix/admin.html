@@ -1046,6 +1046,44 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   var TOKEN = store.get('grifflix-member');
   function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('show'); }, 3000); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // (TMDB's number for each film, the last column, TMDB, of every list for Search Tab Opener, so a search there can use {TMDB}: John, 13 Dec
+  // 2026, "Can tmdb id be included in every search tab opener in admin". Kept on this device; the ones not known yet asked of the Mac mini,
+  // which finds them from the film in Grifflix, Criterion's numbers, or a TMDB search it's sure of (the same title, the year within one), and
+  // each list made again as they come: blank where there's none to be sure of, never a wrong number)
+  var TMI = null, TMQ = {}, TMR = [], TMBUSY = 0, TMFAIL = 0;
+  function tmIds() { if (!TMI) { try { TMI = JSON.parse(localStorage.getItem('gx-tmdbids') || '{}') || {}; } catch (e) { TMI = {}; } } return TMI; }
+  function tmKey(t, y) { return String(t || '').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '') + '|' + String(y || '').replace(/[^0-9]/g, '').slice(0, 4); }
+  function tmOf(t, y, known) { if (/^[1-9][0-9]*$/.test(String(known || ''))) return String(known); var v = tmIds()[tmKey(t, y)]; return v > 0 ? String(v) : ''; }
+  function tmWant(films, redo) {   // (films: {t, y, id?, tv?}; redo: the list's own maker, run again as numbers come)
+    var I = tmIds(), day = Math.floor(Date.now() / 864e5), n = 0;
+    if (redo && TMR.indexOf(redo) < 0) TMR.push(redo);
+    (films || []).forEach(function (f) {
+      if (!f || !f.t || f.tv || /^[1-9][0-9]*$/.test(String(f.known || ''))) return;
+      var k = tmKey(f.t, f.y), v = I[k];
+      if (v > 0 || (v < 0 && day + v < 14) || TMQ[k]) return;   // (one with none found looked for again after a fortnight)
+      TMQ[k] = { k: k, t: String(f.t).slice(0, 200), y: String(f.y || '').slice(0, 4), id: String(f.id || '') }; n++;
+    });
+    if (n) setTimeout(tmPump, 400);
+  }
+  function tmPump() {
+    if (TMBUSY || !TOKEN || Date.now() - TMFAIL < 120000) return;
+    if (!GW) return setTimeout(tmPump, 3000);
+    var keys = Object.keys(TMQ).slice(0, 600); if (!keys.length) return;
+    TMBUSY = 1;
+    fetch(GW + '/api/tmdbids', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ films: keys.map(function (k) { return TMQ[k]; }) }), cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
+      .then(function (j) {
+        var I = tmIds(), day = Math.floor(Date.now() / 864e5), got = 0, ids = j.ids || {};
+        keys.forEach(function (k) {
+          if (Object.prototype.hasOwnProperty.call(ids, k)) { I[k] = +ids[k] > 0 ? +ids[k] : -day; delete TMQ[k]; got++; }
+          else if (!j.more) delete TMQ[k];
+        });
+        try { localStorage.setItem('gx-tmdbids', JSON.stringify(I)); } catch (e) {}
+        TMBUSY = 0;
+        TMR.forEach(function (f) { try { f(); } catch (e) {} });
+        if (got && Object.keys(TMQ).length) setTimeout(tmPump, 200); else TMQ = {};
+      }).catch(function () { TMBUSY = 0; TMFAIL = Date.now(); TMQ = {}; });
+  }
   // (a film in the library: its name a link to its page in Grifflix, wherever the admin page lists it: John, 17 Nov 2026, "can films listed anywhere in
   // the admin page that are in the library link directly to the film"). By its id when the list has it, else its name and year in the site's library.
   var LIBIDX = null, STAND = null, FK = function (t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ''); };
@@ -1560,8 +1598,9 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   // (in the shape of the box sets' list (Box set, Set spine, Film, Year, Spine, Director, Country), so his settings there work for these too)
   function cspStoPrep() {
     if (CSP.view !== 'spare') return;
-    var o = cspChosen(), rows = [['Box set', 'Set spine', 'Film', 'Year', 'Spine', 'Director', 'Country']];
-    o.P.forEach(function (g) { g.films.forEach(function (f) { rows.push(['', '', f.title || '', f.year || '', f.spine || g.spines.join(', '), f.director || '', f.country || '']); }); });
+    var o = cspChosen(), rows = [['Box set', 'Set spine', 'Film', 'Year', 'Spine', 'Director', 'Country', 'TMDB']], tw = [];
+    o.P.forEach(function (g) { g.films.forEach(function (f) { tw.push({ t: f.title, y: f.year }); rows.push(['', '', f.title || '', f.year || '', f.spine || g.spines.join(', '), f.director || '', f.country || '', tmOf(f.title, f.year)]); }); });
+    tmWant(tw, cspStoPrep);
     var csv = '\ufeff' + rows.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\r\n');
     var nm = (o.ch ? 'Criterion films chosen ' : 'Criterion films with spare covers ') + new Date().toISOString().slice(0, 10), base = 'https://cooperking.github.io/search-tab-opener/#from=grifflix&name=' + encodeURIComponent(nm);
     var b64 = btoa(unescape(encodeURIComponent(csv)));
@@ -1796,8 +1835,10 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   function bfiChosen() { var R = bfiShown(), P = R.filter(function (r) { return BFT.pick[r.k]; }); return { P: P.length ? P : R, ch: P.length }; }
   function bfiStoPrep() {   // (ready before the click, as the Criterion films' is: the tab must open in the click itself)
     var c = bfiChosen(), P = c.P;
-    var each = []; P.forEach(function (r) { if (r.tm && r.tm.films) r.tm.films.forEach(function (f) { each.push({ t: f.title, y: f.year }); }); else each.push(r); });   // (a double bill's films each)
-    var rows = [['Box set', 'Set spine', 'Film', 'Year', 'Spine', 'Director', 'Country']].concat(each.map(function (r) { return ['', '', r.t, r.y || '', '', '', '']; }));
+    var mv = function (o) { return o && o.id && o.kind !== 'tv' ? o.id : ''; };
+    var each = []; P.forEach(function (r) { if (r.tm && r.tm.films) r.tm.films.forEach(function (f) { each.push({ t: f.title, y: f.year, known: mv(f) }); }); else each.push({ t: r.t, y: r.y, known: mv(r.tm) }); });   // (a double bill's films each)
+    var rows = [['Box set', 'Set spine', 'Film', 'Year', 'Spine', 'Director', 'Country', 'TMDB']].concat(each.map(function (r) { return ['', '', r.t, r.y || '', '', '', '', tmOf(r.t, r.y, r.known)]; }));
+    tmWant(each, bfiStoPrep);
     var csv = '﻿' + rows.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n');
     var nm = (c.ch ? 'BFI Kermode films chosen ' : 'BFI Kermode films missing ') + new Date().toISOString().slice(0, 10), base = 'https://cooperking.github.io/search-tab-opener/#from=grifflix&name=' + encodeURIComponent(nm);
     var b64 = btoa(unescape(encodeURIComponent(csv)));
@@ -1972,7 +2013,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   function mdChosen() { var R = mdShown(), P = R.filter(function (f) { return MDT.pick[f.key]; }); return { P: P.length ? P : R, ch: P.length }; }
   function mdStoPrep() {   // (ready before the click, as the BFI's: the tab must open in the click itself)
     var c = mdChosen(), P = c.P;
-    var rows = [['Box set', 'Set spine', 'Film', 'Year', 'Spine', 'Director', 'Country']].concat(P.map(function (f) { return ['', '', f.title, f.year || '', '', '', '']; }));
+    var rows = [['Box set', 'Set spine', 'Film', 'Year', 'Spine', 'Director', 'Country', 'TMDB']].concat(P.map(function (f) { return ['', '', f.title, f.year || '', '', '', '', tmOf(f.title, f.year)]; }));
+    tmWant(P.map(function (f) { return { t: f.title, y: f.year }; }), mdStoPrep);
     var csv = '﻿' + rows.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n');
     var nm = (c.ch ? 'Moviedrome films chosen ' : 'Moviedrome films ' + (MDT.show === 'miss' ? 'missing ' : '')) + new Date().toISOString().slice(0, 10), base = 'https://cooperking.github.io/search-tab-opener/#from=grifflix&name=' + encodeURIComponent(nm);
     var b64 = btoa(unescape(encodeURIComponent(csv)));
@@ -2134,7 +2176,10 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   function neChosen() { var R = neShown(), P = R.filter(function (f) { return NET.pick[f.key]; }); return P.length ? { P: P, ch: true } : { P: R, ch: false }; }
   function neStoPrep() {   // (ready before the click, as the BFI's: the tab must open in the click itself)
     var c = neChosen(), P = c.P;
-    var rows = [['Box set', 'Set spine', 'Film', 'Year', 'Spine', 'Director', 'Country']].concat(P.map(function (f) { return ['', '', f.t, f.y || '', '', f.d.join(', '), '']; }));
+    // (TMDB's number by the film in Grifflix where there is one: NEON lists a film by its own release, Oldboy as 2023, which TMDB has as 2003)
+    var ty = function (f) { return f.film && f.film.year ? f.film.year : f.y; };
+    var rows = [['Box set', 'Set spine', 'Film', 'Year', 'Spine', 'Director', 'Country', 'TMDB']].concat(P.map(function (f) { return ['', '', f.t, f.y || '', '', f.d.join(', '), '', tmOf(f.t, ty(f))]; }));
+    tmWant(P.map(function (f) { return { t: f.t, y: ty(f), id: f.film ? f.film.id : '' }; }), neStoPrep);
     var csv = '﻿' + rows.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n');
     NSTO = stoMake(csv, (c.ch ? 'NEON films chosen ' : 'NEON films ' + ({ miss: 'missing ', coming: 'not out yet ', have: 'in Grifflix ' }[NET.show] || '')) + new Date().toISOString().slice(0, 10), P.length, c.ch);
   }
@@ -3145,7 +3190,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   var CSTO = { url: '', csv: '', name: '', n: 0 };
   function cmfStoPrep() {
     var R = cmfShown(), P = R.filter(function (x) { return CMF.pick[x.i]; }), ch = P.length; if (!ch) P = R;
-    var rows = [['Box set', 'Set spine', 'Film', 'Year', 'Spine', 'Director', 'Country']].concat(P.map(function (x) { var r = x.r; return ['', '', r[1], r[2], r[0], r[3], r[4]]; }));
+    var rows = [['Box set', 'Set spine', 'Film', 'Year', 'Spine', 'Director', 'Country', 'TMDB']].concat(P.map(function (x) { var r = x.r; return ['', '', r[1], r[2], r[0], r[3], r[4], tmOf(r[1], r[2])]; }));
+    tmWant(P.map(function (x) { return { t: x.r[1], y: x.r[2] }; }), cmfStoPrep);
     var csv = '\ufeff' + rows.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\r\n');
     var nm = (ch ? 'Criterion films chosen ' : 'Criterion films missing ') + new Date().toISOString().slice(0, 10), base = 'https://cooperking.github.io/search-tab-opener/#from=grifflix&name=' + encodeURIComponent(nm);
     var b64 = btoa(unescape(encodeURIComponent(csv)));
@@ -4107,8 +4153,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     cbAll('.cbsetpick', box).forEach(function (c) { c.onclick = function (e) { e.stopPropagation(); }; });   // (ticking a set doesn't open or close it)
     cbCount();
   }
-  function cbText(rows) {
-    var R = [['Box set', 'Set spine', 'Film', 'Year', 'Spine']].concat(rows);
+  function cbText(rows, tm) {
+    var R = [['Box set', 'Set spine', 'Film', 'Year', 'Spine'].concat(tm ? ['TMDB'] : [])].concat(rows);
     return R.map(function (r) { return r.map(function (c) { c = String(c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\r\n');
   }
   // (the films chosen, or all of them, opened in John's Search Tab Opener, the list carried in its link: John, 21 Nov 2026, "Can the csv
@@ -4119,9 +4165,10 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   var STO = { url: '', csv: '', name: '', n: 0, ch: 0 };
   function stoRows() { var all = (window.CBR || []).filter(function (x) { return !COMING_K[x.k]; }), ch = all.filter(function (x) { return CBP[x.k]; }); return { rows: (ch.length ? ch : all).map(function (x) { return x.r; }), ch: ch.length }; }
   function stoPrep() {
-    var o = stoRows(), csv = '\ufeff' + cbText(o.rows), nm = (o.ch ? 'Criterion films chosen ' : 'Criterion box set films missing ') + new Date().toISOString().slice(0, 10), base = 'https://cooperking.github.io/search-tab-opener/#from=grifflix&name=' + encodeURIComponent(nm);
+    var o = stoRows(), csv = '\ufeff' + cbText(o.rows.map(function (r) { return r.concat([tmOf(r[2], r[3])]); }), 1), nm = (o.ch ? 'Criterion films chosen ' : 'Criterion box set films missing ') + new Date().toISOString().slice(0, 10), base = 'https://cooperking.github.io/search-tab-opener/#from=grifflix&name=' + encodeURIComponent(nm);
     var plain = function () { var b64 = btoa(unescape(encodeURIComponent(csv))); return base + (b64.length < 24000 ? '&csv=' + encodeURIComponent('data:text/csv;base64,' + b64) : ''); };
     STO = { url: plain(), csv: csv, name: nm, n: o.rows.length, ch: o.ch };
+    tmWant(o.rows.map(function (r) { return { t: r[2], y: r[3] }; }), stoPrep);
     if (typeof CompressionStream === 'undefined') return;
     var mine = STO;
     new Response(new Blob([csv]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer().then(function (ab) {
@@ -4482,8 +4529,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   function lbWorth(x) { var b = lbPic(x); return b == null ? null : b * 1920 * 1080 * 24 / 1e6; }
   function lbRows(L) {   // (for a spreadsheet: one row a film)
     var vn = function (v) { return { h264: 'H.264', hevc: 'HEVC', h265: 'HEVC', mpeg4: 'MPEG-4', mpeg2video: 'MPEG-2', vc1: 'VC-1', av1: 'AV1', vp9: 'VP9' }[v] || (v || '').toUpperCase(); };
-    return [['Film', 'Year', 'Size', 'Width', 'Height', 'Format', 'Bit depth', 'Mbps', 'GB', 'Minutes', 'Sound', 'Verdict', 'Why', 'Mac mini’s converter', 'Grifflix link', 'On the Replace tab']].concat(L.map(function (x) {
-      return [x.n || '', x.y || '', x.g.res, x.w || '', x.h || '', vn(x.v), x.b > 8 ? '10-bit' : '8-bit', x.mbps || '', x.gb || '', x.mins || '', x.a || '', LBK[(x.p || lbPlan(x)).k], (x.p || lbPlan(x)).say.replace(/<[^>]+>/g, ''), x.why || (x.conv ? (x.rp ? 'repackaged' : 'converted') : ''), 'https://grifflix.co.uk/#film/' + (flId(x.n, x.y) || x.id), rpGroup(x) ? RPG[RPGI[rpGroup(x)]].n : ''];
+    return [['Film', 'Year', 'Size', 'Width', 'Height', 'Format', 'Bit depth', 'Mbps', 'GB', 'Minutes', 'Sound', 'Verdict', 'Why', 'Mac mini’s converter', 'Grifflix link', 'On the Replace tab', 'TMDB']].concat(L.map(function (x) {
+      return [x.n || '', x.y || '', x.g.res, x.w || '', x.h || '', vn(x.v), x.b > 8 ? '10-bit' : '8-bit', x.mbps || '', x.gb || '', x.mins || '', x.a || '', LBK[(x.p || lbPlan(x)).k], (x.p || lbPlan(x)).say.replace(/<[^>]+>/g, ''), x.why || (x.conv ? (x.rp ? 'repackaged' : 'converted') : ''), 'https://grifflix.co.uk/#film/' + (flId(x.n, x.y) || x.id), rpGroup(x) ? RPG[RPGI[rpGroup(x)]].n : '', x.tv ? '' : tmOf(x.n, x.y)];
     }));
   }
   // (films in the library ticked, as the missing box set films are, and opened in John's Search Tab Opener or downloaded: the chosen, or with
@@ -4509,6 +4556,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   }
   function lbStoPrep() {
     var o = lbPickRows(), nm = (o.ch ? 'Grifflix films chosen ' : 'Grifflix library ' + ({ convert: 'to convert', repackage: 'to repackage', good: 'nothing to do' }[LB.f] || 'list') + ' ') + new Date().toISOString().slice(0, 10);
+    tmWant(o.list.map(function (x) { return { t: x.n, y: x.y, id: x.id, tv: x.tv }; }), lbStoPrep);
     return (LBSTO = stoMake(lbCsvOf(o.list), nm, o.list.length, o.ch));
   }
   function lbStoOpen() { stoOpen(LBSTO || lbStoPrep()); }
@@ -4876,21 +4924,23 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   function dkTxt(h) { return String(h || '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&'); }
   function dkRows(list) {   // (for Search Tab Opener and a spreadsheet: one row a film, in the list's order, its group and place in it kept)
     var L = DK.cur || [];
-    return [['Film', 'Year', 'Place on the list', 'Group', 'Picture worth (as H.264 at 1080p)', 'Your collections it’s in', 'How many', 'TMDB rating', 'Now', 'Made by Grifflix', 'Before Grifflix made it smaller', 'Picture worth before', 'Dark minutes', 'Dark stretches that broke up', 'Minutes likely to break up', 'You looked', 'Grifflix link']].concat(list.map(function (x) {
+    return [['Film', 'Year', 'Place on the list', 'Group', 'Picture worth (as H.264 at 1080p)', 'Your collections it’s in', 'How many', 'TMDB rating', 'Now', 'Made by Grifflix', 'Before Grifflix made it smaller', 'Picture worth before', 'Dark minutes', 'Dark stretches that broke up', 'Minutes likely to break up', 'You looked', 'Grifflix link', 'TMDB']].concat(list.map(function (x) {
       var q = x.rq, w = x.was, wb = rpWas(x), wv = lbWorth(x), ms = x.conv && !x.rp && (rpMadeSmaller(x) || rpChip(x));
       return [x.n || '', x.y || '', L.indexOf(x) + 1, RPG[q.gi].n, wv != null ? +wv.toFixed(2) : '', q.kn.c.join(', '), q.kn.n, q.kn.r ? +q.kn.r.toFixed(1) : '',
         x.g.res + ' ' + DKVN(x.v) + (x.b > 8 ? ' 10-bit' : '') + (x.mbps ? ', ' + x.mbps + ' Mbps' : '') + (x.gb ? ', ' + x.gb + ' GB' : ''),
         ms ? (rpMadeSmaller(x) ? 'Made smaller' : 'Converted') + ' on ' + (x.conv_where === 'mac' ? 'your Mac’s video chip' : 'the Mac mini') + (x.conv_at ? ', ' + new Date(x.conv_at * 1000).toISOString().slice(0, 10) : '') : '',
         ms && w && w.mbps ? w.v + ', ' + w.mbps + ' Mbps' + (w.gb ? ', ' + w.gb + ' GB' : '') : '', ms && wb != null ? +wb.toFixed(2) : '',
         q.nc ? q.nc.dark : '', rpMins(x) ? q.nc.blocky + ' of ' + q.nc.measured : '', rpMins(x) && q.nc.breaks != null ? (rpBlk(x) ? '' : 'at least ') + q.nc.breaks : '',
-        { fine: 'Looks fine', bad: 'Breaks up' }[(DK.marks[x.id] || {}).v] || '', 'https://grifflix.co.uk/#film/' + (flId(x.n, x.y) || x.id)];
+        { fine: 'Looks fine', bad: 'Breaks up' }[(DK.marks[x.id] || {}).v] || '', 'https://grifflix.co.uk/#film/' + (flId(x.n, x.y) || x.id), x.tv ? '' : tmOf(x.n, x.y)];
     }));
   }
   function dkStoPrep() {
     var L = DK.cur || [], on = dkOn(), list = on.length ? on : L;
     var gk = RPGI[DKV.show], nm = 'Grifflix films to replace' + (on.length ? ' (ticked)' : gk != null ? ' (' + RPG[gk].n.toLowerCase() + ')' : DKV.show === 'fine' ? ' (marked looks fine)' : DKV.show === 'way' ? ' (on their way)' : '') + ', ' + RPO[DKV.ord].n.toLowerCase() + ' ' + new Date().toISOString().slice(0, 10);
+    tmWant(list.map(function (x) { return { t: x.n, y: x.y, id: x.id, tv: x.tv }; }), dkStoAgain);
     return stoMake(csvOf(dkRows(list)), nm, list.length, on.length);
   }
+  function dkStoAgain() { try { DK.sto = dkStoPrep(); } catch (e) {} }
   $('#dksto').onclick = function () { stoOpen(DK.sto || dkStoPrep()); };   // (its list made ready as the ticks or the list change (dkSync): a tab opened after a wait is blocked)
   $('#dkshow').onchange = function () { DKV.show = this.value; DK.n = 50; try { localStorage.setItem('grifflix-rp-view', JSON.stringify(DKV)); } catch (e) {} dkDraw(); };
   $('#rpq').oninput = function () { DK.n = 50; dkDraw(); };
