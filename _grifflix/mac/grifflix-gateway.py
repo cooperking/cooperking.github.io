@@ -17829,6 +17829,51 @@ def serve():
             log('NEON, taking out: %s' % str(e)[:200])
     threading.Thread(target=neon_out_once, daemon=True).start()
 
+    def mistaken_once():   # (once: two films brought in by mistake for NEON's of those names, deleted for good: John, 13 Dec 2026, "If those films are
+        # wrong and newly brought in it's because they were mistaken for the neon ones and aren't needed in the library")
+        mk = os.path.expanduser('~/Grifflix/mistaken-1.done')
+        if os.path.exists(mk):
+            return
+        time.sleep(260)
+        gone = {'fba1b3deb14bf7fd2bb05efd7976a364': 'Alpha (2026)', 'd62fdabf70c53abf56e3533d02f1ee99': 'The Actor (2024)'}   # (Shiv Rawail's; Richard Blake's)
+        try:
+            g = G_REF[0] if G_REF else None
+            if not g:
+                return
+            while someone_watching(g):
+                time.sleep(60)
+            import shutil
+            vids = ('.mp4', '.mkv', '.m4v', '.mov', '.avi', '.ts', '.wmv', '.mpg', '.mpeg', '.webm')
+            done = []
+            for iid, folder_name in gone.items():
+                try:
+                    it = g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, iid), query={'Fields': 'Path'}) or {}
+                except Exception:
+                    it = {}
+                path = it.get('Path') or ''
+                folder = os.path.dirname(path)
+                # (only that film's own folder, named so, with no other video in it)
+                if it.get('Type') != 'Movie' or not path or os.path.basename(folder) != folder_name or not os.path.isdir(folder):
+                    continue
+                if any(n.lower().endswith(vids) and os.path.join(folder, n) != path for n in os.listdir(folder)):
+                    log('Brought in by mistake, not deleted: %s has another video in its folder' % folder_name)
+                    continue
+                freed = sum(os.path.getsize(os.path.join(d_, f_)) for d_, _, fs in os.walk(folder) for f_ in fs if os.path.exists(os.path.join(d_, f_)))
+                shutil.rmtree(folder, ignore_errors=True)
+                done.append('%s, %.1f GB' % (folder_name, freed / 1e9))
+            if done:
+                log('Deleted, brought in by mistake for NEON’s films of those names: %s' % '; '.join(done))
+                try:
+                    g.jf.call('POST', '/Library/Refresh')
+                except Exception:
+                    pass
+                g.forget()
+                g.publish_soon = time.time() + 180
+            open(mk, 'w').write(time.strftime('%Y-%m-%d %H:%M'))
+        except Exception as e:
+            log('Brought in by mistake, deleting: %s' % str(e)[:200])
+    threading.Thread(target=mistaken_once, daemon=True).start()
+
     def films_on_release_once():   # (once each: FILM_ON_RELEASE in The Criterion Collection, shown in its release's set)
         mk = os.path.expanduser('~/Grifflix/films-on-release.json')
         done = load(mk, {}) or {}
