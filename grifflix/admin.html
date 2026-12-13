@@ -2023,6 +2023,14 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   var neArt = function (t) { return String(t).replace(/^(the|a|an)\s+/i, '').toLowerCase(); };
   var neDay = function (d) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
   var neToday = function () { return new Date().toISOString().slice(0, 10); };
+  // (one person, however NEON and the media server write the name: the surname of either in the other: "Alex Ullom", "Alexander Ullom")
+  var neSame = function (a, b) {
+    var pl = function (t) { return String(t || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+    var ta = String(a || '').split(/\s+/).filter(Boolean), tb = String(b || '').split(/\s+/).filter(Boolean);
+    if (!ta.length || !tb.length) return false;
+    var la = pl(ta[ta.length - 1]), lb = pl(tb[tb.length - 1]);
+    return (la.length >= 3 && pl(b).indexOf(la) >= 0) || (lb.length >= 3 && pl(a).indexOf(lb) >= 0);
+  };
   function neLook() {
     if (NET.busy || (NET.F.length && Date.now() - NET.at < 120000)) return;   // (looked again when the tab's opened, not more than every two minutes)
     NET.busy = true;
@@ -2033,13 +2041,31 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       Object.keys(I).forEach(function (k) { var i = I[k]; if (i.type !== 'movie' || i.extra) return; var n = i.name || '', ks = [neFold(n)];
         if (n.indexOf(':') > 0) ks.push(neFold(n.split(':').slice(1).join(':')));
         ks.forEach(function (x) { (by[x] = by[x] || []).push({ id: k, name: n, year: +i.year || 0 }); }); });
-      NET.F = (A.films || []).map(function (f) {
-        var y = +f.y || 0, m = (by[neFold(f.t)] || []).filter(function (i) { return !y || !i.year || Math.abs(i.year - y) <= 1; });
-        m.sort(function (a, b) { return (inN[b.id] ? 1 : 0) - (inN[a.id] ? 1 : 0); });
-        var i = m[0] || null, coming = !i && ((f.r && f.r > neToday()) || !y);
-        return { key: f.u || f.t + '|' + y, t: f.t, y: y, d: f.d || [], r: f.r || '', u: f.u || '', c: (f.c || [])[0] || '', film: i, inN: !!(i && inN[i.id]), coming: coming };
+      // (a film of NEON's title in the NEON collection is NEON's, whatever its year: NEON lists a film by the year NEON brought it out, Oldboy
+      // as 2023 for Park Chan-wook's 2003 film, Bait as 2023 for Mark Jenkin's 2019 one, and the Mac mini puts those in by their director.
+      // Another of that title and year only if its director is NEON's too: Alpha (2026) and The Actor (2024) in Grifflix are other films:
+      // John, 13 Dec 2026, "Have all neon films been added? Old boy?")
+      var cand = (A.films || []).map(function (f) {
+        var y = +f.y || 0, all = by[neFold(f.t)] || [], n = all.filter(function (i) { return inN[i.id]; });
+        return { f: f, y: y, n: n, m: n.length ? [] : all.filter(function (i) { return !y || !i.year || Math.abs(i.year - y) <= 1; }) };
       });
-      NET.at = Date.now(); NET.from = A.at; NET.busy = false; neDraw();
+      var shards = {};
+      cand.forEach(function (c) { if ((c.f.d || []).length) c.m.forEach(function (i) { shards[i.id.slice(0, 2)] = 1; }); });
+      return Promise.all(Object.keys(shards).map(function (k) {
+        return fetch('/grifflix/data/d/' + k + '.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
+      })).then(function (ds) {
+        var D = {};
+        ds.forEach(function (d) { Object.keys(d || {}).forEach(function (k) { D[k] = d[k]; }); });
+        NET.F = cand.map(function (c) {
+          var f = c.f, y = c.y, m = c.n.length ? c.n : c.m.filter(function (i) {
+            var md = ((D[i.id] || {}).directors || []), nd = f.d || [];
+            return !md.length || !nd.length || md.some(function (a) { return nd.some(function (b) { return neSame(a, b); }); });
+          });
+          var i = m[0] || null, coming = !i && ((f.r && f.r > neToday()) || !y);
+          return { key: f.u || f.t + '|' + y, t: f.t, y: y, d: f.d || [], r: f.r || '', u: f.u || '', c: (f.c || [])[0] || '', film: i, inN: !!(i && inN[i.id]), coming: coming };
+        });
+        NET.at = Date.now(); NET.from = A.at; NET.busy = false; neDraw();
+      });
     }).catch(function (e) { NET.busy = false; $('#nesay').textContent = 'Couldn’t read NEON’s list just now: ' + e.message; });
   }
   var neIs = {

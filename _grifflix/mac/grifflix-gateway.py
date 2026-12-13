@@ -15631,6 +15631,17 @@ def a24_now():
         log('A24, for what came in: %s' % e)
 
 
+def same_person(a, b):
+    """Whether two ways of writing a person's name are the one person: the surname of either in the other ("Alex Ullom" and "Alexander Ullom",
+    "Daina O. Pusić" and "Daina Oniunas-Pusić", "Park Chan-wook")."""
+    pl = lambda t: re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFKD', t or '').encode('ascii', 'ignore').decode().lower())
+    ta, tb = (a or '').split(), (b or '').split()
+    if not ta or not tb:
+        return False
+    la, lb = pl(ta[-1]), pl(tb[-1])
+    return (len(la) >= 3 and la in pl(b)) or (len(lb) >= 3 and lb in pl(a))
+
+
 def neon_now():
     """A film in NEON's own list (neonrated.com/films/all, kept with the site as neon-list.json), put in the NEON collection, made if it
     isn't there, as A24's films go in A24's (John, 11 Dec 2026: "can we have a new look for all Neon films based on
@@ -15659,6 +15670,22 @@ def neon_now():
         names_ = lambda m: [fold(m.get('Name'))] + ([fold((m.get('Name') or '').split(':', 1)[1])] if ':' in (m.get('Name') or '') else [])
         add = [m for m in movies if m['Id'] not in held and any(not y or not m.get('ProductionYear') or abs(y - int(m['ProductionYear'])) <= 1
                                                                   for n_ in names_(m) for y in want.get(n_, []))]
+        # (and its director NEON's, where both name one: two other films with NEON's titles and years went in, Alpha (2026), Shiv Rawail's, not
+        # Julia Ducournau's, and The Actor (2024), Richard Blake's, not Duke Johnson's: John, 13 Dec 2026, "Have all neon films been added?")
+        ndir = {}
+        for f in films:
+            ndir.setdefault(fold(f.get('t')), []).extend(f.get('d') or [])
+
+        def his_(m):
+            nd_ = [d_ for n_ in names_(m) for d_ in ndir.get(n_, [])]
+            if not nd_:
+                return True
+            try:
+                md_ = [p_.get('Name') for p_ in (g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, m['Id'])) or {}).get('People') or [] if p_.get('Type') == 'Director']
+            except Exception:
+                return False
+            return not md_ or any(same_person(a_, b_) for a_ in md_ for b_ in nd_)
+        add = [m for m in add if his_(m)]
         # (its name on NEON's list but its year years out: NEON's year is when NEON brought it out (Bait, Mark Jenkin's 2019 film, which
         # NEON lists as 2023: John, 13 Dec 2026). In if its director is the one NEON names; the others with that name, not)
         dirs = {}
@@ -17781,6 +17808,26 @@ def serve():
         except Exception as e:
             log('Directors and stars, older films: %s' % str(e)[:200])
     threading.Thread(target=people_older_once, daemon=True).start()
+
+    def neon_out_once():   # (once: two other films with NEON's titles and years, taken out of NEON: Alpha (2026), Shiv Rawail's, and The Actor (2024), Richard Blake's)
+        mk = os.path.expanduser('~/Grifflix/neon-out-1.done')
+        if os.path.exists(mk):
+            return
+        time.sleep(200)
+        try:
+            g = G_REF[0] if G_REF else None
+            if not g:
+                return
+            neon = next((x for x in g.items(Recursive='true', IncludeItemTypes='BoxSet', Fields='').get('Items', []) if (x.get('Name') or '').strip().lower() == 'neon'), None)
+            if neon:
+                g.jf.call('DELETE', '/Collections/%s/Items' % neon['Id'], query={'Ids': 'fba1b3deb14bf7fd2bb05efd7976a364,d62fdabf70c53abf56e3533d02f1ee99'})
+                log('NEON: taken out, not NEON’s films of those names: Alpha (2026, Shiv Rawail), The Actor (2024, Richard Blake)')
+                g.forget()
+                g.publish_soon = time.time() + 120
+            open(mk, 'w').write(time.strftime('%Y-%m-%d %H:%M'))
+        except Exception as e:
+            log('NEON, taking out: %s' % str(e)[:200])
+    threading.Thread(target=neon_out_once, daemon=True).start()
 
     def films_on_release_once():   # (once each: FILM_ON_RELEASE in The Criterion Collection, shown in its release's set)
         mk = os.path.expanduser('~/Grifflix/films-on-release.json')
