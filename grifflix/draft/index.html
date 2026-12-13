@@ -3455,7 +3455,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: true, v: '12710194f985' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: true, v: 'ec6387208322' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -4942,7 +4942,7 @@ function themeMusic(k, force) {   // the theme on the page now (null: none); for
   if (!k || !TMUS.on || !TMUS.ok) return;
   if (musicFilm() || VIEW() !== 'themes') { TMUS.film = true; return; }   // (the theme drawn again behind a pop-up: its music waits till that's closed)
   if ($('.zlead')) { TMUS.after = true; if (k === 'picture') TMUS.pj = projector(); return; }   // (the opening's still on: its end starts the theme's music)
-  var src, vol = .5;
+  var src, vol = .5, alt = null;
   if (k === 'picture') {   // (Grifflix's own: the drum's sound as it turns, and its music after the leader: Emotional Blockbuster 2, film music, public domain
     // (FreePD), John's choice of three, 9 Nov 2026: "something more cinematic", "a bit less recognisable")
     TMUS.pj = projector(); setTimeout(function () { if (TMUS.pj && TMUS.ctx && TMUS.ctx.state !== 'running') { TMUS.pj.stop(); TMUS.pj = null; TMUS.ok = false; } }, 400);
@@ -4955,19 +4955,26 @@ function themeMusic(k, force) {   // the theme on the page now (null: none); for
     // turned on, and always in admin's preview)
     if (!force && !/[?&]sound=1/.test(location.search) && musicHeard(k)) return;
     src = 'https://sotd-playlists.cooperking.workers.dev/gm/' + k + '-' + t.h + '.m4a?src=' + encodeURIComponent(t.src);
+    // (a theme's own music, made from John's own copy of the piece, where Apple's preview stops halfway (John, 13 Dec 2026, Bedford Falls':
+    // "This is the music"); thememusic.json's own is its file's code, the file kept in R2 by the admin page's Theme music card. Apple's
+    // preview, with its fade or carry, if it isn't there)
+    if (t.own) { alt = { src: src, t: t }; src = 'https://sotd-playlists.cooperking.workers.dev/gm/' + k + '-' + t.own + '.m4a'; t = { own: t.own }; }
   }
   // (played through the page's own sound (Web Audio) where it can be: an iPhone ignores a page's volume on a recording, so the music came
   // in at full and stopped dead with the clip (John, 12 Dec 2026: "Can the quiet part carry on? It ends suddenly"); here it's faded on
   // every device, and a quiet ending faded slowly (thememusic.json's fade) or carried on (its carry). The recording's own way where that can't be: no Web Audio,
   // the clip not to be had that way, or sound not allowed yet)
   var c = window.fetch && (window.AudioContext || window.webkitAudioContext) ? musicCtx() : null;
-  if (!c) { musicEl(k, src, vol, t && t.fade); return; }
+  if (!c) { musicEl(k, src, vol, t && t.fade, alt); return; }
   var me = { wait: true, hush: function () { me.dead = true; }, pause: function () { me.dead = true; } }; TMUS.a = me;
-  musicBuf(src).then(function (buf) {
-    if (TMUS.a !== me || me.dead) return;
-    if (c.state !== 'running') { TMUS.a = null; musicEl(k, src, vol, t.fade); return; }
-    TMUS.a = musicPlay(k, buf, vol, t.fade ? null : t.carry, t.fade);   // (a fade wins over a carry: the live page, before this, knows only carry)
-  }, function () { if (TMUS.a === me && !me.dead) { TMUS.a = null; musicEl(k, src, vol, t.fade); } });
+  var go = function (src, t, alt) {
+    musicBuf(src).then(function (buf) {
+      if (TMUS.a !== me || me.dead) return;
+      if (c.state !== 'running') { TMUS.a = null; musicEl(k, src, vol, t.fade, alt); return; }
+      TMUS.a = musicPlay(k, buf, vol, t.fade ? null : t.carry, t.fade);   // (a fade wins over a carry: the live page, before this, knows only carry)
+    }, function () { if (TMUS.a === me && !me.dead) { if (alt) return go(alt.src, alt.t, null); TMUS.a = null; musicEl(k, src, vol, t.fade); } });
+  };
+  go(src, t, alt);
 }
 function musicHeard(k) { try { return JSON.parse(store.get('grifflix-music-heard') || '{}')[k] === iso(new Date()); } catch (e) { return false; } }
 function musicMark(k) { try { var h = JSON.parse(store.get('grifflix-music-heard') || '{}'); h[k] = iso(new Date()); store.set('grifflix-music-heard', JSON.stringify(h)); } catch (e) {} }
@@ -5016,8 +5023,9 @@ function musicPlay(k, buf, vol, carry, fadeAt) {   // a clip on Web Audio: faded
   setTimeout(function () { if (TMUS.a === me) TMUS.a = null; if (!me.done) { me.done = true; try { out.disconnect(); } catch (e) {} } }, ms(end) + 300);
   return me;
 }
-function musicEl(k, src, vol, fadeAt) {   // a clip played as a recording (its fades where the device lets a page set the volume)
+function musicEl(k, src, vol, fadeAt, alt) {   // a clip played as a recording (its fades where the device lets a page set the volume)
   var a = new Audio(); a.preload = 'auto'; a.src = src; a.volume = 0; TMUS.a = a;
+  if (alt) a.addEventListener('error', function () { if (TMUS.a === a && !a.dataset.alt) { a.dataset.alt = 1; fadeAt = alt.t.fade; a.src = alt.src; a.play().catch(function () {}); } });   // (the theme's own music not there: Apple's preview)
   var fade = function (to, ms, then) { var v0 = a.volume, t0 = performance.now(); (function f() { var u = Math.min(1, (performance.now() - t0) / ms); a.volume = v0 + (to - v0) * u; if (u < 1 && TMUS.a === a) requestAnimationFrame(f); else if (then) then(); })(); };
   a.addEventListener('timeupdate', function () { var f0 = fadeAt > 2 && a.duration && fadeAt < a.duration - 2 ? fadeAt : a.duration - 3;
     if (a.duration && a.currentTime > f0 && !a.dataset.out) { a.dataset.out = 1; fade(0, Math.max(800, (a.duration - a.currentTime) * 1000 - 200)); }

@@ -1018,6 +1018,14 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         <p class="stat">The monthly themes’ own fonts, named like this (each takes over from the stand-in at once): <span id="fontwant"></span></p>
         <div class="state"><label class="btn primary" for="fontfile">Choose the fonts (or their .zip)</label><input type="file" id="fontfile" multiple hidden></div>
       </section>
+      <section class="card" data-tab="calendar">
+        <!-- (a theme's own music, made from John's own copy, where Apple's 30-second preview stops halfway: John, 13 Dec 2026, Bedford Falls':
+             "This is the music") -->
+        <div class="kicker">Theme music</div>
+        <h2 id="tmushead">Theme <em>music</em></h2>
+        <p class="stat" id="tmussay">A theme’s own music instead of Apple’s 30-second preview: an .m4a of up to 4 MB, kept in Grifflix’s own storage, not on GitHub. Claude makes it from your copy of the piece.</p>
+        <div class="state"><select id="tmustheme" aria-label="The theme"></select><label class="btn primary" for="tmusfile">Choose the .m4a</label><input type="file" id="tmusfile" accept=".m4a,audio/mp4,audio/x-m4a" hidden></div>
+      </section>
       <section class="card" data-tab="mac">
         <div class="kicker">Elsewhere</div>
         <div class="links"><a class="btn" href="/grifflix/tv.apk">Fire TV app</a><a class="btn" href="https://github.com/cooperking/cooperking.github.io/actions" target="_blank" rel="noopener">Builds on GitHub</a></div>
@@ -3530,6 +3538,29 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     }).catch(function (e) { $('#fontsay').textContent = e.message; });
     }).catch(function (e) { $('#fontsay').textContent = e.message || 'That couldn’t be opened.'; });
   };
+
+  // ---- a theme's own music (John, 13 Dec 2026): the file sent to the Worker, kept in R2 as the previews are; thememusic.json's own names it
+  (function () {
+    var list = {}, sel = $('#tmustheme');
+    if (!sel) return;
+    fetch('/grifflix/data/thememusic.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      list = j || {};
+      sel.innerHTML = Object.keys(list).sort().map(function (k) { return '<option value="' + k + '"' + (k === 'bedford' ? ' selected' : '') + '>' + k + ': ' + String(list[k].title || '').replace(/[<&"]/g, '') + (list[k].own ? ' (its own)' : '') + '</option>'; }).join('');
+    }).catch(function () {});
+    $('#tmusfile').onchange = function () {
+      var f = this.files && this.files[0], k = sel.value; this.value = '';
+      if (!f || !k) return;
+      if (f.size > 4e6) { $('#tmussay').textContent = f.name + ' is ' + (f.size / 1e6).toFixed(1) + ' MB: up to 4 MB, please.'; return; }
+      $('#tmussay').textContent = 'Sending ' + f.name + '…';
+      fetch(WORKER + '/g/music?theme=' + encodeURIComponent(k), { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/octet-stream' }, body: f })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; }); })
+        .then(function (j) {
+          var want = list[k] && list[k].own;
+          $('#tmussay').textContent = 'Sent: ' + k + '’s music (' + Math.round(f.size / 1024) + ' KB, code ' + j.h + '). ' +
+            (want === j.h ? 'It’s the one the draft plays.' : 'Tell Claude it’s there, to give the theme it.');
+        }).catch(function (e) { $('#tmussay').textContent = 'That wasn’t sent: ' + (e.message || e); });
+    };
+  })();
 
   // ---- films coming in from TorBox and Google Drive (gdrive.py on the Mac): downloading now, waiting, and come (John, 15 Nov 2026:
   // "Can we see what's running or upcoming from the admin page rather than running a script")

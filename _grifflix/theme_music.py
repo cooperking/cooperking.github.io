@@ -9,6 +9,10 @@ off GitHub. h is the first 12 hex of the preview URL's sha256, so a stored clip 
 An entry may also have, put in by hand (this script keeps entries it has already found, so they stay):
 - fade: s, the clip fading slowly from s seconds to its end instead of in its last 3 (John, 12 Dec 2026: "Can the quiet part carry on?
   It ends suddenly"). Bedford Falls' has it: its quiet part is "O Come All Ye Faithful", cut by the preview halfway through its first line.
+- own: a code, the theme's own music in place of the preview, made from John's own copy of the piece and sent from the admin page's
+  Theme music card (kept in R2 as grifflix/music/<theme>-<own>.m4a, own being the first 12 hex of the file's sha256). Bedford Falls'
+  is 0:45 to 1:30 of "Main Title / Heaven": where the preview starts, through the first half of "O Come All Ye Faithful" (John, 13 Dec
+  2026: "This is the music"). The preview, with its fade or carry, if the file isn't there.
 - carry: [from, at, n]: reaching `at` seconds into the clip, the page goes back to `from`, n times, crossfaded, and fades out over the
   last time. Only for a quiet part with no tune: a tune taken back to its start starts and stops (John, 13 Dec 2026: "Oh come all ye
   faithful starts and stops", when Bedford Falls' had it).
