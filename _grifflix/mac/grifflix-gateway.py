@@ -3814,6 +3814,15 @@ def make_handler(g):
             return self.send_json(200, {'results': [{'name': r.get('Name'), 'year': r.get('ProductionYear'), 'overview': (r.get('Overview') or '')[:300],
                                                      'image': r.get('ImageUrl'), 'tmdb': (r.get('ProviderIds') or {}).get('Tmdb')} for r in res[:15]]})
 
+        def api_tmdbids(self, me, user, q, b):
+            """John's only: TMDB's number for each film on a list admin gives the Search Tab Opener (tmdb_ids): POST {films: [{k, t, y, id?}]}."""
+            if not me.get('owner'):
+                return self.send_json(403, {'error': 'Only John.'})
+            films = (b or {}).get('films')
+            if not isinstance(films, list):
+                return self.send_json(400, {'error': 'Which films?'})
+            return self.send_json(200, tmdb_ids(g, films[:3000]))
+
         def api_convertplan(self, me, user, q, b):
             """John's only: a film converted on the Mac he's using (John, 16 Nov 2026: "Can I have a way to convert using the machine I'm on
             easily": "A button on a film"). The Mac mini plans it as its own converter would (language, soundtracks, subtitles), hands that
@@ -10097,6 +10106,119 @@ def tmdb_runtime(g, tid):   # a film's running time on TMDB (kept: ~/Grifflix/tm
         TMDBC['_dirty'] = 1
         time.sleep(.25)
     return TMDBC[tid]
+
+
+TMDBIDS_F = os.path.expanduser('~/Grifflix/tmdb-ids.json')   # (each title and year looked up: [number or 0, when])
+TMDBIDS = {}
+TMDBIDS_LIB = [0, {}, {}]   # (when the library was last read, TMDB's number by film id, and by title and year)
+TMDBIDS_LOCK = threading.Lock()
+
+
+def tmdb_ids(g, films, budget=25):
+    """TMDB's number for each film on a list (John, 13 Dec 2026: "Can tmdb id be included in every search tab opener in admin"): each
+    film {k, t, y, id?} → its number, or 0 when there's none to be sure of. From the film itself where it's in Grifflix (by its id, or its
+    title and year), Criterion's own numbers (criterion-tmdb.json), the numbers already found (tmdb-ids.json), or else a TMDB search by
+    title and year, taken only when TMDB's title is the same and its year within one of the film's: a blank, never a wrong number. At most
+    about budget seconds a call; the films not reached yet are counted in "more", for the next call."""
+    import concurrent.futures
+    with TMDBIDS_LOCK:
+        if not TMDBIDS:
+            TMDBIDS.update(load(TMDBIDS_F, {}) or {})
+        if time.time() - TMDBIDS_LIB[0] > 600:
+            libs = g.st.get('libraries', {})
+            items = ((g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': libs.get('movies'), 'Recursive': 'true', 'IncludeItemTypes': 'Movie',
+                                                                         'Fields': 'ProviderIds,ProductionYear,OriginalTitle'}) or {}).get('Items') or []
+                     if libs.get('movies') else [])
+            byid, byty = {}, {}
+            for it in items:
+                t = str((it.get('ProviderIds') or {}).get('Tmdb') or '')
+                if t.isdigit() and int(t):
+                    byid[it['Id']] = int(t)
+                    for nm in (it.get('Name'), it.get('OriginalTitle')):
+                        if nm:
+                            byty.setdefault('%s|%s' % (fold(nm), it.get('ProductionYear') or ''), int(t))
+            TMDBIDS_LIB[:] = [time.time(), byid, byty]
+        byid, byty = TMDBIDS_LIB[1], TMDBIDS_LIB[2]
+    crit = load(os.path.expanduser('~/Grifflix/criterion-tmdb.json'), {}) or {}
+    ck = lambda t, y: re.sub(r'[^a-zA-Z0-9]', '', unicodedata.normalize('NFKD', t).encode('ascii', 'ignore').decode()).lower() + '|' + y
+    out, ask = {}, []
+    for f in films:
+        if not isinstance(f, dict):
+            continue
+        k = str(f.get('k') or '')[:300]
+        t = re.sub(r'\s+', ' ', str(f.get('t') or '')).strip()[:200]
+        y = re.sub(r'[^0-9]', '', str(f.get('y') or ''))[:4]
+        if not k or not t:
+            continue
+        n = byid.get(str(f.get('id') or '')) or byty.get('%s|%s' % (fold(t), y))
+        if not n:
+            c = crit.get(ck(t, y))
+            if c and c[0] and (len(c) < 2 or c[1] == 'movie'):
+                n = int(c[0])
+        if not n:
+            kept = TMDBIDS.get('%s|%s' % (fold(t), y))
+            if kept and (kept[0] or time.time() - kept[1] < 30 * 86400):   # (one not found looked for again after a month)
+                n = kept[0]
+            else:
+                ask.append((k, t, y))
+                continue
+        out[k] = n or 0
+
+    def same(a, b):
+        return bool(a) and bool(b) and (a == b or (len(min(a, b, key=len)) >= 6 and (a in b or b in a)))
+
+    def look(t, y):
+        ft = fold(t)
+        for q in ([{'query': t, 'year': y}] if y else []) + [{'query': t}]:
+            rs = (tmdb(g, '/search/movie', include_adult='false', **q) or {}).get('results') or []
+            best = []
+            for r in rs[:20]:
+                ry = (r.get('release_date') or '')[:4]
+                if y and not (ry.isdigit() and abs(int(ry) - int(y)) <= 1):
+                    continue
+                exact = ft in (fold(r.get('title')), fold(r.get('original_title')))
+                if not exact and not (y and ry == y and (same(ft, fold(r.get('title'))) or same(ft, fold(r.get('original_title'))))):
+                    continue
+                best.append((0 if exact else 1, abs(int(ry) - int(y)) if y else 0, -(r.get('popularity') or 0), r['id']))
+            if best and (y or len([b for b in best if b[0] == 0]) == 1):
+                return sorted(best)[0][3]
+        return 0
+
+    t0, done, more, errs = time.time(), {}, 0, []
+    seen = {}
+    for k, t, y in ask:
+        seen.setdefault('%s|%s' % (fold(t), y), (t, y))
+    keys = list(seen)
+    if keys and (g.st.get('tmdb_key') or ''):
+        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+            futs = {}
+            for kk in keys:
+                futs[ex.submit(lambda a: look(*a), seen[kk])] = kk
+            for fu in concurrent.futures.as_completed(futs):
+                try:
+                    done[futs[fu]] = int(fu.result() or 0)
+                except Exception as e:
+                    errs.append('%s, %r' % (seen[futs[fu]][0], e))
+                if time.time() - t0 > budget:
+                    for f_ in futs:
+                        f_.cancel()
+                    break
+        if errs:
+            log('TMDB numbers: %d searches failed, the first: %s' % (len(errs), errs[0]))
+        with TMDBIDS_LOCK:
+            for kk, n in done.items():
+                TMDBIDS[kk] = [n, int(time.time())]
+            if done:
+                save(TMDBIDS_F, TMDBIDS)
+    for k, t, y in ask:
+        kk = '%s|%s' % (fold(t), y)
+        if kk in done:
+            out[k] = done[kk]
+        else:
+            more += 1
+    if not (g.st.get('tmdb_key') or ''):
+        more = 0
+    return {'ids': out, 'more': more}
 
 
 CRIT_GENRES = ('Action/Adventure', 'Animation', 'Avant-garde', 'Comedy', 'Crime', 'Documentary', 'Drama', 'Fantasy', 'Film Noir', 'Horror', 'Music',
