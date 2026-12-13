@@ -2054,6 +2054,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   // in the collection counted as had. As Moviedrome's table: sortable by its headings, ticked, the ticked (or all shown) to his Search Tab
   // Opener, selected as text or downloaded (John, 11 Dec 2026, "can you add a Neon section to admin with films we have and film not got, like the others")
   var NET = { F: [], sort: 'r', dir: -1, show: 'miss', pick: {}, at: 0, busy: false }, NSTO = { url: '', csv: '', name: '', n: 0 };
+  // (a title without the cut it names at its end: NEON lists Infinity Pool as "Infinity Pool: Uncut", the film in Grifflix: John, 13 Dec 2026)
+  var neCut = function (t) { var t2 = String(t || '').replace(/\s*(?:[:(\[\-–]\s*)?(?:the\s+)?(?:uncut|unrated|director['’]?s\s+cut|extended(?:\s+cut|\s+edition)?|theatrical\s+cut|final\s+cut)\s*[)\]]?\s*$/i, '').trim(); return t2 || String(t || ''); };
   var neFold = function (t) {
     var R = { ii: 2, iii: 3, iv: 4, vi: 6, vii: 7, viii: 8, ix: 9, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16, xvii: 17, xviii: 18, xix: 19, xx: 20 },
       N = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
@@ -2088,7 +2090,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       // Another of that title and year only if its director is NEON's too: Alpha (2026) and The Actor (2024) in Grifflix are other films:
       // John, 13 Dec 2026, "Have all neon films been added? Old boy?")
       var cand = (A.films || []).map(function (f) {
-        var y = +f.y || 0, all = by[neFold(f.t)] || [], n = all.filter(function (i) { return inN[i.id]; });
+        var y = +f.y || 0, all = by[neFold(f.t)] || by[neFold(neCut(f.t))] || [], n = all.filter(function (i) { return inN[i.id]; });
         return { f: f, y: y, n: n, m: n.length ? [] : all.filter(function (i) { return !y || !i.year || Math.abs(i.year - y) <= 1; }) };
       });
       var shards = {};
