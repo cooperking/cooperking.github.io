@@ -2292,7 +2292,16 @@ def _run(check):
         # (a whole film among a download's extras, its name with its year and a film's size (a gigabyte or more): a film in its own right, not an
         # extra. Dekalog's own two films, A Short Film About Killing and A Short Film About Love: John, 29 Nov 2026, "The theatrical versions of
         # the deploy should be put as films in their own right")
-        own = [f for f in xs if int(f.get('Size') or 0) >= 1e9 and title_of(f['Name'])[1]]
+        # (only where the download has no film of its own for it to go with (a series' pack, as Dekalog's): on a film's own release it's one
+        # of that film's extras, as the disc has it. Haunters of the Deep (1984), in the Featurettes of the BFI's Enys Men, came in as a film:
+        # John, 13 Dec 2026, "Haunters of the deep is an extra on enys men")
+        main_ = [x for x in films if not extra_of(x['Path']) and x['Path'] not in SIDE]
+
+        def with_film_(f):
+            d_ = extra_of(f['Path']) or SIDE.get(f['Path'])
+            fm_ = next((x for x in main_ if os.path.dirname(x['Path']) == d_), None)
+            return bool(fm_) and not EP.search(os.path.splitext(fm_['Name'])[0])
+        own = [f for f in xs if int(f.get('Size') or 0) >= 1e9 and title_of(f['Name'])[1] and not with_film_(f)]
         xs = [f for f in xs if f not in own]
         ownp = set(f['Path'] for f in own)
         films = [f for f in films if not extra_of(f['Path']) and f['Path'] not in SIDE] + own
