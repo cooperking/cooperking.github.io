@@ -2119,6 +2119,21 @@ async function grifflix(request, url, env) {
     const list = await env.MEDIA.list({ prefix: 'grifflix/fonts/' }).catch(() => ({ objects: [] }));
     return answer(200, { ok: true, fonts: (list.objects || []).map(o => o.key.slice(15)) });
   }
+  if (route === 'music') {   // a theme's own music (the admin page's Theme music card), made from John's own copy where Apple's preview stops
+    // halfway (John, 13 Dec 2026, Bedford Falls': "This is the music"): kept in R2 beside the previews, named by its theme and its code (the
+    // first 12 hex of its sha256), served by /gm/ as they are; never in the public repository
+    if (request.method !== 'POST') return answer(405, { error: 'Use POST.' });
+    const w = await gWho(request, env);
+    if (!w || !w.owner) return answer(403, { error: 'Only John.' });
+    const theme = String(url.searchParams.get('theme') || '').toLowerCase();
+    if (!/^[a-z0-9]{1,20}$/.test(theme)) return answer(400, { error: 'Which theme?' });
+    const buf = await request.arrayBuffer();
+    if (buf.byteLength < 2000 || buf.byteLength > 4e6) return answer(400, { error: 'An .m4a of up to 4 MB, please.' });
+    if (new TextDecoder().decode(new Uint8Array(buf, 4, 4)) !== 'ftyp') return answer(400, { error: 'An .m4a (AAC) file, please.' });
+    const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buf))).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+    await env.MEDIA.put('grifflix/music/' + theme + '-' + h + '.m4a', buf, { httpMetadata: { contentType: 'audio/mp4' } });
+    return answer(200, { ok: true, theme, h, bytes: buf.byteLength });
+  }
   // (members' requests for films to get, found on TMDB, into John's film requests (John, 12 Nov 2026: "a requests tab on the members
   // page, linked to tmdb, so they can send me a request for a film to get"); the search is TMDB's, with the Worker's own key (TMDB_TOKEN))
   if (route === 'tmdb') {
