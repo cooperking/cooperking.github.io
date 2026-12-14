@@ -4331,6 +4331,25 @@
 "job":"Song moods and genres",
 "at":"2026-12-13T09:49:59+00:00"
 }
+},
+"5JSF5Nhw9W6j9qt74rYTa7":{
+"v":1,
+"n":308,
+"title":"Two Doors Down",
+"artist":"Mystery Jets",
+"album":"Twenty One",
+"artists":[
+"09K1H1DgyIXHsMx2j7KTFX"
+],
+"song":"Two Doors Down (Mystery Jets song)",
+"albumPage":"Twenty One (Mystery Jets album)",
+"checked":"2026-12-14",
+"run":{
+"id":49290183982,
+"n":1213,
+"job":"Song moods and genres",
+"at":"2026-12-14T12:59:43+00:00"
+}
 }
 },
 "artists":{
@@ -18961,6 +18980,89 @@
 "ended":false,
 "url":"https://musicbrainz.org/artist/dfaaf791-92da-47a6-9d85-e40354fab527"
 }
+},
+"09K1H1DgyIXHsMx2j7KTFX":{
+"name":"Mystery Jets",
+"qid":"Q1956918",
+"found":"wikidata",
+"wiki":"Mystery Jets",
+"checked":"2026-12-14",
+"mb":{
+"mbid":"0f8bd5a7-c915-4e00-a035-fe3969e9a9b1",
+"name":"Mystery Jets",
+"type":"Group",
+"country":"United Kingdom",
+"beginArea":"Twickenham",
+"begin":"2004",
+"ended":false,
+"members":[
+{
+"name":"Tamara Pearce-Higgins",
+"from":"2004",
+"to":"2004",
+"ended":true,
+"roles":[]
+},
+{
+"name":"Pete Cochrane",
+"from":"2012-04-03",
+"to":null,
+"ended":false,
+"roles":[]
+},
+{
+"name":"Jack Flanagan",
+"from":"2014-01-10",
+"to":null,
+"ended":false,
+"roles":[
+"bass"
+]
+},
+{
+"name":"Henry Harrison",
+"from":null,
+"to":"2007",
+"ended":true,
+"roles":[
+"original"
+]
+},
+{
+"name":"Kai Fish",
+"from":null,
+"to":"2012-04-03",
+"ended":true,
+"roles":[]
+},
+{
+"name":"Blaine Harrison",
+"from":null,
+"to":null,
+"ended":false,
+"roles":[
+"original"
+]
+},
+{
+"name":"William Rees",
+"from":null,
+"to":null,
+"ended":false,
+"roles":[
+"original"
+]
+},
+{
+"name":"Kapil Trivedi",
+"from":null,
+"to":null,
+"ended":false,
+"roles":[]
+}
+],
+"url":"https://musicbrainz.org/artist/0f8bd5a7-c915-4e00-a035-fe3969e9a9b1"
+}
 }
 },
 "pages":{
@@ -21807,6 +21909,24 @@
 "url":"https://en.wikipedia.org/wiki/Mikhael_Paskalev",
 "rev":1371034926,
 "text":"Jean Mikhael Paskalev Skaaden  (born 24 May 1987), better known as Mikhael Paskalev is a Norwegian singer, songwriter and guitarist from Ålesund. He is of partial Bulgarian origin.\n\n== Career ==\nPaskalev studied at Liverpool Institute for Performing Arts, where he met with Norwegian artist Jonas Alaska. They played in each other's bands and musical projects. In February 2012, Paskalev was named Årets Urørt for 2012 as the best promising act by by:Larm. Paskalev released a self-titled EP Mikhael Paskalev in 2011 followed by a studio album What's Life Without Losers in 2012 produced by Joe Wills and recorded in Liverpool. The album entered the Top 10 of the Norwegian Albums Chart.\nHe remains most famous for \"I Spy\", an online viral music video directed by André Chocron. He has also released the single \"Jive Babe\" on his own independent record label Pretty Boy Floyd Records with distribution agreement with Universal Music Norway. For his European releases, he has agreements with Caramba label. He has taken part in many festivals in Norway including Øyafestivalen, Slottfjellfestivalen, By:Larm in 2011, Hove in 2012. He has also toured Europe most notably the UK, Netherlands, France, Belgium and Switzerland and has opened for Atomic Soul in Norway."
+},
+"Mystery Jets":{
+"title":"Mystery Jets",
+"url":"https://en.wikipedia.org/wiki/Mystery_Jets",
+"rev":1390198025,
+"text":"Mystery Jets are an English indie rock band, formed on Eel Pie Island in Twickenham, London. The founding members still part of the band consist of Blaine Harrison (vocals, guitar and keyboards), Henry Harrison (lyrics), and Kapil Trivedi (drums).\n\n=== Formation and early demos (2003) ===\nThe band's first line-up consisted of Blaine Harrison on drums, William Rees on guitar and Henry Harrison (Blaine's father) on bass. Henry became a second guitarist in the band and they were joined by Kai Fish on bass and Tamara Pearce-Higgins on the organ. Kai joined the band after suggestions that they needed a bassist (he played the cello originally). Their original name was The Misery Jets, which was taken from an Evening Standard headline (Eel Pie Island is under the Heathrow flight path, where planes can be frequently spotted). It got changed to Mystery Jets when Blaine accidentally misspelled the name while painting it on a drum skin.\nThe band at this time recorded an eponymous EP with Aswad producer Nick Sykes. They would practise in the boat shed built by Henry on land he bought after a hippie commune on Eel Pie Island burnt down. Blaine (whose voice had yet to break) took lead vocals. Tamara left the band, and Blaine switched from drums to keyboards. The band had a brief stint with a friend of Williams' (known only as Max) on drums, but he was unreliable and for a time a drum machine was used. The band advertised on internet message boards for a drummer and found Kapil Trivedi. Kapil is not from Eel Pie Island like the rest of the members, but rather Wembley, North London. He found out about the band through his drum teacher. Mystery Jets draws influences from Hall and Oates, Syd Barrett, and Pink Floyd. William Rees has named Robert Fripp, Adrian Belew, Jimi Hendrix, and David Bowie as his guitar inspirations. Much attention has been drawn to their hosting of a series of parties, dubbed \"The White Cross Revival\", on Eel Pie Island.\n\n=== Making Dens and Zootime (2005–2006) ===\nThe Eel Pie Island EP was recorded soon after by a young producer called Bishop Dante at Rooster studios. The band issued its first proper single, a limited edition 7\" of \"Zoo Time\", on Transgressive Records. Mystery Jets ran a series of illegal parties on Eel Pie Island, attracting large crowds, before being shut down by the police. They went on to sign to 679 Recordings. 2005 saw a number of singles and their TV debut on MTV Two's Spanking New Music Week. The start of 2006 saw the band gain their highest-charting single with \"The Boy Who Ran Away\", play the ShockWaves NME Awards Tour and make their first appearance on Top of the Pops.\nThe band's debut UK album, Making Dens, was released on 6 March 2006. On 18 September 2006, the band put on a tribute show to Syd Barrett, one of their biggest influences. The show was put on at the Union Chapel in Islington, London. Performers were Kid Harpoon, Lupen Crook, Kate Nash, Dan Treacy and the Television Personalities, Drew from Babyshambles, Ben from SixToes, Lucas from the Cazals and Mystery Jets. The groups created a special fanzine for the show with entries from all the performers and artwork by the bands.\nDecember 2006 saw the band release \"Umbrellahead / Half In Love With Elizabeth\" through its Myspace site to competition winners. The two tracks were produced by Erol Alkan and were meant to be part of a ten-inch vinyl acoustic EP, but that idea was scrapped. Throughout 2007 the band wrote new songs (including \"Hand Me Down\", \"Pink Elephant\" and \"Undercover Lover\", the latter two being renamed \"Veiled In Grey\" and \"Hideaway\" and all three being included on their album Twenty One) and played more gigs around the world, especially in America, where they released their debut album Zootime (a collection of tracks from Making Dens, as well as EPs and singles) on 8 May, through Dim Mak Records. Henry Harrison decided to stop playing live with the band shortly afterwards, but is still very much involved and went into the studio with the rest of the band. He still helps with songwriting and occasionally makes onstage appearances. Henry has said, \"I'm just another member, I'm one of five. I love it. That whole authority thing served a purpose and when it was done I was glad to relinquish it, because it got in the way of us working properly together.\"\n\n=== Twenty One (2007–2008) ===\n\nAt the end of 2007, the band went on a short club show across the UK, and released a free Christmas single, \"Flakes\".\nTheir second album, Twenty One, was released on 24 March 2008. Produced by Erol Alkan and mixed by producer Nick Launay, it was preceded by the single \"Young Love\" featuring Laura Marling, released on 10 March 2008. The second single released from the album was \"Two Doors Down\". It reached 24 in the U.K charts, their highest position so far. The album represented a change in the band's sound, shifting from psychedelic and progressive rock towards more of a pop direction.\nOn 8 June 2008, the band played at the Scottish RockNess music festival, which attracted over 35,000 music lovers. The band's set was broadcast on national UK broadcaster Hitz Radio. The band also spoke backstage about their rise to fame, reviving the eighties and how they plan to take over the world.\nIn 2008, Mystery Jets, along with Jeremy Warmsley and Adem, contributed the song \"Grains of Sand\" to the Survival International charity album Songs for Survival.\n\n=== Serotonin (2009–2010) ===\nIn January 2009, Mystery Jets left their previous contract with 679 Recordings and signed a new deal with Rough Trade Records. They also began recording a new album and continued to tour. They performed at the Reading and Leeds Festivals at the end of August 2010.\nIn April 2010, Mystery Jets announced their third studio album, Serotonin. The album was released on 5 July 2010 and was produced by Chris Thomas. The working title was Luminescence but the name was changed later on. Blaine has said that he wanted this album to be \"quintessential Mystery Jets record.\" A promotional single, entitled \"Flash A Hungry Smile\", was made available on the band's website for free. The first single to be released from the album, \"Dreaming Of Another World\", was added to BBC Radio 1's B Playlist in May 2010 and was also released on 5 July 2010.\nOn 5 July, Mystery Jets performed an in-store session at Rough Trade East for their album release. A limited edition 12\" was released as well as CD format and digital download. In 2010, the band featured on The Count & Sinden track \"After Dark\".\n\n=== Radlands (2011–2013) ===\nIn March 2011, following a secret SXSW show, the band set up a home recording studio in a country house by the Colorado River of Texas in the Westlake area in Austin, Texas. Writing and recording sessions lasted two months, at the end of which the band returned to the UK to play the summer festivals. Blaine went to California in early July to get inspiration and imagery for the songs. On 22 November 2011, the Mystery Jets announced that their new album would be released in April 2012, with a tour to follow in May 2012. On 3 April 2012, shortly before the release of Radlands, it was announced that Kai Fish would be leaving the band, with bassist Pete Cochrane taking his place for the band's UK tour.\nOn 15 February 2013, it was announced that the Mystery Jets would be performing at Y Not Festival in Derbyshire on Friday 2 August 2013.\n\n=== Curve of the Earth (2016–2017) ===\nOn 30 September 2014, the Mystery Jets played a one-off show at the Barbican in London, along with Johnny Flynn & The Sussex Wit, Marika Hackman, Dry The River, and with Laura Marling as a special guest, to celebrate Transgressive Records' tenth anniversary. In a blog post on the band's official website following the show, Blaine Harrison announced that the band was \"deep into the thick of album five sessions\", and had completed building their own studio in a former button factory. Harrison also announced a new band member, bassist Jack Flanagan, had been officially incorporated into the band in January 2014.\nOn 20 October 2015, the band released a trailer announcing their fifth album, Curve of the Earth, which was released on 15 January 2016. The album's release was marked with a special one-off live show at London's ICA for competition winners and music journalists.\nFollowing fellow British indie band The Maccabees' announcement that they would be splitting up, Mystery Jets were announced as special guests for their farewell shows on 17 January 2017, alongside IDLES. The run included two nights at Manchester's 02 Apollo and three nights at Alexandra Palace in London.\nOn 10 July 2017, the band announced they would perform a five-night residency, entitled 'Jetrospective', at London's iconic and newly refurbished venue The Garage, at which they would play their first five studio albums back to back: Making Dens, Twenty One, Serotonin, Radlands and Curve of the Earth. On 30 September 2017, the band announced the support acts for the sold-out run of shows, including Sundara Karma, Jade Bird, Marika Hackman and Blaenavon.\n\n=== A Billion Heartbeats (2019–2020) ===\nIn August 2019, the band announced their album A Billion Heartbeats. According to Clash magazine, the album was inspired by recent large protest marches in London, and \"the continuing politicisation of British youth\". The band planned to release the album on 27 September 2019, but the release was postponed after Blaine Harrison underwent emergency surgery to tackle a severe infection. The album was finally released digitally on 3 April 2020, but the physical release was delayed until 26 June 2020 due to the COVID-19 pandemic.\nOn 4 February 2020, founding member, guitarist and vocalist of the band William Rees announced his departure from the band via an emotional post on the band's Social media.\nOn 26 May 2020, the band announced they would be launching their own podcast series with Acast, 'Things Worth Fighting For', to coincide with the songs and themes of the album. The series features Blaine teaming up with artists, activists and authors to discuss topics such as the Grenfell Tower blaze, racial and class discrimination in Britain, homelessness, the National Health Service, toxic masculinity and mental health in the digital age. Guests announced for the series include Joe Talbot (Idles), Billy Bragg, Ed O'Brien (Radiohead), Renni Eddo-Lodge, Nikesh Shukla and co-founder of the NGO Help Refugees (now called Choose Love) Josie Naughton.\nIn April 2023, the band announced a brand new song, \"You, Me and the Sea\", written and recorded especially for Earth Day 2023. The song was released as part of a bandcamp compilation (alongside Coldplay, R.E.M's Michael Stipe, Nile Rodgers and many more), available for 2 weeks only and raised money for the climate justice organisation Earth Percent, co-founded by one of the band's heroes, Brian Eno.\nA Hole To See The Sky Through (2026)\nAfter teasing comeback track ‘Black Sage’, Mystery Jets announced the release of their seventh studio album, A Hole To See The Sky Through on 18 May, 2026."
+},
+"Two Doors Down (Mystery Jets song)":{
+"title":"Two Doors Down (Mystery Jets song)",
+"url":"https://en.wikipedia.org/wiki/Two_Doors_Down_%28Mystery_Jets_song%29",
+"rev":1390520802,
+"text":"\"Two Doors Down\" is a single by the British indie rock band Mystery Jets from their second album Twenty One and it features a saxophone solo by Nik Carter (of The Blackjack Horns). The single became their second highest-charting single in the UK Singles Chart, peaking at number 24, second to \"The Boy Who Ran Away\" which charted one place higher at number 23. In October 2011, NME placed it at number 100 on its list \"150 Best Tracks of the Past 15 Years\".\n\n== Reviews ==\nMusicomh gave a positive review saying that \"With the help of Erol Alkan they convey this in sweeping, romantic gestures that wouldn't have been out of place in the charts in the 1980s - yet thanks to the producers's intervention sound bang up to date\" and went on to say \"With a melody that won't be leaving your brain for some time, this is one of the Jets' poppiest offering yet, given a dash of camp attitude to complete a memorable single\".\nNeumagazine gave the song 9 out of 10 stars. They said that it is \"A homage to the 80s, rather than a piss-take, the light hearted synths and classic 'love story lyrics' make this a very fun track\" and went on to say \"It's the kind of nostalgia we actually like. The video is a rather enjoyable as well\".\n\n== Music video ==\nThe tone of the song's promotional video is light-hearted with members of the band wearing 1980s-style clothing and dancing against fluorescent backdrops. Two female dancers also appear throughout the video.\n\n== \"Garlic Bread (I Think I'm in Love)\" ==\nOn 18 December 2020, professional British competitive eater and YouTuber Beard Meats Food (Adam Moran), joined the race for the Christmas number one and released a charity record with profits being donated to the Stroke Association. The single \"Garlic Bread (I Think I'm in Love)\" was a parody version of \"Two Doors Down\", re-recorded with lyrics on a food based theme. The song reached No. 10 on the UK Singles Sales Chart.\n\n\n== References =="
+},
+"Twenty One (Mystery Jets album)":{
+"title":"Twenty One (Mystery Jets album)",
+"url":"https://en.wikipedia.org/wiki/Twenty_One_%28Mystery_Jets_album%29",
+"rev":1379250325,
+"text":"Twenty One is the second studio album by Mystery Jets, released in the UK on 24 March 2008.\nThe first single from the album, \"Young Love\" featuring Laura Marling, was released on 10 March 2008.\nThe album originally reached #50 in the UK Albums Chart but was hastily rereleased with an additional cover of Aztec Camera's hit single \"Somewhere in My Heart\" to coincide with the release of eighties-themed single \"Two Doors Down\" (featuring sax by Nik Carter), which peaked at #24 in the UK Singles Chart. This new version of the album peaked at #42 in the charts.\n\"Young Love\", \"Two Doors Down\" and \"Half in Love with Elizabeth\" were released as singles. All three songs, in addition to \"Flakes\" (which was released as a free download of the week via the UK iTunes Store) had music videos shot for them. The 7\" vinyl EP of \"Half in Love with Elizabeth\" features the band performing \"Flakes\" with Florence Welch of Florence + the Machine performing vocals, this one of her earliest releases, following the release of her first single \"Kiss with a Fist\" by only a few months."
 }
 },
 "about":"What the song facts are written from. pages: English Wikipedia articles, CC BY-SA 4.0, trimmed (each with its address and revision). artists[].mb: MusicBrainz (CC0). Made by _sotd/about.py."

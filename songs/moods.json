@@ -287,7 +287,7 @@
    "sound": [
     "Dark",
     "Energetic",
-    "Joyful"
+    "Dreamy"
    ],
    "claude": [
     "Dark",
@@ -7195,7 +7195,7 @@
     "r&b",
     "soul"
    ],
-   "checkWhy": "Mellow, but the audio sounds livelier than 93% of the songs",
+   "checkWhy": "Mellow, but the audio sounds livelier than 94% of the songs",
    "check": true
   },
   "3lJ70fh0ENq6hzgtOfOGYZ": {
@@ -9202,8 +9202,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Melancholy",
     "Mellow",
+    "Melancholy",
     "Romantic"
    ],
    "claude": [
@@ -12769,8 +12769,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Energetic",
-    "Joyful",
-    "Playful"
+    "Playful",
+    "Joyful"
    ],
    "claude": [
     "Uplifting",
@@ -25100,8 +25100,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Romantic",
-    "Joyful",
-    "Playful"
+    "Playful",
+    "Joyful"
    ],
    "claude": [
     "Dreamy",
@@ -26603,7 +26603,7 @@
     ],
     [
      "Joyful",
-     30
+     29
     ],
     [
      "Uplifting",
@@ -26621,7 +26621,7 @@
       ],
       [
        "Joyful",
-       30
+       29
       ],
       [
        "Uplifting",
@@ -27252,7 +27252,7 @@
    "moodMix": [
     [
      "Joyful",
-     31
+     30
     ],
     [
      "Uplifting",
@@ -27270,7 +27270,7 @@
      [
       [
        "Joyful",
-       31
+       30
       ],
       [
        "Uplifting",
@@ -27437,7 +27437,7 @@
       ],
       [
        "Playful",
-       22
+       21
       ]
      ]
     ]
@@ -27562,7 +27562,7 @@
     ],
     [
      "Joyful",
-     15
+     14
     ]
    ],
    "moodEvidence": [
@@ -27580,7 +27580,7 @@
       ],
       [
        "Joyful",
-       15
+       14
       ]
      ]
     ]
@@ -27680,7 +27680,7 @@
    "artist": "The Staple Singers",
    "moods": [
     "Joyful",
-    "Energetic"
+    "Romantic"
    ],
    "moodMix": [
     [
@@ -27688,11 +27688,11 @@
      18
     ],
     [
-     "Energetic",
+     "Romantic",
      17
     ],
     [
-     "Romantic",
+     "Energetic",
      17
     ]
    ],
@@ -27706,11 +27706,11 @@
        18
       ],
       [
-       "Energetic",
+       "Romantic",
        17
       ],
       [
-       "Romantic",
+       "Energetic",
        17
       ]
      ]
@@ -27719,8 +27719,8 @@
    "moodFrom": "Weighed up",
    "sound": [
     "Joyful",
-    "Energetic",
-    "Romantic"
+    "Romantic",
+    "Energetic"
    ],
    "listeners": "none",
    "styles": [
@@ -28172,16 +28172,16 @@
    "title": "Must of Got Lost",
    "artist": "The J. Geils Band",
    "moods": [
-    "Energetic",
-    "Melancholy"
+    "Melancholy",
+    "Energetic"
    ],
    "moodMix": [
     [
-     "Energetic",
+     "Melancholy",
      20
     ],
     [
-     "Melancholy",
+     "Energetic",
      20
     ],
     [
@@ -28195,11 +28195,11 @@
      100,
      [
       [
-       "Energetic",
+       "Melancholy",
        20
       ],
       [
-       "Melancholy",
+       "Energetic",
        20
       ],
       [
@@ -28211,8 +28211,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Energetic",
     "Melancholy",
+    "Energetic",
     "Joyful"
    ],
    "listeners": "none",
@@ -28305,13 +28305,12 @@
    "title": "A Lickin",
    "artist": "Breastfist",
    "moods": [
-    "Mellow",
-    "Dreamy"
+    "Mellow"
    ],
    "moodMix": [
     [
      "Mellow",
-     33
+     34
     ],
     [
      "Dreamy",
@@ -28329,7 +28328,7 @@
      [
       [
        "Mellow",
-       33
+       34
       ],
       [
        "Dreamy",
@@ -28583,7 +28582,7 @@
    "moodMix": [
     [
      "Joyful",
-     25
+     24
     ],
     [
      "Uplifting",
@@ -28601,7 +28600,7 @@
      [
       [
        "Joyful",
-       25
+       24
       ],
       [
        "Uplifting",
@@ -28867,7 +28866,7 @@
     ],
     [
      "Dark",
-     24
+     23
     ],
     [
      "Bittersweet",
@@ -28885,7 +28884,7 @@
       ],
       [
        "Dark",
-       24
+       23
       ],
       [
        "Bittersweet",
@@ -30414,7 +30413,7 @@
     ],
     [
      "Joyful",
-     30
+     29
     ],
     [
      "Playful",
@@ -30432,7 +30431,7 @@
       ],
       [
        "Joyful",
-       30
+       29
       ],
       [
        "Playful",
@@ -31459,7 +31458,7 @@
    "moodMix": [
     [
      "Romantic",
-     30
+     31
     ],
     [
      "Joyful",
@@ -31477,7 +31476,7 @@
      [
       [
        "Romantic",
-       30
+       31
       ],
       [
        "Joyful",
@@ -31900,7 +31899,7 @@
    "moodMix": [
     [
      "Melancholy",
-     46
+     45
     ],
     [
      "Mellow",
@@ -31918,7 +31917,7 @@
      [
       [
        "Melancholy",
-       46
+       45
       ],
       [
        "Mellow",
@@ -32318,6 +32317,140 @@
    ],
    "musicbrainz": [
     "rock"
+   ],
+   "check": true
+  },
+  "5JSF5Nhw9W6j9qt74rYTa7": {
+   "n": 308,
+   "title": "Two Doors Down",
+   "artist": "Mystery Jets",
+   "moods": [
+    "Joyful",
+    "Energetic"
+   ],
+   "moodMix": [
+    [
+     "Joyful",
+     35
+    ],
+    [
+     "Energetic",
+     27
+    ],
+    [
+     "Playful",
+     22
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Joyful",
+       35
+      ],
+      [
+       "Energetic",
+       27
+      ],
+      [
+       "Playful",
+       22
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Joyful",
+    "Energetic",
+    "Playful"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Freestyle",
+    "Synth-pop",
+    "Pop Rock"
+   ],
+   "genres": [
+    "Indie",
+    "Pop"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Indie",
+     47
+    ],
+    [
+     "Pop",
+     27
+    ],
+    [
+     "Rock",
+     15
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     50,
+     [
+      [
+       "Indie",
+       35
+      ],
+      [
+       "Rock",
+       30
+      ],
+      [
+       "Pop",
+       30
+      ]
+     ]
+    ],
+    [
+     "Last.fm",
+     30,
+     [
+      [
+       "Indie",
+       98
+      ],
+      [
+       "Rock",
+       2
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     20,
+     [
+      [
+       "Pop",
+       63
+      ],
+      [
+       "Electronic",
+       37
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "alternative rock",
+    "electronic",
+    "indie",
+    "indie rock",
+    "new wave",
+    "pop",
+    "post-punk revival",
+    "rock",
+    "synthpop"
    ],
    "check": true
   }
