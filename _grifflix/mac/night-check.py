@@ -275,8 +275,11 @@ if __name__ == '__main__':
         os.nice(10)
     except OSError:
         pass
-    said = False
-    while True:   # (one at a time: one started by the gateway before it was restarted may still be running)
+    # (one at a time: the newest. One started by the gateway before it was restarted may still be running, and the newer ones waited for it,
+    # each also waiting for the others: when it finished none went on, and 30 were waiting by 14 Dec 2026. The older ones stopped now (each
+    # its own process group, its ffmpeg with it); every film measured is kept, so nothing is lost but the film one was partway through)
+    import signal
+    for n_ in range(6):
         try:
             ps = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, timeout=30).stdout
         except (subprocess.SubprocessError, OSError):
@@ -285,10 +288,17 @@ if __name__ == '__main__':
                   'ython' in os.path.basename(w[1]) and w[2].endswith('night-check.py')]
         if not others:
             break
-        if not said:
-            log('another night check is still running: waiting for it')
-            said = True
-        time.sleep(60)
+        if n_ == 0:
+            log('%d older night check%s still running: stopped, this one carries on' % (len(others), '' if len(others) == 1 else 's'))
+        for w in others:
+            try:
+                os.killpg(int(w[0]), signal.SIGTERM if n_ < 3 else signal.SIGKILL)
+            except (OSError, ValueError):
+                try:
+                    os.kill(int(w[0]), signal.SIGTERM if n_ < 3 else signal.SIGKILL)
+                except (OSError, ValueError):
+                    pass
+        time.sleep(10)
     R.update(load(OUT, {}) or {})
     R.setdefault('films', {})
     R.setdefault('started', int(time.time()))
