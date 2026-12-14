@@ -1,4 +1,74 @@
 {
- "songs": {},
+ "songs": {
+  "5JSF5Nhw9W6j9qt74rYTa7": {
+   "n": 308,
+   "title": "Two Doors Down",
+   "artist": "Mystery Jets",
+   "written": "2026-12-14T13:08:07+00:00",
+   "s": [
+    {
+     "t": "Drowned in Sound made it Single of the Week in June 2008, noting that Mystery Jets’ chorus openly borrows from Whitney Houston’s ‘I Wanna Dance with Somebody’.",
+     "u": "https://www.drownedinsound.org/archive-singles-round-up-02-06-08-3404679/",
+     "src": "Drowned in Sound: Singles round-up, 2 June 2008 (Alex Denney)",
+     "q": "Bounding brazenly towards a peach of a chorus that openly cribs off Whitney Houston's 'I Wanna Dance With Somebody' before launching into an absolute shameless hussy of a saxophone solo that'll raise two eyebrows before spreading a smile on your"
+    },
+    {
+     "t": "Mystery Jets’ video recreates the tacky awfulness of Eighties pop promos, and its director, James Copeman, appears on screen playing the song’s saxophone break himself.",
+     "u": "https://www.promonews.tv/videos/2008/06/02/mystery-jets%E2%80%99-two-doors-down-james-copeman/950",
+     "src": "Promonews: Mystery Jets’ Two Doors Down by James Copeman (2 June 2008)",
+     "q": "includes a genuinely awful Eighties saxophone break, like in a song by Spandau Duran … with James himself playing sax in the vid!"
+    },
+    {
+     "t": "In December 2020 the competitive eater Adam Moran, YouTube’s Beard Meats Food, remade it as ‘Garlic Bread (I Think I’m in Love)’, a charity bid for Christmas number one.",
+     "u": "https://en.wikipedia.org/wiki/Two_Doors_Down_%28Mystery_Jets_song%29",
+     "src": "Wikipedia: Two Doors Down (Mystery Jets song)",
+     "q": "On 18 December 2020, professional British competitive eater and YouTuber Beard Meats Food (Adam Moran), joined the race for the Christmas number one and released a charity record with profits being donated to the Stroke Association. The single \"Garlic Bread (I Think I'm in Love)\" was a parody version of \"Two Doors Down\""
+    },
+    {
+     "t": "Mystery Jets’ album Twenty One had stalled at number 50, so it was hastily reissued with a cover of Aztec Camera’s ‘Somewhere in My Heart’ to coincide with this single.",
+     "u": "https://en.wikipedia.org/wiki/Twenty_One_%28Mystery_Jets_album%29",
+     "src": "Wikipedia: Twenty One (Mystery Jets album)",
+     "q": "The album originally reached #50 in the UK Albums Chart but was hastily rereleased with an additional cover of Aztec Camera's hit single \"Somewhere in My Heart\" to coincide with the release of eighties-themed single \"Two Doors Down\""
+    }
+   ],
+   "a": {
+    "09K1H1DgyIXHsMx2j7KTFX": {
+     "name": "Mystery Jets",
+     "f": [
+      {
+       "t": "They began as the Misery Jets, from an Evening Standard headline, until Blaine Harrison accidentally misspelled the name while painting it on a drum skin.",
+       "u": "https://en.wikipedia.org/wiki/Mystery_Jets",
+       "src": "Wikipedia: Mystery Jets",
+       "q": "Their original name was The Misery Jets, which was taken from an Evening Standard headline (Eel Pie Island is under the Heathrow flight path, where planes can be frequently spotted). It got changed to Mystery Jets when Blaine accidentally misspelled the name while painting it on a drum skin."
+      },
+      {
+       "t": "Neighbours’ complaints curbed their parties at their rehearsal space, on the site of an old Eel Pie Island hippie commune, and they were threatened with a £20,000 fine.",
+       "u": "https://www.irishtimes.com/culture/roll-up-for-the-mystery-tour-1.1013797",
+       "src": "The Irish Times: Roll up for the mystery tour (Kevin Courtney, 10 February 2006)",
+       "q": "Henry bought a property on the site of an old hippie commune, and this is where Mystery Jets rehearse … when neighbours complained and the band were threatened with a £20,000 fine."
+      },
+      {
+       "t": "Blaine Harrison was nine when he and his friend Will Rees formed their first band; his father, Henry Harrison, also in the band, insisted the Jets were ‘five equal members’.",
+       "u": "https://www.irishtimes.com/culture/roll-up-for-the-mystery-tour-1.1013797",
+       "src": "The Irish Times: Roll up for the mystery tour (Kevin Courtney, 10 February 2006)",
+       "q": "When Blaine was just nine years old, he and his mate Will Rees formed their first band … Henry insists the Jets are \"five equal members\""
+      },
+      {
+       "t": "Before making Curve of the Earth in a disused North London button factory, they had to drive thousands of buttons and the button machines to the local dump.",
+       "u": "https://thebrag.com/mystery-jets/",
+       "src": "The Brag: Mystery Jets guitarist Will Rees",
+       "q": "We recorded Curve Of The Earth in a disused button factory in North London … We had to clean up thousands and thousands of buttons as well as button machines and drive them off to the local dump before we could start making noise in there."
+      }
+     ]
+    }
+   },
+   "nf": {
+    "t": "A competitive eater remade it in 2020 as ‘Garlic Bread (I Think I’m in Love)’",
+    "u": "https://en.wikipedia.org/wiki/Two_Doors_Down_%28Mystery_Jets_song%29",
+    "src": "Wikipedia: Two Doors Down (Mystery Jets song)",
+    "q": "professional British competitive eater and YouTuber Beard Meats Food (Adam Moran), joined the race for the Christmas number one and released a charity record ... The single \"Garlic Bread (I Think I'm in Love)\" was a parody version of \"Two Doors Down\""
+   }
+  }
+ },
  "about": "Song facts written and checked, waiting for John to sign them off on the Songs tab of songs/admin.html. Each fact: t the fact, u and src its source, q the words in the source that back it."
 }
