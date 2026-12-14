@@ -1736,6 +1736,13 @@ if CMD == 'status':
     sys.exit()
 
 st.setdefault('ask', {})
+# (once: those given up only for no progress in 30 minutes, tried again: Noch korolej, the one film whose picture plays nowhere as it is,
+# given up on 13 Dec 2026 while the G-Drive was busy (John, 14 Dec 2026, "why isn't anything being converted?"))
+if CMD == 'go' and not st.get('retry_1214'):
+    for k_ in [k_ for k_, v_ in (st.get('failed') or {}).items() if str((v_ or {}).get('why') or '').startswith('no progress in')]:
+        st['failed'].pop(k_, None)
+    st['retry_1214'] = int(time.time())
+    save_state(st)
 # (the two originals kept before 10:17 on 10 Dec, deleted once: the first made carefully (a Fishing with John extra, kept to compare, a
 # rule John had taken away), and The Burmese Harp's (kept as its language was a guess, but nothing was dropped from it: every soundtrack
 # and its subtitles are beside the new file, and "Wrong soundtrack?" makes it again from that): John, 10 Dec 2026, "Delete both")
@@ -1853,12 +1860,29 @@ def to_mac(items):
         failed_ = json.load(open(os.path.join(HOME, 'mac-failed.json'))) or {}
     except (OSError, ValueError):
         failed_ = {}
+    # (one John took off the queue, or whose conversion he cancelled, not put on again for a week; one he's getting again, till its file
+    # changes (mac-queue.json.off, kept by the gateway). Not every film once put on it: that held all of them off for a week, those that
+    # left it when the rules changed too, and on 14 Dec 2026 neither Mac had anything to convert, 17 films waiting: John, "why isn't
+    # anything being converted?")
+    try:
+        off_ = json.load(open(QF + '.off')) or {}
+    except (OSError, ValueError):
+        off_ = {}
+
+    def held_(x):
+        o_ = off_.get(x['id'])
+        if not isinstance(o_, dict):
+            return False
+        try:
+            return os.path.getsize(x['path']) == o_['size'] if o_.get('size') else time.time() - (o_.get('at') or 0) < 7 * 86400
+        except OSError:
+            return True
     Q = queue_read()
     have = set(y.get('id') for y in Q)
     top, end = [], []
     for x in items:
-        if x.get('redo') or x.get('extra') or x['id'] in have or x['id'] in passed or time.time() - sent.get(x['id'], 0) < 7 * 86400 or not os.path.exists(x['path']):
-            continue   # (a language John put right is the Mac mini's own: minutes, and only it can)
+        if x.get('redo') or x.get('extra') or x['id'] in have or x['id'] in passed or time.time() - sent.get(x['id'], 0) < 3600 or not os.path.exists(x['path']) or held_(x):
+            continue   # (a language John put right is the Mac mini's own: minutes, and only it can; one put on in the last hour, being handed out now)
         if x['id'] in failed_:
             try:
                 if os.path.getsize(x['path']) == (failed_[x['id']] or {}).get('size'):

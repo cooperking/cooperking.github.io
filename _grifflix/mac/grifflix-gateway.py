@@ -4857,7 +4857,10 @@ def make_handler(g):
                     save(MACQ + '.passed', [])
                     return self.send_json(200, {'queue': Q, 'passed': []})
                 Q = [x for x in Q if x.get('id') != iid]
+                if op == 'remove':   # (taken off by John: not put on again by the converter for a week)
+                    macq_off(iid, b.get('name') or '')
                 if op in ('add', 'first'):   # (queued again: off the passed-over list, and one that didn't convert tried again)
+                    macq_off(iid, back=True)
                     save(MACQ + '.passed', [y for y in (load(MACQ + '.passed', []) or []) if y.get('id') != iid])
                     mf_ = load(os.path.expanduser('~/Grifflix/mac-failed.json'), {}) or {}
                     if iid in mf_:
@@ -5032,6 +5035,7 @@ def make_handler(g):
                 if claims.pop(j['id'], None) is not None:
                     save(os.path.expanduser('~/Grifflix/convert-claims.json'), claims)
                 convjobs_save()
+                macq_off(j['id'], nm_)   # (not put on the queue again for a week)
                 log('Cancelled on John’s Mac, John asked: %s' % nm_)
                 record('conversion cancelled', film=nm_, id=j['id'], where='John’s Mac', by='John')
             out, now_ = [], time.time()
@@ -9598,6 +9602,18 @@ CONVJOBS_AT = os.path.expanduser('~/Grifflix/convert-jobs.json')   # (kept throu
 
 
 MACQ = os.path.expanduser('~/Grifflix/mac-queue.json')
+
+
+def macq_off(iid, name='', size=None, back=False):
+    """One John took off his Mac's queue, or whose conversion he cancelled: not put on it again by the converter for a week; one he's getting
+    again, till its file changes (size); back=True when he queues it again (mac-queue.json.off, read by convert.py's to_mac)."""
+    f_ = MACQ + '.off'
+    O = {k: v for k, v in (load(f_, {}) or {}).items() if isinstance(v, dict) and (v.get('size') or time.time() - v.get('at', 0) < 8 * 86400)}
+    if back:
+        O.pop(iid, None)
+    else:
+        O[iid] = dict({'at': int(time.time()), 'name': str(name or '')[:200]}, **({'size': int(size)} if size else {}))
+    save(f_, O)
 SUBPREP = os.path.expanduser('~/Grifflix/subprep.json')   # (the foreign-language films whose English subtitles are made ready on John's Mac)   # (films queued for John's Mac, in his order)
 MACAGENT = {}
 
@@ -9825,6 +9841,21 @@ def queue_fix_1211b(g):
     g.st['fix1211b'] = int(time.time())
     save(SETTINGS, g.st)
     log('Queue for John’s Mac: One Battle After Another taken off (John is getting it again); The Merchant of Four Seasons back on')
+
+
+def queue_off_1214(g):
+    """Once: One Battle After Another kept off the queue till its file changes (John is getting it again: 11 Dec 2026), now the converter
+    holds off only the films John took off, not every film once put on the queue (14 Dec 2026)."""
+    if g.st.get('off1214'):
+        return
+    obaa = '50c3e6929172f67137fb3f5ce061cb79'
+    it = g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, obaa), query={'Fields': 'Path'}) or {}
+    p_ = it.get('Path') or ''
+    if p_ and os.path.isfile(p_):
+        macq_off(obaa, it.get('Name') or 'One Battle After Another', size=os.path.getsize(p_))
+    g.st['off1214'] = int(time.time())
+    save(SETTINGS, g.st)
+    log('Queue for John’s Mac: One Battle After Another kept off it till its file changes; the converter holds off only films John took off')
 
 
 def careful_cmd(cmd):
@@ -17462,6 +17493,10 @@ def serve():
         queue_fix_1211b(g)
     except Exception as e:
         log('Queue for John’s Mac: the queue’s second fix of 11 Dec didn’t work (%s)' % e)
+    try:
+        queue_off_1214(g)
+    except Exception as e:
+        log('Queue for John’s Mac: keeping One Battle After Another off it didn’t work (%s)' % e)
     # (looks for duplicates left running by the gateway before this one (they only read the drive): stopped, so they don't pile up and starve
     # the media server; nine at once on 21 Nov 2026, load 85, and the site couldn't update)
     try:
