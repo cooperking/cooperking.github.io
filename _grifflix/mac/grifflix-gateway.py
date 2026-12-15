@@ -389,7 +389,7 @@ def cut_real(path, stop):
         cmd = ['/usr/sbin/taskpolicy', '-b'] + cmd
     end, t0, last = 0.0, time.time(), time.time()
     with tempfile.TemporaryFile() as err:
-        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, text=True)
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, text=True, encoding='utf-8', errors='replace')
         try:
             for l_ in p.stdout:
                 if l_.startswith('out_time_us='):
@@ -13912,7 +13912,7 @@ def critbook_loop(g):
         try:
             if os.path.exists(CRITBOOKS[0]):
                 CRITBOOK_ST.update(on=True, at=int(time.time()), line='Starting…')
-                pr = subprocess.Popen([sys.executable, '-u', CRITBOOKS[0], 'run'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                pr = subprocess.Popen([sys.executable, '-u', CRITBOOKS[0], 'run'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
                 t0 = time.time()
                 for line in pr.stdout:
                     line = line.rstrip()

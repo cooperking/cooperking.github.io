@@ -789,7 +789,7 @@ def _levels(ffmpeg, video, stream, mix, nice, perchannel):
     cmd = [ffmpeg, '-hide_banner', '-nostats', '-v', 'error', '-i', video, '-map', '0:a:%d' % stream, '-vn', '-sn', '-dn', '-af', af, '-f', 'null', '-']
     if nice and os.path.exists('/usr/sbin/taskpolicy'):
         cmd = ['/usr/sbin/taskpolicy', '-b'] + cmd
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, preexec_fn=(lambda: os.nice(10)) if nice else None)
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8', errors='replace', preexec_fn=(lambda: os.nice(10)) if nice else None)
     chans, t = [[] for _ in range(n if perchannel else 1)], None
     rate = HZ * SUB
     for line in p.stdout:
