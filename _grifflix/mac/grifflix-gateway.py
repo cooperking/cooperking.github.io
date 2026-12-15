@@ -377,6 +377,30 @@ def cut_checked(checks, path, est):
     return round(c['end'] / 60, 1) if short else None
 
 
+def streams_of(path):
+    """A file's picture and sound streams read here (ffprobe), in the media server's own shape (Type, Codec, Profile, BitDepth, Index, ...),
+    for a file it hasn't read yet; [] if it can't be read."""
+    import subprocess
+    fp = next((c for c in ('/Applications/Jellyfin.app/Contents/MacOS/ffprobe', '/usr/local/bin/ffprobe', '/opt/homebrew/bin/ffprobe') if os.path.exists(c)), 'ffprobe')
+    try:
+        if not path or not os.path.exists(path):
+            return []
+        r = subprocess.run([fp, '-v', 'error', '-show_entries', 'stream=index,codec_type,codec_name,profile,width,height,pix_fmt,channels,bits_per_raw_sample:stream_tags=language',
+                            '-of', 'json', path], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
+        out = []
+        for x in json.loads(r.stdout or '{}').get('streams') or []:
+            ty = {'video': 'Video', 'audio': 'Audio', 'subtitle': 'Subtitle'}.get(x.get('codec_type'))
+            if not ty:
+                continue
+            pf = x.get('pix_fmt') or ''
+            out.append({'Type': ty, 'Codec': x.get('codec_name') or '', 'Profile': x.get('profile') or '', 'Index': x.get('index'),
+                        'BitDepth': 10 if '10' in pf else 8, 'Width': x.get('width'), 'Height': x.get('height'), 'Channels': x.get('channels'),
+                        'Language': (x.get('tags') or {}).get('language'), 'IsExternal': False, 'IsTextSubtitleStream': x.get('codec_name') in ('mov_text', 'subrip', 'ass', 'webvtt')})
+        return out
+    except Exception:
+        return []
+
+
 def cut_real(path, stop):
     """How far a film's picture really runs, in seconds: its file read from start to end, the picture copied to nowhere, as a player meets
     it. None if it couldn't be read, or stop() said to give way (someone started watching). As a background job (taskpolicy -b), so a film
@@ -3671,6 +3695,15 @@ def make_handler(g):
             it = g.one(iid)
             ms = (it.get('MediaSources') or [{}])[0]
             msid = ms.get('Id') or iid
+            if not ms.get('MediaStreams'):
+                # (a file the media server hasn't read yet (its picture and sound not known), read here, so it plays as it is if it can, and the
+                # media server asked to read it too: the One from the Heart introduction, unread, was streamed, and at its end jumped back and
+                # played its end again rather than going on to the film: John, 15 Dec 2026)
+                ss_ = streams_of(it.get('Path') or ms.get('Path') or '')
+                if ss_:
+                    ms = dict(ms, MediaStreams=ss_)
+                    threading.Thread(target=lambda: g.jf.call('POST', '/Items/%s/Refresh' % iid, query={'MetadataRefreshMode': 'FullRefresh', 'ImageRefreshMode': 'None',
+                                                                                                        'ReplaceAllMetadata': 'false', 'ReplaceAllImages': 'false'}), daemon=True).start()
             br = int(q.get('br') or 20000000)
             hevc = q.get('hevc') == '1'   # the device plays HEVC itself (the page asks it): copied, not converted
             vs0 = next((x for x in ms.get('MediaStreams', []) if x.get('Type') == 'Video'), {}) or {}
