@@ -666,6 +666,7 @@ class Gateway:
         self.origins = ORIGINS + self.st.get('extra_origins', [])
         self.pub_cache, self.home_paths, self.home_at = {}, [], 0
         self.list_cache = {}
+        self.ident, self.ident_at, self.ident_lock = load(IDENT_F, {}) or {}, time.time(), threading.Lock()   # (what each film and episode is: know())
         self.plays, self.plays_lock, self.logdir, self.export_job, self.lib_job = {}, threading.Lock(), None, {}, {}   # (what's playing now, and the media server's logs: whether the Mac is converting)
 
     def is_public_set(self, iid):
@@ -892,7 +893,77 @@ class Gateway:
         self.pub_cache.clear()
 
     def one(self, iid):
-        return self.jf.call('GET', '/Users/%s/Items/%s' % (self.uid, iid), query={'Fields': FIELDS})
+        try:
+            it = self.jf.call('GET', '/Users/%s/Items/%s' % (self.uid, iid), query={'Fields': FIELDS})
+        except RuntimeError as e:
+            new = self.moved_to(iid) if ': 404 ' in str(e) else None
+            if not new:
+                raise
+            it = self.jf.call('GET', '/Users/%s/Items/%s' % (self.uid, new), query={'Fields': FIELDS})
+        self.know([it])
+        return it
+
+    def know(self, items):
+        """What each film and episode is, kept (item-ident.json), so a link to one whose file was replaced since (a new id) finds the one in
+        its place: moved_to()."""
+        ch = False
+        for it in items or []:
+            if not isinstance(it, dict) or not it.get('Id'):
+                continue
+            t = it.get('Type')
+            if t == 'Episode' and it.get('SeriesId') and it.get('IndexNumber') is not None:
+                k = {'t': 'Episode', 'ser': it['SeriesId'], 's': it.get('ParentIndexNumber'), 'e': it['IndexNumber'], 'n': (it.get('Name') or '')[:80]}
+            elif t == 'Movie':
+                k = {'t': 'Movie', 'n': (it.get('Name') or '')[:120], 'y': it.get('ProductionYear'), 'tmdb': str((it.get('ProviderIds') or {}).get('Tmdb') or '')}
+            else:
+                continue
+            if self.ident.get(it['Id']) != k:
+                with self.ident_lock:
+                    self.ident.pop(it['Id'], None)
+                    self.ident[it['Id']] = k
+                ch = True
+        if ch and time.time() - self.ident_at > 60:
+            self.ident_at = time.time()
+            try:
+                with self.ident_lock:
+                    if len(self.ident) > 40000:   # (the oldest forgotten)
+                        for k_ in list(self.ident)[:len(self.ident) - 40000]:
+                            self.ident.pop(k_, None)
+                    save(IDENT_F, self.ident)
+            except Exception:
+                pass
+
+    def moved_to(self, iid):
+        """The film or episode in the place of one the media server no longer has, its file replaced since (a new id): the same series' same
+        episode, or the same film; everything followed over to it (remap). None if there's no one of it. Ghosts' episode 3 was replaced while
+        the page had the old one, and its player said it was waking the Mac mini for as long as it was left: John, 15 Dec 2026, "It's now stuck
+        saying waking the Mac mini"."""
+        r_ = (self.store.d.get('remap') or {}).get(iid)
+        if r_ and r_ != iid:
+            return r_
+        k = self.ident.get(iid)
+        if not k:
+            return None
+        new = None
+        try:
+            if k['t'] == 'Episode':
+                eps = self.jf.call('GET', '/Shows/%s/Episodes' % k['ser'], query={'UserId': self.uid}) or {}
+                c = [e for e in eps.get('Items', []) if e.get('Id') != iid and e.get('IndexNumber') == k['e'] and e.get('ParentIndexNumber') == k.get('s')]
+            else:
+                r = self.jf.call('GET', '/Users/%s/Items' % self.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'Movie', 'SearchTerm': k['n'],
+                                                                             'Fields': 'ProviderIds,ProductionYear'}) or {}
+                c = [x for x in r.get('Items', []) if x.get('Id') != iid and (
+                    (k.get('tmdb') and str((x.get('ProviderIds') or {}).get('Tmdb') or '') == k['tmdb']) or
+                    (not k.get('tmdb') and x.get('Name') == k['n'] and x.get('ProductionYear') == k.get('y')))]
+            if len(c) == 1:
+                new = c[0]['Id']
+        except Exception as e:
+            log('Finding what replaced %s: %s' % (k.get('n') or iid, str(e)[:160]))
+            return None
+        if new:
+            self.remap({iid: new})
+            log('Replaced since the page was opened: %s (%s) is %s now; its link goes to it' % (k.get('n') or '?', iid, new))
+        return new
 
     def summaries(self, ids, prog):
         ids = [i for i in ids if i]
@@ -905,6 +976,7 @@ class Gateway:
         out = []
         for n in range(0, len(ids), 100):
             out += self.items(Ids=','.join(ids[n:n + 100])).get('Items', [])
+        self.know(out)
         return out
 
 
@@ -2032,6 +2104,9 @@ def make_handler(g):
             except Exception as e:
                 log('Error on', self.path.split('?')[0], repr(e))
                 try:
+                    if re.match(r"^Jellyfin GET /(Users/[0-9a-f]+/)?Items/[0-9a-f]{32}\?.*: 404 ", str(e)):
+                        # (one gone from the media server, nothing in its place: said, not retried as if the Mac mini were asleep)
+                        return self.send_json(404, {'error': 'That isn’t in Grifflix any more (it may have been replaced). Go back and open it again.'})
                     self.send_json(502, {'error': 'The Mac mini had a problem with that.'})
                 except Exception:
                     pass
@@ -2081,6 +2156,7 @@ def make_handler(g):
             if it.get('Type') == 'Series':
                 seasons = g.jf.call('GET', '/Shows/%s/Seasons' % it['Id'], query={'UserId': g.uid, 'Fields': 'Overview'}) or {}
                 eps = g.jf.call('GET', '/Shows/%s/Episodes' % it['Id'], query={'UserId': g.uid, 'Fields': 'Overview,RunTimeTicks'}) or {}
+                g.know(eps.get('Items'))
                 o['seasons'] = [item_out(s) for s in seasons.get('Items', [])]
                 o['episodes'] = [item_out(e, user['progress']) for e in eps.get('Items', [])]
                 nxt = next((e for e in o['episodes'] if not user['progress'].get(e['id'], {}).get('done')), None)
@@ -3693,6 +3769,7 @@ def make_handler(g):
             key = make_key(g.st['secret'], me['uid'])
             dev = 'grifflix-' + hashlib.sha1(me['uid'].encode()).hexdigest()[:10]
             it = g.one(iid)
+            iid = it.get('Id') or iid   # (one replaced since the page was opened: the one in its place, moved_to)
             ms = (it.get('MediaSources') or [{}])[0]
             msid = ms.get('Id') or iid
             if not ms.get('MediaStreams'):
@@ -9795,6 +9872,7 @@ CONVJOBS_AT = os.path.expanduser('~/Grifflix/convert-jobs.json')   # (kept throu
 
 
 MACQ = os.path.expanduser('~/Grifflix/mac-queue.json')
+IDENT_F = os.path.expanduser('~/Grifflix/item-ident.json')   # (what each film and episode is: Gateway.know)
 
 
 def macq_off(iid, name='', size=None, back=False):
