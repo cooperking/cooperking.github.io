@@ -1073,7 +1073,7 @@ def whole_file(ffprobe, f, dur=None):
     except Exception:
         pass
     try:
-        p = subprocess.run([ffprobe, '-v', 'error', '-show_entries', 'stream=codec_type,codec_name,bit_rate:stream_tags:stream_disposition=attached_pic:format=duration,format_name',
+        p = subprocess.run([ffprobe, '-v', 'error', '-show_entries', 'stream=codec_type,codec_name,bit_rate,duration:stream_tags:stream_disposition=attached_pic:format=duration,format_name',
                             '-of', 'json', f], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
         j = json.loads(p.stdout or '{}')
         d = float((j.get('format') or {}).get('duration') or 0) or float(dur or 0)
@@ -1085,9 +1085,15 @@ def whole_file(ffprobe, f, dur=None):
                 continue
             t = {k.upper(): v for k, v in (x.get('tags') or {}).items()}
             nb = next((t[k] for k in t if k.startswith('NUMBER_OF_BYTES')), None)
-            need += float(nb) if nb else float(x.get('bit_rate') or 0) * d / 8
+            try:   # (each stream over its own length: a picture shorter than the sound isn't missing its last minutes)
+                sd_ = float(x.get('duration') or 0) or d
+            except ValueError:
+                sd_ = d
+            need += float(nb) if nb else float(x.get('bit_rate') or 0) * sd_ / 8
         frac = os.path.getsize(f) / need if need else None
-        q = subprocess.run([ffprobe, '-v', 'error', '-select_streams', 'v:0', '-read_intervals', '%.1f%%+40' % max(0, d - 60), '-show_entries', 'packet=pts_time',
+        # (anything in its last minute, picture or sound: a file cut short has neither there, but a whole one can have its sound run on past its
+        # picture, The Boxer's Blu-ray by 7 minutes, and was refused as cut off for it, 15 Dec 2026)
+        q = subprocess.run([ffprobe, '-v', 'error', '-read_intervals', '%.1f%%+40' % max(0, d - 60), '-show_entries', 'packet=pts_time',
                             '-of', 'csv=p=0', f], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
         late = 0
         for l_ in q.stdout.split():
@@ -1773,10 +1779,10 @@ if CMD == 'go' and not st.get('retry_1215'):
     save_state(st)
 # (once more, the films given up as cut off by stale MKV tags (whole_file, above), tried again; a file really cut off is found so again:
 # 15 Dec 2026)
-if CMD == 'go' and not st.get('retry_1215b'):
+if CMD == 'go' and not (st.get('retry_1215b') and st.get('retry_1215c')):
     for k_ in [k_ for k_, v_ in (st.get('failed') or {}).items() if str((v_ or {}).get('why') or '').startswith(CUT)]:
         st['failed'].pop(k_, None)
-    st['retry_1215b'] = int(time.time())
+    st['retry_1215b'] = st['retry_1215c'] = int(time.time())
     save_state(st)
 # (the two originals kept before 10:17 on 10 Dec, deleted once: the first made carefully (a Fishing with John extra, kept to compare, a
 # rule John had taken away), and The Burmese Harp's (kept as its language was a guess, but nothing was dropped from it: every soundtrack
