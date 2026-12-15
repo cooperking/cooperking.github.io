@@ -112,13 +112,13 @@ def wait_idle():
 
 
 def ff(args, timeout=3600):
-    p = subprocess.run([FF, '-hide_banner', '-nostdin', '-nostats'] + args, capture_output=True, text=True, timeout=timeout)
+    p = subprocess.run([FF, '-hide_banner', '-nostdin', '-nostats'] + args, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
     return p.returncode, p.stderr
 
 
 def duration(f):
     try:
-        p = subprocess.run([FP, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True, timeout=120)
+        p = subprocess.run([FP, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
         return float(p.stdout.strip())
     except (ValueError, subprocess.SubprocessError, OSError):
         return 0.0
@@ -167,7 +167,7 @@ def ssim(enc, ref):
 def probe(f):
     try:
         p = subprocess.run([FP, '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,pix_fmt', '-of', 'csv=p=0', f],
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
         w, h, pf = p.stdout.strip().split('\n')[0].split(',')[:3]
         return int(w), int(h), pf
     except (ValueError, subprocess.SubprocessError, OSError):
@@ -593,7 +593,7 @@ if __name__ == '__main__':
     said = False
     while True:   # (one at a time: a check started by the gateway before it was restarted may still be running)
         try:
-            ps = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, timeout=30).stdout
+            ps = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30).stdout
         except (subprocess.SubprocessError, OSError):
             ps = ''
         others = [w for w in (l.split() for l in ps.splitlines()) if len(w) > 2 and w[0] != str(os.getpid()) and

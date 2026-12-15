@@ -60,7 +60,7 @@ def log(*a):
 
 
 def rc(*args, check=True, capture=True):
-    r = subprocess.run([RCLONE, '--config', CONF] + list(args), capture_output=capture, text=True)
+    r = subprocess.run([RCLONE, '--config', CONF] + list(args), capture_output=capture, text=True, encoding='utf-8', errors='replace')
     if check and r.returncode:
         raise RuntimeError('rclone %s: %s' % (args[0], (r.stderr or '').strip()[-300:]))
     return r.stdout if capture else ''
@@ -871,7 +871,7 @@ def as_jpeg(src, dst, most=2400, q=82):
     if src.lower().endswith(('.jpg', '.jpeg')) and os.path.getsize(src) < 1.5e6:
         shutil.copyfile(src, dst)
         return
-    r = subprocess.run(['sips', '-Z', str(most), '-s', 'format', 'jpeg', '-s', 'formatOptions', str(q), src, '--out', dst], capture_output=True, text=True, timeout=300)
+    r = subprocess.run(['sips', '-Z', str(most), '-s', 'format', 'jpeg', '-s', 'formatOptions', str(q), src, '--out', dst], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300)
     if r.returncode != 0 or not os.path.exists(dst) or os.path.getsize(dst) < 1000:
         raise RuntimeError('sips: %s' % (r.stderr or r.stdout or '?').strip()[:160])
 
@@ -1048,7 +1048,7 @@ def lock_alive():
         pid = 0
     if not pid:   # (a lock from an older version: alive while any other fetch is running, however long it takes)
         try:
-            ps = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, timeout=10).stdout
+            ps = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=10).stdout
             return any('gdrive.py' in l and ' run' in l and int(l.split()[0]) != os.getpid() for l in ps.splitlines() if l.strip())
         except Exception:
             return os.path.exists(LOCK) and time.time() - os.path.getmtime(LOCK) < 6 * 3600
@@ -1459,7 +1459,7 @@ def real_worth(f, mins=None):
     try:
         p = subprocess.run([fp if os.path.exists(fp) else 'ffprobe', '-v', 'error', '-show_entries',
                             'stream=codec_type,codec_name,width,height,pix_fmt,bit_rate,avg_frame_rate:format=duration,bit_rate', '-of', 'json', f],
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
         j = json.loads(p.stdout)
         v = next(x for x in j['streams'] if x.get('codec_type') == 'video')
         dur = float(j['format'].get('duration') or 0) or (mins or 0) * 60
@@ -1498,7 +1498,7 @@ def picture_end(f):
     if os.path.exists('/usr/sbin/taskpolicy'):
         cmd = ['/usr/sbin/taskpolicy', '-b'] + cmd
     try:
-        out = subprocess.run(cmd, capture_output=True, text=True, timeout=1800).stdout
+        out = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=1800).stdout
     except Exception:
         return None
     t = [int(l.split('=', 1)[1]) for l in out.splitlines() if l.startswith('out_time_us=') and l.split('=', 1)[1].strip().isdigit()]
@@ -1562,7 +1562,7 @@ def whole_(f):
     fp = fp if os.path.exists(fp) else 'ffprobe'
     try:
         p = subprocess.run([fp, '-v', 'error', '-show_entries', 'stream=codec_type,codec_name,bit_rate:stream_tags:stream_disposition=attached_pic:format=duration,format_name',
-                            '-of', 'json', f], capture_output=True, text=True, timeout=120)
+                            '-of', 'json', f], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
         j = json.loads(p.stdout or '{}')
         dur = float((j.get('format') or {}).get('duration') or 0)
         if dur < 60 or (j.get('format') or {}).get('format_name') == 'mpeg':   # (a DVD's title: its index-less stream can't be told this way;
@@ -1578,7 +1578,7 @@ def whole_(f):
         frac = size / need if need else None
         # (its last minute: any picture there, read through the file's own index)
         q = subprocess.run([fp, '-v', 'error', '-select_streams', 'v:0', '-read_intervals', '%.1f%%+40' % max(0, dur - 60), '-show_entries', 'packet=pts_time',
-                            '-of', 'csv=p=0', f], capture_output=True, text=True, timeout=120)
+                            '-of', 'csv=p=0', f], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
         late = sum(1 for l in q.stdout.split() if l.strip() and l.strip() != 'N/A' and float(l.strip().rstrip(',')) >= dur - 90)
         if late == 0 or (frac is not None and frac < (0.95 if 'mp4' in ((j.get('format') or {}).get('format_name') or '') else 0.93)):
             return False, round(frac * dur / 60, 1) if frac and frac < 1 else '?', round(dur / 60, 1)

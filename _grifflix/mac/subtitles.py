@@ -768,7 +768,7 @@ def _channels(ffmpeg, video, stream):
     probe = os.path.join(os.path.dirname(ffmpeg), 'ffprobe') if os.path.dirname(ffmpeg) else 'ffprobe'
     try:
         out = subprocess.run([probe, '-v', 'error', '-select_streams', 'a:%d' % stream, '-show_entries', 'stream=channels,channel_layout',
-                              '-of', 'json', video], capture_output=True, text=True, timeout=60).stdout
+                              '-of', 'json', video], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60).stdout
         st = (json.loads(out or '{}').get('streams') or [{}])[0]
         return int(st.get('channels') or 0), st.get('channel_layout') or ''
     except Exception:
@@ -1279,7 +1279,7 @@ def speech_levels(path, ff='ffmpeg', timeout=1800):
     cmd = [ff, '-nostdin', '-v', 'error', '-i', path, '-map', '0:a:0', '-ac', '1', '-ar', '8000',
            '-af', 'highpass=f=300,lowpass=f=3000,asetnsamples=n=800:p=0,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level:file=-',
            '-f', 'null', '-']
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
     out = []
     for l in r.stdout.splitlines():
         if l.startswith('lavfi.astats.Overall.RMS_level='):
@@ -1303,7 +1303,7 @@ def speech_levels_parts(path, ff='ffmpeg', dur=0, parts=4, seg=360, timeout=900)
         cmd = [ff, '-nostdin', '-v', 'error', '-ss', '%.2f' % t0, '-t', str(seg), '-i', path, '-map', '0:a:0', '-vn', '-sn', '-dn', '-ac', '1', '-ar', '8000',
                '-af', 'highpass=f=300,lowpass=f=3000,asetnsamples=n=800:p=0,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level:file=-',
                '-f', 'null', '-']
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
         k = int(round(t0 / STEP))
         for l in r.stdout.splitlines():
             if l.startswith('lavfi.astats.Overall.RMS_level='):

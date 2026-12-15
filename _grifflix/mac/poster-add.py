@@ -137,7 +137,7 @@ def from_drive():   # the originals, from John's Google Drive, with the download
         sys.exit('Google Drive isn’t set up on the Mac mini (the downloader’s rclone): run gdrive.py setup first.')
     os.makedirs(SOURCE, exist_ok=True)
     print('Bringing the Criterion covers over from Google Drive (only new ones)…')
-    r = subprocess.run([rclone, '--config', conf, 'copy', 'gdrive:Criterion images', SOURCE, '--transfers', '8', '--stats-one-line', '--stats', '20s'], text=True)
+    r = subprocess.run([rclone, '--config', conf, 'copy', 'gdrive:Criterion images', SOURCE, '--transfers', '8', '--stats-one-line', '--stats', '20s'], text=True, encoding='utf-8', errors='replace')
     if r.returncode:
         sys.exit('Google Drive didn’t give them (rclone %d).' % r.returncode)
 

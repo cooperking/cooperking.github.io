@@ -297,7 +297,7 @@ def need_vision():
         pass
     say('Apple’s text recognition for Python: installing it for this user (once)…')
     r = subprocess.run([sys.executable, '-m', 'pip', 'install', '--user', '--quiet', '--disable-pip-version-check',
-                        'pyobjc-framework-Vision', 'pyobjc-framework-Quartz'], capture_output=True, text=True, timeout=3600)
+                        'pyobjc-framework-Vision', 'pyobjc-framework-Quartz'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=3600)
     if r.returncode:
         say('couldn’t install it:', (r.stderr or r.stdout or '').strip()[-600:])
         return False
