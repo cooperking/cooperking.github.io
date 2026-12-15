@@ -7942,6 +7942,104 @@ def keep_films_checked(g):
         time.sleep(300 if FILMS_OK['ok'] else 10)
 
 
+MOTDREC = os.path.expanduser('~/Grifflix/motd-films.json')   # (each Movie of the Day film's name, year, TMDB number and length, while it's there)
+# (the three days whose films had gone by 15 Dec 2026, each film still in the library under a new entry: The Outlaws (2017), John's copy of 1%,
+# renamed by Fix match on 24 Nov (its name and year changed, so not found by them); Sense and Sensibility (1995) and The Godfather (1972),
+# both their files made again in November)
+MOTD_KNOWN = {'1288d14a06ef13b3cef41339db309452': {'name': 'The Outlaws', 'year': 2017, 'mins': 94, 'to': '39ba68e0b43305e5e40a3b0fffebf812'},
+              'bfbf6760a8107052ebc1ff4f8fc0f7b8': {'name': 'Sense and Sensibility', 'year': 1995, 'mins': 136},
+              '766b6c0d28f77ec83377783e54383b47': {'name': 'The Godfather', 'year': 1972, 'mins': 168}}
+MOTD_SAID = set()
+
+
+def motd_check(g):
+    """Each Movie of the Day day's film still in the media server, or followed to it. A day whose film has gone (its file renamed or made
+    again outside the converter, which moves calendars over itself) is left out of the site's calendar, and on its morning nothing went out:
+    The Outlaws on 15 Dec 2026 (John, "Why hasn't today's film gone out?"). Each film's name, year, TMDB number and length is kept while it's
+    there; when it goes, the same film is looked for (the gateway's own record of renamed films, then its TMDB number, else its name, year
+    within one and length within three minutes, one only) and the day moved to it, the site told. Returns the days moved."""
+    c = g.store.d['calendars']['motd']
+    days = dict(c.get('days') or {})
+    ids = sorted(set(i for i in days.values() if i))
+    def get(ids_):
+        out = {}
+        for n in range(0, len(ids_), 100):
+            r = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Ids': ','.join(ids_[n:n + 100]), 'Fields': 'ProviderIds,ProductionYear,RunTimeTicks,Path'}) or {}
+            for it in r.get('Items') or []:
+                out[it['Id']] = it
+        return out
+    have = get(ids)
+    rec = load(MOTDREC, {}) or {}
+    ch = False
+    for i, it in have.items():
+        o = {'name': it.get('Name'), 'year': it.get('ProductionYear'), 'tmdb': (it.get('ProviderIds') or {}).get('Tmdb'),
+             'mins': round((it.get('RunTimeTicks') or 0) / 6e8)}
+        if rec.get(i) != o:
+            rec[i] = o
+            ch = True
+    if ch:
+        save(MOTDREC, rec)
+    gone = [i for i in ids if i not in have and i not in (c.get('ext') or {})]
+    if not gone:
+        return 0
+    rm = g.store.d.get('remap') or {}
+    m, lost = {}, []
+    for i in gone:
+        o = rec.get(i) or MOTD_KNOWN.get(i) or {}
+        cands = []
+        j, seen = i, set()
+        while j in rm and j not in seen:   # (the gateway's own record of a film's new entry)
+            seen.add(j)
+            j = rm[j]
+        if j != i:
+            cands.append(j)
+        if o.get('to'):
+            cands.append(o['to'])
+        new = next((x for x in cands if x in get([x])), None)
+        if not new and o.get('name'):
+            r = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'Movie', 'SearchTerm': o['name'],
+                                                                   'Fields': 'ProviderIds,ProductionYear,RunTimeTicks,Path', 'Limit': '50'}) or {}
+            hit = {}
+            for x in r.get('Items') or []:
+                if '/extras/' in (x.get('Path') or '').lower():
+                    continue
+                if o.get('tmdb') and (x.get('ProviderIds') or {}).get('Tmdb') == o['tmdb']:
+                    hit[x['Id']] = x
+                elif fold(x.get('Name')) == fold(o['name']) and abs((x.get('ProductionYear') or 0) - (o.get('year') or 0)) <= 1 and \
+                        abs(round((x.get('RunTimeTicks') or 0) / 6e8) - (o.get('mins') or 0)) <= 3:
+                    hit[x['Id']] = x
+            if len(hit) == 1:
+                new = list(hit)[0]
+        if new:
+            m[i] = new
+        else:
+            lost.append((sorted(d for d, x in days.items() if x == i), o.get('name') or i))
+    if m:
+        n = g.remap(m)
+        said = ['%s (%s)' % ((rec.get(k) or MOTD_KNOWN.get(k) or {}).get('name') or k, ', '.join(sorted(d for d, x in days.items() if x == k))) for k in m]
+        log('Movie of the Day: films gone from the library found again under their new entries, their days moved over (%d): %s' % (n, '; '.join(said)[:600]))
+        g.publish_soon = time.time() + 30   # (the site's calendar with those days in it again)
+    for ds, nm in lost:
+        k_ = '%s|%s' % (nm, ','.join(ds))
+        if k_ not in MOTD_SAID:
+            MOTD_SAID.add(k_)
+            log('Movie of the Day: %s, on %s, has gone from the library and wasn’t found again: choose another film for that day on the calendar' % (nm, ', '.join(ds)))
+    return len(m)
+
+
+def keep_motd(g):
+    """Movie of the Day's films checked a minute after starting and every hour, and at 7:45 each morning, before the 8am film goes out."""
+    time.sleep(60)
+    while True:
+        try:
+            motd_check(g)
+        except Exception as e:
+            log('Movie of the Day check:', str(e)[:200])
+        now = time.localtime()
+        to_745 = ((7 * 60 + 45) - (now.tm_hour * 60 + now.tm_min)) * 60 - now.tm_sec
+        time.sleep(to_745 if 0 < to_745 < 3600 else 3600)
+
+
 def keep_library_view(g):
     """The library view (the admin page's Library and Replace tabs, and the Replace list downloads are matched against) made again by
     itself: 4 minutes after the gateway starts, so what a new version adds to it is there at once, then whenever it's 6 hours old, never
@@ -17598,6 +17696,7 @@ def serve():
     threading.Thread(target=keep_extras, args=(g,), daemon=True).start()
     threading.Thread(target=keep_films_checked, args=(g,), daemon=True).start()
     threading.Thread(target=keep_library_view, args=(g,), daemon=True).start()
+    threading.Thread(target=keep_motd, args=(g,), daemon=True).start()   # (each Movie of the Day day's film still there, or followed: 15 Dec 2026)
     threading.Thread(target=keep_beside_cut, daemon=True).start()   # (a whole copy put beside a cut-off film by hand, taken up in minutes)   # (the Library and Replace tabs' view kept fresh without admin open)
     threading.Thread(target=keep_covers, daemon=True).start()   # (every Criterion film its cover, hourly)
     # (the subtitles list looked over a minute after starting, not first in the three-hourly round behind the covers: John, 21 Nov 2026,
