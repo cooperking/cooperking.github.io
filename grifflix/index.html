@@ -3455,7 +3455,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
 <script>
 (function () {
 'use strict';
-var BUILD = /*BUILD*/{ draft: false, v: '68fc807e8d01' };   // (page.py: which copy this is, and when it was built)
+var BUILD = /*BUILD*/{ draft: false, v: 'a1807a96f236' };   // (page.py: which copy this is, and when it was built)
 /* ------------------------------------------------------------------ setup
    The page talks to the Grifflix gateway on John's Mac mini (through the Cloudflare Tunnel). Its address is in
    config.json; ?gateway=... tries another one (kept on this device), ?demo=1 shows made-up films instead. */
@@ -10440,7 +10440,15 @@ window.addEventListener('pagehide', saveProgress);
   };
   // (the menus: subtitles and speed)
   var SP = [.75, 1, 1.25, 1.5, 2], tracks = function () { return Array.prototype.filter.call(v.textTracks || [], function (t) { return t.kind === 'subtitles' || t.kind === 'captions'; }); };
+  // (only the subtitles chosen here are let show: Chrome turns a second track on by itself just after a film's are put in, whatever the page
+  // chose, and The Honeymoon Killers showed its Greek over its English: John, 15 Dec 2026, "the English subs of HoneyMoon Killers are in two
+  // lnaguages". The chosen one is left as it is, so its turning off and on again after a jump (below) still works)
+  var subPick = -1;
+  if (v.textTracks && v.textTracks.addEventListener) v.textTracks.addEventListener('change', function () {
+    tracks().forEach(function (t, j) { if (j !== subPick && t.mode !== 'disabled') t.mode = 'disabled'; });
+  });
   function setSubs(i, keep) {
+    subPick = i;
     tracks().forEach(function (t, j) { t.mode = j === i ? 'showing' : 'disabled'; });
     var t = tracks()[i]; $('#psubs').classList.toggle('on', !!t);
     if (keep) store.set('grifflix-subs', t ? (t.language || t.label || 'on') : 'off');
