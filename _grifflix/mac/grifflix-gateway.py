@@ -5817,7 +5817,8 @@ def make_handler(g):
                     ff = next((c for c in ('/Applications/Jellyfin.app/Contents/MacOS/ffmpeg', '/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg') if os.path.exists(c)), 'ffmpeg')
                     w_ = min(int(q.get('w')) if str(q.get('w') or '').isdigit() else 640, 960)
                     # (-strict unofficial: newer ffmpeg won't make a JPEG from a film's limited-range colour without it)
-                    r = subprocess.run([ff, '-v', 'error', '-nostdin', '-ss', str(float(q.get('t') or 60)), '-i', path, '-frames:v', '1', '-vf', 'scale=%d:-2' % w_,
+                    import subprocess as sp_   # (look's other views import it inside, which makes the bare name local here)
+                    r = sp_.run([ff, '-v', 'error', '-nostdin', '-ss', str(float(q.get('t') or 60)), '-i', path, '-frames:v', '1', '-vf', 'scale=%d:-2' % w_,
                                         '-f', 'image2', '-c:v', 'mjpeg', '-q:v', '4', '-strict', 'unofficial', 'pipe:1'], capture_output=True, timeout=60)
                     if not r.stdout:   # (said with 200: the web front puts its own page in place of a 502's words)
                         return self.send_json(200, {'error': (r.stderr or b'').decode('utf-8', 'replace')[:300] or 'No frame.'})
