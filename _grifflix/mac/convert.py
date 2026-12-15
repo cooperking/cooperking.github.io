@@ -2577,10 +2577,11 @@ if CMD == 'go' and not st.get('stardust_1215') and stardust_back(st):
     save_state(st)
 
 
-def drop_sub_lang(path, code, name):
+def drop_sub_lang(path, code, name, st=None):
     """A film's built-in subtitles in one language taken out of its file, in place: everything else copied as it is, nothing re-encoded, the
-    copy checked (as long, all but the subtitles there), then put where the film was, so it stays the same film with the same date added;
-    the media server told. True when done or nothing to do; False to try again next time."""
+    copy checked (as long, all but the subtitles there), then put where the film was, so it stays the same film; the media server told,
+    and its date added kept (the media server takes the changed file as newly added: put back by keep_dates). True when done or nothing to
+    do; False to try again next time."""
     if not os.path.exists(path):
         log('Subtitles: %s isn’t there, so nothing taken out' % name)
         return True
@@ -2607,6 +2608,14 @@ def drop_sub_lang(path, code, name):
         n1, n2 = len(j_.get('streams') or []), len(j2.get('streams') or [])
         if abs(d1 - d2) > 2 or n2 != n1 - len(drop) or os.path.getsize(tmp) < os.path.getsize(path) * .98:
             raise RuntimeError('the copy wasn’t right (%.0f s against %.0f s, %d streams against %d)' % (d2, d1, n2, n1 - len(drop)))
+        if st is not None:
+            try:
+                r_ = call('GET', '/Users/%s/Items' % s['jf_user_id'], Recursive='true', IncludeItemTypes='Movie,Episode', Fields='Path,DateCreated', SearchTerm=name)
+                it_ = next((x for x in g(r_, 'Items', []) if g(x, 'Path') == path), None)
+                if it_ and g(it_, 'DateCreated'):
+                    st.setdefault('dates', {})['id:' + g(it_, 'Id')] = {'added': g(it_, 'DateCreated'), 'name': name, 'at': int(time.time())}
+            except Exception:
+                pass
         os.replace(tmp, path)
         try:
             call('POST', '/Library/Media/Updated', {'Updates': [{'Path': path, 'UpdateType': 'Modified'}]})
@@ -2626,8 +2635,13 @@ def drop_sub_lang(path, code, name):
 # (The Honeymoon Killers' Greek subtitles, garbled in the file and shown by Chrome over the English: John, 15 Dec 2026, "I don't need Greek
 # subtitles - get rid of them")
 if CMD == 'go' and not st.get('hk_greek_1215') and os.path.isdir('/Volumes/G-Drive/Grifflix/Movies') and drop_sub_lang(
-        '/Volumes/G-Drive/Grifflix/Movies/The Honeymoon Killers (1969)/The Honeymoon Killers (1969).mp4', 'ell', 'The Honeymoon Killers'):
+        '/Volumes/G-Drive/Grifflix/Movies/The Honeymoon Killers (1969)/The Honeymoon Killers (1969).mp4', 'ell', 'The Honeymoon Killers', st):
     st['hk_greek_1215'] = int(time.time())
+    save_state(st)
+# (and its date added put back: taken out at 19:21 on 15 Dec, before drop_sub_lang kept it, the media server took it as added then)
+if CMD == 'go' and not st.get('hk_date_1215'):
+    st.setdefault('dates', {})['id:411acd2397660dc04f8d4835ca1ca531'] = {'added': '2026-11-30T13:30:01.53Z', 'name': 'The Honeymoon Killers', 'at': int(time.time())}
+    st['hk_date_1215'] = int(time.time())
     save_state(st)
 
 
