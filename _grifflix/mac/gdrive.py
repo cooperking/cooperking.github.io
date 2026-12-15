@@ -1113,7 +1113,12 @@ TORBOX = os.path.join(HOME, 'torbox.json')   # (John's TorBox key, from the admi
 GOT = os.path.join(HOME, 'fetched-ok.json')   # (what came whole from TorBox, by its key: a TorBox download is deleted once all of it has come)
 CANCEL = os.path.join(HOME, 'fetch-cancelled.json')
 CANCEL_NAMES = os.path.join(HOME, 'fetch-cancelled-names.json')   # (when each was cancelled: the gateway's)
-CX_GONE = os.path.join(HOME, 'fetch-cancelled-gone.json')   # (each cancelled one deleted from TorBox, and when: for the admin page)
+CX_GONE = os.path.join(HOME, 'fetch-cancelled-gone.json')
+# (releases known to hold another episode or film than their names say: never fetched, but cancelled as John would cancel them, so they're
+# deleted from TorBox with what he cancels. FLUX's "Ghosts US S06E03 Died Hard A Ghosts Christmas Special Part One" is episode 1, the first
+# part of Halloween 6: The Mirror, frame for frame: John, 15 Dec 2026, "ghosts episode s6 episode 3 is actually episode 1")
+MISNAMED = [(re.compile(r'Ghosts[ ._]US[ ._]S06E03[ ._]Died[ ._]Hard[ ._]A[ ._]Ghosts[ ._]Christmas[ ._]Special[ ._]Part[ ._]One.*FLUX', re.I),
+             'Ghosts S06E01 (Halloween 6: The Mirror, part 1), not S06E03')]   # (each cancelled one deleted from TorBox, and when: for the admin page)
 # (John's cancelled downloads deleted from TorBox an hour after he cancels them, so he can bring one back till then: John, 11 Dec 2026,
 # "I just cancelled the download of Bladerunner 2049 as I accidentally added a huge file - can relevant downloads be removed"; and those
 # he cancelled before, when that left them there, too: "yes do all that")
@@ -2286,6 +2291,29 @@ def _run(check):
                     torbox_tidy(TBL, TBD)
                 except Exception as e:
                     log('TorBox: tidying up didn’t work (%s)' % str(e)[:160])
+        wrong_ = [f for f in films if any(r_.search(f['Path']) for r_, _ in MISNAMED)]
+        if wrong_:
+            films = [f for f in films if f not in wrong_]
+            cx_ = cancelled()
+            new_ = [f for f in wrong_ if f['Path'] not in cx_]
+            if new_:
+                try:
+                    C_ = [x for x in json.load(open(CANCEL)) or [] if isinstance(x, str)]
+                except (OSError, ValueError, TypeError):
+                    C_ = []
+                try:
+                    N_ = json.load(open(CANCEL_NAMES)) or {}
+                except (OSError, ValueError):
+                    N_ = {}
+                for f in new_:
+                    what_ = next(w for r_, w in MISNAMED if r_.search(f['Path']))
+                    C_.insert(0, f['Path'])
+                    N_[f['Path']] = {'to': 'Not fetched: it’s really %s' % what_, 'at': int(time.time())}
+                    log('%s: %s is really %s: not fetched, cancelled, so it’s deleted from TorBox' % (src['name'], f['Name'], what_))
+                for fp_, d_ in ((CANCEL, C_[:500]), (CANCEL_NAMES, N_)):
+                    with open(fp_ + '.tmp', 'w') as f_:
+                        json.dump(d_, f_)
+                    os.replace(fp_ + '.tmp', fp_)
         subs = [x for x in items if x['Path'].lower().endswith('.srt')]
         xs = [f for f in films if extra_of(f['Path'])]
         SIDE = side_extras([f for f in films if not extra_of(f['Path'])])   # (and an extra beside its film in its own folder)
