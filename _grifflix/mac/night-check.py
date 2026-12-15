@@ -111,7 +111,7 @@ def ff(args, timeout=3600):
 def probe(f):
     try:
         p = subprocess.run([FP, '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,pix_fmt:format=duration',
-                            '-of', 'json', f], capture_output=True, text=True, timeout=120)
+                            '-of', 'json', f], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
         j = json.loads(p.stdout)
         s = j['streams'][0]
         return int(s['width']), int(s['height']), s.get('pix_fmt') or '', float(j['format'].get('duration') or 0)
@@ -281,7 +281,7 @@ if __name__ == '__main__':
     import signal
     for n_ in range(6):
         try:
-            ps = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, timeout=30).stdout
+            ps = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30).stdout
         except (subprocess.SubprocessError, OSError):
             ps = ''
         others = [w for w in (l.split() for l in ps.splitlines()) if len(w) > 2 and w[0] != str(os.getpid()) and

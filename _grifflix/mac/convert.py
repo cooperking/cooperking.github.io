@@ -183,14 +183,14 @@ def delete_original(p):
         except OSError as e:
             tried.append('renamed: %s' % e.strerror)
     try:
-        r = subprocess.run(['/bin/rm', '-f', '--', p], capture_output=True, text=True, timeout=60)
+        r = subprocess.run(['/bin/rm', '-f', '--', p], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
         if not os.path.exists(p):
             return 'deleted with rm'
         tried.append('rm: %s' % (r.stderr.strip()[:80] or r.returncode))
     except Exception as e:
         tried.append('rm: %s' % e)
     try:
-        who = subprocess.run(['/usr/sbin/lsof', '-F', 'c', '--', p], capture_output=True, text=True, timeout=60).stdout
+        who = subprocess.run(['/usr/sbin/lsof', '-F', 'c', '--', p], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60).stdout
         who = ', '.join(sorted(set(l[1:] for l in who.splitlines() if l.startswith('c')))) or 'nothing'
     except Exception as e:
         who = '? (%s)' % e
@@ -721,7 +721,7 @@ def dvd_filters(ffmpeg, src, v, dur):
     for at in (.25, .5, .75):
         try:
             p_ = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-nostats', '-v', 'info', '-ss', '%.1f' % (dur * at), '-t', '20'] + in_opts(src) +
-                                ['-i', src, '-map', '0:v:0', '-vf', 'idet', '-an', '-sn', '-dn', '-f', 'null', '-'], capture_output=True, text=True, timeout=600)
+                                ['-i', src, '-map', '0:v:0', '-vf', 'idet', '-an', '-sn', '-dn', '-f', 'null', '-'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600)
             e_ = p_.stderr or ''
             m1 = re.findall(r'Multi frame detection: TFF:\s*(\d+) BFF:\s*(\d+) Progressive:\s*(\d+)', e_)
             m2 = re.findall(r'Repeated Fields: Neither:\s*(\d+) Top:\s*(\d+) Bottom:\s*(\d+)', e_)
@@ -915,7 +915,7 @@ def sub_packets(ffprobe, src, idx):
     """How many pieces a subtitle track holds (the whole file read for it): 0 for a track with nothing in it; None if not known."""
     try:
         r = subprocess.run([ffprobe, '-v', 'error', '-select_streams', str(idx), '-count_packets', '-show_entries', 'stream=nb_read_packets',
-                            '-of', 'csv=p=0', src], capture_output=True, text=True, timeout=3600)
+                            '-of', 'csv=p=0', src], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=3600)
         v = (r.stdout or '').strip().split(',')[0].strip()
         return 0 if v == 'N/A' and r.returncode == 0 else int(v) if v.isdigit() else None   # (N/A: none read; nothing at all: no such track)
     except Exception:
@@ -1074,7 +1074,7 @@ def whole_file(ffprobe, f, dur=None):
         pass
     try:
         p = subprocess.run([ffprobe, '-v', 'error', '-show_entries', 'stream=codec_type,codec_name,bit_rate:stream_tags:stream_disposition=attached_pic:format=duration,format_name',
-                            '-of', 'json', f], capture_output=True, text=True, timeout=120)
+                            '-of', 'json', f], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
         j = json.loads(p.stdout or '{}')
         d = float((j.get('format') or {}).get('duration') or 0) or float(dur or 0)
         if d < 60 or (j.get('format') or {}).get('format_name') == 'mpeg':   # (a DVD's title (MPEG-2 in a .vob): no index to tell by)
@@ -1088,7 +1088,7 @@ def whole_file(ffprobe, f, dur=None):
             need += float(nb) if nb else float(x.get('bit_rate') or 0) * d / 8
         frac = os.path.getsize(f) / need if need else None
         q = subprocess.run([ffprobe, '-v', 'error', '-select_streams', 'v:0', '-read_intervals', '%.1f%%+40' % max(0, d - 60), '-show_entries', 'packet=pts_time',
-                            '-of', 'csv=p=0', f], capture_output=True, text=True, timeout=120)
+                            '-of', 'csv=p=0', f], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
         late = 0
         for l_ in q.stdout.split():
             try:
@@ -2146,7 +2146,7 @@ def dark_scenes(ffmpeg, src, dur, n=6):
     darkest at least a minute apart, between the first and last 3%."""
     p = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-nostats', '-v', 'info', '-skip_frame', 'nokey', '-i', src, '-map', '0:v:0', '-an', '-sn', '-dn',
                         '-vf', 'scale=320:-2,format=yuv420p,signalstats,metadata=print:key=lavfi.signalstats.YAVG', '-f', 'null', '-'],
-                       capture_output=True, text=True, timeout=5400)
+                       capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=5400)
     seen, t_ = [], None
     for line in p.stderr.splitlines():
         m = re.search(r'pts_time:\s*([\d.]+)', line)
@@ -2170,7 +2170,7 @@ def blockiness(ffmpeg, f, t, secs=3, size=None):
     """How blocky a few seconds of a film are at t, its shadows brought up (ffmpeg's blockdetect: higher, more blocks)."""
     vf = ('scale=%d:%d,' % size if size else '') + 'format=yuv420p,' + LIFT + ',blockdetect'
     p = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-nostats', '-ss', '%.3f' % t, '-t', str(secs), '-i', f, '-map', '0:v:0', '-an', '-sn', '-dn',
-                        '-vf', vf, '-f', 'null', '-'], capture_output=True, text=True, timeout=1800)
+                        '-vf', vf, '-f', 'null', '-'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=1800)
     m = re.findall(r'block mean: ([\d.]+)', p.stderr)
     return float(m[-1]) if m else None
 
@@ -2475,7 +2475,7 @@ def unpin(iid):
 
 
 ffmpeg, ffprobe = tools()
-if 'libx264' not in subprocess.run([ffmpeg, '-hide_banner', '-encoders'], capture_output=True, text=True).stdout:
+if 'libx264' not in subprocess.run([ffmpeg, '-hide_banner', '-encoders'], capture_output=True, text=True, encoding='utf-8', errors='replace').stdout:
     sys.exit('This ffmpeg has no H.264 encoder. Tell Claude.')
 
 
@@ -2487,7 +2487,7 @@ def hw_test():
     for kind, a in (('q', ['-q:v', str(VT_Q)]), ('b', ['-b:v', '2000k'])):
         try:
             r = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=25', '-t', '1',
-                                '-c:v', 'hevc_videotoolbox'] + a + ['-allow_sw', '1', '-f', 'null', '-'], capture_output=True, text=True, timeout=60)
+                                '-c:v', 'hevc_videotoolbox'] + a + ['-allow_sw', '1', '-f', 'null', '-'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
             if r.returncode == 0:
                 return kind
         except Exception:
@@ -2807,7 +2807,7 @@ def brought_in(rest):
 def orphans():
     """ffmpegs left by a converter that was stopped part way (frozen ones too): stopped, so the film isn't made twice at once."""
     try:
-        ps = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, timeout=10).stdout
+        ps = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=10).stdout
         for line in ps.splitlines():
             if 'ffmpeg' in line and '.grifflix-converting.' in line:
                 pid = int(line.split()[0])

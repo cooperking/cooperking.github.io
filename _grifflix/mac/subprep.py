@@ -390,7 +390,7 @@ def prog(step):
 def prepare(job, ff, wcli, work):
     film, dur = job['path'], float(job.get('dur') or 0)
     if not dur:
-        p = subprocess.run([ff, '-hide_banner', '-i', film], capture_output=True, text=True)
+        p = subprocess.run([ff, '-hide_banner', '-i', film], capture_output=True, text=True, encoding='utf-8', errors='replace')
         m = re.search(r'Duration: (\d+):(\d+):(\d+\.\d+)', p.stderr)
         dur = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)) if m else 0
     if dur < 600:

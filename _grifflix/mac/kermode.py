@@ -189,10 +189,10 @@ def keep_fresh(y):
         pass
     try:
         if y.startswith(VENV + '/'):   # (the Mac mini's: pip's own update)
-            r = subprocess.run([os.path.join(VENV, 'bin', 'python3'), '-m', 'pip', 'install', '-q', '-U', 'yt-dlp[default]'], capture_output=True, text=True, timeout=600)
+            r = subprocess.run([os.path.join(VENV, 'bin', 'python3'), '-m', 'pip', 'install', '-q', '-U', 'yt-dlp[default]'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600)
             out = 'updated yt-dlp to the newest' if r.returncode == 0 else (r.stderr or '')[-300:]
         else:
-            r = subprocess.run([y, '-U'], capture_output=True, text=True, env=env(), timeout=300)
+            r = subprocess.run([y, '-U'], capture_output=True, text=True, encoding='utf-8', errors='replace', env=env(), timeout=300)
             out = ((r.stdout or '') + (r.stderr or '')).strip()
     except Exception as e:
         out = str(e)
@@ -210,7 +210,7 @@ def solver(y):
     between yt-dlp's releases doesn't stop it; and Deno named outright, where it can be, so it's found however this is started ("No
     supported JavaScript runtime could be found": John, 26 Nov 2026)."""
     try:
-        h = subprocess.run([y, '--help'], capture_output=True, text=True, env=env(), timeout=60).stdout or ''
+        h = subprocess.run([y, '--help'], capture_output=True, text=True, encoding='utf-8', errors='replace', env=env(), timeout=60).stdout or ''
     except Exception:
         h = ''
     d = deno()
@@ -417,7 +417,7 @@ def good_url(u):
 
 def secs(ff, path):
     """How long a video is, from ffmpeg (None if it can't be read: one stopped part way has no index)."""
-    r = subprocess.run([ff, '-hide_banner', '-i', path], capture_output=True, text=True).stderr or ''
+    r = subprocess.run([ff, '-hide_banner', '-i', path], capture_output=True, text=True, encoding='utf-8', errors='replace').stderr or ''
     m = re.search(r'Duration: (\d+):(\d\d):(\d\d(?:\.\d+)?)', r)
     return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)) if m and 'moov atom not found' not in r else None
 
@@ -459,7 +459,7 @@ def listing(y, urls):
     """The playlists' videos with Kermode in the name: [(code, title)]."""
     out = []
     for u in urls:
-        r = subprocess.run([y, '--flat-playlist', '--ignore-errors', '--print', '%(id)s\t%(title)s', u], capture_output=True, text=True, env=env())
+        r = subprocess.run([y, '--flat-playlist', '--ignore-errors', '--print', '%(id)s\t%(title)s', u], capture_output=True, text=True, encoding='utf-8', errors='replace', env=env())
         n = 0
         for l in (r.stdout or '').splitlines():
             i, _, t = l.partition('\t')
@@ -469,7 +469,7 @@ def listing(y, urls):
                     out.append((i, t))
         if not n:   # (nothing read at all, whatever yt-dlp said of it: which yt-dlp, and what it said, for the log)
             try:
-                v = subprocess.run([y, '--version'], capture_output=True, text=True, env=env(), timeout=60).stdout.strip()
+                v = subprocess.run([y, '--version'], capture_output=True, text=True, encoding='utf-8', errors='replace', env=env(), timeout=60).stdout.strip()
             except Exception as e:
                 v = str(e)
             said = [l for l in (r.stderr or '').strip().splitlines() if l.strip()][-3:]
@@ -506,7 +506,7 @@ def convert(folder, fresh):
             os.remove(out)   # (stopped part way, by Ctrl-C or the Mac sleeping: made again)
             say('Making again (it was stopped part way): %s' % os.path.basename(out))
         tmp = os.path.join(folder, '.making-' + os.path.basename(out))
-        info = subprocess.run([ff, '-hide_banner', '-i', p], capture_output=True, text=True).stderr or ''
+        info = subprocess.run([ff, '-hide_banner', '-i', p], capture_output=True, text=True, encoding='utf-8', errors='replace').stderr or ''
         v = ['-c:v', 'copy'] if re.search(r'Video: h264', info) else ['-c:v', 'h264_videotoolbox', '-q:v', '65']
         base = [ff, '-hide_banner', '-nostdin', '-v', 'error', '-i', p, '-map', '0:v:0', '-map', '0:a:0?']
         tail = ['-tag:v', 'avc1', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mp4', '-y', tmp]
@@ -629,7 +629,7 @@ def install():
 ''' % (LABEL, me, LOGF, LOGF))
     uid = str(os.getuid())
     subprocess.run(['launchctl', 'bootout', 'gui/%s/%s' % (uid, LABEL)], capture_output=True)
-    r = subprocess.run(['launchctl', 'bootstrap', 'gui/' + uid, AGENT], capture_output=True, text=True)
+    r = subprocess.run(['launchctl', 'bootstrap', 'gui/' + uid, AGENT], capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode:
         sys.exit('Couldn’t set it going: %s' % (r.stderr or '').strip())
     say('Set up. Every 6 hours, and now, your Mac looks at the playlist, gets any new introductions (%d at most each time, so YouTube '

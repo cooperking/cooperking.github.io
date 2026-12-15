@@ -1912,7 +1912,7 @@ def make_handler(g):
                             if ok:
                                 import subprocess
                                 r = subprocess.run([sys.executable, os.path.join(home, 'convert.py'), 'finish', job['id']], input=json.dumps(job['plan']['item']),
-                                                   capture_output=True, text=True, timeout=3600, cwd=home)
+                                                   capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=3600, cwd=home)
                                 res = ([l for l in (r.stdout or '').splitlines() if l.startswith('{')] or
                                        [json.dumps({'error': 'putting it in place stopped: %s' % (((r.stderr or '').strip().splitlines() or ['no word'])[-1])[:200]})])[-1]
                                 # (no word from it a failure, with what it last said, not taken for done: every film from John's Mac taken for
@@ -3042,7 +3042,7 @@ def make_handler(g):
             # didn't keep: John, 15 Nov 2026, "it just says 17 waiting - not anything that's happening right now")
             try:
                 import subprocess
-                ps = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, timeout=10).stdout
+                ps = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=10).stdout
             except Exception:
                 ps = ''
             live = None
@@ -3314,7 +3314,7 @@ def make_handler(g):
             if not cur and tail:   # (a converter started before it wrote its progress: whether it's running, from the processes)
                 try:
                     import subprocess
-                    alive = 'convert.py' in subprocess.run(['ps', '-axo', 'command'], capture_output=True, text=True, timeout=5).stdout
+                    alive = 'convert.py' in subprocess.run(['ps', '-axo', 'command'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=5).stdout
                 except Exception:
                     pass
             done = st.get('done') or {}
@@ -3331,7 +3331,7 @@ def make_handler(g):
                     return None
                 try:
                     import subprocess
-                    info = json.loads(subprocess.run([fp, '-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', path], capture_output=True, text=True, timeout=20).stdout or '{}')
+                    info = json.loads(subprocess.run([fp, '-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', path], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=20).stdout or '{}')
                 except Exception:
                     return None
                 v = next((x for x in info.get('streams') or [] if x.get('codec_type') == 'video' and not (x.get('disposition') or {}).get('attached_pic')), {})
@@ -3396,7 +3396,7 @@ def make_handler(g):
                             rows = crit_missing(g)
                             f = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False)
                             json.dump(rows, f); f.close()
-                            r = subprocess.run([sys.executable, os.path.expanduser('~/Grifflix/criterion.py'), 'missing', f.name], capture_output=True, text=True, timeout=300,
+                            r = subprocess.run([sys.executable, os.path.expanduser('~/Grifflix/criterion.py'), 'missing', f.name], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300,
                                                cwd=os.path.expanduser('~/Grifflix'), stdin=subprocess.DEVNULL)
                             os.remove(f.name)
                             out = ([l for l in (r.stdout or '').splitlines() if l.startswith('{')] or [''])[-1]
@@ -4366,7 +4366,7 @@ def make_handler(g):
                 addr = str(b.get('url') or '').strip()[:4000]
                 if not addr:
                     return self.send_json(400, {'error': 'Paste the address the browser ended on.'})
-                r = subprocess.run([sys.executable, '-u', os.path.join(home, 'criterion.py'), 'signin-finish'], input=addr, capture_output=True, text=True,
+                r = subprocess.run([sys.executable, '-u', os.path.join(home, 'criterion.py'), 'signin-finish'], input=addr, capture_output=True, text=True, encoding='utf-8', errors='replace',
                                    timeout=120, cwd=home)   # (the address on stdin, not in the list of what's running)
                 j = last_json((r.stdout or '') + '\n' + (r.stderr or ''))
                 if j.get('ok'):
@@ -5678,11 +5678,11 @@ def make_handler(g):
                 return self.send_json(200, {'path': os.path.realpath(p), 'size': os.path.getsize(p), 'text': data.decode('utf-8', 'replace')})
             if what == 'ps':
                 import subprocess
-                ps = subprocess.run(['ps', '-axo', 'pid,ppid,stat,%cpu,%mem,etime,command'], capture_output=True, text=True, timeout=20).stdout.splitlines()
+                ps = subprocess.run(['ps', '-axo', 'pid,ppid,stat,%cpu,%mem,etime,command'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=20).stdout.splitlines()
                 keep = [ps[0]] + [l for l in ps[1:] if re.search(r'python|ffmpeg|ffprobe|rclone|jellyfin|cloudflared|caffeinate', l, re.I) and 'ps -axo' not in l]
                 keep = [re.sub(r'(--?(?:password|pass|token|key|secret)[= ])\S+', r'\1***', l, flags=re.I) for l in keep]
-                df = subprocess.run(['df', '-h'], capture_output=True, text=True, timeout=20).stdout.splitlines()
-                up = subprocess.run(['uptime'], capture_output=True, text=True, timeout=20).stdout.strip()
+                df = subprocess.run(['df', '-h'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=20).stdout.splitlines()
+                up = subprocess.run(['uptime'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=20).stdout.strip()
                 return self.send_json(200, {'ps': keep, 'df': df, 'uptime': up, 'version': VERSION, 'sha': (load(INSTALLED, {}).get('sha') or '')[:7]})
             if what == 'sys':   # (the Mac mini itself, for Claude's look at the whole set-up: John, 18 Nov 2026, "can you look and do a complete
                 # assessment of the set up yourself?"). A fixed list of macOS's own reports, read only; serial numbers and IDs blanked
@@ -5700,7 +5700,7 @@ def make_handler(g):
                 out = {}
                 for k in want:
                     try:
-                        r = subprocess.run(cmds[k], capture_output=True, text=True, timeout=90)
+                        r = subprocess.run(cmds[k], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=90)
                         t = (r.stdout or '') + (('\n' + r.stderr) if r.stderr and not r.stdout else '')
                     except Exception as e:
                         t = 'couldn’t: %s' % str(e)[:100]
@@ -5713,7 +5713,7 @@ def make_handler(g):
                 import subprocess
                 out = {}
                 try:
-                    r = subprocess.run(['defaults', 'read', 'MobileMeAccounts', 'Accounts'], capture_output=True, text=True, timeout=20)
+                    r = subprocess.run(['defaults', 'read', 'MobileMeAccounts', 'Accounts'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=20)
                     txt = r.stdout or ''
                     out['signed_in'] = 'AccountID' in txt
                     out['services_on'] = sorted(set(m.group(1) for m in re.finditer(r'Name = (\w+);[^}]*?Enabled = 1', txt, re.S)))
@@ -5735,7 +5735,7 @@ def make_handler(g):
                     # (each file too, two folders down, with files=1: what's in the films' folders besides the films)
                     dep_ = q.get('d') if q.get('d') in ('1', '2', '3') else '1'
                     # (the Mac's du takes -a or -d, not both: every file, all the way down, or the folders to a depth)
-                    r = subprocess.run(['du', '-k', '-x'] + (['-a'] if q.get('files') == '1' else ['-d', dep_]) + [path], capture_output=True, text=True, timeout=600)
+                    r = subprocess.run(['du', '-k', '-x'] + (['-a'] if q.get('files') == '1' else ['-d', dep_]) + [path], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600)
                 except subprocess.TimeoutExpired:
                     return self.send_json(504, {'error': 'Took too long to measure.'})
                 rows = []
@@ -5746,7 +5746,7 @@ def make_handler(g):
                 rows.sort(key=lambda x: -x['gb'])
                 snaps = ''
                 try:
-                    snaps = subprocess.run(['tmutil', 'listlocalsnapshots', '/'], capture_output=True, text=True, timeout=30).stdout.strip()[:2000]
+                    snaps = subprocess.run(['tmutil', 'listlocalsnapshots', '/'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30).stdout.strip()[:2000]
                 except Exception:
                     pass
                 n_ = min(int(q.get('n')) if str(q.get('n') or '').isdigit() else 40, 40000)
@@ -6345,7 +6345,7 @@ def make_handler(g):
             import subprocess
             try:
                 r = subprocess.run([sys.executable, script, '--unrepeat', '--all', '--keep', ','.join(keep), 'go'], capture_output=True,
-                                   text=True, timeout=900, stdin=subprocess.DEVNULL, cwd=os.path.expanduser('~/Grifflix'))
+                                   text=True, encoding='utf-8', errors='replace', timeout=900, stdin=subprocess.DEVNULL, cwd=os.path.expanduser('~/Grifflix'))
             except subprocess.TimeoutExpired:
                 return self.send_json(504, {'error': 'Finding the repeated films took too long.'})
             out = (r.stdout or '') + (r.stderr or '')
@@ -6656,7 +6656,7 @@ def disk_health(vol='/Volumes/G-Drive'):
     if sc and out.get('whole'):
         for dev in (['-d', 'sat'], []):   # (through the USB or Thunderbolt bridge, as most external drives need; else as it is)
             try:
-                r = subprocess.run([sc, '-a', '-j'] + dev + ['/dev/' + out['whole']], capture_output=True, text=True, timeout=90)
+                r = subprocess.run([sc, '-a', '-j'] + dev + ['/dev/' + out['whole']], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=90)
                 j = json.loads(r.stdout or '{}')
             except Exception:
                 continue
@@ -6834,7 +6834,7 @@ def audio_sheet_once():
     shutil.copyfile(conf, cf); os.chmod(cf, 0o600)
     try:
         r = subprocess.run([rcl, '--config', cf, 'copyto', out, 'gdrive:Grifflix audio metadata.csv', '--drive-import-formats', 'csv', '--drive-export-formats', 'csv', '-q'],
-                           capture_output=True, text=True, timeout=1800)
+                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=1800)
     finally:
         os.remove(cf)
     if r.returncode:
@@ -6887,19 +6887,19 @@ def backup_now(g):
             r = subprocess.run([rcl, '--config', cf, 'sync', src, 'gdrive:%s/Latest/%s' % (BACKUP_TO, name),
                                 '--backup-dir', 'gdrive:%s/Earlier/%s/%s' % (BACKUP_TO, day, name), '--copy-links', '--checksum', '--transfers', '4',
                                 '--retries', '3', '--low-level-retries', '10', '--stats-one-line', '-q'] + skip,
-                               capture_output=True, text=True, timeout=6 * 3600)
+                               capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=6 * 3600)
             if r.returncode:
                 bad.append(name)
                 out['parts'][name] = 'failed: ' + (r.stderr or '').strip()[-200:]
             else:
                 out['parts'][name] = 'ok'
         try:   # (how much it all is, on Google Drive)
-            sz = json.loads(subprocess.run([rcl, '--config', cf, 'size', '--json', 'gdrive:%s/Latest' % BACKUP_TO], capture_output=True, text=True, timeout=900).stdout or '{}')
+            sz = json.loads(subprocess.run([rcl, '--config', cf, 'size', '--json', 'gdrive:%s/Latest' % BACKUP_TO], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900).stdout or '{}')
             out['files'], out['bytes'] = sz.get('count'), sz.get('bytes')
         except Exception:
             pass
         try:   # (the earlier ones beyond BACKUP_KEEP days cleared)
-            ls = subprocess.run([rcl, '--config', cf, 'lsf', '--dirs-only', 'gdrive:%s/Earlier' % BACKUP_TO], capture_output=True, text=True, timeout=300).stdout
+            ls = subprocess.run([rcl, '--config', cf, 'lsf', '--dirs-only', 'gdrive:%s/Earlier' % BACKUP_TO], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300).stdout
             cut = time.strftime('%Y-%m-%d', time.localtime(t0 - BACKUP_KEEP * 86400))
             for d in [x.strip('/') for x in ls.split()]:
                 if re.match(r'^\d{4}-\d\d-\d\d$', d) and d < cut:
@@ -6907,7 +6907,7 @@ def backup_now(g):
         except Exception:
             pass
         try:
-            ab = json.loads(subprocess.run([rcl, '--config', cf, 'about', '--json', 'gdrive:'], capture_output=True, text=True, timeout=300).stdout or '{}')
+            ab = json.loads(subprocess.run([rcl, '--config', cf, 'about', '--json', 'gdrive:'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300).stdout or '{}')
             out['gfree'] = ab.get('free')
         except Exception:
             pass
@@ -7008,7 +7008,7 @@ SETASIDE = '/Volumes/G-Drive/Grifflix/Set aside'
 
 def _run(cmd, t=60):
     import subprocess
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=t)
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=t)
     return r.returncode, ((r.stdout or '') + (r.stderr or '')).strip()
 
 
@@ -7436,7 +7436,7 @@ TIDY_PLEX = os.path.join(TIDY_HOME, 'Library/Application Support/Plex Media Serv
 def _du(p):
     import subprocess
     try:
-        r = subprocess.run(['du', '-sk', p], capture_output=True, text=True, timeout=300)
+        r = subprocess.run(['du', '-sk', p], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300)
         return int((r.stdout.split() or ['0'])[0]) * 1024
     except Exception:
         return 0
@@ -9353,7 +9353,7 @@ def finish_again():
             job['state'], job['error'] = 'checking', ''
             convjobs_save()
             r = subprocess.run([sys.executable, os.path.join(home, 'convert.py'), 'finish', job['id']], input=json.dumps(job['plan']['item']),
-                               capture_output=True, text=True, timeout=3600, cwd=home)
+                               capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=3600, cwd=home)
             res = ([l for l in (r.stdout or '').splitlines() if l.startswith('{')] or
                    [json.dumps({'error': 'putting it in place stopped: %s' % (((r.stderr or '').strip().splitlines() or ['no word'])[-1])[:200]})])[-1]
             try:
@@ -9686,7 +9686,7 @@ def conv_alive(cur):
             return 0
         os.kill(pid, 0)
         import subprocess
-        cmd = subprocess.run(['ps', '-p', str(pid), '-o', 'command='], capture_output=True, text=True, timeout=10).stdout
+        cmd = subprocess.run(['ps', '-p', str(pid), '-o', 'command='], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=10).stdout
         return pid if 'convert.py' in cmd else 0
     except Exception:
         return 0
@@ -9895,7 +9895,7 @@ def mac_job(iid, force=False):
         if c_.pop(iid, None) is not None:
             save(cf_, c_)
     try:
-        r = subprocess.run([sys.executable, os.path.join(home, 'convert.py'), 'plan', iid] + (['force'] if force else []), capture_output=True, text=True, timeout=600, cwd=home)
+        r = subprocess.run([sys.executable, os.path.join(home, 'convert.py'), 'plan', iid] + (['force'] if force else []), capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600, cwd=home)
     except Exception:
         unclaim()
         raise
@@ -11153,7 +11153,7 @@ def bfi_mp4(ff, fp, src, dst):
     deleted. Returns a note of what was done."""
     import subprocess
     pr = json.loads(subprocess.run([fp, '-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', src],
-                                   capture_output=True, text=True, timeout=120).stdout or '{}')
+                                   capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120).stdout or '{}')
     ss = pr.get('streams') or []
     v = next((s for s in ss if s.get('codec_type') == 'video' and not (s.get('disposition') or {}).get('attached_pic')), None)
     if not v:
@@ -11170,11 +11170,11 @@ def bfi_mp4(ff, fp, src, dst):
         cmd += ['-c:a', 'copy'] if ac in ('aac', 'mp3', 'ac3', 'eac3') else ['-c:a', 'aac', '-b:a', '192k']
     part = dst + '.part'
     cmd += ['-movflags', '+faststart', '-f', 'mp4', part]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=3600)
     try:
         if r.returncode or not os.path.exists(part):
             raise RuntimeError((r.stderr or '').strip()[-200:] or 'ffmpeg stopped')
-        d2 = float(json.loads(subprocess.run([fp, '-v', 'error', '-print_format', 'json', '-show_format', part], capture_output=True, text=True,
+        d2 = float(json.loads(subprocess.run([fp, '-v', 'error', '-print_format', 'json', '-show_format', part], capture_output=True, text=True, encoding='utf-8', errors='replace',
                                              timeout=120).stdout or '{}').get('format', {}).get('duration') or 0)
         if dur and abs(d2 - dur) > 2:
             raise RuntimeError('it came out %d s long, not %d s' % (d2, dur))
@@ -11340,7 +11340,7 @@ def bfi_match(films, title, year, g=None):
 def bfi_secs(fp, path):
     import subprocess
     try:
-        r = subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], capture_output=True, text=True, timeout=60)
+        r = subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
         return float((r.stdout or '').strip())
     except Exception:
         return None
@@ -11530,7 +11530,7 @@ def bfi_now(g, only=None):
                 # look, the library changing all night as films were repackaged, held the BFI tab up for minutes: John, 29 Nov 2026, "it's
                 # extremely slow to change")
                 if fp and os.path.exists(fp) and not (was and was.get('mt') == int(mt) and not was.get('broken')):
-                    r = subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src], capture_output=True, text=True, timeout=60)
+                    r = subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
                     if r.returncode != 0 or not (r.stdout or '').strip():
                         # (one still unreadable an hour on isn't still coming: its copy never finished. Listed for John, to be put there again,
                         # not waited on unseen: 78 left empty by a copy from his Mac on 26 Nov 2026 were never on the BFI tab: 28 Nov 2026)
@@ -11750,7 +11750,7 @@ def kermode_get(g):
         except OSError:
             kp0 = None
         with open(os.path.join(home, 'kermode.log'), 'a', encoding='utf-8') as lf:
-            r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=6 * 3600, env=dict(os.environ, KERMODE_HOST='mini'))
+            r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', timeout=6 * 3600, env=dict(os.environ, KERMODE_HOST='mini'))
             out = r.stdout or ''
             lf.write(out)
         m = re.search(r'(\d+) in the playlists? with Kermode in the name; (\d+) got before; (\d+) new', out)
@@ -12012,7 +12012,7 @@ def bfi_catalogue_fetch():
         said = ''
         for cmd in ([rc_, '--config', conf, 'backend', 'copyid', 'gdrive:', BFICAT_ID, d + '/', '--drive-export-formats', 'csv'],
                     [rc_, '--config', conf, 'copy', 'gdrive:', d, '--drive-shared-with-me', '--drive-export-formats', 'csv', '--include', 'BFI Catalogue.csv']):
-            r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+            r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900)
             fs = [os.path.join(d, n) for n in os.listdir(d) if n.lower().endswith('.csv')]
             if fs:
                 break
@@ -12736,7 +12736,7 @@ def md_vcodec(fp, path):
     import subprocess
     try:
         r = subprocess.run([fp, '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', path],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
         return (r.stdout or '').strip().split('\n')[0].strip()
     except Exception:
         return ''
@@ -13161,7 +13161,7 @@ def md_get_once(g, tries=1):
             '--print-to-file', 'after_move:filepath', done, '--no-progress'] + [u for _, u in want]
         if os.path.exists('/usr/sbin/taskpolicy'):
             cmd = ['/usr/sbin/taskpolicy', '-b'] + cmd
-        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=8 * 3600, env=K.env(), cwd=work)
+        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', timeout=8 * 3600, env=K.env(), cwd=work)
         out = r.stdout or ''
         with open(os.path.join(home, 'moviedrome-get.log'), 'a', encoding='utf-8') as lf:
             lf.write('\n%s\n%s' % (time.strftime('%Y-%m-%d %H:%M'), out))
@@ -13273,7 +13273,7 @@ def md_trim_cut_(g, only=None):
             continue
         s_, e_ = float(t.get('start') or 0), t.get('end')
         try:
-            d_ = float(subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], capture_output=True, text=True, timeout=60).stdout.strip() or 0)
+            d_ = float(subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60).stdout.strip() or 0)
         except Exception:
             d_ = 0
         e_ = float(e_) if e_ else d_
@@ -13286,8 +13286,8 @@ def md_trim_cut_(g, only=None):
                                        ['-c:v', 'libx264', '-preset', 'slow', '-crf', '18']) + \
               ['-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]
         try:
-            r = subprocess.run(['/usr/sbin/taskpolicy', '-b'] + cmd if os.path.exists('/usr/sbin/taskpolicy') else cmd, capture_output=True, text=True, timeout=3600)
-            nd_ = float(subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', tmp], capture_output=True, text=True, timeout=60).stdout.strip() or 0) if os.path.exists(tmp) else 0
+            r = subprocess.run(['/usr/sbin/taskpolicy', '-b'] + cmd if os.path.exists('/usr/sbin/taskpolicy') else cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=3600)
+            nd_ = float(subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', tmp], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60).stdout.strip() or 0) if os.path.exists(tmp) else 0
             if r.returncode or abs(nd_ - (e_ - s_)) > 2:
                 raise RuntimeError((r.stderr or '').strip()[-200:] or 'it came out %.0f s long, not %.0f' % (nd_, e_ - s_))
             os.replace(tmp, path)
@@ -14366,7 +14366,7 @@ def criterion_run(args, timeout):
     import subprocess
     home = os.path.expanduser('~/Grifflix')
     def go():
-        r = subprocess.run([sys.executable, '-u', os.path.join(home, 'criterion.py')] + list(args), capture_output=True, text=True, timeout=timeout,
+        r = subprocess.run([sys.executable, '-u', os.path.join(home, 'criterion.py')] + list(args), capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout,
                            cwd=home, stdin=subprocess.DEVNULL)
         return r, (r.stdout or '') + (r.stderr or '')
     r, out = go()
@@ -14374,7 +14374,7 @@ def criterion_run(args, timeout):
     if 'First: python3 -m pip install' in out and (load(mark, {}) or {}).get('day') != time.strftime('%Y-%m-%d'):
         save(mark, {'day': time.strftime('%Y-%m-%d')})
         p = subprocess.run([sys.executable, '-m', 'pip', 'install', '--user', '--quiet', 'google-api-python-client', 'google-auth-oauthlib'],
-                           capture_output=True, text=True, timeout=900, stdin=subprocess.DEVNULL)
+                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900, stdin=subprocess.DEVNULL)
         log('Criterion sheet: its Google add-ons for Python %s' % ('put on' if p.returncode == 0 else
             'didn’t go on: %s' % ((p.stderr or p.stdout or '').strip().splitlines() or ['?'])[-1][:200]))
         if p.returncode == 0:
@@ -15332,7 +15332,7 @@ def pic_track(g, path):
     fp = os.path.join(os.path.dirname(ff), 'ffprobe') if ff else None
     if not fp or not os.path.exists(fp):
         return None, None
-    r = subprocess.run([fp, '-v', 'error', '-print_format', 'json', '-show_streams', '-select_streams', 's', path], capture_output=True, text=True, timeout=120)
+    r = subprocess.run([fp, '-v', 'error', '-print_format', 'json', '-show_streams', '-select_streams', 's', path], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
     ss = [x for x in (json.loads(r.stdout or '{}').get('streams') or []) if x.get('codec_name') in ('hdmv_pgs_subtitle', 'pgssub', 'dvd_subtitle', 'dvdsub')
           and ((x.get('tags') or {}).get('language') or '').lower() in ('eng', 'en')]
     ss.sort(key=lambda x: ((x.get('disposition') or {}).get('forced') or 0, (x.get('disposition') or {}).get('hearing_impaired') or 0))
@@ -15511,7 +15511,7 @@ def pic_local(g):
                     out = os.path.join(tempfile.gettempdir(), 'grifflix-picsub.srt')
                     r = subprocess.run([py if os.path.exists(py) else sys.executable, script, j['src']]   # (the gateway's own
                                        # Python, not macOS's /usr/bin/python3, which a new Mac only has once Apple's command line tools are in: 28 Nov 2026)
-                                       + ([str(j['index'])] if j.get('index') is not None else ['-']) + [out], capture_output=True, text=True, timeout=7200)
+                                       + ([str(j['index'])] if j.get('index') is not None else ['-']) + [out], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=7200)
                     m = re.search(r'(\d+) pictures, (\d+) lines, (\d+) with no words', r.stdout or '')
                     if r.returncode == 0 and m and os.path.exists(out):
                         srt = open(out, encoding='utf-8').read()
@@ -16210,7 +16210,7 @@ def covers_now(only=None):
         import subprocess
         if os.path.exists(cc) and os.path.exists(lst):
             env_ = dict(os.environ, GRIFFLIX_ONLY=json.dumps(sorted(only))) if only else None
-            r = subprocess.run([sys.executable, '-u', cc, 'go'], capture_output=True, text=True, timeout=3600, cwd=home, env=env_)
+            r = subprocess.run([sys.executable, '-u', cc, 'go'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=3600, cwd=home, env=env_)
             out = r.stdout or ''
             with open(os.path.join(home, 'criterion-auto.log'), 'w') as f:
                 f.write(out)
@@ -16231,7 +16231,7 @@ def covers_now(only=None):
                 folders_ = set(m_.group(1) for m_ in (re.search(r'Movies/([^/]+)/', l) for l in put) if m_)
                 threading.Timer(60, lambda: posters_on(folders_)).start()
         elif os.path.exists(pa):
-            r = subprocess.run([sys.executable, pa, 'drive', 'nofetch', 'go'], capture_output=True, text=True, timeout=1800)
+            r = subprocess.run([sys.executable, pa, 'drive', 'nofetch', 'go'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=1800)
             put = [l.strip() for l in (r.stdout or '').splitlines() if ' → ' in l]
             if put:
                 log('Criterion covers put on: %s' % '; '.join(put)[:600])
@@ -17005,7 +17005,7 @@ def keep_fetch_unstuck():
                 continue
             if time.time() - seen['at'] < 900:
                 continue
-            ps = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, timeout=10).stdout
+            ps = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=10).stdout
             hung = [int(l.split()[0]) for l in ps.splitlines() if l.strip() and 'rclone' in l and ' copy ' in l and os.path.basename(part) in l]
             for p_ in hung:
                 os.kill(p_, sig.SIGTERM)
@@ -17030,7 +17030,7 @@ def keep_gdrive():
         pid = int(parts[0]) if parts and parts[0].isdigit() else 0
         ver = parts[1] if len(parts) > 1 else ''
         mine = str(int(os.path.getmtime(script))) if os.path.exists(script) else ''
-        ps = subprocess.run(['ps', '-axo', 'pid=,ppid=,command='], capture_output=True, text=True, timeout=10).stdout
+        ps = subprocess.run(['ps', '-axo', 'pid=,ppid=,command='], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=10).stdout
         rows = [(int(l.split()[0]), int(l.split()[1]), l) for l in ps.splitlines() if l.strip()]
         runs = [p_ for p_, _, l in rows if 'gdrive.py' in l and ' run' in l]
         if not os.path.exists(lk) or (ver and ver == mine):
@@ -17070,7 +17070,7 @@ def keep_gdrive():
                 # it did every time, The Blade six times: John, 17 Nov 2026. If the gateway restarts, the fetch carries on and the new one waits for it)
                 outp = os.path.expanduser('~/Grifflix/gdrive.out')
                 with open(outp, 'w') as of_:
-                    pr_ = subprocess.Popen([sys.executable, script, 'run'], stdout=of_, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, text=True)
+                    pr_ = subprocess.Popen([sys.executable, script, 'run'], stdout=of_, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, text=True, encoding='utf-8', errors='replace')
                     try:
                         pr_.wait(timeout=6 * 3600)
                     except subprocess.TimeoutExpired:
@@ -17352,7 +17352,7 @@ HEALTH = os.path.expanduser('~/Grifflix/health')
 def health_run(cmd, t=60):
     import subprocess
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=t).stdout or ''
+        return subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=t).stdout or ''
     except Exception as e:
         return 'couldn’t: %s' % str(e)[:120]
 
@@ -17547,7 +17547,7 @@ def keep_converting():
                 pid_ = conv_alive(cur)
                 kids = []
                 try:
-                    for line_ in subprocess.run(['ps', '-axo', 'pid=,ppid='], capture_output=True, text=True, timeout=20).stdout.splitlines():
+                    for line_ in subprocess.run(['ps', '-axo', 'pid=,ppid='], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=20).stdout.splitlines():
                         a_, b_ = (line_.split() + ['', ''])[:2]
                         if b_ == str(pid_) and a_.isdigit():
                             kids.append(int(a_))
@@ -17589,7 +17589,7 @@ def keep_converting():
             recently_done = cur.get('state') == 'finished' and time.time() - (cur.get('at') or 0) < 12 * 3600 and not load(os.path.join(home, 'convert-new.json'), [])   # (films just brought in: started for them)
             if os.path.exists(script) and not alive and not recently_done:
                 import subprocess
-                running = 'convert.py' in subprocess.run(['ps', '-axo', 'command'], capture_output=True, text=True, timeout=10).stdout
+                running = 'convert.py' in subprocess.run(['ps', '-axo', 'command'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=10).stdout
                 if not running:
                     args = ['go', 'now']   # (any time it isn't in use: John, 12 Nov 2026, "That 2am 8am rule was changed to any time not in use")
                     awake = ['/usr/bin/caffeinate', '-i'] if os.path.exists('/usr/bin/caffeinate') else []
@@ -17625,7 +17625,7 @@ def serve():
     # the media server; nine at once on 21 Nov 2026, load 85, and the site couldn't update)
     try:
         import subprocess, signal
-        for line_ in subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, timeout=20).stdout.splitlines():
+        for line_ in subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=20).stdout.splitlines():
             pid_, _, cmd_ = line_.strip().partition(' ')
             if 'duplicates.py json' in cmd_ and pid_.isdigit() and int(pid_) != os.getpid():
                 os.kill(int(pid_), signal.SIGTERM)
