@@ -53,14 +53,27 @@ MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 
 
 def status(f):
-    """A24's word for where a film is, as its page shows it: Coming Jan 29, Now Playing, Rent Or Buy."""
+    """A24's word for where a film is, as its page shows it: Coming Jan 29, Now Playing, Rent Or Buy. Only a film A24 has out at home is
+    Rent Or Buy (its phase home_ent); one only announced, or without a trailer yet, is coming too, not out (Elden Ring, The Chaperones,
+    Deathmatch, Dennis were listed as out: John, 15 Dec 2026, "The A24 check in admin has said a few films are out but they should be in
+    the Coming section"). In cinemas: Now Playing, unless it came out long ago (Moonlight's re-release), when it's out at home too."""
+    import datetime
     ph = (f.get('live_phase') or '').lower()
-    if ph == 'trailer':
-        if f.get('release_date_display_override'):
-            return 'Coming ' + f['release_date_display_override']
-        d = (f.get('release_date') or '')[:10]
-        return 'Coming %s %d' % (MONTHS[int(d[5:7]) - 1], int(d[8:10])) if len(d) == 10 else 'Coming Soon'
-    return 'Now Playing' if ph == 'theatrical' else 'Rent Or Buy'
+    d = (f.get('release_date') or '')[:10]
+    today = datetime.date.today()
+    try:
+        rd = datetime.date(int(d[:4]), int(d[5:7]), int(d[8:10])) if len(d) == 10 else None
+    except ValueError:
+        rd = None
+    if ph == 'home_ent':
+        return 'Rent Or Buy'
+    if ph == 'theatrical':
+        return 'Rent Or Buy' if rd and (today - rd).days > 365 else 'Now Playing'
+    if f.get('release_date_display_override'):
+        return 'Coming ' + f['release_date_display_override']
+    if rd and rd > today:
+        return 'Coming %s %d' % (MONTHS[rd.month - 1], rd.day) + (', %d' % rd.year if rd.year != today.year else '')
+    return 'Coming Soon' if not rd or rd > today else 'Rent Or Buy'
 
 
 def from_api():

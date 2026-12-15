@@ -2976,9 +2976,11 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       (A.films || []).forEach(function (f) { var i = got(f); if (!i) miss.push(f); else if (!inA24[i.id]) loose.push(f); });
       var row = function (f) { return '<div class="mrow" data-t="' + esc(gxFold(f.t)) + '" data-y="' + esc(f.y || '') + '"><span class="y">' + f.y + '</span><b>' + esc(f.t) + '</b><span class="d">' + esc((f.d || []).join(', ')) + '</span><span class="s">' + esc(f.s || '') + '</span></div>'; };
       var out = !miss.length ? '<p class="stat">Every film in A24’s list is in Grifflix.</p>' : '';
-      var soon = miss.filter(function (f) { return /coming/i.test(f.s); }), now = miss.filter(function (f) { return !/coming/i.test(f.s); });
+      // (not out yet, or only in cinemas, is Coming: only a film out to rent or buy is Out now: John, 15 Dec 2026, "The A24 check in admin has
+      // said a few films are out but they should be in the Coming section")
+      var soon = miss.filter(function (f) { return /coming|now playing/i.test(f.s); }), now = miss.filter(function (f) { return !/coming|now playing/i.test(f.s); });
       if (now.length) out += '<h3>Out now<small>' + now.length + '</small></h3>' + now.map(row).join('');
-      if (soon.length) out += '<h3>Coming<small>' + soon.length + '</small></h3>' + soon.map(row).join('');
+      if (soon.length) out += '<h3>Coming, or only in cinemas<small>' + soon.length + '</small></h3>' + soon.map(row).join('');
       if (loose.length) out += '<h3>In Grifflix, not in the A24 collection<small>' + loose.length + '</small></h3>' + loose.map(row).join('');
       $('#a24miss').innerHTML = out;
       $('#a24mnote').textContent = (A.films || []).length + ' films in A24’s own list (a24films.com/films, as it was on ' + new Date(A.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '): ' + miss.length + ' not in Grifflix. Checked against Grifflix each time this is opened.';
