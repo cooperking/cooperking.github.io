@@ -1115,10 +1115,19 @@ CANCEL = os.path.join(HOME, 'fetch-cancelled.json')
 CANCEL_NAMES = os.path.join(HOME, 'fetch-cancelled-names.json')   # (when each was cancelled: the gateway's)
 CX_GONE = os.path.join(HOME, 'fetch-cancelled-gone.json')
 # (releases known to hold another episode or film than their names say: never fetched, but cancelled as John would cancel them, so they're
-# deleted from TorBox with what he cancels. FLUX's "Ghosts US S06E03 Died Hard A Ghosts Christmas Special Part One" is episode 1, the first
-# part of Halloween 6: The Mirror, frame for frame: John, 15 Dec 2026, "ghosts episode s6 episode 3 is actually episode 1")
-MISNAMED = [(re.compile(r'Ghosts[ ._]US[ ._]S06E03[ ._]Died[ ._]Hard[ ._]A[ ._]Ghosts[ ._]Christmas[ ._]Special[ ._]Part[ ._]One.*FLUX', re.I),
-             'Ghosts S06E01 (Halloween 6: The Mirror, part 1), not S06E03')]   # (each cancelled one deleted from TorBox, and when: for the admin page)
+# deleted from TorBox with what he cancels: [(a pattern of its name, what it really is)]. None now: the copy of Ghosts S06E03 from EZTV
+# held episode 1, but the one from UIndex, the same release by its name, is episode 3: John, 15 Dec 2026, "That ghosts is the correct version")
+MISNAMED = []
+# (and that one, if it was cancelled by the rule there was, cancelled no longer)
+try:
+    _c = [x for x in json.load(open(CANCEL)) or [] if isinstance(x, str)]
+    _g = [x for x in _c if re.search(r'Ghosts[ ._]US[ ._]S06E03[ ._]Died[ ._]Hard', x, re.I)]
+    if _g:
+        with open(CANCEL + '.tmp', 'w') as _f:
+            json.dump([x for x in _c if x not in _g], _f)
+        os.replace(CANCEL + '.tmp', CANCEL)
+except (OSError, ValueError, TypeError):
+    pass   # (each cancelled one deleted from TorBox, and when: for the admin page)
 # (John's cancelled downloads deleted from TorBox an hour after he cancels them, so he can bring one back till then: John, 11 Dec 2026,
 # "I just cancelled the download of Bladerunner 2049 as I accidentally added a huge file - can relevant downloads be removed"; and those
 # he cancelled before, when that left them there, too: "yes do all that")
