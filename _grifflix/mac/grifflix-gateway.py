@@ -5757,6 +5757,20 @@ def make_handler(g):
                     return self.send_json(403, {'error': 'Not a media server address that can be looked at.'})
                 qq = {k[2:]: v for k, v in q.items() if k.startswith('q.')}
                 return self.send_json(200, {'answer': g.jf.call('GET', path, None, qq or None)})
+            if what == 'sub':   # (a film's text subtitles as the media server gives them, read only: id=, index= (the stream's), ms= (its
+                # media source, if not the film's own id), at= (the first cue shown, from 0), n= (how many, up to 400). To see what's in a
+                # track: John, 15 Dec 2026, "the English subs of HoneyMoon Killers are in two languages")
+                iid, ms_ = q.get('id') or '', q.get('ms') or q.get('id') or ''
+                if not (re.match(r'^[0-9a-f]{32}$', iid) and re.match(r'^[0-9a-f]{32}$', ms_) and str(q.get('index') or '').isdigit()):
+                    return self.send_json(400, {'error': 'id=, index= (and ms=) needed.'})
+                try:
+                    txt = g.jf.raw('GET', '/Videos/%s/%s/Subtitles/%d/0/Stream.srt' % (iid, ms_, int(q['index']))).decode('utf-8', 'replace')
+                except Exception as e:
+                    return self.send_json(502, {'error': str(e)[:300]})
+                cues = [c_.strip() for c_ in re.split(r'\r?\n\s*\r?\n', txt) if c_.strip()]
+                at_ = int(q.get('at')) if str(q.get('at') or '').isdigit() else 0
+                n_ = min(int(q.get('n')) if str(q.get('n') or '').isdigit() else 60, 400)
+                return self.send_json(200, {'cues': len(cues), 'at': at_, 'text': cues[at_:at_ + n_]})
             if what == 'motd':   # (Movie of the Day's days, from= to= (default 3 days back, 14 on): each day's film, and whether the media server
                 # still has it: a day whose film has gone is left out of the site's calendar, and nothing goes out that morning (John, 15 Dec
                 # 2026, "Why hasn't today's film gone out?"). Asked only, nothing changed.)
