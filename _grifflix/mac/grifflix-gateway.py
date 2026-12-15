@@ -5757,6 +5757,32 @@ def make_handler(g):
                     return self.send_json(403, {'error': 'Not a media server address that can be looked at.'})
                 qq = {k[2:]: v for k, v in q.items() if k.startswith('q.')}
                 return self.send_json(200, {'answer': g.jf.call('GET', path, None, qq or None)})
+            if what == 'motd':   # (Movie of the Day's days, from= to= (default 3 days back, 14 on): each day's film, and whether the media server
+                # still has it: a day whose film has gone is left out of the site's calendar, and nothing goes out that morning (John, 15 Dec
+                # 2026, "Why hasn't today's film gone out?"). Asked only, nothing changed.)
+                import datetime as dt_
+                t_ = dt_.date.today()
+                fr_ = str(q.get('from') or (t_ - dt_.timedelta(days=3)).isoformat())
+                to_ = str(q.get('to') or (t_ + dt_.timedelta(days=14)).isoformat())
+                c_ = g.store.d['calendars']['motd']
+                days_ = {d: i for d, i in (c_.get('days') or {}).items() if fr_ <= d <= to_}
+                ext_ = c_.get('ext') or {}
+                have_ = {it['Id']: it for it in g.by_ids(list(days_.values()))}
+                rm_ = g.store.d.get('remap') or {}
+                out_ = {}
+                for d in sorted(days_):
+                    i = days_[d]
+                    it = have_.get(i)
+                    out_[d] = {'id': i, 'there': bool(it), 'name': (it or {}).get('Name') or (ext_.get(i) or {}).get('name'),
+                               'year': (it or {}).get('ProductionYear') or (ext_.get(i) or {}).get('year'), 'ext': i in ext_,
+                               'remap': rm_.get(i), 'note': (c_.get('notes') or {}).get(d)}
+                empty_ = []
+                d_ = dt_.date.fromisoformat(fr_)
+                while d_.isoformat() <= to_:
+                    if d_.isoformat() not in days_:
+                        empty_.append(d_.isoformat())
+                    d_ += dt_.timedelta(days=1)
+                return self.send_json(200, {'days': out_, 'empty': empty_})
             return self.send_json(404, {'error': 'Nothing called that.'})
 
         def api_autoupdate(self, me, user, q, b):
