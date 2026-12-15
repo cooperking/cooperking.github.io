@@ -1912,6 +1912,9 @@ def fresh_in(x, pins):
     return x['id'] in pins or bool(x.get('fetched')) or bool(x.get('urgent'))
 
 
+MAC_BLIP = re.compile(r'no G-Drive|Interrupted system call|timed? ?out|Connection (reset|refused|lost)|Broken pipe|Network is|Resource temporarily|Input/output error|No such file or directory', re.I)
+
+
 def to_mac(items):
     """Everything there is to do, on the one queue, which John's Mac works through (John, 25 Nov 2026, "as the conversions don't run on my
     mac mini when my mac is on, and my mac is on most of the time, there's really no point in the queue being in two places. Queue everything
@@ -1955,11 +1958,18 @@ def to_mac(items):
         if x.get('redo') or x.get('extra') or x['id'] in have or x['id'] in passed or time.time() - sent.get(x['id'], 0) < 3600 or not os.path.exists(x['path']) or held_(x):
             continue   # (a language John put right is the Mac mini's own: minutes, and only it can; one put on in the last hour, being handed out now)
         if x['id'] in failed_:
-            try:
-                if os.path.getsize(x['path']) == (failed_[x['id']] or {}).get('size'):
+            f_ = failed_[x['id']] or {}
+            # (one that failed through no fault of its own (the G-Drive not there on his Mac, a read cut short): tried again by itself six
+            # hours on, up to three times. Held till its file changed, Yojimbo and Enlightened's The Key waited from 3 and 6 Dec with both Macs
+            # idle, their notice gone from the admin page after three days: John, 15 Dec 2026, "conversions still don't seem to be working")
+            if MAC_BLIP.search(str(f_.get('why') or '')) and int(f_.get('n') or 1) < 3 and time.time() - float(f_.get('at') or 0) > 6 * 3600:
+                pass
+            else:
+                try:
+                    if os.path.getsize(x['path']) == f_.get('size'):
+                        continue
+                except OSError:
                     continue
-            except OSError:
-                continue
         e = dict({'id': x['id'], 'name': x['name'], 'at': int(time.time()), 'from': 'mini', 'why': (x.get('why') or '')[:160], 'kind': x.get('mode') or 'convert', 'save': x.get('save') or 0,
                   'play': plays_first(x)},
                  **({'force': True} if x.get('mode') == 'shrink' else {}), **({'big': x['big']} if x.get('mode') == 'remux' and x.get('big') else {}))
