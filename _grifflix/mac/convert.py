@@ -2293,7 +2293,7 @@ def tag_lang(path, code):
             call('POST', '/Library/Media/Updated', {'Updates': [{'Path': path, 'UpdateType': 'Modified'}]})
         except Exception:
             pass
-        log('Language: %s marked as %s, on John’s word' % (os.path.basename(path), NAMES.get(code, code)))
+        log('Language: %s marked as %s, on John’s word' % (os.path.basename(path), NAMES.get(SAME.get(code, code), code)))
         return True
     except Exception as e:
         log('Language: couldn’t mark %s as %s: %s' % (os.path.basename(path), code, e))
@@ -2574,6 +2574,60 @@ def stardust_back(st):
 
 if CMD == 'go' and not st.get('stardust_1215') and stardust_back(st):
     st['stardust_1215'] = int(time.time())
+    save_state(st)
+
+
+def drop_sub_lang(path, code, name):
+    """A film's built-in subtitles in one language taken out of its file, in place: everything else copied as it is, nothing re-encoded, the
+    copy checked (as long, all but the subtitles there), then put where the film was, so it stays the same film with the same date added;
+    the media server told. True when done or nothing to do; False to try again next time."""
+    if not os.path.exists(path):
+        log('Subtitles: %s isn’t there, so nothing taken out' % name)
+        return True
+    tmp = path + '.grifflix-subs.mp4'
+    try:
+        pr_ = subprocess.run([ffprobe, '-v', 'error', '-show_entries', 'stream=index,codec_type:stream_tags=language:format=duration', '-of', 'json', path],
+                             capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300)
+        j_ = json.loads(pr_.stdout or '{}')
+        drop = [x['index'] for x in j_.get('streams') or [] if x.get('codec_type') == 'subtitle' and (x.get('tags') or {}).get('language') in (code, SAME.get(code))]
+        if not drop:
+            log('Subtitles: %s has none in %s, so nothing taken out' % (name, NAMES.get(SAME.get(code, code), code)))
+            return True
+        cmd = [ffmpeg, '-v', 'error', '-y', '-i', path, '-map', '0']
+        for i_ in drop:
+            cmd += ['-map', '-0:%d' % i_]
+        cmd += ['-c', 'copy', '-map_metadata', '0', '-map_chapters', '0', '-movflags', '+faststart', tmp]
+        r = subprocess.run(cmd, capture_output=True, timeout=3600)
+        if r.returncode or not os.path.exists(tmp):
+            raise RuntimeError((r.stderr or b'').decode('utf-8', 'replace')[-200:] or 'no copy made')
+        p2 = subprocess.run([ffprobe, '-v', 'error', '-show_entries', 'stream=index,codec_type:stream_tags=language:format=duration', '-of', 'json', tmp],
+                            capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300)
+        j2 = json.loads(p2.stdout or '{}')
+        d1, d2 = float((j_.get('format') or {}).get('duration') or 0), float((j2.get('format') or {}).get('duration') or 0)
+        n1, n2 = len(j_.get('streams') or []), len(j2.get('streams') or [])
+        if abs(d1 - d2) > 2 or n2 != n1 - len(drop) or os.path.getsize(tmp) < os.path.getsize(path) * .98:
+            raise RuntimeError('the copy wasn’t right (%.0f s against %.0f s, %d streams against %d)' % (d2, d1, n2, n1 - len(drop)))
+        os.replace(tmp, path)
+        try:
+            call('POST', '/Library/Media/Updated', {'Updates': [{'Path': path, 'UpdateType': 'Modified'}]})
+        except Exception:
+            pass
+        log('Subtitles: %s’s %s subtitles taken out of its file (%d track%s), on John’s word' % (name, NAMES.get(SAME.get(code, code), code), len(drop), '' if len(drop) == 1 else 's'))
+        return True
+    except Exception as e:
+        log('Subtitles: couldn’t take %s’s %s subtitles out (tried again next time): %s' % (name, NAMES.get(SAME.get(code, code), code), e))
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        return False
+
+
+# (The Honeymoon Killers' Greek subtitles, garbled in the file and shown by Chrome over the English: John, 15 Dec 2026, "I don't need Greek
+# subtitles - get rid of them")
+if CMD == 'go' and not st.get('hk_greek_1215') and os.path.isdir('/Volumes/G-Drive/Grifflix/Movies') and drop_sub_lang(
+        '/Volumes/G-Drive/Grifflix/Movies/The Honeymoon Killers (1969)/The Honeymoon Killers (1969).mp4', 'ell', 'The Honeymoon Killers'):
+    st['hk_greek_1215'] = int(time.time())
     save_state(st)
 
 
