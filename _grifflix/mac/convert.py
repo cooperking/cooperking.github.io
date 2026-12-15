@@ -2479,6 +2479,68 @@ if 'libx264' not in subprocess.run([ffmpeg, '-hide_banner', '-encoders'], captur
     sys.exit('This ffmpeg has no H.264 encoder. Tell Claude.')
 
 
+def stardust_back(st):
+    """Stardust Memories put back, once: on 9 Dec 2026 its download's 3-minute Trailer.mkv went in place of the film (gdrive.py, fixed 15 Dec),
+    and the film, already repackaged, was kept in Grifflix Originals. The trailer to the film's Extras, the film back in its folder, and its
+    collections, calendar days, lists and date added moved over to it by the follow-up (remap-add.json), as for a better copy (John, 15 Dec
+    2026, "yes"). Only if both files are still as found: the trailer under 200 MB, the film over an hour long."""
+    d_ = '/Volumes/G-Drive/Grifflix/Movies/Stardust Memories (1980)'
+    tr_, film_ = d_ + '/Stardust Memories (1980).mkv', '/Volumes/G-Drive/Grifflix/Grifflix Originals/Movies/Stardust Memories (1980)/Stardust Memories (1980).mp4'
+    to_ = d_ + '/Stardust Memories (1980).mp4'
+    if not os.path.isdir('/Volumes/G-Drive/Grifflix/Movies'):   # (not the Mac mini, or its drive not there yet: left for when it is)
+        return False
+    try:
+        if not (os.path.exists(tr_) and os.path.exists(film_)) or os.path.exists(to_) or os.path.getsize(tr_) > 2e8:
+            log('Stardust Memories: not put back (its files aren’t as they were found)')
+            return True
+        pr_ = subprocess.run([ffprobe, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', film_], capture_output=True, text=True,
+                             encoding='utf-8', errors='replace', timeout=120)
+        if float((pr_.stdout or '0').strip() or 0) < 3600:
+            log('Stardust Memories: not put back (the copy in Grifflix Originals isn’t the whole film)')
+            return True
+        old_id = added = None
+        sets_ = []
+        r = call('GET', '/Users/%s/Items' % s['jf_user_id'], Recursive='true', IncludeItemTypes='Movie', Fields='Path,DateCreated', SearchTerm='Stardust Memories')
+        it = next((x for x in g(r, 'Items', []) if g(x, 'Path') == tr_), None)
+        if it:
+            old_id, added = g(it, 'Id'), g(it, 'DateCreated')
+            bs = call('GET', '/Users/%s/Items' % s['jf_user_id'], Recursive='true', IncludeItemTypes='BoxSet')
+            for b_ in g(bs, 'Items', []):
+                kids = call('GET', '/Users/%s/Items' % s['jf_user_id'], ParentId=g(b_, 'Id'))
+                if any(g(k, 'Id') == old_id for k in g(kids, 'Items', [])):
+                    sets_.append(g(b_, 'Id'))
+        os.makedirs(d_ + '/Extras', exist_ok=True)
+        xt_ = d_ + '/Extras/Trailer.mkv'
+        if os.path.exists(xt_):
+            xt_ = d_ + '/Extras/Trailer (2).mkv'
+        shutil.move(tr_, xt_)
+        shutil.move(film_, to_)
+        try:
+            os.rmdir(os.path.dirname(film_))
+        except OSError:
+            pass
+        if old_id:
+            ra = os.path.join(HOME, 'remap-add.json')
+            cur = json.load(open(ra)) if os.path.exists(ra) else {}
+            cur[old_id] = {'to': to_, 'sets': sets_, 'added': added}
+            json.dump(cur, open(ra + '.tmp', 'w'))
+            os.replace(ra + '.tmp', ra)
+            st.setdefault('dates', {})[to_] = {'added': added, 'name': 'Stardust Memories', 'at': int(time.time())}
+        call('POST', '/Library/Media/Updated', {'Updates': [{'Path': tr_, 'UpdateType': 'Deleted'}, {'Path': to_, 'UpdateType': 'Created'},
+                                                            {'Path': xt_, 'UpdateType': 'Created'}]})
+        log('Stardust Memories: the film put back from Grifflix Originals, and its trailer (which had come in its place on 9 Dec) moved to its Extras; '
+            'its %d collection(s), calendar days and lists follow it' % len(sets_))
+        return True
+    except Exception as e:
+        log('Stardust Memories: couldn’t put it back (tried again next time): %s' % e)
+        return False
+
+
+if CMD == 'go' and not st.get('stardust_1215') and stardust_back(st):
+    st['stardust_1215'] = int(time.time())
+    save_state(st)
+
+
 def hw_test():
     """Whether this Mac's own video chip makes HEVC through this ffmpeg: 'q' (at a quality), 'b' (at a set rate only), or '' (not at all:
     the slow careful encoder, as before). Tried once on a second of test picture, not taken on trust (28 Nov 2026)."""
