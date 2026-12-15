@@ -287,7 +287,7 @@
    "sound": [
     "Dark",
     "Energetic",
-    "Dreamy"
+    "Joyful"
    ],
    "claude": [
     "Dark",
@@ -5071,8 +5071,8 @@
    "moodFrom": "Claude",
    "sound": [
     "Romantic",
-    "Bittersweet",
-    "Dark"
+    "Dark",
+    "Bittersweet"
    ],
    "claude": [
     "Bittersweet",
@@ -9202,8 +9202,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Mellow",
     "Melancholy",
+    "Mellow",
     "Romantic"
    ],
    "claude": [
@@ -12769,8 +12769,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Energetic",
-    "Playful",
-    "Joyful"
+    "Joyful",
+    "Playful"
    ],
    "claude": [
     "Uplifting",
@@ -25100,8 +25100,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Romantic",
-    "Playful",
-    "Joyful"
+    "Joyful",
+    "Playful"
    ],
    "claude": [
     "Dreamy",
@@ -27252,7 +27252,7 @@
    "moodMix": [
     [
      "Joyful",
-     30
+     31
     ],
     [
      "Uplifting",
@@ -27270,7 +27270,7 @@
      [
       [
        "Joyful",
-       30
+       31
       ],
       [
        "Uplifting",
@@ -27437,7 +27437,7 @@
       ],
       [
        "Playful",
-       21
+       22
       ]
      ]
     ]
@@ -27562,7 +27562,7 @@
     ],
     [
      "Joyful",
-     14
+     15
     ]
    ],
    "moodEvidence": [
@@ -27580,7 +27580,7 @@
       ],
       [
        "Joyful",
-       14
+       15
       ]
      ]
     ]
@@ -27680,7 +27680,7 @@
    "artist": "The Staple Singers",
    "moods": [
     "Joyful",
-    "Romantic"
+    "Energetic"
    ],
    "moodMix": [
     [
@@ -27688,11 +27688,11 @@
      18
     ],
     [
-     "Romantic",
+     "Energetic",
      17
     ],
     [
-     "Energetic",
+     "Romantic",
      17
     ]
    ],
@@ -27706,11 +27706,11 @@
        18
       ],
       [
-       "Romantic",
+       "Energetic",
        17
       ],
       [
-       "Energetic",
+       "Romantic",
        17
       ]
      ]
@@ -27719,8 +27719,8 @@
    "moodFrom": "Weighed up",
    "sound": [
     "Joyful",
-    "Romantic",
-    "Energetic"
+    "Energetic",
+    "Romantic"
    ],
    "listeners": "none",
    "styles": [
@@ -28172,16 +28172,16 @@
    "title": "Must of Got Lost",
    "artist": "The J. Geils Band",
    "moods": [
-    "Melancholy",
-    "Energetic"
+    "Energetic",
+    "Melancholy"
    ],
    "moodMix": [
     [
-     "Melancholy",
+     "Energetic",
      20
     ],
     [
-     "Energetic",
+     "Melancholy",
      20
     ],
     [
@@ -28195,11 +28195,11 @@
      100,
      [
       [
-       "Melancholy",
+       "Energetic",
        20
       ],
       [
-       "Energetic",
+       "Melancholy",
        20
       ],
       [
@@ -28211,8 +28211,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Melancholy",
     "Energetic",
+    "Melancholy",
     "Joyful"
    ],
    "listeners": "none",
@@ -28305,12 +28305,13 @@
    "title": "A Lickin",
    "artist": "Breastfist",
    "moods": [
-    "Mellow"
+    "Mellow",
+    "Dreamy"
    ],
    "moodMix": [
     [
      "Mellow",
-     34
+     33
     ],
     [
      "Dreamy",
@@ -28328,7 +28329,7 @@
      [
       [
        "Mellow",
-       34
+       33
       ],
       [
        "Dreamy",
@@ -28582,7 +28583,7 @@
    "moodMix": [
     [
      "Joyful",
-     24
+     25
     ],
     [
      "Uplifting",
@@ -28600,7 +28601,7 @@
      [
       [
        "Joyful",
-       24
+       25
       ],
       [
        "Uplifting",
@@ -28866,7 +28867,7 @@
     ],
     [
      "Dark",
-     23
+     24
     ],
     [
      "Bittersweet",
@@ -28884,7 +28885,7 @@
       ],
       [
        "Dark",
-       23
+       24
       ],
       [
        "Bittersweet",
@@ -29243,7 +29244,7 @@
    "moodMix": [
     [
      "Mellow",
-     43
+     42
     ],
     [
      "Melancholy",
@@ -29261,7 +29262,7 @@
      [
       [
        "Mellow",
-       43
+       42
       ],
       [
        "Melancholy",
@@ -29751,11 +29752,11 @@
    "moodMix": [
     [
      "Dreamy",
-     89
+     90
     ],
     [
      "Mellow",
-     9
+     8
     ],
     [
      "Dark",
@@ -29769,11 +29770,11 @@
      [
       [
        "Dreamy",
-       89
+       90
       ],
       [
        "Mellow",
-       9
+       8
       ],
       [
        "Dark",
@@ -30413,7 +30414,7 @@
     ],
     [
      "Joyful",
-     29
+     30
     ],
     [
      "Playful",
@@ -30431,7 +30432,7 @@
       ],
       [
        "Joyful",
-       29
+       30
       ],
       [
        "Playful",
@@ -30910,7 +30911,7 @@
    "moodMix": [
     [
      "Playful",
-     53
+     54
     ],
     [
      "Energetic",
@@ -30928,7 +30929,7 @@
      [
       [
        "Playful",
-       53
+       54
       ],
       [
        "Energetic",
@@ -31458,7 +31459,7 @@
    "moodMix": [
     [
      "Romantic",
-     31
+     30
     ],
     [
      "Joyful",
@@ -31476,7 +31477,7 @@
      [
       [
        "Romantic",
-       31
+       30
       ],
       [
        "Joyful",
@@ -31579,11 +31580,11 @@
    "moodMix": [
     [
      "Joyful",
-     33
+     34
     ],
     [
      "Mellow",
-     13
+     12
     ],
     [
      "Playful",
@@ -31597,11 +31598,11 @@
      [
       [
        "Joyful",
-       33
+       34
       ],
       [
        "Mellow",
-       13
+       12
       ],
       [
        "Playful",
@@ -31698,11 +31699,11 @@
    "moodMix": [
     [
      "Dreamy",
-     51
+     52
     ],
     [
      "Romantic",
-     16
+     15
     ],
     [
      "Mellow",
@@ -31716,11 +31717,11 @@
      [
       [
        "Dreamy",
-       51
+       52
       ],
       [
        "Romantic",
-       16
+       15
       ],
       [
        "Mellow",
@@ -31899,11 +31900,11 @@
    "moodMix": [
     [
      "Melancholy",
-     45
+     46
     ],
     [
      "Mellow",
-     30
+     29
     ],
     [
      "Bittersweet",
@@ -31917,11 +31918,11 @@
      [
       [
        "Melancholy",
-       45
+       46
       ],
       [
        "Mellow",
-       30
+       29
       ],
       [
        "Bittersweet",
@@ -32022,7 +32023,7 @@
     ],
     [
      "Playful",
-     24
+     25
     ],
     [
      "Joyful",
@@ -32040,7 +32041,7 @@
       ],
       [
        "Playful",
-       24
+       25
       ],
       [
        "Joyful",
@@ -32112,7 +32113,7 @@
    "moodMix": [
     [
      "Playful",
-     67
+     68
     ],
     [
      "Joyful",
@@ -32130,7 +32131,7 @@
      [
       [
        "Playful",
-       67
+       68
       ],
       [
        "Joyful",
@@ -32451,6 +32452,120 @@
     "post-punk revival",
     "rock",
     "synthpop"
+   ],
+   "check": true
+  },
+  "39lnzOIUCSNaQmgBHoz7rt": {
+   "n": 309,
+   "title": "Everyday",
+   "artist": "Buddy Holly, The Crickets",
+   "moods": [
+    "Mellow"
+   ],
+   "moodMix": [
+    [
+     "Mellow",
+     48
+    ],
+    [
+     "Romantic",
+     23
+    ],
+    [
+     "Melancholy",
+     10
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Mellow",
+       48
+      ],
+      [
+       "Romantic",
+       23
+      ],
+      [
+       "Melancholy",
+       10
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Mellow",
+    "Romantic",
+    "Melancholy"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Folk",
+    "Alternative Rock",
+    "Pop Rock"
+   ],
+   "genres": [
+    "Rock"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Rock",
+     61
+    ],
+    [
+     "Pop",
+     18
+    ],
+    [
+     "Folk",
+     9
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     71,
+     [
+      [
+       "Rock",
+       86
+      ],
+      [
+       "Pop",
+       14
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     29,
+     [
+      [
+       "Folk",
+       32
+      ],
+      [
+       "Indie",
+       28
+      ],
+      [
+       "Pop",
+       27
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "pop",
+    "pop rock",
+    "rock",
+    "rock and roll",
+    "rockabilly"
    ],
    "check": true
   }

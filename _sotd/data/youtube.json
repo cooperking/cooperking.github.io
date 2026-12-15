@@ -7845,6 +7845,50 @@
 ],
 "embed":true,
 "secs":220
+},
+"39lnzOIUCSNaQmgBHoz7rt":{
+"n":309,
+"checked":"2026-12-15",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"EqWwy6BCxxU",
+"title":"Everyday",
+"channel":"Buddy Holly - Topic",
+"score":103
+},
+{
+"id":"sSf1TsJdscU",
+"title":"Everyday",
+"channel":"Buddy Holly - Topic",
+"score":103
+},
+{
+"id":"nu2Z9ZQNaeg",
+"title":"Everyday",
+"channel":"Buddy Holly - Topic",
+"score":103
+},
+{
+"id":"GMezwtB1oCU",
+"title":"Buddy Holly - Everyday",
+"channel":"nocturon",
+"score":65
+}
+],
+"id":"EqWwy6BCxxU",
+"title":"Everyday",
+"channel":"Buddy Holly - Topic",
+"kind":"audio",
+"score":103,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":131
 }
 }
 }

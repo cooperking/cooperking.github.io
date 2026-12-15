@@ -4350,6 +4350,26 @@
 "job":"Song moods and genres",
 "at":"2026-12-14T12:59:43+00:00"
 }
+},
+"39lnzOIUCSNaQmgBHoz7rt":{
+"v":1,
+"n":309,
+"title":"Everyday",
+"artist":"Buddy Holly, The Crickets",
+"album":"Buddy Holly",
+"artists":[
+"3wYyutjgII8LJVVOLrGI0D",
+"4r7JUeiYy24L7BuzCq9EjR"
+],
+"song":null,
+"albumPage":"Buddy Holly (album)",
+"checked":"2026-12-15",
+"run":{
+"id":49503047615,
+"n":1217,
+"job":"Song moods and genres",
+"at":"2026-12-15T09:10:25+00:00"
+}
 }
 },
 "artists":{
@@ -19063,6 +19083,105 @@
 ],
 "url":"https://musicbrainz.org/artist/0f8bd5a7-c915-4e00-a035-fe3969e9a9b1"
 }
+},
+"3wYyutjgII8LJVVOLrGI0D":{
+"name":"Buddy Holly",
+"qid":"Q5977",
+"found":"wikidata",
+"wiki":"Buddy Holly",
+"checked":"2026-12-15",
+"mb":{
+"mbid":"d352f5dd-3023-4565-a7bb-52396bf8821d",
+"name":"Buddy Holly",
+"type":"Person",
+"gender":"Male",
+"country":"United States",
+"beginArea":"Lubbock",
+"begin":"1936-09-07",
+"end":"1959-02-03",
+"ended":true,
+"disambiguation":"1950s rock & roll singer‐songwriter",
+"url":"https://musicbrainz.org/artist/d352f5dd-3023-4565-a7bb-52396bf8821d"
+}
+},
+"4r7JUeiYy24L7BuzCq9EjR":{
+"name":"The Crickets",
+"qid":"Q2143703",
+"found":"wikidata",
+"wiki":"The Crickets",
+"checked":"2026-12-15",
+"mb":{
+"mbid":"de9a19b3-531b-4df3-ae90-4763fe282946",
+"name":"The Crickets",
+"type":"Group",
+"country":"United States",
+"beginArea":"Lubbock",
+"begin":"1957-02",
+"end":"2016-02-06",
+"ended":true,
+"disambiguation":"band originally with Buddy Holly",
+"members":[
+{
+"name":"Buddy Holly",
+"from":"1957-02",
+"to":"1959-02-03",
+"ended":true,
+"roles":[]
+},
+{
+"name":"David Box",
+"from":"1960",
+"to":"1960",
+"ended":true,
+"roles":[]
+},
+{
+"name":"Niki Sullivan",
+"from":null,
+"to":"1958",
+"ended":true,
+"roles":[
+"guitar"
+]
+},
+{
+"name":"Jerry Allison",
+"from":null,
+"to":null,
+"ended":false,
+"roles":[]
+},
+{
+"name":"Glen D. Hardin",
+"from":null,
+"to":null,
+"ended":false,
+"roles":[]
+},
+{
+"name":"Waylon Jennings",
+"from":null,
+"to":null,
+"ended":false,
+"roles":[]
+},
+{
+"name":"Joe B. Mauldin",
+"from":null,
+"to":null,
+"ended":false,
+"roles":[]
+},
+{
+"name":"Sonny Curtis",
+"from":null,
+"to":null,
+"ended":true,
+"roles":[]
+}
+],
+"url":"https://musicbrainz.org/artist/de9a19b3-531b-4df3-ae90-4763fe282946"
+}
 }
 },
 "pages":{
@@ -21927,6 +22046,24 @@
 "url":"https://en.wikipedia.org/wiki/Twenty_One_%28Mystery_Jets_album%29",
 "rev":1379250325,
 "text":"Twenty One is the second studio album by Mystery Jets, released in the UK on 24 March 2008.\nThe first single from the album, \"Young Love\" featuring Laura Marling, was released on 10 March 2008.\nThe album originally reached #50 in the UK Albums Chart but was hastily rereleased with an additional cover of Aztec Camera's hit single \"Somewhere in My Heart\" to coincide with the release of eighties-themed single \"Two Doors Down\" (featuring sax by Nik Carter), which peaked at #24 in the UK Singles Chart. This new version of the album peaked at #42 in the charts.\n\"Young Love\", \"Two Doors Down\" and \"Half in Love with Elizabeth\" were released as singles. All three songs, in addition to \"Flakes\" (which was released as a free download of the week via the UK iTunes Store) had music videos shot for them. The 7\" vinyl EP of \"Half in Love with Elizabeth\" features the band performing \"Flakes\" with Florence Welch of Florence + the Machine performing vocals, this one of her earliest releases, following the release of her first single \"Kiss with a Fist\" by only a few months."
+},
+"Buddy Holly":{
+"title":"Buddy Holly",
+"url":"https://en.wikipedia.org/wiki/Buddy_Holly",
+"rev":1391512887,
+"text":"Charles Hardin Holley (September 7, 1936 – February 3, 1959), known professionally by his stage name Buddy Holly, was an American singer, songwriter, lead guitarist and co-founder of the Crickets, who was a pioneering figure of rock and roll. He was born to a musical family in  Lubbock, Texas, during the Great Depression, and learned to play guitar and sing alongside his two siblings. \nHolly made his first appearance on local television in 1952, and the following year he formed the group Buddy and Bob with his friend Bob Montgomery. In 1955, after opening once for Elvis Presley, Holly decided to pursue a music career. He played with Presley three times that year, and his band's style shifted from country and western to rock and roll. In October that year, when Holly opened for Bill Haley & His Comets, he was spotted by Nashville scout Eddie Crandall, who helped him get a contract with Decca Records.\nHolly's recording sessions at Decca were produced by Owen Bradley, who had become famous for producing orchestrate country hits for stars like Patsy Cline. Unhappy with Bradley's musical style and control in the studio, Holly went to producer Norman Petty in  Clovis, New Mexico and recorded demos. Petty became the band's manager and sent the demo to Brunswick Records, which released it as a single credited to the Crickets, a name chosen by the band to subvert Decca's contract limitations. In September 1957, \"That'll Be the Day\" topped the US and UK singles charts. Its success was followed in October by \"Peggy Sue\".\nThe \"Chirping\" Crickets, released in November 1957, reached number five on the UK Albums Chart. Holly made his second appearance on The Ed Sullivan Show in January 1958 and soon after toured Australia and then the UK. In early 1959, he assembled a new band, consisting of Waylon Jennings (bass), Tommy Allsup (guitar), and Carl Bunch (drums), and embarked on a tour of the Midwestern US. After a show in Clear Lake, Iowa, Holly chartered an airplane to travel to his next show in Moorhead, Minnesota. Soon after takeoff, the plane crashed, killing Holly, Ritchie Valens, the Big Bopper, and pilot Roger Peterson in a crash immortalized by Don McLean as \"The Day the Music Died\" in his song \"American Pie\".\nDuring his short career, Holly wrote and recorded many songs. He is often regarded as the artist who defined the traditional rock-and-roll lineup of two guitars, bass, and drums. Holly was a major influence on later popular music artists, including Bob Dylan, the Beatles, the Rolling Stones, Eric Clapton, the Hollies, Elton John, and Elvis Costello. Holly was in the first class of the Rock and Roll Hall of Fame, in 1986. The Hall called him an \"innovator\" for writing his own material, his experimentation with double tracking and orchestration. Rolling Stone ranked him number 13 in its list of 100 Greatest Artists of All Time.\n\n== Early life ==\nCharles Hardin Holley was born in   Lubbock, Texas, on September 7, 1936, the youngest of four children of Lawrence Odell \"L.O.\" Holley (1901–1985) and Ella Pauline Drake (1902–1990). His elder siblings were Larry (1925–2022), Travis (1927–2016), and Patricia Lou (1929–2008). Holly was of mostly English and Welsh descent and had small amounts of Native American ancestry as well. From early childhood, Holly was nicknamed \"Buddy.\" During the Great Depression, the Holleys frequently moved residence within Lubbock; L.O. changed jobs several times. Buddy Holly and his family were members of the Tabernacle Baptist Church.\nThe Holleys had an interest in music; all the family members except L.O. were able to play an instrument or sing. The elder Holley brothers performed in local talent shows; on one occasion, Buddy joined them on violin. Since he could not play it, his brother Larry greased the bow so it would not make any sound. The brothers won the contest. During World War II, Larry and Travis were called to military service. Upon his return, Larry brought with him a guitar he had bought from a shipmate while serving in the Pacific. At age 11, at his mother's urging, Buddy took piano lessons but abandoned them after nine months. He switched to the guitar after he saw a classmate playing and singing on the school bus. Buddy's parents initially bought him a steel guitar, but he insisted that he wanted a guitar like his brother's. His parents bought him an acoustic guitar from a local pawnshop, and he learned how to play it from Travis.\nEarly musical influenced included Hank Williams, Jimmie Rodgers, Moon Mullican, Bill Monroe, Hank Snow, Bob Wills, and the Carter Family. At Roscoe Wilson Elementary, Holly became friends with Bob Montgomery, and the two played together, practicing with songs by The Louvin Brothers and Johnnie & Jack. They both listened to the radio programs Grand Ole Opry on WSM, Louisiana Hayride on KWKH, and Big D Jamboree. At the same time, Holly played with other musicians he met in high school, including Sonny Curtis and Jerry Allison. In 1952 Holly and Jack Neal participated as a duo billed as Buddy and Jack in a talent contest on a local television show. After Neal left, he was replaced by Montgomery, and they were billed as Buddy and Bob. They soon started performing on the Sunday Party show on KDAV in 1953 and performed live gigs in Lubbock. At that time, Holly was influenced by late-night radio stations that played blues and R&B. He would sit in his car with Curtis and tune to distant radio stations that could be received only at night, when local transmissions ceased. Holly then modified his music by blending his earlier country and western influence with rock and roll..\n\n== Career ==\nBy 1955, after graduating from Lubbock High School, Holly decided to pursue a full-time career in music. He was further encouraged after seeing Elvis Presley perform live in Lubbock. Presley's act was booked by Pappy Dave Stone of KDAV. In February, Holly opened for Presley at the Fair Park Coliseum, in April at the Cotton Club, and again in June at the Coliseum. By that time, Holly had incorporated into his band Larry Welborn on the stand-up bass and Allison on drums, as his style shifted from country and western to rock and roll due to seeing Presley's performance. In October, Stone booked Bill Haley & His Comets and placed Holley as the opening act to be seen by Nashville scout Eddie Crandall. Impressed, Crandall persuaded Grand Ole Opry manager Jim Denny to seek a recording contract for Holley. Stone sent a demo tape, which Denny forwarded to Paul Cohen, who signed the band to Decca Records in February 1956. In the contract, Decca misspelled Holly's surname as \"Holly\", and from then on he was known as Buddy Holly, instead of his real name Holley.\nOn January 26, 1956, Holly attended his first formal recording session, which was produced by Owen Bradley. He attended two more sessions in Nashville, but with the producer selecting the session musicians and arrangements, Holly became increasingly frustrated by his lack of creative control. On April 16, 1956, Decca released \"Blue Days–Black Nights\" as a single, with \"Love Me\" on the B-side. Denny included Holly on a tour as the opening act for Faron Young. During the tour, they were promoted as Buddy Holly and the Two Tones, while later Decca called them Buddy Holly and the Three Tunes. The label later released Holly's second single \"Modern Don Juan\", backed with \"You Are My One Desire\". Neither single made an impression. On January 22, 1957, Decca informed Holly his contract would not be renewed, but insisted he could not record the same songs for anyone else for five years.\n\n=== The Crickets (1956–1957) ===\n\nHolly was unhappy with the results of his time with Decca, and inspired by the success of Buddy Knox's \"Party Doll\" and Jimmy Bowen's \"I'm Stickin' with You\", he visited Norman Petty, who had produced and promoted both records. Together with Allison, bassist Joe B. Mauldin, and rhythm guitarist Niki Sullivan, he went to Petty's studio in   Clovis, New Mexico . The group recorded a demo of \"That'll Be the Day\", which they had previously recorded in Nashville. In June 1956, Holly along with his older brother Larry as well as Allison and Sonny Curtis had gone to see John Ford's film The Searchers, in which John Wayne repeatedly used the phrase \"That'll be the day\". The inspired the young musicians. Now playing lead guitar, Holly achieved the sound he desired. Petty became his manager and sent the record to Brunswick Records in New York City. Holly, still under contract with Decca, could not release the record under his name, so a band name was used; Allison proposed the name \"Crickets.\" Brunswick gave Holly a basic agreement to release \"That'll Be the Day\", leaving him with both artistic control and financial responsibility for future recordings.\nImpressed with the demo, the label's executives released it without recording a new version. \"I'm Looking for Someone to Love\" was the B-side; the single was credited to The Crickets. Petty and Holly later learned that Brunswick was a subsidiary of Decca, which legally cleared future recordings under the name Buddy Holly. Recordings credited to the Crickets would be released on Brunswick, while the recordings under Holly's name were released on another subsidiary label, Coral Records. Holly concurrently held a recording contract with both labels.\nNorman Petty reasoned correctly that disc jockeys would be reluctant to play and promote multiple new records by the same artist, but would have no problem playing these same records if they were credited to different performers. Holly himself was unaware of this strategy; in a 1957 radio interview with Dale Lowery, Holly said, \"We have three records going out right now. Of course, the first one was 'That'll Be the Day', the first one released. Then we have a new one out by The Crickets, called 'Oh Boy!' and 'Not Fade Away', and then there's one out, it's the same group but it's under my name -- I don't know why they did it that way, but it went out under my name -- called 'Peggy Sue' and 'Everyday'.\" Holly's records were released with labels reading \"Buddy Holly\" or \"The Crickets\"; the band was never credited on records as \"Buddy Holly and the Crickets\" until 1962, when a compilation album was released.\n\"That'll Be the Day\" was released on May 27, 1957. Petty booked Holly and the Crickets for a tour with Irvin Feld, who had noticed the band after \"That'll Be the Day\" appeared on the R&B chart. He booked them for appearances in Washington, D.C., Baltimore, and New York City. The band was booked to play at New York's Apollo Theater, a Harlem-based theater widely known for frequently having African American-oriented entertainment, on August 16–22. They would be the first white act to perform at the theater. During the opening performances, the group did not impress the audience, but they were accepted after they included Bo Diddley's \"Bo Diddley\". By the end of their run at the Apollo, \"That'll Be the Day\" was climbing the charts. Encouraged by the single's success, Petty started to prepare two album releases; a solo album for Holly and another for the Crickets. Holly appeared on American Bandstand, hosted by Dick Clark on ABC, on August 26. Before leaving New York, the band befriended The Everly Brothers.\n\n \n\"That'll Be the Day\" topped the US \"Best Sellers in Stores\" chart on September 23 and was number one on the UK Singles Chart for three weeks in November. Three days prior, Coral released \"Peggy Sue\", backed with \"Everyday\", which was credited as Buddy Holly. \n[…]"
+},
+"The Crickets":{
+"title":"The Crickets",
+"url":"https://en.wikipedia.org/wiki/The_Crickets",
+"rev":1382368851,
+"text":"The Crickets were an American rock and roll band from Lubbock, Texas, formed by singer-songwriter Buddy Holly in January 1957. Their first hit record, \"That'll Be the Day\", released in May 1957, peaked at number one on the Billboard Top 100 chart on September 16, 1957. The sleeve of their first album, The \"Chirping\" Crickets, shows the band line-up at the time: Holly on lead vocals and lead guitar, Niki Sullivan on rhythm guitar, Jerry Allison on drums, and Joe B. Mauldin on bass. The Crickets helped set the template for subsequent rock bands, such as the Beatles, with their guitar-bass-drums line-up, performing their own material. After Holly's death in 1959, the band continued to tour and record into the 1960s and beyond with other band members through to the 21st century.\n\n=== Formation ===\n\nHolly had been making demo recordings with local musician friends since 1954. Sonny Curtis, Jerry Allison, and Larry Welborn participated in these sessions. In 1956, Holly's band, then known informally as Buddy and the Two Tones (Holly with Sonny Curtis and Don Guess; posthumous releases refer to the Three Tunes), recorded an album's worth of rockabilly numbers in Nashville, Tennessee, for Decca. The records were not more than mildly successful, and the band did not achieve financial success until 1957, when the producer and recording engineer Norman Petty recorded Holly's sessions in Clovis, New Mexico.\nHolly had already recorded for another label under his own name, so to avoid legal problems he needed a new name for his group. As the Crickets recalled in John Goldrosen's book Buddy Holly – His Life and Music, they were inspired by other groups named after birds. They were then considering insect-centered names, apparently unaware of the Bronx R&B vocal group the Crickets, who recorded for Jay-Dee. They almost chose the name Beetles; years later, the Beatles chose their name partly in homage to the Crickets.\nThe Crickets were lead guitarist and vocalist Buddy Holly, drummer Jerry Allison, bassist Joe B. Mauldin, and rhythm guitarist Niki Sullivan. Sullivan dropped out after a little more than one year to resume his education. The Crickets, now a trio, continued to make stage and TV appearances and recorded more songs, many composed by the band members.\n\n=== Early success ===\n\nIn 1957, Norman Petty arranged for the Crickets' recordings to be marketed under two names. The solo vocals were released as being performed by Buddy Holly, and the songs with dubbed backing vocals were issued as being sung by the Crickets. Petty reasoned correctly that disc jockeys might be reluctant to program a single artist too heavily but would play records by two seemingly different groups. Some disc jockeys referred to the band as \"Buddy Holly and the Crickets\", but record labels never used this wording until after Holly's death. In August 1957, the group would make history by becoming the first white act to perform at the Apollo Theater in Harlem, New York since it became a venue focused on provided African American entertainment.\nIn March 1958, the band toured the United Kingdom, playing 50 shows in 25 days. That same year, Holly broke with producer Petty and moved to New York to be more involved with the publishing and recording businesses. Allison and Mauldin chose not to move and returned to Lubbock. Holly now recorded under his own name with the studio musicians Tommy Allsup and Carl Bunch. Allsup, Bunch, and Waylon Jennings toured with him shortly after Holly left the Crickets. Allison and Mauldin looked forward to rejoining Holly after he would return from the 1959 Winter Dance Party Tour through the northern Midwest. In the meantime, Mauldin, Allison, and Sonny Curtis (a friend and collaborator of Holly's) began recording new songs as the Crickets, with vocals by Earl Sinks. While they were recording, it was announced that Holly had died in a plane crash while on tour.\n\n=== After Holly's death ===\n\nThe Crickets, now with vocalist Earl Sinks, went on performing after Holly's death. David Box, a native of Lubbock, Texas, who sang in a manner similar to Holly, joined the group as lead vocalist for their 1960 single \"Dont Cha Know\"/\"Peggy Sue Got Married\", released as Coral 62238 after the departure of Sinks. Curtis was not in the band, as he was completing military service. Box, who had left the group in 1960, died in a charter plane crash on October 23, 1964, while touring as a solo singer.\nIn April 1960, the Crickets backed the Everly Brothers on their first UK concert tour but were not billed as their backing group. By 1962, the Crickets consisted of Curtis, Allison, Glen D. Hardin, and Jerry Naylor. That year, the Crickets' version of the Gerry Goffin–Carole King song \"Don't Ever Change\" (Liberty Records), featuring Naylor on lead vocals, reached the top five in the British single charts. Also in 1962 they released Bobby Vee Meets the Crickets, an album with Bobby Vee on lead vocals. For their 1962 UK tour, Allison was temporarily out of the group because of commitments with the U.S. Air Force.\nIn 1963, the Crickets hit the UK top 40 twice more, with the singles \"My Little Girl\" and \"Don't Try to Change Me\", the last of their recordings to reach the charts. The band continued to record. In 1964, the Crickets issued their version of the surf rock song \"California Sun\" for their album of the same title. In 1970, Jerry Allison and Sonny Curtis performed backing vocals for Eric Clapton for his first solo album titled Eric Clapton.\nPersonnel changes were made over the years, with Curtis and Allison remaining relative constants. For the 1971 album Rockin' 50s Rock n' Roll (which consisted mostly of remakes of Holly-era material), the group consisted of Curtis, Allison and Doug Gilmore. For the 1973 album Bubblegum, Bop, Ballad and Boogies, the line-up featured Curtis, Allison, Hardin and bassist Ric Grech. (Grech was a member in 1973 and 1974.) Steven Krikorian, later to record as the new wave artist Tonio K., joined the group as a vocalist shortly thereafter, as did guitarists Albert Lee and Nick van Maarth, replacing Hardin. The 1973 album Remnants and the 1974 album A Long Way from Lubbock featured the sextet of Allison, Curtis, Krikorian, Grech, Lee and van Maarth.\nIn 1978, the award-winning film The Buddy Holly Story, starring Gary Busey as Holly, presented an engaging but inaccurate depiction of the band's early years. Allison and Mauldin's names were altered to Jesse Charles and Ray Bob Simmons, respectively, to avoid legal action due to their rights being sold to another film production that was also working on Holly's story. Niki Sullivan, Sonny Curtis, Bob Montgomery, Don Guess, and Larry Welborn were written out of the film. The Crickets gave a thumbs down review of the film wherein Allison expressed his dislike on the portrayal of his fictional counterpart Jesse Charles: vulgar, racist, alcoholic, and profane.\nIn the 1980s, Waylon Jennings called to ask the Crickets to open for him on a tour. They stayed with him for five years. Gordon Payne, one of his guitarists, played lead guitar on a few gigs when Curtis broke his arm. Payne joined the Crickets as lead guitarist and singer when Curtis left. This Allison-Mauldin-Payne lineup toured for about ten years, including visits to the UK and Sweden.  They releasing an LP called \"Three Piece\" on Roller Coaster Records with additional input from Jim Horn (sax), Wayne Jackson (trumpet) and Dennis Burnside (keyboards). In the UK, Paul McCartney recorded the Crickets’ single \"T Shirt\" in his studio and played piano on the track. During this time a Swedish Television Company recorded a film showing JI, Joe B and Gordon touring the UK and Sweden, as well as at home in Tennessee. It was called My Love Is Bigger than a Cadillac. In 1994, Gordon Payne left, largely retiring from music at that point to spend more time his with family. Sonny Curtis and Glen D. Hardin returned, restoring the group back to a quartet. After recording \"Well All Right\" with Nanci Griffith, the group toured the UK with Griffith and her Orchestra.\n\n==== 21st century ====\n\nThe Crickets released The Crickets and Their Buddies in 2004, featuring classics from all parts of their career, with performances by several prominent artists, including Eric Clapton, Rodney Crowell, Waylon Jennings, Nanci Griffith, John Prine, Graham Nash, and Bobby Vee. The album was produced and mixed by Greg Ladanyi and included editing and additional mixes by Dave Carlock, Rob Hill, and Rogers Masson. For the album, the Crickets officially consisted of Allison, Curtis and Mauldin; former members Albert Lee (guitar) and Glen D. Hardin (keyboards) also played throughout, and one-time member Steven Krikorian (now known as Tonio K.) was the lead vocalist on two tracks.\nOn October 28, 2008, the Crickets were inducted into the Musicians Hall of Fame and Museum in Nashville, Tennessee. They performed \"Peggy Sue\", \"Not Fade Away\" and \"That'll Be the Day\" at the ceremony, accompanied by guest guitarist Keith Richards. \nOn April 14, 2012, the Crickets were inducted into the Rock and Roll Hall of Fame by a special committee charged with correcting the omission of the band with Holly when he was first inducted in 1986. The inducted members were Jerry Allison, Sonny Curtis, Joe B. Mauldin, and Niki Sullivan. The group was unable to attend the ceremony because Mauldin was ill. Mauldin died from cancer on February 7, 2015, in Nashville, Tennessee.\nOn February 6, 2016, \"The Crickets & Buddies\" performed in Clear Lake, Iowa, at the Surf Ballroom, the site of Holly's last performance. Members of previous line-ups appeared, including Sonny Curtis, Glen D. Hardin, Albert Lee, Tommy Allsup, Gordon Payne and others. After the show, Allison announced that it was the group's final performance.\nAllison died of cancer on August 22, 2022.\nCurtis died on September 19, 2025."
+},
+"Buddy Holly (album)":{
+"title":"Buddy Holly (album)",
+"url":"https://en.wikipedia.org/wiki/Buddy_Holly_%28album%29",
+"rev":1328843717,
+"text":"Buddy Holly is the debut solo studio album by Buddy Holly. It was released by Coral Records on February 20, 1958. The album, featuring a rare photo of Holly without his trademark glasses on the front cover, collects Holly's four hit singles released on the Coral label; \"Words of Love\", \"Peggy Sue\", \"I'm Gonna Love You Too\", and \"Rave On!\". The backing group was Buddy Holly's band, the Crickets."
 }
 },
 "about":"What the song facts are written from. pages: English Wikipedia articles, CC BY-SA 4.0, trimmed (each with its address and revision). artists[].mb: MusicBrainz (CC0). Made by _sotd/about.py."
