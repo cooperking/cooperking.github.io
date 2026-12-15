@@ -780,6 +780,52 @@ def lang_name(x):
     return NAMES.get(l, l.upper() if l else 'unnamed')
 
 
+TWO = {'sv': 'swe', 'da': 'dan', 'no': 'nor', 'nb': 'nor', 'fi': 'fin', 'nl': 'dut', 'pl': 'pol', 'cs': 'cze', 'hu': 'hun', 'el': 'gre',
+       'tr': 'tur', 'fa': 'per', 'he': 'heb', 'hi': 'hin', 'ar': 'ara', 'ca': 'cat', 'th': 'tha', 'uk': 'ukr', 'ro': 'rum', 'is': 'ice'}
+
+
+def own_lang(item):
+    """The language TMDB gives as a film's own, or for an episode its series' ('eng', as the soundtracks name it); '' when not known. Read
+    from the gateway's answers (tmdb-langs.json), else asked of TMDB once and kept in the converter's state. A series has no country in the
+    media server's details, so an episode with two soundtracks was a guess: Ghosts' Christmas part 2, an American series, came in heard in
+    Portuguese (John, 15 Dec 2026)."""
+    try:
+        it_ = call('GET', '/Users/%s/Items/%s' % (s['jf_user_id'], item['id']), Fields='ProviderIds') or {}
+        if g(it_, 'SeriesId'):
+            it_ = call('GET', '/Users/%s/Items/%s' % (s['jf_user_id'], g(it_, 'SeriesId')), Fields='ProviderIds') or {}
+            tid = str((g(it_, 'ProviderIds', {}) or {}).get('Tmdb') or '')
+            tid = 'tv:' + tid if tid else ''
+        else:
+            tid = str((g(it_, 'ProviderIds', {}) or {}).get('Tmdb') or '')
+        if not tid:
+            return ''
+        TL, mine = load_json(os.path.join(HOME, 'tmdb-langs.json')) or {}, st.setdefault('tmdb_langs', {})
+        l2 = TL.get(tid) or mine.get(tid)
+        if l2 is None and s.get('tmdb_key'):
+            k_, h_, q_ = s['tmdb_key'], {'Accept': 'application/json', 'User-Agent': 'Grifflix'}, {}
+            if k_.startswith('eyJ'):
+                h_['Authorization'] = 'Bearer ' + k_
+            else:
+                q_['api_key'] = k_
+            u_ = 'https://api.themoviedb.org/3/%s/%s' % (('tv', tid[3:]) if tid.startswith('tv:') else ('movie', tid))
+            try:
+                import ssl
+                try:
+                    import certifi
+                    cx_ = ssl.create_default_context(cafile=certifi.where())
+                except ImportError:
+                    cx_ = ssl.create_default_context()
+                with urllib.request.urlopen(urllib.request.Request(u_ + ('?' + urllib.parse.urlencode(q_) if q_ else ''), headers=h_), timeout=30, context=cx_) as r_:
+                    l2 = (json.loads(r_.read()).get('original_language') or '').lower()
+            except urllib.error.HTTPError as e:
+                l2 = '' if e.code == 404 else None
+            if l2 is not None:
+                mine[tid] = l2
+        return SAME.get(l2 or '') or TWO.get(l2 or '') or ''
+    except Exception:
+        return ''
+
+
 def commentary(a):
     return bool((a.get('disposition') or {}).get('comment')) or 'comment' in ((a.get('tags') or {}).get('title') or '').lower()
 
@@ -870,6 +916,10 @@ def pick_sound(audio, item, s):
             return fit[0], 'the language of %s' % c, False
         if fit:   # (more than one of its languages, as Canada's English and French: the file's default among them, unsure)
             return ([a for a in fit if a in d] or fit)[0], 'one of the languages of %s' % c, True
+    ol_ = own_lang(item)   # (no country, or none of its soundtracks in its country's language: the language TMDB gives as its own)
+    fit = [a for a in cand if ol_ and lang(a) == ol_]
+    if fit:
+        return ([a for a in fit if a in d] or fit)[0], '%s, its own language (TMDB)' % NAMES.get(ol_, ol_), False
     return (d or cand)[0], 'a guess: ' + ('none of its soundtracks is in the language of %s' % ', '.join(where[:2]) if where else 'its country isn’t known'), True
 
 
@@ -1167,13 +1217,14 @@ def convert(item, ffmpeg, ffprobe, st):
     # (always an MP4: the one kind of file every browser, phone and TV plays whole; an .mkv no browser does. A new name, so Jellyfin makes it
     # a new item, and calendars, lists, progress and collections follow it (the remap below): John, 12 Nov 2026)
     mkv = False
-    dst = base + '.mp4'
+    dst = item.get('dest') or base + '.mp4'   # (a film made again from its original kept elsewhere: in place of the one there now)
+    was_ = item.get('dest') or src   # (where the film was: its new file in the same place, the same item)
     pf = (v.get('pix_fmt') or '')
     remux = item.get('mode') == 'remux'   # (the picture as it is, whatever it is: converted later if it needs to be)
     # the new file is made outside the libraries ("Grifflix Converting", beside them on the same drive), so Jellyfin
     # doesn't list it as a new film while it's being made (John, 8 Nov 2026: Back to the Future showed as newest at 11%)
     roots = [l for vf_ in call('GET', '/Library/VirtualFolders') or [] for l in g(vf_, 'Locations', [])]
-    root = next((r for r in roots if src.startswith(r.rstrip('/') + '/')), os.path.dirname(src))
+    root = next((r for r in roots if was_.startswith(r.rstrip('/') + '/')), os.path.dirname(was_))
     work = os.path.join(os.path.dirname(root.rstrip('/')), 'Grifflix Converting')
     os.makedirs(work, exist_ok=True)
     tmp = os.path.join(work, os.path.basename(base) + '.grifflix-converting' + ('.mkv' if mkv else '.mp4'))
@@ -1604,14 +1655,14 @@ def convert(item, ffmpeg, ffprobe, st):
         # Topper Takes a Trip, made again on John's Mac with the same name, came back as added on 9 Dec 2026, among the new films: John,
         # 10 Dec 2026, "Why is Topper take a trip in my recently added section? I don't recall downloading it")
         st.setdefault('dates', {})[dst] = {'added': added, 'name': item['name'], 'at': int(time.time())}
-    if dst != src and not item.get('extra'):   # a new name: Jellyfin will make it a new item; noted, so everything follows it once it's seen
+    if dst != was_ and not item.get('extra'):   # a new name: Jellyfin will make it a new item; noted, so everything follows it once it's seen
         st['remap'][item['id']] = {'to': dst, 'sets': sets_holding(item['id']), 'added': added}
     if not item.get('premade'):   # (one made on John's Mac: its record goes to convert-external.json, merged by the converter running here.
         # Saved over the converter's own state, it was all that state held, every film's record, and every language for John to check gone
         # with it, until that converter next saved; for good, if it started again first: Apartment Zero's question, 8 Dec 2026)
         save_state(st)
     try:
-        call('POST', '/Library/Media/Updated', {'Updates': [{'Path': src, 'UpdateType': 'Deleted'}, {'Path': dst, 'UpdateType': 'Created' if dst != src else 'Modified'}]})
+        call('POST', '/Library/Media/Updated', {'Updates': [{'Path': src, 'UpdateType': 'Deleted'}, {'Path': dst, 'UpdateType': 'Created' if dst != was_ else 'Modified'}]})
     except Exception:
         pass
 
@@ -2328,9 +2379,12 @@ def redos():
             if code and os.path.exists(x.get('to') or '') and not watching() and tag_lang(x['to'], code):
                 st['ask'].pop(k, None)
         elif c and c != x.get('chose') and os.path.exists(x.get('to') or ''):
-            out.append({'id': k, 'name': x['name'], 'year': x.get('year'), 'path': x['to'], 'mode': 'remux', 'redo': True, 'urgent': True,
-                        'why': ('your choice: its soundtrack %s first' % c.split(':')[1]) if c.startswith('track:') else 'your language: ' + c,
-                        'mins': 0, 'gb': round(os.path.getsize(x['to']) / 1e9, 1)})
+            # (made from the original kept beside it, where there is one: the new file has only the soundtrack guessed, the others dropped,
+            # so John's choice of another wasn't there to choose and the guess was kept, the flag taken down: Ghosts S06E04, 15 Dec 2026)
+            ko_ = x.get('kept') if x.get('kept') and os.path.exists(x['kept']) and not c.startswith('track:') else None
+            out.append(dict({'id': k, 'name': x['name'], 'year': x.get('year'), 'path': ko_ or x['to'], 'mode': 'remux', 'redo': True, 'urgent': True,
+                             'why': ('your choice: its soundtrack %s first' % c.split(':')[1]) if c.startswith('track:') else 'your language: ' + c,
+                             'mins': 0, 'gb': round(os.path.getsize(ko_ or x['to']) / 1e9, 1)}, **({'dest': x['to']} if ko_ else {})))
     for k, x in st['ask'].items():   # (how many soundtracks each has, for the admin page's choice of another: one asked before this was counted)
         if 'sounds' not in x:
             try:
@@ -2653,6 +2707,73 @@ if CMD == 'go' and not st.get('hk_date_1215'):
     st.setdefault('dates', {})['id:411acd2397660dc04f8d4835ca1ca531'] = {'added': '2026-11-30T13:30:01.53Z', 'name': 'The Honeymoon Killers', 'at': int(time.time())}
     st['hk_date_1215'] = int(time.time())
     save_state(st)
+
+
+def ghosts_s6e1(st):
+    """Once: Ghosts S06E03 as it came ("Ghosts US S06E03 Died Hard A Ghosts Christmas Special Part One ... FLUX") is episode 1, the first
+    part of Halloween 6: The Mirror, frame for frame (John, 15 Dec 2026, "ghosts episode s6 episode 3 is actually episode 1"). That copy,
+    Amazon's own at 9 Mbps, is the better of the two: it becomes episode 1, and the one there till now (a 0.4 GB re-encode) goes to Grifflix
+    Originals, ready to delete; episode 1 keeps its date added. True when done, or when there's nothing to do."""
+    d_ = '/Volumes/G-Drive/Grifflix/TV/Ghosts (2021)/Season 06'
+    p3, p1 = os.path.join(d_, 'Ghosts US S06E03.mp4'), os.path.join(d_, 'Ghosts (2021) S06E01.mp4')
+    if not os.path.isdir(d_):
+        return False   # (the drive not there: tried again next time)
+    if not os.path.exists(p3):
+        return True
+    if watching():
+        return False
+    keep = '/Volumes/G-Drive/Grifflix/Grifflix Originals/TV/Ghosts (2021)/Season 06/Ghosts (2021) S06E01 (the smaller copy, replaced).mp4'
+    try:
+        if os.path.getsize(p3) != 1562120614 or not os.path.exists(p1) or os.path.getsize(p1) != 387520325:
+            log('Ghosts S06E03 (really episode 1): not the files looked at, changed since: left as they are')
+            return True
+        e1 = call('GET', '/Users/%s/Items/%s' % (s['jf_user_id'], '2c3d48193d7f9f98872c13dfdfb1599e')) or {}
+        if g(e1, 'DateCreated'):
+            st.setdefault('dates', {})['id:2c3d48193d7f9f98872c13dfdfb1599e'] = {'added': g(e1, 'DateCreated'), 'name': 'Ghosts S06E01', 'at': int(time.time())}
+        os.makedirs(os.path.dirname(keep), exist_ok=True)
+        shutil.move(p1, keep)
+        try:
+            os.replace(p3, p1)
+        except OSError:
+            shutil.move(keep, p1)   # (episode 1 put back as it was)
+            raise
+    except Exception as e:
+        log('Ghosts S06E03 (really episode 1): couldn’t put it right: %s' % str(e)[:200])
+        return False
+    try:
+        call('POST', '/Library/Media/Updated', {'Updates': [{'Path': p3, 'UpdateType': 'Deleted'}, {'Path': p1, 'UpdateType': 'Modified'}]})
+    except Exception:
+        pass
+    log('Ghosts S06E03 as it came is episode 1 (Halloween 6: The Mirror, part 1), on John’s word: Amazon’s copy of it (1.6 GB) is episode 1 '
+        'now, the smaller copy there before put in Grifflix Originals, ready to delete; episode 3 (Died Hard: A Ghosts Christmas, part 1) '
+        'still to come')
+    try:
+        with open(os.path.join(HOME, 'record.jsonl'), 'a', encoding='utf-8') as f_:
+            f_.write(json.dumps({'at': time.strftime('%Y-%m-%d %H:%M:%S'), 'what': 'episode renumbered', 'film': 'Ghosts S06E03 → S06E01',
+                                 'from': p3, 'to': p1, 'replaced_kept_at': keep}, ensure_ascii=False) + '\n')
+    except Exception:
+        pass
+    return True
+
+
+if CMD == 'go' and not st.get('ghosts_e1_1215') and ghosts_s6e1(st):
+    st['ghosts_e1_1215'] = int(time.time())
+    save_state(st)
+# (and Ghosts S06E04 made again in English from its original, kept: an American series, heard in Portuguese, the guess when its series'
+# country wasn't known. John's answer for it, as he'd give it on the admin page)
+if CMD == 'go' and not st.get('ghosts_e4_1215'):
+    try:
+        P_ = load_json(PRIO) or {}
+        if (st.get('ask') or {}).get('78e5ecd360b4feba3a0779dac3ea2618') and not (P_.get('langs') or {}).get('78e5ecd360b4feba3a0779dac3ea2618'):
+            P_.setdefault('langs', {})['78e5ecd360b4feba3a0779dac3ea2618'] = 'English'
+            with open(PRIO + '.tmp', 'w') as f_:
+                json.dump(P_, f_)
+            os.replace(PRIO + '.tmp', PRIO)
+            log('Ghosts S06E04: to be made again in English, its own language, from its original kept')
+        st['ghosts_e4_1215'] = int(time.time())
+        save_state(st)
+    except Exception as e:
+        log('Ghosts S06E04: %s' % str(e)[:200])
 
 
 def hw_test():
