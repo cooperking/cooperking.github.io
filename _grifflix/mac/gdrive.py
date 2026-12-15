@@ -128,8 +128,10 @@ def extra_of(path):
 # (an extra in the film's own folder, not in one of the above: its name says so, or it's one of a disc's other titles, smaller than a film;
 # never the folder's biggest video. Bob le Flambeur's "Extra - Journal d'un Malfrat.mkv" and Le Million's "title01.mkv" were each offered
 # as a copy of their film already here: John, 6 Dec 2026, "There's an already here notice on a few films that are actually extras")
+# (and one named only what it is, "Trailer.mkv" or "Teaser 2": Stardust Memories' Trailer.mkv, its download's last file, went in place of the
+# film itself, 9 Dec 2026, found 15 Dec)
 XNAME = re.compile(r'^\s*(?:(?:extras?|bonus(?: features?)?|featurettes?|supplements?|special features?)\b|(?:interviews?|trailers?|teasers?|deleted scenes?|behind the scenes|'
-                   r'(?:the )?making of|commentary|introduction|intro|outtakes?)\s*[-–—:._]|.*[-_](?:behindthescenes|deleted|featurette|interview|scene|short|trailer|other|extra)$)', re.I)
+                   r'(?:the )?making of|commentary|introduction|intro|outtakes?)\s*(?:[-–—:._]|\d{0,2}\s*$)|.*[-_](?:behindthescenes|deleted|featurette|interview|scene|short|trailer|other|extra)$)', re.I)
 DISCT = re.compile(r'^(?:title|t)[ _]?\d{1,3}$|_t\d{1,3}$', re.I)   # (MakeMKV's names for a disc's titles: title01, B1_t01)
 
 
@@ -2587,6 +2589,25 @@ def _run(check):
                 return
             if rw is not None:
                 log('  %s: picture worth %.2f, the one here %.2f' % (title, rw, rl_['worth']))
+        rt_ = runtime_of(p.get('tid'))
+        if p.get('replace') and os.path.exists(p['replace']) and rt_ and wof_ and wof_ < rt_ * .6:
+            # (far shorter than the film: a trailer or an extra, never in its place; Stardust Memories' 3-minute Trailer.mkv replaced the film,
+            # 9 Dec 2026, found 15 Dec)
+            log('  %s: this is %s minutes long and the film %d: not the film, so the one here kept, this not%s' % (title, wof_, rt_, TB_GOES if src['remote'] == 'torbox' else ' (left in %s)' % src['name']))
+            try:
+                os.remove(part)
+            except OSError:
+                pass
+            seen[key] = int(time.time())
+            if src['remote'] == 'torbox':
+                got_ok(key)
+            came(False, 'far shorter than the film (%s minutes of %d)' % (wof_, rt_))
+            try:
+                json.dump(seen, open(SEEN + '.tmp', 'w'))
+                os.replace(SEEN + '.tmp', SEEN)
+            except OSError:
+                pass
+            return
         if p.get('replace') and os.path.exists(p['replace']):   # (a better copy: in place of the one here)
             try:
                 dest, kept = replace_film(p['replace'], part, ext, root, title)
