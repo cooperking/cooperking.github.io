@@ -1050,7 +1050,19 @@ def fingerprint(path):
 CUT = 'its file is cut off'
 
 
-def whole_file(ffprobe, f, dur=None):
+def tmdb_rt(item):
+    """A film's running time on TMDB, in minutes, as the gateway keeps it (~/Grifflix/tmdb-runtimes.json); 0 if not known or not a film."""
+    try:
+        if item.get('extra'):
+            return 0
+        it_ = call('GET', '/Users/%s/Items/%s' % (s['jf_user_id'], item['id'])) or {}
+        tid_ = (g(it_, 'ProviderIds', {}) or {}).get('Tmdb')
+        return int((json.load(open(os.path.join(HOME, 'tmdb-runtimes.json'))).get(str(tid_ or '')) or {}).get('rt') or 0) if tid_ else 0
+    except Exception:
+        return 0
+
+
+def whole_file(ffprobe, f, dur=None, rt=0):
     """Whether a film's file holds all of it: (True, None) when it does, (False, minutes where it stops) when its index lists the whole film
     and its data stops partway, (None, None) if it can't be told. Such a file says it's 111 minutes long and plays to 47, whatever is done
     (John, 10 Dec 2026, Backrooms: "it stops at 47 no matter what I do"); the length a file says it has comes from its index, so that alone
@@ -1091,19 +1103,37 @@ def whole_file(ffprobe, f, dur=None):
                 sd_ = d
             need += float(nb) if nb else float(x.get('bit_rate') or 0) * sd_ / 8
         frac = os.path.getsize(f) / need if need else None
-        # (anything in its last minute, picture or sound: a file cut short has neither there, but a whole one can have its sound run on past its
-        # picture, The Boxer's Blu-ray by 7 minutes, and was refused as cut off for it, 15 Dec 2026)
-        q = subprocess.run([ffprobe, '-v', 'error', '-read_intervals', '%.1f%%+40' % max(0, d - 60), '-show_entries', 'packet=pts_time',
-                            '-of', 'csv=p=0', f], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
-        late = 0
-        for l_ in q.stdout.split():
-            try:
-                late += float(l_.strip().rstrip(',')) >= d - 90
-            except ValueError:
-                pass
-        mp4_ = 'mp4' in ((j.get('format') or {}).get('format_name') or '')
+        def last_minute(sel):   # (how many packets of the stream chosen are in its last minute and a half)
+            q = subprocess.run([ffprobe, '-v', 'error', '-select_streams', sel, '-read_intervals', '%.1f%%+40' % max(0, d - 60), '-show_entries',
+                                'packet=pts_time', '-of', 'csv=p=0', f], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
+            n_ = 0
+            for l_ in q.stdout.split():
+                try:
+                    n_ += float(l_.strip().rstrip(',')) >= d - 90
+                except ValueError:
+                    pass
+            return n_
+        late = last_minute('v:0') or last_minute('a:0')
         if late == 0:
-            return False, round(frac * d / 60, 1) if frac and frac < 1 else None
+            # (nothing there, picture or sound: its picture read through to where it really ends, as a player meets it (the gateway's cut_real),
+            # and whole if that's within 3 minutes of its length or of the film's own running time on TMDB (rt, minutes). The Boxer's Blu-ray
+            # copy says 120 minutes and its picture ends at 117, TMDB's 114; and Stardust Memories was refused too, 15 Dec 2026)
+            ffmpeg_ = os.path.join(os.path.dirname(ffprobe), os.path.basename(ffprobe).replace('ffprobe', 'ffmpeg')) if os.path.dirname(ffprobe) else 'ffmpeg'
+            r_ = subprocess.run([ffmpeg_, '-v', 'error', '-nostdin', '-i', f, '-map', '0:v:0', '-c', 'copy', '-f', 'null', '-', '-progress', 'pipe:1', '-nostats'],
+                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=1800)
+            end_ = 0.0
+            for l_ in r_.stdout.splitlines():
+                if l_.startswith('out_time_us='):
+                    try:
+                        end_ = max(end_, int(l_.split('=', 1)[1]) / 1e6)
+                    except ValueError:
+                        pass
+            if end_ <= 0:
+                return None, None
+            if end_ >= d - 180 or (rt and end_ >= rt * 60 - 180):
+                return True, None
+            return False, round(end_ / 60, 1)
+        mp4_ = 'mp4' in ((j.get('format') or {}).get('format_name') or '')
         if frac is not None and frac < (0.95 if mp4_ else 0.93):
             return (False, round(frac * d / 60, 1) if frac < 1 else None) if mp4_ else (None, None)
         return True, None
@@ -1124,7 +1154,7 @@ def convert(item, ffmpeg, ffprobe, st):
     info = probe(ffprobe, src)
     dur = float((info.get('format') or {}).get('duration') or 0)
     if not item.get('plan_only') and dur:   # (a file that stops partway: nothing to make from it, and not tried again; on the Replace tab)
-        wh_, at_ = whole_file(ffprobe, src, dur)
+        wh_, at_ = whole_file(ffprobe, src, dur, tmdb_rt(item))
         if wh_ is False:
             raise RuntimeError('%s: it stops %s of its %d minutes; a whole copy is needed (on the Replace tab)' % (CUT, 'at about %s' % at_ if at_ else 'before the end', round(dur / 60)))
     streams = info.get('streams') or []
@@ -1432,7 +1462,7 @@ def convert(item, ffmpeg, ffprobe, st):
     if abs(new_dur - dur) > max(3, dur * .01):
         os.remove(tmp)
         raise RuntimeError('the new file is %.0f s long, the original %.0f s: kept the original' % (new_dur, dur))
-    nwh_, nat_ = whole_file(ffprobe, tmp, new_dur)   # (and all of it in the new file, not only its index saying so: Backrooms, 10 Dec 2026)
+    nwh_, nat_ = whole_file(ffprobe, tmp, new_dur, tmdb_rt(item))   # (and all of it in the new file, not only its index saying so: Backrooms, 10 Dec 2026)
     if nwh_ is False:
         os.remove(tmp)
         raise RuntimeError('the new file came out cut off (it stops %s of its %d minutes): kept the original' % ('at about %s' % nat_ if nat_ else 'before the end', round(dur / 60)))
@@ -1779,10 +1809,10 @@ if CMD == 'go' and not st.get('retry_1215'):
     save_state(st)
 # (once more, the films given up as cut off by stale MKV tags (whole_file, above), tried again; a file really cut off is found so again:
 # 15 Dec 2026)
-if CMD == 'go' and not (st.get('retry_1215b') and st.get('retry_1215c')):
+if CMD == 'go' and not (st.get('retry_1215b') and st.get('retry_1215c') and st.get('retry_1215d')):
     for k_ in [k_ for k_, v_ in (st.get('failed') or {}).items() if str((v_ or {}).get('why') or '').startswith(CUT)]:
         st['failed'].pop(k_, None)
-    st['retry_1215b'] = st['retry_1215c'] = int(time.time())
+    st['retry_1215b'] = st['retry_1215c'] = st['retry_1215d'] = int(time.time())
     save_state(st)
 # (the two originals kept before 10:17 on 10 Dec, deleted once: the first made carefully (a Fishing with John extra, kept to compare, a
 # rule John had taken away), and The Burmese Harp's (kept as its language was a guess, but nothing was dropped from it: every soundtrack
