@@ -1056,7 +1056,22 @@ def whole_file(ffprobe, f, dur=None):
     (John, 10 Dec 2026, Backrooms: "it stops at 47 no matter what I do"); the length a file says it has comes from its index, so that alone
     let two through in November (Backrooms, Something Wild), re-made with the data missing and their originals deleted. Its picture and
     sound by the index need more bytes than the file has (an MP4's index lists every piece; an MKV's tags give each stream's bytes), or
-    nothing can be read from its last minute."""
+    nothing can be read from its last minute.
+
+    An MKV's tags can be stale, though: ffmpeg keeps a stream's NUMBER_OF_BYTES from the disc it was made from when the picture is made again,
+    so a smaller copy looked cut off by them though it plays to the end (Beau Is Afraid, Cuckoo, Immaculate, The Actor, Vanishing Point:
+    all read through whole by the Mac mini, never repackaged; John, 15 Dec 2026, "It feels very unliely that there would be nothing left
+    to convert"). So: a file read through from start to end (cut-checks.json, the Replace tab's own check) is taken at its word; an MKV
+    whose last minute reads isn't called cut off by its tags alone (its repackaging is checked anyway: the new file's length against its
+    own, below in convert())."""
+    try:
+        rt_ = (json.load(open(os.path.expanduser('~/Grifflix/cut-checks.json'))) or {}).get(f) or {}
+        if rt_.get('size') == os.path.getsize(f) and rt_.get('end'):
+            e_ = float(rt_['end'])   # (cut only over 3 minutes short of its length, and not if it runs its length on TMDB: as the Replace tab)
+            short_ = rt_.get('secs') and e_ < float(rt_['secs']) - 180 and not (rt_.get('rt') and e_ >= float(rt_['rt']) - 180)
+            return (False, round(e_ / 60, 1)) if short_ else (True, None)
+    except Exception:
+        pass
     try:
         p = subprocess.run([ffprobe, '-v', 'error', '-show_entries', 'stream=codec_type,codec_name,bit_rate:stream_tags:stream_disposition=attached_pic:format=duration,format_name',
                             '-of', 'json', f], capture_output=True, text=True, timeout=120)
@@ -1080,8 +1095,11 @@ def whole_file(ffprobe, f, dur=None):
                 late += float(l_.strip().rstrip(',')) >= d - 90
             except ValueError:
                 pass
-        if late == 0 or (frac is not None and frac < (0.95 if 'mp4' in ((j.get('format') or {}).get('format_name') or '') else 0.93)):
+        mp4_ = 'mp4' in ((j.get('format') or {}).get('format_name') or '')
+        if late == 0:
             return False, round(frac * d / 60, 1) if frac and frac < 1 else None
+        if frac is not None and frac < (0.95 if mp4_ else 0.93):
+            return (False, round(frac * d / 60, 1) if frac < 1 else None) if mp4_ else (None, None)
         return True, None
     except Exception:
         return None, None
@@ -1752,6 +1770,13 @@ if CMD == 'go' and not st.get('retry_1215'):
     for k_ in [k_ for k_, v_ in (st.get('failed') or {}).items() if str((v_ or {}).get('why') or '').startswith('no progress in')]:
         st['failed'].pop(k_, None)
     st['retry_1215'] = int(time.time())
+    save_state(st)
+# (once more, the films given up as cut off by stale MKV tags (whole_file, above), tried again; a file really cut off is found so again:
+# 15 Dec 2026)
+if CMD == 'go' and not st.get('retry_1215b'):
+    for k_ in [k_ for k_, v_ in (st.get('failed') or {}).items() if str((v_ or {}).get('why') or '').startswith(CUT)]:
+        st['failed'].pop(k_, None)
+    st['retry_1215b'] = int(time.time())
     save_state(st)
 # (the two originals kept before 10:17 on 10 Dec, deleted once: the first made carefully (a Fishing with John extra, kept to compare, a
 # rule John had taken away), and The Burmese Harp's (kept as its language was a guess, but nothing was dropped from it: every soundtrack
