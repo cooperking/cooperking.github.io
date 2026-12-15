@@ -5771,6 +5771,26 @@ def make_handler(g):
                 at_ = int(q.get('at')) if str(q.get('at') or '').isdigit() else 0
                 n_ = min(int(q.get('n')) if str(q.get('n') or '').isdigit() else 60, 400)
                 return self.send_json(200, {'cues': len(cues), 'at': at_, 'text': cues[at_:at_ + n_]})
+            if what == 'frame':   # (one frame of a film, as a small JPEG in base64, read only: id= (the media server's), t= (seconds), w= (width,
+                # up to 960). To see what's in its picture, such as words burned into it: John, 15 Dec 2026, The Honeymoon Killers' subtitles)
+                iid = q.get('id') or ''
+                if not re.match(r'^[0-9a-f]{32}$', iid):
+                    return self.send_json(400, {'error': 'id= needed.'})
+                try:
+                    it_ = g.jf.call('GET', '/Users/%s/Items/%s' % (g.uid, iid)) or {}
+                    path = it_.get('Path') or ''
+                    if not path or not os.path.exists(path) or not inside(path):
+                        return self.send_json(404, {'error': 'Its file isn’t here.'})
+                    ff = next((c for c in ('/Applications/Jellyfin.app/Contents/MacOS/ffmpeg', '/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg') if os.path.exists(c)), 'ffmpeg')
+                    w_ = min(int(q.get('w')) if str(q.get('w') or '').isdigit() else 640, 960)
+                    r = subprocess.run([ff, '-v', 'error', '-nostdin', '-ss', str(float(q.get('t') or 60)), '-i', path, '-frames:v', '1', '-vf', 'scale=%d:-2' % w_,
+                                        '-f', 'image2', '-c:v', 'mjpeg', '-q:v', '4', 'pipe:1'], capture_output=True, timeout=60)
+                    if not r.stdout:
+                        return self.send_json(502, {'error': (r.stderr or b'').decode('utf-8', 'replace')[:300] or 'No frame.'})
+                    import base64
+                    return self.send_json(200, {'jpeg': base64.b64encode(r.stdout).decode('ascii'), 't': float(q.get('t') or 60)})
+                except Exception as e:
+                    return self.send_json(502, {'error': str(e)[:300]})
             if what == 'motd':   # (Movie of the Day's days, from= to= (default 3 days back, 14 on): each day's film, and whether the media server
                 # still has it: a day whose film has gone is left out of the site's calendar, and nothing goes out that morning (John, 15 Dec
                 # 2026, "Why hasn't today's film gone out?"). Asked only, nothing changed.)
