@@ -702,7 +702,7 @@ def in_opts(path):
 
 
 def probe(ffprobe, path):
-    r = subprocess.run([ffprobe, '-v', 'error'] + in_opts(path) + ['-print_format', 'json', '-show_format', '-show_streams', path], capture_output=True, text=True)
+    r = subprocess.run([ffprobe, '-v', 'error'] + in_opts(path) + ['-print_format', 'json', '-show_format', '-show_streams', path], capture_output=True, text=True, encoding='utf-8', errors='replace')
     return json.loads(r.stdout or '{}')
 
 
@@ -943,7 +943,7 @@ def save_pics(ffmpeg, ffprobe, src, bdst, pics, have=()):
 
     def run(args):
         try:
-            r_ = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-y', '-v', 'error'] + in_opts(src) + ['-i', src] + args, capture_output=True, text=True, timeout=3600)
+            r_ = subprocess.run([ffmpeg, '-hide_banner', '-nostdin', '-y', '-v', 'error'] + in_opts(src) + ['-i', src] + args, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=3600)
             return r_.returncode, ((r_.stderr or '').strip().splitlines() or [''])[-1][:160]
         except Exception as e:
             return 1, str(e)[:160]
@@ -1266,7 +1266,10 @@ def convert(item, ffmpeg, ffprobe, st):
         # (no longer at macOS's background priority for the drive: whenever anything else used it (Spotlight, a copy over the network)
         # that starved it to nothing, stuck at 0% for hours; it pauses the moment someone watches instead, checked every 5 seconds:
         # John, 14 Nov 2026, "It doesn't need to run on lowest priority if is just pauses when a movie is playing anyway")
-        p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, preexec_fn=lambda: os.nice(15))
+        # (its messages read as UTF-8 whatever comes, a byte that isn't shown as �: a title in another encoding (Clubbed to Death's and Noch
+        # korolej's, Russian, in Windows-1251; Moonrise's in Nov) stopped the reader, and ffmpeg, its messages unread, waited for good, given
+        # up as "no progress in 30 minutes" (John, 15 Dec 2026, "why isn't anything converting"))
+        p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding='utf-8', errors='replace', preexec_fn=lambda: os.nice(15))
         err_tail, at, second = [], [0.0], [0.0]
         def read_err():
             for line in p.stderr:   # (ffmpeg's progress lines: "... time=00:41:07.12 ...")
@@ -1742,6 +1745,13 @@ if CMD == 'go' and not st.get('retry_1214'):
     for k_ in [k_ for k_, v_ in (st.get('failed') or {}).items() if str((v_ or {}).get('why') or '').startswith('no progress in')]:
         st['failed'].pop(k_, None)
     st['retry_1214'] = int(time.time())
+    save_state(st)
+# (once more, the reader of ffmpeg's messages now taking any encoding: Clubbed to Death and Noch korolej, the films given up for no progress
+# because of it, tried again: 15 Dec 2026)
+if CMD == 'go' and not st.get('retry_1215'):
+    for k_ in [k_ for k_, v_ in (st.get('failed') or {}).items() if str((v_ or {}).get('why') or '').startswith('no progress in')]:
+        st['failed'].pop(k_, None)
+    st['retry_1215'] = int(time.time())
     save_state(st)
 # (the two originals kept before 10:17 on 10 Dec, deleted once: the first made carefully (a Fishing with John extra, kept to compare, a
 # rule John had taken away), and The Burmese Harp's (kept as its language was a guess, but nothing was dropped from it: every soundtrack

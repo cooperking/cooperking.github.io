@@ -594,7 +594,7 @@ def fetch(loc, path, part, show=False, streams=16):
 
     def watched(extra, quiet):
         for attempt in range(3):
-            pr = subprocess.Popen(args + extra, stdout=None if not quiet else subprocess.DEVNULL, stderr=subprocess.PIPE if quiet else None, text=True)
+            pr = subprocess.Popen(args + extra, stdout=None if not quiet else subprocess.DEVNULL, stderr=subprocess.PIPE if quiet else None, text=True, encoding='utf-8', errors='replace')
             errs = []
             if quiet:
                 import threading
