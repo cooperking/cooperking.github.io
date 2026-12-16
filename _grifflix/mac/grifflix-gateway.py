@@ -436,6 +436,9 @@ def cut_real(path, stop):
     return (end if end > 0 else None), errs
 
 
+CONV_WHY_V = 2   # (each film's reason read again when conv_why changes: a reason kept from an older rule said "to convert" where the converter wouldn't)
+
+
 def conv_why(ms):
     """What the converter will do to a film (as convert.py decides), or '' if it plays everywhere as it is."""
     ss = ms.get('MediaStreams') or []
@@ -464,7 +467,7 @@ def conv_why(ms):
     # HEVC or VP9, at 1080p; less for smaller), or bigger than 1080p, made smaller, slowly and carefully on the Mac mini, its night scenes checked:
     # John, 9 Dec 2026, "Go back to converting carefully")
     if v and not hdr:
-        if w > 1928 or h > 1088:
+        if w > 1928 or (h > 1088 and w * h > 1920 * 1080 * 1.25):   # (as convert.py's over_1080: not a 1920 x 1280 open-matte picture)
             return 'bigger than 1080p (%dx%d): brought down to it, carefully' % (w, h)
         vb_ = (v.get('BitRate') or 0) / 1e6
         ab_ = sum((x.get('BitRate') or 0) for x in au) / 1e6
@@ -2872,7 +2875,8 @@ def make_handler(g):
                     or 'hdrt' not in ((cache.get(it['Id']) or {}).get('r') or {}) or 'tv' not in ((cache.get(it['Id']) or {}).get('r') or {})   # (read once more for which HDR it is, and whether it's TV)
                     or 'vk' not in ((cache.get(it['Id']) or {}).get('r') or {})   # (and for its picture's own rate, frame rate and genres: the Dark scenes list, 9 Dec 2026)
                     or 'fa' not in ((cache.get(it['Id']) or {}).get('r') or {})   # (and for its average frame rate, not the doubled one: 10 Dec 2026)
-                    or 'ct' not in ((cache.get(it['Id']) or {}).get('r') or {})]   # (and for whether its file is whole: 10 Dec 2026)
+                    or 'ct' not in ((cache.get(it['Id']) or {}).get('r') or {})   # (and for whether its file is whole: 10 Dec 2026)
+                    or (cache.get(it['Id']) or {}).get('wv') != CONV_WHY_V]   # (and its reason, by the converter's rules as they are now: 16 Dec 2026)
             for n in range(0, len(need), 100):
                 r = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Ids': ','.join(need[n:n + 100]), 'Fields': 'MediaSources,Path,ProductionYear,Etag,Genres'}) or {}
                 for it in r.get('Items') or []:
@@ -2896,7 +2900,7 @@ def make_handler(g):
                     # understand the logic behind the worst picture first")
                     fps_ = next((f for f in (v.get('AverageFrameRate'), v.get('RealFrameRate')) if f and 10 <= f <= 61), 24)
                     cut_ = cut_mins(ms, it.get('RunTimeTicks'))
-                    cache[it['Id']] = {'e': it.get('Etag'), 'p': it.get('Path'), 'w0': conv_why(ms), 'r': {
+                    cache[it['Id']] = {'e': it.get('Etag'), 'p': it.get('Path'), 'w0': conv_why(ms), 'wv': CONV_WHY_V, 'r': {
                         'id': it.get('Id'), 'n': it.get('Name') if it.get('Type') != 'Episode' else '%s S%02dE%02d%s' % (it.get('SeriesName') or '?', it.get('ParentIndexNumber') or 0, it.get('IndexNumber') or 0, (' · ' + it['Name']) if it.get('Name') else ''),
                         'tv': it.get('Type') == 'Episode', 'y': it.get('ProductionYear') or '', 'w': v.get('Width') or 0, 'h': v.get('Height') or 0,
                         'v': (v.get('Codec') or '').lower(), 'b': v.get('BitDepth') or 8, 'mbps': round((ms.get('Bitrate') or v.get('BitRate') or 0) / 1e6, 1),
@@ -2951,6 +2955,32 @@ def make_handler(g):
                 return tot_
             rows = []
             checks_ = load(CUT_CHECKS, {}) or {}
+            # (and what the converter has already decided about a film, as it does (convert.py gather and to_mac): one tried and kept as it was
+            # (it saved too little, or came out with more blocks in the dark), one it gave up on, and one John is getting again, held off the
+            # queue. Listed as to convert, 36 of them on 16 Dec 2026, none of which it would ever do: John, "there is a big list of films to
+            # convert in the library section - the rules are not consistent here")
+            ns_ = load(os.path.expanduser('~/Grifflix/convert-noshrink.json'), {}) or {}
+            fl_ = st.get('failed') or {}
+            off_ = load(MACQ + '.off', {}) or {}
+
+            def decided(i_, w_, p_):
+                if not w_ or w_.startswith('to repackage'):
+                    return ''
+                if i_ in fl_:
+                    return 'tried, and left as it is: %s' % str((fl_[i_] or {}).get('why') or 'it couldn’t be converted')[:200]
+                n_ = ns_.get(i_)
+                if isinstance(n_, dict) and not ('carefully' in w_ and (n_.get('at') or 0) < 1797017400):   # (as convert.py's CEIL_SINCE)
+                    d_ = time.strftime('%d %b', time.localtime(n_['at'])).lstrip('0') if n_.get('at') else ''
+                    return 'tried%s, and left as it is: %s' % (' on ' + d_ if d_ else '', 'its night scenes came out with more blocks than the original’s' if n_.get('dark')
+                                                               else 'it would have saved too little (%s GB to %s GB)' % (n_['was_gb'], n_['made_gb']) if n_.get('was_gb') and n_.get('made_gb') else 'it saved too little')
+                o_ = off_.get(i_)
+                if isinstance(o_, dict):
+                    try:
+                        if (os.path.getsize(p_) == o_['size']) if o_.get('size') else time.time() - (o_.get('at') or 0) < 7 * 86400:
+                            return 'held off the queue: you’re getting it again' if o_.get('size') else 'held off the queue: you took it off (back after a week)'
+                    except OSError:
+                        pass
+                return ''
             for it in quick:
                 c_ = cache.get(it['Id'])
                 if not c_:
@@ -2964,6 +2994,9 @@ def make_handler(g):
                 o.update({'conv': bool(cv), 'was': (cv or {}).get('before'), 'rp': bool(cv) and str(cv.get('why') or '').startswith('to repackage'),
                           'conv_at': (cv or {}).get('at'), 'conv_where': (cv or {}).get('where') or '',
                           'why': c_.get('w0') if not cv or str(cv.get('why') or '').startswith('to repackage') else ''})
+                kept_ = decided(o.get('id'), o.get('why') or '', c_.get('p') or '')
+                if kept_:
+                    o['why'], o['kept'] = '', kept_
                 if not o.get('tv'):
                     xb_ = extras_b(c_.get('p'))
                     if xb_:

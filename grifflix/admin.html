@@ -587,7 +587,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       <section class="card" data-tab="library">
         <div class="kicker">Library</div>
         <h2 id="lbhead">Every film’s <em>quality</em></h2>
-        <p class="stat" id="lbsay">Each film’s file as it is, and what the converter will do with it: <b>Convert</b>, carefully, on the Mac mini: where it can’t play as it is (an old format, such as DivX, MPEG-2 or VC-1), where it’s far bigger than it need be (over 10 Mbps of picture in H.264, or 7 in HEVC, at 1080p), or bigger than 1080p; HDR on your Mac, for its colours; <b>Repackage</b>, the picture untouched; or <b>Nothing to do</b>. A film is never made smaller than its picture needs: the slow software encoder at a quality, its night scenes checked against the original’s before the original goes (9 Dec 2026). Films to replace are all in one list, on the <a href="#replace">Replace</a> tab; a film that’s on it says so here. All of it can be copied into a Google Sheet.</p>
+        <p class="stat" id="lbsay">Each film’s file as it is, and what the converter will do with it: <b>Convert</b>, carefully, on the Mac mini: where it can’t play as it is (an old format, such as DivX, MPEG-2 or VC-1), where it’s far bigger than it need be (over 10 Mbps of picture in H.264, or 7 in HEVC, at 1080p), or bigger than 1080p; <b>Repackage</b>, the picture untouched; or <b>Nothing to do</b>, which includes HDR (kept as it is, unless you queue it for your Mac to make its colours ordinary) and a film already tried and left as it is (it would have saved too little, or came out worse in the dark), saying so. This list follows the converter’s own decisions, so a film listed to convert is one it will do. A film is never made smaller than its picture needs: the slow software encoder at a quality, its night scenes checked against the original’s before the original goes (9 Dec 2026). Films to replace are all in one list, on the <a href="#replace">Replace</a> tab; a film that’s on it says so here. All of it can be copied into a Google Sheet.</p>
         <p class="stat" id="lbwhen" style="margin:6px 0 0;opacity:.75"></p>
         <div class="state"><button class="btn" id="lbgo" type="button">Look at the library</button></div>
         <div id="lbui" hidden>
@@ -4488,7 +4488,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     var long_ = gb >= 6 && mins >= 140 ? ' · large because it’s long (' + mins + ' min)' : '', loss = /TrueHD|DTS-HD|DTS-MA|FLAC|PCM|LPCM/i.test(x.a || '') ? ' · lossless sound adds to its size' : '';
     var r = Math.min(top, Math.max(floor, Math.max(.2, mb - .25) * effv)), o = out(r);
     if (g.q === 'replace') return { k: 'good', ng: gb, say: '<b>Nothing to do</b>: ' + esc(g.why) + '. Converting couldn’t make it better' };
-    if (x.hdrt) return { k: 'convert', ng: gb, say: '<b>Convert on your Mac</b>: ' + esc(g.why) + q };
+    if (x.hdrt) return { k: 'good', ng: gb, say: '<b>Nothing to do</b>: ' + esc(g.why) + q };
+    if (x.kept) return { k: 'good', ng: gb, say: '<b>Nothing to do</b>: ' + esc(x.kept) };
     if (/carefully/.test(w)) return { k: 'convert', ng: gb, say: '<b>Convert on the Mac mini</b>: ' + esc(rnWhy(w)) + ' · now ' + gb + ' GB; kept only if it saves a quarter and its night scenes have no more blocks than the original’s' + q };
     if (w && !/^to repackage/.test(w)) return { k: 'convert', save: o.save, ng: o.e != null ? o.e : gb, say: '<b>Convert on the Mac mini</b>, carefully, as it can’t play everywhere as it is: ' + esc(rnWhy(w)) + ' · now ' + gb + ' GB, made at a quality: as big as its picture needs, its night scenes checked against the original’s' + q };
     if (/^to repackage/.test(w)) return { k: 'repackage', ng: gb, say: '<b>Repackage</b>: ' + esc(rnWhy(w)) + ' · the picture untouched, about the same size' + (loss ? ' (less, if extra soundtracks go)' : '') + q };
@@ -4506,7 +4507,9 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     // (HDR: converted on John's Mac, its colours made ordinary there; the Mac mini's own ffmpeg can't: John, 20 Nov 2026, "there's no reason my
     // mac shouldn't be able to do it ... allow me to queue on my mac and change the rule". Dolby Vision alone can't be: one to replace)
     if (x.hdrt && /only/.test(x.hdrt)) { q = 'replace'; why = res + ' Dolby Vision only: no ordinary HDR picture beneath, so it can’t be converted. Replace it with another copy'; }
-    else if (x.hdrt) { q = 'convert'; why = res + ' ' + x.hdrt + ': to convert on your Mac (Queue for my Mac), which turns its HDR colours into ordinary ones; the Mac mini can’t'; }
+    // (HDR otherwise kept as it is, as the converter does (it never changes HDR by itself): listed as to convert, it never was: John, 16 Dec 2026,
+    // "the rules are not consistent here". Queue for my Mac is still there, to make its colours ordinary)
+    else if (x.hdrt) { q = 'good'; why = res + ' ' + x.hdrt + ': kept as it is, its HDR colours too (the converter leaves HDR alone; Queue for my Mac to make its colours ordinary)'; }
     else if (bpp != null && bpp < .035) { q = 'replace'; why = 'poor for ' + (res === '?' ? 'its size' : res) + ': little picture for its size (' + x.mbps + ' Mbps' + (x.v ? ' ' + x.v.toUpperCase() : '') + ')'; }
     // (a big file, or one bigger than 1080p, is kept as it is: made smaller it would lose picture: John, 9 Dec 2026)
     else why = bpp == null ? 'no rate known' : 'good ' + res;
