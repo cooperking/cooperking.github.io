@@ -2972,7 +2972,7 @@ def make_handler(g):
                 if isinstance(n_, dict) and not ('carefully' in w_ and (n_.get('at') or 0) < 1797017400):   # (as convert.py's CEIL_SINCE)
                     d_ = time.strftime('%d %b', time.localtime(n_['at'])).lstrip('0') if n_.get('at') else ''
                     return 'tried%s, and left as it is: %s' % (' on ' + d_ if d_ else '', 'its night scenes came out with more blocks than the original’s' if n_.get('dark')
-                                                               else 'it would have saved too little (%s GB to %s GB)' % (n_['was_gb'], n_['made_gb']) if n_.get('was_gb') and n_.get('made_gb') else 'it saved too little')
+                                                               else 'it came out no smaller (%s GB to %s GB)' % (n_['was_gb'], n_['made_gb']) if n_.get('was_gb') and n_.get('made_gb') else 'it came out no smaller')
                 o_ = off_.get(i_)
                 if isinstance(o_, dict):
                     try:
@@ -10169,7 +10169,7 @@ def careful_cmd(cmd):
 
 
 def mac_early(job, size):
-    """A film being made smaller on John's Mac that's on course to save little or nothing (more than 85% of its size), a tenth of the way in
+    """A film being made smaller on John's Mac that's on course to come out no smaller (85% of its size till 16 Dec 2026), a tenth of the way in
     or ten minutes, whichever is later: stopped there, its original kept, and not made smaller again, as on the Mac mini (convert.py, The Long
     Farewell, 10 Dec 2026). What to say, or ''."""
     pl_ = job.get('plan') or {}
@@ -10178,7 +10178,7 @@ def mac_early(job, size):
     if it_.get('mode') != 'shrink' or not it_.get('careful') or not size or not dur or not src_b or t < max(600, dur * .1) or job.get('cancel'):
         return ''
     proj_ = size * dur / t
-    if proj_ <= src_b * .85:
+    if proj_ <= src_b:   # (any smaller copy kept, its night scenes checked: John, 16 Dec 2026, "Smaller is better than nothing")
         return ''
     try:
         f = os.path.expanduser('~/Grifflix/convert-noshrink.json')
@@ -10187,7 +10187,7 @@ def mac_early(job, size):
         save(f, ns_)
     except Exception:
         pass
-    why = 'made smaller, it would save too little (on course for %.1f GB from %.1f GB): the original kept as it is' % (proj_ / 1e9, src_b / 1e9)
+    why = 'made smaller, it would come out no smaller (on course for %.1f GB from %.1f GB): the original kept as it is' % (proj_ / 1e9, src_b / 1e9)
     log('Converted on John’s Mac: %s: stopped %d%% of the way in: %s' % (it_.get('name'), t / dur * 100, why))
     return why
 
