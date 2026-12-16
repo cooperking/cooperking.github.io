@@ -237,13 +237,17 @@ CAREFUL_H264, CAREFUL_HEVC = 10.0, 7.0   # (Mbps of picture at 1080p from which 
 CAREFUL_PRESET = 'medium'
 # (making smaller at quality 21, not 18: at 18, with the grain all kept, a grainy film transfer came out about the size it was, and 22 of the
 # films tried from 9 to 15 Dec were left as they were for saving too little (The Wizard of Oz 9.3 GB to 7.5, Masculin Féminin 9.8 to 7.9,
-# D.O.A. 6.2 to 6.4): John, 16 Dec 2026, "there's no way that many can't be made a lot smaller". 21 is still well above a streaming service's
-# 1080p; the night-scene check against the original and the quarter saved, below, still decide whether the new copy is kept. A film converted
-# for its format, which has to be made again anyway, stays at 17)
-CAREFUL_CRF, CAREFUL_CRF_FORMAT = 21, 17
+# D.O.A. 6.2 to 6.4): John, 16 Dec 2026, "there's no way that many can't be made a lot smaller". Then 22, and every film made again held
+# to a good streaming service's rate (stream_top, below), not well above it: John, the same day, "It doesn't need to be well above what
+# streaming services gives you at 1080p. It needs to be comparable to a good streaming service while also taking into account the fact that
+# it streams from a Mac mini". The night-scene check against the original and the quarter saved, below, still decide whether the new copy
+# is kept. A film converted for its format, which has to be made again anyway, at 20, under the same ceiling)
+CAREFUL_CRF, CAREFUL_CRF_FORMAT = 22, 20
 CAREFUL_SAY = 'made in software (x265), never a video chip: on the Mac mini or your Mac, whichever is free'
-# (and every film made again no heavier than streams easily over Grifflix, whatever its quality setting asks: at most 10 Mbps at 1080p, 6 at
-# 720p, 4 smaller, as the Mac mini's own conversions as they play (LIVE_BR in the gateway), above a good streaming service's best. John, 11 Dec
+# (and every film made again no heavier than a good streaming service sends, whatever its quality setting asks: HEVC at most 6 Mbps at
+# 1080p, 3.5 at 720p, 2 smaller, its peaks held there (the buffer twice that), which a home connection's upload carries to more than one
+# viewer at once; 10, 6 and 4 till 16 Dec 2026 (John: "comparable to a good streaming service while also taking into account the fact that
+# it streams from a Mac mini"). John, 11 Dec
 # 2026, "the whole aim is always to make the files playable easily over Grifflix. That is the full aim of the entire project": One Battle
 # After Another came out 34.8 Mbps, 42.2 GB. A film made smaller once before this and kept as it was (The Long Farewell, 36 Mbps, its grain
 # taking all a quality setting gave it) is tried again under it)
@@ -251,8 +255,8 @@ CEIL_SINCE = 1797017400   # (11 Dec 2026, 19:30 UTC)
 
 
 def stream_top(w, h):
-    """The most a film made again may take (kbps), by the size it comes out at."""
-    return 10000 if (w >= 1700 or h >= 900) else 6000 if (w >= 1100 or h >= 600) else 4000
+    """The most a film made again may take (kbps), by the size it comes out at: a good streaming service's HEVC rate for that size."""
+    return 6000 if (w >= 1700 or h >= 900) else 3500 if (w >= 1100 or h >= 600) else 2000
 
 
 def over_1080(w, h):
@@ -1873,7 +1877,21 @@ if CMD == 'go' and not (st.get('retry_1215b') and st.get('retry_1215c') and st.g
 # (once, every film left as it was for saving too little at quality 18, tried again at 21 (CAREFUL_CRF, above); not one whose night scenes
 # came out with more blocks (Cold Tropics): it would only come out worse: John, 16 Dec 2026, "I've had a look at the rejected conversions and
 # there's no way that many can't be made a lot smaller")
+if CMD == 'go' and st.get('retry_1216') and not st.get('retry_1216b'):   # (any left at 21 in the hour before 22 and the ceiling: tried again)
+    for k_ in [k_ for k_, v_ in (st.get('failed') or {}).items() if 'too little' in str((v_ or {}).get('why') or '') and (v_ or {}).get('at', 0) >= st['retry_1216']]:
+        st['failed'].pop(k_, None)
+    try:
+        ns_ = noshrink()
+        for k_ in [k_ for k_, v_ in ns_.items() if not (v_ or {}).get('dark') and (v_ or {}).get('at', 0) >= st['retry_1216']]:
+            ns_.pop(k_, None)
+        json.dump(ns_, open(NOSHRINK_F, 'w'))
+    except Exception:
+        pass
+    st['retry_1216b'] = int(time.time())
+    save_state(st)
+    log('Making smaller at quality 22 now, every film made again held to a good streaming service’s rate (6 Mbps at 1080p), on John’s word')
 if CMD == 'go' and not st.get('retry_1216'):
+    st['retry_1216b'] = int(time.time())   # (with this version from the start: the one above not needed)
     n_ = 0
     for k_ in [k_ for k_, v_ in (st.get('failed') or {}).items() if 'too little' in str((v_ or {}).get('why') or '')]:
         st['failed'].pop(k_, None)
@@ -1891,7 +1909,7 @@ if CMD == 'go' and not st.get('retry_1216'):
         st['tomac'].pop(k_, None)
     st['retry_1216'] = int(time.time())
     save_state(st)
-    log('Making smaller at quality 21 now, not 18: %d films left as they were for saving too little to be tried again, on John’s word' % n_)
+    log('Making smaller at quality 22 now, not 18, held to a good streaming service’s rate: %d films left as they were for saving too little to be tried again, on John’s word' % n_)
 # (the two originals kept before 10:17 on 10 Dec, deleted once: the first made carefully (a Fishing with John extra, kept to compare, a
 # rule John had taken away), and The Burmese Harp's (kept as its language was a guess, but nothing was dropped from it: every soundtrack
 # and its subtitles are beside the new file, and "Wrong soundtrack?" makes it again from that): John, 10 Dec 2026, "Delete both")
