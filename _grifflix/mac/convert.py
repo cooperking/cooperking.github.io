@@ -1966,6 +1966,9 @@ def fresh_in(x, pins):
 MAC_BLIP = re.compile(r'no G-Drive|Interrupted system call|timed? ?out|Connection (reset|refused|lost)|Broken pipe|Network is|Resource temporarily|Input/output error|No such file or directory', re.I)
 
 
+HELD = {}   # (films the converter has but holds off John's queue, and why: for the admin page, so a held one doesn't read as work waiting)
+
+
 def to_mac(items):
     """Everything there is to do, on the one queue, which John's Mac works through (John, 25 Nov 2026, "as the conversions don't run on my
     mac mini when my mac is on, and my mac is on most of the time, there's really no point in the queue being in two places. Queue everything
@@ -2005,6 +2008,24 @@ def to_mac(items):
     Q = queue_read()
     have = set(y.get('id') for y in Q)
     top, end = [], []
+    # (those held off it, and why, for the admin page: on 16 Dec 2026 the only film left was One Battle After Another, held till John gets it
+    # again, and the page said "1 to convert" and "what's on the queue needs your Mac" with his Mac's queue empty, all day: John, "why do
+    # conversions always stop? This keeps happening")
+    HELD.clear()
+    for x in items:
+        if x.get('redo') or x.get('extra') or x['id'] in have:
+            continue
+        if x['id'] in passed:
+            HELD[x['id']] = {'name': x['name'], 'why': 'passed over on your Mac: tried again in a few days'}
+        elif held_(x):
+            o_ = off_.get(x['id']) or {}
+            HELD[x['id']] = {'name': x['name'], 'why': 'till you get it again' if o_.get('size') else 'taken off the queue by you: put back after a week'}
+        elif x['id'] in failed_ and not (MAC_BLIP.search(str((failed_[x['id']] or {}).get('why') or '')) and int((failed_[x['id']] or {}).get('n') or 1) < 3):
+            try:
+                if os.path.getsize(x['path']) == (failed_[x['id']] or {}).get('size'):
+                    HELD[x['id']] = {'name': x['name'], 'why': 'your Mac couldn’t convert it: tried again when its file changes'}
+            except OSError:
+                pass
     for x in items:
         if x.get('redo') or x.get('extra') or x['id'] in have or x['id'] in passed or time.time() - sent.get(x['id'], 0) < 3600 or not os.path.exists(x['path']) or held_(x):
             continue   # (a language John put right is the Mac mini's own: minutes, and only it can; one put on in the last hour, being handed out now)
@@ -3188,7 +3209,9 @@ while rest:
         to_mac([x for x in rest if not job_claimed(x['id'])])
     except Exception as e:
         log('  couldn’t put films on the queue:', e)
-    RUN['left'] = {'remux': sum(1 for x in rest if x.get('mode') == 'remux'), 'convert': sum(1 for x in rest if x.get('mode') != 'remux')}
+    live_ = [x for x in rest if x['id'] not in HELD or x.get('redo') or job_claimed(x['id'])]   # (those held off the queue not counted as left)
+    RUN['left'] = {'remux': sum(1 for x in live_ if x.get('mode') == 'remux'), 'convert': sum(1 for x in live_ if x.get('mode') != 'remux')}
+    RUN['held'] = [dict(v, id=k) for k, v in HELD.items() if k in set(x['id'] for x in rest)][:10]
     RUN['mkv'] = len(mkv_left(rest)) if SPLIT else 0   # (the MKVs the Mac mini repackages first, for the admin page)
     redo_ = [x for x in rest if x.get('redo') and not job_claimed(x['id'])]
     wait_ = mini_wait(bool(redo_))
@@ -3196,7 +3219,7 @@ while rest:
     if not it:
         RUN['next'] = [{'id': x['id'], 'name': x['name'], 'why': x['why'], 'gb': x['gb'], 'mins': x['mins'], 'mode': x.get('mode')}
                        for x in [mini_pick(rest)] if x]   # (what the Mac mini would take next, for the admin page)
-        now('waiting', why=wait_ or ('nothing on the queue it can do now: your Mac is at the rest' if SPLIT else 'nothing on the queue is a simple repackaging it can do: the rest are for your Mac'))
+        now('waiting', why=wait_ or ('nothing left to convert' if not live_ else 'nothing on the queue it can do now: your Mac is at the rest' if SPLIT else 'nothing on the queue is a simple repackaging it can do: the rest are for your Mac'))
         if time.time() - REGATHER[0] > 1800:   # (a whole look again every half hour: films come in, and those repackaged may need converting)
             REGATHER[0] = time.time()
             try:
