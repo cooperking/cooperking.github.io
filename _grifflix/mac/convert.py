@@ -226,7 +226,7 @@ NO_SHRINK_SAY = 'not made smaller: Grifflix doesn’t make films smaller now, as
 # 4.1, smaller 3.3 and 2.3), about 9 GB and 6.5 GB for two hours; and a picture bigger than 1080p brought down to it (not HDR). Every
 # picture made again (those, and those that can't play as they are) is made by the software encoder, x265, on the Mac mini or on John's Mac
 # alike, 10-bit, more bits for dark areas; never Apple's video chip, whose quality setting starved night scenes (Marty Supreme, Obsession).
-# At x265's standard setting (medium) and quality 18 (17 for a format that can't play), not its slow setting at 18 and 16 as from 9 Dec:
+# At x265's standard setting (medium) and quality 21 to make one smaller (18 till 16 Dec; 17 for a format that can't play), not its slow setting at 18 and 16 as from 9 Dec:
 # about twice as fast, the picture the same to the eye (John, 11 Dec 2026, "we should speed up conversions as suggested, but not to the point
 # of ruining them" ... "I think we can speed up beyond the careful conversion settings, which is a bit extreme"; One Battle After Another,
 # a 4.1 GB AV1 copy, came out 42.2 GB at 16). A film made smaller has no size cap but must save a quarter; one converted for its format no
@@ -235,7 +235,12 @@ NO_SHRINK_SAY = 'not made smaller: Grifflix doesn’t make films smaller now, as
 CAREFUL = True
 CAREFUL_H264, CAREFUL_HEVC = 10.0, 7.0   # (Mbps of picture at 1080p from which a film is made smaller: H.264's, and HEVC's or VP9's)
 CAREFUL_PRESET = 'medium'
-CAREFUL_CRF, CAREFUL_CRF_FORMAT = 18, 17
+# (making smaller at quality 21, not 18: at 18, with the grain all kept, a grainy film transfer came out about the size it was, and 22 of the
+# films tried from 9 to 15 Dec were left as they were for saving too little (The Wizard of Oz 9.3 GB to 7.5, Masculin Féminin 9.8 to 7.9,
+# D.O.A. 6.2 to 6.4): John, 16 Dec 2026, "there's no way that many can't be made a lot smaller". 21 is still well above a streaming service's
+# 1080p; the night-scene check against the original and the quarter saved, below, still decide whether the new copy is kept. A film converted
+# for its format, which has to be made again anyway, stays at 17)
+CAREFUL_CRF, CAREFUL_CRF_FORMAT = 21, 17
 CAREFUL_SAY = 'made in software (x265), never a video chip: on the Mac mini or your Mac, whichever is free'
 # (and every film made again no heavier than streams easily over Grifflix, whatever its quality setting asks: at most 10 Mbps at 1080p, 6 at
 # 720p, 4 smaller, as the Mac mini's own conversions as they play (LIVE_BR in the gateway), above a good streaming service's best. John, 11 Dec
@@ -1865,6 +1870,28 @@ if CMD == 'go' and not (st.get('retry_1215b') and st.get('retry_1215c') and st.g
         st['failed'].pop(k_, None)
     st['retry_1215b'] = st['retry_1215c'] = st['retry_1215d'] = int(time.time())
     save_state(st)
+# (once, every film left as it was for saving too little at quality 18, tried again at 21 (CAREFUL_CRF, above); not one whose night scenes
+# came out with more blocks (Cold Tropics): it would only come out worse: John, 16 Dec 2026, "I've had a look at the rejected conversions and
+# there's no way that many can't be made a lot smaller")
+if CMD == 'go' and not st.get('retry_1216'):
+    n_ = 0
+    for k_ in [k_ for k_, v_ in (st.get('failed') or {}).items() if 'too little' in str((v_ or {}).get('why') or '')]:
+        st['failed'].pop(k_, None)
+        n_ += 1
+    try:
+        ns_ = noshrink()
+        gone_ = [k_ for k_, v_ in ns_.items() if not (v_ or {}).get('dark')]
+        for k_ in gone_:
+            ns_.pop(k_, None)
+        json.dump(ns_, open(NOSHRINK_F, 'w'))
+        n_ = max(n_, len(gone_))
+    except Exception as e:
+        log('  couldn’t clear the films left as they were:', e)
+    for k_ in list((st.get('tomac') or {}).keys()):   # (put on John's queue again at once, not after the hour)
+        st['tomac'].pop(k_, None)
+    st['retry_1216'] = int(time.time())
+    save_state(st)
+    log('Making smaller at quality 21 now, not 18: %d films left as they were for saving too little to be tried again, on John’s word' % n_)
 # (the two originals kept before 10:17 on 10 Dec, deleted once: the first made carefully (a Fishing with John extra, kept to compare, a
 # rule John had taken away), and The Burmese Harp's (kept as its language was a guess, but nothing was dropped from it: every soundtrack
 # and its subtitles are beside the new file, and "Wrong soundtrack?" makes it again from that): John, 10 Dec 2026, "Delete both")
