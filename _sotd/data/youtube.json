@@ -7889,6 +7889,50 @@
 ],
 "embed":true,
 "secs":131
+},
+"3Ie2eLOIj2IhKnzPwXrLbJ":{
+"n":310,
+"checked":"2026-12-16",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"rOPm_Zoaj9k",
+"title":"Billy Joel - She's Got a Way (Audio)",
+"channel":"billyjoelVEVO",
+"score":103
+},
+{
+"id":"6NnSUDLqct8",
+"title":"Billy Joel - She's Got a Way (Lyrics)",
+"channel":"Billy Joel lyrics video's",
+"score":103
+},
+{
+"id":"qpWU53cBCA0",
+"title":"She's Got a Way (Live at the Paradise, Boston, MA - June 1980)",
+"channel":"Billy Joel - Topic",
+"score":103
+},
+{
+"id":"i1waaD72R3E",
+"title":"Billy Joel - She's Got a Way (Audio/1980)",
+"channel":"billyjoelVEVO",
+"score":95
+}
+],
+"id":"rOPm_Zoaj9k",
+"title":"Billy Joel - She's Got a Way (Audio)",
+"channel":"billyjoelVEVO",
+"kind":"audio",
+"score":103,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":171
 }
 }
 }

@@ -839,8 +839,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Bittersweet",
     "Dark",
+    "Bittersweet",
     "Energetic"
    ],
    "claude": [
@@ -2692,7 +2692,7 @@
    "sound": [
     "Melancholy",
     "Romantic",
-    "Bittersweet"
+    "Dark"
    ],
    "claude": [
     "Bittersweet",
@@ -3399,8 +3399,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Romantic",
-    "Bittersweet",
-    "Joyful"
+    "Joyful",
+    "Bittersweet"
    ],
    "claude": [
     "Bittersweet"
@@ -5684,8 +5684,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Romantic",
     "Mellow",
+    "Romantic",
     "Melancholy"
    ],
    "claude": [
@@ -9081,7 +9081,7 @@
     "pop",
     "pop rap"
    ],
-   "checkWhy": "Energetic, but the audio sounds calmer than 87% of the songs",
+   "checkWhy": "Energetic, but the audio sounds calmer than 86% of the songs",
    "check": true
   },
   "6nkMHXkhmvCzxtvewoOEJT": {
@@ -9202,8 +9202,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Melancholy",
     "Mellow",
+    "Melancholy",
     "Romantic"
    ],
    "claude": [
@@ -20202,8 +20202,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Romantic",
     "Playful",
+    "Romantic",
     "Joyful"
    ],
    "claude": [
@@ -20708,8 +20708,8 @@
    "moodFrom": "Claude",
    "sound": [
     "Mellow",
-    "Melancholy",
-    "Dreamy"
+    "Dreamy",
+    "Melancholy"
    ],
    "claude": [
     "Romantic",
@@ -26015,7 +26015,7 @@
       ],
       [
        "Romantic",
-       14
+       13
       ]
      ]
     ]
@@ -26130,14 +26130,14 @@
    "moodMix": [
     [
      "Dark",
-     69
+     70
     ],
     [
      "Melancholy",
      9
     ],
     [
-     "Bittersweet",
+     "Dreamy",
      6
     ]
    ],
@@ -26148,14 +26148,14 @@
      [
       [
        "Dark",
-       69
+       70
       ],
       [
        "Melancholy",
        9
       ],
       [
-       "Bittersweet",
+       "Dreamy",
        6
       ]
      ]
@@ -26165,7 +26165,7 @@
    "sound": [
     "Dark",
     "Melancholy",
-    "Bittersweet"
+    "Dreamy"
    ],
    "listeners": "none",
    "styles": [
@@ -26382,7 +26382,7 @@
    "moodMix": [
     [
      "Romantic",
-     24
+     23
     ],
     [
      "Energetic",
@@ -26400,7 +26400,7 @@
      [
       [
        "Romantic",
-       24
+       23
       ],
       [
        "Energetic",
@@ -26491,7 +26491,7 @@
    "moodMix": [
     [
      "Bittersweet",
-     43
+     42
     ],
     [
      "Romantic",
@@ -26509,7 +26509,7 @@
      [
       [
        "Bittersweet",
-       43
+       42
       ],
       [
        "Romantic",
@@ -26994,7 +26994,7 @@
     ],
     [
      "Melancholy",
-     21
+     20
     ],
     [
      "Mellow",
@@ -27012,7 +27012,7 @@
       ],
       [
        "Melancholy",
-       21
+       20
       ],
       [
        "Mellow",
@@ -27429,7 +27429,7 @@
      [
       [
        "Romantic",
-       26
+       25
       ],
       [
        "Joyful",
@@ -27685,7 +27685,7 @@
    "moodMix": [
     [
      "Joyful",
-     18
+     19
     ],
     [
      "Energetic",
@@ -27703,7 +27703,7 @@
      [
       [
        "Joyful",
-       18
+       19
       ],
       [
        "Energetic",
@@ -27814,7 +27814,7 @@
     ],
     [
      "Melancholy",
-     28
+     27
     ],
     [
      "Dark",
@@ -27832,7 +27832,7 @@
       ],
       [
        "Melancholy",
-       28
+       27
       ],
       [
        "Dark",
@@ -27924,7 +27924,7 @@
    "moodMix": [
     [
      "Romantic",
-     24
+     23
     ],
     [
      "Mellow",
@@ -27942,7 +27942,7 @@
      [
       [
        "Romantic",
-       24
+       23
       ],
       [
        "Mellow",
@@ -28590,7 +28590,7 @@
      15
     ],
     [
-     "Romantic",
+     "Playful",
      10
     ]
    ],
@@ -28608,7 +28608,7 @@
        15
       ],
       [
-       "Romantic",
+       "Playful",
        10
       ]
      ]
@@ -28618,7 +28618,7 @@
    "sound": [
     "Joyful",
     "Uplifting",
-    "Romantic"
+    "Playful"
    ],
    "listeners": "none",
    "styles": [
@@ -28871,7 +28871,7 @@
     ],
     [
      "Bittersweet",
-     19
+     18
     ]
    ],
    "moodEvidence": [
@@ -28889,7 +28889,7 @@
       ],
       [
        "Bittersweet",
-       19
+       18
       ]
      ]
     ]
@@ -30017,7 +30017,7 @@
    "moodMix": [
     [
      "Bittersweet",
-     42
+     41
     ],
     [
      "Romantic",
@@ -30025,7 +30025,7 @@
     ],
     [
      "Uplifting",
-     10
+     11
     ]
    ],
    "moodEvidence": [
@@ -30035,7 +30035,7 @@
      [
       [
        "Bittersweet",
-       42
+       41
       ],
       [
        "Romantic",
@@ -30043,7 +30043,7 @@
       ],
       [
        "Uplifting",
-       10
+       11
       ]
      ]
     ]
@@ -31134,7 +31134,7 @@
     ],
     [
      "Joyful",
-     16
+     17
     ]
    ],
    "moodEvidence": [
@@ -31152,7 +31152,7 @@
       ],
       [
        "Joyful",
-       16
+       17
       ]
      ]
     ]
@@ -31248,7 +31248,7 @@
     ],
     [
      "Uplifting",
-     30
+     31
     ],
     [
      "Playful",
@@ -31266,7 +31266,7 @@
       ],
       [
        "Uplifting",
-       30
+       31
       ],
       [
        "Playful",
@@ -31372,7 +31372,7 @@
     ],
     [
      "Bittersweet",
-     10
+     9
     ]
    ],
    "moodEvidence": [
@@ -31390,7 +31390,7 @@
       ],
       [
        "Bittersweet",
-       10
+       9
       ]
      ]
     ]
@@ -31583,11 +31583,11 @@
      34
     ],
     [
-     "Mellow",
-     12
+     "Playful",
+     13
     ],
     [
-     "Playful",
+     "Mellow",
      12
     ]
    ],
@@ -31601,11 +31601,11 @@
        34
       ],
       [
-       "Mellow",
-       12
+       "Playful",
+       13
       ],
       [
-       "Playful",
+       "Mellow",
        12
       ]
      ]
@@ -31614,8 +31614,8 @@
    "moodFrom": "Weighed up",
    "sound": [
     "Joyful",
-    "Mellow",
-    "Playful"
+    "Playful",
+    "Mellow"
    ],
    "listeners": "none",
    "styles": [
@@ -31900,11 +31900,11 @@
    "moodMix": [
     [
      "Melancholy",
-     46
+     45
     ],
     [
      "Mellow",
-     29
+     30
     ],
     [
      "Bittersweet",
@@ -31918,11 +31918,11 @@
      [
       [
        "Melancholy",
-       46
+       45
       ],
       [
        "Mellow",
-       29
+       30
       ],
       [
        "Bittersweet",
@@ -32207,7 +32207,7 @@
    "moodMix": [
     [
      "Romantic",
-     63
+     62
     ],
     [
      "Bittersweet",
@@ -32225,7 +32225,7 @@
      [
       [
        "Romantic",
-       63
+       62
       ],
       [
        "Bittersweet",
@@ -32465,11 +32465,11 @@
    "moodMix": [
     [
      "Mellow",
-     48
+     49
     ],
     [
      "Romantic",
-     23
+     22
     ],
     [
      "Melancholy",
@@ -32483,11 +32483,11 @@
      [
       [
        "Mellow",
-       48
+       49
       ],
       [
        "Romantic",
-       23
+       22
       ],
       [
        "Melancholy",
@@ -32566,6 +32566,128 @@
     "rock",
     "rock and roll",
     "rockabilly"
+   ],
+   "check": true
+  },
+  "3Ie2eLOIj2IhKnzPwXrLbJ": {
+   "n": 310,
+   "title": "She's Got a Way",
+   "artist": "Billy Joel",
+   "moods": [
+    "Melancholy",
+    "Bittersweet"
+   ],
+   "moodMix": [
+    [
+     "Melancholy",
+     32
+    ],
+    [
+     "Bittersweet",
+     31
+    ],
+    [
+     "Romantic",
+     26
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Melancholy",
+       32
+      ],
+      [
+       "Bittersweet",
+       31
+      ],
+      [
+       "Romantic",
+       26
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Melancholy",
+    "Bittersweet",
+    "Romantic"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Pop Rock",
+    "Folk Rock",
+    "Alternative Rock"
+   ],
+   "genres": [
+    "Pop",
+    "Rock"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Pop",
+     49
+    ],
+    [
+     "Rock",
+     31
+    ],
+    [
+     "Folk",
+     13
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     71,
+     [
+      [
+       "Pop",
+       53
+      ],
+      [
+       "Rock",
+       35
+      ],
+      [
+       "Folk",
+       12
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     29,
+     [
+      [
+       "Pop",
+       37
+      ],
+      [
+       "Indie",
+       25
+      ],
+      [
+       "Rock",
+       22
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "classic rock",
+    "folk rock",
+    "piano rock",
+    "pop",
+    "pop rock",
+    "rock",
+    "soft rock"
    ],
    "check": true
   }
