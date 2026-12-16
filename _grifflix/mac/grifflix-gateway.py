@@ -5023,7 +5023,8 @@ def make_handler(g):
                         'qn': len(Q), 'qremux': sum(1 for x in Q if x.get('kind') == 'remux' and not x.get('big')), 'qyours': sum(1 for x in Q if x.get('from') != 'mini'),
                         'subs': {'at': SUBASK.get('at'), 'said': SUBASK.get('said')}},
                 'mini': {'conv': {'alive': bool(conv_alive(cur)), 'state': cur.get('state'), 'id': cur.get('id'), 'name': cur.get('name'), 'pct': cur.get('pct'), 'why': cur.get('why'),
-                                  'since': cur.get('since'), 'at': cur.get('at'), 'next': [x for x in cur.get('next') or [] if x.get('id') not in done_][:8], 'left': cur.get('left')},
+                                  'since': cur.get('since'), 'at': cur.get('at'), 'next': [x for x in cur.get('next') or [] if x.get('id') not in done_][:8], 'left': cur.get('left'),
+                                  'held': cur.get('held') or []},
                          'crl': {k: CRL_STATE.get(k) for k in ('done', 'of', 'running', 'paused', 'onmac')},
                          'health': hl}})
 
