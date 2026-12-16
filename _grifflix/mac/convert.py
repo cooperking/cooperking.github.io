@@ -226,12 +226,14 @@ NO_SHRINK_SAY = 'not made smaller: Grifflix doesn’t make films smaller now, as
 # 4.1, smaller 3.3 and 2.3), about 9 GB and 6.5 GB for two hours; and a picture bigger than 1080p brought down to it (not HDR). Every
 # picture made again (those, and those that can't play as they are) is made by the software encoder, x265, on the Mac mini or on John's Mac
 # alike, 10-bit, more bits for dark areas; never Apple's video chip, whose quality setting starved night scenes (Marty Supreme, Obsession).
-# At x265's standard setting (medium) and quality 21 to make one smaller (18 till 16 Dec; 17 for a format that can't play), not its slow setting at 18 and 16 as from 9 Dec:
+# At x265's standard setting (medium) and quality 22 to make one smaller (18 till 16 Dec; 20 for a format that can't play), not its slow setting at 18 and 16 as from 9 Dec:
 # about twice as fast, the picture the same to the eye (John, 11 Dec 2026, "we should speed up conversions as suggested, but not to the point
 # of ruining them" ... "I think we can speed up beyond the careful conversion settings, which is a bit extreme"; One Battle After Another,
-# a 4.1 GB AV1 copy, came out 42.2 GB at 16). A film made smaller has no size cap but must save a quarter; one converted for its format no
-# more than its own rate (twice that from AV1 or VP9, which need less than HEVC). Then its darkest scenes are checked against the original's
-# (dark_check) before the original goes; one that saves less than a quarter, or shows more blocks in the dark, isn't kept)
+# a 4.1 GB AV1 copy, came out 42.2 GB at 16). A film made smaller is held to a good streaming service's rate (stream_top); one converted for
+# its format no more than its own rate (twice that from AV1 or VP9, which need less than HEVC). Then its darkest scenes are checked against
+# the original's (dark_check) before the original goes; one that comes out no smaller, or shows more blocks in the dark, isn't kept. Not
+# "saves less than a quarter", as till 16 Dec 2026: John, "I'm not sure why it needs to save a quarter as a rule. Smaller is better than
+# nothing so long as the film isn't damaged")
 CAREFUL = True
 CAREFUL_H264, CAREFUL_HEVC = 10.0, 7.0   # (Mbps of picture at 1080p from which a film is made smaller: H.264's, and HEVC's or VP9's)
 CAREFUL_PRESET = 'medium'
@@ -1452,16 +1454,16 @@ def convert(item, ffmpeg, ffprobe, st):
                         proj_, src_b = os.path.getsize(tmp) * dur / at[0], os.path.getsize(src)
                     except OSError:
                         proj_ = src_b = 0
-                    if src_b and proj_ > src_b * .85:
+                    if src_b and proj_ > src_b:   # (on course to come out no smaller: any smaller copy is kept, 16 Dec 2026)
                         try:
                             ns_ = noshrink()
                             ns_[item['id']] = {'name': item.get('name'), 'at': int(time.time()), 'was_gb': round(src_b / 1e9, 1), 'made_gb': round(proj_ / 1e9, 1), 'early': True}
                             json.dump(ns_, open(NOSHRINK_F, 'w'))
                         except Exception:
                             pass
-                        log('  stopped %d%% of the way in: on course for %.1f GB from %.1f GB, too little saved; the original kept as it is' % (
+                        log('  stopped %d%% of the way in: on course for %.1f GB from %.1f GB, no smaller; the original kept as it is' % (
                             at[0] / dur * 100, proj_ / 1e9, src_b / 1e9))
-                        raise RuntimeError('made smaller, it would save too little (on course for %.1f GB from %.1f GB): the original kept as it is' % (proj_ / 1e9, src_b / 1e9))
+                        raise RuntimeError('made smaller, it would come out no smaller (on course for %.1f GB from %.1f GB): the original kept as it is' % (proj_ / 1e9, src_b / 1e9))
                 if k % 12 == 6:   # (every minute: films just brought in, shown as next now; one to repackage done at once, this film paused)
                     new = [f for f in (peek_new() or []) if f.get('mode') == 'remux']
                     if new and not item.get('fetched') and not item.get('redo'):
@@ -1507,7 +1509,7 @@ def convert(item, ffmpeg, ffprobe, st):
             if os.path.exists(tmp):
                 os.remove(tmp)
             raise RuntimeError('ffmpeg: ' + ''.join(err_tail[-3:]).strip()[-300:])
-    if item.get('mode') == 'shrink' and os.path.getsize(tmp) > os.path.getsize(src) * 0.75:   # (made smaller only if it really is: else the original stays)
+    if item.get('mode') == 'shrink' and os.path.getsize(tmp) >= os.path.getsize(src):   # (kept if it's smaller at all, its night scenes checked below: else the original stays)
         a_, b_ = os.path.getsize(src) / 1e9, os.path.getsize(tmp) / 1e9
         os.remove(tmp)
         try:   # (and remembered: never made smaller again, so it doesn't come back to the queue each week to be made for nothing)
@@ -1516,7 +1518,7 @@ def convert(item, ffmpeg, ffprobe, st):
             json.dump(ns_, open(NOSHRINK_F, 'w'))
         except Exception:
             pass
-        raise RuntimeError('made smaller, it saved too little (%.1f GB → %.1f GB): the original kept as it is' % (a_, b_))
+        raise RuntimeError('made smaller, it came out no smaller (%.1f GB → %.1f GB): the original kept as it is' % (a_, b_))
     ninfo_ = probe(ffprobe, tmp)
     new_dur = float((ninfo_.get('format') or {}).get('duration') or 0)
     if abs(new_dur - dur) > max(3, dur * .01):
@@ -1877,7 +1879,7 @@ if CMD == 'go' and not (st.get('retry_1215b') and st.get('retry_1215c') and st.g
 # (once, every film left as it was for saving too little at quality 18, tried again at 21 (CAREFUL_CRF, above); not one whose night scenes
 # came out with more blocks (Cold Tropics): it would only come out worse: John, 16 Dec 2026, "I've had a look at the rejected conversions and
 # there's no way that many can't be made a lot smaller")
-if CMD == 'go' and st.get('retry_1216') and not st.get('retry_1216b'):   # (any left at 21 in the hour before 22 and the ceiling: tried again)
+if CMD == 'go' and st.get('retry_1216') and not (st.get('retry_1216b') and st.get('retry_1216c')):   # (any left at 21 in the hour before 22 and the ceiling, or under the quarter rule since: tried again)
     for k_ in [k_ for k_, v_ in (st.get('failed') or {}).items() if 'too little' in str((v_ or {}).get('why') or '') and (v_ or {}).get('at', 0) >= st['retry_1216']]:
         st['failed'].pop(k_, None)
     try:
@@ -1887,11 +1889,11 @@ if CMD == 'go' and st.get('retry_1216') and not st.get('retry_1216b'):   # (any 
         json.dump(ns_, open(NOSHRINK_F, 'w'))
     except Exception:
         pass
-    st['retry_1216b'] = int(time.time())
+    st['retry_1216b'] = st['retry_1216c'] = int(time.time())
     save_state(st)
-    log('Making smaller at quality 22 now, every film made again held to a good streaming service’s rate (6 Mbps at 1080p), on John’s word')
+    log('Making smaller at quality 22, held to a good streaming service’s rate (6 Mbps at 1080p), and kept if it’s smaller at all, on John’s word')
 if CMD == 'go' and not st.get('retry_1216'):
-    st['retry_1216b'] = int(time.time())   # (with this version from the start: the one above not needed)
+    st['retry_1216b'] = st['retry_1216c'] = int(time.time())   # (with this version from the start: the one above not needed)
     n_ = 0
     for k_ in [k_ for k_, v_ in (st.get('failed') or {}).items() if 'too little' in str((v_ or {}).get('why') or '')]:
         st['failed'].pop(k_, None)
