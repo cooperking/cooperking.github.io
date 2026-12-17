@@ -1873,6 +1873,11 @@ def make_handler(g):
                     busy = [j for j in CONVJOBS.values() if j.get('mac') and j.get('state') in ('started', 'converting') and now - (j.get('seen') or j['at']) < 900]
                     if busy:
                         return self.send_json(200, {'wait': 'busy'})
+                    for t_, j in list(CONVJOBS.items()):   # (one the Mac mini has taken up itself meanwhile: not handed to John's Mac too (mini_has))
+                        if j.get('mac') and j.get('state') == 'waiting' and not j.get('ended') and mini_has(j):
+                            j['state'], j['ended'], j['error'], j['cancel'] = 'cancelled', now, 'the Mac mini is converting it', 'mini'
+                            log('Queue for John’s Mac: %s left to the Mac mini, which is converting it' % j['plan']['item'].get('name'))
+                            convjobs_save()
                     ready = sorted([(j['at'], t_) for t_, j in CONVJOBS.items() if j.get('mac') and j.get('state') == 'waiting' and not j.get('ended') and not j.get('given')])
                     if ready:
                         t_ = ready[0][1]
@@ -1952,6 +1957,10 @@ def make_handler(g):
                     if not job or time.time() - job['at'] > (4 * 86400 if method == 'POST' else 12 * 3600):   # (a film made, copied over when John's Mac is home again)
                         return self.send_json(404, {'error': 'That job isn’t here (the Mac mini may have restarted): press Convert on this Mac again.'})
                     pl = job['plan']
+                    if method == 'GET' and not job.get('ended') and not job.get('cancel') and mini_has(job):
+                        job['state'], job['ended'], job['error'], job['cancel'] = 'cancelled', time.time(), 'the Mac mini is converting it', 'mini'
+                        convjobs_save()
+                        log('Not converted on John’s Mac: %s (the Mac mini is converting it)' % pl_name(job))
                     if method == 'GET':
                         if job.get('ended') or job.get('cancel'):
                             return self.send_json(404, {'error': 'That job is cancelled or finished.' if job.get('cancel') or job.get('state') == 'cancelled' else 'That job is finished: press Convert on this Mac again.'})
@@ -1988,6 +1997,10 @@ def make_handler(g):
                             return self.send_json(200, {'ok': True, 'cancel': True})
                         claim_renew(job['id'])
                         return self.send_json(200, {'ok': True})
+                    if len(parts) > 3 and parts[3] == 'progress' and not job.get('cancel') and mini_has(job):   # (the Mac mini making it: John's Mac stopped)
+                        job['cancel'] = 'mini'
+                        convjobs_save()
+                        log('John’s Mac told to stop converting %s: the Mac mini is converting it' % pl_name(job))
                     if len(parts) > 3 and parts[3] == 'progress' and job.get('cancel'):   # (John cancelled it: John's Mac told to stop)
                         job['seen'] = time.time()
                         return self.send_json(200, {'ok': True, 'cancel': True})
@@ -2044,10 +2057,11 @@ def make_handler(g):
                                     # itself till its file changes; John queuing it again tries it again. The queue goes on: John, 25 Nov 2026, Pat Garrett and
                                     # Billy the Kid, "I don't want things to break, so it should fail gracefully if it does")
                                     mac_failed(job, str(body.get('error') or 'it didn’t convert'))
-                                try:
-                                    os.remove(job['plan']['tmp'])
-                                except OSError:
-                                    pass
+                                if job.get('cancel') != 'mini' and not mini_has(job):   # (the Mac mini's own, being made there: left alone)
+                                    try:
+                                        os.remove(job['plan']['tmp'])
+                                    except OSError:
+                                        pass
                         finally:
                             claims = load(os.path.join(home, 'convert-claims.json'), {}) or {}
                             claims.pop(job['id'], None)
@@ -9878,6 +9892,23 @@ def disks():
         except OSError:
             pass
     return out
+
+
+def pl_name(job):
+    """A job's film's name, for the log."""
+    return (((job or {}).get('plan') or {}).get('item') or {}).get('name') or '?'
+
+
+def mini_has(job):
+    """Whether the Mac mini's own converter is making this film of John's Mac's queue now: it takes up a film queued for John's Mac whose
+    claim has lapsed (his Mac not heard from), and then John's Mac mustn't make it too, both writing the one file in Grifflix Converting
+    (John, 17 Dec 2026, Shooting Fish, taken up by the Mac mini at 11:23 and handed to John's Mac at 11:42: "but I believe shooting fish is
+    already picked up by the mac mini")."""
+    try:
+        cn_ = load(os.path.expanduser('~/Grifflix/convert-now.json'), {}) or {}
+        return bool(cn_.get('id') and cn_.get('id') == (job or {}).get('id') and cn_.get('state') == 'converting' and conv_alive(cn_))
+    except Exception:
+        return False
 
 
 def conv_alive(cur):
