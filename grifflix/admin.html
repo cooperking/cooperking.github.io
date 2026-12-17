@@ -2989,6 +2989,11 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       Object.keys(I).forEach(function (k) { var i = I[k];
         (i.cset || []).forEach(function (b, n) { if ((i.cset || []).indexOf(b) < n) return; have[b] = (have[b] || 0) + 1;   /* (each film once in each set, though a set came twice on it: 20 Nov 2026) */ if ((i.csetsp || [])[n]) sp[b] = +i.csetsp[n]; });
         Object.keys(i.csetmiss || {}).forEach(function (b) { gone[b] = i.csetmiss[b]; }); });
+      // (and a release of several films under one page of Criterion's list, not a box set of Criterion's own (The Golden Age of Television, A
+      // Hollis Frampton Odyssey): its films here and those still to get, as the Mac mini counts them: John, 17 Dec 2026, "The list of what I'm
+      // missing from the Criterion collection doesn't include things like The Golden Age of Television, which I know I'm partly missing")
+      var noneP = [];
+      (L.cparts || []).forEach(function (c) { if (c.have) { have[c.n] = c.have; gone[c.n] = c.f || []; if (+c.sp) sp[c.n] = +c.sp; } else noneP.push({ n: c.n, sp: c.sp, f: c.f || [] }); });
       var sets = Object.keys(gone).filter(function (b) { return gone[b].length && have[b]; }).sort(function (a, b) { return (sp[a] || 1e9) - (sp[b] || 1e9) || a.localeCompare(b, 'en', { numeric: true }); });
       var nfilms = sets.reduce(function (n, b) { return n + gone[b].length; }, 0);
       $('#cbnote').textContent = 'From Criterion’s own list of each set; it keeps up as films come in. Open a set to see its films still to get.';
@@ -3006,7 +3011,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       if (full.length) $('#cbmiss').insertAdjacentHTML('beforeend', '<details class="mset"><summary class="mhead">Complete<small>' + full.length + ' box sets, every film here</small></summary>' +
         full.map(function (b) { return '<div class="mrow cb"><span class="y">' + (sp[b] ? 'No. ' + esc(String(sp[b])) : '') + '</span><b>' + esc(b) + '</b><span class="s">' + have[b] + (have[b] === 1 ? ' film' : ' films') + ' ✓</span></div>'; }).join('') + '</details>');
       // (and those not begun: none of their films here yet, each opened to its films: John, 19 Nov 2026, "Can it also list box sets not started")
-      var none = (L.csetsnone || []).slice().sort(function (a, b) { return (+a.sp || 1e9) - (+b.sp || 1e9) || a.n.localeCompare(b.n, 'en', { numeric: true }); });   // (Eclipse Series 3 before 30)
+      var none = (L.csetsnone || []).concat(noneP).sort(function (a, b) { return (+a.sp || 1e9) - (+b.sp || 1e9) || a.n.localeCompare(b.n, 'en', { numeric: true }); });   // (Eclipse Series 3 before 30)
       if (none.length) {
         $('#cbmiss').insertAdjacentHTML('beforeend', '<h3 class="mhead">Not begun<small>' + none.length + ' box sets, ' + none.reduce(function (n, b) { return n + b.f.length; }, 0) + ' films</small></h3>' + none.map(function (b) {
           return '<details class="mset"><summary>' + setBox(b.n) + (b.sp ? 'No. ' + esc(b.sp) + ' · ' : '') + esc(b.n) + '<small>' + b.f.length + (b.f.length === 1 ? ' film' : ' films') + '</small></summary>' +
