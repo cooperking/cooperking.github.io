@@ -436,7 +436,7 @@ def cut_real(path, stop):
     return (end if end > 0 else None), errs
 
 
-CONV_WHY_V = 2   # (each film's reason read again when conv_why changes: a reason kept from an older rule said "to convert" where the converter wouldn't)
+CONV_WHY_V = 3   # (each film's reason read again when conv_why changes: a reason kept from an older rule said "to convert" where the converter wouldn't)
 
 
 def conv_why(ms):
@@ -455,27 +455,35 @@ def conv_why(ms):
     hdr = (v.get('VideoRange') or '').upper() == 'HDR' or (v.get('ColorTransfer') or '').lower() in ('smpte2084', 'arib-std-b67') or 'dovi' in (v.get('VideoRangeType') or '').lower()
     # (nothing made smaller, nor a film bigger than 1080p brought down to it, as convert.py's NO_SHRINK: a smaller copy loses picture, worst in
     # night scenes: John, 9 Dec 2026, "We should never have been saving space by taking away quality")
+    poor_ = False
     if v and not hdr:
         eff = 2.0 if vc == 'av1' else 1.6 if vc in ('hevc', 'h265', 'vp9') else 1.0 if vc == 'h264' else .6
         bpp = mbps * 1e6 * eff / (w * h * 24) if mbps and w and h else None
-        if bpp is None or bpp >= .035:
+        poor_ = bpp is not None and bpp < .035
+        if not poor_:
             if vc in ('hevc', 'h265') or (vc == 'h264' and bits <= 8 and '10' not in (v.get('Profile') or '')):
                 pass   # (plays as it is: kept as it is)
             else:
                 return 'format browsers can’t play'
-    # (converting carefully, as convert.py's CAREFUL since 9 Dec 2026: only a picture far bigger than it need be (10 Mbps of picture in H.264, 7 in
-    # HEVC or VP9, at 1080p; less for smaller), or bigger than 1080p, made smaller, slowly and carefully on the Mac mini, its night scenes checked:
-    # John, 9 Dec 2026, "Go back to converting carefully")
-    if v and not hdr:
-        if w > 1928 or (h > 1088 and w * h > 1920 * 1080 * 1.25):   # (as convert.py's over_1080: not a 1920 x 1280 open-matte picture)
-            return 'bigger than 1080p (%dx%d): brought down to it, carefully' % (w, h)
+    # (an MKV or other file that isn't an MP4, of H.264 or HEVC: repackaged first, quickly, whatever else it needs later, as convert.py's why)
+    if cont and not any(c in ('mp4', 'm4v', 'mov') for c in cont) and vc in ('h264', 'hevc', 'h265'):
+        return 'to repackage (%s file), the picture untouched' % cont[0].upper()
+    # (converting carefully, as convert.py's CAREFUL since 9 Dec 2026, its night scenes checked: John, 9 Dec 2026, "Go back to converting
+    # carefully". Since 17 Dec 2026 the whole library, the largest first: every H.264 picture that isn't a poor copy, and HEVC heavier than a
+    # good streaming service sends (6 Mbps of picture at 1080p, 3.5 at 720p, 2 smaller), as convert.py's careful_worth; not only a picture far
+    # bigger than it need be (10 Mbps in H.264, 7 in HEVC): John, "It should work through, largest first". One Grifflix made already is done:
+    # api_library leaves it out)
+    if v and not hdr and (w > 1928 or (h > 1088 and w * h > 1920 * 1080 * 1.25)):   # (as convert.py's over_1080: not a 1920 x 1280 open-matte picture)
+        return 'bigger than 1080p (%dx%d): brought down to it, carefully' % (w, h)
+    if v and not hdr and not poor_:
         vb_ = (v.get('BitRate') or 0) / 1e6
         ab_ = sum((x.get('BitRate') or 0) for x in au) / 1e6
         pic_ = vb_ if 0 < vb_ <= mbps * 1.02 else max(0.0, mbps - ab_) if ab_ else mbps
-        line_ = 7.0 if vc in ('hevc', 'h265', 'vp9') else 10.0
         top_ = 6 if (w >= 1700 or h >= 900) else 3.5 if (w >= 1100 or h >= 600) else 2
-        if (vc in ('hevc', 'h265') or (vc == 'h264' and bits <= 8 and '10' not in (v.get('Profile') or ''))) and pic_ >= line_ * top_ / 6.0:
-            return 'to make smaller, carefully (%.1f Mbps of picture, %s: far bigger than it need be)' % (pic_, 'H.264' if vc == 'h264' else 'HEVC')
+        if vc == 'h264' and bits <= 8 and '10' not in (v.get('Profile') or '') and pic_:
+            return 'to make smaller, carefully (%.1f Mbps of picture, H.264: made HEVC)' % pic_
+        if vc in ('hevc', 'h265') and pic_ > top_:
+            return 'to make smaller, carefully (%.1f Mbps of picture, HEVC: heavier than a good streaming service sends)' % pic_
     if cont and not any(c in ('mp4', 'm4v', 'mov') for c in cont):
         return 'to repackage (%s file), the picture untouched' % cont[0].upper()
     if au and (au[0].get('Codec') or '').lower() not in ('aac', 'mp3'):
@@ -1898,14 +1906,12 @@ def make_handler(g):
                         nox_ = time.time() - float((g.st.get('macagent') or {}).get('nox265') or 0) < 86400
                         ok_ = [i_ for i_, y in enumerate(Q) if not (mini_on and y.get('from') == 'mini' and y.get('kind') == 'remux')
                                and not (nox_ and y.get('from') == 'mini' and y.get('kind') in ('convert', 'shrink'))]
-                        # (and then the heaviest to stream first: the whole aim is films that play easily over Grifflix: John, 11 Dec 2026)
-                        def heavy_(i_):
-                            m_ = re.search(r'\(([\d.]+) Mbps', str(Q[i_].get('why') or ''))
-                            return float(m_.group(1)) if m_ and Q[i_].get('kind') in ('convert', 'shrink') else 0.0
+                        # (and then in the queue's order: yours and films just come in, the MKVs, then the largest file first (convert.py's
+                        # to_mac): John, 17 Dec 2026, the whole library made smaller, "It should work through, largest first". Not the heaviest
+                        # to stream first, by its rate, wherever it was on the queue, as from 11 Dec 2026: that passed over films just come in)
                         at_ = next((i_ for i_ in ok_ if str(Q[i_].get('why') or '').startswith('format')), None)
                         if at_ is None and ok_:
-                            hv_ = max(ok_, key=heavy_)
-                            at_ = hv_ if heavy_(hv_) > 0 else ok_[0]
+                            at_ = ok_[0]
                         if at_ is None:
                             return self.send_json(200, {'wait': 'empty' if not Q else 'the Mac mini is repackaging the rest' if not nox_ else 'the Mac mini has the rest'})
                         x = Q.pop(at_)

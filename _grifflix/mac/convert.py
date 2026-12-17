@@ -221,9 +221,9 @@ REPACK = 'to repackage'   # (a film whose picture plays as it is, put in an MP4 
 NO_SHRINK = True
 NO_SHRINK_SAY = 'not made smaller: Grifflix doesn’t make films smaller now, as a smaller copy loses picture, worst in night scenes (John, 9 Dec 2026); it stays as it is'
 # (converting carefully, from 9 Dec 2026 (John: "I still want films to be a reasonable size. Some conversion needs to be done. Your selection of
-# it and way of doing it was not clear though" ... "Go back to converting carefully"). Only a file far bigger than a good streaming service's
-# best 1080p is made smaller: its picture at least 10 Mbps in H.264, or 7 in HEVC or VP9, at 1080p (less for a smaller picture: 720p 5.8 and
-# 4.1, smaller 3.3 and 2.3), about 9 GB and 6.5 GB for two hours; and a picture bigger than 1080p brought down to it (not HDR). Every
+# it and way of doing it was not clear though" ... "Go back to converting carefully"). Till 17 Dec 2026 only a file far bigger than a good
+# streaming service's best 1080p was made smaller (10 Mbps of picture in H.264, 7 in HEVC or VP9, at 1080p); since then every H.264 picture
+# and HEVC heavier than a streaming service sends, the largest first (careful_worth); and a picture bigger than 1080p brought down to it (not HDR). Every
 # picture made again (those, and those that can't play as they are) is made by the software encoder, x265, on the Mac mini or on John's Mac
 # alike, 10-bit, more bits for dark areas; never Apple's video chip, whose quality setting starved night scenes (Marty Supreme, Obsession).
 # At x265's standard setting (medium) and quality 22 to make one smaller (18 till 16 Dec; 20 for a format that can't play), not its slow setting at 18 and 16 as from 9 Dec:
@@ -235,7 +235,12 @@ NO_SHRINK_SAY = 'not made smaller: Grifflix doesn’t make films smaller now, as
 # "saves less than a quarter", as till 16 Dec 2026: John, "I'm not sure why it needs to save a quarter as a rule. Smaller is better than
 # nothing so long as the film isn't damaged")
 CAREFUL = True
-CAREFUL_H264, CAREFUL_HEVC = 10.0, 7.0   # (Mbps of picture at 1080p from which a film is made smaller: H.264's, and HEVC's or VP9's)
+# (and which films that play are made smaller: since 17 Dec 2026 the whole library, the largest first, not only one far bigger than it need be
+# (10 Mbps of picture in H.264, 7 in HEVC, at 1080p, from 9 Dec): every 8-bit H.264 picture that isn't a poor copy (made HEVC under the ceiling
+# below, it comes out smaller), and HEVC heavier than a good streaming service sends (stream_top). Never one Grifflix has made already
+# (gather: converting a film twice loses picture twice), HDR, or a poor copy. John, 17 Dec 2026, asked whether the converter should work
+# through the rest of the H.264 library (about 2,000 films, 3.2 TB, about 1 TB to save, months of converting): "It should work through,
+# largest first". Films just come in, anything that can't play and the MKVs still go first)
 CAREFUL_PRESET = 'medium'
 # (making smaller at quality 21, not 18: at 18, with the grain all kept, a grainy film transfer came out about the size it was, and 22 of the
 # films tried from 9 to 15 Dec were left as they were for saving too little (The Wizard of Oz 9.3 GB to 7.5, Masculin Féminin 9.8 to 7.9,
@@ -298,10 +303,15 @@ def size_top(w, h):
 
 
 def careful_worth(mbps, w, h, vc=''):
-    """Converting carefully (CAREFUL): its picture (Mbps) far above a good streaming service's best 1080p, by its format and size."""
+    """Converting carefully (CAREFUL): whether a film that plays is made smaller, by its picture (Mbps): any H.264 (made HEVC, it comes out
+    smaller); HEVC (or VP9, AV1) only when heavier than a good streaming service sends for its size (6 Mbps at 1080p, 3.5 at 720p, 2 smaller).
+    Since 17 Dec 2026: John, "It should work through, largest first"."""
     vc = (vc or '').lower()
-    line = CAREFUL_HEVC if vc in ('hevc', 'h265', 'vp9', 'av1') else CAREFUL_H264
-    return bool(mbps) and mbps >= line * size_top(w, h) / 6.0
+    if not mbps:
+        return False
+    if vc in ('hevc', 'h265', 'vp9', 'av1'):
+        return mbps > stream_top(w, h) / 1000.0
+    return True
 
 
 def worth_smaller(mbps, w, h, vc=''):
@@ -357,9 +367,9 @@ def reencode_reason(v, mbps, hdr, pic=None):
     b_ = pic_bpp(mbps, w, h, vc)
     if b_ is not None and b_ < POOR:
         return None
-    if CAREFUL and (vc in ('hevc', 'h265') or (vc == 'h264' and bits <= 8 and '10' not in prof)):   # (carefully: only one far too big)
+    if CAREFUL and (vc in ('hevc', 'h265') or (vc == 'h264' and bits <= 8 and '10' not in prof)):   # (carefully: any H.264, HEVC over the ceiling)
         pm_ = pic or mbps
-        return SHRINK + ', carefully (%.1f Mbps of picture, %s: far bigger than it need be)' % (pm_, 'HEVC' if vc != 'h264' else 'H.264') if careful_worth(pm_, w, h, vc) else None
+        return SHRINK + ', carefully (%.1f Mbps of picture, %s)' % (pm_, 'H.264: made HEVC' if vc == 'h264' else 'HEVC: heavier than a good streaming service sends') if careful_worth(pm_, w, h, vc) else None
     if vc in ('hevc', 'h265'):
         return SHRINK + ' (%.1f Mbps)' % mbps if worth_smaller(mbps, w, h, vc) and not NO_SHRINK else None
     if vc == 'h264' and bits <= 8 and '10' not in prof:
@@ -481,10 +491,44 @@ REREAD = set()   # (films the media server was asked to read again, this run: on
 VIDEO = ('.mkv', '.mp4', '.m4v', '.avi', '.mov', '.ts', '.m2ts', '.webm', '.wmv', '.mpg', '.mpeg', '.flv', '.vob')
 
 
+def ours():
+    """The films whose picture Grifflix has made already (converted, not only repackaged), by their file: its size when made (GB). Not made
+    smaller again: converting a film twice loses picture twice (17 Dec 2026, the whole library made smaller, largest first). A file put
+    in its place since (another copy) isn't Grifflix's: its size differs."""
+    out = {}
+    hist = []
+    try:
+        for l_ in open(os.path.join(HOME, 'convert-history.jsonl'), encoding='utf-8'):
+            try:
+                hist.append(json.loads(l_))
+            except ValueError:
+                pass
+    except OSError:
+        pass
+    for x in hist + list((st.get('done') or {}).values()):
+        w_ = str(x.get('why') or '')
+        a_ = x.get('after') or {}
+        if x.get('to') and a_.get('gb') and (w_.startswith(SHRINK) or w_.startswith('format') or w_.startswith('bigger than')):
+            out[unicodedata.normalize('NFC', os.path.normcase(x['to']))] = a_['gb']
+    return out
+
+
+def made_by_us(path, OURS):
+    """Whether this file is one Grifflix made (ours()): the same file, its size as it was when made."""
+    gb_ = OURS.get(unicodedata.normalize('NFC', os.path.normcase(path or '')))
+    if not gb_:
+        return False
+    try:
+        return abs(os.path.getsize(path) / 1e9 - gb_) <= max(.15, gb_ * .03)
+    except OSError:
+        return False
+
+
 def gather():
     libs = s.get('libraries', {})
     out = []
     NS_ = noshrink()
+    OURS = ours()
     for lib, types in (('movies', 'Movie'), ('tv', 'Episode')):
         if not libs.get(lib):
             continue
@@ -508,6 +552,8 @@ def gather():
                         pass
                 if w and not w.startswith(REPACK) and g(it, 'Id') in NS_ and not (CAREFUL and w.startswith(SHRINK) and (NS_[g(it, 'Id')] or {}).get('at', 0) < CEIL_SINCE):
                     w = None   # (made once, and it saved too little, or came out poorer: left as it is; one from before the streaming ceiling tried again)
+                if w and w.startswith(SHRINK) and made_by_us(g(it, 'Path'), OURS):
+                    w = None   # (its picture Grifflix's own already: not made again)
                 if w and g(it, 'Path') and os.path.exists(g(it, 'Path')):
                     name = g(it, 'Name') if types == 'Movie' else '%s S%02dE%02d' % (g(it, 'SeriesName'), g(it, 'ParentIndexNumber', 0), g(it, 'IndexNumber', 0))
                     out.append({'id': g(it, 'Id'), 'name': name, 'year': g(it, 'ProductionYear', ''), 'lib': lib, 'why': w, 'mode': 'remux' if w.startswith(REPACK) else 'shrink' if w.startswith(SHRINK) else 'convert',
@@ -2090,7 +2136,7 @@ def to_mac(items):
                 except OSError:
                     continue
         e = dict({'id': x['id'], 'name': x['name'], 'at': int(time.time()), 'from': 'mini', 'why': (x.get('why') or '')[:160], 'kind': x.get('mode') or 'convert', 'save': x.get('save') or 0,
-                  'play': plays_first(x)},
+                  'gb': x.get('gb') or 0, 'play': plays_first(x)},
                  **({'force': True} if x.get('mode') == 'shrink' else {}), **({'big': x['big']} if x.get('mode') == 'remux' and x.get('big') else {}))
         if fresh_in(x, pins):
             e['new'] = True
@@ -2115,10 +2161,10 @@ def to_mac(items):
         if y.get('from') != 'mini' or y.get('id') not in now_:
             continue
         x = now_[y['id']]
-        k_, w_, sv_, pl_ = x.get('mode') or 'convert', (x.get('why') or '')[:160], x.get('save') or 0, plays_first(x)
+        k_, w_, sv_, pl_, gb_ = x.get('mode') or 'convert', (x.get('why') or '')[:160], x.get('save') or 0, plays_first(x), x.get('gb') or 0
         nw_ = fresh_in(x, pins)
-        if y.get('kind') != k_ or y.get('why') != w_ or y.get('save') != sv_ or (y.get('big') or 0) != big_.get(y['id'], 0) or y.get('play') != pl_ or bool(y.get('new')) != nw_:
-            y.update(kind=k_, why=w_, save=sv_, play=pl_)
+        if y.get('kind') != k_ or y.get('why') != w_ or y.get('save') != sv_ or (y.get('big') or 0) != big_.get(y['id'], 0) or y.get('play') != pl_ or bool(y.get('new')) != nw_ or y.get('gb') != gb_:
+            y.update(kind=k_, why=w_, save=sv_, play=pl_, gb=gb_)
             if nw_:
                 y['new'] = True
             else:
@@ -2135,14 +2181,15 @@ def to_mac(items):
         return []
     mids = set(y['id'] for y in moved)
     Q = [y for y in Q if y.get('id') not in mids]
-    # (the backlog: first those that don't play everywhere yet (an MKV, a format not every device plays), then the rest, each in order of the
-    # space it saves, the largest first; John's own, those just come in and those put first stay at the top)
+    # (the backlog: first those that don't play everywhere yet (an MKV, a format not every device plays), then the rest, each the largest file
+    # first (by the space it saves till 17 Dec 2026: John, "It should work through, largest first"); John's own, those just come in and those
+    # put first stay at the top)
     keep_ = lambda y: y.get('from') != 'mini' or y.get('new') or y.get('first')
     head_ = [y for y in Q if keep_(y)]
     mk_ = set(x['id'] for x in items if x.get('mkv'))   # (and of those, the MKVs first: John's Mac takes them first, 28 Nov 2026)
     # (and of all those, first the ones whose picture plays nowhere as it is: John, 11 Dec 2026, "anything that can't play should be converted
     # as a priority")
-    tail_ = sorted([y for y in Q if not keep_(y)] + end, key=lambda y: (0 if cant_play(y) else 1 if y.get('play') else 2, 0 if y.get('id') in mk_ else 1, -(y.get('save') or 0)))   # (those that don't play everywhere yet first)
+    tail_ = sorted([y for y in Q if not keep_(y)] + end, key=lambda y: (0 if cant_play(y) else 1 if y.get('play') else 2, 0 if y.get('id') in mk_ else 1, -(y.get('gb') or 0), -(y.get('save') or 0)))   # (those that don't play everywhere yet first)
     k = next((i for i, y in enumerate(head_) if not y.get('first')), len(head_))   # (after any John put first)
     Q = head_[:k] + top + moved + head_[k:] + tail_
     queue_write(Q)
