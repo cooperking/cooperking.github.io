@@ -3479,10 +3479,20 @@ def make_handler(g):
                     vc += ' 10-bit'
                 CONV_SEEN[path] = {'v': vc, 'w': v.get('width') or 0, 'h': v.get('height') or 0, 'mbps': round(float((info.get('format') or {}).get('bit_rate') or 0) / 1e6, 1), 'gb': round(os.path.getsize(path) / 1e9, 1)}
                 return CONV_SEEN[path]
-            rows = sorted((dict(x, id=k) for k, x in done.items()), key=lambda x: -(x.get('at') or 0))[:60]
+            # (the films converted, their picture made again, apart from those only repackaged, with what each was and is now and the space
+            # saved: the last 60 of all of them, repackagings mostly, buried the conversions: John, 17 Dec 2026, "how can I see what
+            # conversions have been done?")
+            rows_ = sorted((dict(x, id=k) for k, x in done.items()), key=lambda x: -(x.get('at') or 0))
+            pic_ = lambda x: not str(x.get('why') or '').startswith(('to repackage', 'English first', 'your language'))
+            cv_ = [x for x in rows_ if pic_(x)]
+            rows = cv_[:400] + [x for x in rows_ if not pic_(x)][:60]
+            was_ = sum(float((x.get('before') or {}).get('gb') or 0) for x in cv_ if (x.get('before') or {}).get('gb') and (x.get('after') or {}).get('gb'))
+            now_ = sum(float((x.get('after') or {}).get('gb') or 0) for x in cv_ if (x.get('before') or {}).get('gb') and (x.get('after') or {}).get('gb'))
             self.send_json(200, {'now': cur, 'alive': alive, 'done': len(done), 'failed': [{'name': x.get('name'), 'why': x.get('why')} for x in (st.get('failed') or {}).values()][:20],
-                                 'recent': [{'id': x.get('id'), 'name': x.get('name'), 'at': x.get('at'), 'mins': x.get('mins'), 'why': x.get('why'),
-                                             'before': x.get('before') or look(x.get('kept')), 'after': x.get('after') or look(x.get('to'))} for x in rows],
+                                 'converted': {'n': len(cv_), 'was': round(was_), 'now': round(now_)},
+                                 'recent': [{'id': x.get('id'), 'name': x.get('name'), 'at': x.get('at'), 'mins': x.get('mins'), 'why': x.get('why'), 'pic': pic_(x), 'where': x.get('where') or '',
+                                             'before': x.get('before') or (look(x.get('kept')) if i_ < 60 else None), 'after': x.get('after') or (look(x.get('to')) if i_ < 60 else None)}
+                                            for i_, x in enumerate(rows)],
                                  'disks': disks(),
                                  # (one already made, here or on John's Mac, off the list at once: John, 17 Nov 2026; what's left, his pins, repackage-first
                                  # and its last lines had been swallowed by that comment since, and weren't sent: 25 Nov 2026)
