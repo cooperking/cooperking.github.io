@@ -3927,6 +3927,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       .catch(function (e) { $('#rnsay').textContent = e && e.message === 'old' ? 'This comes with the Mac mini’s next update, within a few minutes.' : 'The Mac mini didn’t answer: trying again.'; rnT = setTimeout(rnLook, 30000); });
   }
   // (films held off the queue, and why: on 16 Dec 2026 a held film read as work waiting, all day: John, "why do conversions always stop?")
+  // (films converted and films only repackaged, told apart: every repackaging counted as converted, nearly a thousand: 17 Dec 2026)
+  function cvSoFar(c) { return c.converted ? c.converted.n.toLocaleString('en-GB') + ' converted and ' + (c.done - c.converted.n).toLocaleString('en-GB') + ' repackaged so far' : c.done + ' converted so far'; }
   function cvHeld(H, ln) {
     H = H || []; if (!H.length) return '';
     var t = 'Held, as you asked: ' + H.map(function (x) { return esc(x.name) + ' (' + esc(x.why) + ')'; }).join('; ') + '.';
@@ -4425,13 +4427,13 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       if (n && c.alive && (n.state === 'converting' || n.state === 'paused')) {
         $('#cvhead').innerHTML = (n.state === 'paused' ? 'Paused: ' : 'Converting ') + '<em>' + esc(n.name) + '</em>';
         $('#cvfill').style.width = (n.pct || 0) + '%';
-        $('#cvsay').innerHTML = '<b>' + Math.floor(n.pct || 0) + '%</b> through' + (n.state === 'paused' ? ' (' + esc(n.why) + ')' : ', started ' + esc(when(n.since * 1000))) + '. Film ' + ((n.n || 0) + 1) + ' of ' + (n.total || '?') + ' this run; ' + c.done + ' converted so far' + (c.failed.length ? ', ' + c.failed.length + ' couldn’t be' : '') + '.';
+        $('#cvsay').innerHTML = '<b>' + Math.floor(n.pct || 0) + '%</b> through' + (n.state === 'paused' ? ' (' + esc(n.why) + ')' : ', started ' + esc(when(n.since * 1000))) + '. Film ' + ((n.n || 0) + 1) + ' of ' + (n.total || '?') + ' this run; ' + cvSoFar(c) + (c.failed.length ? ', ' + c.failed.length + ' couldn’t be' : '') + '.';
       } else if (n && c.alive && n.state === 'waiting') {
         // (the heading as the reason it waits, not always "for the night": John, 20 Nov 2026, "Waiting for the night is a strange message")
         var wy = String(n.why || '');
         if (/nothing left to convert/.test(wy)) {
           $('#cvhead').innerHTML = 'All <em>done</em>';
-          $('#cvsay').innerHTML = 'Nothing left to convert or repackage: every film that needs it has been done (' + c.done + ' so far). Films that come in are looked at within half an hour, and done at once.' + cvHeld(n.held);
+          $('#cvsay').innerHTML = 'Nothing left to convert or repackage: every film that needs it has been done (' + cvSoFar(c) + '). Films that come in are looked at within half an hour, and done at once.' + cvHeld(n.held);
         } else {
         $('#cvhead').innerHTML = /your Mac is converting/.test(wy) ? 'Paused <em>while your Mac converts</em>' : /watching/.test(wy) ? 'Paused <em>while someone watches</em>' : /John’s Mac/.test(wy) ? 'Waiting <em>for your Mac</em>' : 'Waiting';
         $('#cvsay').textContent = (/your Mac is converting/.test(wy) ? 'Your Mac is converting, so the Mac mini waits and carries on once it’s done' : /watching/.test(wy) ? 'Someone is watching, so it carries on once they stop' : /only repackages/.test(wy) ? 'The rest need converting, which your Mac does (the Mac mini only repackages): it hands them to your Mac’s queue a few at a time' : /John’s Mac/.test(wy) ? 'The rest are being converted on your Mac' : wy) + '. ' + (n.n || 0) + ' of ' + (n.total || '?') + ' done this run; ' + c.done + ' converted so far.';
@@ -4441,7 +4443,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         $('#cvsay').textContent = c.done + ' converted so far. Restart the converter with its update to see how far each film is.';
       } else {
         $('#cvhead').innerHTML = n && n.state === 'finished' ? 'All <em>converted</em>' : 'Not <em>running</em>';
-        $('#cvsay').textContent = c.done + ' converted so far' + (c.failed.length ? ', ' + c.failed.length + ' couldn’t be' : '') + '.' + (n && n.state === 'finished' ? '' : ' The Mac starts it again by itself within 10 minutes (once it has its latest update).');
+        $('#cvsay').textContent = cvSoFar(c) + (c.failed.length ? ', ' + c.failed.length + ' couldn’t be' : '') + '.' + (n && n.state === 'finished' ? '' : ' The Mac starts it again by itself within 10 minutes (once it has its latest update).');
       }
       // (its last lines, so what it's doing can be seen from a phone, no terminal: John, 14 Nov 2026, stuck at 0% while away)
       if (c.log && c.log.length) { $('#cvlogw').hidden = false; $('#cvlog').textContent = c.log.join('\n'); } else $('#cvlogw').hidden = true;
@@ -4450,12 +4452,18 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       // (what's next and what's been done each a tab of its own: John, 15 Nov 2026)
       var gone = {}; (c.recent || []).forEach(function (x) { if (x.id && x.at * 1000 > Date.now() - 6 * 3600000) gone[x.id] = 1; }); (cvMac.done || []).forEach(function (i) { gone[i] = 1; });
       var nx = (c.next || []).filter(function (x, i) { return !gone[x.id] || (i === 0 && c.now && c.now.id === x.id && c.now.state === 'converting'); }), fails = c.failed || [], tab = convert.tab || 'next';
-      $('#cvtabs').innerHTML = [['next', 'Next', nx.length], ['done', 'Done', c.done], ['fail', 'Couldn’t', fails.length]].filter(function (t) { return t[0] !== 'fail' || t[2]; })
+      // (what's been converted, its picture made again, apart from what was only repackaged: John, 17 Dec 2026, "how can I see what conversions
+      // have been done?")
+      var CV = c.converted || null, rc = c.recent || [];
+      $('#cvtabs').innerHTML = (CV ? [['next', 'Next', nx.length], ['done', 'Converted', CV.n], ['rp', 'Repackaged', c.done - CV.n], ['fail', 'Couldn’t', fails.length]]
+        : [['next', 'Next', nx.length], ['done', 'Done', c.done], ['fail', 'Couldn’t', fails.length]]).filter(function (t) { return t[0] !== 'fail' || t[2]; })
         .map(function (t) { return '<button type="button" data-cvt="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + ' ' + (t[2] || 0) + '</button>'; }).join('');
       Array.prototype.forEach.call(document.querySelectorAll('[data-cvt]'), function (b) { b.onclick = function () { convert.tab = b.dataset.cvt; convert.last && convert.draw(convert.last); }; });
       $('#cvlist').innerHTML = tab === 'next' ? (nx.map(function (x, i) { return '<li>' + (i ? '' : '<b>Now:</b> ') + FL(x.name, x.year, x.id) + '<span class="when">' + esc(x.why || '') + (x.gb ? ' · ' + x.gb + ' GB' : '') + '</span></li>'; }).join('') || '<li>Nothing waiting.</li>') :
         tab === 'fail' ? fails.map(function (x) { return '<li>' + FL(x.name, x.year, x.id) + '<span class="when">' + esc(String(x.why || '').slice(0, 300)) + '</span></li>'; }).join('') :
-        c.recent.map(function (x) { return '<li>' + FL(x.name, x.year, x.id) + '<span class="when">' + esc(when(x.at * 1000)) + (x.mins ? ' · ' + x.mins + ' min' : '') + (x.why ? ' · ' + esc(x.why) : '') + '</span>' +
+        (CV && tab === 'done' && CV.n ? '<li class="stat" style="list-style:none">' + CV.n + ' films converted' + (CV.was ? ': ' + CV.was.toLocaleString('en-GB') + ' GB before, ' + CV.now.toLocaleString('en-GB') + ' GB now, <b>' + (CV.was - CV.now).toLocaleString('en-GB') + ' GB saved</b>' : '') + '. The latest first' + (CV.n > 400 ? ' (the last 400)' : '') + '; each film’s night scenes were checked against the original’s before it went.</li>' : '') +
+        rc.filter(function (x) { return !CV || (tab === 'rp' ? x.pic === false : x.pic !== false); }).map(function (x) { return '<li>' + FL(x.name, x.year, x.id) + '<span class="when">' + esc(when(x.at * 1000)) + (x.mins ? ' · ' + x.mins + ' min' : '') + (x.where === 'mac' ? ' · on your Mac' : x.where === 'mini' ? ' · on the Mac mini' : '') + (x.why ? ' · ' + esc(x.why) : '') + '</span>' +
+          (x.pic !== false && x.before && x.after && x.before.gb && x.after.gb && x.before.gb > x.after.gb ? '<span class="cvba"><b>' + Math.round((x.before.gb - x.after.gb) * 10) / 10 + ' GB saved</b> (' + Math.round((1 - x.after.gb / x.before.gb) * 100) + '% smaller)</span>' : '') +
           (x.before || x.after ? '<span class="cvba">' + (x.before ? 'Was ' + fl(x.before) : 'Original deleted') + (x.after ? ' → now ' + fl(x.after) : '') + '</span>' : '') +
           // (which language everyone hears, and why; every soundtrack and subtitle in it: John, 15 Nov 2026, "how can I be sure that a repackage will do the right one?")
           (x.chose ? '<span class="cvba"><b>Heard in ' + esc(x.chose) + '</b></span>' : '') +

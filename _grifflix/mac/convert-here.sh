@@ -16,16 +16,32 @@ MINI="192.168.68.125"
 # (a copy to the G-Drive started on its own, in a session of its own: started from the helper's minute job, launchd stopped it with
 # that job, so from 13:26 on 18 Nov 2026 no film made on John's Mac reached the G-Drive ("Have the films converted on my Mac not come on yet?"))
 detach() { /usr/bin/perl -MPOSIX -e 'POSIX::setsid(); open(STDIN, "<", "/dev/null"); exec @ARGV or die "exec: $!"' -- "$@" >>"$HERE/agent.log" 2>&1 & disown; }
+# (the G-Drive looked at only for so long (seconds, 8 if not said): a network drive left from the home network (this Mac asleep, or away)
+# can hang anything that touches it for hours, and the helper with it, launchd starting no other while it hangs: John's Mac not heard
+# from from 20:44 on 16 Dec 2026 to the next morning, "Why isn't my Mac picking up conversions?". Whatever hangs is left behind, not waited for)
+gd_ok() { local p_ i_; ( /bin/test -d /Volumes/G-Drive/Grifflix ) 2>/dev/null & p_=$!
+  for i_ in {1..$(( ${1:-8} * 5 ))}; do kill -0 $p_ 2>/dev/null || { wait $p_ 2>/dev/null; return $?; }; sleep 0.2; done
+  kill -9 $p_ 2>/dev/null; disown $p_ 2>/dev/null; return 1; }
 # (how this Mac's side is going, sent to the Mac mini for the admin page and Claude: its log's end, the films waiting in out/, any copy
 # running: John, 18 Nov 2026, "I am trying to do it without the Mac so I can't go to the Mac")
 report() {
   local b k
   b=$(sed -n 's/^base=//p' "$HERE/agent.conf" 2>/dev/null); k=$(sed -n 's/^key=//p' "$HERE/agent.conf" 2>/dev/null)
   [[ -n "$b" && -n "$k" ]] || return 0
-  { echo "== $(date '+%Y-%m-%d %H:%M:%S') $(scutil --get ComputerName 2>/dev/null)"; echo "== G-Drive: $( [[ -d /Volumes/G-Drive ]] && echo mounted || echo NOT mounted)"; df -h "$HERE" 2>/dev/null | tail -1
-    echo "== G-Drive connection"; mount | grep -i 'g-drive' | sed -E 's#//[^@]*@#//(user)@#'; ls -ldeO "/Volumes/G-Drive/Grifflix/Grifflix Converting" 2>&1 | head -5
-    t_="/Volumes/G-Drive/Grifflix/Grifflix Converting/.grifflix-write-test-$$"; if ( : > "$t_" ) 2>/dev/null; then echo "write test: OK"; rm -f "$t_"; else echo "write test: REFUSED ($( ( : > "$t_" ) 2>&1 ))"; fi
-    t_="/Volumes/G-Drive/Grifflix/.grifflix-write-test-$$"; if ( : > "$t_" ) 2>/dev/null; then echo "write test in Grifflix/: OK"; rm -f "$t_"; else echo "write test in Grifflix/: REFUSED"; fi
+  { echo "== $(date '+%Y-%m-%d %H:%M:%S') $(scutil --get ComputerName 2>/dev/null)"; df -h "$HERE" 2>/dev/null | tail -1
+    echo "== G-Drive connection"; mount | grep -i 'g-drive' | sed -E 's#//[^@]*@#//(user)@#'
+    if [[ "${home:-1}" == 0 ]]; then echo "== G-Drive: not looked at (away from home: the Mac mini doesn't answer on the home network)"
+    elif ! gd_ok 8; then echo "== G-Drive: NOT mounted, or NOT ANSWERING in 8 seconds (a connection left from the home network?)"
+    else
+      local r_="$HERE/.gdreport.$$"
+      ( { echo "== G-Drive: mounted"; ls -ldeO "/Volumes/G-Drive/Grifflix/Grifflix Converting" 2>&1 | head -5
+        t_="/Volumes/G-Drive/Grifflix/Grifflix Converting/.grifflix-write-test-$$"; if ( : > "$t_" ) 2>/dev/null; then echo "write test: OK"; rm -f "$t_"; else echo "write test: REFUSED ($( ( : > "$t_" ) 2>&1 ))"; fi
+        t_="/Volumes/G-Drive/Grifflix/.grifflix-write-test-$$"; if ( : > "$t_" ) 2>/dev/null; then echo "write test in Grifflix/: OK"; rm -f "$t_"; else echo "write test in Grifflix/: REFUSED"; fi
+      } > "$r_" 2>&1 ) & local p_=$! i_
+      for i_ in {1..75}; do kill -0 $p_ 2>/dev/null || break; sleep 0.2; done
+      if kill -0 $p_ 2>/dev/null; then kill -9 $p_ 2>/dev/null; disown $p_ 2>/dev/null; echo "== G-Drive: stopped answering part way"; else cat "$r_"; fi
+      rm -f "$r_"
+    fi
     echo "== out/"; ls -la "$HERE/out" "$HERE/out/pending" 2>&1 | tail -40
     echo "== pending records"; for r in "$HERE/out/pending/"*.job(N); do echo "-- ${r:t}"; cat "$r"; done
     echo "== running"; ps -axo pid,etime,command | grep -E "[c]opyback|[c]p /Users|[f]fmpeg" | cut -c1-220
@@ -215,7 +231,19 @@ if [[ "${1:-}" == "agent" ]]; then
   [[ -f "$HERE/agent.conf" ]] || exit 0
   base=$(sed -n 's/^base=//p' "$HERE/agent.conf"); key=$(sed -n 's/^key=//p' "$HERE/agent.conf")
   lock="$HERE/agent.lock"
+  # (its newest self from GitHub once an hour, not only when it takes up a film: a fix to the helper itself reached John's Mac only when it
+  # next converted, and one stuck before that never did: 17 Dec 2026)
+  sx=$(cat "$HERE/self.next" 2>/dev/null); [[ "$sx" == <-> ]] || sx=0
+  if (( sx <= $(date +%s) )); then
+    echo $(( $(date +%s) + 3600 )) > "$HERE/self.next"
+    if curl -fsSL -m 60 https://raw.githubusercontent.com/cooperking/cooperking.github.io/main/_grifflix/mac/convert-here.sh -o "$HERE/convert-here.sh.self.$$" 2>/dev/null \
+       && zsh -n "$HERE/convert-here.sh.self.$$" 2>/dev/null && ! cmp -s "$HERE/convert-here.sh.self.$$" "$HERE/convert-here.sh"; then
+      mv -f "$HERE/convert-here.sh.self.$$" "$HERE/convert-here.sh"; echo "$(date '+%Y-%m-%d %H:%M') the helper updated itself"; exec /bin/zsh "$HERE/convert-here.sh" agent
+    fi
+    rm -f "$HERE/convert-here.sh.self.$$"
+  fi
   home=0; ping -c 1 -t 2 "$MINI" >/dev/null 2>&1 && home=1   # (at home: the Mac mini answers on the home network)
+  gd=0; [[ "$home" == 1 ]] && gd_ok 8 && gd=1   # (the G-Drive there and answering)
   report
   if [[ "$home" == 1 ]]; then   # (films made here the Mac mini is still waiting for, left in out/ with no record of where they go: recorded)
     mkdir -p "$HERE/out/pending"
@@ -223,9 +251,10 @@ if [[ "${1:-}" == "agent" ]]; then
       [[ -n "$bn" && -f "$HERE/out/$bn" && ! -f "$HERE/out/pending/$bn.job" ]] && printf '%s\n%s\n%s\n' "$HERE/out/$bn" "$tmp" "$base$jurl" > "$HERE/out/pending/$bn.job" && echo "$(date '+%Y-%m-%d %H:%M') $bn: made here earlier, copied over now"
     done
   fi
-  if [[ "$home" == 1 ]] && ls "$HERE/out/pending/"*.job >/dev/null 2>&1; then   # (films converted but not yet on the G-Drive: again now it's home)
-    [[ -d /Volumes/G-Drive ]] || { open "smb://$MINI/G-Drive"; for i in {1..60}; do [[ -d /Volumes/G-Drive ]] && break; sleep 1; done; }
-    for r in "$HERE/out/pending/"*.job; do
+  pj_=("$HERE/out/pending/"*.job(N))
+  if [[ "$home" == 1 ]] && (( ${#pj_} )); then   # (films converted but not yet on the G-Drive: again now it's home)
+    [[ "$gd" == 1 ]] || { open "smb://$MINI/G-Drive"; for i in {1..20}; do gd_ok 3 && break; sleep 1; done; }
+    for r in "$HERE/out/pending/"*.job(N); do
       a=("${(@f)$(cat "$r")}")
       detach /usr/bin/caffeinate -i /bin/zsh "$HERE/convert-here.sh" copyback "${a[1]}" "${a[2]}" "${a[3]}"
     done
@@ -233,7 +262,7 @@ if [[ "${1:-}" == "agent" ]]; then
   # (the Criterion logo check: the opening of each Criterion film read here, alongside any film being converted, at this Mac's lowest call
   # on its processors (logocheck.py), the Mac mini only comparing what it sends: John, 25 Nov 2026, "Run the logo check on your Mac")
   ll="$HERE/logo.lock"; nx=$(cat "$HERE/logo.next" 2>/dev/null); [[ "$nx" == <-> ]] || nx=0
-  if [[ "$home" == 1 && -d /Volumes/G-Drive ]] && (( nx <= $(date +%s) )) && ! { [[ -f "$ll" ]] && kill -0 "$(cat "$ll" 2>/dev/null)" 2>/dev/null; }; then
+  if [[ "$home" == 1 && "$gd" == 1 ]] && (( nx <= $(date +%s) )) && ! { [[ -f "$ll" ]] && kill -0 "$(cat "$ll" 2>/dev/null)" 2>/dev/null; }; then
     curl -fsSL -m 60 https://raw.githubusercontent.com/cooperking/cooperking.github.io/main/_grifflix/mac/logocheck.py -o "$HERE/logocheck.py.new" 2>/dev/null &&
       /usr/bin/python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$HERE/logocheck.py.new" 2>/dev/null && mv -f "$HERE/logocheck.py.new" "$HERE/logocheck.py"
     rm -f "$HERE/logocheck.py.new"
@@ -242,7 +271,7 @@ if [[ "${1:-}" == "agent" ]]; then
   # (picture subtitles read into text here (picsubs.py), only while John has it switched on for this Mac on the admin page, alongside anything
   # being converted: John, 26 Nov 2026, "Build the picture job, but I'll decide when and where to run it")
   pl="$HERE/picsubs.lock"; px=$(cat "$HERE/picsubs.next" 2>/dev/null); [[ "$px" == <-> ]] || px=0
-  if [[ "$home" == 1 && -d /Volumes/G-Drive ]] && (( px <= $(date +%s) )) && ! { [[ -f "$pl" ]] && kill -0 "$(cat "$pl" 2>/dev/null)" 2>/dev/null; } \
+  if [[ "$home" == 1 && "$gd" == 1 ]] && (( px <= $(date +%s) )) && ! { [[ -f "$pl" ]] && kill -0 "$(cat "$pl" 2>/dev/null)" 2>/dev/null; } \
      && curl -fsS -m 20 -H "Authorization: Bearer $key" "$base/macagent/picnext?peek=1" 2>/dev/null | grep -q '"on": true'; then
     curl -fsSL -m 60 https://raw.githubusercontent.com/cooperking/cooperking.github.io/main/_grifflix/mac/picsubs.py -o "$HERE/picsubs.py.new" 2>/dev/null &&
       /usr/bin/python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$HERE/picsubs.py.new" 2>/dev/null && mv -f "$HERE/picsubs.py.new" "$HERE/picsubs.py"
@@ -261,7 +290,7 @@ if [[ "${1:-}" == "agent" ]]; then
     curl -fsS -m 300 -H "Authorization: Bearer $key" "$base/macagent/subnext?home=$home" -o "$sj" || exit 0
     grep -q '"subjob"' "$sj" || exit 0
     echo $$ > "$lock"; trap 'rm -f "$lock" "$sj" "$sj.1"' EXIT
-    [[ -d /Volumes/G-Drive ]] || { open "smb://$MINI/G-Drive"; for i in {1..60}; do [[ -d /Volumes/G-Drive ]] && break; sleep 1; done; }
+    [[ "$gd" == 1 ]] || { open "smb://$MINI/G-Drive"; for i in {1..20}; do gd_ok 3 && break; sleep 1; done; }
     curl -fsSL -m 60 https://raw.githubusercontent.com/cooperking/cooperking.github.io/main/_grifflix/mac/subprep.py -o "$HERE/subprep.py.new" && mv "$HERE/subprep.py.new" "$HERE/subprep.py"
     /usr/bin/python3 -c 'import json,sys; json.dump(json.load(open(sys.argv[1]))["subjob"], open(sys.argv[2], "w"))' "$sj" "$sj.1" || exit 0
     # (its key read from agent.conf by subprep.py itself, not shown on the command line where any program can see it; and stopped after three

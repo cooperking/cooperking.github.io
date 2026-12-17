@@ -1688,7 +1688,7 @@ def convert(item, ffmpeg, ffprobe, st):
         log('  (its fingerprint not kept: %s)' % e)
     made_ = probe(ffprobe, dst)
     st['done'][item['id']] = {'name': item['name'], 'from': src, 'to': dst, 'kept': keep_at, 'at': int(time.time()), 'mins': round(mins),
-                              'why': item['why'], 'before': before, 'after': brief(made_, dst), 'dark': dark_,
+                              'why': item['why'], 'before': before, 'after': brief(made_, dst), 'dark': dark_, 'where': 'mac' if item.get('premade') else 'mini',
                               'chose': (lang_name(main_a) + (': ' + chose if chose else '')) if main_a and len(audio) > 1 else ''}
     try:   # (and in the history of every film made, never cut short: the Library says which Grifflix made, and from what: 25 Nov 2026)
         with open(os.path.join(HOME, 'convert-history.jsonl'), 'a', encoding='utf-8') as f_:
