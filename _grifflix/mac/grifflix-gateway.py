@@ -2585,6 +2585,15 @@ def make_handler(g):
                     # 19 Nov 2026, "Can it also list box sets not started")
                     sp_ = str((ctj_.get('setspine') or {}).get(nm_) or (SMETA.get(fold(snm(nm_)), ('', ''))[0] if 'SMETA' in dir() else '') or '')
                     lists.setdefault('csetsnone', []).append({'n': snm(nm_), 'sp': sp_, 'f': [list(m_) for m_ in miss_]})
+            # (and a release of several films under one page of Criterion's list (CRIT_PARTS): its films here and those not, listed with the box
+            # sets on the admin page: John, 17 Dec 2026, "doesn't include things like The Golden Age of Television, which I know I'm partly missing")
+            try:
+                cp_ = crit_parts_check((o_.get('name'), o_.get('year')) for o_ in items.values() if o_.get('type') in ('movie', 'series') and not o_.get('extra'))
+                cl2_ = {str(f_.get('link') or '').replace('https://www.criterion.com/films/', ''): f_ for f_ in load(os.path.expanduser('~/Grifflix/criterion-list.json'), []) or []}
+                lists['cparts'] = [{'n': str(cl2_.get(sl_, {}).get('title') or sl_), 'sp': str(cl2_.get(sl_, {}).get('spine') or ''), 'have': n_, 'all': len(CRIT_PARTS[sl_]),
+                                    'f': [[t_, y_, ''] for t_, y_ in miss_]} for sl_, (n_, miss_) in cp_.items()]
+            except Exception as e:
+                log('Criterion releases of several films, on the site: %s' % str(e)[:160])
             sets = [s for s in g.items(Recursive='true', IncludeItemTypes='BoxSet', SortBy='SortName', Fields=quick).get('Items', []) if not owner_only_set(s.get('Name'))]   # (John's own collections: not in the site's files, which anyone can read)
             for o in resolve(sets, extra):
                 items[o['id']] = o
@@ -10718,6 +10727,61 @@ def grifflix_bins(g):
     return out
 
 
+# Criterion's releases of several films under one page of its list, not a box set of its own there: each film of it, [title, year]. Counted
+# as had only with every film here, and its films not here listed with Criterion's box sets, each by name (John, 17 Dec 2026, "The list of
+# what I'm missing from the Criterion collection doesn't include things like The Golden Age of Television, which I know I'm partly missing":
+# one film here, or a collection of the release's name, had counted the whole release as had). Contents from Criterion's own descriptions
+# (The Golden Age of Television, Lonesome), lesblank.com's page of the set (Les Blank: Always for Pleasure: its fourteen films; its short
+# films are its extras), and the UWM film collection's catalogue of the set (A Hollis Frampton Odyssey: its 24 films; years from the
+# reviews of the set, none given for the Magellan Pans).
+CRIT_PARTS = {
+    '3560-the-golden-age-of-television': [
+        ['Marty', 1953], ['Patterns', 1955], ['No Time for Sergeants', 1955], ['A Wind from the South', 1955],
+        ['Requiem for a Heavyweight', 1956], ['Bang the Drum Slowly', 1956], ['The Comedian', 1957], ['Days of Wine and Roses', 1958]],
+    '27945-a-hollis-frampton-odyssey': [
+        ['Manual of Arms', 1966], ['Process Red', 1966], ['Maxwell’s Demon', 1968], ['Surface Tension', 1968], ['Carrots & Peas', 1969],
+        ['Lemon', 1969], ['Zorns Lemma', 1970], ['(nostalgia)', 1971], ['Critical Mass', 1971], ['Poetic Justice', 1972],
+        ['The Birth of Magellan: Cadenza I', 1977], ['Pan 0', ''], ['Pan 1', ''], ['Ingenivm Nobis Ipsa Pvella Fecit, Part I', 1975],
+        ['Magellan: At the Gates of Death, Part I: The Red Gate I, 0', 1976], ['Pan 2', ''], ['Pan 3', ''], ['Pan 4', ''], ['Pan 697', ''],
+        ['Pan 698', ''], ['Winter Solstice', 1974], ['Pan 699', ''], ['Pan 700', ''], ['Gloria!', 1979]],
+    '28658-les-blank-always-for-pleasure': [
+        ['God Respects Us When We Work, but Loves Us When We Dance', 1968], ['The Blues Accordin’ to Lightnin’ Hopkins', 1968],
+        ['Spend It All', 1971], ['A Well Spent Life', 1971], ['Hot Pepper', 1973], ['Dry Wood', 1973], ['Always for Pleasure', 1978],
+        ['Garlic Is as Good as Ten Mothers', 1980], ['Sprout Wings and Fly', 1983], ['In Heaven There Is No Beer?', 1984],
+        ['Gap-Toothed Women', 1987], ['Yum, Yum, Yum!', 1990], ['The Maestro: King of the Cowboy Artists', 1994], ['Sworn to the Drum', 1995]],
+    '28212-lonesome': [['Lonesome', 1928], ['The Last Performance', 1929], ['Broadway', 1929]],
+}
+
+
+def crit_parts_check(have):
+    """Each of those releases' films here or not, from the library's films and series as [(name, year)]: {page: (films here, [[title,
+    year], ...] not here)}. A film is here by its name (or the name after its last colon: Hapax Legomena I: (nostalgia) is (nostalgia)),
+    in the same year where both have one, or a year either side for a long name (Gloria! (1979), of A Hollis Frampton Odyssey, isn't
+    Cassavetes's Gloria (1980), nor Patterns (1955), of The Golden Age of Television, the film of it (1956))."""
+    by = {}
+    for nm, y in have:
+        for k in {fold(nm), fold(str(nm or '').rsplit(':', 1)[-1])}:
+            if k:
+                by.setdefault(k, []).append(int(y or 0))
+    out = {}
+    for sl, parts in CRIT_PARTS.items():
+        n, miss = 0, []
+        for t, y in parts:
+            ys = by.get(fold(t), [])
+            if ys and (not y or any(not x or abs(x - int(y)) <= (1 if len(fold(t)) >= 12 else 0) for x in ys)):
+                n += 1
+            else:
+                miss.append([t, str(y or '')])
+        out[sl] = (n, miss)
+    return out
+
+
+def crit_parts_here(g):
+    """crit_parts_check, from the media server's films and series."""
+    its = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Recursive': 'true', 'IncludeItemTypes': 'Movie,Series', 'Fields': 'ProductionYear'}, timeout=180) or {}).get('Items') or []
+    return crit_parts_check((it.get('Name'), it.get('ProductionYear')) for it in its)
+
+
 def crit_missing(g):
     """Every box set's films not in Grifflix, from Criterion's own sets (criterion-tags.json) and list: [set, set's spine, title, year,
     spine, Criterion's page], in the sets' order."""
@@ -10752,6 +10816,17 @@ def crit_missing(g):
             import difflib
             nm2 = set_nm.get(fold(nm)) or next((set_nm[c] for c in difflib.get_close_matches(fold(nm), list(set_nm), 1, .75)), None) or nm
             rows.append([nm2, sp, t, y, fsp, link])
+    # (and the films not here of a release of several films (CRIT_PARTS), under the release, as a box set's are)
+    try:
+        cp_ = crit_parts_here(g)
+        for f in lst:
+            sl = str(f.get('link') or '').replace('https://www.criterion.com/films/', '')
+            if sl in cp_:
+                rows.extend([str(f.get('title') or ''), str(f.get('spine') or ''), t, y, '', str(f.get('link') or '')] for t, y in cp_[sl][1])
+    except Exception as e:
+        log('Criterion missing, releases of several films:', e)
+    sk_ = lambda r: (0, int(r[1])) if str(r[1]).isdigit() else (1, 0)
+    rows.sort(key=sk_)   # (stable: each set's films kept in their order)
     return rows
 
 
@@ -10783,7 +10858,7 @@ def crit_missing_films(g):
     except Exception:
         pass
     rows = [[str(f.get('spine') or ''), str(f.get('title') or ''), str(f.get('year') or ''), str(f.get('director') or ''), str(f.get('country') or ''), str(f.get('link') or '')]
-            for sl, f in films.items() if sl not in owned and sl not in in_sets and fold(f.get('title')) not in have_sets]
+            for sl, f in films.items() if sl not in owned and sl not in in_sets and sl not in CRIT_PARTS and fold(f.get('title')) not in have_sets]
     rows.sort(key=lambda r: (0, int(r[0])) if r[0].isdigit() else (1, 0))
     return rows
 
@@ -10831,6 +10906,11 @@ def crit_owned(g, by_spine, by_ty):
         crit_by_director(g, rest, owned)
     except Exception as e:
         log('Criterion missing, by director:', e)
+    try:   # (a release of several films: had only with every one of them here, not by one of them (CRIT_PARTS))
+        for sl, (n_, miss_) in crit_parts_here(g).items():
+            (owned.discard if miss_ else owned.add)(sl)
+    except Exception as e:
+        log('Criterion missing, releases of several films:', e)
     return owned
 
 
