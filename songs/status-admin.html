@@ -221,6 +221,9 @@
       out.push(item({ at: e.at, title: 'Email: ' + mk + (e.s && e.what !== 'code' && e.what !== 'test' ? ' · ' + e.s : ''), what: 'to ' + e.to, by: { t: 'your Gmail' },
         st: e.ok ? 'ok' : 'bad', badge: status(e.ok ? 'ok' : 'bad', e.ack, 'Sent'), say: e.ok ? '' : e.err, dealt: e }));
     });
+    (j.files || []).forEach(function (e) {   // a recent song of John's still without its MP3 or MP4, and why (John, 17 Dec 2026: "I need proper notifications when this happens in the admin")
+      out.push(item({ at: e.at, title: 'No ' + e.what + ' yet: ' + e.title, what: e.artist, st: 'bad', badge: status('bad', e.ack, 'Missing'), say: e.why, url: 'admin.html#songs', urlText: 'Songs tab', dealt: e }));
+    });
     var sp = j.spotify;   // Spotify asked the Worker to wait
     if (sp) out.push(item({ at: sp.at, title: 'Spotify told the Worker to wait', what: 'Spotify', st: sp.active ? 'bad' : 'ok',
       badge: sp.active ? (sp.ack ? ['dealt', 'Dealt with'] : ['bad', 'Blocked']) : ['ok', 'Over'],
@@ -328,7 +331,7 @@
   function draw(j) {
     var n = j.problems || 0, dealtN = 0, seen = {};
     function count(o) { if (o && o.ack && o.key && !seen[o.key]) { seen[o.key] = 1; dealtN++; } }
-    (j.songs || []).forEach(function (s) { s.steps.forEach(count); }); (j.runs || []).forEach(count); (j.notes || []).forEach(count); count(j.task); count(j.site); count(j.spotify); (j.mails || []).forEach(count);
+    (j.songs || []).forEach(function (s) { s.steps.forEach(count); }); (j.runs || []).forEach(count); (j.notes || []).forEach(count); count(j.task); count(j.site); count(j.spotify); (j.mails || []).forEach(count); (j.files || []).forEach(count);
     $('sum').className = 'sub ' + (n ? 'bad' : 'good');
     $('sum').innerHTML = '<span class="dot"></span>';
     $('sum').appendChild(document.createTextNode(n ? (n === 1 ? '1 thing has failed or is stuck' : n + ' things have failed or are stuck') : 'All well'));

@@ -140,6 +140,7 @@ export default {
     ctx.waitUntil(gDaily(env).then(r => { if (r && typeof r === 'object') console.log('gDaily: ' + JSON.stringify(r)); }).then(() => gWeekly(env)).then(() => gDataDaily(env)).catch(e => console.log('grifflix: ' + (e && e.message))));   // (Grifflix: its Movie of the Day and Monday's summaries)
     ctx.waitUntil(catalogHeal(env).catch(e => console.log('catalogHeal: ' + (e && e.message))));
     ctx.waitUntil(refetchTick(env).catch(e => console.log('refetchTick: ' + (e && e.message))));
+    ctx.waitUntil(johnFilesWatch(env).catch(e => console.log('johnFilesWatch: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: playlists' own files that were only part of the song (the download code before its length check: John, 7 Nov 2026), taken off so they show as missing again (each playlist's record written once)
       if (!env.MEDIA || await env.SOTD.get('ownShort3')) return;
       await env.SOTD.put('ownShort3', String(Date.now()));
@@ -1173,6 +1174,35 @@ async function factsSignoff(request, env, videoOnly, ctx) {   // (videoOnly: /fa
 // the youtube for the song to the shorter version, expecting the mp3 and mp4 to be replaced, but they weren't"): its files
 // (and their lighter and TV copies) deleted now, and the download job asked for them once the site's videos.json has the new
 // video (the job reads it there), or after 30 minutes whatever (KV refetchWait)
+// John told when a song of his from the last three days is still without its MP3 or MP4, and why (John, 17 Dec 2026: "I need proper
+// notifications when this happens in the admin"): the download job couldn't get it (its reason), no YouTube video was found to get
+// it from, or three hours on it still hasn't come. To his phone, inbox and email, once for each reason; again if the reason changes.
+async function johnFilesWatch(env) {
+  const last = ((await env.SOTD.get('songsLast', 'json')) || {}).songs || [], now = Date.now();
+  const recent = last.filter(x => x && x.id && now - Date.parse(x.a) < 3 * 864e5);
+  if (!recent.length) return;
+  const c = await catalog(env), missing = recent.filter(x => !((c[x.id] || {}).a && (c[x.id] || {}).v));
+  const sent = (await env.SOTD.get('filesAlert', 'json')) || {};
+  let changed = false;
+  for (const t of Object.keys(sent)) if (!missing.some(x => x.id === t)) { delete sent[t]; changed = true; }   // (in now, or too old)
+  if (!missing.length) { if (changed) await env.SOTD.put('filesAlert', JSON.stringify(sent)); return; }
+  const owner = await env.SOTD.get('owner'), all = (await env.SOTD.get('members', 'json')) || {};
+  if (!owner || !all[owner]) return;
+  const DLS = await dlStatus(env), JV = await ytJohnVids(), picks = (await env.SOTD.get('videoPicks', 'json')) || {};
+  for (const x of missing) {
+    const age = now - Date.parse(x.a), e = c[x.id] || {}, what = !e.a && !e.v ? 'MP3 and MP4' : !e.a ? 'MP3' : 'MP4', ds = DLS[x.id];
+    const vid = (picks[x.id] && picks[x.id].v) || (JV[x.id] && JV[x.id].v);
+    let key = '', why = '';
+    if (ds && ds.why) { key = 'dl:' + (ds.how || '') + ':' + ds.why; why = 'The download job couldn’t get it: ' + ds.why + (ds.how === 'later' ? '. It tries again by itself.' : '. Give it another video, an MP3-from link, or your own files in the Songs tab.'); }
+    else if (!vid && age > 40 * 60e3) { key = 'novideo'; why = 'No YouTube video was found for it, so there’s nothing to download from. Give it a video or an MP3-from link in the Songs tab.'; }
+    else if (age > 3 * 3600e3) { key = 'slow'; why = 'Three hours on, it still hasn’t come. Give it another video, an MP3-from link, or your own files in the Songs tab.'; }
+    if (!key || (sent[x.id] && (sent[x.id].key || sent[x.id]) === key)) continue;
+    sent[x.id] = { key, at: now, title: x.title, artist: x.artist, what, why }; changed = true;   // (kept for the Status tab too)
+    await pushAll(env, { title: 'No ' + what + ' yet: ' + x.title, body: x.artist + '. ' + why, url: SITE_SONGS + 'admin.html#songs', tag: 'sotd-files-' + x.id }, [owner],
+      { kind: 'note', direct: 'direct', via: { t: 'site' } }).catch(e => console.log('johnFilesWatch: ' + (e && e.message)));
+  }
+  if (changed) await env.SOTD.put('filesAlert', JSON.stringify(sent));
+}
 async function johnRefetch(env, t, v) {
   if (!env.MEDIA || !ID_RE.test(t)) return;
   for (const key of ['a/' + t + '.mp3', 'l/' + t + '.m4a', 'v/' + t + '.mp4', 'h/' + t + '.mp4']) await env.MEDIA.delete(key).catch(() => {});
@@ -1505,12 +1535,15 @@ async function adminStatus(env) {
   // the emails sent (codes to sign in, and tests) in the last two days; one that couldn't be sent is a problem
   const mails = (mailLog || []).filter(e => now - e.at < 2 * DAY).map(e => Object.assign({}, e, { at: new Date(e.at).toISOString() }));
   mails.forEach(e => { if (!e.ok) mark(e, 'm:' + e.id); });
+  // John's recent songs still without their MP3 or MP4 (johnFilesWatch): each a problem until they come (John, 17 Dec 2026)
+  const files = Object.entries((await env.SOTD.get('filesAlert', 'json')) || {}).filter(([, v]) => v && v.key).map(([t, v]) => Object.assign({ id: t }, v, { at: new Date(v.at).toISOString() }));
+  files.forEach(e => mark(e, 'f:' + e.id + ':' + e.key));
   const notes = d.log.slice(0, 12).map(e => Object.assign({}, e, { say: pushSay(e), by: pushBy(e.via, d.siteRuns.concat(d.factsRuns)) }));   // the notifications sent, newest first
   notes.forEach(e => { if (e.failed) mark(e, 'n:' + e.id); });   // (one that some devices didn't get)
   const jb = d.job;
   const cloudflare = await cfStats(env).catch(e => ({ errs: [String(e && e.message || e)] }));
   await kvSoft(env, 'statusN', JSON.stringify({ n: Object.keys(bad).length, at: now }));   // (for the Admin button on John's Profile)
-  return { at: new Date(now).toISOString(), problems: Object.keys(bad).length, songs, task, runs, notes, site, spotify, mails, ref, cloudflare,
+  return { at: new Date(now).toISOString(), problems: Object.keys(bad).length, songs, task, runs, notes, site, spotify, mails, files, ref, cloudflare,
     job: { at: jb.at || null, tried: jb.tried || null, err: jb.err || '' }, errors };
 }
 async function notLive(env) {   // the template's changes since the calendar last went live (a commit starting "Live")
