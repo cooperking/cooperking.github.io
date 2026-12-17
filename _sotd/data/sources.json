@@ -4389,6 +4389,26 @@
 "job":"Song moods and genres",
 "at":"2026-12-16T10:00:13+00:00"
 }
+},
+"5FmqnJOq40vpshorqaBhRK":{
+"v":1,
+"n":311,
+"title":"Land of Waterfalls",
+"artist":"Floating Action, Michael Nau",
+"album":"Glacial Speed",
+"artists":[
+"01Ru0hfWYNVxQHtFkvYY7r",
+"1VfgWum48nwYJcCfdPwWgs"
+],
+"song":null,
+"albumPage":null,
+"checked":"2026-12-17",
+"run":{
+"id":50021148562,
+"n":1225,
+"job":"Song moods and genres",
+"at":"2026-12-17T09:40:50+00:00"
+}
 }
 },
 "artists":{
@@ -19220,6 +19240,42 @@
 "disambiguation":"American singer‐songwriter and pianist",
 "url":"https://musicbrainz.org/artist/64b94289-9474-4d43-8c93-918ccc1920d1"
 }
+},
+"01Ru0hfWYNVxQHtFkvYY7r":{
+"name":"Floating Action",
+"qid":"Q5459863",
+"found":"spotify link",
+"wiki":"Floating Action",
+"checked":"2026-12-17",
+"mb":{
+"mbid":"accb532b-bdc7-4153-b730-7b52d9f40562",
+"name":"Floating Action",
+"type":"Person",
+"gender":"Male",
+"country":"United States",
+"beginArea":"Black Mountain",
+"ended":false,
+"disambiguation":"pseudonym of Seth Kauffman",
+"url":"https://musicbrainz.org/artist/accb532b-bdc7-4153-b730-7b52d9f40562"
+}
+},
+"1VfgWum48nwYJcCfdPwWgs":{
+"name":"Michael Nau",
+"qid":null,
+"found":"spotify link",
+"wiki":null,
+"checked":"2026-12-17",
+"mb":{
+"mbid":"567f3771-1b6b-4f43-b0c0-69e128e5789a",
+"name":"Michael Nau",
+"type":"Person",
+"gender":"Male",
+"country":"United States",
+"beginArea":"Maryland",
+"begin":"1984-10-31",
+"ended":false,
+"url":"https://musicbrainz.org/artist/567f3771-1b6b-4f43-b0c0-69e128e5789a"
+}
 }
 },
 "pages":{
@@ -22120,6 +22176,12 @@
 "url":"https://en.wikipedia.org/wiki/Cold_Spring_Harbor_%28album%29",
 "rev":1391800244,
 "text":"Cold Spring Harbor is the debut studio album by American recording artist Billy Joel, released on November 1, 1971, by Family Productions. The album sold poorly, receiving attention mainly after 1973's Piano Man and later albums became popular. Due to a mastering error, the original LP release ran at a faster speed than originally recorded. In 1983, producer Artie Ripp oversaw a remixed, edited and speed-corrected version of the album. This revised edition was issued by Columbia Records.\n\n== Composition and recording ==\nCold Spring Harbor was named after the hamlet in the town of Huntington, New York, located on Long Island Sound near Joel's hometown. The front cover was photographed at Harbor Road.\nThe song \"Tomorrow Is Today\" drew from his period of depression and hospitalization the year before. When it was released as a single, Record World remarked that Joel had \"a flair for dramatic, lush orchestral sounds.\"\nJoel later released live versions of \"She's Got a Way\" and \"Everybody Loves You Now\" on his 1981 live album, Songs in the Attic. \"She's Got a Way\" was also released as a single in early 1982, peaking at No. 23 on the Billboard Hot 100 chart."
+},
+"Floating Action":{
+"title":"Floating Action",
+"url":"https://en.wikipedia.org/wiki/Floating_Action",
+"rev":1390290360,
+"text":"Floating Action is a band from Black Mountain, North Carolina, founded by Seth Kauffman. Kauffman is the band's sole lyricist, songwriter, recorder and producer, in addition to playing almost all the music. Kauffman has been called \"the underappreciated genius of the Asheville music scene\", and has been compared to Harry Nilsson. Jim James of My Morning Jacket, Kauffman's frequent collaborator, called him \"the most underrated person in music\". He has also been praised by the Black Keys, Zach Miller of Dr. Dog, and Jonah Hill.\n\n== History ==\nFloating Action was formed by Kauffman after his previous musical project, the Motown sound group The Choosy Beggars, broke up in 2005. The project was named after an out-of-date Gretsch kick-drum pedal. Kauffman is also a member of the reggae- and dub-influenced duo Lord King, along with Evan Martin. Kauffman wrote and recorded an album with Michael Nau of Cotton Jones and Mighty Thread while quarantined under the project name Dream Sitch. He has also released a solo album called Ting.\nFloating Action performed at South by Southwest in 2009 and at the Hangout Music Festival in 2017.\nKauffman is notable for his contributions to other musicians' albums. He played guitar on Lana Del Rey's Ultraviolence and Angel Olsen's My Woman, bass on Jim James' Uniform Distortion, and drums on Tyler Ramsey's The Valley Wind. James and Olsen appeared on Floating Action's 2016 album, Hold Your Fire. Other albums Kauffman has played on include three Ray LaMontagne releases (Supernova, Ouroboros, and Part of the Light) and Good Advice by Basia Bulat. He has produced music for Georgia Fair, Courtney Jaye, Lissie, and Daniel Martin Moore.\nFloating Action has released 11 full-length albums. His most recent album, Outsider Art, received a digital release before its expected vinyl release due to the COVID-19 pandemic.\n\n== Musical style ==\nFloating Action's music blends multiple styles, including indie rock, folk, dub, and blues. Seth Kauffman has described Floating Action's sound as \"lo-fi Carolina funk.\" Floating Action's music has been compared to the Beatles, the Black Keys, James Brown, Casiotone for the Painfully Alone, Ray Davies, Dr. Dog, the Flaming Lips, John Mayer, Menomena, My Morning Jacket, Okkervil River, Bill Withers, and the xx.\n\n== Full-Length Releases ==\nResearch (2008, Park the Van, as Seth Kauffman)\nFloating Action (2009, Park the Van)\nDesert Etiquette (2011, Park the Van)\nFake Blood (2012, Removador)\nBody Action (2014, New West)\nHold Your Fire (2016, PIAPTK)\nIs It Exquisite? (2017, PIAPTK)\nHeartache Essentials (2018, PIAPTK)\nOld World Camels (2019, PIAPTK)\nOutsider Art (2020, PIAPTK)\nJinx Protecting (2022, PIAPTK)\n\n\n== References =="
 }
 },
 "about":"What the song facts are written from. pages: English Wikipedia articles, CC BY-SA 4.0, trimmed (each with its address and revision). artists[].mb: MusicBrainz (CC0). Made by _sotd/about.py."
