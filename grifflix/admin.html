@@ -83,6 +83,15 @@ page shown inside another, stay where they are. On grifflix.co.uk, what came wit
 .subtabs { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: -4px 0 18px; }
 .subtabs button { border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink); opacity: .65; padding: 6px 2px; margin-right: 12px; font: 600 12px/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
 .subtabs button.on { opacity: 1; border-bottom-color: currentColor; }
+/* (Went wrong: a count on Home's tab and its own part, and a line under the tabs on every tab while any is unseen: John, 19 Dec 2026) */
+.tabn, .subn { display: inline-block; min-width: 16px; height: 16px; margin-left: 5px; padding: 0 4px; border-radius: 99px; background: #c62828; color: #fff; font: 700 10px/16px var(--sans, sans-serif); letter-spacing: 0; text-align: center; vertical-align: 1px; }
+.pbalert { display: block; width: 100%; margin: -6px 0 16px; padding: 10px 14px; border: 1px solid #c62828; border-radius: 12px; background: rgba(198, 40, 40, .12); color: var(--fg, inherit); font: 600 13px/1.35 var(--sans, sans-serif); text-align: left; cursor: pointer; }
+.pbalert:hover { background: rgba(198, 40, 40, .2); }
+#pblist .pbyou > b:first-child::before { content: "● "; color: #c62828; }
+.pbwhy, .pbhow { display: block; margin-top: 4px; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
+.pbhow { color: var(--fg-2, var(--fg)); } .pbhow i { font-style: normal; font-weight: 600; }
+.pbrows { margin-top: 4px; } .pbrows summary { cursor: pointer; margin: 0; } .pbrows ul { margin: 4px 0 0; padding-left: 18px; max-height: 260px; overflow: auto; font-size: 13px; }
+#pblist b, #pbseenlist b { overflow-wrap: anywhere; }
 .subtabs button:hover { opacity: 1; }
 /* the headings in Grifflix's own type, as its pages (John, 8 Nov 2026: "Admin should match header fonts of Grifflix"); the words in cards as they were, to read */
 @font-face { font-family: "GFutura"; font-weight: 700; font-display: swap; src: url("https://sotd-playlists.cooperking.workers.dev/gf/futura-bold-webfont.woff2") format("woff2"), url("https://sotd-playlists.cooperking.workers.dev/gf/futura-bold-webfont.woff") format("woff"); }
@@ -456,9 +465,10 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   <div id="app" hidden>
     <div class="top"><button type="button" class="reload" id="reload" aria-label="Reload" title="Reload" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button><h1>Grifflix <em>admin</em></h1><p class="sub" id="hello"></p></div>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Admin">
-      <button type="button" role="tab" data-go="updates">Home</button><button type="button" role="tab" data-go="downloads">Downloads</button><button type="button" role="tab" data-go="convert">Conversions</button><button type="button" role="tab" data-go="library">Library</button><button type="button" role="tab" data-go="replace">Replace</button><button type="button" role="tab" data-go="criterion">Criterion</button><button type="button" role="tab" data-go="a24">A24</button><button type="button" role="tab" data-go="bfi">BFI</button><button type="button" role="tab" data-go="moviedrome">Moviedrome</button><button type="button" role="tab" data-go="neon">NEON</button><button type="button" role="tab" data-go="tocheck">To check</button><button type="button" role="tab" data-go="calendar">Calendar</button><button type="button" role="tab" data-go="members">Members</button><button type="button" role="tab" data-go="mac">Mac mini</button><button type="button" role="tab" data-go="dupes" id="dupetab" hidden>Copies</button>
+      <button type="button" role="tab" data-go="updates">Home<span class="tabn" id="pbdot" hidden></span></button><button type="button" role="tab" data-go="downloads">Downloads</button><button type="button" role="tab" data-go="convert">Conversions</button><button type="button" role="tab" data-go="library">Library</button><button type="button" role="tab" data-go="replace">Replace</button><button type="button" role="tab" data-go="criterion">Criterion</button><button type="button" role="tab" data-go="a24">A24</button><button type="button" role="tab" data-go="bfi">BFI</button><button type="button" role="tab" data-go="moviedrome">Moviedrome</button><button type="button" role="tab" data-go="neon">NEON</button><button type="button" role="tab" data-go="tocheck">To check</button><button type="button" role="tab" data-go="calendar">Calendar</button><button type="button" role="tab" data-go="members">Members</button><button type="button" role="tab" data-go="mac">Mac mini</button><button type="button" role="tab" data-go="dupes" id="dupetab" hidden>Copies</button>
     </nav>
     <nav class="subtabs" id="subtabs" aria-label="In this tab" hidden></nav>
+    <button type="button" class="pbalert" id="pbalert" hidden></button>
     <div class="cards">
       <!-- (Updates first on Home, with the draft, editable, beside it: John, 22 Nov 2026, "Could Updates be the first tab too") -->
       <section class="card" data-tab="updates">
@@ -469,6 +479,16 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
         <p class="stat">One button: the Mac’s Grifflix files brought up to date (if there’s an update), the films brought over from the Mac, and, if the draft has changes, <b>the draft put live for everyone</b> (listed above). Look at the Preview first.</p>
         <div class="state"><button class="btn primary" id="allgo" type="button">Update everything</button><button class="btn" id="scango" type="button">Check the library</button><a class="btn" href="https://grifflix.co.uk/preview" target="grifflix-preview" rel="noopener">Preview</a><a class="btn" id="editgoh" href="/grifflix/draft/?edit=1" target="grifflix-draft" rel="noopener">The draft, editable</a></div>
         <p class="stat" id="scansay">Check the library: the Mac mini looks through the drive for new and changed films now, and the site gets them. Nothing else changes.</p>
+      </section>
+      <!-- (everything that failed or was refused, each with why and what to do, Seen putting one away till it happens again; its count on Home's
+           tab and a line under the tabs on every tab while any is unseen: John, 19 Dec 2026, "I need to be told in admin when anything fails or is refused") -->
+      <section class="card" data-tab="updates" id="pbcard">
+        <div class="kicker">Went wrong</div>
+        <h2 id="pbhead">Looking…</h2>
+        <p class="stat" id="pbsay">Everything that failed or was refused and hasn’t been put right since: conversions, downloads, your Mac, the BFI playlist, the sheets’ Google sign-in, the backup, the site. Seen puts one away till it happens again.</p>
+        <ul class="changes" id="pblist"></ul>
+        <div class="state" id="pbbar" hidden><button class="btn small" type="button" id="pball">All seen</button></div>
+        <details id="pbseen" hidden><summary class="stat" style="cursor:pointer;margin-top:10px"></summary><ul class="changes" id="pbseenlist"></ul></details>
       </section>
       <!-- (free space, first on Home, each drive with a bar and when it was looked at: John, 21 Nov 2026, "I need it in a clearer and better place") -->
       <section class="card" data-tab="updates" id="dkcard" hidden>
@@ -4266,6 +4286,69 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       .catch(function () { b.disabled = false; $('#cmsay').textContent = 'The Mac mini didn’t answer.'; });
   };
   setTimeout(function () { cmLook(false); }, 3800);
+  // ---- Went wrong (John, 19 Dec 2026, "I need to be told in admin when anything fails or is refused"): what the Mac mini's problems_now
+  // finds, those needing John first; Seen (kept on the Mac mini) puts one away till it happens again; its count on Home's tab and its part's
+  // name, and a line under the tabs on every tab while any is unseen
+  var PB = { items: null, seen: {} };
+  function pbWhen(t) { return t ? new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; }
+  function pbTab(t) { var b = document.querySelector('#tabs [data-go="' + t + '"]'); return b ? b.firstChild.textContent.trim() : t; }
+  function pbItem(x, seen) {
+    var rows = x.rows || [];
+    return '<li class="' + (x.you && !seen ? 'pbyou' : '') + '"><b>' + esc(x.title) + '</b>' +
+      '<span class="when">' + esc(x.area) + (x.at ? ' · ' + esc(pbWhen(x.at)) : '') + (x.n > 1 ? ' · ' + x.n + ' times' : '') + (x.you ? ' · needs you' : x.again ? ' · tries again by itself' : '') + '</span>' +
+      (x.why ? '<span class="pbwhy">' + esc(x.why) + '</span>' : '') +
+      (rows.length ? '<details class="pbrows"' + (rows.length <= 3 ? ' open' : '') + '><summary class="stat">' + rows.length + ' of them</summary><ul>' + rows.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul></details>' : '') +
+      (x.how ? '<span class="pbhow"><i>What to do:</i> ' + esc(x.how) + '</span>' : '') +
+      '<span class="state" style="margin-top:6px">' + (seen ? '<button class="btn small" type="button" data-pbun="' + esc(x.k) + '">Not seen</button>' : '<button class="btn small" type="button" data-pbk="' + esc(x.k) + '">Seen</button>') +
+      (x.tab ? '<button class="btn small" type="button" data-pbtab="' + esc(x.tab) + '">' + esc(pbTab(x.tab)) + ' tab</button>' : '') + '</span></li>';
+  }
+  function pbOpen() {   // (Home's Went wrong, from anywhere)
+    store.set('grifflix-adminsub-updates', 'Went wrong');
+    var b = document.querySelector('#tabs [data-go="updates"]'); if (b) b.click();
+    scrollTo(0, 0);
+  }
+  function pbDraw() {
+    if (!PB.items) return;
+    var isSeen = function (x) { return Object.prototype.hasOwnProperty.call(PB.seen, x.k) && PB.seen[x.k] === x.sig; };
+    var open = PB.items.filter(function (x) { return !isSeen(x); }), shut = PB.items.filter(isSeen);
+    var you = open.filter(function (x) { return x.you; }).length;
+    window.PBN = open.length;
+    $('#pbhead').innerHTML = open.length ? open.length + ' thing' + (open.length === 1 ? '' : 's') + ' <em>went wrong</em>' + (you ? ' <span style="font-size:.6em;opacity:.7">' + you + ' need' + (you === 1 ? 's' : '') + ' you</span>' : '') : 'Nothing <em>has gone wrong</em>';
+    $('#pblist').innerHTML = open.map(function (x) { return pbItem(x, false); }).join('');
+    $('#pbbar').hidden = open.length < 2;
+    $('#pbseen').hidden = !shut.length; $('#pbseen summary').textContent = 'Seen (' + shut.length + ')';
+    $('#pbseenlist').innerHTML = shut.slice(0, 60).map(function (x) { return pbItem(x, true); }).join('');
+    $('#pbdot').hidden = !open.length; $('#pbdot').textContent = open.length;
+    $('#pbalert').hidden = !open.length;
+    $('#pbalert').textContent = open.length ? '⚠ ' + open.length + ' thing' + (open.length === 1 ? '' : 's') + ' went wrong' + (you ? ' (' + you + ' need' + (you === 1 ? 's' : '') + ' you)' : '') + ': ' + open.slice(0, 2).map(function (x) { return x.title; }).join('; ') + (open.length > 2 ? '; and ' + (open.length - 2) + ' more' : '') + '. See what and why ›' : '';
+    var sb = document.querySelector('#subtabs [data-sub="Went wrong"]');
+    if (sb) { var n = sb.querySelector('.subn'); if (open.length) { if (!n) { n = document.createElement('span'); n.className = 'subn'; sb.appendChild(n); } n.textContent = open.length; } else if (n) n.remove(); }
+    [].forEach.call(document.querySelectorAll('[data-pbk]'), function (b) { b.onclick = function () { var x = PB.items.filter(function (y) { return y.k === b.dataset.pbk; })[0]; if (x) pbSay({ k: x.k, sig: x.sig }, b); }; });
+    [].forEach.call(document.querySelectorAll('[data-pbun]'), function (b) { b.onclick = function () { pbSay({ k: b.dataset.pbun, unsee: true }, b); }; });
+    [].forEach.call(document.querySelectorAll('[data-pbtab]'), function (b) { b.onclick = function () { var t = document.querySelector('#tabs [data-go="' + b.dataset.pbtab + '"]'); if (t) { t.click(); scrollTo(0, 0); } }; });
+  }
+  function pbSay(body, b) {
+    if (b) b.disabled = true;
+    fetch(GW + '/api/problems', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'No'); return j; }); })
+      .then(function (j) { PB.items = j.items || []; PB.seen = j.seen || {}; pbDraw(); })
+      .catch(function (e) { if (b) b.disabled = false; toast(e.message || 'The Mac mini didn’t answer.'); });
+  }
+  $('#pball').onclick = function () {
+    var isSeen = function (x) { return PB.seen[x.k] === x.sig; };
+    pbSay({ all: (PB.items || []).filter(function (x) { return !isSeen(x); }).map(function (x) { return [x.k, x.sig]; }) }, this);
+  };
+  $('#pbalert').onclick = pbOpen;
+  function pbLook() {
+    clearTimeout(pbLook.t); pbLook.t = setTimeout(pbLook, 120000);
+    if (!GW || !TOKEN) { clearTimeout(pbLook.t); pbLook.t = setTimeout(pbLook, 3000); return; }
+    fetch(GW + '/api/problems', { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' })
+      .then(function (r) { if (r.status === 404) throw new Error('old'); return r.json(); })
+      .then(function (j) { PB.items = j.items || []; PB.seen = j.seen || {}; pbDraw(); })
+      .catch(function (e) { if (!PB.items) $('#pbhead').textContent = e.message === 'old' ? 'The Mac mini takes this with its next update.' : 'The Mac mini didn’t answer.'; });
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && GW && TOKEN) pbLook(); });
+  setTimeout(pbLook, 2000);
   // ---- Waiting on you (John, 18 Nov 2026: "I could do with a waiting on you section in my admin, so I know what has and hasn't been
   // done"): the list kept by Claude in waiting.json; some tick themselves off from the Mac mini, the rest John ticks off (kept on the Mac mini)
   var WT = { items: null, done: {}, auto: {}, gw: true };
@@ -5885,7 +5968,7 @@ var feats = function (doc) {
       var cur = store.get('grifflix-adminsub-' + t); if (names.indexOf(cur) < 0) cur = names[0];
       [].forEach.call(document.querySelectorAll('.cards > [data-tab]'), function (c) { c.classList.toggle('tabon', c.dataset.tab === t && (parts.length < 2 || names[parts.indexOf(c)] === cur)); });
       var st = $('#subtabs'); st.hidden = parts.length < 2;
-      st.innerHTML = parts.length < 2 ? '' : names.map(function (n) { return '<button type="button" data-sub="' + esc(n) + '" class="' + (n === cur ? 'on' : '') + '" aria-pressed="' + (n === cur) + '">' + esc(n) + '</button>'; }).join('');
+      st.innerHTML = parts.length < 2 ? '' : names.map(function (n) { return '<button type="button" data-sub="' + esc(n) + '" class="' + (n === cur ? 'on' : '') + '" aria-pressed="' + (n === cur) + '">' + esc(n) + (n === 'Went wrong' && window.PBN ? '<span class="subn">' + window.PBN + '</span>' : '') + '</button>'; }).join('');
       [].forEach.call(st.querySelectorAll('[data-sub]'), function (b) { b.onclick = function () { store.set('grifflix-adminsub-' + t, b.dataset.sub); show(t); }; });
       [].forEach.call(document.querySelectorAll('#tabs [data-go]'), function (b) { var on = b.dataset.go === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
       store.set('grifflix-admintab', t);
