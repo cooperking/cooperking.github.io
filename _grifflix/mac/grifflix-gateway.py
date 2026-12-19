@@ -4634,6 +4634,49 @@ def make_handler(g):
             j = last_json(out)
             return self.send_json(200 if (j.get('url') or 'ok' in j) else 502, j)
 
+        def api_gservice(self, me, user, q, b):
+            """John's only: the Google robot account (a service account) the sheets are kept up to date with, so there's no sign-in to run out
+            (John, 19 Dec 2026). GET: whether its key is here, its address and what it can reach. POST {op: 'key', key}: the key file's text,
+            kept readable by this account alone in the gateway's own folder and never sent back or logged; then tried on each sheet.
+            {op: 'check'}: tried again. {op: 'remove'}: the key taken away (the sign-in used again)."""
+            if not me.get('owner'):
+                return self.send_json(403, {'error': 'Only John.'})
+            if not os.path.exists(os.path.expanduser('~/Grifflix/criterion.py')):
+                return self.send_json(503, {'error': 'The Mac mini hasn’t criterion.py yet: it comes with its next update.'})
+            op = str((b or {}).get('op') or '')
+            if op == 'key':
+                t = str(b.get('key') or '').strip()
+                try:
+                    k = json.loads(t) if len(t) < 20000 else None
+                except ValueError:
+                    k = None
+                if not isinstance(k, dict):
+                    return self.send_json(400, {'error': 'That isn’t the key: paste everything in the .json file Google downloaded, from the first { to the last }.'})
+                if k.get('type') != 'service_account' or not k.get('client_email') or 'PRIVATE KEY' not in str(k.get('private_key') or ''):
+                    return self.send_json(400, {'error': 'That isn’t a service account’s key: in Google Cloud Console, the service account’s Keys, Add key, Create new key, JSON.'})
+                os.makedirs(APP_DIR, exist_ok=True)
+                part = GSVC_KEY + '.part'
+                fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(fd, 'w') as f:
+                    json.dump(k, f)
+                os.replace(part, GSVC_KEY)
+                log('Google robot account: its key saved (%s)' % k['client_email'])
+                return self.send_json(200, gsvc_check())
+            if op == 'check':
+                if not os.path.exists(GSVC_KEY):
+                    return self.send_json(400, {'error': 'There’s no robot account key on the Mac mini.'})
+                return self.send_json(200, gsvc_check())
+            if op == 'remove':
+                try:
+                    os.remove(GSVC_KEY)
+                except FileNotFoundError:
+                    pass
+                save(GSVC_F, {'at': int(time.time()), 'have': False})
+                log('Google robot account: its key removed: the sheets use the sign-in again')
+                return self.send_json(200, {'have': False})
+            st = dict(load(GSVC_F, {}) or {}, have=os.path.exists(GSVC_KEY))
+            return self.send_json(200, st)
+
         def api_vpn(self, me, user, q, b):
             """John's only: the VPN proxy (keep_vpn). GET: how it is; POST {op: 'config', text}: Proton's WireGuard config saved as ~/vpn/wg.conf
             (readable by this account alone; never sent back); {op: 'on'} / {op: 'off'}; {op: 'check'}: its country looked at now."""
@@ -14791,7 +14834,47 @@ def criterion_run(args, timeout):
         if p.returncode == 0:
             r, out = go()
     gsign_note(out, r.returncode == 0 and bool(args) and args[0] in ('go', 'bfi', 'bfimap'))   # (a sheet brought up to date: signed in)
+    m = re.search(r'robot account: it can’t open the (.+?) sheet', out or '')
+    if m and r.returncode != 0:
+        problem('gservice:' + m.group(1), 'Google', 'The Mac mini’s Google robot account can’t open your %s sheet' % m.group(1),
+                ((out or '').strip().splitlines() or [''])[-1][:300], 'Share the sheet with the robot account’s address (on the Criterion tab) as an editor, then Check again there.', again=True)
+    elif r.returncode == 0 and args and args[0] in ('go', 'bfi', 'bfimap'):
+        problem_ok('gservice:' + ('Criterion' if args[0] == 'go' else 'BFI Player site map'))
     return r, out
+
+
+GSVC_KEY = os.path.join(APP_DIR, 'google-service-account.json')   # (the robot account's key: in the gateway's own folder, which look can't read)
+GSVC_F = os.path.expanduser('~/Grifflix/google-service.json')   # (its address and what it can reach: no key)
+
+
+def gsvc_check():
+    """The robot account tried on each sheet now (criterion.py svc-check); when it can change them all, the sheets brought up to date."""
+    r, out = criterion_run(['svc-check'], 180)
+    j = {}
+    for l_ in reversed((out or '').splitlines()):
+        if l_.startswith('{'):
+            try:
+                j = json.loads(l_)
+            except ValueError:
+                pass
+            break
+    if not j:
+        j = {'error': ((out or '').strip().splitlines() or ['it didn’t say why'])[-1][:200]}
+    st = dict(j, at=int(time.time()), have=os.path.exists(GSVC_KEY))
+    save(GSVC_F, st)
+    S = j.get('sheets') or []
+    for x in S:
+        if x.get('ok'):
+            problem_ok('gservice:' + x.get('name', ''))
+    log('Google robot account: %s' % (j.get('error') or ', '.join('%s %s' % (x.get('name'), 'can be changed' if x.get('ok') else 'not: ' + (x.get('why') or '')) for x in S)))
+    if S and all(x.get('ok') for x in S):
+        gsign_note('', True)
+        threading.Thread(target=sheet_now, daemon=True).start()   # (the sheets brought up to date now)
+        BFISHEET[0] = 0
+        threading.Thread(target=bfi_sheet_now, daemon=True).start()
+        if time.time() - ((load(BFIMAP_F, {}) or {}).get('ok') or 0) > 7 * 86400:
+            threading.Thread(target=bfi_map_now, daemon=True).start()
+    return st
 
 
 def tmdb_once():
@@ -17653,11 +17736,11 @@ def problems_now(g):
     # (Google's sign-in for the sheets)
     gsign_seed()
     gs = load(GSIGN_F, {}) or {}
-    if gs.get('since'):
+    if gs.get('since') and not os.path.exists(GSVC_KEY):   # (with the robot account there's no sign-in to run out)
         add('google-signin', 'Google', 'Google’s sign-in for your Criterion and BFI sheets has run out',
             'Since %s neither sheet has been brought up to date (the In Grifflix columns, the Criterion box sets, the missing films sheet).' % time.strftime('%-d %b %H:%M', time.localtime(gs['since'])),
-            'Criterion tab: Sign in to Google. It runs out 7 days after each sign-in while the Google Cloud project is set to Testing: in Google Cloud Console, '
-            'Google Auth Platform › Audience, Publish app stops that (it only asks for Sheets, so Google needn’t check it).', at=gs.get('at') or gs['since'], you=True, tab='criterion', sig=gs['since'])
+            'Criterion tab › Google sheets: set up the robot account there once, and the sheets never need signing in again (Sign in to Google works too, '
+            'but runs out again 7 days later, as Google won’t let the app be published).', at=gs.get('at') or gs['since'], you=True, tab='criterion', sig=gs['since'])
 
     # (conversions on the Mac mini: convert.py's failed, those John skipped left out)
     F = probs_cached(os.path.join(home, 'convert-state.json'), lambda d: dict((d or {}).get('failed') or {}), {})

@@ -85,6 +85,11 @@ page shown inside another, stay where they are. On grifflix.co.uk, what came wit
 .subtabs button.on { opacity: 1; border-bottom-color: currentColor; }
 /* (Went wrong: a count on Home's tab and its own part, and a line under the tabs on every tab while any is unseen: John, 19 Dec 2026) */
 .tabn, .subn { display: inline-block; min-width: 16px; height: 16px; margin-left: 5px; padding: 0 4px; border-radius: 99px; background: #c62828; color: #fff; font: 700 10px/16px var(--sans, sans-serif); letter-spacing: 0; text-align: center; vertical-align: 1px; }
+#gsvc { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line, rgba(255,255,255,.15)); }
+.gsvch { font-size: 17px; margin: 0 0 6px; } .gsvch em { font-weight: 400; opacity: .75; }
+.gsvclist { margin: 8px 0; padding-left: 20px; } .gsvclist li { margin: 4px 0; } .gsvclist .no { color: #ff8a80; }
+#gsvckey { display: block; width: 100%; box-sizing: border-box; margin: 8px 0; font: 13px/1.4 ui-monospace, Menlo, monospace; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--line, rgba(255,255,255,.25)); background: transparent; color: inherit; resize: vertical; -webkit-text-security: disc; }
 .pbalert { display: block; width: 100%; margin: -6px 0 16px; padding: 10px 14px; border: 1px solid #c62828; border-radius: 12px; background: rgba(198, 40, 40, .12); color: var(--fg, inherit); font: 600 13px/1.35 var(--sans, sans-serif); text-align: left; cursor: pointer; }
 .pbalert:hover { background: rgba(198, 40, 40, .2); }
 #pblist .pbyou > b:first-child::before { content: "● "; color: #c62828; }
@@ -846,7 +851,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       <!-- (the Criterion Google Sheet's sign-in to Google, done here through the Mac mini, which reads the G-Drive where it's kept: Terminal on the
            new Mac mini wasn't let read it, and Screen Sharing wouldn't let John in to allow it: John, 5 Dec 2026, "it's not letting me screenshare") -->
       <section class="card" data-tab="criterion" id="gsigncard">
-        <div class="kicker">Criterion sheet</div>
+        <div class="kicker">Google sheets</div>
         <h2 id="gsignhead">Google <em>sign-in</em></h2>
         <p class="stat" id="gsignsay">Looking on the Mac mini…</p>
         <div class="state"><button class="btn primary" id="gsigngo" type="button" hidden>Sign in to Google</button></div>
@@ -856,6 +861,24 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
             <li>The tab then ends on a page starting <b>http://localhost</b> that won’t load. That’s expected: copy its whole address from the address bar.</li>
             <li>Paste it here: <div class="state"><input type="url" id="gsignurl" placeholder="http://localhost/?state=…&amp;code=…" autocomplete="off" style="flex:1 1 260px"><button class="btn primary" id="gsigndone" type="button">Finish</button></div></li>
           </ol>
+        </div>
+        <!-- (the robot account: a Google service account the sheets are kept up to date with, so there's no sign-in to run out every 7 days while
+             Google won't let the app be published: John, 19 Dec 2026, "yes") -->
+        <div id="gsvc" hidden>
+          <h3 class="gsvch" id="gsvchead">Robot account <em>(no sign-in to run out)</em></h3>
+          <p class="stat" id="gsvcsay"></p>
+          <ul class="gsvclist" id="gsvclist" hidden></ul>
+          <div class="state" id="gsvcbar" hidden><button class="btn" type="button" id="gsvccopy">Copy its address</button><button class="btn" type="button" id="gsvccheck">Check again</button><button class="btn" type="button" id="gsvcdel">Remove the key</button></div>
+          <div id="gsvcnew" hidden>
+            <ol class="csteps">
+              <li>In <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noopener">Google Cloud Console’s Service accounts</a>, with the same project chosen at the top as for the sign-in, press <b>Create service account</b>. Call it <b>Grifflix sheets</b>, press <b>Create and continue</b>, then <b>Done</b>: it needs no roles.</li>
+              <li>Open it, go to <b>Keys</b>, then <b>Add key</b> › <b>Create new key</b> › <b>JSON</b> › <b>Create</b>. A small .json file downloads.</li>
+              <li>Open that file in TextEdit, select all, copy, and paste it here:
+                <textarea id="gsvckey" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="{ &quot;type&quot;: &quot;service_account&quot;, … }" aria-label="The robot account’s key"></textarea>
+                <div class="state"><button class="btn primary" type="button" id="gsvcsave">Save it on the Mac mini</button></div></li>
+              <li>Then delete the downloaded file: the Mac mini keeps its own copy, where nothing outside can read it. This box then shows the robot account’s address: share your Criterion sheet and your BFI Player site map sheet with that address as an <b>Editor</b>, untick Notify, and press <b>Check again</b>.</li>
+            </ol>
+          </div>
         </div>
       </section>
       <!-- (the Mac's own Criterion jobs started now, not at their time, and how each stands: John, 6 Dec 2026, "Add a start now option to the
@@ -1500,6 +1523,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
           return j;
         }
         if (body && body.op === 'finish') { $('#gsignstep').hidden = true; toast('Signed in to Google'); }
+        if (j.svc || (window.GSVC && GSVC.have)) { go.hidden = true; return j; }   // (the robot account's: svLook says how it stands)
         $('#gsignhead').innerHTML = 'Google sign-in: <em>' + (j.ok ? 'working' : 'needed') + '</em>';
         say.textContent = j.ok ? (body && body.op === 'finish' ? 'Signed in. The Criterion sheet is being brought up to date now, and keeps itself up to date from here.' : 'The Criterion sheet is signed in to Google and keeps itself up to date.') :
           'Google’s sign-in for the Criterion sheet has run out, so the sheet isn’t being kept up to date. Sign in again here (no Terminal needed).';
@@ -1519,6 +1543,52 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     var v = ($('#gsignurl').value || '').trim();
     if (!/code=/.test(v)) return toast('Paste the whole address the tab ended on: it has code= in it');
     this.disabled = true; $('#gsignsay').textContent = 'Signing in…'; gsLook({ op: 'finish', url: v });
+  };
+  // ---- the robot account (a Google service account) the sheets are kept up to date with, so there's no sign-in to run out (John, 19 Dec 2026)
+  window.GSVC = null;
+  function svLook(body) {
+    if (!TOKEN || !GW) { if (!body) setTimeout(svLook, 5000); return Promise.resolve(); }
+    var box = $('#gsvc'); if (!box) return Promise.resolve();
+    return fetch(GW + '/api/gservice', body ? { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { headers: { Authorization: 'Bearer ' + TOKEN }, cache: 'no-store' })
+      .then(function (r) { if (r.status === 404) throw new Error('old'); return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'no'); return j; }); })
+      .then(function (j) {
+        GSVC = j; box.hidden = false;
+        [].forEach.call(box.querySelectorAll('button'), function (x) { x.disabled = false; });
+        var S = j.sheets || [], all = S.length && S.every(function (x) { return x.ok; });
+        $('#gsvcnew').hidden = !!j.have; $('#gsvcbar').hidden = !j.have; $('#gsvclist').hidden = !j.have || !S.length;
+        $('#gsvclist').innerHTML = S.map(function (x) { return '<li class="' + (x.ok ? '' : 'no') + '">' + esc(x.name) + ' sheet' + (x.title && x.title !== x.name ? ' (“' + esc(x.title) + '”)' : '') + ': ' +
+          (x.ok ? 'it can change it ✓' : esc(x.why || 'it can’t open it')) + '</li>'; }).join('');
+        $('#gsvcsay').innerHTML = !j.have ? 'Instead of the sign-in above, which Google ends 7 days after each sign-in while the app can’t be published, the sheets can be kept up to date with a robot account of your own (a Google service account): it never needs signing in.' :
+          (j.email ? 'Its address: <b style="user-select:all;-webkit-user-select:all">' + esc(j.email) + '</b>. ' : '') +
+          (j.error ? '<b>It didn’t work:</b> ' + esc(j.error) : all ? 'It can change every sheet, so they keep themselves up to date with no sign-in.' : 'Share each sheet marked below with that address as an Editor, then Check again.') +
+          (j.at ? ' Checked ' + esc(when(j.at * 1000)) + '.' : '');
+        if (j.have) {
+          $('#gsignhead').innerHTML = 'Google: <em>' + (all ? 'working' : 'nearly there') + '</em>';
+          $('#gsignsay').textContent = all ? 'The sheets use the robot account below, so there’s no sign-in to do again.' : 'The sheets use the robot account below: it needs each sheet shared with it.';
+          $('#gsigngo').hidden = true; $('#gsignstep').hidden = true;
+        } else if (body && body.op === 'remove') gsLook();
+        return j;
+      }).catch(function (e) {
+        [].forEach.call(box.querySelectorAll('button'), function (x) { x.disabled = false; });
+        if (e && e.message === 'old') { setTimeout(svLook, 60000); return null; }
+        if (body) toast(!e || e.message === 'no' ? 'The Mac mini didn’t answer.' : e.message);
+        return null; });
+  }
+  svLook();
+  if ($('#gsvcsave')) $('#gsvcsave').onclick = function () {
+    var v = ($('#gsvckey').value || '').trim();
+    if (!/"type"\s*:\s*"service_account"/.test(v)) return toast('Paste everything in the .json file Google downloaded: it has "type": "service_account" in it');
+    this.disabled = true; $('#gsvcsay').textContent = 'Saving it and trying it on each sheet…';
+    svLook({ op: 'key', key: v }).then(function (j) { if (j) { $('#gsvckey').value = ''; toast('Saved on the Mac mini: now share the sheets with its address'); } });
+  };
+  if ($('#gsvccheck')) $('#gsvccheck').onclick = function () { this.disabled = true; $('#gsvcsay').textContent = 'Trying it on each sheet…'; svLook({ op: 'check' }); };
+  if ($('#gsvccopy')) $('#gsvccopy').onclick = function () {
+    var e = (GSVC || {}).email || ''; if (!e) return;
+    (navigator.clipboard ? navigator.clipboard.writeText(e) : Promise.reject()).then(function () { toast('Copied: ' + e); }, function () { toast(e); });
+  };
+  if ($('#gsvcdel')) $('#gsvcdel').onclick = function () {
+    if (!confirm('Remove the robot account’s key from the Mac mini? The sheets then need the Google sign-in again.')) return;
+    this.disabled = true; svLook({ op: 'remove' }).then(function (j) { if (j) toast('Removed: the sheets use the sign-in again'); });
   };
   // ---- the Mac's own Criterion jobs, started now, and how each stands (John, 6 Dec 2026, "Add a start now option to the admin page as suggested")
   var jobsT = 0;
