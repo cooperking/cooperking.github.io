@@ -15917,6 +15917,7 @@ def pic_local(g):
             save(PICTEXT, T)
             log('Picture subtitles: %d that failed for want of picsubs.py on this Mac to be tried again' % len(gone))
     while True:
+        j = None
         try:
             if not os.path.exists(script):   # (none given out to fail, one after another, without it: the update brings it)
                 time.sleep(600)
@@ -15938,6 +15939,12 @@ def pic_local(g):
                     continue
         except Exception as e:
             log('Picture subtitles on the Mac mini: %s' % str(e)[:200])
+            if j:   # (one that ran out of time, or stopped, counted as a try that failed: Wallace and Gromit: Vengeance Most Fowl was given out
+                # again 83 times, two hours each, 9-19 Dec 2026, as nothing said it had been tried; after two tries it's left, and on Went wrong)
+                try:
+                    pic_done(g, {'key': j['key'], 'error': ('it took more than two hours, so it was stopped' if isinstance(e, subprocess.TimeoutExpired) else str(e)[:200])}, 'the Mac mini')
+                except Exception:
+                    pass
         time.sleep(600)
 
 
