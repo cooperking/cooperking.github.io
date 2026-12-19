@@ -95,6 +95,66 @@ def record(what, **kw):
         pass
 
 
+PROBS_F = os.path.expanduser('~/Grifflix/problems.json')
+PROBS_LOCK = threading.Lock()
+
+
+def problem(k, area, title, why='', how='', again=False):
+    """Something that failed or was refused, for the admin page's Went wrong on Home: kept by its key, with when it last happened and how
+    many times (John, 19 Dec 2026, "I need to be told in admin when anything fails or is refused"). again: it tries again by itself. Those
+    with a state of their own (conversions, downloads, John's Mac, the BFI playlist, the backup) are read from it by problems_now instead.
+    Never stops what it's recording."""
+    try:
+        with PROBS_LOCK:
+            P_ = load(PROBS_F, {}) or {}
+            E_ = P_.get('ev') or {}
+            now_ = int(time.time())
+            e_ = E_.get(k) or {'first': now_, 'n': 0}
+            if e_.get('ok'):   # (it worked in between: counted afresh)
+                e_ = {'first': now_, 'n': 0}
+            e_.update(area=str(area)[:40], title=str(title)[:200], why=str(why)[:500], how=str(how)[:300], at=now_, n=int(e_.get('n') or 0) + 1, again=bool(again))
+            E_[k] = e_
+            if len(E_) > 300:   # (the latest 300 only)
+                E_ = dict(sorted(E_.items(), key=lambda kv: kv[1].get('at', 0))[-300:])
+            P_['ev'] = E_
+            save(PROBS_F, P_)
+    except Exception:
+        pass
+
+
+def problem_ok(k):
+    """What went wrong worked since: off the Went wrong list."""
+    try:
+        with PROBS_LOCK:
+            P_ = load(PROBS_F, {}) or {}
+            e_ = (P_.get('ev') or {}).get(k)
+            if e_ and not e_.get('ok'):
+                e_['ok'] = int(time.time())
+                save(PROBS_F, P_)
+    except Exception:
+        pass
+
+
+GSIGN_F = os.path.expanduser('~/Grifflix/google-signin.json')
+
+
+def gsign_note(out, ok):
+    """Whether Google's sign-in for the Criterion and BFI sheets has run out, for the admin page's Went wrong: from the first time it did till
+    a sheet is brought up to date again or John signs in again (it ran out on 12 Dec 2026, seven days after he signed in, and the admin page
+    never said so: John, 19 Dec 2026, "I need to be told in admin when anything fails or is refused")."""
+    try:
+        bad = 'invalid_grant' in (out or '') or 'needs doing again' in (out or '')
+        S_ = load(GSIGN_F, {}) or {}
+        if bad:
+            S_.setdefault('since', int(time.time()))
+            S_['at'] = int(time.time())
+            save(GSIGN_F, S_)
+        elif ok and S_.get('since'):
+            save(GSIGN_F, {})
+    except Exception:
+        pass
+
+
 LOOKED = {}
 DUPS = {}   # (duplicates.py, from the admin page)
 SYN = {}   # (Criterion's synopses being given to their films, in the background: how far it's got)
@@ -2126,6 +2186,15 @@ def make_handler(g):
                 pass
             except Exception as e:
                 log('Error on', self.path.split('?')[0], repr(e))
+                try:   # (on the admin page's Went wrong: John, 19 Dec 2026, "I need to be told in admin when anything fails or is refused")
+                    p_ = self.path.split('?')[0]
+                    if re.match(r"^Jellyfin GET /(Users/[0-9a-f]+/)?Items/[0-9a-f]{32}\?.*: 404 ", str(e)):
+                        problem('api-gone:' + p_, 'The site', 'Something was opened that isn’t in Grifflix any more (%s)' % p_[5:],
+                                'It may have been replaced or deleted; whoever opened it was told so, and to open it again. A TV’s Continue watching can keep asking for one.')
+                    else:
+                        problem('api:%s:%s' % (p_, re.sub(r'[0-9a-f]{32}|\d+', '#', type(e).__name__ + str(e))[:60]), 'The site', 'Something on the site didn’t work (%s)' % p_[5:], repr(e)[:400])
+                except Exception:
+                    pass
                 try:
                     if re.match(r"^Jellyfin GET /(Users/[0-9a-f]+/)?Items/[0-9a-f]{32}\?.*: 404 ", str(e)):
                         # (one gone from the media server, nothing in its place: said, not retried as if the Mac mini were asleep)
@@ -4553,6 +4622,7 @@ def make_handler(g):
                 j = last_json((r.stdout or '') + '\n' + (r.stderr or ''))
                 if j.get('ok'):
                     log('Criterion sheet: signed in to Google again, from the admin page')
+                    gsign_note('', True)
                     threading.Thread(target=sheet_now, daemon=True).start()   # (the sheet brought up to date now, not in six hours)
                 return self.send_json(200 if j.get('ok') else 400, j)
             r, out = criterion_run(['signin-url' if op == 'start' else 'signin-check'], 120)
@@ -4920,6 +4990,34 @@ def make_handler(g):
                                         # (which have a subtitle in another language to translate, and which have it translated: for John's Translate buttons)
                                         'trable': [x['id'] for x in F if x.get('ref_file') and str(x.get('ref_lang') or '').lower()[:2] not in ('', 'en') and os.path.exists(x['ref_file'])],
                                         'trdone': [x['id'] for x in F if os.path.exists(os.path.join(os.path.expanduser('~/Grifflix/subprep-cands'), '%s.tr.srt' % x['id']))]})
+
+        def api_problems(self, me, user, q, b):
+            """John's only: the admin page's Went wrong on Home, everything that failed or was refused (problems_now), and what he's marked
+            Seen ({key: sig}: one comes back when it happens again). POST {k, sig}: seen; {all: [[k, sig], ...]}; {k, unsee: true}."""
+            if not me.get('owner'):
+                return self.send_json(403, {'error': 'Only John.'})
+            at = os.path.expanduser('~/Grifflix/problems-seen.json')
+            S_ = load(at, {}) or {}
+            if b:
+                pairs = b.get('all') if isinstance(b.get('all'), list) else [[b.get('k'), b.get('sig')]]
+                for p_ in pairs[:500]:
+                    if not isinstance(p_, list) or len(p_) != 2 or not isinstance(p_[0], str) or not p_[0] or len(p_[0]) > 300:
+                        continue
+                    if b.get('unsee'):
+                        S_.pop(p_[0], None)
+                    else:
+                        S_[p_[0]] = str(p_[1] if p_[1] is not None else '')[:80]
+                if len(S_) > 2000:
+                    S_ = dict(list(S_.items())[-2000:])
+                save(at, S_)
+            try:
+                items = problems_now(g)
+            except Exception as e:
+                log('Went wrong, put together for the admin page:', repr(e)[:300])
+                items = [{'k': 'problems', 'area': 'Grifflix', 'title': 'What went wrong couldn’t be put together', 'why': repr(e)[:300], 'how': '', 'at': int(time.time()),
+                          'n': 1, 'you': False, 'again': False, 'rows': [], 'tab': '', 'sig': ''}]
+            return self.send_json(200, {'items': items, 'seen': S_, 'at': int(time.time())})
+
 
         def api_waiting(self, me, user, q, b):
             """John's only: what he's ticked off on the admin page's Waiting on you (John, 18 Nov 2026: "I could do with a waiting on you
@@ -14687,6 +14785,7 @@ def criterion_run(args, timeout):
             'didn’t go on: %s' % ((p.stderr or p.stdout or '').strip().splitlines() or ['?'])[-1][:200]))
         if p.returncode == 0:
             r, out = go()
+    gsign_note(out, r.returncode == 0 and bool(args) and args[0] in ('go', 'bfi'))   # (a sheet brought up to date: signed in)
     return r, out
 
 
@@ -14728,6 +14827,10 @@ def bfi_sheet_now():
         r, out = criterion_run(['bfi', 'go'], 900)
         if 'Marked ' in out or r.returncode:
             log('BFI sheet: %s' % ' '.join(l.strip() for l in out.strip().splitlines()[-8:])[:700])
+        if r.returncode and 'invalid_grant' not in out and 'needs doing again' not in out:
+            problem('bfi-sheet', 'Google', 'Your BFI sheet couldn’t be brought up to date', ' '.join(l.strip() for l in out.strip().splitlines()[-3:])[:400], 'Tried again when the next films come in.', again=True)
+        elif not r.returncode:
+            problem_ok('bfi-sheet')
     except Exception as e:
         log('BFI sheet: %s' % e)
 
@@ -14759,6 +14862,10 @@ def _sheet_now():
             f.write(out)
         if 'Marked ' in out or 'Added ' in out or r.returncode:
             log('Criterion sheet: %s' % ' '.join(l.strip() for l in out.strip().splitlines()[-12:])[:700])
+        if r.returncode and 'invalid_grant' not in out and 'needs doing again' not in out:
+            problem('crit-sheet', 'Google', 'Your Criterion sheet couldn’t be brought up to date', ' '.join(l.strip() for l in out.strip().splitlines()[-3:])[:400], 'Tried again in six hours.', again=True)
+        elif not r.returncode:
+            problem_ok('crit-sheet')
     except Exception as e:
         log('Criterion sheet: %s' % e)
 
@@ -15686,7 +15793,9 @@ def pic_done(g, b, by):
             t.update(state='failed', tries=(t.get('tries') or 0) + 1, err=str(b.get('error') or 'nothing came back')[:300], at=int(time.time()), by=by)
             save(PICTEXT, T)
             log('Picture subtitles: %s couldn’t be read on %s (%s)' % (t.get('name'), by, t['err']))
+            problem('picsubs:' + key, 'Subtitles', 'Picture subtitles couldn’t be read into text: %s' % t.get('name'), 'On %s: %s' % (by, t['err']), 'Tried again by itself.', again=True)
             return {'ok': True}
+        problem_ok('picsubs:' + key)
         try:
             srt = base64.b64decode(str(b['srt64'])).decode('utf-8', 'replace')
         except Exception:
@@ -17395,9 +17504,13 @@ def keep_gdrive():
                 GDRIVE_ERR[0] = ((r.stderr or r.stdout or '').strip()[-300:] or 'it stopped') if r.returncode else ''
                 if r.returncode:
                     log('Google Drive: didn’t work:', (r.stderr or '').strip()[-300:])
+                    problem('gdrive-run', 'Downloads', 'The downloader stopped with an error', GDRIVE_ERR[0], 'It runs again by itself in 15 minutes.', again=True)
+                else:
+                    problem_ok('gdrive-run')
         except Exception as e:
             log('Google Drive:', e)
             GDRIVE_ERR[0] = str(e)[-300:]
+            problem('gdrive-run', 'Downloads', 'The downloader stopped with an error', GDRIVE_ERR[0], 'It runs again by itself in 15 minutes.', again=True)
         # (a run that brought films in looks again in a minute, not 15: what finished at TorBox while it ran (it lists TorBox once, at its
         # start) came in next, not a quarter of an hour later: Enys Men, Memoria, Shelby Oaks and more ready and waiting after The Trip's 15
         # episodes: John, 12 Dec 2026, "why is it waiting but not downloading from torbox?")
@@ -17405,6 +17518,162 @@ def keep_gdrive():
         GDRIVE_NEXT[0] = time.time() + wait_
         GDRIVE_NOW.wait(wait_)
         GDRIVE_NOW.clear()
+
+
+PROBC = {}
+
+
+def probs_cached(path, pick, default):
+    """A state file read again only when it changes (convert-state.json is big): pick(what's in it) kept."""
+    try:
+        mt = os.path.getmtime(path)
+    except OSError:
+        return default
+    c = PROBC.get(path)
+    if not c or c[0] != mt:
+        try:
+            c = (mt, pick(load(path, None)))
+        except Exception:
+            c = (mt, default)
+        PROBC[path] = c
+    return c[1]
+
+
+def gsign_seed():
+    """Once, where it isn't known yet: whether Google's sign-in for the sheets had run out before this was kept, and since when, from the
+    gateway's log (it ran out on 12 Dec 2026 and the log alone said so)."""
+    if os.path.exists(GSIGN_F) or PROBC.get('gsign-seeded'):
+        return
+    PROBC['gsign-seeded'] = True
+    try:
+        with open(os.path.join(APP_DIR, 'gateway.log'), 'rb') as f_:
+            f_.seek(0, 2); n_ = f_.tell(); f_.seek(max(0, n_ - 40 * 1024 * 1024))
+            L_ = f_.read().decode('utf-8', 'replace').splitlines()
+        since = last = None
+        for l_ in L_:
+            if not re.match(r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d ', l_):
+                continue
+            if 'sheet: Google’s sign-in had run out' in l_:
+                t_ = int(time.mktime(time.strptime(l_[:19], '%Y-%m-%d %H:%M:%S')))
+                since, last = since or t_, t_
+            elif 'signed in to Google again' in l_ or re.search(r'(BFI|Criterion) sheet: .*(Marked|Added) ', l_):
+                since = last = None
+        if since:
+            save(GSIGN_F, {'since': since, 'at': last})
+    except Exception:
+        pass
+
+
+def problems_now(g):
+    """Everything that has failed or been refused and not been put right, for the admin page's Went wrong on Home (John, 19 Dec 2026, "I
+    need to be told in admin when anything fails or is refused"): each with where (area), what, why, what to do (how), when it last happened,
+    whether it needs John (you) or tries again by itself (again), the admin tab that has more (tab), and sig, which changes when it happens
+    again (what John has marked Seen comes back then). Read from each part's own state where it keeps one, and problem()'s list for the rest."""
+    home = os.path.expanduser('~/Grifflix')
+    now = time.time()
+    out = []
+
+    def add(k, area, title, why='', how='', at=0, n=1, you=False, again=False, rows=None, tab='', sig=None):
+        out.append({'k': k, 'area': area, 'title': title, 'why': why or '', 'how': how or '', 'at': int(at or 0), 'n': int(n or 1), 'you': bool(you),
+                    'again': bool(again), 'rows': list(rows or [])[:200], 'tab': tab, 'sig': str(sig if sig is not None else int(at or 0))})
+
+    # (Google's sign-in for the sheets)
+    gsign_seed()
+    gs = load(GSIGN_F, {}) or {}
+    if gs.get('since'):
+        add('google-signin', 'Google', 'Google’s sign-in for your Criterion and BFI sheets has run out',
+            'Since %s neither sheet has been brought up to date (the In Grifflix columns, the Criterion box sets, the missing films sheet).' % time.strftime('%-d %b %H:%M', time.localtime(gs['since'])),
+            'Criterion tab: Sign in to Google. It runs out 7 days after each sign-in while the Google Cloud project is set to Testing: in Google Cloud Console, '
+            'Google Auth Platform › Audience, Publish app stops that (it only asks for Sheets, so Google needn’t check it).', at=gs.get('at') or gs['since'], you=True, tab='criterion', sig=gs['since'])
+
+    # (conversions on the Mac mini: convert.py's failed, those John skipped left out)
+    F = probs_cached(os.path.join(home, 'convert-state.json'), lambda d: dict((d or {}).get('failed') or {}), {})
+    for i, v in F.items():
+        if not isinstance(v, dict) or 'skipped by John' in str(v.get('why') or ''):
+            continue
+        w = str(v.get('why') or 'it didn’t say why')
+        cut = v.get('cut') or 'cut off' in w
+        refused = re.search(r'(?i)saved too little|no smaller|more blocks|too little saved', w)
+        add('conv:' + i, 'Conversions', ('Not made smaller: ' if refused else 'Not converted: ') + str(v.get('name') or '?'), w,
+            'A whole copy is needed: it’s on the Replace tab.' if cut else 'Kept as it is: nothing to do.' if refused else
+            'Its file may be damaged or gone: look at it, or get it again.' if re.search(r'(?i)couldn.t read|no such file|errno', w) else '',
+            at=v.get('at'), you=bool(cut or not refused), tab='replace' if cut else 'convert')
+
+    # (John's Mac: those it couldn't convert, and its helper gone quiet with films waiting for it)
+    for i, v in (load(os.path.join(home, 'mac-failed.json'), {}) or {}).items():
+        if isinstance(v, dict):
+            w = str(v.get('why') or '')
+            add('mac:' + i, 'John’s Mac', 'Not converted on your Mac: ' + str(v.get('name') or '?'),
+                'Your Mac couldn’t reach the G-Drive' if w == 'no G-Drive' else w, 'Not tried again by itself: queue it again to try again (or it is when its file changes).',
+                at=v.get('at'), n=v.get('n') or 1, you=True, tab='convert')
+    try:
+        a_ = g.st.get('macagent') or {}
+        Q_ = load(MACQ, []) or []
+        seen_ = MACAGENT.get('seen') or (load(os.path.join(home, 'mac-agent.json'), {}) or {}).get('seen') or 0
+        if a_.get('key') and Q_ and not a_.get('paused') and seen_ and now - seen_ > 2 * 3600:
+            add('mac-quiet', 'John’s Mac', 'Your Mac hasn’t picked up conversions since %s' % time.strftime('%-d %b %H:%M', time.localtime(seen_)),
+                '%d waiting for it. If your Mac is on and awake, its helper isn’t running.' % len(Q_),
+                'In Terminal on your Mac: launchctl kickstart -k gui/$(id -u)/uk.co.grifflix.convertagent', at=seen_, you=True, tab='convert', sig=int(seen_))
+    except Exception:
+        pass
+
+    # (downloads: those that didn't come in or were turned away, the last fortnight; what stopped it looking; no room)
+    FS = load(os.path.join(home, 'fetch-status.json'), {}) or {}
+    for r_ in FS.get('recent') or []:
+        if isinstance(r_, dict) and r_.get('ok') is False and now - (r_.get('at') or 0) < 14 * 86400:
+            w = str(r_.get('why') or '')
+            turned = re.search(r'(?i)no better|cut off', w)
+            add('dl:%s:%s' % (fold(str(r_.get('to') or '')), r_.get('at')), 'Downloads', ('Turned away: ' if turned else 'Didn’t download: ') + str(r_.get('to') or '?'), w,
+                'A whole copy is needed: on the Replace tab.' if 'cut off' in w else 'The one here is kept.' if turned else 'Left in %s: tried again by itself.' % (r_.get('from') or 'TorBox'),
+                at=r_.get('at'), again=not turned, tab='downloads')
+    for t_ in FS.get('trouble') or []:
+        add('dlt:' + hashlib.sha1(str(t_)[:80].encode('utf-8', 'replace')).hexdigest()[:12], 'Downloads', 'The downloader couldn’t look at everything', str(t_)[:400],
+            'Tried again by itself.', at=FS.get('checked'), again=True, tab='downloads', sig='')
+    nr_ = [w_ for w_ in FS.get('waiting') or [] if isinstance(w_, dict) and w_.get('noroom')]
+    if nr_:
+        add('dl-noroom', 'Downloads', 'Not enough room on the G-Drive for %d waiting download%s' % (len(nr_), '' if len(nr_) == 1 else 's'),
+            'Each needs its own size and 20 GB to spare.', 'Make room on the G-Drive (Free space on Home shows how much there is).',
+            at=FS.get('checked'), you=True, rows=[str(w_.get('to') or w_.get('name') or w_.get('file') or '?') for w_ in nr_], tab='downloads', sig=len(nr_))
+
+    # (the BFI's Kermode playlist: those YouTube won't give whose introduction isn't on the G-Drive, and a check that went wrong)
+    try:
+        mts = tuple(os.path.getmtime(f_) if os.path.exists(f_) else 0 for f_ in (KPLAY, KERMODE_F, BFIF, EXPORT_CACHE, os.path.join(home, 'kermode.log')))
+        c_ = PROBC.get('bfi')
+        if not c_ or c_[0] != mts:
+            PL = bfi_playlist(g, load(BFIF, {}) or {})
+            ref = set(PL.get('refused') or [])
+            rs = sorted([x for x in PL.get('gone') or [] if x.get('code') and x['code'] in ref], key=lambda x: x.get('pl') or 9999)
+            c_ = (mts, rs)
+            PROBC['bfi'] = c_
+        rs = c_[1]
+        if rs:
+            km = load(KERMODE_F, {}) or {}
+            add('bfi-refused', 'BFI', 'YouTube won’t give %d of Mark Kermode’s introductions' % len(rs),
+                'Newest in the playlist first, each with what YouTube said. None of these is on the G-Drive.', 'If you can get one elsewhere, put it in G-Drive › Grifflix › BFI Kermode.',
+                at=km.get('at'), rows=['%s%s: %s' % (x.get('title') or '?', ' (%s)' % x['year'] if x.get('year') else '', x.get('why') or '') for x in rs], tab='bfi',
+                sig=hashlib.sha1(' '.join(sorted(x['code'] for x in rs)).encode()).hexdigest()[:12])
+    except Exception as e:
+        add('bfi-look', 'BFI', 'Those YouTube won’t give couldn’t be worked out', str(e)[:200], at=now, sig='')
+    km = load(KERMODE_F, {}) or {}
+    if km.get('error'):
+        add('bfi-check', 'BFI', 'The BFI playlist check didn’t work', km['error'], 'Tried again by itself in 6 hours, or Check the playlist now on the BFI tab.', at=km.get('at'), again=True, tab='bfi')
+
+    # (the night's backup)
+    bk = load(os.path.join(home, 'backup.json'), {}) or {}
+    if bk.get('at'):
+        bad_ = ['%s: %s' % (p_, v_) for p_, v_ in (bk.get('parts') or {}).items() if v_ != 'ok']
+        if not bk.get('ok') or bad_:
+            add('backup', 'Backup', 'The night’s backup didn’t all work', '; '.join(bad_)[:400] or 'it didn’t say why', 'Tried again tonight.', at=bk['at'], again=True)
+        elif now - (bk.get('last_ok') or bk['at']) > 2 * 86400:
+            add('backup-old', 'Backup', 'No backup since %s' % time.strftime('%-d %b', time.localtime(bk.get('last_ok') or bk['at'])), 'It should run every night.', at=bk.get('last_ok') or bk['at'], you=True)
+
+    # (the rest, as problem() kept them: the last week's, unless what failed has worked since)
+    for k_, e_ in ((load(PROBS_F, {}) or {}).get('ev') or {}).items():
+        if isinstance(e_, dict) and not e_.get('ok') and now - (e_.get('at') or 0) < 7 * 86400:
+            add(k_, e_.get('area') or '', e_.get('title') or '', e_.get('why') or '', e_.get('how') or '', at=e_.get('at'), n=e_.get('n'), again=e_.get('again'),
+                tab='bfi' if k_ == 'bfi-sheet' else 'criterion' if k_ == 'crit-sheet' else 'downloads' if k_ == 'gdrive-run' else '')
+    out.sort(key=lambda x: (not x['you'], -x['at']))
+    return out
 
 
 def mac_update(quiet=False):
@@ -17428,6 +17697,7 @@ def mac_update(quiet=False):
             got[name] = src
     except Exception as e:
         log('Update the Mac: couldn’t fetch:', repr(e))
+        problem('mac-update', 'Updates', 'The Mac mini couldn’t get its update from GitHub', repr(e)[:300], 'Nothing was changed; it tries again by itself.', again=True)
         return {'status': 502, 'error': 'Couldn’t get the new files from GitHub (%s). Nothing was changed.' % str(e)[:120], 'at': int(time.time())}
     changed = []
     for name, dest, mark in SOFTWARE:
@@ -17472,6 +17742,7 @@ def mac_update(quiet=False):
             log('Update the Mac: the converter couldn’t be started again:', e)
     if changed or not quiet:
         log('Update the Mac%s: %s (%s)%s' % (' (by itself)' if quiet else '', sha[:7], ', '.join(changed) or 'nothing changed', '; converter started again' if restarted else ''))
+    problem_ok('mac-update')
     return {'status': 200, 'sha': sha, 'changed': changed, 'converter': restarted, 'at': int(time.time()),
             'restarting': 'grifflix-gateway.py' in changed or 'subtitles.py' in changed}   # (the gateway loads subtitles.py as it starts)
 
@@ -17615,6 +17886,7 @@ def keep_scanning(g):
                 if g.st.get('worker_token'):
                     try:
                         c = site_update(g, 'new films')
+                        problem_ok('site-update')
                         log('The site updated by itself: %d new, %d changed, %d gone' % (c.get('new', 0), c.get('changed', 0), c.get('removed', 0)))
                         if c.get('new') or c.get('changed') or c.get('removed'):   # (John's BFI spreadsheet follows, once the site has what was just
                             # read: its files are put up a few minutes after)
@@ -17628,6 +17900,8 @@ def keep_scanning(g):
                             t2_.start()
                     except Exception as e:
                         log('The site’s automatic update didn’t work:', e)
+                        problem('site-update', 'The site', 'The site’s automatic update didn’t work', str(e)[:300],
+                                'It tries again when the next films come in; Update everything on Home does it now.', again=True)
                         g.st['auto_update_last'] = {'at': int(time.time()), 'error': str(e)[-200:]}   # (shown on the admin page, not only in the log)
                         save(SETTINGS, g.st)
                         publish_at = time.time() + 900   # (tried again in a quarter of an hour)
