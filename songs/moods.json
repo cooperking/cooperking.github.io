@@ -20708,8 +20708,8 @@
    "moodFrom": "Claude",
    "sound": [
     "Mellow",
-    "Melancholy",
-    "Dreamy"
+    "Dreamy",
+    "Melancholy"
    ],
    "claude": [
     "Romantic",
@@ -21023,7 +21023,7 @@
    "sound": [
     "Melancholy",
     "Mellow",
-    "Bittersweet"
+    "Dreamy"
    ],
    "claude": [
     "Joyful",
@@ -26994,7 +26994,7 @@
     ],
     [
      "Melancholy",
-     20
+     21
     ],
     [
      "Mellow",
@@ -27012,7 +27012,7 @@
       ],
       [
        "Melancholy",
-       20
+       21
       ],
       [
        "Mellow",
@@ -27115,7 +27115,7 @@
    "moodMix": [
     [
      "Energetic",
-     37
+     38
     ],
     [
      "Joyful",
@@ -27133,7 +27133,7 @@
      [
       [
        "Energetic",
-       37
+       38
       ],
       [
        "Joyful",
@@ -27252,7 +27252,7 @@
    "moodMix": [
     [
      "Joyful",
-     30
+     31
     ],
     [
      "Uplifting",
@@ -27270,7 +27270,7 @@
      [
       [
        "Joyful",
-       30
+       31
       ],
       [
        "Uplifting",
@@ -27429,7 +27429,7 @@
      [
       [
        "Romantic",
-       26
+       25
       ],
       [
        "Joyful",
@@ -28055,7 +28055,7 @@
    "moodMix": [
     [
      "Mellow",
-     24
+     25
     ],
     [
      "Romantic",
@@ -28073,7 +28073,7 @@
      [
       [
        "Mellow",
-       24
+       25
       ],
       [
        "Romantic",
@@ -30410,7 +30410,7 @@
    "moodMix": [
     [
      "Energetic",
-     39
+     40
     ],
     [
      "Joyful",
@@ -30418,7 +30418,7 @@
     ],
     [
      "Playful",
-     9
+     8
     ]
    ],
    "moodEvidence": [
@@ -30428,7 +30428,7 @@
      [
       [
        "Energetic",
-       39
+       40
       ],
       [
        "Joyful",
@@ -30436,7 +30436,7 @@
       ],
       [
        "Playful",
-       9
+       8
       ]
      ]
     ]
@@ -31032,11 +31032,11 @@
    "moodMix": [
     [
      "Energetic",
-     35
+     36
     ],
     [
      "Playful",
-     29
+     28
     ],
     [
      "Joyful",
@@ -31050,11 +31050,11 @@
      [
       [
        "Energetic",
-       35
+       36
       ],
       [
        "Playful",
-       29
+       28
       ],
       [
        "Joyful",
@@ -31244,7 +31244,7 @@
    "moodMix": [
     [
      "Joyful",
-     41
+     42
     ],
     [
      "Uplifting",
@@ -31262,7 +31262,7 @@
      [
       [
        "Joyful",
-       41
+       42
       ],
       [
        "Uplifting",
@@ -31584,7 +31584,7 @@
     ],
     [
      "Playful",
-     13
+     12
     ],
     [
      "Mellow",
@@ -31602,7 +31602,7 @@
       ],
       [
        "Playful",
-       13
+       12
       ],
       [
        "Mellow",
@@ -32215,7 +32215,7 @@
     ],
     [
      "Melancholy",
-     6
+     7
     ]
    ],
    "moodEvidence": [
@@ -32233,7 +32233,7 @@
       ],
       [
        "Melancholy",
-       6
+       7
       ]
      ]
     ]
@@ -32926,6 +32926,139 @@
     "folk",
     "folk rock",
     "indie pop",
+    "rock"
+   ],
+   "check": true
+  },
+  "07e27U0ugWBoFFN7r33WOq": {
+   "n": 313,
+   "title": "Sonsick",
+   "artist": "San Fermin",
+   "moods": [
+    "Bittersweet",
+    "Romantic"
+   ],
+   "moodMix": [
+    [
+     "Bittersweet",
+     22
+    ],
+    [
+     "Romantic",
+     22
+    ],
+    [
+     "Uplifting",
+     17
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Bittersweet",
+       22
+      ],
+      [
+       "Romantic",
+       22
+      ],
+      [
+       "Uplifting",
+       17
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Bittersweet",
+    "Romantic",
+    "Uplifting"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Alternative Rock",
+    "Indie Rock",
+    "Indie Pop"
+   ],
+   "genres": [
+    "Pop"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Pop",
+     69
+    ],
+    [
+     "Indie",
+     22
+    ],
+    [
+     "Soul & R&B",
+     5
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     50,
+     [
+      [
+       "Pop",
+       83
+      ],
+      [
+       "Indie",
+       11
+      ],
+      [
+       "Rock",
+       6
+      ]
+     ]
+    ],
+    [
+     "Last.fm",
+     30,
+     [
+      [
+       "Pop",
+       80
+      ],
+      [
+       "Indie",
+       20
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     20,
+     [
+      [
+       "Indie",
+       54
+      ],
+      [
+       "Soul & R&B",
+       27
+      ],
+      [
+       "Pop",
+       20
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "art pop",
+    "baroque pop",
+    "indie",
+    "indie rock",
     "rock"
    ],
    "check": true

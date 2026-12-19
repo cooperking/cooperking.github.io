@@ -4428,6 +4428,25 @@
 "job":"Song moods and genres",
 "at":"2026-12-18T09:29:59+00:00"
 }
+},
+"07e27U0ugWBoFFN7r33WOq":{
+"v":1,
+"n":313,
+"title":"Sonsick",
+"artist":"San Fermin",
+"album":"San Fermin",
+"artists":[
+"7fSnislKgW9Mz0YIqWQmGt"
+],
+"song":null,
+"albumPage":"San Fermin (album)",
+"checked":"2026-12-19",
+"run":{
+"id":50477402887,
+"n":1260,
+"job":"Song moods and genres",
+"at":"2026-12-19T10:50:59+00:00"
+}
 }
 },
 "artists":{
@@ -19322,6 +19341,115 @@
 ],
 "url":"https://musicbrainz.org/artist/142dd7b6-6466-4839-84f6-0edfaaff0d97"
 }
+},
+"7fSnislKgW9Mz0YIqWQmGt":{
+"name":"San Fermin",
+"qid":"Q17146710",
+"found":"spotify link",
+"wiki":"San Fermin (band)",
+"checked":"2026-12-19",
+"mb":{
+"mbid":"1213b8e7-79f0-4cc2-a12a-81448aaf3429",
+"name":"San Fermin",
+"type":"Group",
+"country":"Brooklyn",
+"begin":"2011",
+"ended":false,
+"members":[
+{
+"name":"Michael Demsyn-Hanf",
+"from":"2012",
+"to":"2022",
+"ended":true,
+"roles":[
+"drums (drum set)"
+]
+},
+{
+"name":"Michael Demsyn-Hanf",
+"from":"2012",
+"to":"2022",
+"ended":true,
+"roles":[
+"glockenspiel"
+]
+},
+{
+"name":"Michael Demsyn-Hanf",
+"from":"2012",
+"to":"2022",
+"ended":true,
+"roles":[
+"vibraphone"
+]
+},
+{
+"name":"John Brandon",
+"from":"2012",
+"to":null,
+"ended":false,
+"roles":[
+"trumpet"
+]
+},
+{
+"name":"Stephen Chen",
+"from":"2012",
+"to":null,
+"ended":false,
+"roles":[
+"saxophone"
+]
+},
+{
+"name":"Tyler McDiarmid",
+"from":"2012",
+"to":null,
+"ended":false,
+"roles":[
+"guitar"
+]
+},
+{
+"name":"Tyler McDiarmid",
+"from":"2012",
+"to":null,
+"ended":false,
+"roles":[
+"bass guitar"
+]
+},
+{
+"name":"Allen Tate",
+"from":"2012",
+"to":null,
+"ended":false,
+"roles":[]
+},
+{
+"name":"Rae Cassidy",
+"from":"2013",
+"to":"2014",
+"ended":true,
+"roles":[]
+},
+{
+"name":"Charlene Kaye",
+"from":"2014",
+"to":"2019",
+"ended":true,
+"roles":[]
+},
+{
+"name":"Ellis Ludwig‐Leone",
+"from":null,
+"to":null,
+"ended":false,
+"roles":[]
+}
+],
+"url":"https://musicbrainz.org/artist/1213b8e7-79f0-4cc2-a12a-81448aaf3429"
+}
 }
 },
 "pages":{
@@ -22240,6 +22368,18 @@
 "url":"https://en.wikipedia.org/wiki/From_Scotland_with_Love",
 "rev":1371444592,
 "text":"From Scotland with Love is a documentary feature film produced by Grant Kier, Heather Croall, and Mark Atkin and directed by Virginia Heath. The soundtrack was an original studio album by Scottish singer-songwriter King Creosote (Kenny Anderson).\nThe film was commissioned as part of the Cultural Festival accompanying the 2014 Glasgow Commonwealth Games. It was screened with live musical accompaniment on Glasgow Green on 31 July 2014. It was produced by Faction North, Crossover, National Library of Scotland and Scottish Screen Archive in association with BBC Scotland and Creative Scotland.\nThe album was produced by David McAulay and released on 21 July 2014 on Domino Recording Company.\nRegarding the album, and its film counterpart, Anderson stated: \"It's basically just looking at ourselves in the past – it's like looking at your grandparents' or your great grandparents' generation goofing about, just doing what they're doing. But you have to remember that it wasn't the past for them - they were right at the cutting edge of time like we are now.\"\nReleased to widespread critical acclaim, the album reached number twenty-one in the UK Albums Chart; Creosote's highest-charting album to date. The album also peaked at number one on the UK Record Store Chart, and at number three on the Scottish Albums Chart.\n\n== Background ==\nDirector Virginia Heath was commissioned to create a documentary film, featuring Scottish archive footage, to coincide with the 2014 Glasgow Commonwealth Games. Kenny Anderson was subsequently approached to craft its soundtrack, whilst recovering from a broken leg, looking forward to the birth of his child, and experiencing the potential collapse of his long-running record label, Fence. Initially hesitant, Anderson noted \"I'm traditionally pretty bad when there's a deadline. It's not that I wouldn't deliver something, it's just that I didn't think it would be any good. They kept the Commonwealth Games out of the conversation for a while. I think they thought that once I heard the C-word I would back out all together.\"\nWith Anderson on board, he stated: \"I haven't really worked with a director before, but I've had directors get in touch and ask if they can use certain songs. That's one thing when a director has their film made and they connect with something that you've written, but it's completely different when a songwriter watches a film and says, 'Oh right, I've got the song for that. [...] I just went for it and I wrote songs and passed them back to Virginia. She would go back and try to find footage that would fit it or she would reject things outright because they were too literal. So I had to hope that what I'd seen in these short films was worthy of writing a song about – and if I'd gone off piste a bit she'd be able to go back and find things that didn't make certain lyrics stand out like a sore thumb.\"\n\n== Recording ==\nAfter a composing session in a studio near Loch Fyne, From Scotland with Love was recorded at Chem19 Studios, in Blantyre, Scotland, with producer David McAulay. The album also features additional production from The Delgados' Paul Savage, who had previously worked with Anderson on his studio albums, Flick the Vs (2009) and That Might Well Be It, Darling (2013).\nThe album also features musical contributions from Admiral Fallow's Louis Abbott and Kevin Brolly, Meursault's Pete Harvey and Kate Miguda, and The Delgados' Emma Pollock."
+},
+"San Fermin (band)":{
+"title":"San Fermin (band)",
+"url":"https://en.wikipedia.org/wiki/San_Fermin_%28band%29",
+"rev":1374809081,
+"text":"San Fermin is an American indie rock collective, led by Brooklyn-based composer and songwriter Ellis Ludwig-Leone. Known for combining indie rock, pop, and classical influences into lush compositions, they released their debut album San Fermin on Downtown Records in 2013. This was followed by the records Jackrabbit and Belong in 2015 and 2017, respectively. Their fourth album, a double album titled The Cormorant I & II, was released in full in March 2020. Their fifth studio album, Arms, was released in February 2024 and features a stripped-back sound and more personal lyrics.\nSan Fermin generally perform as an eight-piece group, pairing traditional rock instrumentation (electric guitar, keyboards, drums) with baritone saxophone, trumpet, and violin. The group has alternating lead vocalists, including co-founder Allen Tate and Claire Wellin.\n\n=== Origins ===\nSan Fermin took shape after Ludwig-Leone's graduation from Yale University, where he studied composition. While still in college, he assisted composer Nico Muhly, known for his work with Anohni and the Johnsons, Sufjan Stevens, and Grizzly Bear, on several film scores and operas. Despite being in several bands in high school and even some during college, Ludwig-Leone did not decide to focus on making pop music until the end of his college career: \"I put on a concert with some new pieces I had written for female singers, and then we ended the night with some pop tunes from the band, for which I made these totally over-the-top arrangements. It was then I realized that I could bring these things together.\"\n\n=== San Fermin ===\n\nAfter his graduation from Yale in 2011, Ludwig-Leone retreated to Canada's secluded Banff Centre, where he wrote what would eventually become San Fermin. He subsequently returned to New York and began recording what he intended to be a standalone project, completing the recording sessions during July 2012. It features performances by 22 musicians, including vocals from Ludwig-Leone's longtime collaborator Allen Tate, as well as Jess Wolfe and Holly Laessig of Lucius.\nSan Fermin released their lead single \"Sonsick\" on December 4, 2012, which Pitchfork gave a positive review, declaring the song \"deliriously infectious.\" After debuting the record live in December, Ludwig-Leone received a record deal offer from Downtown Records that made him reconsider the scope of the San Fermin project. The full record was intended to be self-released in February 2013, but, after signing to Downtown Records, the release was pushed back first to June then to the September of that year.\nSan Fermin released their first album San Fermin on September 17, 2013, to positive reviews. NPR called the record \"one of the year's most surprising, ambitious, evocative and moving records,\" praising Ludwig-Leone for his ability to write a collection of songs \"as easy to love as they are to admire.\" Pitchfork also gave the album a positive review. The album reached #18 on the Billboard Top Heatseekers album chart.\n\n==== Establishing the collective ====\nThe first live performance of San Fermin was on December 19, 2012, at Piano's in New York City; the performance featured sixteen musicians including Ludwig-Leone. In the months following, the line-up and size of the band shifted; by Fall 2013, the collective settled as an eight-member touring group made up of both musicians who helped record San Fermin, including Tate, trumpeter John Brandon, and saxophonist Stephen Chen, as well as newly recruited members, namely vocalist Rae Cassidy, guitarist Tyler McDiarmid, percussionist Michael Hanf, and violinist Rebekah Durham. Eliza Bagg also toured as a violinist for the group during 2013.\nWhile Cassidy's voice and style was a departure from those of the women of Lucius on the record, her interpretations of the songs have been praised by numerous critics, including Paul Krugman of The New York Times. The New Yorker recognized the musicianship of the entire eight-piece live ensemble, noting their ability to \"deliver epic and emotion-laden rock, with glorious and operatic vocals, electronic break beats, horns, strings, and other flourishes.\"\nOn November 13, 2013, the eight-piece released a live EP Live At The Advent Lutheran Church NYC as a stripped-back companion to their debut album.\nIn April 2014, Cassidy left the band to focus on her solo career and was replaced by Charlene Kaye.\n\n=== Jackrabbit ===\nLudwig-Leone began writing his follow-up record in January and February 2013, prior to the release of the San Fermin debut record.\nOn December 7, 2014, the band teased their new single \"Parasites\" via Instagram. The next day, NPR premiered the track and announced the release of the band's second album. Jackrabbit was released on April 21, 2015, via Downtown Records and debuted at #8 on the Billboard Heatseekers Chart, and was met with critical praise from NPR and Rolling Stone. San Fermin made their national television debut on CBS This Morning on May 2, 2015, and made their late night debut on Last Call With Carson Daly on June 2, 2015.\n\n=== Belong and Live at the Fillmore ===\nThroughout the fall of 2016, San Fermin posted pictures and short videos on their Instagram revealing that they were recording a third album, referred to as simply #LP3. On December 8, 2016, the band announced that they had finished recording and mixing LP3 and on January 5, 2017, uploaded a single called \"Open\" to their YouTube channel. The same day, NPR reported that their new album would be called Belong; a week later TIME debuted a second single, \"Bride\", and announced an album release date of April 7.\nIn January 2017, musician Claire Wellin joined the band, replacing Rebekah Durham as violinist and vocalist. As a band, San Fermin has performed original works by composer Mark Dancigers in collaboration with NOW Ensemble.\nOn April 12, 2019, it was announced via San Fermin's Instagram page that vocalist Charlene Kaye was leaving the band later that month to pursue other musical opportunities. Two weeks later, the band released their live album Live at the Fillmore, promoting the record with a special concert event which included the premiere of their \"life on the road\" documentary film No Promises. The record was released as a part of 2019's Record Store Day.\n\n=== The Cormorant I & II ===\n\nSan Fermin's next studio project is The Cormorant. The Cormorant consists of two full-length releases which meditate on the themes of childhood, growing up, and the loss of innocence. This project, and its respective singles, are the first works of the group to be released through Ludwig-Leone's Sony Masterworks imprint Better Company.\nOn June 26, 2019, San Fermin released the single \"The Hunger\" featuring vocalist Samia and announced a North American tour for Fall 2019 to support a then untitled fourth LP. The band also indicated the addition of both new band member vocalist Karlie Bruce and guitarist and longtime touring member Aki Ishiguro to the band's official line-up.\nOn August 14, the band announced that their fourth studio album would be called The Cormorant I. Ludwig-Leone wrote most of the record in Iceland. Especially reminiscent of their first album, the record weaves a story between a male and female character. As on records before, vocalist Allen Tate takes on the male role, while a rotating cast of women including San Fermin's Claire Wellin and Karlie Bruce, as well as Samia and Sarah Pedinotti of Lip Talk, take on the female role. The record also features harpist Lavinia Meijer and the Attacca Quartet. With the announcement, the group also released the second of three singles, \"The Living\".\nThe group released the album, The Cormorant I, on October 4, 2019. Their third single, \"Saints,\" and its accompanying music video were released the same day.\nSan Fermin released the first single for second half of The Cormorant double album, The Cormorant II, on February 27, 2020. Titled \"Little Star,\" the single was accompanied by the announcement that the new record would be available to stream on March 27, 2020, as part of the sixteen-track The Cormorant I & II.\nIn December 2021, San Fermin released the collaborative EP In This House, which features Attacca Quartet, Nico Muhly, Lisel (Eliza Bagg, a former touring member), Sorcha Richardson, Thao, Wye Oak, Wild Pink, and The Districts.\n\n=== Your Ghost EP and Arms ===\nIn September 2022, San Fermin released an EP entitled Your Ghost, featuring the songs \"Tired of Loving You\", \"Someone You Call Baby\", and \"Your Ghost\". Less orchestral than the band's earlier efforts, Ludwig-Leone described the EP as \"an experiment with a new kind of writing style\". This experiment would be continued on the band's next studio album.\nOn September 14, 2023, San Fermin released a new single entitled \"Arms\" and on October 26 they announced that their fifth studio album, Arms, would be released on February 16, 2024, with a supporting tour to follow. They also revealed the album tracklist and debuted another single from the album, \"Didn't Want You To\". Additional singles \"My Love is a Loneliness\" and \"Weird Environment\" would follow in December and January.\nArms has a more intimate, direct sound than much of San Fermin's previous work, which Ludwig-Leone ascribed to a decision to begin with the lyrics and to write the music on the piano. The lyrics were inspired by a pair of break-ups in Ludwig-Leone's personal life, and he described the album as \"the most autobiographical thing I’ve done.\"\nA \"Strings Version\" of Arms featuring ADAM Quartet was released in October 2024.\nThe band announced a 10th anniversary tour of their album Jackrabbit via social media on November 19, 2024."
+},
+"San Fermin (album)":{
+"title":"San Fermin (album)",
+"url":"https://en.wikipedia.org/wiki/San_Fermin_%28album%29",
+"rev":1343578897,
+"text":"San Fermin is the debut album by chamber pop collective San Fermin. It was developed, written, and produced by composer Ellis Ludwig-Leone and performed by a loose collection of New York-based musicians who performed Ludwig-Leone's composition under the name San Fermin. An official band came about after the recording of the record. San Fermin received critical acclaim from outlets including NPR and Pitchfork.\n\n== Release and reception ==\nInitially, Ludwig-Leone intended San Fermin to be a one-off composition project. However, after debuting the record live in December, Ludwig-Leone received a record deal offer from Downtown Records that made him reconsider the scope of the San Fermin project.\nSan Fermin released their lead single \"Sonsick\" on December 4, 2012, premiering it on the music blog Beats Per Minute. Pitchfork gave the single a positive review, declaring the song \"deliriously infectious.\" The full record was intended to be self-released in February 2013, but, after signing to Downtown Records, the release was pushed back first to June then to the September of that year.\nSan Fermin released the album on September 17, 2013, to positive reviews. NPR called the record \"one of the year's most surprising, ambitious, evocative and moving records,\" praising Ludwig-Leone for his ability to write a collection of songs \"as easy to love as they are to admire.\" Pitchfork also gave the album a positive review. The album reached No. 18 on the Billboard Top Heatseekers album chart.\nIn 2013, the band also released a track-by-track album of commentary album featuring Ludwig-Leone."
 }
 },
 "about":"What the song facts are written from. pages: English Wikipedia articles, CC BY-SA 4.0, trimmed (each with its address and revision). artists[].mb: MusicBrainz (CC0). Made by _sotd/about.py."

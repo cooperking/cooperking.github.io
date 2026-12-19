@@ -8021,6 +8021,51 @@
 ],
 "embed":true,
 "secs":129
+},
+"07e27U0ugWBoFFN7r33WOq":{
+"n":313,
+"checked":"2026-12-19",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"Ld81Y6Em3NM",
+"title":"San Fermin - Sonsick (OFFICIAL VIDEO)",
+"channel":"San Fermin",
+"score":115
+},
+{
+"id":"1czCNnPyHlw",
+"title":"San Fermin - Sonsick",
+"channel":"San Fermin",
+"score":95
+},
+{
+"id":"ZEzmTaxpBXk",
+"title":"‪San Fermin - Sonsick (Live at Advent Lutheran Church NYC)‬",
+"channel":"San Fermin",
+"score":80
+},
+{
+"id":"TzQls6sZ6ws",
+"title":"San Fermin - Sonsick & Oh Darling | A Take Away Show",
+"channel":"Blogothèque",
+"score":65
+}
+],
+"id":"Ld81Y6Em3NM",
+"title":"San Fermin - Sonsick (OFFICIAL VIDEO)",
+"channel":"San Fermin",
+"kind":"video",
+"score":115,
+"why":[
+"title",
+"artist",
+"official channel",
+"official video"
+],
+"embed":true,
+"secs":273
 }
 }
 }
