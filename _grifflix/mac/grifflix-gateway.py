@@ -4452,6 +4452,10 @@ def make_handler(g):
                 hits.sort(key=lambda f: (min(len(x) for x in f['f']) - len(fw), f['name'], f['year']))
                 out = [{'id': f['id'], 'name': f['name'], 'year': f['year'], 'kind': f.get('kind', 'movie')} for f in hits[:12]] or bfi_match(F_, w, y)[1]
                 return self.send_json(200, {'films': out})
+            if b and b.get('op') == 'map':   # (the site map sheet brought up to date now, not at the week's end)
+                if not BFIMAP_RUN.locked():
+                    threading.Thread(target=bfi_map_now, daemon=True).start()
+                return self.send_json(200, {'ok': True, 'running': True})
             if b and b.get('op') == 'get':   # (the playlist checked now, not at the week's end)
                 if KERMODE_RUN.locked():
                     return self.send_json(200, {'ok': True, 'running': True})
@@ -4487,7 +4491,8 @@ def make_handler(g):
                                         # John, 26 Nov 2026, "I can't see if things are moving")
                                         'arriving': len([n for n in (os.listdir(BFI_IN) if os.path.isdir(BFI_IN) else []) if n.lower().endswith('.mp4') and not n.startswith('.') and n not in (S.get('files') or {})]),
                                         'copying': next((n[len('.copying-'):] for n in (os.listdir(BFI_IN) if os.path.isdir(BFI_IN) else []) if n.startswith('.copying-')), None),
-                                        'getter': dict(load(KERMODE_F, {}) or {}, running=KERMODE_RUN.locked())})
+                                        'getter': dict(load(KERMODE_F, {}) or {}, running=KERMODE_RUN.locked()),
+                                        'map': dict(load(BFIMAP_F, {}) or {}, running=BFIMAP_RUN.locked())})
 
         def api_moviedrome(self, me, user, q, b):
             """John's only: Moviedrome's films and their introductions (md_now): every film of the programme, whether Grifflix has it and
@@ -14785,7 +14790,7 @@ def criterion_run(args, timeout):
             'didn’t go on: %s' % ((p.stderr or p.stdout or '').strip().splitlines() or ['?'])[-1][:200]))
         if p.returncode == 0:
             r, out = go()
-    gsign_note(out, r.returncode == 0 and bool(args) and args[0] in ('go', 'bfi'))   # (a sheet brought up to date: signed in)
+    gsign_note(out, r.returncode == 0 and bool(args) and args[0] in ('go', 'bfi', 'bfimap'))   # (a sheet brought up to date: signed in)
     return r, out
 
 
@@ -14833,6 +14838,67 @@ def bfi_sheet_now():
             problem_ok('bfi-sheet')
     except Exception as e:
         log('BFI sheet: %s' % e)
+
+
+BFIMAP_F = os.path.expanduser('~/Grifflix/bfi-map.json')
+BFIMAP_RUN = threading.Lock()
+
+
+def bfi_map_now():
+    """John's BFI Player site map sheet brought up to date from BFI Player's own site map (criterion.py bfimap go, with the sheets' Google
+    sign-in): new films added at the top of their tabs, those gone dated (John, 19 Dec 2026, "yes" to "make the Mac mini re-read BFI Player's
+    site map every week, adding new films to the sheet and marking ones that have gone"); then the In Grifflix column for the new ones. Weekly
+    by bfi_map_loop, or from the BFI tab's Read the site map now."""
+    if not BFIMAP_RUN.acquire(blocking=False):
+        return
+    st = load(BFIMAP_F, {}) or {}
+    try:
+        st.update(running=True, started=int(time.time()))
+        save(BFIMAP_F, st)
+        r, out = criterion_run(['bfimap', 'go'], 2 * 3600)
+        rep = None
+        for l_ in reversed((out or '').splitlines()):
+            if l_.startswith('{"bfimap"'):
+                try:
+                    rep = json.loads(l_)['bfimap']
+                except (ValueError, KeyError):
+                    pass
+                break
+        if r.returncode == 0 and isinstance(rep, dict):
+            st = dict(rep, at=int(time.time()), ok=int(time.time()), error='')
+            log('BFI site map: %s new, %s gone, %s back, %s pages’ dates changed%s' % (rep.get('new'), rep.get('gone'), rep.get('back'), rep.get('dates'),
+                                                                                       ' (%s more new next time)' % rep['later'] if rep.get('later') else ''))
+            problem_ok('bfi-map')
+            if rep.get('new'):   # (the new ones' In Grifflix, now)
+                BFISHEET[0] = 0
+                threading.Thread(target=bfi_sheet_now, daemon=True).start()
+        else:
+            err = ((out or '').strip().splitlines() or ['it stopped'])[-1][:300]
+            st = dict(st, at=int(time.time()), error=err)
+            log('BFI site map: %s' % err)
+            if 'invalid_grant' not in (out or '') and 'needs doing again' not in (out or ''):   # (the sign-in is Went wrong's own item)
+                problem('bfi-map', 'Google', 'Your BFI Player site map sheet couldn’t be brought up to date', err, 'Tried again in 6 hours, or Read the site map now on the BFI tab.', again=True)
+    except Exception as e:
+        st = dict(st, at=int(time.time()), error=str(e)[:300])
+        log('BFI site map: %s' % str(e)[:300])
+        problem('bfi-map', 'Google', 'Your BFI Player site map sheet couldn’t be brought up to date', str(e)[:300], 'Tried again in 6 hours.', again=True)
+    finally:
+        st['running'] = False
+        save(BFIMAP_F, st)
+        BFIMAP_RUN.release()
+
+
+def bfi_map_loop():
+    """The site map sheet once a week; after a go that didn't work, again in 6 hours."""
+    time.sleep(1500)
+    while True:
+        try:
+            st = load(BFIMAP_F, {}) or {}
+            if time.time() - (st.get('ok') or 0) > 7 * 86400 and time.time() - (st.get('at') or 0) > 6 * 3600 and os.path.exists(os.path.expanduser('~/Grifflix/criterion.py')):
+                bfi_map_now()
+        except Exception as e:
+            log('BFI site map: %s' % str(e)[:200])
+        time.sleep(3600)
 
 
 SHEET_ST = {'on': False, 'at': 0}   # (the Criterion sheet's update: running now, and when it last ran, for the admin page)
@@ -18275,6 +18341,7 @@ def serve():
     t_cs = threading.Timer(600, sheet_now)   # (the Criterion sheet brought up to date 10 minutes after starting: 6 Dec 2026)
     t_cs.daemon = True
     t_cs.start()   # (each Criterion booklet's words read, its pages upright: 6 Dec 2026)   # (John's Criterion covers, inserts and booklets put with their films: 1 Dec 2026)
+    threading.Thread(target=bfi_map_loop, daemon=True).start()   # (John's BFI Player site map sheet from BFI Player's site map, weekly: 19 Dec 2026)
     threading.Thread(target=kermode_loop, args=(g,), daemon=True).start()   # (the BFI playlist checked weekly here, not on John's Mac: 26 Nov 2026)   # (Mark Kermode's introductions put with their films: 26 Nov 2026)   # (picture subtitles into text on the Mac mini, when John chooses it: 26 Nov 2026)
     threading.Thread(target=crl_scan, args=(g,), daemon=True).start()   # (which Criterion films are Criterion's own release: 24 Nov 2026)   # (and the box set covers on the films released only in a set: 24 Nov 2026)   # (and once each start: any A24 film come in before this, Tony and Misty Green, put in)   # (the Mac's own files kept up to date by themselves: John, 17 Nov 2026)
     threading.Thread(target=fanny_series, args=(g,), daemon=True).start()

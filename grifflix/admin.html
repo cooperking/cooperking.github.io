@@ -956,8 +956,9 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
              marked: John, 30 Nov 2026, "Can you turn the csv into a nicely formatted google sheet which is linked to from the admin page BFI section";
              a tab for each section, and the Kermode ones from the BFI's YouTube playlist marked too: "Can you divide the tabs into subscription, free
              and rental, festivals... what I'm looking for is other ones on the subscription pages that are also Kermode") -->
-        <div class="state"><button class="btn" type="button" id="bfilook">Look now</button><button class="btn" type="button" id="bfiget" title="The BFI’s Mark Kermode playlist checked now on the Mac mini, and any new introductions got">Check the playlist now</button><a class="btn" href="https://docs.google.com/spreadsheets/d/1XliBmRB9aivYkfQ48H0faAVJZb1-PxFhNVoxH21YVtQ/edit" target="_blank" rel="noopener" title="Google Sheet: BFI Player’s films from its site map, a tab for each section (subscription, free, rentals, festival) and its collections, those with a Mark Kermode introduction marked">BFI Player site map</a></div>
+        <div class="state"><button class="btn" type="button" id="bfilook">Look now</button><button class="btn" type="button" id="bfiget" title="The BFI’s Mark Kermode playlist checked now on the Mac mini, and any new introductions got">Check the playlist now</button><a class="btn" href="https://docs.google.com/spreadsheets/d/1XliBmRB9aivYkfQ48H0faAVJZb1-PxFhNVoxH21YVtQ/edit" target="_blank" rel="noopener" title="Google Sheet: BFI Player’s films from its site map, a tab for each section (subscription, free, rentals, festival) and its collections, those with a Mark Kermode introduction marked; brought up to date from BFI Player’s site map every week">BFI Player site map</a><button class="btn" type="button" id="bfimapgo" title="BFI Player’s site map read now on the Mac mini: new films added at the top of the sheet’s tabs, those gone dated">Read the site map now</button></div>
         <p class="stat" id="bfiget-say"></p>
+        <p class="stat" id="bfimapsay"></p>
         <p class="stat" id="bfisay">Looking on the Mac mini…</p>
         <!-- (the films they introduce that aren't in Grifflix, as a table: sortable by its headings, each with a tick, the ticked ones (or all shown)
              to his Search Tab Opener: John, 26 Nov 2026, "I need a table that I can check, sortable for what films i am missing, selectable, opening
@@ -1700,6 +1701,13 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
           (K.limited ? ' YouTube asked it to wait, so it carries on in 6 hours.' : K.more ? ' More to get: it carries on in 6 hours.' : '')) :
         'The Mac mini checks the BFI’s playlist every Saturday morning for new introductions and gets them itself: not yet checked.';
       $('#bfiget').disabled = !!K.running;
+      // (the site map sheet, from BFI Player's site map every week: John, 19 Dec 2026)
+      var MP = j.map || {};
+      $('#bfimapsay').innerHTML = MP.running ? '<b>Reading BFI Player’s site map now</b> and bringing the sheet up to date…' :
+        'The BFI Player site map sheet is brought up to date from BFI Player’s own site map every week: new films added at the top of their tabs, those no longer on BFI Player dated in its Gone from BFI Player column. ' +
+        (MP.ok && MP.at === MP.ok ? 'Last read ' + dd(MP.at) + ': ' + (MP.new || 0) + ' new, ' + (MP.gone || 0) + ' gone' + (MP.back ? ', ' + MP.back + ' back' : '') + (MP.later ? ' (' + MP.later + ' more new next time)' : '') + '.' :
+          MP.at ? 'Last tried ' + dd(MP.at) + ': <b>it didn’t work</b> (' + esc(MP.error || 'it didn’t say why') + ').' : 'Not read yet.');
+      $('#bfimapgo').disabled = !!MP.running;
       var TW = j.twice || [];
       $('#bfimsay').innerHTML = (M.length ? '<b>' + M.length + '</b> put in their films’ Extras, newest first. Each is shown with the film’s extras once the site next updates.' : 'None yet.') +
         (TW.length ? ' <b>' + TW.length + ' got twice</b> (' + TW.slice(0, 6).map(function (x) { return esc(x.film); }).join(', ') + (TW.length > 6 ? '…' : '') + '): the film has it already, so the second copy is in BFI Kermode › Already got, to delete.' : '');
@@ -1710,6 +1718,9 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
     if (!document.querySelector('#bfitodo .bfiq2:focus, #bfitodo tr.putrow')) go().then(draw).catch(function (e) { $('#bfisay').textContent = e.message; });   // (not while he's choosing a film or watching one)
     $('#bfiget').onclick = function () { var b = this; b.disabled = true;
       go({ op: 'get' }).then(function () { toast('Checking the playlist on the Mac mini: new ones come in over the next while'); setTimeout(function () { bfiLook(true); }, 3000); })
+        .catch(function (e) { b.disabled = false; toast(e.message); }); };
+    $('#bfimapgo').onclick = function () { var b = this; b.disabled = true;
+      go({ op: 'map' }).then(function () { toast('Reading BFI Player’s site map on the Mac mini: the sheet follows in a few minutes'); setTimeout(function () { bfiLook(true); }, 5000); })
         .catch(function (e) { b.disabled = false; toast(e.message); }); };
     $('#bfilook').onclick = function () { var b = this; b.disabled = true; b.textContent = 'Looking…';
       go({ op: 'look' }).then(function (j) { b.disabled = false; b.textContent = 'Look now'; draw(j); toast('Looked'); }).catch(function (e) { b.disabled = false; b.textContent = 'Look now'; toast(e.message); }); };

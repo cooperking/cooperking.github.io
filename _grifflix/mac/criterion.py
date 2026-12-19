@@ -541,11 +541,233 @@ def bfi_mark(sheet, go):
     print('BFI sheet: %s %d row(s).' % ('Marked' if go else 'Would mark', len(total)) if total else 'BFI sheet: nothing to mark.')
 
 
+BFI_MAP_TABS = {'subscription': 'Subscription', 'rentals': 'Rentals', 'free': 'Free', 'festival': 'Festival'}   # (each section's films; every
+# section's collections on Collections)
+BFI_MAP_ORDER = ('Subscription', 'Rentals', 'Festival', 'Collections', 'Free')   # (new pages' titles looked up in this order, as many as one go takes)
+BFI_GONE = 'Gone from BFI Player'
+BFI_MAP_MOST = 400   # (new pages read for their titles in one go, a second apart: the rest the next week)
+
+
+def bfi_ctx():
+    import ssl
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return None
+
+
+def bfi_get(u, ctx, timeout=120):
+    import urllib.request
+    return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (Grifflix)'}), timeout=timeout, context=ctx).read().decode('utf-8', 'replace')
+
+
+def bfi_sitemap(ctx):
+    """BFI Player's site map, as it gives it to search engines: {page: (tab, section, last changed 'YYYY-MM-DD' or '')} for every film and
+    collection. Every part of it or nothing (an error stops it), so nothing is marked gone from half a map."""
+    import html as H
+    idx = bfi_get('https://player.bfi.org.uk/sitemap.xml', ctx)
+    parts = [H.unescape(p) for p in re.findall(r'<loc>\s*(https://player\.bfi\.org\.uk/sitemap\.xml\?page=\d+)\s*</loc>', idx)]
+    out = {}
+    for n, p in enumerate(parts or [None]):
+        t = idx if p is None else bfi_get(p, ctx)
+        for u in re.findall(r'<url>(.*?)</url>', t, re.S):
+            m = re.search(r'<loc>\s*(https://player\.bfi\.org\.uk/([a-z-]+)/(film|collection)/[^<\s]+?)/?\s*</loc>', u)
+            if not m:
+                continue
+            tab = 'Collections' if m.group(3) == 'collection' else BFI_MAP_TABS.get(m.group(2))
+            if tab:
+                lm = re.search(r'<lastmod>\s*(\d{4}-\d\d-\d\d)', u)
+                out[H.unescape(m.group(1))] = (tab, m.group(2), lm.group(1) if lm else '')
+        if p is not None and n + 1 < len(parts):
+            time.sleep(1)
+    return out
+
+
+def bfi_title(u, ctx):
+    """A BFI Player page's own title (its heading), or '' if it couldn't be read."""
+    import html as H
+    try:
+        t = bfi_get(u, ctx, 60)
+    except Exception:
+        return ''
+    m = re.search(r'<h1[^>]*>(.*?)</h1>', t, re.S)
+    name = re.sub(r'\s+', ' ', H.unescape(re.sub(r'<[^>]+>', ' ', m.group(1)))).strip() if m else ''
+    if not name:
+        m = re.search(r'property="og:title"\s+content="([^"]*)"', t)
+        name = re.sub(r'^Watch\s+|\s+-\s+BFI Player$', '', H.unescape(m.group(1)).strip()) if m else ''
+    return name[:300]
+
+
+def bfi_serial(day):
+    """'YYYY-MM-DD' as the sheet keeps a date: days since 30 Dec 1899."""
+    import datetime
+    try:
+        return (datetime.date(*map(int, day.split('-'))) - datetime.date(1899, 12, 30)).days
+    except Exception:
+        return None
+
+
+def bfi_map(sheet, go):
+    """John's BFI Player site map sheet brought up to date from BFI Player's own site map, every week (John, 19 Dec 2026, "yes" to "make the
+    Mac mini re-read BFI Player's site map every week, adding new films to the sheet and marking ones that have gone"): a page new to the map
+    added at the top of its tab (its title from the page itself, linked, its year from its address, when it last changed); one no longer in
+    the map given the day it went in Gone from BFI Player (a column of its own at the end), cleared if it comes back; each page's Page last
+    changed kept to the map's. Nothing else in a row is touched (In Grifflix is bfi_mark's; the rest as it was made). A tab whose columns have
+    moved is left alone, and none is marked gone if the map has far fewer of its pages than the tab (half a map read)."""
+    import datetime
+    ctx = bfi_ctx()
+    SM = bfi_sitemap(ctx)
+    if len(SM) < 1000:
+        sys.exit('BFI site map: only %d pages read of it: nothing changed.' % len(SM))
+    meta = sheet.get(spreadsheetId=BFI_SHEET, fields='sheets(properties(sheetId,title,gridProperties),basicFilter)').execute()
+    tabs = {s['properties']['title']: s for s in meta.get('sheets') or []}
+    today = bfi_serial(datetime.date.today().isoformat())
+    budget = [BFI_MAP_MOST]
+    plan, report = [], {'new': 0, 'gone': 0, 'back': 0, 'dates': 0, 'tabs': {}, 'later': 0, 'pages': len(SM)}
+    for tab in BFI_MAP_ORDER:
+        S = tabs.get(tab)
+        if not S:
+            print('%s: not in the sheet: left alone.' % tab)
+            continue
+        rows = sheet.values().get(spreadsheetId=BFI_SHEET, range="'%s'!A1:Z" % tab, valueRenderOption='UNFORMATTED_VALUE').execute().get('values') or []
+        head = [str(h).strip() for h in (rows[0] if rows else [])]
+        need = ['BFI Player page', 'Page last changed'] + (['Section', 'Collection'] if tab == 'Collections' else ['Film', 'Year'])
+        if any(h not in head for h in need):
+            print('%s: its columns aren’t as they were (%s): left alone.' % (tab, ', '.join(h for h in need if h not in head)))
+            continue
+        ci = {h: head.index(h) for h in need}
+        cell = lambda r, h: r[ci[h]] if len(r) > ci[h] else ''
+        gi = head.index(BFI_GONE) if BFI_GONE in head else None
+        want = {u: v for u, v in SM.items() if v[0] == tab}
+        have = {}
+        for n, r in enumerate(rows[1:], 2):
+            u = str(cell(r, 'BFI Player page') or '').strip().rstrip('/')
+            if u.startswith('https://player.bfi.org.uk/'):
+                have[u] = (n, r)
+        whole = len(want) >= .8 * len(have)
+        if not whole:
+            print('%s: the map has only %d of its %d pages: none marked gone this time.' % (tab, len(want), len(have)))
+        p = {'tab': tab, 'sid': S['properties']['sheetId'], 'cols': S['properties']['gridProperties']['columnCount'], 'head': head, 'ci': ci, 'gi': gi,
+             'filter': S.get('basicFilter'), 'vals': [], 'new': [], 'rows': len(rows)}
+        col = lambda i: (chr(65 + i) if i < 26 else 'A' + chr(65 + i - 26))
+        dates = gone = back = 0
+        for u, (n, r) in have.items():
+            if u in want:
+                d = bfi_serial(want[u][2]) if want[u][2] else None
+                if d and cell(r, 'Page last changed') != d:
+                    p['vals'].append(("'%s'!%s%d" % (tab, col(ci['Page last changed']), n), d)); dates += 1
+                if gi is not None and len(r) > gi and r[gi] not in ('', None):
+                    p['vals'].append(('GONE', n, '')); back += 1
+            elif whole and not (gi is not None and len(r) > gi and r[gi] not in ('', None)):
+                p['vals'].append(('GONE', n, today)); gone += 1
+        new = sorted((u for u in want if u not in have), key=lambda u: want[u][2], reverse=True)
+        for u in new:
+            if budget[0] <= 0:
+                report['later'] += 1
+                continue
+            budget[0] -= 1
+            name = bfi_title(u, ctx) if go else '(its title, read from its page)'
+            time.sleep(1 if go else 0)
+            if not name:
+                report['later'] += 1   # (its page not read just now: added next time)
+                continue
+            y = re.search(r'-((?:18|19|20)\d\d)(?:-online)?$', u)
+            p['new'].append({'u': u, 'name': name, 'year': int(y.group(1)) if y else None, 'day': bfi_serial(want[u][2]) if want[u][2] else None,
+                             'section': want[u][1].capitalize()})
+        report['tabs'][tab] = {'new': len(p['new']), 'gone': gone, 'back': back, 'dates': dates}
+        report['new'] += len(p['new']); report['gone'] += gone; report['back'] += back; report['dates'] += dates
+        for x in p['new'][:20]:
+            print('  %s: new: %s%s' % (tab, x['name'], ' (%s)' % x['year'] if x['year'] else ''))
+        if len(p['new']) > 20:
+            print('  %s: … and %d more new' % (tab, len(p['new']) - 20))
+        for v in p['vals']:
+            if v[0] == 'GONE':
+                r = rows[v[1] - 1]
+                print('  %s: %s: %s' % (tab, 'gone' if v[2] else 'back', cell(r, 'Collection' if tab == 'Collections' else 'Film')))
+        plan.append(p)
+    if go:
+        for p in plan:
+            bfi_map_write(sheet, p, today)
+    print('BFI site map: %s %d new, %d gone, %d back, %d pages’ dates changed%s.' % ('' if go else 'would be', report['new'], report['gone'], report['back'],
+          report['dates'], ' (%d more new next time)' % report['later'] if report['later'] else ''))
+    print(json.dumps({'bfimap': report}))
+
+
+def bfi_map_write(sheet, p, today):
+    """One tab's changes: its Gone from BFI Player column made if it hasn't one (dated, dark red, inside its filter), the dates and gone marks
+    written, then the new pages put in at its top (the rows inserted inside its filter and colours, so they're its own)."""
+    tab, sid, head, ci = p['tab'], p['sid'], list(p['head']), p['ci']
+    gi = p['gi']
+    want_gone = any(v[0] == 'GONE' for v in p['vals'])
+    reqs = []
+    if gi is None and want_gone:
+        gi = len(head)
+        if gi >= p['cols']:
+            reqs.append({'appendDimension': {'sheetId': sid, 'dimension': 'COLUMNS', 'length': 1}})
+        reqs.append({'copyPaste': {'source': {'sheetId': sid, 'startRowIndex': 0, 'endRowIndex': 1, 'startColumnIndex': gi - 1, 'endColumnIndex': gi},
+                                   'destination': {'sheetId': sid, 'startRowIndex': 0, 'endRowIndex': 1, 'startColumnIndex': gi, 'endColumnIndex': gi + 1}, 'pasteType': 'PASTE_FORMAT'}})
+        reqs.append({'updateCells': {'start': {'sheetId': sid, 'rowIndex': 0, 'columnIndex': gi}, 'rows': [{'values': [{'userEnteredValue': {'stringValue': BFI_GONE}}]}],
+                                     'fields': 'userEnteredValue'}})
+        reqs.append({'repeatCell': {'range': {'sheetId': sid, 'startRowIndex': 1, 'startColumnIndex': gi, 'endColumnIndex': gi + 1},
+                                    'cell': {'userEnteredFormat': {'numberFormat': {'type': 'DATE', 'pattern': 'd mmm yyyy'},
+                                                                   'textFormat': {'foregroundColor': {'red': .6, 'green': .1, 'blue': .1}, 'bold': True}}},
+                                    'fields': 'userEnteredFormat.numberFormat,userEnteredFormat.textFormat.foregroundColor,userEnteredFormat.textFormat.bold'}})
+        head.append(BFI_GONE)
+    if reqs:
+        sheet.batchUpdate(spreadsheetId=BFI_SHEET, body={'requests': reqs}).execute()
+    data = []
+    for v in p['vals']:
+        if v[0] == 'GONE':
+            c = chr(65 + gi) if gi < 26 else 'A' + chr(65 + gi - 26)
+            data.append({'range': "'%s'!%s%d" % (tab, c, v[1]), 'values': [[v[2]]]})
+        else:
+            data.append({'range': v[0], 'values': [[v[1]]]})
+    for i in range(0, len(data), 2000):
+        sheet.values().batchUpdate(spreadsheetId=BFI_SHEET, body={'valueInputOption': 'RAW', 'data': data[i:i + 2000]}).execute()
+    n = len(p['new'])
+    last = []
+    F = p.get('filter')
+    if reqs and F and (F.get('range') or {}).get('endColumnIndex', 0) == gi:
+        # (the tab's filter taken on to the new column, last of all and without its sort, which would sort the rows again: its row
+        # numbers are the ones read, and the new rows stay at the top)
+        rg = dict(F['range'], endColumnIndex=gi + 1)
+        if 'endRowIndex' in rg:
+            rg['endRowIndex'] += n
+        nf = {'range': rg}
+        if F.get('filterSpecs'):
+            nf['filterSpecs'] = F['filterSpecs']
+        last.append({'setBasicFilter': {'filter': nf}})
+    if p['new']:
+        rows = []
+        for x in p['new']:
+            cells = [{} for _ in head]
+            link = {'textFormat': {'link': {'uri': x['u']}}}
+            cells[ci['BFI Player page']] = {'userEnteredValue': {'stringValue': x['u']}, 'userEnteredFormat': link}
+            if x['day']:
+                cells[ci['Page last changed']] = {'userEnteredValue': {'numberValue': x['day']}}
+            if tab == 'Collections':
+                cells[ci['Section']] = {'userEnteredValue': {'stringValue': x['section']}}
+                cells[ci['Collection']] = {'userEnteredValue': {'stringValue': x['name']}, 'userEnteredFormat': link}
+            else:
+                cells[ci['Film']] = {'userEnteredValue': {'stringValue': x['name']}, 'userEnteredFormat': link}
+                if x['year']:
+                    cells[ci['Year']] = {'userEnteredValue': {'numberValue': x['year']}}
+            rows.append({'values': cells})
+        sheet.batchUpdate(spreadsheetId=BFI_SHEET, body={'requests': [
+            {'insertDimension': {'range': {'sheetId': sid, 'dimension': 'ROWS', 'startIndex': 1, 'endIndex': 1 + n}, 'inheritFromBefore': False}},
+            {'updateCells': {'start': {'sheetId': sid, 'rowIndex': 1, 'columnIndex': 0}, 'rows': rows, 'fields': 'userEnteredValue,userEnteredFormat.textFormat.link'}}] + last}).execute()
+    elif last:
+        sheet.batchUpdate(spreadsheetId=BFI_SHEET, body={'requests': last}).execute()
+
+
 def main():
     if len(sys.argv) > 1 and sys.argv[1] in ('signin-check', 'signin-url', 'signin-finish'):   # (the admin page's sign-in, through the gateway)
         return signin(sys.argv[1][7:])
     if len(sys.argv) > 1 and sys.argv[1] == 'bfi':   # (John's BFI spreadsheet's In Grifflix column: python3 criterion.py bfi go)
         return bfi_mark(google(), GO)
+    if len(sys.argv) > 1 and sys.argv[1] == 'bfimap':   # (John's BFI Player site map sheet from BFI Player's site map: python3 criterion.py bfimap go)
+        return bfi_map(google(), GO)
     if len(sys.argv) > 2 and sys.argv[1] == 'missing':
         return missing_sheet(sys.argv[2])
     if not os.path.isdir(MOVIES):
