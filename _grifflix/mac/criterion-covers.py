@@ -108,7 +108,7 @@ def sheet_rows(films):
         return print('\nThe sheet: not updated (%s).' % e)
     except Exception as e:
         return print('\nThe sheet: not updated (%s).' % e)
-    if not os.path.exists(os.path.join(cr.KEYS, 'token.pickle')) or not os.path.exists(cr.CONF):
+    if not (os.path.exists(os.path.join(cr.KEYS, 'token.pickle')) or os.path.exists(getattr(cr, 'SVC', '') or '')) or not os.path.exists(cr.CONF):
         return print('\nThe sheet: not updated (run criterion.py once first, to sign in to Google).')
     try:
         sid, sheet = cr.sheet_id(), cr.google()

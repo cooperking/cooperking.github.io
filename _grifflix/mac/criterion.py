@@ -58,6 +58,17 @@ def sheet_id():
 
 
 TOK = os.path.join(KEYS, 'token.pickle')
+# (a Google service account, "the robot account", in place of the sign-in when its key is here: it never runs out, so the sheets needn't be
+# signed in to again every 7 days while Google won't let the app be published (John, 19 Dec 2026, "yes" to switching to one). Its key is
+# pasted on the admin page and kept by the gateway in its own folder, which nothing outside can look in; the sheets shared with its address.)
+SVC = os.path.join(os.environ.get('GRIFFLIX_DIR') or os.path.expanduser('~/Library/Application Support/Grifflix'), 'google-service-account.json')
+
+
+def svc_email():
+    try:
+        return json.load(open(SVC)).get('client_email') or ''
+    except Exception:
+        return ''
 # (a sign-in begun on the admin page and not yet finished: Google's check of it (its state, and the PKCE code it was asked with), kept
 # readable by this account only till the address the browser ended on comes back: John, 5 Dec 2026, Terminal on the new Mac mini not let read
 # the G-Drive, "can that be done from ssh", "it's not letting me screenshare")
@@ -99,6 +110,10 @@ def code_of(got):
 
 
 def google():
+    if os.path.exists(SVC):   # (the robot account: no sign-in)
+        from google.oauth2 import service_account
+        creds = service_account.Credentials.from_service_account_file(SVC, scopes=SCOPES)
+        return build('sheets', 'v4', credentials=creds, cache_discovery=False).spreadsheets()
     creds = creds_now()
     if not creds:
         if not sys.stdin or not sys.stdin.isatty():   # (run by Grifflix itself, with no one to sign in: said, not waited on)
@@ -119,6 +134,8 @@ def signin(step):
     url     Google's page to open ({"url": …}), the sign-in begun kept in SIGNIN;
     finish  the address the browser ended on, given on stdin: the sign-in kept ({"ok": true}) or why not ({"error": …})."""
     if step == 'check':
+        if os.path.exists(SVC):
+            return print(json.dumps({'ok': True, 'svc': svc_email()}))
         creds = creds_now()
         if creds:
             creds_keep(creds)
@@ -761,7 +778,59 @@ def bfi_map_write(sheet, p, today):
         sheet.batchUpdate(spreadsheetId=BFI_SHEET, body={'requests': last}).execute()
 
 
+def sheet_names():
+    """Each sheet this keeps up to date, by name: {id: name}."""
+    out = {}
+    try:
+        c = json.load(open(CONF)).get('sheet')
+        if c:
+            out[c] = 'Criterion'
+    except Exception:
+        pass
+    out[BFI_SHEET] = 'BFI Player site map'
+    return out
+
+
+def svc_why(e):
+    """Why the robot account couldn't, in words."""
+    st, t = getattr(getattr(e, 'resp', None), 'status', 0), str(e)
+    if 'SERVICE_DISABLED' in t or 'has not been used in project' in t:
+        return 'the Google Sheets API isn’t turned on in the robot account’s project: in Google Cloud Console, APIs & Services › Library › Google Sheets API › Enable'
+    if st in (403, 404):
+        return 'not shared with it'
+    if 'invalid_grant' in t or 'invalid_client' in t:
+        return 'Google didn’t take the key (deleted in Google Cloud Console, or the robot account removed?): make a new key and paste it here'
+    return t[:160]
+
+
+def svc_check():
+    """Whether the robot account can open and change each sheet, one JSON line: {"email": …, "sheets": [{"name", "ok", "why"}]}. Changing is
+    tried by setting the sheet's title to what it is already, which changes nothing but needs an editor."""
+    if not os.path.exists(SVC):
+        return print(json.dumps({'error': 'There’s no robot account key on the Mac mini.'}))
+    try:
+        sheet = google()
+    except Exception as e:
+        return print(json.dumps({'error': 'The key didn’t work: %s' % str(e)[:200]}))
+    res = []
+    for sid, name in sheet_names().items():
+        try:
+            t = sheet.get(spreadsheetId=sid, fields='properties.title').execute()['properties']['title']
+        except Exception as e:
+            res.append({'name': name, 'ok': False, 'why': svc_why(e)})
+            continue
+        try:
+            sheet.batchUpdate(spreadsheetId=sid, body={'requests': [{'updateSpreadsheetProperties': {'properties': {'title': t}, 'fields': 'title'}}]}).execute()
+            res.append({'name': name, 'ok': True, 'title': t})
+        except Exception as e:
+            w = svc_why(e)
+            res.append({'name': name, 'ok': False, 'title': t, 'why': 'shared so it can only look, not change it: share it as an editor' if w == 'not shared with it' else w})
+    print(json.dumps({'email': svc_email(), 'sheets': res}))
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == 'svc-check':   # (the admin page's robot account, through the gateway)
+        return svc_check()
     if len(sys.argv) > 1 and sys.argv[1] in ('signin-check', 'signin-url', 'signin-finish'):   # (the admin page's sign-in, through the gateway)
         return signin(sys.argv[1][7:])
     if len(sys.argv) > 1 and sys.argv[1] == 'bfi':   # (John's BFI spreadsheet's In Grifflix column: python3 criterion.py bfi go)
@@ -781,4 +850,11 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except Exception as e:   # (a sheet not shared with the robot account said plainly, so the admin page can say what to do)
+        st = getattr(getattr(e, 'resp', None), 'status', 0)
+        if type(e).__name__ == 'HttpError' and st in (403, 404) and os.path.exists(SVC) and svc_why(e) == 'not shared with it':
+            name = next((n for i, n in sheet_names().items() if i in str(getattr(e, 'uri', '') or '')), 'Google')
+            sys.exit('Google robot account: it can’t open the %s sheet: share it with %s as an editor.' % (name, svc_email()))
+        raise
