@@ -1627,7 +1627,16 @@ def convert(item, ffmpeg, ffprobe, st):
     saved, keep_pics = [], False
     if pics and not item.get('plan_only'):   # (in either way, and one with nothing in it passed over: an original kept only if one with
         # something in it still won't come out: John, 25 Nov 2026)
-        saved, failed_, empty_, _ = save_pics(ffmpeg, ffprobe, src, os.path.splitext(dst)[0], pics)
+        # (those already beside it not saved again: Masculin Féminin was made 16 times, 6-10 Dec 2026, while the G-Drive wouldn't delete its
+        # original, and each time its English subtitle was saved again, 16 copies the same, each then read into text: found 20 Dec 2026)
+        have_ = set()
+        try:
+            for y in os.listdir(os.path.dirname(dst)):
+                if y.lower().endswith(('.sup', '.mks')):
+                    have_.add(os.path.getsize(os.path.join(os.path.dirname(dst), y)))
+        except OSError:
+            pass
+        saved, failed_, empty_, _ = save_pics(ffmpeg, ffprobe, src, os.path.splitext(dst)[0], pics, have_)
         keep_pics = bool(failed_)
         if empty_:
             log('  %d picture subtitle%s with nothing in it passed over' % (len(empty_), '' if len(empty_) == 1 else 's'))

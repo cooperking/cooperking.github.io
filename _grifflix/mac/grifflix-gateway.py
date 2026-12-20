@@ -15856,10 +15856,16 @@ def pic_work(g):
     P = load(os.path.expanduser('~/Grifflix/picture-subs.json'), {}) or {}
     T = load(PICTEXT, {}) or {}
     out, seen = [], set()
+    def size(f):
+        try:
+            return os.path.getsize(f)
+        except OSError:
+            return None
     for iid, e in P.items():
         film = e.get('film') or ''
         if film and not os.path.exists(film) and os.path.exists(os.path.splitext(film)[0] + '.mp4'):   # (an extra's AVI made an MP4 since: its subtitles go beside that)
             film = os.path.splitext(film)[0] + '.mp4'
+        done_sizes = None   # (a copy of one already read, the very same size beside the same film, not read again: Masculin Féminin's 16, 20 Dec 2026)
         for x in e.get('subs') or []:
             if (x.get('lang') or '') not in ('eng', 'en'):
                 continue
@@ -15869,6 +15875,10 @@ def pic_work(g):
             if not f or t.get('state') == 'done' or (t.get('state') == 'failed' and (t.get('tries') or 0) >= 2):
                 continue
             if not (os.path.exists(f) and os.path.exists(film)):
+                continue
+            if done_sizes is None:
+                done_sizes = set(size(y.get('file') or '') for y in e.get('subs') or [] if (T.get(y.get('file') or '') or {}).get('state') == 'done') - {None}
+            if size(f) in done_sizes:
                 continue
             base = os.path.splitext(film)[0]
             own = any(os.path.exists(base + n) for n in ('.en.srt', '.eng.srt', '.English.srt'))
