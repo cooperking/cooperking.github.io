@@ -15951,6 +15951,15 @@ def pic_done(g, b, by):
         t = T.get(key)
         if not t:
             return {'ok': False, 'error': 'Not one given out.'}
+        pics_, blank_ = b.get('pictures'), b.get('blank')
+        if not b.get('srt64') and pics_ is not None and (pics_ == 0 or (blank_ is not None and blank_ >= pics_)) \
+                and (not b.get('error') or str(b.get('error')).startswith('no words read')):
+            # (a subtitle track with no pictures in it, a trailer's or a menu's: nothing to read, not tried again, not on Went wrong. 12 such
+            # were put on it as failed, "nothing came back", 19 Dec 2026)
+            t.update(state='failed', tries=9, err='nothing in it to read (%s)' % ('no subtitle pictures' if not pics_ else 'its %d pictures have no words' % pics_), at=int(time.time()), by=by)
+            save(PICTEXT, T)
+            problem_ok('picsubs:' + key)
+            return {'ok': True}
         if b.get('error') or not b.get('srt64'):
             t.update(state='failed', tries=(t.get('tries') or 0) + 1, err=str(b.get('error') or 'nothing came back')[:300], at=int(time.time()), by=by)
             save(PICTEXT, T)
@@ -16089,13 +16098,23 @@ def pic_local(g):
                 if j:
                     py = os.path.expanduser('~/Grifflix/ocr/bin/python3')
                     out = os.path.join(tempfile.gettempdir(), 'grifflix-picsub.srt')
+                    try:
+                        os.remove(out)   # (none left from the one before taken for this one)
+                    except OSError:
+                        pass
+                    t0_ = time.time()
                     r = subprocess.run([py if os.path.exists(py) else sys.executable, script, j['src']]   # (the gateway's own
                                        # Python, not macOS's /usr/bin/python3, which a new Mac only has once Apple's command line tools are in: 28 Nov 2026)
                                        + ([str(j['index'])] if j.get('index') is not None else ['-']) + [out], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=7200)
                     m = re.search(r'(\d+) pictures, (\d+) lines, (\d+) with no words', r.stdout or '')
-                    if r.returncode == 0 and m and os.path.exists(out):
+                    # (read, its file written and said so: taken, whatever picsubs.py's ending code. 35 read whole were put on Went wrong as
+                    # failed, 19-20 Dec 2026, the error their own "177 pictures, 177 lines, 0 with no words" line: John, "getting a lot of errors")
+                    if m and os.path.exists(out) and os.path.getmtime(out) >= t0_ - 2:
+                        if r.returncode != 0:
+                            log('Picture subtitles: %s read, though picsubs.py ended with %s' % (j.get('name'), r.returncode))
                         srt = open(out, encoding='utf-8').read()
-                        pic_done(g, {'key': j['key'], 'srt64': base64.b64encode(srt.encode()).decode(), 'pictures': int(m.group(1)), 'blank': int(m.group(3))}, 'the Mac mini')
+                        pic_done(g, {'key': j['key'], 'srt64': base64.b64encode(srt.encode()).decode(), 'pictures': int(m.group(1)), 'lines': int(m.group(2)),
+                                     'blank': int(m.group(3))}, 'the Mac mini')
                     else:
                         pic_done(g, {'key': j['key'], 'error': ((r.stderr or r.stdout or '').strip().splitlines() or ['it stopped'])[-1][:200]}, 'the Mac mini')
                     continue
@@ -17757,16 +17776,30 @@ def problems_now(g):
 
     # (conversions on the Mac mini: convert.py's failed, those John skipped left out)
     F = probs_cached(os.path.join(home, 'convert-state.json'), lambda d: dict((d or {}).get('failed') or {}), {})
+    kept_ = []   # (those converting wouldn't make smaller, or would harm: one line, not one each. 40 in two days, as it works down to films of
+    # 3 GB, filled Went wrong though nothing had gone wrong: John, 20 Dec 2026, "getting a lot of errors")
     for i, v in F.items():
         if not isinstance(v, dict) or 'skipped by John' in str(v.get('why') or ''):
             continue
         w = str(v.get('why') or 'it didn’t say why')
         cut = v.get('cut') or 'cut off' in w
         refused = re.search(r'(?i)saved too little|no smaller|more blocks|too little saved', w)
+        if refused and not cut:
+            kept_.append(v)
+            continue
         add('conv:' + i, 'Conversions', ('Not made smaller: ' if refused else 'Not converted: ') + str(v.get('name') or '?'), w,
             'A whole copy is needed: it’s on the Replace tab.' if cut else 'Kept as it is: nothing to do.' if refused else
             'Its file may be damaged or gone: look at it, or get it again.' if re.search(r'(?i)couldn.t read|no such file|errno', w) else '',
             at=v.get('at'), you=bool(cut or not refused), tab='replace' if cut else 'convert')
+    if kept_:
+        kept_.sort(key=lambda v: -(v.get('at') or 0))
+        def kept_row(v):
+            w = str(v.get('why') or '')
+            m_ = re.search(r'\((on course for [^)]*)\)', w)
+            return '%s: %s' % (v.get('name') or '?', m_.group(1) if m_ else w.split(':')[0][:120])
+        add('conv-kept', 'Conversions', '%d film%s kept as %s: converting wouldn’t make %s smaller' % (len(kept_), '' if len(kept_) == 1 else 's', 'it was' if len(kept_) == 1 else 'they were',
+            'it' if len(kept_) == 1 else 'them'), 'Each was stopped part way, once it was clear it would come out no smaller (or its picture would suffer); the original is kept as it is.',
+            'Nothing to do: none is tried again unless its file changes.', at=kept_[0].get('at'), rows=[kept_row(v) for v in kept_], tab='convert', sig=len(kept_))
 
     # (John's Mac: those it couldn't convert, and its helper gone quiet with films waiting for it)
     for i, v in (load(os.path.join(home, 'mac-failed.json'), {}) or {}).items():
@@ -18917,6 +18950,100 @@ def serve():
         except Exception as e:
             log('Brought in by mistake, deleting: %s' % str(e)[:200])
     threading.Thread(target=mistaken_once, daemon=True).start()
+
+    def dupsubs_once():   # (once: Masculin Féminin's 15 copies of its English picture subtitle, the very same file, saved again each time it was
+        # converted, 6-10 Dec 2026, deleted, the first kept; with its second English text subtitle, read from one of them, if the very same as
+        # the first: John, 20 Dec 2026, "remove them")
+        mk = os.path.expanduser('~/Grifflix/dupsubs-1.done')
+        if os.path.exists(mk):
+            return
+        time.sleep(240)
+        import unicodedata, hashlib as hl_
+        try:
+            g = G_REF[0] if G_REF else None
+            if not g:
+                return
+            while someone_watching(g):
+                time.sleep(60)
+            nf = lambda x: unicodedata.normalize('NFC', x)
+            movies = '/Volumes/G-Drive/Grifflix/Movies'
+            if not os.path.isdir(movies):
+                return
+            folder = next((os.path.join(movies, n) for n in os.listdir(movies) if nf(n) == nf('Masculin Féminin (1966)')), None)
+            if not folder:
+                log('Masculin Féminin’s copies: its folder isn’t there')
+                open(mk, 'w').write(time.strftime('%Y-%m-%d %H:%M') + ' (no folder)')
+                return
+            names = {nf(n): n for n in os.listdir(folder)}
+            base = nf('Masculin Féminin (1966)')
+
+            def digest(p):
+                h_ = hl_.sha1()
+                with open(p, 'rb') as f_:
+                    for b_ in iter(lambda: f_.read(1 << 20), b''):
+                        h_.update(b_)
+                return h_.hexdigest()
+            keep = names.get(base + '.eng.sup')
+            gone, freed = [], 0
+            if keep:
+                kp = os.path.join(folder, keep)
+                ks, kd = os.path.getsize(kp), digest(kp)
+                for k_, n in sorted(names.items()):
+                    if re.fullmatch(re.escape(base) + r'\.eng\.\d+\.sup', k_):
+                        p_ = os.path.join(folder, n)
+                        if os.path.getsize(p_) == ks and digest(p_) == kd:   # (only the very same file)
+                            os.remove(p_)
+                            gone.append(p_)
+                            freed += ks
+            a_, b_ = names.get(base + '.en.srt'), names.get(base + '.Disc.en.srt')
+            if a_ and b_ and digest(os.path.join(folder, a_)) == digest(os.path.join(folder, b_)):
+                os.remove(os.path.join(folder, b_))
+                gone.append(os.path.join(folder, b_))
+            if gone:
+                with PT_LOCK:   # (the list of picture subtitles and what's been read of them: the deleted ones off them)
+                    gset = set(gone) | set(nf(x) for x in gone)
+                    PS = load(os.path.expanduser('~/Grifflix/picture-subs.json'), {}) or {}
+                    for e in PS.values():
+                        if e.get('subs'):
+                            e['subs'] = [x for x in e['subs'] if (x.get('file') or '') not in gset and nf(x.get('file') or '') not in gset]
+                            for x in e['subs']:
+                                if (x.get('text') or '') in gset:
+                                    x['text'] = os.path.join(folder, a_) if a_ else ''
+                    save(os.path.expanduser('~/Grifflix/picture-subs.json'), PS)
+                    T = load(PICTEXT, {}) or {}
+                    for k_ in list(T):
+                        if k_ in gset or nf(k_) in gset:
+                            T.pop(k_, None)
+                    save(PICTEXT, T)
+                log('Masculin Féminin: %d copies of its English subtitle deleted (%.0f MB), the first kept' % (len(gone), freed / 1e6))
+                record('duplicate subtitles deleted', film='Masculin Féminin', files=[os.path.basename(x) for x in gone], freed=freed)
+                SCAN_NOW.set()
+            open(mk, 'w').write(time.strftime('%Y-%m-%d %H:%M'))
+        except Exception as e:
+            log('Masculin Féminin’s copies: %s' % str(e)[:200])
+    threading.Thread(target=dupsubs_once, daemon=True).start()
+
+    def picsubs_again_once():   # (once: those read whole but put down as failed, and those with nothing in them put down as failed, read
+        # again under the rule now, and off Went wrong meanwhile: 20 Dec 2026, John, "getting a lot of errors")
+        mk = os.path.expanduser('~/Grifflix/picsubs-again-1.done')
+        if os.path.exists(mk):
+            return
+        try:
+            with PT_LOCK:
+                T = load(PICTEXT, {}) or {}
+                again = [k for k, t in T.items() if isinstance(t, dict) and t.get('state') == 'failed' and t.get('by') == 'the Mac mini'
+                         and (re.search(r'\d+ pictures, \d+ lines, \d+ with no words', str(t.get('err') or '')) or str(t.get('err') or '') == 'nothing came back')]
+                for k in again:
+                    T.pop(k, None)
+                if again:
+                    save(PICTEXT, T)
+            for k in again:
+                problem_ok('picsubs:' + k)
+            log('Picture subtitles: %d put down as failed by mistake, to be read again' % len(again))
+            open(mk, 'w').write(time.strftime('%Y-%m-%d %H:%M'))
+        except Exception as e:
+            log('Picture subtitles, reading again: %s' % str(e)[:200])
+    threading.Thread(target=picsubs_again_once, daemon=True).start()
 
     def films_on_release_once():   # (once each: FILM_ON_RELEASE in The Criterion Collection, shown in its release's set)
         mk = os.path.expanduser('~/Grifflix/films-on-release.json')
