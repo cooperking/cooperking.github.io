@@ -14949,7 +14949,7 @@ def bfi_map_now():
                 break
         if r.returncode == 0 and isinstance(rep, dict):
             st = dict(rep, at=int(time.time()), ok=int(time.time()), error='')
-            log('BFI site map: %s new, %s gone, %s back, %s pages’ dates changed%s' % (rep.get('new'), rep.get('gone'), rep.get('back'), rep.get('dates'),
+            log('BFI site map: %s new, %s gone, %s back, %s pages’ dates changed, %s Kermode introductions linked%s' % (rep.get('new'), rep.get('gone'), rep.get('back'), rep.get('dates'), rep.get('kermode', 0),
                                                                                        ' (%s more new next time)' % rep['later'] if rep.get('later') else ''))
             problem_ok('bfi-map')
             if rep.get('new'):   # (the new ones' In Grifflix, now)
@@ -14977,7 +14977,8 @@ def bfi_map_loop():
     while True:
         try:
             st = load(BFIMAP_F, {}) or {}
-            if time.time() - (st.get('ok') or 0) > 7 * 86400 and time.time() - (st.get('at') or 0) > 6 * 3600 and os.path.exists(os.path.expanduser('~/Grifflix/criterion.py')):
+            due = time.time() - (st.get('ok') or 0) > 7 * 86400 or (st.get('ok') and 'kermode' not in st)   # (once now as well, when Kermode's links were added: 20 Dec 2026)
+            if due and time.time() - (st.get('at') or 0) > (6 * 3600 if st.get('error') else 0) and os.path.exists(os.path.expanduser('~/Grifflix/criterion.py')):
                 bfi_map_now()
         except Exception as e:
             log('BFI site map: %s' % str(e)[:200])

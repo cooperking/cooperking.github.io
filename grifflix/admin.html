@@ -1774,8 +1774,8 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       // (the site map sheet, from BFI Player's site map every week: John, 19 Dec 2026)
       var MP = j.map || {};
       $('#bfimapsay').innerHTML = MP.running ? '<b>Reading BFI Player’s site map now</b> and bringing the sheet up to date…' :
-        'The BFI Player site map sheet is brought up to date from BFI Player’s own site map every week: new films added at the top of their tabs, those no longer on BFI Player dated in its Gone from BFI Player column. ' +
-        (MP.ok && MP.at === MP.ok ? 'Last read ' + dd(MP.at) + ': ' + (MP.new || 0) + ' new, ' + (MP.gone || 0) + ' gone' + (MP.back ? ', ' + MP.back + ' back' : '') + (MP.later ? ' (' + MP.later + ' more new next time)' : '') + '.' :
+        'The BFI Player site map sheet is brought up to date from BFI Player’s own site map every week: new films added at the top of their tabs, those no longer on BFI Player dated in its Gone from BFI Player column, and films BFI Player lists under Kermode introduces given their introduction’s date and link. ' +
+        (MP.ok && MP.at === MP.ok ? 'Last read ' + dd(MP.at) + ': ' + (MP.new || 0) + ' new, ' + (MP.gone || 0) + ' gone' + (MP.back ? ', ' + MP.back + ' back' : '') + (MP.kermode ? ', ' + MP.kermode + ' Kermode introduction' + (MP.kermode === 1 ? '' : 's') + ' linked' : '') + (MP.later ? ' (' + MP.later + ' more new next time)' : '') + '.' :
           MP.at ? 'Last tried ' + dd(MP.at) + ': <b>it didn’t work</b> (' + esc(MP.error || 'it didn’t say why') + ').' : 'Not read yet.');
       $('#bfimapgo').disabled = !!MP.running;
       var TW = j.twice || [];

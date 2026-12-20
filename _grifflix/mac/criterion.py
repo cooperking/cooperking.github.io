@@ -616,6 +616,81 @@ def bfi_title(u, ctx):
     return name[:300]
 
 
+BFI_KERMODE = 'https://player.bfi.org.uk/subscription/kermode-introduces'
+
+
+def bfi_kermode_list(ctx):
+    """The films BFI Player lists under Kermode introduces: their pages."""
+    t = bfi_get(BFI_KERMODE, ctx)
+    return set('https://player.bfi.org.uk' + h.rstrip('/') for h in re.findall(r'href="(/subscription/film/[^"?#]+)"', t))
+
+
+def bfi_kermode_video(u, ctx):
+    """The link to Mark Kermode's introduction on a film's BFI Player page (its Kermode button's video, in BFI Player's own video
+    player, as the sheet's other introductions are linked), or '' if the page hasn't one or couldn't be read."""
+    try:
+        t = bfi_get(u, ctx, 60)
+    except Exception:
+        return ''
+    m = re.search(r'<button[^>]*data-bundle="kermode"[^>]*>', t)
+    vid = re.search(r'data-video-id="(\d+)"', m.group(0)) if m else None
+    ac = re.search(r'data[_-]ac="(\d+)"', m.group(0)) if m else None
+    if not vid or not ac:
+        return ''
+    pl = re.search(r'players\.brightcove\.net/%s/(\w+?_default)' % ac.group(1), t)
+    return 'https://players.brightcove.net/%s/%s/index.html?videoId=%s' % (ac.group(1), pl.group(1) if pl else 'hndK61Wvr_default', vid.group(1))
+
+
+def bfi_kermode(sheet, go, SM, ctx, today):
+    """Subscription's Kermode and Video columns for a film BFI Player lists under Kermode introduces that the sheet hasn't marked (John,
+    20 Dec 2026, "why hasn't the bfi player link been added for Kermode in the site map", Super Nature's): Kermode the day its page last
+    changed (when the introduction went on it, near enough), Video "BFI Player" linked to the introduction, as the rows marked before.
+    Only rows with both empty; at most 100 pages read in one go, a second apart. How many were marked."""
+    tab = 'Subscription'
+    try:
+        K = bfi_kermode_list(ctx)
+    except Exception as e:
+        print('Kermode introduces: not read (%s): left as it was.' % str(e)[:120])
+        return 0
+    if len(K) < 30:
+        print('Kermode introduces: only %d films read of it: left as it was.' % len(K))
+        return 0
+    meta = sheet.get(spreadsheetId=BFI_SHEET, fields='sheets(properties(sheetId,title))').execute()
+    sid = next((x['properties']['sheetId'] for x in meta.get('sheets') or [] if x['properties']['title'] == tab), None)
+    rows = sheet.values().get(spreadsheetId=BFI_SHEET, range="'%s'!A1:Z" % tab, valueRenderOption='UNFORMATTED_VALUE').execute().get('values') or []
+    head = [str(h).strip() for h in (rows[0] if rows else [])]
+    if sid is None or any(h not in head for h in ('Film', 'Kermode', 'Video', 'BFI Player page')):
+        print('Kermode introduces: %s’s columns aren’t as they were: left alone.' % tab)
+        return 0
+    ci = {h: head.index(h) for h in ('Film', 'Kermode', 'Video', 'BFI Player page')}
+    cell = lambda r, h: r[ci[h]] if len(r) > ci[h] else ''
+    todo = []
+    for n, r in enumerate(rows[1:], 2):
+        u = str(cell(r, 'BFI Player page') or '').strip().rstrip('/')
+        if u in K and cell(r, 'Kermode') in ('', None) and cell(r, 'Video') in ('', None):
+            todo.append((n, u, cell(r, 'Film')))
+    reqs, done = [], 0
+    for n, u, name in todo[:100]:
+        link = bfi_kermode_video(u, ctx) if go else '(its link, read from its page)'
+        time.sleep(1 if go else 0)
+        if not link:
+            print('  Kermode: %s: no introduction on its page just now' % name)
+            continue
+        day = (bfi_serial(SM[u][2]) if u in SM and SM[u][2] else None) or today
+        reqs.append({'updateCells': {'start': {'sheetId': sid, 'rowIndex': n - 1, 'columnIndex': ci['Kermode']},
+                                     'rows': [{'values': [{'userEnteredValue': {'numberValue': day}, 'userEnteredFormat': {'numberFormat': {'type': 'DATE', 'pattern': 'd mmm yyyy'}}}]}],
+                                     'fields': 'userEnteredValue,userEnteredFormat.numberFormat'}})
+        reqs.append({'updateCells': {'start': {'sheetId': sid, 'rowIndex': n - 1, 'columnIndex': ci['Video']},
+                                     'rows': [{'values': [{'userEnteredValue': {'formulaValue': '=HYPERLINK("%s","BFI Player")' % link}}]}], 'fields': 'userEnteredValue'}})
+        done += 1
+        print('  Kermode: %s: its introduction %s' % (name, 'linked' if go else 'would be linked'))
+    if len(todo) > 100:
+        print('  Kermode: … and %d more next time' % (len(todo) - 100))
+    if go and reqs:
+        sheet.batchUpdate(spreadsheetId=BFI_SHEET, body={'requests': reqs}).execute()
+    return done
+
+
 def bfi_serial(day):
     """'YYYY-MM-DD' as the sheet keeps a date: days since 30 Dec 1899."""
     import datetime
@@ -706,8 +781,9 @@ def bfi_map(sheet, go):
     if go:
         for p in plan:
             bfi_map_write(sheet, p, today)
-    print('BFI site map: %s %d new, %d gone, %d back, %d pages’ dates changed%s.' % ('' if go else 'would be', report['new'], report['gone'], report['back'],
-          report['dates'], ' (%d more new next time)' % report['later'] if report['later'] else ''))
+    report['kermode'] = bfi_kermode(sheet, go, SM, ctx, today)   # (after the new rows are in, so theirs are marked too)
+    print('BFI site map: %s %d new, %d gone, %d back, %d pages’ dates changed, %d Kermode introductions linked%s.' % ('' if go else 'would be', report['new'], report['gone'],
+          report['back'], report['dates'], report['kermode'], ' (%d more new next time)' % report['later'] if report['later'] else ''))
     print(json.dumps({'bfimap': report}))
 
 
