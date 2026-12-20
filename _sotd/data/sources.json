@@ -4447,6 +4447,25 @@
 "job":"Song moods and genres",
 "at":"2026-12-19T10:50:59+00:00"
 }
+},
+"5RKsUNisanWVAvmg1BO7f5":{
+"v":1,
+"n":314,
+"title":"Doing Really Well Thanks",
+"artist":"Ellie Bleach",
+"album":"Doing Really Well Thanks",
+"artists":[
+"5ahGL7pdoC2nvzna5z5Fz3"
+],
+"song":null,
+"albumPage":null,
+"checked":"2026-12-20",
+"run":{
+"id":50655947385,
+"n":1290,
+"job":"Song moods and genres",
+"at":"2026-12-20T17:31:49+00:00"
+}
 }
 },
 "artists":{
@@ -19449,6 +19468,23 @@
 }
 ],
 "url":"https://musicbrainz.org/artist/1213b8e7-79f0-4cc2-a12a-81448aaf3429"
+}
+},
+"5ahGL7pdoC2nvzna5z5Fz3":{
+"name":"Ellie Bleach",
+"qid":null,
+"found":"spotify link",
+"wiki":null,
+"checked":"2026-12-20",
+"mb":{
+"mbid":"5734739d-4a43-47e8-af98-de11c3cf79f2",
+"name":"Ellie Bleach",
+"type":"Person",
+"gender":"Female",
+"country":"Norwich",
+"ended":false,
+"disambiguation":"Norwich‐based singer‐songwriter",
+"url":"https://musicbrainz.org/artist/5734739d-4a43-47e8-af98-de11c3cf79f2"
 }
 }
 },

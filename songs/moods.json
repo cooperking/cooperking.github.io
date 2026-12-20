@@ -840,8 +840,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Dark",
-    "Bittersweet",
-    "Energetic"
+    "Energetic",
+    "Bittersweet"
    ],
    "claude": [
     "Playful",
@@ -3602,8 +3602,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Mellow",
-    "Romantic",
-    "Melancholy"
+    "Melancholy",
+    "Romantic"
    ],
    "claude": [
     "Bittersweet",
@@ -5897,7 +5897,7 @@
    "sound": [
     "Dark",
     "Bittersweet",
-    "Romantic"
+    "Uplifting"
    ],
    "claude": [
     "Uplifting",
@@ -5974,7 +5974,7 @@
    "sound": [
     "Playful",
     "Energetic",
-    "Romantic"
+    "Melancholy"
    ],
    "claude": [
     "Dreamy",
@@ -17644,7 +17644,7 @@
    "sound": [
     "Mellow",
     "Uplifting",
-    "Playful"
+    "Joyful"
    ],
    "claude": [
     "Mellow"
@@ -19468,8 +19468,8 @@
    ],
    "moodFrom": "Claude",
    "sound": [
-    "Romantic",
     "Mellow",
+    "Romantic",
     "Melancholy"
    ],
    "claude": [
@@ -20203,8 +20203,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Playful",
-    "Romantic",
-    "Energetic"
+    "Energetic",
+    "Joyful"
    ],
    "claude": [
     "Playful",
@@ -20603,7 +20603,7 @@
    "sound": [
     "Mellow",
     "Dreamy",
-    "Melancholy"
+    "Dark"
    ],
    "claude": [
     "Playful"
@@ -20708,8 +20708,8 @@
    "moodFrom": "Claude",
    "sound": [
     "Mellow",
-    "Dreamy",
-    "Melancholy"
+    "Melancholy",
+    "Dreamy"
    ],
    "claude": [
     "Romantic",
@@ -26386,7 +26386,7 @@
     ],
     [
      "Energetic",
-     19
+     20
     ],
     [
      "Dark",
@@ -26404,7 +26404,7 @@
       ],
       [
        "Energetic",
-       19
+       20
       ],
       [
        "Dark",
@@ -26491,11 +26491,11 @@
    "moodMix": [
     [
      "Bittersweet",
-     42
+     43
     ],
     [
      "Romantic",
-     26
+     25
     ],
     [
      "Melancholy",
@@ -26509,11 +26509,11 @@
      [
       [
        "Bittersweet",
-       42
+       43
       ],
       [
        "Romantic",
-       26
+       25
       ],
       [
        "Melancholy",
@@ -27393,7 +27393,7 @@
    "moodMix": [
     [
      "Joyful",
-     65
+     66
     ],
     [
      "Romantic",
@@ -27928,7 +27928,7 @@
     ],
     [
      "Mellow",
-     18
+     19
     ],
     [
      "Melancholy",
@@ -27946,7 +27946,7 @@
       ],
       [
        "Mellow",
-       18
+       19
       ],
       [
        "Melancholy",
@@ -28449,7 +28449,7 @@
     ],
     [
      "Energetic",
-     14
+     15
     ]
    ],
    "moodEvidence": [
@@ -28467,7 +28467,7 @@
       ],
       [
        "Energetic",
-       14
+       15
       ]
      ]
     ]
@@ -28590,7 +28590,7 @@
      15
     ],
     [
-     "Romantic",
+     "Playful",
      10
     ]
    ],
@@ -28608,7 +28608,7 @@
        15
       ],
       [
-       "Romantic",
+       "Playful",
        10
       ]
      ]
@@ -28618,7 +28618,7 @@
    "sound": [
     "Joyful",
     "Uplifting",
-    "Romantic"
+    "Playful"
    ],
    "listeners": "none",
    "styles": [
@@ -30790,7 +30790,7 @@
    "moodMix": [
     [
      "Playful",
-     46
+     45
     ],
     [
      "Energetic",
@@ -30808,7 +30808,7 @@
      [
       [
        "Playful",
-       46
+       45
       ],
       [
        "Energetic",
@@ -30915,7 +30915,7 @@
     ],
     [
      "Energetic",
-     39
+     40
     ],
     [
      "Joyful",
@@ -30933,7 +30933,7 @@
       ],
       [
        "Energetic",
-       39
+       40
       ],
       [
        "Joyful",
@@ -31368,7 +31368,7 @@
     ],
     [
      "Energetic",
-     25
+     26
     ],
     [
      "Bittersweet",
@@ -31386,7 +31386,7 @@
       ],
       [
        "Energetic",
-       25
+       26
       ],
       [
        "Bittersweet",
@@ -31459,7 +31459,7 @@
    "moodMix": [
     [
      "Romantic",
-     30
+     29
     ],
     [
      "Joyful",
@@ -31477,7 +31477,7 @@
      [
       [
        "Romantic",
-       30
+       29
       ],
       [
        "Joyful",
@@ -31699,7 +31699,7 @@
    "moodMix": [
     [
      "Dreamy",
-     52
+     53
     ],
     [
      "Romantic",
@@ -31717,7 +31717,7 @@
      [
       [
        "Dreamy",
-       52
+       53
       ],
       [
        "Romantic",
@@ -31908,7 +31908,7 @@
     ],
     [
      "Bittersweet",
-     10
+     9
     ]
    ],
    "moodEvidence": [
@@ -31926,7 +31926,7 @@
       ],
       [
        "Bittersweet",
-       10
+       9
       ]
      ]
     ]
@@ -32019,7 +32019,7 @@
    "moodMix": [
     [
      "Energetic",
-     40
+     41
     ],
     [
      "Playful",
@@ -32037,7 +32037,7 @@
      [
       [
        "Energetic",
-       40
+       41
       ],
       [
        "Playful",
@@ -32207,7 +32207,7 @@
    "moodMix": [
     [
      "Romantic",
-     62
+     61
     ],
     [
      "Bittersweet",
@@ -32225,7 +32225,7 @@
      [
       [
        "Romantic",
-       62
+       61
       ],
       [
        "Bittersweet",
@@ -32336,11 +32336,11 @@
     ],
     [
      "Energetic",
-     27
+     28
     ],
     [
      "Playful",
-     22
+     21
     ]
    ],
    "moodEvidence": [
@@ -32354,11 +32354,11 @@
       ],
       [
        "Energetic",
-       27
+       28
       ],
       [
        "Playful",
-       22
+       21
       ]
      ]
     ]
@@ -32465,11 +32465,11 @@
    "moodMix": [
     [
      "Mellow",
-     49
+     50
     ],
     [
      "Romantic",
-     22
+     21
     ],
     [
      "Melancholy",
@@ -32483,11 +32483,11 @@
      [
       [
        "Mellow",
-       49
+       50
       ],
       [
        "Romantic",
-       22
+       21
       ],
       [
        "Melancholy",
@@ -32588,7 +32588,7 @@
     ],
     [
      "Romantic",
-     26
+     25
     ]
    ],
    "moodEvidence": [
@@ -32606,7 +32606,7 @@
       ],
       [
        "Romantic",
-       26
+       25
       ]
      ]
     ]
@@ -32702,7 +32702,7 @@
    "moodMix": [
     [
      "Joyful",
-     38
+     39
     ],
     [
      "Playful",
@@ -32720,7 +32720,7 @@
      [
       [
        "Joyful",
-       38
+       39
       ],
       [
        "Playful",
@@ -32818,7 +32818,7 @@
    "artist": "King Creosote",
    "moods": [
     "Joyful",
-    "Romantic"
+    "Playful"
    ],
    "moodMix": [
     [
@@ -32826,12 +32826,12 @@
      19
     ],
     [
-     "Romantic",
+     "Playful",
      17
     ],
     [
-     "Playful",
-     17
+     "Romantic",
+     16
     ]
    ],
    "moodEvidence": [
@@ -32844,12 +32844,12 @@
        19
       ],
       [
-       "Romantic",
+       "Playful",
        17
       ],
       [
-       "Playful",
-       17
+       "Romantic",
+       16
       ]
      ]
     ]
@@ -32857,8 +32857,8 @@
    "moodFrom": "Weighed up",
    "sound": [
     "Joyful",
-    "Romantic",
-    "Playful"
+    "Playful",
+    "Romantic"
    ],
    "listeners": "none",
    "styles": [
@@ -32941,11 +32941,11 @@
    "moodMix": [
     [
      "Bittersweet",
-     22
+     23
     ],
     [
      "Romantic",
-     22
+     21
     ],
     [
      "Uplifting",
@@ -32959,11 +32959,11 @@
      [
       [
        "Bittersweet",
-       22
+       23
       ],
       [
        "Romantic",
-       22
+       21
       ],
       [
        "Uplifting",
@@ -33060,6 +33060,100 @@
     "indie",
     "indie rock",
     "rock"
+   ],
+   "check": true
+  },
+  "5RKsUNisanWVAvmg1BO7f5": {
+   "n": 314,
+   "title": "Doing Really Well Thanks",
+   "artist": "Ellie Bleach",
+   "moods": [
+    "Romantic"
+   ],
+   "moodMix": [
+    [
+     "Romantic",
+     72
+    ],
+    [
+     "Playful",
+     5
+    ],
+    [
+     "Bittersweet",
+     5
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Romantic",
+       72
+      ],
+      [
+       "Playful",
+       5
+      ],
+      [
+       "Bittersweet",
+       5
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Romantic",
+    "Playful",
+    "Bittersweet"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Contemporary R&B",
+    "Neo Soul",
+    "Trip Hop"
+   ],
+   "genres": [
+    "Soul & R&B",
+    "Electronic"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Soul & R&B",
+     40
+    ],
+    [
+     "Electronic",
+     34
+    ],
+    [
+     "Pop",
+     13
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Soul & R&B",
+       40
+      ],
+      [
+       "Electronic",
+       34
+      ],
+      [
+       "Pop",
+       13
+      ]
+     ]
+    ]
    ],
    "check": true
   }

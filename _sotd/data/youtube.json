@@ -8066,6 +8066,50 @@
 ],
 "embed":true,
 "secs":273
+},
+"5RKsUNisanWVAvmg1BO7f5":{
+"n":314,
+"checked":"2026-12-20",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"cstNkUviZP0",
+"title":"Doing Really Well Thanks",
+"channel":"Ellie Bleach - Topic",
+"score":103
+},
+{
+"id":"a68FoXH15vI",
+"title":"Ellie Bleach - He Bought Me Nikes (Music Video)",
+"channel":"Ellie Bleach",
+"score":35
+},
+{
+"id":"xN7JMJ8tNSU",
+"title":"Precious Feelings",
+"channel":"Ellie Bleach - Topic",
+"score":23
+},
+{
+"id":"kOQiK6jLeJk",
+"title":"Ellie Bleach - Doing Really Well Thanks (karaoke)",
+"channel":"Our Lady of Karaoke",
+"score":20
+}
+],
+"id":"cstNkUviZP0",
+"title":"Doing Really Well Thanks",
+"channel":"Ellie Bleach - Topic",
+"kind":"audio",
+"score":103,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":284
 }
 }
 }
