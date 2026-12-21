@@ -1,6 +1,6 @@
 {
 "from": "https://www.neonrated.com/films/all",
-"at": 1797290297,
+"at": 1797859726,
 "films": [
 {
 "t": "Naza",
@@ -65,6 +65,20 @@
 "r": "2026-12-25",
 "h": "",
 "c": []
+},
+{
+"t": "EPiC: Elvis Presley in Concert",
+"y": 2026,
+"d": [
+"Baz Luhrmann"
+],
+"u": "epic-elvis-presley-in-concert",
+"img": "https://www.datocms-assets.com/148598/1767881080-epic_key-still_01.jpg",
+"r": "2026-02-20",
+"h": "For the first time ever, Elvis Presley, the King of Rock and Roll, tells his own story through candid conversations and dazzling performance footage from the early days of his Vegas residency. Witness never-before-seen archival footage unearthed for the first time. Visionary filmmaker Baz Luhrmann presents an intimate and riveting cinematic portrait of the greatest performer of all time.",
+"c": [
+"#e31612"
+]
 },
 {
 "t": "Exit 8",
@@ -213,7 +227,7 @@
 "u": "paper-tiger",
 "img": "https://www.datocms-assets.com/148598/1796394845-pt.jpg",
 "r": "2026-11-13",
-"h": "",
+"h": "In 1986 New York, family man Irwin (Miles Teller) and his ex-cop brother, Gary, (Adam Driver) find themselves pulled into a dangerous confrontation with the Russian mafia after Irwin witnesses something he wasn't meant to see. As threats of violence escalate, Irwin struggles to protect his wife (Scarlett Johansson) and children, forcing Gary into an ultimatum to save those he loves.",
 "c": [
 "#cc1f1f"
 ]
@@ -289,20 +303,6 @@
 ]
 },
 {
-"t": "EPiC: Elvis Presley in Concert",
-"y": 2025,
-"d": [
-"Baz Luhrmann"
-],
-"u": "epic-elvis-presley-in-concert",
-"img": "https://www.datocms-assets.com/148598/1767881080-epic_key-still_01.jpg",
-"r": "2026-02-20",
-"h": "For the first time ever, Elvis Presley, the King of Rock and Roll, tells his own story through candid conversations and dazzling performance footage from the early days of his Vegas residency. Witness never-before-seen archival footage unearthed for the first time. Visionary filmmaker Baz Luhrmann presents an intimate and riveting cinematic portrait of the greatest performer of all time.",
-"c": [
-"#e31612"
-]
-},
-{
 "t": "Hell of a Summer",
 "y": 2025,
 "d": [
@@ -326,7 +326,7 @@
 "u": "it-was-just-an-accident",
 "img": "https://www.datocms-assets.com/148598/1760028493-iwjaa.png",
 "r": "2025-10-15",
-"h": "",
+"h": "An unassuming mechanic, Vahid, has a chance encounter with a man he suspects to be his former sadistic jailhouse captor, Eghbal. Panicked, Vahid kidnaps the man and rounds up a few of his fellow ex-prisoners to try and confirm the man's identity. As the bickering group drives around Tehran with the captive, they must confront how far to take matters with their presumed tormentor.",
 "c": [
 "#fce618"
 ]
