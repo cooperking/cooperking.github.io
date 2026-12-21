@@ -840,8 +840,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Dark",
-    "Energetic",
-    "Bittersweet"
+    "Bittersweet",
+    "Energetic"
    ],
    "claude": [
     "Playful",
@@ -5685,8 +5685,8 @@
    "moodFrom": "Claude (researched)",
    "sound": [
     "Mellow",
-    "Romantic",
-    "Melancholy"
+    "Melancholy",
+    "Romantic"
    ],
    "claude": [
     "Uplifting",
@@ -18458,8 +18458,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Romantic",
     "Dreamy",
+    "Romantic",
     "Mellow"
    ],
    "claude": [
@@ -27252,7 +27252,7 @@
    "moodMix": [
     [
      "Joyful",
-     31
+     30
     ],
     [
      "Uplifting",
@@ -27270,7 +27270,7 @@
      [
       [
        "Joyful",
-       31
+       30
       ],
       [
        "Uplifting",
@@ -27393,7 +27393,7 @@
    "moodMix": [
     [
      "Joyful",
-     66
+     65
     ],
     [
      "Romantic",
@@ -28441,7 +28441,7 @@
    "moodMix": [
     [
      "Dreamy",
-     35
+     36
     ],
     [
      "Joyful",
@@ -28459,7 +28459,7 @@
      [
       [
        "Dreamy",
-       35
+       36
       ],
       [
        "Joyful",
@@ -28590,7 +28590,7 @@
      15
     ],
     [
-     "Playful",
+     "Bittersweet",
      10
     ]
    ],
@@ -28608,7 +28608,7 @@
        15
       ],
       [
-       "Playful",
+       "Bittersweet",
        10
       ]
      ]
@@ -28618,7 +28618,7 @@
    "sound": [
     "Joyful",
     "Uplifting",
-    "Playful"
+    "Bittersweet"
    ],
    "listeners": "none",
    "styles": [
@@ -28867,7 +28867,7 @@
     ],
     [
      "Dark",
-     24
+     25
     ],
     [
      "Bittersweet",
@@ -28885,7 +28885,7 @@
       ],
       [
        "Dark",
-       24
+       25
       ],
       [
        "Bittersweet",
@@ -30794,7 +30794,7 @@
     ],
     [
      "Energetic",
-     25
+     26
     ],
     [
      "Joyful",
@@ -30812,7 +30812,7 @@
       ],
       [
        "Energetic",
-       25
+       26
       ],
       [
        "Joyful",
@@ -31244,7 +31244,7 @@
    "moodMix": [
     [
      "Joyful",
-     42
+     41
     ],
     [
      "Uplifting",
@@ -31262,7 +31262,7 @@
      [
       [
        "Joyful",
-       42
+       41
       ],
       [
        "Uplifting",
@@ -31583,11 +31583,11 @@
      34
     ],
     [
-     "Playful",
-     12
+     "Mellow",
+     13
     ],
     [
-     "Mellow",
+     "Playful",
      12
     ]
    ],
@@ -31601,11 +31601,11 @@
        34
       ],
       [
-       "Playful",
-       12
+       "Mellow",
+       13
       ],
       [
-       "Mellow",
+       "Playful",
        12
       ]
      ]
@@ -31614,8 +31614,8 @@
    "moodFrom": "Weighed up",
    "sound": [
     "Joyful",
-    "Playful",
-    "Mellow"
+    "Mellow",
+    "Playful"
    ],
    "listeners": "none",
    "styles": [
@@ -31703,7 +31703,7 @@
     ],
     [
      "Romantic",
-     15
+     14
     ],
     [
      "Mellow",
@@ -31721,7 +31721,7 @@
       ],
       [
        "Romantic",
-       15
+       14
       ],
       [
        "Mellow",
@@ -31814,7 +31814,7 @@
    "moodMix": [
     [
      "Playful",
-     60
+     59
     ],
     [
      "Joyful",
@@ -31832,7 +31832,7 @@
      [
       [
        "Playful",
-       60
+       59
       ],
       [
        "Joyful",
@@ -32580,7 +32580,7 @@
    "moodMix": [
     [
      "Melancholy",
-     32
+     33
     ],
     [
      "Bittersweet",
@@ -32598,7 +32598,7 @@
      [
       [
        "Melancholy",
-       32
+       33
       ],
       [
        "Bittersweet",
@@ -32702,7 +32702,7 @@
    "moodMix": [
     [
      "Joyful",
-     39
+     38
     ],
     [
      "Playful",
@@ -32720,7 +32720,7 @@
      [
       [
        "Joyful",
-       39
+       38
       ],
       [
        "Playful",
@@ -33151,6 +33151,101 @@
       [
        "Pop",
        13
+      ]
+     ]
+    ]
+   ],
+   "check": true
+  },
+  "2PlI7o2iEjMytXSVPPiKbl": {
+   "n": 315,
+   "title": "Sugar Me",
+   "artist": "Lynsey De Paul",
+   "moods": [
+    "Playful",
+    "Joyful"
+   ],
+   "moodMix": [
+    [
+     "Playful",
+     26
+    ],
+    [
+     "Joyful",
+     23
+    ],
+    [
+     "Romantic",
+     18
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Playful",
+       26
+      ],
+      [
+       "Joyful",
+       23
+      ],
+      [
+       "Romantic",
+       18
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Playful",
+    "Joyful",
+    "Romantic"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Pop Rock",
+    "Psychedelic Rock",
+    "Folk Rock"
+   ],
+   "genres": [
+    "Rock",
+    "Pop"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Rock",
+     49
+    ],
+    [
+     "Pop",
+     28
+    ],
+    [
+     "Folk",
+     14
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Rock",
+       49
+      ],
+      [
+       "Pop",
+       28
+      ],
+      [
+       "Folk",
+       14
       ]
      ]
     ]

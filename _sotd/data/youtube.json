@@ -8110,6 +8110,50 @@
 ],
 "embed":true,
 "secs":284
+},
+"2PlI7o2iEjMytXSVPPiKbl":{
+"n":315,
+"checked":"2026-12-21",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"4wgN1dzfQlU",
+"title":"Sugar Me",
+"channel":"Lynsey De Paul - Topic",
+"score":103
+},
+{
+"id":"QD8oH9GSYsA",
+"title":"Lynsey De Paul - Sugar Me - TOTP2 1975",
+"channel":"Michael Tomlinson",
+"score":65
+},
+{
+"id":"d8cXkpnadWM",
+"title":"Lynsey De Paul - Sugar Me • TopPop",
+"channel":"TopPop",
+"score":65
+},
+{
+"id":"LkvAAvOp464",
+"title":"Lynsey de Paul - Sugar me ( Original Footage Hits-A-Gogo German TV 1972 Vinyl 45 Rpm Remastered )",
+"channel":"Golden Decades",
+"score":65
+}
+],
+"id":"4wgN1dzfQlU",
+"title":"Sugar Me",
+"channel":"Lynsey De Paul - Topic",
+"kind":"audio",
+"score":103,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":221
 }
 }
 }
