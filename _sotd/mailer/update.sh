@@ -20,9 +20,10 @@ dep=""
 [ -z "$dep" ] && dep=$(printf '%s\n' "$deps" | grep -v '@HEAD' | grep -oE 'AKfy[A-Za-z0-9_-]{20,}' | head -1)
 if [ -z "$dep" ]; then echo "Couldn't find the web app's deployment (clasp deployments said:)"; echo "$deps"; exit 1; fi
 # (the same deployment moved to the new version, so its address stays: clasp 3 says update-deployment, clasp 2 deploy -i)
-clasp update-deployment "$dep" -d "v2: emails say who they're from (Grifflix too)" 2>/dev/null || clasp deploy -i "$dep" -d "v2: emails say who they're from (Grifflix too)"
+clasp update-deployment "$dep" -d "v3: rows to a sheet (artists' playlists)" 2>/dev/null || clasp deploy -i "$dep" -d "v3: rows to a sheet (artists' playlists)"
 url="https://script.google.com/macros/s/$dep/exec"
 printf '%s\n' "$url" > mailer-url.txt
 echo
 echo "Done: the mailer's new version is live at the same address."
-echo "Within half an hour, Grifflix's admin page (Notifications and emails) says: Emails go signed Grifflix."
+echo "One more step: in the editor that opens now, run setUp once and allow what Google asks (it now writes to a sheet in your Drive too)."
+clasp open 2>/dev/null || clasp open-script 2>/dev/null || true

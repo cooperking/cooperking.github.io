@@ -16,7 +16,8 @@ function doPost(e) {
   try { b = JSON.parse(e.postData.contents); } catch (x) { return answer({ error: 'That wasn’t JSON.' }); }
   var key = PropertiesService.getScriptProperties().getProperty('MAILER_KEY');
   if (!key || b.key !== key) return answer({ error: 'Wrong key.' });
-  if (b.ping) return answer({ ok: true, v: 2 });   // (version 2: signs as the sender asked, e.g. Grifflix; the Worker asks before Grifflix's emails)
+  if (b.ping) return answer({ ok: true, v: 3 });
+  if (b.sheet) return sheetAdd(b);   // (version 3: rows added to a sheet of John's, made the first time: the artists' own playlists, 22 Dec 2026)   // (version 2: signs as the sender asked, e.g. Grifflix; the Worker asks before Grifflix's emails)
   var to = String(b.to || '');
   if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(to)) return answer({ error: 'No address to send it to.' });
   if (MailApp.getRemainingDailyQuota() < 1) return answer({ error: 'Today’s emails are used up (100 a day).' });
@@ -24,6 +25,25 @@ function doPost(e) {
   if (b.html) mail.htmlBody = String(b.html).slice(0, 200000);   // (notifications: formatted, with the share picture; text stays as the plain version)
   MailApp.sendEmail(mail);
   return answer({ ok: true, left: MailApp.getRemainingDailyQuota(), v: 2 });
+}
+
+// { sheet: its name, head: [column names], rows: [[...]] }: the rows added to the end of that spreadsheet in John's Drive (made with
+// the heading row the first time, and kept by its id in the script's properties); answers { ok, url, added }
+function sheetAdd(b) {
+  var p = PropertiesService.getScriptProperties(), name = String(b.sheet).slice(0, 100), k = 'SHEET_' + name.replace(/[^A-Za-z0-9]+/g, '_').slice(0, 60), id = p.getProperty(k), ss = null;
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (x) { ss = null; } }
+  if (!ss) {
+    ss = SpreadsheetApp.create(name);
+    p.setProperty(k, ss.getId());
+    if (b.head && b.head.length) { var h = ss.getSheets()[0]; h.appendRow(b.head); h.setFrozenRows(1); h.getRange(1, 1, 1, b.head.length).setFontWeight('bold'); }
+  }
+  var sh = ss.getSheets()[0], rows = (b.rows || []).filter(function (r) { return r && r.length; }).slice(0, 500);
+  if (rows.length) {
+    var w = Math.max.apply(null, rows.map(function (r) { return r.length; }));
+    rows = rows.map(function (r) { var o = r.slice(0, w); while (o.length < w) o.push(''); return o; });
+    sh.getRange(sh.getLastRow() + 1, 1, rows.length, w).setValues(rows);
+  }
+  return answer({ ok: true, url: ss.getUrl(), added: rows.length, v: 3 });
 }
 
 function answer(o) {

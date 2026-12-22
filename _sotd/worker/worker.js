@@ -39,7 +39,7 @@ const DEFAULT_NAME = 'Song of the Day picks';
 const MAX_NAME = 80;
 const MAX_TRACKS = 300;
 const PER_IP_PER_HOUR = 10;                             // new playlists per visitor per hour
-const SCOPES = 'playlist-modify-public playlist-modify-private playlist-read-private';
+const SCOPES = 'playlist-modify-public playlist-modify-private playlist-read-private user-follow-modify user-follow-read user-library-modify';   // (follow: each new song's artists, John, 22 Dec 2026)
 const API = 'https://api.spotify.com/v1';
 const ID_RE = /^[0-9A-Za-z]{22}$/;
 const DAY = 864e5;
@@ -141,6 +141,7 @@ export default {
     ctx.waitUntil(catalogHeal(env).catch(e => console.log('catalogHeal: ' + (e && e.message))));
     ctx.waitUntil(refetchTick(env).catch(e => console.log('refetchTick: ' + (e && e.message))));
     ctx.waitUntil(johnFilesWatch(env).catch(e => console.log('johnFilesWatch: ' + (e && e.message))));
+    ctx.waitUntil(artistWatch(env).catch(e => console.log('artistWatch: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: playlists' own files that were only part of the song (the download code before its length check: John, 7 Nov 2026), taken off so they show as missing again (each playlist's record written once)
       if (!env.MEDIA || await env.SOTD.get('ownShort3')) return;
       await env.SOTD.put('ownShort3', String(Date.now()));
@@ -543,6 +544,7 @@ async function callback(request, url, env) {
     linked_at: new Date().toISOString(), owner: me.id
   }));
   await env.SOTD.delete('allowed');
+  await env.SOTD.delete('artistNeedLogin').catch(() => {}); await env.SOTD.delete('artistLoginAsked').catch(() => {});   // (signed in again: following can start)
   return page('Linked', '<p>Linked to Spotify as <b>' + esc(me.id) + '</b>. The calendar can now make playlists.</p><p class="small">Spotify asks for this again after 6 months: open /login on this address to renew it.</p>');
 }
 
@@ -1177,6 +1179,68 @@ async function factsSignoff(request, env, videoOnly, ctx) {   // (videoOnly: /fa
 // John told when a song of his from the last three days is still without its MP3 or MP4, and why (John, 17 Dec 2026: "I need proper
 // notifications when this happens in the admin"): the download job couldn't get it (its reason), no YouTube video was found to get
 // it from, or three hours on it still hasn't come. To his phone, inbox and email, once for each reason; again if the reason changes.
+// each artist on John's Song of the Day followed on his Spotify, and any playlists of their own (made by an account under their
+// own name, not Spotify's) added to a Google sheet of his (John, 22 Dec 2026: "automatically follow any artist added to song of
+// the day. If any artist has their own personal playlists, I'd like that added to a google sheet"). Every 10 minutes, a few at a
+// time (all his songs' artists, the newest first): KV artistDone { artist id: { n: name, f: when followed, p: when looked } }.
+// The sheet is made and written by his mailer (Apps Script, as him: op 'sheet'); rows it couldn't take wait in artistRowsQ.
+const ARTIST_FOLLOW_RUN = 40, ARTIST_LOOK_RUN = 4;
+function artistKey(t) { return String(t || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, ''); }
+async function artistWatch(env) {
+  if (Date.now() - (Number(await env.SOTD.get('artistWatchAt')) || 0) < 10 * 60e3) return;
+  await env.SOTD.put('artistWatchAt', String(Date.now()));
+  const last = (((await env.SOTD.get('songsLast', 'json')) || {}).songs || []).slice().sort((a, b) => (b.a > a.a ? 1 : -1));
+  const done = (await env.SOTD.get('artistDone', 'json')) || {}, order = [];
+  for (const x of last) (x.aids || []).forEach((id, i) => { if (id && !order.some(o => o.id === id)) order.push({ id, n: (x.artists || [])[i] || x.artist || '', song: x.title }); });
+  if (!order.length) return;
+  const token = await getToken(env);
+  const out = { at: new Date().toISOString() };
+  // follow: as many as Spotify takes at once (an artist URI each), by its newer library call or the older following one
+  const fol = order.filter(o => !(done[o.id] && done[o.id].f)).slice(0, ARTIST_FOLLOW_RUN);
+  if (fol.length && !(await env.SOTD.get('artistNeedLogin'))) {
+    try {
+      try { await spotify(token, '/me/library?uris=' + encodeURIComponent(fol.map(o => 'spotify:artist:' + o.id).join(',')), 'PUT'); }
+      catch (e) { if (!/ 404| 400/.test(String(e.message))) throw e; await spotify(token, '/me/following?type=artist&ids=' + fol.map(o => o.id).join(','), 'PUT'); }
+      fol.forEach(o => { done[o.id] = Object.assign(done[o.id] || {}, { n: o.n, f: Date.now() }); });
+      out.followed = fol.length;
+    } catch (e) {
+      out.followErr = String(e.message).slice(0, 200);
+      if (/ 401| 403|scope/i.test(out.followErr)) {   // (his Spotify sign-in from before: no leave to follow; asked once to sign in again)
+        await env.SOTD.put('artistNeedLogin', '1', { expirationTtl: 86400 });
+        const owner = await env.SOTD.get('owner');
+        if (owner && !(await env.SOTD.get('artistLoginAsked'))) {
+          await env.SOTD.put('artistLoginAsked', String(Date.now()));
+          await pushAll(env, { title: 'Sign in to Spotify again', body: 'So each Song of the Day artist can be followed on your Spotify: open sotd-playlists.cooperking.workers.dev/login once and agree.', url: 'https://sotd-playlists.cooperking.workers.dev/login', tag: 'sotd-splogin' }, [owner], { kind: 'note', direct: 'direct', via: { t: 'site' } }).catch(() => {});
+        }
+      }
+    }
+  }
+  // their own playlists: Spotify's search for playlists under the artist's name, kept where the account that made it has the artist's name
+  const look = order.filter(o => !(done[o.id] && done[o.id].p)).slice(0, ARTIST_LOOK_RUN), rows = [];
+  for (const o of look) {
+    try {
+      const j = await spotify(token, '/search?type=playlist&limit=10&market=GB&q=' + encodeURIComponent(o.n));
+      for (const pl of ((j.playlists || {}).items || []).filter(Boolean)) {
+        const ow = pl.owner || {};
+        if (!ow.id || ow.id === 'spotify' || artistKey(ow.display_name) !== artistKey(o.n)) continue;
+        rows.push([o.n, pl.name || '', (pl.external_urls || {}).spotify || 'https://open.spotify.com/playlist/' + pl.id, ow.display_name || ow.id, ((pl.items || pl.tracks || {}).total) || '', o.song, new Date().toISOString().slice(0, 10), pl.id]);
+      }
+      done[o.id] = Object.assign(done[o.id] || {}, { n: o.n, p: Date.now() });
+    } catch (e) { out.lookErr = String(e.message).slice(0, 200); break; }
+  }
+  await env.SOTD.put('artistDone', JSON.stringify(done));
+  // to his sheet, with any that waited (each playlist once: KV artistPlSeen)
+  const seen = new Set((await env.SOTD.get('artistPlSeen', 'json')) || []), q = ((await env.SOTD.get('artistRowsQ', 'json')) || []).concat(rows.filter(r => !seen.has(r[7])));
+  if (q.length && mailScript(env)) {
+    const r = await fetch(env.MAILER_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ key: env.MAILER_KEY, sheet: 'Song of the Day: artists’ own playlists', head: ['Artist', 'Playlist', 'Link', 'Made by', 'Songs', 'Their song on Song of the Day', 'Found', 'Spotify id'], rows: q.map(r => r.slice(0, 8)) }) }).catch(() => null);
+    const j = r && await r.json().catch(() => null);
+    if (j && j.ok) { q.forEach(r => seen.add(r[7])); await env.SOTD.put('artistPlSeen', JSON.stringify([...seen].slice(-5000))); await env.SOTD.delete('artistRowsQ'); if (j.url) await env.SOTD.put('artistSheetUrl', j.url); out.sheet = q.length; }
+    else { await env.SOTD.put('artistRowsQ', JSON.stringify(q.slice(-500))); out.sheetErr = String((j && j.error) || (r && r.status) || 'no answer').slice(0, 160); }
+  }
+  out.left = order.filter(o => !(done[o.id] && done[o.id].f)).length + ' to follow, ' + order.filter(o => !(done[o.id] && done[o.id].p)).length + ' to look at';
+  await kvSoft(env, 'artistWatchLast', JSON.stringify(out));
+}
 async function johnFilesWatch(env) {
   const last = ((await env.SOTD.get('songsLast', 'json')) || {}).songs || [], now = Date.now();
   const recent = last.filter(x => x && x.id && now - Date.parse(x.a) < 3 * 864e5);
