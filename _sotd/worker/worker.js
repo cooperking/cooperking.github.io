@@ -420,6 +420,21 @@ export default {
       const d = (await env.SOTD.get('artistDone', 'json')) || {}, q = (await env.SOTD.get('artistRowsQ', 'json')) || [];
       await env.MEDIA.put('diag/artist.json', JSON.stringify({ last: JSON.parse(l), done: Object.keys(d).length, q }, null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(e => console.log('diagArtist: ' + (e && e.message))));
+    ctx.waitUntil((async () => {   // once: John's mailer (version 3?) asked to make the artists' playlists sheet now, and whether he's signed in to Spotify again
+      if (!env.MEDIA || await env.SOTD.get('diagArtist2')) return;
+      await env.SOTD.put('diagArtist2', String(Date.now()));
+      const out = { at: new Date().toISOString() };
+      try {
+        const r = await fetch(env.MAILER_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ key: env.MAILER_KEY, sheet: 'Song of the Day: artists’ own playlists', head: ['Artist', 'Playlist', 'Link', 'Made by', 'Songs', 'Their song on Song of the Day', 'Found', 'Spotify id'], rows: [] }) });
+        out.mailer = await r.json().catch(() => ({ status: r.status }));
+        if (out.mailer && out.mailer.url) await env.SOTD.put('artistSheetUrl', out.mailer.url);
+      } catch (e) { out.mailerErr = String(e.message); }
+      out.needLogin = await env.SOTD.get('artistNeedLogin');
+      const auth = await env.SOTD.get('auth', 'json'); out.scope = auth && auth.scope;
+      out.last = JSON.parse((await env.SOTD.get('artistWatchLast')) || 'null');
+      await env.MEDIA.put('diag/artist2.json', JSON.stringify(out, null, 1), { httpMetadata: { contentType: 'application/json' } });
+    })().catch(e => console.log('diagArtist2: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
       await env.SOTD.put('diagCollab4', String(Date.now()));
