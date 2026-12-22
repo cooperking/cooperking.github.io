@@ -8154,6 +8154,50 @@
 ],
 "embed":true,
 "secs":221
+},
+"2oBs9g1YDOiELa9GM4jxhY":{
+"n":316,
+"checked":"2026-12-22",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"pLBLpPjzWNs",
+"title":"Ti Stringero",
+"channel":"Nada - Topic",
+"score":103
+},
+{
+"id":"LIj_8BzmIKw",
+"title":"Ti stringerò",
+"channel":"Nada Trio (Nada Malanima & Fausto Mesolella & Ferruccio Spinetti) - Topic",
+"score":103
+},
+{
+"id":"tt7psOh-c-U",
+"title":"Ti stringerò (Live)",
+"channel":"Nada - Topic",
+"score":103
+},
+{
+"id":"J4uzHEoq-p8",
+"title":"Nada - Ti Stringerò, da superbis1982",
+"channel":"Giuseppe Greco",
+"score":65
+}
+],
+"id":"pLBLpPjzWNs",
+"title":"Ti Stringero",
+"channel":"Nada - Topic",
+"kind":"audio",
+"score":103,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":244
 }
 }
 }

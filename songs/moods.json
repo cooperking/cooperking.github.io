@@ -287,7 +287,7 @@
    "sound": [
     "Dark",
     "Energetic",
-    "Joyful"
+    "Dreamy"
    ],
    "claude": [
     "Dark",
@@ -505,8 +505,8 @@
    ],
    "moodFrom": "Claude",
    "sound": [
-    "Romantic",
     "Bittersweet",
+    "Romantic",
     "Melancholy"
    ],
    "claude": [
@@ -20708,8 +20708,8 @@
    "moodFrom": "Claude",
    "sound": [
     "Mellow",
-    "Melancholy",
-    "Dreamy"
+    "Dreamy",
+    "Melancholy"
    ],
    "claude": [
     "Romantic",
@@ -27252,7 +27252,7 @@
    "moodMix": [
     [
      "Joyful",
-     30
+     31
     ],
     [
      "Uplifting",
@@ -27270,7 +27270,7 @@
      [
       [
        "Joyful",
-       30
+       31
       ],
       [
        "Uplifting",
@@ -27393,7 +27393,7 @@
    "moodMix": [
     [
      "Joyful",
-     65
+     66
     ],
     [
      "Romantic",
@@ -31814,7 +31814,7 @@
    "moodMix": [
     [
      "Playful",
-     59
+     60
     ],
     [
      "Joyful",
@@ -31832,7 +31832,7 @@
      [
       [
        "Playful",
-       59
+       60
       ],
       [
        "Joyful",
@@ -33249,6 +33249,105 @@
       ]
      ]
     ]
+   ],
+   "check": true
+  },
+  "2oBs9g1YDOiELa9GM4jxhY": {
+   "n": 316,
+   "title": "Ti Stringero",
+   "artist": "Nada",
+   "moods": [
+    "Romantic",
+    "Energetic"
+   ],
+   "moodMix": [
+    [
+     "Romantic",
+     19
+    ],
+    [
+     "Energetic",
+     14
+    ],
+    [
+     "Playful",
+     13
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Romantic",
+       19
+      ],
+      [
+       "Energetic",
+       14
+      ],
+      [
+       "Playful",
+       13
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Romantic",
+    "Energetic",
+    "Playful"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Pop Rock",
+    "City Pop",
+    "Ballad"
+   ],
+   "genres": [
+    "Pop"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Pop",
+     98
+    ],
+    [
+     "Rock",
+     2
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     71,
+     [
+      [
+       "Pop",
+       100
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     29,
+     [
+      [
+       "Pop",
+       94
+      ],
+      [
+       "Rock",
+       6
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "pop"
    ],
    "check": true
   }

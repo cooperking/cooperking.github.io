@@ -4485,6 +4485,25 @@
 "job":"Song moods and genres",
 "at":"2026-12-21T23:21:46+00:00"
 }
+},
+"2oBs9g1YDOiELa9GM4jxhY":{
+"v":1,
+"n":316,
+"title":"Ti Stringero",
+"artist":"Nada",
+"album":"Le Piu' Belle Canzoni Di Nada",
+"artists":[
+"37x1MqNXlCtuLLYSXYX7jA"
+],
+"song":null,
+"albumPage":null,
+"checked":"2026-12-22",
+"run":{
+"id":51014992889,
+"n":1298,
+"job":"Song moods and genres",
+"at":"2026-12-22T09:02:17+00:00"
+}
 }
 },
 "artists":{
@@ -19524,6 +19543,25 @@
 "ended":true,
 "url":"https://musicbrainz.org/artist/68d47eba-a349-4834-b5f7-93999e149fc1"
 }
+},
+"37x1MqNXlCtuLLYSXYX7jA":{
+"name":"Nada",
+"qid":"Q272648",
+"found":"spotify link",
+"wiki":"Nada (Italian singer)",
+"checked":"2026-12-22",
+"mb":{
+"mbid":"5915ded1-db1a-42d5-9c69-b5f2db8f7ca1",
+"name":"Nada",
+"type":"Person",
+"gender":"Female",
+"country":"Italy",
+"beginArea":"Rosignano Marittimo",
+"begin":"1953-11-17",
+"ended":false,
+"disambiguation":"Italian singer Nada Malanima",
+"url":"https://musicbrainz.org/artist/5915ded1-db1a-42d5-9c69-b5f2db8f7ca1"
+}
 }
 },
 "pages":{
@@ -22472,6 +22510,12 @@
 "url":"https://en.wikipedia.org/wiki/Surprise_%28Lynsey_de_Paul_album%29",
 "rev":1389550115,
 "text":"Surprise is the first album released by Lynsey de Paul on the MAM record label in 1973. In Australia, the album name was changed to Sugar Me, after de Paul's first hit single. All of the songs on the album were written or co-written by de Paul (half the tracks were re-recordings of her songwriting demos).\n\n== Production ==\nOn the album, de Paul was accompanied by some of the UK's leading session musicians including Terry Cox, Ralph McTell, Ray Cooper, Jeff Daly, John Gustafson, Chris Rae, Danny Thompson, Gary Boyle, Barry de Souza, Dick Katz, Robert Kirby, Francis Monkman, John Richardson (who would later become the drummer in The Rubettes) and violinist Johnny Van Derrick. \nHer debut single \"Sugar Me\" was re-recorded for this album and has a much longer fade out with de Paul being the producer on this version rather than Gordon Mills, who produced the hit single version.\n\n== Release and promotion ==\nAlthough no other tracks were released by de Paul from the album as singles in the UK, Europe and US, the track \"Water\" was released as \"Agua\" in Chile and Peru, with \"Rockerdile\" as the B-side. The single reached number 16 on the Peru \"Mas Temas\" ranking. The album's last track \"Just Visiting\" saw  de Paul speculate that spacemen visited prehistoric man and gave continued guidance in mankind's development and that we might find ourselves in the same position, a theme taken up by Chris de Burgh in his later song \"A Spaceman Came Travelling\". One review in the mainstream press stated \"De Paul manages to write a very good song on \"Was God an astronaut?\"\". \"Just Visiting\" was included on the French duo Pilooski & Pentile's (aka Discodeine) guest mix released to promote their album Swimmer (2013).\nThe album front cover is a portrait photo of de Paul photographed by Clive Arrowsmith, and a gatefold sleeve with illustrations provided by de Paul, a nod to her previous career of designing album sleeves and song lyrics.\nDe Paul performed live versions of some of the tracks from the album on television including Top of the Pops (and an album was released to BBC radio stations around the world containing these tracks), as well as on the first episode of the German TV program, Musikladen performing \"Sugar Me\", and later on episode 5 performing \"Doctor, Doctor\". She also performed \"Sleeping Blue Nights\" on the German TV program Hits-a-Go-Go on 24 June 1973. Other promotional work included a lengthy interview with de Paul, as well as airplay of featured album tracks on Japanese radio (Nippon Viva Turtle Show)."
+},
+"Nada (Italian singer)":{
+"title":"Nada (Italian singer)",
+"url":"https://en.wikipedia.org/wiki/Nada_%28Italian_singer%29",
+"rev":1370995446,
+"text":"Nada Malanima (born 17 November 1953), known mononymously as Nada, is an Italian singer-songwriter and actress. She was nicknamed Il pulcino del Gabbro (\"The little chick of Gabbro\").\n\n== Career ==\n\nNada's début occurred at the age of fifteen at the 1969 Sanremo Music Festival with the song Ma che freddo fa, which gave her a sudden success, also with the Spanish language version Hace frío ya. The following year she participated in the festival again, singing Pa' diglielo a ma' together with Ron. She also took part in Canzonissima, a popular TV programme, with Che male fa la gelosia.\nIn 1971, she won the Sanremo Music Festival with Il cuore è uno zingaro, together with Nicola Di Bari, obtaining notable international success. In Sanremo again in 1972, she was third with Il re di denari. Later she returned to Sanremo in 1987 (Bolero), in 1999 (Guardami negli occhi) and in 2007 (Luna in piena).\nIn 1983, she was voted \"singer of the year\" with her summer hit Amore disperato. \nIn 1998 the Italian band Super B gained a notable success with a cover of Nada's song Amore Disperato.\nHer 2004 album Tutto l'amore che mi manca (produced by John Parish, former producer of PJ Harvey) was awarded as best independent album of the year in Italy. The album also contains a duet with Howe Gelb.\nAlso the following studio album Luna in piena won the award for best independent album in 2007.\nOn 21 June 2009, Nada participated in the Amiche per l'Abruzzo concert at San Siro in Milan, a line-up of all female Italian stars organised by Laura Pausini to raise money to help the city of L'Aquila, devastated by the earthquake earlier on that year.\nNada joined a special project band consisting of Marina Rei, Paola Turci and Carmen Consoli on stage for the final song of the first part, singing a rousing rendition of her classic Ma che freddo fa.\nIn 2011, she released her new studio album Vamp.\nIn 2016, her single \"Senza un perché\" was featured on the HBO series The Young Pope.\n\n== Books ==\n2003 - Le mie madri\n2008 - Il mio cuore umano\n2012 - La grande casa"
 }
 },
 "about":"What the song facts are written from. pages: English Wikipedia articles, CC BY-SA 4.0, trimmed (each with its address and revision). artists[].mb: MusicBrainz (CC0). Made by _sotd/about.py."
