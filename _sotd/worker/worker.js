@@ -421,8 +421,8 @@ export default {
       await env.MEDIA.put('diag/artist.json', JSON.stringify({ last: JSON.parse(l), done: Object.keys(d).length, q }, null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(e => console.log('diagArtist: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: John's mailer (version 3?) asked to make the artists' playlists sheet now, and whether he's signed in to Spotify again
-      if (!env.MEDIA || await env.SOTD.get('diagArtist3')) return;
-      await env.SOTD.put('diagArtist3', String(Date.now()));
+      if (!env.MEDIA || await env.SOTD.get('diagArtist4')) return;
+      await env.SOTD.put('diagArtist4', String(Date.now()));
       const out = { at: new Date().toISOString() };
       try {
         const r = await fetch(env.MAILER_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -433,7 +433,7 @@ export default {
       out.needLogin = await env.SOTD.get('artistNeedLogin');
       const auth = await env.SOTD.get('auth', 'json'); out.scope = auth && auth.scope;
       out.last = JSON.parse((await env.SOTD.get('artistWatchLast')) || 'null');
-      await env.MEDIA.put('diag/artist3.json', JSON.stringify(out, null, 1), { httpMetadata: { contentType: 'application/json' } });
+      await env.MEDIA.put('diag/artist4.json', JSON.stringify(out, null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(e => console.log('diagArtist2: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
