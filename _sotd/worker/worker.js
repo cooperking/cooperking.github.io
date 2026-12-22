@@ -413,6 +413,13 @@ export default {
       } else out.none = true;
       if (env.MEDIA) await env.MEDIA.put('diag/pub302.json', JSON.stringify(out, null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(async e => { await env.SOTD.delete('pub302').catch(() => {}); console.log('pub302: ' + (e && e.message)); }));
+    ctx.waitUntil((async () => {   // once, after the artist watch's first run: how it went, for checking
+      if (!env.MEDIA || await env.SOTD.get('diagArtist1')) return;
+      const l = await env.SOTD.get('artistWatchLast'); if (!l) return;
+      await env.SOTD.put('diagArtist1', String(Date.now()));
+      const d = (await env.SOTD.get('artistDone', 'json')) || {}, q = (await env.SOTD.get('artistRowsQ', 'json')) || [];
+      await env.MEDIA.put('diag/artist.json', JSON.stringify({ last: JSON.parse(l), done: Object.keys(d).length, q }, null, 1), { httpMetadata: { contentType: 'application/json' } });
+    })().catch(e => console.log('diagArtist: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
       await env.SOTD.put('diagCollab4', String(Date.now()));
