@@ -1417,6 +1417,37 @@ def convert(item, ffmpeg, ffprobe, st):
         cmd += ['-disposition:s', '0']
     cmd += ['-max_muxing_queue_size', '9999', tmp]
 
+    if not remux and item.get('mode') == 'shrink' and not item.get('premade') and CAREFUL and HEVC_OUT:
+        # (short clips first: one that would come out no smaller isn't made, here or on John's Mac (planned here), and remembered so
+        # (noshrink); one that would is made, its check part way in kept: John, 22 Dec 2026, "test short clips first and skip the ones that
+        # won't shrink")
+        if not item.get('plan_only'):
+            now('converting', id=item['id'], name=item['name'], why='short clips first, to see that it comes out smaller', gb=item['gb'], mins=item['mins'],
+                pct=0, since=int(time.time()), mode=item.get('mode'))
+        t_ = time.time()
+        try:
+            ct_ = clip_test(ffmpeg, ffprobe, cmd, src, dur, budget=400 if item.get('plan_only') else 1800, wait=not item.get('plan_only'))
+        except Exception as e:
+            log('  short clips: couldn’t be tried (%s): made as before' % str(e)[:160])
+            ct_ = None
+        if ct_:
+            src_b = os.path.getsize(src)
+            proj_ = src_b * ct_[0]
+            if ct_[0] >= 1:
+                try:
+                    ns_ = noshrink()
+                    ns_[item['id']] = {'name': item.get('name'), 'at': int(time.time()), 'was_gb': round(src_b / 1e9, 1), 'made_gb': round(proj_ / 1e9, 1), 'clips': ct_[1]}
+                    json.dump(ns_, open(NOSHRINK_F, 'w'))
+                except Exception:
+                    pass
+                log('  %s: %d short clips made as it would be: on course for %.1f GB from %.1f GB, no smaller; not made, the original kept as it is (%d s)' % (
+                    item['name'], ct_[1], proj_ / 1e9, src_b / 1e9, time.time() - t_))
+                raise RuntimeError('made smaller, it would come out no smaller (on course for %.1f GB from %.1f GB, by %d short clips): the original kept as it is' % (
+                    proj_ / 1e9, src_b / 1e9, ct_[1]))
+            item['clips'] = round(ct_[0], 3)
+            log('  %d short clips: on course for about %.1f GB from %.1f GB (%d%%): made (%d s)' % (ct_[1], proj_ / 1e9, src_b / 1e9, round(ct_[0] * 100), time.time() - t_))
+        else:
+            log('  short clips: not told in time: made as before')
     if item.get('plan_only'):   # (for the Mac John's on, which converts it with its own hardware: what to do, not done here)
         return {'cmd': cmd[1:], 'src': src, 'tmp': tmp, 'dur': dur, 'remux': remux}
     if not remux and HWENC and not item.get('premade') and not CAREFUL:   # (the Mac mini's own video chip, as John's Mac uses its: 28 Nov 2026)
@@ -1555,6 +1586,11 @@ def convert(item, ffmpeg, ffprobe, st):
             if os.path.exists(tmp):
                 os.remove(tmp)
             raise RuntimeError('ffmpeg: ' + ''.join(err_tail[-3:]).strip()[-300:])
+    if item.get('clips'):   # (how near the short clips came: kept in the log, to see they're right)
+        try:
+            log('  came out %d%% of the original; the short clips said %d%%' % (round(os.path.getsize(tmp) / os.path.getsize(src) * 100), round(item['clips'] * 100)))
+        except OSError:
+            pass
     if item.get('mode') == 'shrink' and os.path.getsize(tmp) >= os.path.getsize(src):   # (kept if it's smaller at all, its night scenes checked below: else the original stays)
         a_, b_ = os.path.getsize(src) / 1e9, os.path.getsize(tmp) / 1e9
         os.remove(tmp)
@@ -2394,6 +2430,76 @@ def blockiness(ffmpeg, f, t, secs=3, size=None):
                         '-vf', vf, '-f', 'null', '-'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=1800)
     m = re.findall(r'block mean: ([\d.]+)', p.stderr)
     return float(m[-1]) if m else None
+
+
+CLIPS, CLIP_S = 8, 15   # (short clips tried before a film is made smaller: how many, and how long each. Tried here, 22 Dec 2026: on an even
+# picture they said 31.2% where the whole film came out 31.0%; on one of three very different parts, 140% for 125%, 39% for 35%)
+
+
+def clip_test(ffmpeg, ffprobe, cmd, src, dur, budget=900, wait=True):
+    """Before a film is made smaller: CLIPS short clips from all through it (a tenth of the way in to nine tenths), each made exactly as the
+    whole film would be (cmd, the very same settings and tracks) and each copied as it is, the two compared: what it would come out at, as a
+    share of what it is now, and how many clips told it. None if it couldn't be told in time (the film then made as before, its check part
+    way in kept). The 40 that came out no smaller, 19-20 Dec 2026, each took 8 to 10 minutes to find out, and a whole film on John's Mac
+    before it was thrown away: John, 22 Dec 2026, "test short clips first and skip the ones that won't shrink"."""
+    if not dur or dur < 300 or '-i' not in cmd:
+        return None
+    i = cmd.index('-i')
+    pre, post = cmd[1:i], cmd[i + 2:-1]
+    out_ext = os.path.splitext(cmd[-1])[1] or '.mp4'
+    drop = {('-map', '0:t?'), ('-c:t', 'copy'), ('-disposition:s', '0'), ('-movflags', '+faststart')}   # (no fonts, no subtitles: the picture and sound)
+    post_, k = [], 0
+    while k < len(post):
+        if k + 1 < len(post) and (post[k], post[k + 1]) in drop:
+            k += 2
+            continue
+        post_.append(post[k])
+        k += 1
+    import tempfile
+    work = tempfile.mkdtemp(prefix='grifflix-clips-')   # (its own: one planned for John's Mac can be tried while the Mac mini tries its own)
+    t_end = time.time() + budget
+    new_r, src_r = [], []
+
+    def run(c, left):
+        p = subprocess.Popen(c, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=lambda: os.nice(15))
+        try:
+            p.wait(max(5, left))
+        except subprocess.TimeoutExpired:
+            p.kill(); p.wait()
+            return False
+        return p.returncode == 0
+
+    def secs(f):
+        try:
+            r = subprocess.run([ffprobe, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True, timeout=60)
+            return float((r.stdout or '0').strip() or 0)
+        except Exception:
+            return 0.0
+    try:
+        for n in range(CLIPS):
+            at = dur * (0.1 + 0.8 * n / max(1, CLIPS - 1))
+            if wait:
+                while watching() and time.time() < t_end:   # (not while someone's watching, as the converting itself)
+                    time.sleep(30)
+            if time.time() > t_end:
+                return None
+            a_, b_ = os.path.join(work, 'new%d%s' % (n, out_ext)), os.path.join(work, 'src%d.mkv' % n)
+            span = ['-ss', '%.2f' % at, '-t', str(CLIP_S)]
+            if not run([ffmpeg] + pre + span + ['-i', src] + post_ + ['-sn', '-dn', a_], t_end - time.time()):
+                return None
+            if not run([ffmpeg, '-hide_banner', '-nostdin', '-y', '-v', 'error'] + in_opts(src) + span + ['-i', src, '-map', '0:V', '-map', '0:a?', '-c', 'copy',
+                        '-sn', '-dn', '-f', 'matroska', b_], 120):
+                return None
+            da, db = secs(a_), secs(b_)
+            if da < CLIP_S / 2 or db < CLIP_S / 2:
+                return None
+            new_r.append(os.path.getsize(a_) / da)
+            src_r.append(os.path.getsize(b_) / db)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    if not src_r or not sum(src_r):
+        return None
+    return sum(new_r) / sum(src_r), len(src_r)
 
 
 def dark_check(ffmpeg, src, new, dur, w, h):
