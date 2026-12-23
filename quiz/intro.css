@@ -107,3 +107,28 @@
 #show .champ h1 span{animation:slam .5s cubic-bezier(.2,1.5,.4,1),bob .8s 1s ease-in-out infinite alternate}
 #show .champ h3{position:absolute;left:0;right:0;bottom:27vh;margin:0;padding:0 5vw;font-size:min(5.4vw,5.6vh);line-height:1.1;text-shadow:0 .08em 0 #1c1420}
 @media(max-aspect-ratio:1/1){#show .champ .cup{top:8vh}#show .champ h1{top:40vh;font-size:clamp(34px,calc(150vw / var(--m)),26vw)}#show .champ h3{bottom:22vh;font-size:7vw}}
+#show.hal{background:#5b1030}
+.hal .desk{inset:0;display:grid;place-content:center;justify-items:center;gap:5vh;transition:opacity .15s}
+.hal .btn{font-size:min(9vw,11vh);padding:.45em .9em;border-radius:.3em;background:#f6b91c;color:#1c1420;box-shadow:0 .14em 0 #a87a0a;animation:pop .5s cubic-bezier(.2,1.8,.4,1)}
+.hal.press .btn{transform:translateY(.12em);box-shadow:0 .02em 0 #a87a0a;background:#d9990f}
+.hal .load{width:min(60vw,70vh);height:3.4vh;border:.5vh solid #fff;border-radius:3vh;padding:.4vh;visibility:hidden}.hal.press .load{visibility:visible}
+.hal .load i{display:block;height:100%;width:97%;border-radius:3vh;background:#fff}.hal.press .load i{animation:fill 2.6s cubic-bezier(.1,.8,.3,1)}
+.hal .ptr{position:absolute;width:min(9vw,8vh);left:54%;top:52%;animation:glide 1.9s ease-in-out}
+.hal .brain{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;background:radial-gradient(circle at 50% 38%,#12333c,#05080a 65%);visibility:hidden}
+.hal.dark .brain{visibility:visible;animation:wake 1.2s ease-out}.hal.dark .desk{opacity:0}
+.hal .brain svg{width:min(82vw,82vh);max-height:54vh}.hal .eye{transform-origin:150px 106px;animation:look 3.2s ease-in-out infinite}.hal .lid{transform-origin:150px 80px}
+.hal .mouth{transform-origin:150px 154px;transition:transform .15s}
+.hal.sing .brain svg{animation:rock 2.16s ease-in-out infinite}
+.hal .brain p{margin:0;min-height:2.3em;padding:0 5vw;font-size:min(7.2vw,8.6vh);line-height:1.12;text-wrap:balance}
+.hal.sing .brain p span{opacity:.4;white-space:pre-wrap}.hal.sing .brain p span.on{opacity:1;color:#ffd968}
+.hal .glass{inset:0;width:100%;height:100%;z-index:10}.hal .glass path{fill:none;stroke:#fff;stroke-width:.32;vector-effect:none;filter:drop-shadow(.15px .25px 0 #000)}
+.hal .glass g{visibility:hidden}.hal.c1 .k1,.hal.c2 .k2,.hal.c3 .k3,.hal.c3 .bits{visibility:visible}
+.hal .bits polygon{fill:#d8f3fa;opacity:0;transform-box:fill-box;transform-origin:center}.hal.c3 .bits polygon{animation:shard 1.5s var(--d) ease-in both}
+.hal.c1 .brain svg{animation:shake .25s linear 1}.hal.c2 .brain{animation:shake2 .3s linear 1}.hal.c3 .brain>*{visibility:hidden}.hal.c3 .brain{background:#030506;animation:shake2 .5s linear 1}
+@keyframes fill{from{width:2%}}
+@keyframes glide{from{transform:translate(45vw,40vh)}}
+@keyframes wake{from{opacity:0;transform:scaleY(.01)}}
+@keyframes look{0%,40%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
+@keyframes rock{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes shake2{25%{transform:translate(-1.2%,1%)}50%{transform:translate(1.4%,-1.2%)}75%{transform:translate(-1%,.6%)}}
+@keyframes shard{from{opacity:.75}to{opacity:.75;transform:translateY(130px) rotate(var(--r))}}
