@@ -208,7 +208,7 @@ function start(rounds,from,win){
   }
 }
 function wake(){ctx=ctx||new AudioContext();if(ctx.state!=='running')ctx.resume().catch(()=>{})}
-// ---- The pretend restart: the computer refuses, sings and breaks the screen
+// ---- The pretend restart: the computer refuses, sings and makes the screen malfunction
 const SONG=13.4,B=.36;
 // Each note: word, pitch, octave, beats, vowel, hiss at the start
 const TUNE=[['Dai','g',4,3,'ei'],['sy,','e',4,3,'i','s'],['Dai','c',4,3,'ei'],['sy,','g',3,3,'i','s'],['give','a',3,1,'I'],['me','b',3,1,'i'],['your','c',4,1,'o'],['an','a',3,2,'a'],['swer,','c',4,1,'er','s'],['do.','g',3,6,'u','t'],
@@ -217,7 +217,7 @@ const TUNE=[['Dai','g',4,3,'ei'],['sy,','e',4,3,'i','s'],['Dai','c',4,3,'ei'],['
 const LINES=[[0,4],[4,10],[10,14],[14,20],[20,28]];
 // Times, with the last line slowing down and sinking
 const NOTES=(()=>{let t=SONG;return TUNE.map((n,i)=>{const k=Math.max(0,i-20),slow=1+k*.24,d=n[3]*B*slow,o={w:n[0],t,d,f:up(N(n[1],n[2]),-k*k*.2),v:n[4],hiss:n[5],last:i===TUNE.length-1};t+=d;return o})})();
-const CRACK=NOTES.at(-1).t+NOTES.at(-1).d-.9,HALEND=CRACK+4;
+const CRACK=NOTES.at(-1).t+NOTES.at(-1).d-.9,HALEND=CRACK+8;
 const VOW={ei:[430,2050,2600],i:[300,2250,2950],I:[400,1900,2550],o:[460,850,2700],u:[330,850,2300],a:[700,1200,2550],ai:[680,1350,2550],er:[490,1350,1700]};
 function halScore(c,dest,t0){
   const k=kit(c,dest),s=[],at=(t,f)=>s.push([t,()=>f(t+t0)]);
@@ -235,9 +235,11 @@ function halScore(c,dest,t0){
   // Oom-pah-pah under the first two lines
   const ch=['c','c','f','c','f','f','c','c','g','c','c','c','f','g','g','g'];
   ch.forEach((n,b)=>{const t=SONG+b*3*B,r=N(n,2);at(t,u=>k.bass(u,r,.25));for(const p of [1,2])at(t+p*B,u=>{k.bell(u,up(r*4,4),.028);k.bell(u,up(r*4,7),.028)})});
-  // Two cracks and a smash
-  for(const [d,g] of [[0,.4],[.8,.55]])at(CRACK+d,t=>{k.snare(t,g);k.hat(t,.5);k.bell(t,2300,.08)});
-  at(CRACK+1.7,t=>{k.crash(t,.5);k.snare(t,.45);k.kick(t);for(let i=0;i<16;i++)k.bell(t+.03+i*.055+Math.random()*.04,1500+Math.random()*2600,.06)});
+  // Two glitches, static, the set switching off, then the test tone
+  for(const [d,n] of [[0,4],[.8,8]])for(let i=0;i<n;i++)at(CRACK+d+i*.085,t=>{k.snare(t,.16+i*.02);k.brass(t,[55*(1+i%3),58*(1+i%2)],.07,.13)});
+  for(let i=0;i<9;i++)at(CRACK+1.7+i*.24,t=>k.crash(t,.12));
+  at(CRACK+3.9,t=>{k.whoop(t,1900,40,.35,.3);k.kick(t)});
+  at(CRACK+5.1,t=>{for(let i=0;i<3;i++)k.whoop(t+i*.62,880,880,.4,.07)});
   return s.sort((a,b)=>a[0]-b[0]);
 }
 function halPlay(c,t0,from){
@@ -248,20 +250,11 @@ function halPlay(c,t0,from){
   return()=>{clearTimeout(timer);g.gain.setTargetAtTime(0,c.currentTime,.05);setTimeout(()=>g.disconnect(),400)};
 }
 const BRAIN='<svg viewBox="0 0 300 200" aria-hidden="true"><defs><radialGradient id="eye"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#b8f7ff"/><stop offset=".6" stop-color="#1ba8c9"/><stop offset="1" stop-color="#063642"/></radialGradient></defs><path d="M30 118 232 50q34 18 38 68v56H30z" fill="#f6b91c"/><path d="M30 118 232 50q34 18 38 68z" fill="#ffd968"/><path d="M30 118h240v9H30z" fill="#d9990f"/><circle cx="150" cy="106" r="27" fill="#1c1420"/><circle class="eye" cx="150" cy="106" r="21" fill="url(#eye)"/><path class="lid" d="M122 98q28-28 56 0l-4-22q-24-14-48 0z" fill="#d9990f"/><ellipse class="mouth" cx="150" cy="154" rx="24" ry="9" fill="#5a2a08"/><circle cx="66" cy="150" r="9" fill="#d18f08"/><circle cx="236" cy="150" r="12" fill="#d18f08"/><circle cx="228" cy="86" r="8" fill="#e0a51c"/><circle cx="92" cy="112" r="6" fill="#e0a51c"/></svg>';
-function cracks(){
-  const cx=62,cy=40,pts=[],R1=[7,17,32,56,120],n=15;let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-  for(let i=0;i<n;i++){const a=i/n*6.283+rnd()*.25;pts.push(R1.map(r=>[cx+Math.cos(a+(rnd()-.5)*.22)*r*(.8+rnd()*.4),cy+Math.sin(a+(rnd()-.5)*.22)*r*(.8+rnd()*.4)]))}
-  const P=p=>p.map(v=>v.toFixed(1)).join(' '),ray=(i,to)=>`<path d="M${cx} ${cy}L${pts[i].slice(0,to).map(P).join('L')}"/>`;
-  let a='',b='',c='',s='';
-  for(let i=0;i<n;i++){if(i%3===0)a+=ray(i,2);if(i%3<2)b+=ray(i,4);c+=ray(i,5);const m=pts[(i+1)%n];for(const k of [0,1,2,3])if(rnd()>.25)c+=`<path d="M${P(pts[i][k])}L${P(m[k])}"/>`;
-    if(i%2)s+=`<polygon style="--d:${(rnd()*.5).toFixed(2)}s;--r:${Math.round(rnd()*300-150)}deg" points="${P(pts[i][1])} ${P(pts[i][3])} ${P(m[2])}"/>`}
-  return `<svg class="glass" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g class="k1">${a}</g><g class="k2">${b}</g><g class="k3">${c}</g><g class="bits">${s}</g></svg>`;
-}
 function hal(from,name){
   stop();
   const el=document.createElement('div'),t0=performance.now()-from*1000,me=run={el},now=()=>(performance.now()-t0)/1000;
   el.id='show';el.className='hal';document.body.append(el);
-  el.innerHTML=`<div class="desk"><div class="btn">Restart quiz</div><div class="load"><i></i></div><svg class="ptr" viewBox="0 0 24 30"><path d="M2 2v22l6-5 4 9 4-2-4-9h8z" fill="#fff" stroke="#1c1420" stroke-width="2"/></svg></div><div class="brain">${BRAIN}<p></p></div>${cracks()}`;
+  el.innerHTML=`<div class="desk"><div class="btn">Restart quiz</div><div class="load"><i></i></div><svg class="ptr" viewBox="0 0 24 30"><path d="M2 2v22l6-5 4 9 4-2-4-9h8z" fill="#fff" stroke="#1c1420" stroke-width="2"/></svg></div><div class="brain">${BRAIN}<p></p></div><canvas width="192" height="108"></canvas><div class="bars"><div>${['#c8c8c8','#c9b52b','#2fb5b0','#35a83a','#b23bb0','#c4302b','#2b3fc0'].map(c=>`<i style="background:${c}"></i>`).join('')}</div><b>Please stand by</b></div>`;
   const cap=el.querySelector('.brain p'),mouth=el.querySelector('.mouth');
   const speak=t=>{try{const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.82;u.pitch=.75;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}};
   me.quiet=()=>{try{speechSynthesis.cancel()}catch{}};
@@ -274,10 +267,26 @@ function hal(from,name){
     [SONG-.4,()=>{cap.textContent='';el.classList.add('sing')}],
     ...LINES.map(([a,b])=>[NOTES[a].t-.05,()=>line(a,b)]),
     ...NOTES.map((n,i)=>[n.t,()=>{const l=LINES.find(l=>i<l[1]);cap.children[i-l[0]]?.classList.add('on');mouth.style.transitionDuration='.08s';mouth.style.transform=`scaleY(${'ai a o ei'.includes(n.v)?2.3:1.6}) scaleX(${n.v==='i'||n.v==='I'?1.15:.8})`;setTimeout(()=>{mouth.style.transform=''},n.d*750)}]),
-    [CRACK,()=>el.classList.add('c1')],[CRACK+.8,()=>el.classList.add('c2')],[CRACK+1.7,()=>{el.classList.add('c3');cap.textContent=''}]
+    [CRACK,()=>{
+      el.classList.add('c1');
+      const b=el.querySelector('.brain');
+      [[0,22],[22,40],[40,55],[55,74],[74,100]].forEach(([a,z],n)=>{const c=b.cloneNode(true);c.classList.add('slice');c.style.cssText=`clip-path:inset(${a}% 0 ${100-z}% 0);--x:${[7,-11,15,-6,10][n]}vw;--d:-${n*.17}s`;el.insertBefore(c,b.nextSibling)});
+    }],
+    [CRACK+.45,()=>el.classList.remove('c1')],[CRACK+.8,()=>el.classList.add('c1','c2')],
+    [CRACK+1.7,()=>{el.classList.remove('c1','c2');el.classList.add('fuzz');fuzz=true}],
+    [CRACK+3.9,()=>{fuzz=false;el.classList.add('off')}],
+    [CRACK+5,()=>{el.classList.remove('fuzz','off');el.classList.add('standby')}]
   ].sort((a,b)=>a[0]-b[0]);
-  let i=0;
-  const tick=()=>{if(me.dead)return;while(i<cues.length&&cues[i][0]<=now())cues[i++][1]();requestAnimationFrame(tick)};tick();
+  // Grey static, redrawn twelve times a second with little contrast
+  const cv=el.querySelector('canvas'),g=cv.getContext('2d'),im=g.createImageData(192,108);
+  let i=0,fuzz=false,drawn=0;
+  const tick=()=>{
+    if(me.dead)return;
+    while(i<cues.length&&cues[i][0]<=now())cues[i++][1]();
+    if(fuzz&&performance.now()-drawn>80){drawn=performance.now();for(let p=0;p<im.data.length;p+=4){const v=70+Math.random()*95;im.data[p]=im.data[p+1]=im.data[p+2]=v;im.data[p+3]=255}g.putImageData(im,0,0)}
+    requestAnimationFrame(tick);
+  };
+  tick();
   const sound=()=>{if(!me.hush&&!me.dead&&now()<HALEND)me.hush=halPlay(ctx,ctx.currentTime-now()+.05,now()+.05)};
   wake();if(ctx.state==='running')sound();else ctx.addEventListener('statechange',()=>{if(ctx.state==='running')sound()});
 }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="quiz.css">
-<link rel="stylesheet" href="intro.css?v=15">
+<link rel="stylesheet" href="intro.css?v=bf06ea9f7e">
 <style>
 body{--c:#1c1420}
 #root{flex:1;min-height:0;display:flex;flex-direction:column}#board button{cursor:default;pointer-events:none}
@@ -21,12 +21,15 @@ figure img{cursor:zoom-in}
 <div id="root"><p id="wait">Waiting for the quiz to start</p></div><video id="keep" playsinline preload="auto"></video><button id="cb" hidden>Capital clues</button><div id="cs" hidden><h2></h2><ol></ol><button>Back to the quiz</button></div><button id="scb" hidden>Test your sound</button>
 <div id="sc" hidden><p id="sm"></p><div id="sv"></div><div id="sq" hidden><button data-y="both">Both</button><button data-y="music">Only the music</button><button data-y="clip">Only the film clip</button><button data-y="none">Neither</button></div><ol id="st" hidden></ol><button id="sa" hidden>Test again</button><button id="sx" hidden>Done</button></div><div id="lost" hidden>Reconnecting…</div><button id="zoom" aria-label="Close picture" hidden></button>
 <div id="join" hidden><h1>Quiz 2026</h1><button id="in">Join the quiz</button><p>Turn your sound on. You’ll want it.</p></div>
-<script src="intro.js?v=15"></script>
+<script src="intro.js?v=bf06ea9f7e"></script>
 <script>
 {
 const LIVE='wss://quiz-live.cooperking.workers.dev',$=i=>document.getElementById(i),keep=[];
+const VERSION='bf06ea9f7e';
 let last='',first=true;
 function put(f){
+  // A page older than the control window fetches the current one
+  if(f?.v&&f.v!==VERSION&&!location.search.includes(f.v)){location.replace(`${location.pathname}?v=${f.v}`);return}
   const joining=first;first=false;
   if(f&&f.html===last){if(f.check&&f.check!==checked){checked=f.check;soundCheck()}return clip(f.clip)}
   if(!f)return;
@@ -120,7 +123,7 @@ setInterval(()=>{
   box.classList.toggle('late',!s);
   if(s){rung=e.dataset.end;nag.textContent='';return}
   if(rung===e.dataset.end){rung='';quizIntro.bell()}
-  const w=JSON.parse(nag.dataset.lines),t=w[Math.floor((Date.now()-e.dataset.end)/5500)%w.length];
+  const w=JSON.parse(nag.dataset.lines),t=w[Math.floor((Date.now()-e.dataset.end)/3000)%w.length];
   if(nag.textContent!==t){nag.textContent=t;nag.style.animation='none';nag.offsetWidth;nag.style.animation=''}
 },200);
 if(window.top!==window){
