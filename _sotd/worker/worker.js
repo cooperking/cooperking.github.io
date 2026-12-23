@@ -436,7 +436,7 @@ export default {
       await env.MEDIA.put('diag/artist7.json', JSON.stringify(out, null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(e => console.log('diagArtist2: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: the artist watch's state, for checking (John, 23 Dec 2026: "The sheets stopped working at 65")
-      if (!env.MEDIA || Date.now() < Date.parse('2026-12-23T09:35:00Z') || await env.SOTD.get('diagArtist9')) return;
+      if (!env.MEDIA || Date.now() < Date.parse('2026-12-23T11:05:00Z') || await env.SOTD.get('diagArtist9')) return;
       await env.SOTD.put('diagArtist9', String(Date.now()));
       const d = (await env.SOTD.get('artistDone', 'json')) || {}, vals = Object.values(d);
       await env.MEDIA.put('diag/artist9.json', JSON.stringify({ last: JSON.parse((await env.SOTD.get('artistWatchLast')) || 'null'), artists: vals.length, followed: vals.filter(v => v.f).length, looked: vals.filter(v => v.p2).length,
