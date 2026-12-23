@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="quiz.css">
-<link rel="stylesheet" href="intro.css?v=6">
+<link rel="stylesheet" href="intro.css?v=7">
 <style>
 body{--c:#1c1420}
 #root{flex:1;min-height:0;display:flex;flex-direction:column}#board button{cursor:default;pointer-events:none}
@@ -19,8 +19,8 @@ figure img{cursor:zoom-in}
 @media(max-height:480px) and (min-width:600px){.ans{height:74px}#top{padding-block:6px}.title svg{height:60vh}.ans span{font-size:15px;margin-top:2px}}
 </style></head><body>
 <div id="root"><p id="wait">Waiting for the quiz to start</p></div><video id="keep" playsinline preload="auto"></video><button id="cb" hidden>Capital clues</button><div id="cs" hidden><h2></h2><ol></ol><button>Back to the quiz</button></div><div id="lost" hidden>Reconnecting…</div><button id="zoom" aria-label="Close picture" hidden></button>
-<div id="join" hidden><h1><small>Peter’s Christmas</small>Quiz 2026</h1><button id="in">Join the quiz</button><p>Turn your sound on. You’ll want it.</p></div>
-<script src="intro.js?v=6"></script>
+<div id="join" hidden><h1>Quiz 2026</h1><button id="in">Join the quiz</button><p>Turn your sound on. You’ll want it.</p></div>
+<script src="intro.js?v=7"></script>
 <script>
 {
 const LIVE='wss://quiz-live.cooperking.workers.dev',$=i=>document.getElementById(i),keep=[];
