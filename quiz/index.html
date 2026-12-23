@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="quiz.css">
-<link rel="stylesheet" href="intro.css?v=4">
+<link rel="stylesheet" href="intro.css?v=5">
 <style>
 body{--c:#1c1420}
 #root{flex:1;min-height:0;display:flex;flex-direction:column}#board button{cursor:default;pointer-events:none}
@@ -18,16 +18,18 @@ figure img{cursor:zoom-in}
 #lead div{grid-template-columns:2em minmax(0,1fr) 2.6em;gap:10px}#lead i{display:none}}
 @media(max-height:480px) and (min-width:600px){.ans{height:74px}#top{padding-block:6px}.title svg{height:60vh}.ans span{font-size:15px;margin-top:2px}}
 </style></head><body>
-<div id="root"><p id="wait">Waiting for the quiz to start</p></div><div id="lost" hidden>Reconnecting…</div><button id="zoom" aria-label="Close picture" hidden></button>
+<div id="root"><p id="wait">Waiting for the quiz to start</p></div><video id="keep" playsinline preload="auto"></video><button id="cb" hidden>Capital clues</button><div id="cs" hidden><h2></h2><ol></ol><button>Back to the quiz</button></div><div id="lost" hidden>Reconnecting…</div><button id="zoom" aria-label="Close picture" hidden></button>
 <div id="join" hidden><h1><small>Peter’s Christmas</small>Quiz 2026</h1><button id="in">Join the quiz</button><p>Turn your sound on. You’ll want it.</p></div>
-<script src="intro.js?v=4"></script>
+<script src="intro.js?v=5"></script>
 <script>
 {
 const LIVE='wss://quiz-live.cooperking.workers.dev',$=i=>document.getElementById(i),keep=[];
 let last='',first=true;
 function put(f){
   const joining=first;first=false;
-  if(!f||f.html===last)return;
+  if(f&&f.html===last)return clip(f.clip);
+  if(!f)return;
+  park();clues(f.intro?null:f.clues);
   if(f.intro){
     last=f.html;$('zoom').hidden=true;$('root').innerHTML='';document.body.style.cssText='';
     const age=(Date.now()-f.intro)/1000;
@@ -40,7 +42,35 @@ function put(f){
   $('zoom').hidden=true;
   $('root').innerHTML=f.html;
   scrollTo(0,0);
+  clip(f.clip);
 }
+// One video element is kept for every clip, so the tap on Join lets each clip play with sound
+const vid=$('keep');
+let playing=0;
+function park(){if(playing||vid.id!=='keep'){vid.pause();playing=0}if(vid.parentNode!==document.body){vid.id='keep';document.body.append(vid)}}
+function clip(c){
+  if(!c)return park();
+  if(vid.getAttribute('src')!==c.src){vid.pause();playing=0;vid.src=c.src;vid.load()}
+  if(!c.play){park();$('spot')?.classList.remove('on');return}
+  const spot=$('spot');
+  if(!spot||playing===c.play)return;
+  playing=c.play;vid.removeAttribute('id');spot.append(vid);spot.classList.add('on');
+  spot.querySelector('button')?.remove();
+  vid.currentTime=0;
+  vid.play().catch(()=>{
+    if(playing!==c.play)return;
+    const b=document.createElement('button');b.textContent='Tap to play';b.onclick=()=>{b.remove();vid.play()};spot.append(b);
+  });
+}
+function clues(c){
+  $('cb').hidden=!c;$('cs').hidden=true;document.body.classList.toggle('clued',!!c);
+  if(!c)return;
+  $('cs').querySelector('h2').textContent=c.n;
+  $('cs').querySelector('ol').replaceChildren(...c.q.map(t=>{const l=document.createElement('li');l.textContent=t;return l}));
+}
+$('cb').onclick=()=>{$('cs').hidden=false};
+$('cs').querySelector('button').onclick=()=>{$('cs').hidden=true};
+vid.onended=()=>{if(window.top!==window)new BroadcastChannel('quiz2026').postMessage({ended:playing})};
 if(window.top!==window){
   const ch=new BroadcastChannel('quiz2026');
   ch.onmessage=e=>put(e.data.frame);
@@ -61,7 +91,7 @@ if(window.top!==window){
   addEventListener('online',renew);
   connect();
   $('join').hidden=false;
-  $('in').onclick=()=>{quizIntro.wake();$('join').hidden=true};
+  $('in').onclick=()=>{quizIntro.wake();if(!playing){const u=vid.getAttribute('src');vid.src='blank.mp4';vid.play().catch(()=>{}).then(()=>{if(u&&!playing)vid.src=u})}$('join').hidden=true};
   document.addEventListener('click',()=>quizIntro.wake());
   $('root').onclick=e=>{const i=e.target.closest('figure img');if(i){$('zoom').innerHTML=`<img src="${i.getAttribute('src')}" alt="">`;$('zoom').hidden=false}};
   $('zoom').onclick=()=>{$('zoom').hidden=true};

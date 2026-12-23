@@ -77,3 +77,17 @@
 @keyframes snow{to{transform:translate(6vw,108vh)}}
 @media(max-aspect-ratio:1/1){#hold .gang{flex-wrap:wrap;bottom:3vh}#hold .gang i{flex:0 0 15vw;padding:2.4vw}#hold{padding-bottom:30vh}#hold h1{font-size:21vw}}
 #join h1 small{display:block;font-size:.5em;line-height:1.15;white-space:nowrap}
+#show .stat p.long{font-size:min(9vw,11vh);padding:0 4vw}
+.q.bonus{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);padding:0 max(12px,2vw)}.q.bonus h2{font-size:clamp(24px,min(3.2vw,6vh),60px)}
+.bonus #spot{height:100%;position:relative;background:#000;border-radius:10px;overflow:hidden;display:grid;place-items:center}
+#spot video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#spot svg{width:38%;height:60%}#spot.on svg{visibility:hidden}
+#spot button{position:absolute;z-index:2;min-height:64px;font-size:24px;background:#f6b91c;color:#1c1420}
+#keep{position:fixed;width:2px;height:2px;left:0;bottom:0;opacity:0;pointer-events:none}
+@media(max-width:700px){.q.bonus{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center}.bonus #spot{height:auto;aspect-ratio:16/9}}
+.recap .plus{margin-top:1em;font-size:clamp(17px,1.75vw,30px)}
+.bonus+.ans:not(.on){height:0;min-height:0;margin:0;padding:0}
+#cb{position:fixed;right:max(12px,2vw);top:6px;z-index:8;min-height:40px;background:#3b2f8c;color:#fff;border:2px solid #fff}
+#cs{position:fixed;inset:0;z-index:12;overflow:auto;background:#3b2f8c;color:#fff;padding:4vh max(18px,6vw)}#cs h2{font-size:clamp(30px,5vw,60px)}
+#cs ol{font-size:clamp(20px,2.4vw,34px);line-height:1.25;padding-left:1.7em;margin:.8em 0}#cs li{margin-bottom:.45em}#cs button{background:#f6b91c;color:#1c1420}
+@media(max-width:700px){#cb{top:auto;bottom:6px}body.clued #root{padding-bottom:54px}}

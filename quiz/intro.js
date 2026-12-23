@@ -1,6 +1,6 @@
 // The words about Peter in silence, then the opening show: scenes and music run from one clock
 {
-const BEAT=.4,BAR=1.6,PRE=25.8,END=PRE+32;
+const BEAT=.4,BAR=1.6,PRE=25.8,FIN=20.8,END=PRE+33.6;
 let ctx=null,out=null,run=null;
 
 const N=(n,o)=>440*2**((({c:0,d:2,e:4,f:5,g:7,a:9,b:11})[n]+12*(o+1)-69)/12);
@@ -58,17 +58,17 @@ function score(k){
     for(let h=0;h<4;h++)at(t+h*.2,()=>k.hat(t+h*.2));
   }
   at(6.9,()=>k.bell(6.9,N('c',6)));at(7.3,()=>k.boing(7.3));at(9.7,()=>k.whoop(9.7,300,1300,.4,.14));at(10.5,()=>k.whoop(10.5,1200,300,.4,.14));at(13.7,()=>k.boing(13.7));
-  // Three stops
-  [['a',14.4],['d',16],['g',17.6]].forEach(([n,t],i)=>{
+  // Four stops
+  [['e',14.4],['a',16],['d',17.6],['g',19.2]].forEach(([n,t],i)=>{
     at(t,()=>{k.kick(t);k.crash(t,.4);k.timp(t,70);k.brass(t,maj(N(n,3),1).concat(N(n,4)),.55,.12);k.bass(t,N(n,2),.5)});
-    if(i<2)for(let j=0;j<7;j++)at(t+.65+j*.1,()=>k.bell(t+.65+j*.1,up(N('c',5),[0,2,4,5,7,9,11][j]),.07));
+    if(i<3)for(let j=0;j<7;j++)at(t+.65+j*.1,()=>k.bell(t+.65+j*.1,up(N('c',5),[0,2,4,5,7,9,11][j]),.07));
   });
-  at(18.3,()=>k.honk(18.3));
-  for(let j=0;j<4;j++)at(18.8+j*.1,()=>{k.snare(18.8+j*.1,.3+j*.05);k.timp(18.8+j*.1,120-j*15)});
+  at(19.9,()=>k.honk(19.9));
+  for(let j=0;j<4;j++)at(20.4+j*.1,()=>{k.snare(20.4+j*.1,.3+j*.05);k.timp(20.4+j*.1,120-j*15)});
   // Finale: eight bars
   const bars=['c','a','f','g','c','a','f','g'],minor={a:1};
   bars.forEach((n,b)=>{
-    const t=19.2+b*BAR,r=N(n,2),ch=[N(n,3),up(N(n,3),minor[n]?3:4),up(N(n,3),7),N(n,4)];
+    const t=FIN+b*BAR,r=N(n,2),ch=[N(n,3),up(N(n,3),minor[n]?3:4),up(N(n,3),7),N(n,4)];
     for(let q=0;q<4;q++){
       const u=t+q*BEAT;
       at(u,()=>{k.kick(u);k.bass(u,q%2?up(r,7):r,.2);if(q%2)k.snare(u)});
@@ -78,11 +78,11 @@ function score(k){
   });
   const tune=[[0,'g',4,1],[1,'c',5,1],[2,'e',5,1],[3,'g',5,2],[5,'e',5,1],[6,'g',5,2],[8,'a',5,1.5],[10,'g',5,1],[11,'e',5,1],[12,'c',5,3],[16,'f',5,1],[17,'f',5,1],[18,'a',5,2],[20,'g',5,1],[21,'f',5,1],[22,'e',5,2],[24,'d',5,1],[25,'e',5,1],[26,'f',5,1],[27,'d',5,1],[28,'g',5,1.5],[30,'b',5,1.5]];
   for(let p=0;p<2;p++)for(const [e,n,o,d] of tune){
-    const t=19.2+p*6.4+e*.2,f=N(n,o);
+    const t=FIN+p*6.4+e*.2,f=N(n,o);
     at(t,()=>{k.brass(t,p?[f,up(f,-5),f/2]:[f,f/2],d*.2,p?.12:.15);k.bell(t,f,p?.09:.05)});
   }
-  at(32,()=>{k.crash(32,.5);k.kick(32);k.timp(32,65);k.brass(32,[N('c',3),N('g',3),N('c',4),N('e',4),N('g',4),N('c',5)],1.8,.11);k.bass(32,N('c',2),1.6)});
-  at(33.9,()=>k.honk(33.9));
+  at(33.6,()=>{k.crash(33.6,.5);k.kick(33.6);k.timp(33.6,65);k.brass(33.6,[N('c',3),N('g',3),N('c',4),N('e',4),N('g',4),N('c',5)],1.8,.11);k.bass(33.6,N('c',2),1.6)});
+  at(35.5,()=>k.honk(35.5));
   return s.sort((a,b)=>a[0]-b[0]);
 }
 // Notes are moved so that the piece starts at time t0 of the audio clock
@@ -126,26 +126,26 @@ function start(rounds,from){
   const cannons=(n=70)=>{burst(0,1,n,-1.05,1.5);burst(1,1,n,-2.09,1.5)};
 
   const cues=[
-    [0,()=>say('Ladies and gentlemen')],...['Griffiths,','Foleys,','Loughlins,','Bishtis…'].map((n,i,a)=>[1.6+i*BEAT,()=>{
+    [0,()=>say('Ladies and gentlemen')],...['Griffiths','(and Griffiths Thomas),','Foleys,','Loughlins,','Bishtis…'].map((n,i,a)=>[1.6+i*BEAT,()=>{
       if(!i)say(a.map(x=>`<i>${x}</i>`).join(' '),1);
       talk.querySelectorAll('i')[i].className='in';
     }]),
-    [3.9,()=>say('And whoever is still on mute',1)],[5.2,()=>say('Please welcome…')],
+    [4.3,()=>say('And whoever is still on mute',1)],[5.4,()=>say('Please welcome…')],
     [6.4,()=>{say('');el.classList.add('open');cannons(50)}],
     ...rounds.map((r,i)=>[6.4+i*.8,()=>{act.innerHTML=`<div class="rnd m${i}" style="position:absolute;--c:${r.c};--t:${r.t}"><div class="rays"></div><b>${i+1}</b>${r.art}<p>${r.n}</p></div>`}]),
-    ...[['10','rounds','#1261ad','#fff'],['100','questions','#f6b91c','#1c1420'],['0','Googling','#1c1420','#fff']].map(([b,p,c,t],i)=>[14.4+i*BAR,()=>{act.innerHTML=`<div class="stat" style="position:absolute;--c:${c};--t:${t}"><b>${b}</b><p>${p}</p></div>`;burst(.5,.6,50,-1.57,1)}]),
-    [19.2,()=>{
+    ...[['10','rounds','#1261ad','#fff'],['100','questions','#f6b91c','#1c1420'],['10','of Peter’s favourite films','#cf3219','#fff'],['0','Googling','#1c1420','#fff']].map(([b,p,c,t],i)=>[14.4+i*BAR,()=>{act.innerHTML=`<div class="stat" style="position:absolute;--c:${c};--t:${t}"><b>${b}</b><p class="${p.length>12?'long':''}">${p}</p></div>`;burst(.5,.6,50,-1.57,1)}]),
+    [FIN,()=>{
       const row=rounds.map(r=>`<i style="--c:${r.c}">${r.art}</i>`).join('');
       act.innerHTML=`<div class="fin" style="position:absolute"><div class="rays"></div><h1><em>Peter’s Christmas</em>${[...'QUIZ'].map((c,i)=>`<span style="animation-delay:${i*.2}s,${3+i*.2}s">${c}</span>`).join('')}<div>${[...'2026'].map((c,i)=>`<span style="animation-delay:${.8+i*.2}s,${3.8+i*.2}s">${c}</span>`).join('')}</div></h1><div class="conga">${row+row}</div></div>`;
       cannons();
     }],
-    ...[1,2,3,4,5,6,7].map(b=>[19.2+b*BAR,()=>cannons(45)]),
-    [25.6,()=>{act.firstElementChild.insertAdjacentHTML('beforeend','<p><span>Iechyd da!</span></p>')}],
-    [32,()=>{cannons(110);burst(.5,.5,120,-1.57,1.3)}]
+    ...[1,2,3,4,5,6,7].map(b=>[FIN+b*BAR,()=>cannons(45)]),
+    [27.2,()=>{act.firstElementChild.insertAdjacentHTML('beforeend','<p><span>Iechyd da!</span></p>')}],
+    [33.6,()=>{cannons(110);burst(.5,.5,120,-1.57,1.3)}]
   ];
   cues.forEach(c=>{c[0]+=PRE});cues.push(...quiet);cues.sort((a,b)=>a[0]-b[0]);
   let i=0,prev=now();
-  if(from>PRE+19.2){i=cues.findIndex(c=>c[0]===PRE+19.2);el.classList.add('open');el.classList.remove('hush');words.remove()}
+  if(from>PRE+FIN){i=cues.findIndex(c=>c[0]===PRE+FIN);el.classList.add('open');el.classList.remove('hush');words.remove()}
   else if(from>PRE)i=cues.findIndex(c=>c[0]===PRE);
   const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const tick=()=>{
