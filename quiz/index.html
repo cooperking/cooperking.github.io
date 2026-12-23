@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="quiz.css">
-<link rel="stylesheet" href="intro.css?v=b6e5bb2417">
+<link rel="stylesheet" href="intro.css?v=b91ef75b11">
 <style>
 body{--c:#1c1420}
 #root{flex:1;min-height:0;display:flex;flex-direction:column}#board button{cursor:default;pointer-events:none}
@@ -26,11 +26,11 @@ if(TV){document.body.classList.add('tv');document.querySelector('meta[name=viewp
 <div id="root"><p id="wait">Waiting for the quiz to start</p></div><video id="keep" playsinline preload="auto"></video><button id="cb" hidden>Capital clues</button><div id="cs" hidden><h2></h2><ol></ol><button>Back to the quiz</button></div><button id="scb" hidden>Test your sound</button>
 <div id="sc" hidden><p id="sm"></p><div id="sv"></div><div id="sq" hidden><button data-y="both">Both</button><button data-y="music">Only the music</button><button data-y="clip">Only the film clip</button><button data-y="none">Neither</button></div><ol id="st" hidden></ol><button id="sa" hidden>Test again</button><button id="sx" hidden>Done</button></div><div id="lost" hidden>Reconnecting…</div><div id="leave" hidden>Press Back again to leave the quiz</div><button id="zoom" aria-label="Close picture" hidden></button>
 <div id="join" hidden><h1>Quiz 2026</h1><button id="in">Join the quiz</button><p>Turn your sound on. You’ll want it.</p></div>
-<script src="intro.js?v=b6e5bb2417"></script>
+<script src="intro.js?v=b91ef75b11"></script>
 <script>
 {
 const LIVE='wss://quiz-live.cooperking.workers.dev',$=i=>document.getElementById(i),keep=[];
-const VERSION='b6e5bb2417';
+const VERSION='b91ef75b11';
 let last='',first=true;
 function put(f){
   // A page older than the control window fetches the current one
@@ -84,7 +84,7 @@ function tips(y){
   const again='Close this page, open the link again and tap Join.',zoom='If Zoom is on this same device, it may be taking over the sound. Leave Zoom running on another device if you can.';
   if(TV)return y==='music'?['Choose Test again. The clip may just have been slow to load.','Check the TV’s Wi-Fi.','Leave the quiz with the Back button and open it again.']:['Turn the TV’s volume up, and check it isn’t muted.','If the sound goes to a soundbar or Bluetooth speaker, check that it’s on.','Leave the quiz with the Back button and open it again.'];
   if(y==='music')return['Tap Test again. The clip may just have been slow to load.','Check your Wi-Fi or signal.',...(ios?['Turn off Low Power Mode, which can stop clips playing.']:[]),again,'If a clip shows a Tap to play button during the quiz, tap it.'];
-  if(y==='clip')return ios?['Turn silent mode off: use the switch or Action button on the side, or Control Centre. It mutes the music but not the clips.',again]:['Tap Test again.',again,'Try Chrome if you’re using another browser.'];
+  if(y==='clip')return ios?['Choose Test again.',again]:['Tap Test again.',again,'Try Chrome if you’re using another browser.'];
   return phone?['Press the volume up button while the test is playing.',...(ios?['Turn silent mode off: use the switch or Action button on the side, or Control Centre.']:['Turn up Media volume in Settings, under Sound. It’s separate from the ringtone.']),'Turn Bluetooth off, in case the sound is going to headphones or a speaker.',zoom,again]
     :['Turn up the volume on the computer, and on the speakers or TV if you’re using them.','Look for a crossed-out speaker on this browser tab. Right-click the tab and choose Unmute site.','Check the computer’s sound output is set to the right speakers or headphones.',zoom,again];
 }
@@ -116,7 +116,8 @@ function clues(c){
   $('cs').querySelector('h2').textContent=c.n;
   $('cs').querySelector('ol').replaceChildren(...c.q.map(t=>{const l=document.createElement('li');l.textContent=t;return l}));
 }
-$('cb').onclick=()=>{$('cs').hidden=false};
+let cluesTimer;
+$('cb').onclick=()=>{$('cs').hidden=false;clearTimeout(cluesTimer);cluesTimer=setTimeout(()=>{$('cs').hidden=true},60000)};
 $('cs').querySelector('button').onclick=()=>{$('cs').hidden=true};
 const ended=()=>{if(window.top!==window)new BroadcastChannel('quiz2026').postMessage({ended:playing})};
 vid.onended=ended;
@@ -199,7 +200,7 @@ if(window.top!==window){
   connect();
   $('join').hidden=false;
   keepAwake();choose();
-  $('in').onclick=()=>{quizIntro.wake();try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{}if(!playing){const u=vid.getAttribute('src');vid.src='blank.mp4';vid.play().catch(()=>{}).then(()=>{if(u&&!playing)vid.src=u})}$('join').hidden=true;keepAwake()};
+  $('in').onclick=()=>{quizIntro.wake();quizIntro.load();try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{}if(!playing){const u=vid.getAttribute('src');vid.src='blank.mp4';vid.play().catch(()=>{}).then(()=>{if(u&&!playing)vid.src=u})}$('join').hidden=true;keepAwake()};
   document.addEventListener('click',()=>quizIntro.wake());
   $('root').onclick=e=>{const i=e.target.closest('figure img');if(i){$('zoom').innerHTML=`<img src="${i.getAttribute('src')}" alt="">`;$('zoom').hidden=false}};
   $('zoom').onclick=()=>{$('zoom').hidden=true};
