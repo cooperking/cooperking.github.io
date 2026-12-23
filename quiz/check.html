@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Clip check</title><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;padding:20px;background:#1c1420;color:#fff;font:18px/1.4 "Trebuchet MS",sans-serif}button{min-height:56px;padding:0 24px;border:0;border-radius:8px;background:#f6b91c;font:700 20px inherit}video{display:block;width:min(100%,420px);aspect-ratio:16/9;background:#000;margin:14px 0}ol{list-style:none;padding:0;columns:2;max-width:640px}.bad{color:#ffb39f;font-weight:700}</style></head><body>
+<h1>Clip check</h1><p>Plays two seconds of each clip, with sound, and lists what this device could play.</p>
+<button id="go">Check the clips</button><video id="v" playsinline></video><p id="sum" role="status"></p><ol id="out"></ol>
+<script>
+{
+const v=document.getElementById('v'),out=document.getElementById('out'),sum=document.getElementById('sum'),wait=ms=>new Promise(r=>setTimeout(r,ms));
+document.getElementById('go').onclick=async()=>{
+  out.innerHTML='';let ok=0;
+  for(let i=1;i<=21;i++){
+    const n=String(i).padStart(2,'0'),li=document.createElement('li'),t=performance.now();
+    sum.textContent=`Checking clip ${i} of 21`;
+    v.src=`https://media.grifflix.co.uk/quizclip/dads/${n}.mp4`;
+    let msg='';
+    try{
+      await Promise.race([v.play(),wait(15000).then(()=>{throw new Error('took over 15 seconds')})]);
+      const start=((performance.now()-t)/1000).toFixed(1);await wait(2000);
+      const bytes=v.webkitAudioDecodedByteCount,tracks=v.audioTracks?.length,sound=bytes>0||tracks>0||v.mozHasAudio,known=bytes!==undefined||tracks!==undefined||v.mozHasAudio!==undefined;
+      const good=v.currentTime>1&&v.videoWidth>0&&(sound||!known)&&!v.muted;
+      msg=`${n}: ${v.videoWidth?'picture':'NO PICTURE'}, ${sound?'sound':known?'NO SOUND':'sound not known'}, ${v.duration.toFixed(0)}s, started in ${start}s`;
+      if(good)ok++;else li.className='bad';
+    }catch(e){msg=`${n}: ${e.name==='NotAllowedError'?'blocked by this device':'failed, '+e.message}`;li.className='bad'}
+    li.textContent=msg;out.append(li);
+  }
+  v.pause();sum.textContent=`${ok} of 21 clips played with picture and sound.`;
+};
+}
+</script></body></html>

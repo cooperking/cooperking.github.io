@@ -287,5 +287,14 @@ function bell(){
   const g=ctx.createGain(),k=(g.gain.value=1.6,g.connect(ctx.destination),kit(ctx,g));
   for(let i=0;i<9;i++)k.bell(ctx.currentTime+.05+Math.floor(i/3)*.75+i%3*.12,up(N('c',5),[0,4,7][i%3]),.16);
 }
-window.quizIntro={hal,halPlay,HALEND,start,stop,wake,play,bell,END};
+// A line of Jingle Bells in two halves, for the sound check
+function jingle(half,c,t0){
+  if(!c){wake();if(ctx.state!=='running')return false;c=ctx;t0=ctx.currentTime+.05}
+  const g=c.createGain(),k=kit(c,g);g.gain.value=1.5;g.connect(c.destination);
+  const n=half===1?[['e',0,1],['e',1,1],['e',2,2],['e',4,1],['e',5,1],['e',6,2]]:[['e',0,1],['g',1,1],['c',2,1.5],['d',3.5,.5],['e',4,4]];
+  for(const [p,b,d] of n){const t=t0+b*.3;k.bell(t,N(p,5),.16);k.brass(t,[N(p,4),N(p,5)],d*.28,.1)}
+  for(let b=0;b<8;b+=2){k.bass(t0+b*.3,N(b%4?'g':'c',2),.3);k.hat(t0+b*.3+.3,.2)}
+  return true;
+}
+window.quizIntro={jingle,hal,halPlay,HALEND,start,stop,wake,play,bell,END};
 }
