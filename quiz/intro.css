@@ -114,19 +114,16 @@
 .hal .load{width:min(60vw,70vh);height:3.4vh;border:.5vh solid #fff;border-radius:3vh;padding:.4vh;visibility:hidden}.hal.press .load{visibility:visible}
 .hal .load i{display:block;height:100%;width:97%;border-radius:3vh;background:#fff}.hal.press .load i{animation:fill 2.6s cubic-bezier(.1,.8,.3,1)}
 .hal .ptr{position:absolute;width:min(9vw,8vh);left:54%;top:52%;animation:glide 1.9s ease-in-out}
-.hal .brain{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;background:radial-gradient(circle at 50% 38%,#12333c,#05080a 65%);visibility:hidden}
+.hal .brain{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;background:#030507;visibility:hidden}
 .hal.dark .brain{visibility:visible;animation:wake 1.2s ease-out}.hal.dark .desk{opacity:0}
-.hal .brain svg{width:min(70vw,88vh);max-height:50vh}.hal .iris{transform-origin:150px 85px;animation:gaze 7s ease-in-out infinite}.hal .lids{transform-origin:150px 85px;animation:blink 4.6s linear infinite}
-.hal .mouth{transform-origin:150px 85px;transition:transform .15s}
-.hal.sing .brain svg{animation:rock 2.16s ease-in-out infinite}
+.hal .brain svg{width:min(80vw,58vh);height:min(80vw,58vh);overflow:visible}.hal .core{transform-origin:150px 150px;animation:look 3.2s ease-in-out infinite}
+.hal .mouth{transform-origin:150px 150px;transition:transform .18s}
 .hal .brain p{margin:0;min-height:2.3em;padding:0 5vw;font-size:min(7.2vw,8.6vh);line-height:1.12;text-wrap:balance}
 .hal.sing .brain p span{opacity:.4;white-space:pre-wrap}.hal.sing .brain p span.on{opacity:1;color:#ffd968}
 @keyframes fill{from{width:2%}}
 @keyframes glide{from{transform:translate(45vw,40vh)}}
 @keyframes wake{from{opacity:0;transform:scaleY(.01)}}
-@keyframes gaze{0%,30%,100%{transform:none}38%,55%{transform:translateX(-26px)}64%,82%{transform:translateX(24px)}90%{transform:none}}
-@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.04)}}
-@keyframes rock{0%,100%{transform:translateY(-1%)}50%{transform:translateY(1.5%)}}
+@keyframes look{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
 @keyframes shake2{25%{transform:translate(-1.2%,1%)}50%{transform:translate(1.4%,-1.2%)}75%{transform:translate(-1%,.6%)}}
 #scb{white-space:nowrap;position:fixed;left:50%;bottom:5vh;transform:translateX(-50%);z-index:8;min-height:60px;padding:0 28px;font-size:22px;background:#f6b91c;color:#1c1420}
 #sc{position:fixed;inset:0;z-index:14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;padding:24px;background:#0c1a3a;color:#fff;text-align:center;font-size:clamp(24px,4vw,44px);font-weight:700;line-height:1.2}
