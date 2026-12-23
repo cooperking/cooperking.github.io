@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
-<title>CONTROL, do not share: Quiz 2026</title>
+<title>Quiz control</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
@@ -9,6 +9,7 @@
 #warn{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;background:#ffd9cf;color:#1c1420;padding:6px max(16px,2.5vw);font-weight:700}
 #warn span:first-child{margin-right:auto}#warn button{background:#1c1420;color:#fff}
 #st::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:#c22d14;margin-right:7px}#st.on::before{background:#0a7d3c}
+#lock{margin:auto;display:grid;gap:14px;width:min(420px,90vw)}#lock input{height:48px;border:0;border-radius:8px;padding:0 14px;font:500 18px Gabarito,sans-serif;background:#fff;color:#1c1420}
 #play{--c:#1c1420;--t:#fff}
 #desk{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;padding:6px max(16px,2.5vw);align-items:start;overflow:auto}
 #desk h2{font-size:18px;font-weight:700;margin-bottom:8px}
@@ -18,8 +19,9 @@
 #priv .big{font-size:clamp(24px,2.7vw,42px);font-weight:800;line-height:1.1;color:#f6b91c}#priv p+p{margin-top:6px}#priv ol{margin:0;padding-left:1.6em;font-size:18px}
 @media(max-width:800px){#desk{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<div id="warn"><span>Control window: don’t share this one</span><span id="st"></span><button id="open">Open players’ window</button></div>
+<div id="warn"><span>Quiz control: only for you</span><span id="st"></span><button id="open">Copy players’ link</button></div>
 
+<form id="lock" hidden><h1>Quiz control</h1><p>Paste your control key or control link.</p><input id="key" aria-label="Control key" autocomplete="off"><button class="solid">Open</button><p id="bad" hidden>That key doesn’t open the quiz.</p></form>
 <main id="home">
 <header><h1>Quiz 2026</h1>
 <button id="reset" hidden>Clear played marks</button><button id="ha" class="solid" hidden></button><button id="hs" class="solid">Scores</button></header>
@@ -28,8 +30,8 @@
 
 <main id="play" hidden>
 <div id="top"><span id="rn"></span><span id="phase"></span><nav id="pips" aria-label="Questions"></nav></div>
-<div id="desk"><div><h2>Players see</h2><div id="pv"><iframe src="players.html" title="What players see" tabindex="-1"></iframe></div></div><div id="priv" aria-live="polite"></div></div>
-<div id="bar"><button id="toHome">All rounds</button><button id="ps">Scores</button><button id="peek" class="solid">Reveal answer</button><button id="prev">Back</button><button id="next">Next</button></div>
+<div id="desk"><div><h2>Players see</h2><div id="pv"><iframe src="../quiz/" title="What players see" tabindex="-1"></iframe></div></div><div id="priv" aria-live="polite"></div></div>
+<div id="bar"><button id="toHome">All rounds</button><button id="ps">Scores</button><button id="all" hidden>Show all ten questions</button><button id="peek" class="solid">Reveal answer</button><button id="prev">Back</button><button id="next">Next</button></div>
 </main>
 
 <main id="scores" hidden>
@@ -38,50 +40,36 @@
 <footer><button id="s-back" class="solid">Back to quiz</button><button id="s-add">Add team</button><button id="s-undo" hidden>Undo remove</button><button id="s-clear" style="margin-left:auto">Clear scores</button></footer>
 </main>
 
-<script>
+<script type="module">
 {
-// Picture files, keyed by round-question, for example '3-1':'img/3-1.jpg'
-const PICS={'3-1':'img/3-1.jpg','3-2':'img/3-2.jpg','3-3':'img/3-3.jpg','3-4':'img/3-4.jpg','3-5':'img/3-5.jpg','3-6':'img/3-6.jpg','3-7':'img/3-7.jpg','3-8':'img/3-8.jpg','3-9':'img/3-9.jpg','3-10':'img/3-10.jpg','3-e1':'img/3-e1.jpg','7-1':'img/7-1.jpg','7-2':'img/7-2.jpg','7-3':'img/7-3.jpg','7-4':'img/7-4.jpg','7-5':'img/7-5.jpg','7-6':'img/7-6.jpg','7-7':'img/7-7.jpg','7-8':'img/7-8.jpg','7-9':'img/7-9.jpg','7-10':'img/7-10.jpg','9-1':'img/9-1.jpg','9-2':'img/9-2.jpg','9-3':'img/9-3.jpg','9-4':'img/9-4.jpg','9-5':'img/9-5.jpg','9-6':'img/9-6.jpg','9-7':'img/9-7.jpg','9-8':'img/9-8.jpg','9-9':'img/9-9.jpg','9-10':'img/9-10.jpg','5-1':'img/5-1.jpg','5-2':'img/5-2.jpg','5-3':'img/5-3.jpg','5-4':'img/5-4.jpg','5-5':'img/5-5.jpg','5-6':'img/5-6.jpg','5-7':'img/5-7.jpg','5-8':'img/5-8.jpg','5-9':'img/5-9.jpg','5-10':'img/5-10.jpg','5-all':'img/5-all.jpg','5-names':'img/5-names.jpg'};
+// Picture files, keyed by round-question, for example '3-1':'../quiz/img/3-1.jpg'
+const PICS={'3-1':'../quiz/img/3-1.jpg','3-2':'../quiz/img/3-2.jpg','3-3':'../quiz/img/3-3.jpg','3-4':'../quiz/img/3-4.jpg','3-5':'../quiz/img/3-5.jpg','3-6':'../quiz/img/3-6.jpg','3-7':'../quiz/img/3-7.jpg','3-8':'../quiz/img/3-8.jpg','3-9':'../quiz/img/3-9.jpg','3-10':'../quiz/img/3-10.jpg','3-e1':'../quiz/img/3-e1.jpg','7-1':'../quiz/img/7-1.jpg','7-2':'../quiz/img/7-2.jpg','7-3':'../quiz/img/7-3.jpg','7-4':'../quiz/img/7-4.jpg','7-5':'../quiz/img/7-5.jpg','7-6':'../quiz/img/7-6.jpg','7-7':'../quiz/img/7-7.jpg','7-8':'../quiz/img/7-8.jpg','7-9':'../quiz/img/7-9.jpg','7-10':'../quiz/img/7-10.jpg','9-1':'../quiz/img/9-1.jpg','9-2':'../quiz/img/9-2.jpg','9-3':'../quiz/img/9-3.jpg','9-4':'../quiz/img/9-4.jpg','9-5':'../quiz/img/9-5.jpg','9-6':'../quiz/img/9-6.jpg','9-7':'../quiz/img/9-7.jpg','9-8':'../quiz/img/9-8.jpg','9-9':'../quiz/img/9-9.jpg','9-10':'../quiz/img/9-10.jpg','5-1':'../quiz/img/5-1.jpg','5-2':'../quiz/img/5-2.jpg','5-3':'../quiz/img/5-3.jpg','5-4':'../quiz/img/5-4.jpg','5-5':'../quiz/img/5-5.jpg','5-6':'../quiz/img/5-6.jpg','5-7':'../quiz/img/5-7.jpg','5-8':'../quiz/img/5-8.jpg','5-9':'../quiz/img/5-9.jpg','5-10':'../quiz/img/5-10.jpg','5-all':'../quiz/img/5-all.jpg','5-names':'../quiz/img/5-names.jpg'};
 
-// Each round: n name, c background, t text, p picture round, ask shared question text, eg examples, q [question, answer, note]
-const R=[
-{n:'Food and drink',c:'#cf3219',t:'#fff',
- eg:[['What is the primary ingredient in the Middle Eastern dish falafel?','Chickpeas']],
- q:[['In Greek mythology, if nectar is the drink of the Gods, what is their food?','Ambrosia'],
- ['What is the full name of the American chef played by Meryl Streep in the 2009 film “Julie and Julia”?','Julia Child'],
- ['What is the name of the dish of curried rice, flaked haddock and boiled eggs?','Kedgeree'],
- ['From which European country does halloumi cheese originate?','Cyprus'],
- ['UB40 had a number one hit in 1983 singing about an alcoholic drink. What was it?','Red red wine'],
- ['What cheese is traditionally used in making tiramisu?','Mascarpone'],
- ['What is the name of the iconic French slow-cooked stew of white haricot beans and various meats such as duck, sausage and pork?','Cassoulet'],
- ['Name either of “The Hairy Bikers”.','Si King or Dave Myers'],
- ['Kimchi is a pickled vegetable dish from which country?','Korea'],
- ['What liqueur is added to vodka and orange juice to make a Harvey Wallbanger?','Galliano']]},
-{n:'Celebrities with animal names',c:'#f6b91c',t:'#1c1420',
- eg:[['1580 circumnavigator','Francis Drake'],['Winner of posthumous Oscar for best actor 1976','Peter Finch']],
- q:[['Youngest ever Chief Scout','Bear Grylls'],['United States First Lady in the 1960s','Lady Bird Johnson'],['An unidentified male or female person','John or Jane Doe'],['She wrote “The Good Earth” in 1931','Pearl Buck'],['Saxophonist Charlie Parker’s nickname','Bird'],['Middle name of Robert Scott of the Antarctic','Falcon'],['England wicket-keeper for 10 years','Jack Russell'],['Who, in 1992, infamously spelt Potato adding a final ‘e’?','Dan Quayle'],['World Snooker Champion 1991','John Parrott'],['Director of Cathy Come Home','Ken Loach']]},
-{n:'Playing real people in TV and movies',c:'#5a1c48',t:'#fff',p:1,ask:'Who is the actor, and who are they playing?',
- eg:[['','Helen Mirren as Golda Meir','Golda']],
- q:[['','Robert Shaw as Henry VIII','A Man for All Seasons'],['','Renee Zellweger as Judy Garland','Judy'],['','Benedict Cumberbatch as Alan Turing','The Imitation Game'],['','Rami Malek as Freddie Mercury','Bohemian Rhapsody'],['','Ben Kingsley as Gandhi','Gandhi'],['','Forest Whitaker as Idi Amin','The Last King of Scotland'],['','James Mason as Field Marshal Erwin Rommel','The Desert Fox'],['','Adrien Brody as Władysław Szpilman','The Pianist'],['','Imelda Staunton as The Queen','The Crown'],['','Daniel Day-Lewis as Abraham Lincoln','Lincoln']]},
-{n:'Quotes',c:'#f49ab4',t:'#1c1420',
- eg:[['“It is better to keep your mouth closed and let people think you are a fool than to open it and remove all doubt.”','Mark Twain']],
- q:[['“If I have seen further, it is by standing on the shoulders of giants.”','Isaac Newton'],['“A quarrel in a faraway country, between people of whom we know nothing.”','Neville Chamberlain'],['“All I was doing was trying to get home from work.”','Rosa Parks'],['“I told you I was ill” is inscribed on whose headstone?','Spike Milligan'],['“What does not kill me makes me stronger.”','Friedrich Nietzsche'],['“In the future everyone will be famous for fifteen minutes.”','Andy Warhol'],['“The only thing we have to fear is fear itself.”','Franklin D. Roosevelt'],['“That’ll do, pig. That’ll do.”','James Cromwell'],['“I am become Death, the destroyer of worlds.”','Lord Krishna','Cited by J. Robert Oppenheimer'],['“Two things are infinite: the universe and human stupidity; and I’m not sure about the universe.”','Albert Einstein']]},
-{n:'Geography: Europe',c:'#1261ad',t:'#fff',p:1,ask:'Which country is this?',
- q:['Estonia','Latvia','Lithuania','Denmark','Austria','Slovakia','Moldova','Serbia','Bulgaria','Turkey'].map(a=>['',a])},
-{n:'Science',c:'#08746c',t:'#fff',
- eg:[['At what temperature in Fahrenheit does water start to boil at 1 atmospheric pressure?','212°F']],
- q:[['At what temperature are Celsius and Fahrenheit equal?','Minus 40'],['What is the study of fungi called?','Mycology'],['What element did Joseph Priestley discover in 1774?','Oxygen'],['Which two elements make up the alloy brass?','Copper and Zinc'],['Which scientist created the first polio vaccine?','Jonas Salk'],['What kind of substance turns litmus paper blue?','Alkali'],['Where did Fleming accidentally discover in 1928 that some of the fungal genus ‘penicillium’ had antibiotic uses?','St Mary’s Hospital, London'],['How many degrees apart are time zones around the world?','15'],['Potassium, Nitrogen, Oxygen and Tungsten all have single letter chemical symbols. When put together in that order, what four letter word do their symbols spell out?','KNOW'],['Name the only scientist to have won Nobel Prizes in two different <u>scientific</u> fields.','Marie Curie']]},
-{n:'Greek myth figures',c:'#e67d38',t:'#1c1420',p:1,ask:'Who is this?',
- q:[['','Zeus','King of the Gods on Mount Olympus'],['','Jason','Retrieved the Golden Fleece'],['','Hades','God of the dead. King of the Underworld'],['','Cerberus','3 headed dog guards the gate of the Underworld'],['','Poseidon','God of the Seas'],['','Dionysus','God of Wine'],['','Iris','Personification of the rainbow'],['','Sisyphus','Condemned to an eternity of futile labour'],['','Hermes','Herald of the gods with winged sandals'],['','Atlas','Bore the heavens on his shoulders for eternity']]},
-{n:'Literature',c:'#1d4a36',t:'#fff',
- eg:[['Mr Jeremy Fisher is what type of animal?','Frog'],['Where does Postman Pat live?','Greendale'],['Who was the tyrannical head nurse in Ken Kesey’s novel One Flew Over the Cuckoo’s Nest?','Nurse Ratched'],['Who was prisoner 24601?','Jean Valjean']],
- q:[['What literary character has a “trusty steed” named Rocinante, who, like him, is awkward, elderly, and not up to the task before him?','Don Quixote'],['Who is the youngest March daughter in “Little Women”?','Amy'],['What was Hilary Mantel’s 2012 sequel to “Wolf Hall”?','Bring up the Bodies'],['In 1993, who became the first African-American woman to win a Nobel Prize in Literature?','Toni Morrison'],['Who wrote “Gulliver’s Travels”?','Jonathan Swift'],['What language, in which “doubleplusungood” means “very bad,” is used to establish thought control in the novel “1984”?','Newspeak'],['Later adapted into the film Schindler’s List, who wrote the book “Schindler’s Ark”?','Thomas Keneally'],['What was the title of Harper Lee’s sequel of “To Kill a Mockingbird”, which was published in 2015?','Go Set a Watchman'],['Who was Arthur Dent’s friend and rescuer in “The Hitchhiker’s Guide to the Galaxy”?','Ford Prefect'],['What is the only animal named in the title of a Shakespeare play?','The Taming of the Shrew']]},
-{n:'Olympic medallists',c:'#93cfea',t:'#1c1420',p:1,ask:'Who is this?',
- q:['Fanny Blankers-Koen','Mark Spitz','Eric Liddell','Louis Smith','Emil Zatopek','Johnny Weissmuller','Tommie Smith','Armand Duplantis','Cathy Freeman','Max Whitlock'].map((a,i)=>[i===6?'Who won gold?':'',a])},
-{n:'Cryptic capitals',c:'#3b2f8c',t:'#fff',
- eg:[['Put Father In A Holdall.','Baghdad'],['Card game conurbation.','Bridgetown']],
- q:[['Another way more.','Rome'],['Reserve a peaceful break.','Bucharest'],['Multiplying By Two.','Dublin'],['Not front me?','Baku'],['Trendy Sandwich Shop Just Opened','New Delhi'],['EEE','Tripoli'],['Slang facial hair in the Garden of England','Tashkent'],['Buddy Holly’s Peggy goes French.','Suva'],['Hades Is Covered In Pen Fluid.','Helsinki'],['Feline gent of German you','Kathmandu']]}
-];
+const LIVE='wss://quiz-live.cooperking.workers.dev';
+const DATA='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';
+// The control key opens the questions and lets this page control the players' screens
+let KEY='';
+async function unlock(k){
+  const b=Uint8Array.from(atob(DATA),c=>c.charCodeAt(0));
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('data:'+k));
+  const a=await crypto.subtle.importKey('raw',h,'AES-GCM',false,['decrypt']);
+  const r=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},a,b.slice(12))));
+  KEY=k;try{localStorage.setItem('quiz2026-key',k)}catch{}
+  return r;
+}
+async function load(){
+  let k=location.hash.slice(1);
+  if(k)history.replaceState(null,'',location.pathname);
+  try{k=k||localStorage.getItem('quiz2026-key')||''}catch{}
+  try{return await unlock(k)}catch{}
+  const f=document.getElementById('lock');f.hidden=false;document.getElementById('home').hidden=true;
+  return new Promise(ok=>{f.onsubmit=async e=>{
+    e.preventDefault();
+    try{ok(await unlock(document.getElementById('key').value.trim().split('#').pop()));f.hidden=true}
+    catch{document.getElementById('bad').hidden=false}
+  }});
+}
+const R=await load();
 
 // Tile drawings, 100 x 100, l light plane and d shade plane over the round colour
 const l='fill="#fff" fill-opacity=".9"',d='fill="#1c1420"',s='fill="#1c1420" fill-opacity=".28"',k='fill="none" stroke="#1c1420" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
@@ -101,19 +89,32 @@ const art=i=>`<svg viewBox="0 0 100 100" aria-hidden="true">${ART[i]}</svg>`;
 
 const $=i=>document.getElementById(i);
 
-// Players' window: receives finished screens only, never the question list or an unrevealed answer
+// Players' screens: the live link carries finished screens only, never the question list or an unrevealed answer
 const ch=new BroadcastChannel('quiz2026');
-let frame=null,players=false;
-function show(html,css){frame={html,css:css||'',pics:Object.values(PICS)};ch.postMessage({frame})}
-function status(on){players=on;$('st').className=on?'on':'';$('st').textContent=on?'Players’ window open':'Players’ window closed';$('open').textContent=on?'Bring to front':'Open players’ window'}
-ch.onmessage=e=>{
-  const m=e.data;
-  if(m.hello){if(!m.preview)status(true);if(frame)ch.postMessage({frame})}
-  if(m.bye)status(false);
-};
+let frame=null,ws=null,seen=0,ready=false;
+const send=()=>{if(frame&&ready&&ws?.readyState===1)ws.send(JSON.stringify({frame}))};
+function show(html,css){
+  html=html.replaceAll('../quiz/img/','img/');
+  if(frame&&frame.html===html)return;
+  frame={html,css:css||'',pics:Object.values(PICS).map(u=>u.replace('../quiz/','')).filter(u=>!u.includes('names'))};
+  ch.postMessage({frame});send();
+}
+function status(on,n){$('st').className=on?'on':'';$('st').textContent=on?`Live: ${n} ${n===1?'player screen':'player screens'} connected`:'Not connected: players’ screens won’t change'}
+function connect(){
+  const w=ws=new WebSocket(LIVE);
+  w.onopen=()=>{seen=Date.now();ready=false;w.send(JSON.stringify({key:KEY}))};
+  w.onmessage=e=>{seen=Date.now();if(e.data==='pong')return;const m=JSON.parse(e.data);if('players' in m){status(true,m.players);if(!ready){ready=true;send()}}};
+  w.onclose=()=>{if(w===ws){ready=false;status(false);setTimeout(connect,1500)}};
+}
+setInterval(()=>{
+  if(ws?.readyState!==1)return;
+  if(Date.now()-seen>25000){const w=ws;ws=null;w.close();status(false);connect();return}
+  ws.send('ping');
+},8000);
+ch.onmessage=e=>{if(e.data.hello&&frame)ch.postMessage({frame})};
 const team=()=>({n:'',p:Array(10).fill('')});
 const fresh={r:-1,i:0,played:[],wait:[],a:false,from:0,sc:0,teams:[team(),team()]};
-let gone=null,sure=false,armed=false,timer;
+let gone=null,sheet=false,sure=false,armed=false,timer;
 // First press arms, second press within four seconds confirms
 const disarm=()=>{clearTimeout(timer);armed=false};
 const confirmed=()=>{if(armed){disarm();return true}armed=true;timer=setTimeout(()=>{disarm();draw()},4000);return false};
@@ -134,7 +135,7 @@ function build(){
 }
 const waiting=()=>{const w=S.wait.map(i=>i+1);return w.length>1?`rounds ${w.slice(0,-1).join(', ')} and ${w.at(-1)}`:`round ${w[0]}`};
 const answersLabel=()=>armed?'Press again for answers':`Go to answers: ${waiting()}`;
-function answers(from){S.from=from;S.a=true;S.r=S.wait[0];S.i=0;shown=false;draw()}
+function answers(from){S.from=from;S.a=true;S.r=S.wait[0];S.i=0;shown=sheet=false;draw()}
 const pic=(key,label)=>PICS[key]?`<figure><img decoding="sync" src="${PICS[key]}" alt="${label}"></figure>`:`<figure><div class="wait">${label}<br>to be added</div></figure>`;
 const size=(n,small)=>{const v=n<45?6:n<85?4.7:n<125?3.8:3.3;return small?`clamp(24px,min(${v*.68}vw,${v*1.25}vh),90px)`:`clamp(26px,min(${v}vw,${v*1.75}vh),130px)`};
 
@@ -174,7 +175,7 @@ function scores(){
   }
 }
 function check(e){const v=e.value.trim();e.setAttribute('aria-invalid',!!v&&!/^\d+([.,]\d+)?$/.test(v))}
-function openScores(){disarm();shown=false;S.sc=1;sure=false;draw();const j=S.r;if(j>=0&&S.teams.length)$(`p0-${j}`).focus()}
+function openScores(){disarm();shown=sheet=false;S.sc=1;sure=false;draw();const j=S.r;if(j>=0&&S.teams.length)$(`p0-${j}`).focus()}
 function draw(){
   save();
   if(S.sc)return scores();
@@ -183,31 +184,33 @@ function draw(){
   const r=R[S.r];steps=build();S.i=Math.max(0,Math.min(S.i,steps.length-1));
   const x=steps[S.i],on=shown,isQ=x.k==='q'||x.k==='eg';
   $('home').hidden=true;$('play').hidden=false;
-  $('rn').textContent=x.k==='title'?'':`${S.r+1}. ${r.n}`;
+  $('rn').textContent=x.k==='title'&&!sheet?'':`${S.r+1}. ${r.n}`;
   $('pips').innerHTML=x.k==='title'?'':r.q.map((_,i)=>`<button data-q="${i}" aria-label="Question ${i+1}" ${x.k==='q'&&x.i===i?'aria-current="true"':''}>${i+1}</button>`).join('');
   let h;
-  if(x.k==='title')h=`<div class="title"><div><p class="r">Round ${S.r+1}${S.a?' answers':''}</p><h2>${r.n}</h2></div>${art(S.r)}</div>`;
+  if(x.k==='title')h=sheet?`<div class="recap"><h2>All ten answers</h2><ol>${r.q.map((q,i)=>`<li><b>${i+1}</b><span>${q[1]}</span></li>`).join('')}</ol></div>`:`<div class="title"><div><p class="r">Round ${S.r+1}${S.a?' answers':''}</p><h2>${r.n}</h2></div>${art(S.r)}</div>`;
   else if(x.k==='end'){
     const to=after();
     h=`<div class="title"><div><p class="r">End of round ${S.r+1}${S.a?' answers':''}</p><h2>${to<0?'That’s the quiz':'Next: '+R[to].n+(S.a&&S.wait.length?' answers':'')}</h2></div>${art(to<0?S.r:to)}</div>`;
-  }else if(x.k==='recap'&&PICS[`${S.r+1}-all`])h=`<div class="sheet"><h2>All ten again</h2>${pic(`${S.r+1}-all`,'All ten on one picture')}</div>`;
-  else if(x.k==='recap')h=`<div class="recap ${r.ask?'pics':''}"><h2>All ten again</h2><ol>${r.q.map((q,i)=>`<li><b>${i+1}</b>${r.ask?pic(`${S.r+1}-${i+1}`,'Picture '+(i+1)):`<span>${q[0]}</span>`}</li>`).join('')}</ol></div>`;
+  }else if(x.k==='recap'&&PICS[`${S.r+1}-all`])h=`<div class="sheet"><h2>All ten questions</h2>${pic(`${S.r+1}-all`,'All ten on one picture')}</div>`;
+  else if(x.k==='recap')h=`<div class="recap ${r.ask?'pics':''}"><h2>All ten questions</h2><ol>${r.q.map((q,i)=>`<li><b>${i+1}</b>${r.ask?pic(`${S.r+1}-${i+1}`,'Picture '+(i+1)):`<span>${q[0]}</span>`}</li>`).join('')}</ol></div>`;
   else{
     const eg=x.k==='eg',q=(eg?r.eg:r.q)[x.i],key=`${S.r+1}-${eg?'e':''}${x.i+1}`,has=r.p&&(!eg||PICS[key]),t=q[0]||r.ask;
     h=`<div class="q ${has?'pic':''}" style="--f:${size(t.length,has)}">${has?pic(on&&PICS[`${S.r+1}-names`]?`${S.r+1}-names`:key,'Picture '+(x.i+1)):''}<div><p class="n ${eg?'eg':''}">${eg?'Example':x.i+1}</p><h2>${t}</h2></div></div>
     <div class="ans ${on?'on':''}" style="--g:clamp(28px,min(${q[1].length>34?3.7:q[1].length>24?4.4:6}vw,${q[2]?8:10}vh),110px)">${on?`<b>${q[1]}</b>${q[2]?`<span>${q[2]}</span>`:''}`:''}</div>`;
   }
-  show(`<main id="play"><div id="top"><span id="rn">${x.k==='title'?'':`${S.r+1}. ${r.n}`}</span></div><div id="stage">${h}</div></main>`,`--c:${r.c};--t:${r.t}`);
+  show(`<main id="play"><div id="top"><span id="rn">${x.k==='title'&&!sheet?'':`${S.r+1}. ${r.n}`}</span></div><div id="stage">${h}</div></main>`,`--c:${r.c};--t:${r.t}`);
   notes(x,r);
   const locked=x.k==='q'&&!x.pass;
   $('phase').hidden=!(x.k==='q'||x.k==='recap');
   $('phase').textContent=x.pass?'Answers':'Questions: answers locked';
-  $('peek').hidden=x.k!=='recap'&&(!isQ||locked);
-  $('peek').textContent=x.k==='recap'?answersLabel():shown?'Hide answer':'Reveal answer';
+  const at=x.k==='title'&&S.a;
+  $('all').hidden=S.a||(x.k!=='title'&&x.k!=='eg');
+  $('peek').hidden=x.k!=='recap'&&!at&&(!isQ||locked);
+  $('peek').textContent=at?(sheet?'Hide all answers':armed?'Press again to reveal all':'Reveal all ten answers'):x.k==='recap'?answersLabel():shown?'Hide answer':'Reveal answer';
   $('ps').classList.toggle('solid',x.k==='end');
   $('ps').textContent=x.k==='end'?'Enter scores':'Scores';
   const nx=steps[S.i+1];
-  $('next').textContent=x.k==='title'?'Start':x.k==='end'||x.k==='recap'?(after()<0?'Finish':S.a&&S.wait.length?`Round ${after()+1} answers`:'Next round'):nx.k==='recap'?'Recap':nx.k==='end'?'End round':nx.k==='q'?(nx.pass?'Next answer':'Next question'):'Next';
+  $('next').textContent=x.k==='title'?(sheet?'End round':S.a?'One by one':'Start'):x.k==='end'||x.k==='recap'?(after()<0?'Finish':S.a&&S.wait.length?`Round ${after()+1} answers`:'Next round'):nx.k==='recap'?'Recap':nx.k==='end'?'End round':nx.k==='q'?(nx.pass?'Next answer':'Next question'):'Next';
 }
 function after(){
   if(S.a&&S.wait.length)return S.wait[0];
@@ -222,7 +225,7 @@ function notes(x,r){
   const nx=steps[S.i+1];
   let h='';
   if(isQ(x)){const q=item(x,r);h+=`<section><h2>${shown?'Answer, now showing to players':'Answer, only you can see this'}</h2><p class="big">${q[1]}</p>${q[2]?`<p>${q[2]}</p>`:''}</section>`}
-  if(x.k==='recap')h+=`<section><h2>Answers, only you can see these</h2><ol>${r.q.map(q=>`<li>${full(q)}</li>`).join('')}</ol></section>`;
+  if(x.k==='recap'||(x.k==='title'&&S.a))h+=`<section><h2>Answers, only you can see these</h2><ol>${r.q.map(q=>`<li>${full(q)}</li>`).join('')}</ol></section>`;
   if(isQ(nx))h+=`<section><h2>Coming next</h2><p>${label(nx,r)}</p><p>Answer: ${full(item(nx,r))}</p></section>`;
   else if(nx)h+=`<section><h2>Coming next</h2><p>${nx.k==='recap'?'Recap of all ten questions':`End of round ${S.r+1}`}</p></section>`;
   $('priv').innerHTML=h;
@@ -236,7 +239,7 @@ function next(){
     if(!S.wait.length)S.a=false;
     S.r=to;S.i=0;
   }else{
-    S.i++;
+    S.i=sheet?steps.length-1:S.i+1;
     const k=steps[S.i].k;
     if(k==='end'||k==='recap'){
       if(!S.played.includes(S.r))S.played.push(S.r);
@@ -244,11 +247,11 @@ function next(){
       if(k==='recap')S.wait=[...S.wait,S.r].sort((a,b)=>a-b);
     }
   }
-  shown=false;draw();
+  shown=sheet=false;draw();
 }
 function prev(){
   if(S.r<0)return;
-  disarm();shown=false;
+  disarm();shown=sheet=false;
   if(S.i>0)S.i--;
   else if(S.a){S.a=false;S.r=-1}
   else S.r=-1;
@@ -258,12 +261,13 @@ function peek(){
   const x=steps[S.i];
   if(S.r<0||!x)return;
   if(x.k==='recap')return confirmed()?answers(S.r):draw();
+  if(x.k==='title'&&S.a){if(sheet)sheet=false;else if(confirmed())sheet=true;return draw()}
   if(x.k!=='q'&&x.k!=='eg')return;
   if(x.k==='q'&&!x.pass)return;
   shown=!shown;draw();
 }
-function goHome(){disarm();S.a=false;S.r=-1;S.i=0;shown=false;draw()}
-function jump(n){disarm();const pass=steps[S.i].pass;S.i=steps.findIndex(x=>x.k==='q'&&x.i===n&&!x.pass===!pass);shown=false;draw()}
+function goHome(){disarm();S.a=false;S.r=-1;S.i=0;shown=sheet=false;draw()}
+function jump(n){disarm();const pass=steps[S.i].pass;S.i=steps.findIndex(x=>x.k==='q'&&x.i===n&&!x.pass===!pass);shown=sheet=false;draw()}
 function save(){try{localStorage.setItem('quiz2026-site',JSON.stringify({r:S.r,i:S.i,a:S.a,from:S.from,played:S.played,wait:S.wait,teams:S.teams}))}catch{}}
 
 $('board').onclick=e=>{const b=e.target.closest('[data-r]');if(b){disarm();S.a=false;S.r=+b.dataset.r;S.i=0;draw()}};
@@ -284,7 +288,7 @@ $('grid').addEventListener('keydown',e=>{
   const d=e.target.dataset,i=+d.i+1;
   (d.j===undefined?$('n'+i):$(`p${i}-${d.j}`))?.focus();
 });
-$('next').onclick=next;$('prev').onclick=prev;$('peek').onclick=peek;
+$('next').onclick=next;$('all').onclick=()=>{S.i=steps.length-2;next()};$('prev').onclick=prev;$('peek').onclick=peek;
 addEventListener('click',e=>{if(e.detail&&e.target.closest?.('button'))document.activeElement?.blur()},true);
 $('toHome').onclick=goHome;
 addEventListener('keydown',e=>{
@@ -303,12 +307,16 @@ const boot=x=>{
   S.wait=S.wait||[];
   draw();
 };
-$('open').onclick=()=>window.open('players.html','quiz-players','popup,width=1280,height=720')?.focus();
+$('open').onclick=async()=>{
+  const u=new URL('../quiz/',location.href).href;
+  try{await navigator.clipboard.writeText(u);$('open').textContent='Copied'}catch{$('open').textContent=u}
+  setTimeout(()=>{$('open').textContent='Copy players’ link'},4000);
+};
 const fit=new ResizeObserver(()=>{$('pv').firstElementChild.style.transform=`scale(${$('pv').clientWidth/1280})`});
 fit.observe($('pv'));
 status(false);
 boot();
-ch.postMessage({who:1});
+connect();
 }
 </script>
 </body></html>

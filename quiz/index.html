@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Quiz 2026</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="quiz.css">
+<style>
+body{--c:#1c1420}
+#root{flex:1;min-height:0;display:flex;flex-direction:column}#board button{cursor:default;pointer-events:none}
+#stage{padding-bottom:2vh}#lead{padding-bottom:3vh}#wait{margin:auto;padding:16px;font-size:26px;font-weight:700;text-align:center}
+#lost{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#fff;color:#1c1420;border-radius:8px;padding:8px 14px;font-weight:700;white-space:nowrap}
+figure img{cursor:zoom-in}
+#zoom{position:fixed;inset:0;background:#1c1420;display:grid;place-items:center;padding:0;border:0;border-radius:0;width:100%;height:100%;cursor:zoom-out}#zoom img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+@media(max-width:700px){#board{grid-auto-rows:minmax(118px,1fr)}.pic .n{font-size:40px}.q h2{max-width:none}.ans{height:auto;min-height:104px;padding-block:14px}.ans:not(.on){min-height:0;height:0;padding:0;margin:0}.q.pic{padding-bottom:12px}.sheet{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px}.sheet h2{max-width:none}
+.recap.pics figure{height:16vh}
+#lead div{grid-template-columns:2em minmax(0,1fr) 2.6em;gap:10px}#lead i{display:none}}
+@media(max-height:480px) and (min-width:600px){.ans{height:74px}#top{padding-block:6px}.title svg{height:60vh}.ans span{font-size:15px;margin-top:2px}}
+</style></head><body>
+<div id="root"><p id="wait">Waiting for the quiz to start</p></div><div id="lost" hidden>Reconnecting…</div><button id="zoom" aria-label="Close picture" hidden></button>
+<script>
+{
+const LIVE='wss://quiz-live.cooperking.workers.dev',$=i=>document.getElementById(i),keep=[];
+let last='';
+function put(f){
+  if(!f||f.html===last)return;
+  if(!keep.length)f.pics.forEach(u=>{const i=new Image();i.src=u;keep.push(i)});
+  last=f.html;
+  document.body.style.cssText=f.css;
+  $('zoom').hidden=true;
+  $('root').innerHTML=f.html;
+  scrollTo(0,0);
+}
+if(window.top!==window){
+  const ch=new BroadcastChannel('quiz2026');
+  ch.onmessage=e=>put(e.data.frame);
+  ch.postMessage({hello:1});
+}else{
+  let ws,seen=0,timer;
+  const connect=()=>{
+    clearTimeout(timer);
+    const w=ws=new WebSocket(LIVE);
+    seen=Date.now();
+    w.onopen=()=>{seen=Date.now();$('lost').hidden=true};
+    w.onmessage=e=>{seen=Date.now();if(e.data!=='pong')put(JSON.parse(e.data).frame)};
+    w.onclose=()=>{if(w===ws){$('lost').hidden=false;clearTimeout(timer);timer=setTimeout(connect,1000+Math.random()*2000)}};
+  };
+  const renew=()=>{const w=ws;ws=null;w?.close();connect()};
+  setInterval(()=>{if(ws?.readyState===1){if(Date.now()-seen>25000)renew();else ws.send('ping')}},8000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(ws?.readyState!==1||Date.now()-seen>12000))renew()});
+  addEventListener('online',renew);
+  connect();
+  $('root').onclick=e=>{const i=e.target.closest('figure img');if(i){$('zoom').innerHTML=`<img src="${i.getAttribute('src')}" alt="">`;$('zoom').hidden=false}};
+  $('zoom').onclick=()=>{$('zoom').hidden=true};
+}
+}
+</script>
+</body></html>
