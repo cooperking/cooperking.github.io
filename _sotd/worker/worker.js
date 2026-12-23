@@ -436,9 +436,9 @@ export default {
       await env.MEDIA.put('diag/artist7.json', JSON.stringify(out, null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(e => console.log('diagArtist2: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once, half an hour after the faster search began: its runs, for checking
-      if (!env.MEDIA || Date.now() < Date.parse('2026-12-23T09:52:00Z') || await env.SOTD.get('diagArtistRuns1')) return;
-      await env.SOTD.put('diagArtistRuns1', String(Date.now()));
-      await env.MEDIA.put('diag/artist-runs.json', JSON.stringify((await env.SOTD.get('artistRuns', 'json')) || [], null, 1), { httpMetadata: { contentType: 'application/json' } });
+      if (!env.MEDIA || Date.now() < Date.parse('2026-12-23T10:26:00Z') || await env.SOTD.get('diagArtistRuns2')) return;
+      await env.SOTD.put('diagArtistRuns2', String(Date.now()));
+      await env.MEDIA.put('diag/artist-runs2.json', JSON.stringify((await env.SOTD.get('artistRuns', 'json')) || [], null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(e => console.log('diagArtistRuns: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
