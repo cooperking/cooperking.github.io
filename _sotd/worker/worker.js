@@ -1213,7 +1213,14 @@ async function factsSignoff(request, env, videoOnly, ctx) {   // (videoOnly: /fa
 // the day. If any artist has their own personal playlists, I'd like that added to a google sheet"). Every 10 minutes, a few at a
 // time (all his songs' artists, the newest first): KV artistDone { artist id: { n: name, f: when followed, p: when looked } }.
 // The sheet is made and written by his mailer (Apps Script, as him: op 'sheet'); rows it couldn't take wait in artistRowsQ.
-const ARTIST_FOLLOW_RUN = 40, ARTIST_LOOK_RUN = 4;
+const ARTIST_FOLLOW_RUN = 40, ARTIST_LOOK_RUN = 8;
+// an account that's the artist's own: its name or username the artist's, give or take "official", "music", "band", "records" and the like
+// around it ("Clairo Official", "bigthiefband", "pulpmusic"): John, 23 Dec 2026, "We need those playlists"
+const ARTIST_FLUFF = /^(?:the|its|official|real)*(.*?)(?:official|offical|music|band|hq|records|recordings|uk|us|tv|playlists?|spotify|page)*$/;
+function artistOwns(ow, name) {
+  const a = artistKey(name); if (!a || a.length < 3) return false;
+  return [ow.display_name, ow.id].some(x => { const k = artistKey(x); return !!k && (k === a || (k.match(ARTIST_FLUFF) || [])[1] === a); });
+}
 function artistKey(t) { return String(t || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, ''); }
 async function artistWatch(env) {
   if (Date.now() - (Number(await env.SOTD.get('artistWatchAt')) || 0) < 10 * 60e3) return;
@@ -1245,16 +1252,24 @@ async function artistWatch(env) {
     }
   }
   // their own playlists: Spotify's search for playlists under the artist's name, kept where the account that made it has the artist's name
-  const look = order.filter(o => !(done[o.id] && done[o.id].p)).slice(0, ARTIST_LOOK_RUN), rows = [];
+  // (p2: looked at with the wider search, three pages of results and names like "Clairo Official": every artist again, only new playlists added)
+  const look = order.filter(o => !(done[o.id] && done[o.id].p2)).slice(0, ARTIST_LOOK_RUN), rows = [];
   for (const o of look) {
     try {
-      const j = await spotify(token, '/search?type=playlist&limit=10&market=GB&q=' + encodeURIComponent(o.n));
-      for (const pl of ((j.playlists || {}).items || []).filter(Boolean)) {
+      let items = [];
+      for (const off of [0, 10, 20]) {
+        const j = await spotify(token, '/search?type=playlist&limit=10&offset=' + off + '&market=GB&q=' + encodeURIComponent(o.n));
+        const got = ((j.playlists || {}).items || []).filter(Boolean); items = items.concat(got);
+        if (got.length < 10) break;
+      }
+      const ids = new Set();
+      for (const pl of items) {
         const ow = pl.owner || {};
-        if (!ow.id || ow.id === 'spotify' || artistKey(ow.display_name) !== artistKey(o.n)) continue;
+        if (!ow.id || ow.id === 'spotify' || ids.has(pl.id) || !artistOwns(ow, o.n)) continue;
+        ids.add(pl.id);
         rows.push([o.n, pl.name || '', (pl.external_urls || {}).spotify || 'https://open.spotify.com/playlist/' + pl.id, ow.display_name || ow.id, ((pl.items || pl.tracks || {}).total) || '', o.song, new Date().toISOString().slice(0, 10), pl.id]);
       }
-      done[o.id] = Object.assign(done[o.id] || {}, { n: o.n, p: Date.now() });
+      done[o.id] = Object.assign(done[o.id] || {}, { n: o.n, p: Date.now(), p2: Date.now() });
     } catch (e) { out.lookErr = String(e.message).slice(0, 200); break; }
   }
   await env.SOTD.put('artistDone', JSON.stringify(done));
@@ -1267,7 +1282,7 @@ async function artistWatch(env) {
     if (j && j.ok) { q.forEach(r => seen.add(r[7])); await env.SOTD.put('artistPlSeen', JSON.stringify([...seen].slice(-5000))); await env.SOTD.delete('artistRowsQ'); if (j.url) await env.SOTD.put('artistSheetUrl', j.url); out.sheet = q.length; }
     else { await env.SOTD.put('artistRowsQ', JSON.stringify(q.slice(-500))); out.sheetErr = String((j && j.error) || (r && r.status) || 'no answer').slice(0, 160); }
   }
-  out.left = order.filter(o => !(done[o.id] && done[o.id].f)).length + ' to follow, ' + order.filter(o => !(done[o.id] && done[o.id].p)).length + ' to look at';
+  out.left = order.filter(o => !(done[o.id] && done[o.id].f)).length + ' to follow, ' + order.filter(o => !(done[o.id] && done[o.id].p2)).length + ' to look at';
   await kvSoft(env, 'artistWatchLast', JSON.stringify(out));
 }
 async function johnFilesWatch(env) {
