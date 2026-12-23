@@ -19048,33 +19048,35 @@ def serve():
     def quiz_once():   # (once: a clip of each of Dad's favourites, for a quiz: numbered in a shuffled order, each made to play anywhere
         # (H.264, AAC stereo, the sound evened out between films), with the answers on their own, and the lot joined into one film with a number
         # card before each clip; in their own folder on the G-Drive, outside the media server's libraries: John, 23 Dec 2026, "can you find a
-        # clip of each of Dad's favourites to play in a quiz later". The times were found from the films' subtitles and frames.)
-        mk = os.path.expanduser('~/Grifflix/quiz-dads-1.done')
+        # clip of each of Dad's favourites to play in a quiz later". The times were found from the films' subtitles and frames.
+        # Made again with each clip 30 seconds at most, the best 30 seconds of each scene, from the films themselves, in the same order: John,
+        # 23 Dec 2026, "can you cut each clip to a maximum of thirty seconds".)
+        mk = os.path.expanduser('~/Grifflix/quiz-dads-2.done')
         if os.path.exists(mk):
             return
         time.sleep(90)
         CLIPS = [   # (the media server's id, the film, its year, from, to (minutes:seconds in Grifflix's own file), the scene)
-            ('0ce5d7b55d5e53752421670fed103a76', 'Road to Perdition', 2002, '99:20', '100:58', 'in the rain: "I\'m glad it\'s you"'),
-            ('c6e20f0a0b9b9a36304b04c2d766a779', 'Saving Private Ryan', 1998, '4:15', '5:46', 'the landing craft heading for Omaha Beach'),
-            ('e8eb6ef7ee9cd0ada6ec62ec3423b80d', 'Manchester by the Sea', 2016, '117:10', '118:37', 'Randi and Lee in the street'),
-            ('0294725eeb70ca3a011774a2a79dca9d', 'Mississippi Burning', 1988, '108:30', '109:52', "Anderson takes over the shave at the barber's"),
-            ('82708106e9b9bf919412d9035e8560fd', 'To Kill a Mockingbird', 1962, '102:15', '103:26', '"Miss Jean Louise, stand up. Your father\'s passing."'),
-            ('03bc4aac20d9aa7cd1182a026cbfdc86', 'Unforgiven', 1992, '107:56', '109:22', '"It\'s a hell of a thing, killing a man"'),
-            ('b2e6ea849e07fd56521ec4a4b0202ba0', 'Witness', 1985, '73:55', '75:10', 'the barn raising'),
-            ('c67f2b71862513ea2882a101d1813a39', 'A Man for All Seasons', 1966, '112:45', '114:05', '"Why Richard, it profits a man nothing to give his soul for the whole world ... but for Wales!"'),
-            ('edc047b42472a3cf09d13b4d4879b744', 'Starman', 1984, '39:38', '41:02', '"Red light stop, green light go, yellow light go very fast"'),
-            ('079fb397eb9aa297224673629d5361a5', 'Places in the Heart', 1984, '106:50', '108:09', 'the last scene: communion in church'),
-            ('1d16074ea940b1307d992e1183016043', 'Of Gods and Men', 2010, '105:54', '107:25', 'the last supper, to Swan Lake'),
-            ('fceabc3a8fb4c773ea1d5428854dd99e', 'The Godfather', 1972, '22:15', '23:28', '"I\'m going to make him an offer he can\'t refuse."'),
-            ('425db3b8cefc9e6ab31c47ed5696a7ae', 'The Shawshank Redemption', 1994, '68:15', '69:58', 'Andy plays Mozart over the loudspeakers'),
-            ('559df53f45726f86471a4ffcd1dee156', 'Only Two Can Play', 1962, '19:34', '21:00', 'John Lewis at the library, with Liz in the flowered hat'),
-            ('c43fab7b90358f39476bc5a4107b20b8', "The Nun's Story", 1959, '104:27', '105:23', 'Dr Fortunati tells Sister Luke she will never be the nun her convent expects'),
-            ('424d30f6e1f30d85615ede1a0d1a2f1b', 'Psycho', 1960, '46:57', '47:58', 'the shower'),
-            ('05b01cfa76c3f93cc14b8f3c8eccabc1', 'Hell or High Water', 2016, '49:00', '50:38', 'the T-Bone Cafe waitress'),
-            ('8eb3cb6cc715cfe1af0bc4693c9318d4', 'The Green Mile', 1999, '161:06', '162:08', '"I\'m tired, boss"'),
-            ('ab11ef8f3d0c05ace0bcaf38c929d64d', 'No Country for Old Men', 2007, '23:20', '25:00', 'the coin toss'),
-            ('a3a2260ef1fc14b245e07e10ee738876', 'GoodFellas', 1990, '32:10', '33:45', 'into the Copacabana through the kitchen'),
-            ('3daf7162425d002c8e111a80c3965b37', 'The Remains of the Day', 1993, '89:34', '91:04', 'Miss Kenton takes the book from Stevens'),
+            ('0ce5d7b55d5e53752421670fed103a76', 'Road to Perdition', 2002, '100:10', '100:40', 'in the rain: "I\'m glad it\'s you"'),
+            ('c6e20f0a0b9b9a36304b04c2d766a779', 'Saving Private Ryan', 1998, '4:20', '4:50', "the landing craft: Captain Miller's shaking hand"),
+            ('e8eb6ef7ee9cd0ada6ec62ec3423b80d', 'Manchester by the Sea', 2016, '117:50', '118:20', 'Randi and Lee in the street'),
+            ('0294725eeb70ca3a011774a2a79dca9d', 'Mississippi Burning', 1988, '109:20', '109:50', "Anderson takes over the shave at the barber's"),
+            ('82708106e9b9bf919412d9035e8560fd', 'To Kill a Mockingbird', 1962, '102:56', '103:26', '"Miss Jean Louise, stand up. Your father\'s passing."'),
+            ('03bc4aac20d9aa7cd1182a026cbfdc86', 'Unforgiven', 1992, '107:56', '108:26', '"It\'s a hell of a thing, killing a man"'),
+            ('b2e6ea849e07fd56521ec4a4b0202ba0', 'Witness', 1985, '74:30', '75:00', 'the barn raising'),
+            ('c67f2b71862513ea2882a101d1813a39', 'A Man for All Seasons', 1966, '113:35', '114:05', '"Why Richard, it profits a man nothing to give his soul for the whole world ... but for Wales!"'),
+            ('edc047b42472a3cf09d13b4d4879b744', 'Starman', 1984, '40:31', '41:01', '"Red light stop, green light go, yellow light go very fast"'),
+            ('079fb397eb9aa297224673629d5361a5', 'Places in the Heart', 1984, '107:37', '108:07', 'the last scene: communion in church'),
+            ('1d16074ea940b1307d992e1183016043', 'Of Gods and Men', 2010, '106:06', '106:36', 'the last supper, to Swan Lake'),
+            ('fceabc3a8fb4c773ea1d5428854dd99e', 'The Godfather', 1972, '22:52.2', '23:22.2', '"I\'m going to make him an offer he can\'t refuse."'),
+            ('425db3b8cefc9e6ab31c47ed5696a7ae', 'The Shawshank Redemption', 1994, '68:50', '69:20', 'Andy plays Mozart over the loudspeakers'),
+            ('559df53f45726f86471a4ffcd1dee156', 'Only Two Can Play', 1962, '19:40', '20:10', 'John Lewis at the library, with Liz in the flowered hat'),
+            ('c43fab7b90358f39476bc5a4107b20b8', "The Nun's Story", 1959, '104:47.2', '105:16.2', 'Dr Fortunati tells Sister Luke she will never be the nun her convent expects'),
+            ('424d30f6e1f30d85615ede1a0d1a2f1b', 'Psycho', 1960, '47:28', '47:58', 'the shower'),
+            ('05b01cfa76c3f93cc14b8f3c8eccabc1', 'Hell or High Water', 2016, '49:36', '50:06', 'the T-Bone Cafe waitress'),
+            ('8eb3cb6cc715cfe1af0bc4693c9318d4', 'The Green Mile', 1999, '161:24.8', '161:54.8', '"I\'m tired, boss"'),
+            ('ab11ef8f3d0c05ace0bcaf38c929d64d', 'No Country for Old Men', 2007, '23:27', '23:57', 'the coin toss'),
+            ('a3a2260ef1fc14b245e07e10ee738876', 'GoodFellas', 1990, '32:52', '33:22', 'into the Copacabana through the kitchen'),
+            ('3daf7162425d002c8e111a80c3965b37', 'The Remains of the Day', 1993, '90:24', '90:54', 'Miss Kenton takes the book from Stevens'),
         ]
         rep = {'started': int(time.time()), 'clips': [], 'reel': None}
         rep_f = os.path.expanduser('~/Grifflix/quiz-dads.json')
@@ -19086,7 +19088,7 @@ def serve():
             ff = next((c for c in ('/Applications/Jellyfin.app/Contents/MacOS/ffmpeg', '/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg') if os.path.exists(c)), 'ffmpeg')
             out = "/Volumes/G-Drive/Grifflix/Quiz/Dad's favourites"
             os.makedirs(out, exist_ok=True)
-            work = os.path.join(out, '.making')
+            work = os.path.join(out, '.making2')   # (not .making: the first round's last ffmpeg may still be writing there)
             os.makedirs(work, exist_ok=True)
 
             def secs(t):
@@ -19160,6 +19162,12 @@ def serve():
                 rc, err = run([ff, '-hide_banner', '-nostdin', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy',
                                '-movflags', '+faststart', reel_tmp], 1800)
                 if rc == 0 and os.path.exists(reel_tmp):
+                    for o_ in os.listdir(out):   # (the first round's, with its longer clips)
+                        if o_.startswith("Dad's favourites quiz (all ") and o_.endswith('.mp4'):
+                            try:
+                                os.remove(os.path.join(out, o_))
+                            except Exception:
+                                pass
                     reel = os.path.join(out, "Dad's favourites quiz (all %d clips).mp4" % len(made))
                     os.replace(reel_tmp, reel)
                     rep['reel'] = {'ok': True, 'mb': round(os.path.getsize(reel) / 1e6, 1), 'numbers': cards}
@@ -19167,10 +19175,11 @@ def serve():
                 else:
                     rep['reel'] = {'ok': False, 'err': err[-300:]}
                     log('Quiz: the one film wasn’t made: %s' % err[-200:])
-            try:
-                shutil.rmtree(work)
-            except Exception:
-                pass
+            for w_ in (work, os.path.join(out, '.making')):
+                try:
+                    shutil.rmtree(w_)
+                except Exception:
+                    pass
             rep['done'] = int(time.time())
             json.dump(rep, open(rep_f, 'w'), ensure_ascii=False, indent=1)
             log('Quiz: %d of %d clips made, in G-Drive › Grifflix › Quiz › Dad’s favourites' % (len(made), len(CLIPS)))
