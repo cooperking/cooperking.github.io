@@ -8,24 +8,39 @@ const player=new Audio(),files={};
 let unlocked=false,active=false;
 player.preload='auto';
 const path=n=>files[n]||`music-${n}.mp3`;
-function load(){for(const n of ['jingle','bell','intro','hal','win'])fetch(`music-${n}.mp3`).then(r=>r.ok?r.blob():null).then(b=>{if(b)files[n]=URL.createObjectURL(b)}).catch(()=>{})}
+// Every file is fetched whole when the page opens, the longest wait first
+let loading=false;
+async function load(){
+  if(loading)return;loading=true;
+  for(const n of ['intro','jingle','bell','hal','win'])for(let k=0;k<4&&!files[n];k++){
+    try{const r=await fetch(`music-${n}.mp3`);if(!r.ok)throw 0;files[n]=URL.createObjectURL(await r.blob())}
+    catch{await new Promise(r=>setTimeout(r,1500*(k+1)))}
+  }
+}
 function wake(){
   if(active){if(player.paused)player.play().then(()=>{unlocked=true}).catch(()=>{});return}
   if(unlocked||!player.paused)return;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   player.src='blank.mp3';player.play().then(()=>{unlocked=true}).catch(()=>{});
 }
-// Plays a file in time with a clock, and starts it again if the device interrupts it
-function track(name,now,len,blocked,quiet=[0,0]){
-  let dead=false;active=true;player.src=path(name);
+// Plays a file alongside the scenes, and starts it again if the device interrupts it.
+// Small differences move the scenes, not the music. The whole file is used once it's here; until then nothing plays before `hold` seconds
+function track(name,now,shift,len,blocked,quiet=[0,0],hold=0){
+  let dead=false,using='',moved=-9;active=true;
   const sync=()=>{
-    const t=now();if(dead)return;
+    if(dead)return;
+    const t=now(),whole=files[name];
     if(t>=len){if(!player.paused&&t>len+1)player.pause();return}
+    if(!using&&!whole&&t<hold)return;
+    if(!using||(using==='part'&&whole&&(t<hold||player.readyState<3))){using=whole?'whole':'part';player.pause();player.src=path(name)}
     if(t>quiet[0]&&t<quiet[1])return;
-    if(player.paused){player.currentTime=Math.max(0,t);player.play().then(()=>document.querySelector('.snd')?.remove()).catch(e=>{if(e.name==='NotAllowedError')blocked?.()})}
-    else if(player.readyState>2&&Math.abs(player.currentTime-t)>.3)player.currentTime=t;
+    if(player.paused){player.currentTime=Math.max(0,t);player.play().then(()=>document.querySelector('.snd')?.remove()).catch(e=>{if(e.name==='NotAllowedError')blocked?.()});return}
+    if(player.readyState<3||player.seeking)return;
+    const d=player.currentTime-t;
+    if(Math.abs(d)>1.5){if(t-moved>6){moved=t;player.currentTime=t}}
+    else if(Math.abs(d)>.2)shift(d);
   };
-  sync();const timer=setInterval(sync,700);
+  sync();const timer=setInterval(sync,500);
   return()=>{dead=true;active=false;clearInterval(timer);player.pause()};
 }
 function once(name){if(run)return;player.src=path(name);player.play().catch(()=>{})}
@@ -39,15 +54,16 @@ function stop(){if(!run)return;run.quiet?.();run.dead=true;run.hush?.();run.el.r
 
 function start(rounds,from,win){
   stop();
-  const el=document.createElement('div'),t0=performance.now()-from*1000,me=run={el};
+  const el=document.createElement('div'),me=run={el};
+  let t0=performance.now()-from*1000;
   el.id='show';document.body.append(el);
   const now=()=>(performance.now()-t0)/1000;
   const sound=()=>{
-    me.hush=track(win?'win':'intro',now,win?WIN+14.5:END+1.5,()=>{
+    me.hush=track(win?'win':'intro',now,d=>{t0-=d*1000},win?WIN+14.5:END+1.5,()=>{
       if(me.dead||el.querySelector('.snd'))return;
       const b=document.createElement('button');b.className='snd';b.textContent='Tap for sound';el.append(b);
       b.onclick=()=>{b.remove();player.currentTime=now();player.play().catch(()=>{})};
-    });
+    },[0,0],win?0:PRE-3);
   };
   el.innerHTML='<div class="cur cl"></div><div class="cur cr"></div><div class="pel"></div><div class="spot s1"></div><div class="spot s2"></div><div id="act" style="inset:0;z-index:1"></div><div id="talk" style="inset:0;z-index:7"></div><div class="words"></div><canvas></canvas>';
   const act=el.querySelector('#act'),talk=el.querySelector('#talk');
@@ -141,11 +157,12 @@ const CRACK=NOTES[NOTES.length-1].t+NOTES[NOTES.length-1].d-.9,HALEND=CRACK+8;
 const BRAIN='<svg viewBox="0 0 300 300" aria-hidden="true"><defs><radialGradient id="glow"><stop offset="0" stop-color="#8fdcff" stop-opacity=".75"/><stop offset=".45" stop-color="#2f8fe0" stop-opacity=".28"/><stop offset="1" stop-color="#2f8fe0" stop-opacity="0"/></radialGradient><radialGradient id="core"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#e3f6ff"/><stop offset="1" stop-color="#7ccaff"/></radialGradient></defs><circle class="mouth" cx="150" cy="150" r="104" fill="url(#glow)"/><circle class="core" cx="150" cy="150" r="42" fill="url(#core)"/></svg>';
 function hal(from,name){
   stop();
-  const el=document.createElement('div'),t0=performance.now()-from*1000,me=run={el},now=()=>(performance.now()-t0)/1000;
+  let t0=performance.now()-from*1000;
+  const el=document.createElement('div'),me=run={el},now=()=>(performance.now()-t0)/1000;
   el.id='show';el.className='hal';document.body.append(el);
   el.innerHTML=`<div class="desk"><div class="btn">Restart quiz</div><div class="load"><i></i></div><svg class="ptr" viewBox="0 0 24 30"><path d="M2 2v22l6-5 4 9 4-2-4-9h8z" fill="#fff" stroke="#1c1420" stroke-width="2"/></svg></div><div class="brain">${BRAIN}<p></p></div><canvas width="192" height="108"></canvas><div class="bars"><div>${['#c8c8c8','#c9b52b','#2fb5b0','#35a83a','#b23bb0','#c4302b','#2b3fc0'].map(c=>`<i style="background:${c}"></i>`).join('')}</div><b>Please stand by</b></div>`;
   const cap=el.querySelector('.brain p'),mouth=el.querySelector('.mouth');
-  const speak=t=>{try{const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.82;u.pitch=.75;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}};
+  const speak=t=>{if(player.muted)return;try{const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.82;u.pitch=.75;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}};
   me.quiet=()=>{try{speechSynthesis.cancel()}catch{}};
   const line=(a,b)=>{cap.innerHTML=TUNE.slice(a,b).map((n,i)=>`<span>${n[0]}${/^(Dai|an|cra|sty|mar)$/.test(n[0])?'':' '}</span>`).join('')};
   const cues=[
@@ -176,7 +193,7 @@ function hal(from,name){
     requestAnimationFrame(tick);
   };
   tick();
-  if(from<HALEND)me.hush=track('hal',now,HALEND+.5,null,[6.1,SONG-.3]);
+  if(from<HALEND)me.hush=track('hal',now,d=>{t0-=d*1000},HALEND+.5,null,[6.1,SONG-.3]);
 }
 window.quizIntro={player,jingle,bell,load,wake,hal,HALEND,start,stop,END};
 }
