@@ -100,6 +100,14 @@ img { display: block; }
 .hbtns { display: flex; gap: 10px; align-items: center; }
 
 /* the calendars you can look at: Movie of the Day, yours, others' */
+/* the Christmas quiz: a button on the home page only */
+#quizgo { display: none; }
+#main.homeview ~ #quizgo:not([hidden]) { position: fixed; right: calc(18px + env(safe-area-inset-right)); top: var(--quiztop, 84px); z-index: 40; display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 18px 0 14px; border-radius: 99px; background: #b3202c; color: #fff; font: 600 16px/1 var(--sans); text-decoration: none; box-shadow: 0 3px 14px rgba(0, 0, 0, .35); }
+#quizgo svg { width: 20px; height: 20px; flex: none; }
+#quizgo:focus-visible, html.tv #quizgo:focus { outline: 3px solid #fff !important; outline-offset: 3px; box-shadow: 0 0 0 8px #000 !important; }
+html.tv #main.homeview ~ #quizgo:not([hidden]) { font-size: 20px; min-height: 54px; padding: 0 24px 0 18px; right: 48px; }
+html.phone #main.homeview ~ #quizgo:not([hidden]) { top: auto; bottom: calc(88px + env(safe-area-inset-bottom)); }
+html.still #quizgo { display: none !important; }
 .cals { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 4px 12px; }
 .cals::-webkit-scrollbar { display: none; }
 .cals .pill { flex: none; }
@@ -3419,6 +3427,7 @@ html:not(.phone):not(.tv):not(.mob) #sheet:has(.tcal) .tcal { padding-top: 74px 
   </header>
   <div id="note"></div>
   <main id="main"></main>
+  <a id="quizgo" href="https://cooperking.github.io/quiz/" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M12 6 9.500 3.800M12 6l2.500-2.200M12 18l-2.500 2.200M12 18l2.500 2.200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Christmas quiz</a>
 </div>
 
 <dialog id="sheet"><div class="sheet" id="sheetIn"></div></dialog>
@@ -4472,6 +4481,15 @@ $$('[data-go]').forEach(function (b) { b.addEventListener('click', function () {
   if (g === 'browse' && VIEW() === 'themes' && S.view === 'home') return browseSheet('movies');   // (the month's theme stays behind: Browse and Collections as pop-ups in its style)
   location.hash = '#' + g; }); });
 
+/* --- the Christmas quiz's button: shown until 1 January 2027; the Fire TV app opens addresses under /grifflix inside itself */
+(function () {
+  var q = $('#quizgo'); if (!q || Date.now() > Date.parse('2027-01-02T00:00:00Z')) return;
+  if (/GRIFFLIXTV\//.test(navigator.userAgent)) q.href = 'https://cooperking.github.io/grifflix/quiz/';
+  q.hidden = false;
+  // (kept just below the bar, whatever its height)
+  var place = function () { var h = $('.bar-top'), b = h && h.getBoundingClientRect(); if (b && b.height && b.bottom > 0) document.documentElement.style.setProperty('--quiztop', Math.round(b.bottom + (TV ? 14 : 8)) + 'px'); };
+  place(); addEventListener('resize', place); addEventListener('load', place); setTimeout(place, 1500);
+})();
 /* --- home: a calendar (Movie of the Day, or someone's own) and the rows */
 function home() {
   var main = $('#main');
@@ -11011,6 +11029,12 @@ document.addEventListener('keydown', function (e) {
     calStep(k === 'right' ? 1 : -1, k === 'right' ? 'first' : 'last');
     return;
   }
+  var qz = $('#quizgo'), qzOn = qz && qz.offsetParent !== undefined && getComputedStyle(qz).display !== 'none' && !dlg.open;
+  if (ae && ae === qz && k !== 'ok') {   // the quiz's button: up to the bar, down to what's below
+    if (k === 'up') { e.preventDefault(); document.documentElement.classList.remove('barhide'); var qb = barSearch(); if (qb) qb.focus(); return; }
+    if (k === 'down' || k === 'left') { var qd = VIEW() === 'themes' && ($('#cal button.front') || $('#cal .tday.has') || $('#cal button[data-day]')); if (qd) { e.preventDefault(); qd.focus({ preventScroll: true }); return; } }
+  }
+  if (qzOn && k === 'down' && S.view === 'home' && ae && ae.closest && ae.closest('.bar-top')) { e.preventDefault(); qz.focus({ preventScroll: true }); return; }   // down from the bar: the quiz's button
   if (ae && ae.id === 'tinspo') {   // the caption: back up (or along) to the day you were on
     if (k === 'up' || k === 'left' || k === 'right') { e.preventDefault(); var fr = $('#cal button.front') || $('#cal .tday.has'); if (fr) fr.focus({ preventScroll: true }); return; }
     if (k === 'down') { e.preventDefault(); return; }
