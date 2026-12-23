@@ -83,6 +83,7 @@
 .bonus #spot{height:100%;position:relative;background:#000;border-radius:10px;overflow:hidden;display:grid;place-items:center}
 #spot video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #spot svg{width:38%;height:60%}#spot.on svg{visibility:hidden}
+#spot .cload{position:absolute!important;z-index:2;left:0;right:0;top:auto;bottom:6%;opacity:1;text-align:center;font-weight:800;font-size:clamp(20px,2.4vw,36px);color:#fff;margin:0}
 #spot button{position:absolute;z-index:2;min-height:64px;font-size:24px;background:#f6b91c;color:#1c1420}
 #keep{position:fixed;width:2px;height:2px;left:0;bottom:0;opacity:0;pointer-events:none}
 @media(max-width:700px){.q.bonus{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center}.bonus #spot{height:auto;aspect-ratio:16/9}}
