@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="quiz.css">
 <link rel="stylesheet" href="intro.css?v=b3a9152644">
-<style>#keep.show{opacity:1;z-index:5;object-fit:contain;background:#000;border-radius:10px}#keep.show.over{z-index:15}@media(min-width:701px){#cb{top:4.5vh;right:5vw}body.clued #play:has(.qa){padding-top:max(7vh,34px)}}</style>
+<style>html.nvon,html.nvon body{background:transparent!important}html.nvon::before,html.nvon::after,html.nvon body::before,html.nvon body::after{display:none!important}html.nvon body *{visibility:hidden!important}html.nvon #leave{visibility:visible!important}#keep.show{opacity:1;z-index:5;object-fit:contain;background:#000;border-radius:10px}#keep.show.over{z-index:15}@media(min-width:701px){#cb{top:4.5vh;right:5vw}body.clued #play:has(.qa){padding-top:max(7vh,34px)}}</style>
 <style>
 body{--c:#1c1420}
 #root{flex:1;min-height:0;display:flex;flex-direction:column}#board button{cursor:default;pointer-events:none}
@@ -62,6 +62,21 @@ function put(f){
 // One video element is kept for every clip, so the tap on Join lets each clip play with sound
 const vid=$('keep');
 let playing=0,checked,checkRun=0;
+// The Fire TV app plays video itself, full screen behind the page, which turns see-through once there is a picture
+const app=window.GRIFFLIXTV&&GRIFFLIXTV.nvOpen?GRIFFLIXTV:null;
+let appN=0,appOn=false;
+function appStop(){if(!appOn)return;appOn=false;appN++;document.documentElement.classList.remove('nvon');try{app.nvStop()}catch{}}
+function appPlay(src,told){
+  appStop();appOn=true;const n=++appN,clear=()=>{if(appOn&&n===appN)document.documentElement.classList.add('nvon')};
+  window.__nv=m=>{
+    if(!m||m.n!==n||n!==appN)return;
+    if(m.e==='picture'){clear();told('picture')}
+    else if(m.e==='playing')setTimeout(clear,1500);
+    else if(m.e==='ended'){appStop();told('ended')}
+    else if(m.e==='error'||m.e==='novideo'){appStop();told('error')}
+  };
+  try{app.nvVolume(1);app.nvOpen(new URL(src,document.baseURI).href,0,true,n)}catch{appStop();told('error')}
+}
 // The video stays where it is in the page and is laid over the box it plays in, once it has a picture
 let box=null;
 function lay(){
@@ -75,18 +90,18 @@ function layOff(){box=null;vid.classList.remove('show','over');vid.style.cssText
 vid.addEventListener('playing',()=>{if(box)vid.classList.add('show')});
 // Sound check: half the tune as music, the other half as a film clip
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-function closeCheck(){checkRun++;if($('sc').hidden)return;$('sc').hidden=true;vid.pause();vid.onended=ended;layOff()}
+function closeCheck(){checkRun++;if($('sc').hidden)return;$('sc').hidden=true;vid.pause();vid.onended=ended;appStop();layOff()}
 async function soundCheck(){
   if(!$('join').hidden&&window.top===window)return;
   closeCheck();const me=++checkRun,say=t=>{$('sm').textContent=t};
   $('sc').hidden=false;$('sq').hidden=$('sa').hidden=$('sx').hidden=$('st').hidden=true;$('sv').hidden=true;
   say('First, the music…');quizIntro.jingle(1);
   await wait(2900);if(me!==checkRun)return;
-  say('Now a film clip…');$('sv').hidden=false;vidFor='';layIn($('sv'));vid.src='soundcheck.mp4';
-  let blocked=false,going=false;vid.addEventListener('playing',()=>{going=true},{once:true});
-  vid.play().catch(x=>{if(x.name==='NotAllowedError')blocked=true});
+  say('Now a film clip…');$('sv').hidden=false;vidFor='';if(!app){layIn($('sv'));vid.src='soundcheck.mp4'}
+  let blocked=false,going=false;if(app)appPlay('soundcheck.mp4',w=>{going=true});
+  else{vid.addEventListener('playing',()=>{going=true},{once:true});vid.play().catch(x=>{if(x.name==='NotAllowedError')blocked=true})}
   for(let k=0;k<40&&!blocked&&!going;k++)await wait(250);
-  await wait(blocked?300:3600);if(me!==checkRun)return;layOff();
+  await wait(blocked?300:3600);if(me!==checkRun)return;appStop();layOff();
   $('sv').hidden=true;$('sa').hidden=true;
   if(blocked){say('This device blocked the clip. Choose Test again.');$('sa').hidden=false;return}
   if(window.top!==window)return closeCheck();
@@ -110,11 +125,12 @@ $('sq').onclick=e=>{
   $('st').replaceChildren(...(y==='both'?[]:tips(y)).map(t=>{const i=document.createElement('li');i.textContent=t;return i}));
 };
 
-function park(){if(playing||box){vid.pause();playing=0}layOff()}
+function park(){if(app){appStop();playing=0;return}if(playing||box){vid.pause();playing=0}layOff()}
 // Coming clips are downloaded whole, one after another, the one on screen first. One that can't be downloaded plays as it arrives
 const whole={},fails={};
 let wanted=[],busy='',stopBusy,vidFor='',latest;
 function fetchClips(a){
+  if(app)return;
   wanted=a;
   for(const u in whole)if(!a.includes(u)&&u!==vidFor){URL.revokeObjectURL(whole[u]);delete whole[u]}
   pull();
@@ -142,6 +158,13 @@ function loading(u,n){
 function clip(c){
   latest=c;
   if(!c)return park();
+  if(app){
+    const spot=$('spot'),say=t=>{let l=spot.querySelector('.cload');if(!t)return l?.remove();if(!l){l=document.createElement('p');l.className='cload';spot.append(l)}l.textContent=t};
+    if(!c.play){park();if(spot)say('');return}
+    if(!spot||playing===c.play||!$('join').hidden)return;
+    playing=c.play;say('Clip loading');
+    return appPlay(c.src,w=>say(w==='error'?'This TV couldn’t play the clip':''));
+  }
   if(!whole[c.src]){
     if(!c.play){park();$('spot')?.classList.remove('on');$('spot')?.querySelector('.cload')?.remove();return}
     if(due()){park();loading(c.src,0);return pull()}
@@ -258,7 +281,7 @@ if(window.top!==window){
   connect();
   $('join').hidden=false;
   keepAwake();choose();
-  $('in').onclick=()=>{near.postMessage({joined:1});quizIntro.wake();try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{}if(!playing){vidFor='';vid.src='blank.mp4';vid.play().catch(()=>{}).then(()=>{if(!playing&&$('sc').hidden)clip(latest)})}$('join').hidden=true;keepAwake()};
+  $('in').onclick=()=>{near.postMessage({joined:1});quizIntro.wake();try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{}if(!playing&&!app){vidFor='';vid.src='blank.mp4';vid.play().catch(()=>{}).then(()=>{if(!playing&&$('sc').hidden)clip(latest)})}$('join').hidden=true;keepAwake();if(app)clip(latest)};
   document.addEventListener('click',()=>quizIntro.wake());
   $('root').onclick=e=>{const i=e.target.closest('figure img');if(i){$('zoom').innerHTML=`<img src="${i.getAttribute('src')}" alt="">`;$('zoom').hidden=false}};
   $('zoom').onclick=()=>{$('zoom').hidden=true};
