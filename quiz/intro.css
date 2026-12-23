@@ -100,3 +100,10 @@
 #interval .nag{display:none}
 #interval.late>div{display:none}#interval.late .nag{display:block;margin:0;font-size:min(6.6vw,12vh);line-height:1.08;text-wrap:balance;animation:pop .5s cubic-bezier(.2,1.8,.4,1)}
 @media(max-aspect-ratio:1/1){#interval.late .nag{font-size:12.5vw;min-height:4.4em;display:flex;align-items:end;justify-content:center}}
+#show .say small{display:block;font-size:.55em;font-weight:500;margin-bottom:.25em}
+#show .champ{--a:#a3142b;--b:#d3233a}
+#show .champ .cup{position:absolute;left:0;right:0;top:3vh;height:min(33vh,62vw);animation:letter .7s cubic-bezier(.3,1.6,.5,1)}#show .champ .cup svg{height:100%;animation:wob 1.6s ease-in-out infinite}
+#show .champ h1{top:37vh;padding:0 4vw;font-size:clamp(34px,min(calc(150vw / var(--k)),19vh),240px);line-height:.95;white-space:normal;text-wrap:balance;-webkit-text-stroke-width:.07em}
+#show .champ h1 span{animation:slam .5s cubic-bezier(.2,1.5,.4,1),bob .8s 1s ease-in-out infinite alternate}
+#show .champ h3{position:absolute;left:0;right:0;bottom:27vh;margin:0;padding:0 5vw;font-size:min(5.4vw,5.6vh);line-height:1.1;text-shadow:0 .08em 0 #1c1420}
+@media(max-aspect-ratio:1/1){#show .champ .cup{top:8vh}#show .champ h1{top:40vh;font-size:clamp(34px,calc(150vw / var(--m)),26vw)}#show .champ h3{bottom:22vh;font-size:7vw}}
