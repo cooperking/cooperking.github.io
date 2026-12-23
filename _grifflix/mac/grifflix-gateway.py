@@ -1372,6 +1372,19 @@ def make_handler(g):
                     if u.path.startswith('/img/'):
                         return self.image(u.path[5:], q)
                     return self.video(u.path[3:], q, method)
+                if u.path.startswith('/quizclip/'):   # (the quiz's film clips, Dad's favourites, numbered, for John's quiz page on GitHub to play:
+                    # 01.mp4 to 21.mp4, and all.mp4 for the lot joined with their number cards; numbers only, no film names, as the quiz's own answers
+                    # are locked; not in the repository, which is public, as they're from the films; Cloudflare keeps copies: John, 23 Dec 2026,
+                    # "can you put them where my quiz app in github can see them")
+                    m_ = re.match(r'^/quizclip/dads/(\d\d|all)\.mp4$', u.path)
+                    if not m_:
+                        return self.send_json(404, {'error': 'Not here.'})
+                    qd_ = "/Volumes/G-Drive/Grifflix/Quiz/Dad's favourites"
+                    if m_.group(1) == 'all':
+                        p_ = next((os.path.join(qd_, n_) for n_ in sorted(os.listdir(qd_)) if n_.startswith("Dad's favourites quiz (all ") and n_.endswith('.mp4')), '') if os.path.isdir(qd_) else ''
+                    else:
+                        p_ = os.path.join(qd_, m_.group(1) + '.mp4')
+                    return self.local_file(p_, method, 'video/mp4', cache='public, max-age=86400')
                 if u.path.startswith('/pimg/'):   # pictures of films and TV, for anyone (Cloudflare keeps copies: .jpg, public)
                     m = re.match(r'^/pimg/([0-9a-f]{32})/(Primary|Backdrop|Thumb)\.jpg$', u.path)
                     if not m or not (g.is_public(m.group(1)) or g.is_public_set(m.group(1))):
