@@ -1,6 +1,6 @@
-// The words about Peter with quiet music, then the opening show: scenes and music run from one clock
+// The words about Peter in silence, then the opening show: scenes and music run from one clock
 {
-const BEAT=.4,BAR=1.6,PRE=27.2,END=PRE+32;
+const BEAT=.4,BAR=1.6,PRE=25.8,END=PRE+32;
 let ctx=null,out=null,run=null;
 
 const N=(n,o)=>440*2**((({c:0,d:2,e:4,f:5,g:7,a:9,b:11})[n]+12*(o+1)-69)/12);
@@ -14,8 +14,6 @@ function kit(c,dest){
   const osc=(type,f,t,d,to)=>{const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.connect(to);o.start(t);o.stop(t+d+.05);return o};
   const noise=(t,d,g,type,f,q=.7)=>{const s=c.createBufferSource(),b=c.createBiquadFilter();s.buffer=buf;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;s.connect(b).connect(env(t,g,d));s.start(t,Math.random());s.stop(t+d+.05);return b};
   const k={
-    piano(t,f,g=.2,d=3){osc('sine',f,t,d,env(t,g,d,.012));osc('triangle',f,t,d*.6,env(t,g*.35,d*.6,.012));osc('sine',f*2,t,d*.4,env(t,g*.25,d*.4,.012))},
-    pad(t,fs,d){const l=c.createBiquadFilter(),e=c.createGain();l.type='lowpass';l.frequency.value=900;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.055,t+1);e.gain.setValueAtTime(.055,t+d-.6);e.gain.linearRampToValueAtTime(0,t+d+.5);l.connect(e).connect(dest);for(const f of fs)for(const x of [-4,4])osc('triangle',f,t,d+.5,l).detune.value=x},
     kick:t=>osc('sine',150,t,.3,env(t,.9,.3)).frequency.exponentialRampToValueAtTime(42,t+.16),
     snare(t,g=.4){noise(t,.17,g,'highpass',1500);osc('triangle',190,t,.1,env(t,g*.6,.1))},
     hat:(t,g=.12)=>noise(t,.05,g,'highpass',8000),
@@ -35,17 +33,9 @@ function kit(c,dest){
   return k;
 }
 
-// Quiet music under the words, as [time, play] pairs
+// Silence under the words until "fun!", as [time, play] pairs
 function prelude(k){
-  const s=[],at=(t,f)=>s.push([t,f]),L=3.4,e=L/8;
-  const ch=[['c','g','e'],['a','e','c'],['f','c','a'],['g','d','b'],['c','g','e'],['f','c','a'],['g','d','b']];
-  const tune=[[[2,'g',4],[4,'c',5],[6,'e',5]],[[0,'e',5],[4,'d',5],[6,'c',5]],[[0,'a',4],[4,'c',5],[6,'f',5]],[[0,'e',5],[3,'d',5],[6,'b',4]],[[0,'c',5],[4,'e',5],[6,'g',5]],[[0,'a',5],[3,'g',5],[6,'f',5]],[[0,'e',5],[3,'d',5]]];
-  ch.forEach(([r,f,h],b)=>{
-    const t=.6+b*L,o=r==='c'?3:2,up5=r==='c'||r==='f'?o+(r==='f'?1:0):3,low=N(r,o);
-    at(t,()=>k.pad(t,[low,N(f,3),N(h,3),N(r,3)],L));
-    [low,N(f,up5),low*2,N(h,r==='c'?4:3),low*2,N(f,up5)].forEach((n,i)=>at(t+i*e,()=>k.piano(t+i*e,n,i?.09:.15)));
-    for(const [q,n,oc] of tune[b])at(t+q*e,()=>k.piano(t+q*e,N(n,oc),.2));
-  });
+  const s=[],at=(t,f)=>s.push([t,f]);
   at(24.6,()=>{k.brass(24.6,[N('c',3),N('e',4),N('g',4),N('c',5)],.9,.1);k.crash(24.6,.25);k.kick(24.6)});
   for(let i=0;i<8;i++)at(24.7+i*.09,()=>k.bell(24.7+i*.09,up(N('c',5),[0,4,7,12,16,19,24,28][i]),.09));
   return s;
@@ -136,7 +126,11 @@ function start(rounds,from){
   const cannons=(n=70)=>{burst(0,1,n,-1.05,1.5);burst(1,1,n,-2.09,1.5)};
 
   const cues=[
-    [0,()=>say('Ladies and gentlemen')],[1.6,()=>say('Boys and girls')],[3.2,()=>say('And whoever is still on mute',1)],[4.8,()=>say('Please welcome…')],
+    [0,()=>say('Ladies and gentlemen')],...['Griffiths,','Foleys,','Loughlins,','Bishtis…'].map((n,i,a)=>[1.6+i*BEAT,()=>{
+      if(!i)say(a.map(x=>`<i>${x}</i>`).join(' '),1);
+      talk.querySelectorAll('i')[i].className='in';
+    }]),
+    [3.9,()=>say('And whoever is still on mute',1)],[5.2,()=>say('Please welcome…')],
     [6.4,()=>{say('');el.classList.add('open');cannons(50)}],
     ...rounds.map((r,i)=>[6.4+i*.8,()=>{act.innerHTML=`<div class="rnd m${i}" style="position:absolute;--c:${r.c};--t:${r.t}"><div class="rays"></div><b>${i+1}</b>${r.art}<p>${r.n}</p></div>`}]),
     ...[['10','rounds','#1261ad','#fff'],['100','questions','#f6b91c','#1c1420'],['0','Googling','#1c1420','#fff']].map(([b,p,c,t],i)=>[14.4+i*BAR,()=>{act.innerHTML=`<div class="stat" style="position:absolute;--c:${c};--t:${t}"><b>${b}</b><p>${p}</p></div>`;burst(.5,.6,50,-1.57,1)}]),
@@ -146,7 +140,7 @@ function start(rounds,from){
       cannons();
     }],
     ...[1,2,3,4,5,6,7].map(b=>[19.2+b*BAR,()=>cannons(45)]),
-    [25.6,()=>{act.firstElementChild.insertAdjacentHTML('beforeend','<p><span>Let’s get quizzical</span></p>')}],
+    [25.6,()=>{act.firstElementChild.insertAdjacentHTML('beforeend','<p><span>Iechyd da!</span></p>')}],
     [32,()=>{cannons(110);burst(.5,.5,120,-1.57,1.3)}]
   ];
   cues.forEach(c=>{c[0]+=PRE});cues.push(...quiet);cues.sort((a,b)=>a[0]-b[0]);

@@ -26,7 +26,7 @@
 #show .fin h1{position:absolute;left:0;right:0;top:4vh;margin:0;font-size:min(30vw,31vh);line-height:.88;color:#fff;-webkit-text-stroke:.05em #1c1420;paint-order:stroke fill;text-shadow:0 .06em 0 #1c1420}
 #show .fin h1 span{display:inline-block;animation:letter .6s cubic-bezier(.3,1.6,.5,1) both,bob .8s ease-in-out 3s infinite alternate}
 #show .fin h1 div{font-size:.62em;color:#93cfea}
-#show .fin p{position:absolute;left:0;right:0;bottom:26vh;margin:0;font-size:min(8vw,7vh);color:#1c1420;animation:pop .5s cubic-bezier(.2,1.8,.4,1)}
+#show .fin p{position:absolute;left:0;right:0;bottom:25.5vh;margin:0;font-size:min(11vw,8.5vh);color:#1c1420;animation:pop .5s cubic-bezier(.2,1.8,.4,1)}
 #show .fin p span{display:inline-block;background:#fff;padding:.18em .5em .22em;border-radius:.25em;transform:rotate(-2deg)}
 #show .conga{position:absolute;left:0;bottom:1vh;display:flex;width:max-content;animation:march 12.8s linear infinite}
 #show .conga i{flex:none;width:min(21vh,28vw);height:min(21vh,28vw);margin-right:min(4vh,5vw);border-radius:50%;background:var(--c);padding:min(3vh,4vw);animation:hop .4s ease-out infinite alternate;border:.6vmin solid #1c1420}
@@ -52,7 +52,7 @@
 @keyframes hop{to{transform:translateY(-22%) rotate(9deg)}}
 @keyframes march{to{transform:translateX(-50%)}}
 @keyframes beat{to{transform:scale(1.08)}}
-@media(max-aspect-ratio:1/1){#show.open .cl{transform:translateX(-160%) skewX(9deg)}#show.open .cr{transform:translateX(160%) skewX(-9deg)}#show .say{font-size:15vw}#show .say.long{font-size:12vw}#show .rnd p{font-size:12vw}#show .fin h1{top:15vh;font-size:37vw;white-space:nowrap}#show .fin p{font-size:10vw}}
+@media(max-aspect-ratio:1/1){#show.open .cl{transform:translateX(-160%) skewX(9deg)}#show.open .cr{transform:translateX(160%) skewX(-9deg)}#show .say{font-size:15vw}#show .say.long{font-size:12vw}#show .rnd p{font-size:12vw}#show .fin h1{top:15vh;font-size:37vw;white-space:nowrap}#show .fin p{font-size:13vw}}
 #show .fin h1 em{display:block;font-style:normal;font-size:.3em;line-height:1.25;white-space:nowrap;-webkit-text-stroke-width:.14em;animation:pop .5s cubic-bezier(.2,1.8,.4,1)}
 @media(max-aspect-ratio:1/1){#show .fin h1 em{font-size:.26em}}
 #show.hush>:not(.words):not(canvas):not(.snd){visibility:hidden}
@@ -62,3 +62,18 @@
 #show .words p.later{animation:rise 1.8s 2.8s ease-out both}
 #show .words p.fun{font-size:min(38vw,46vh);line-height:1;color:#f6b91c;animation:pop .5s cubic-bezier(.2,1.8,.4,1)}
 @keyframes rise{from{opacity:0;transform:translateY(.35em)}}
+#show .say i{font-style:normal;visibility:hidden;display:inline-block}#show .say i.in{visibility:visible;animation:pop .3s cubic-bezier(.2,1.8,.4,1)}
+#show .say span{text-wrap:balance}
+#hold{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:9vh 16px 27vh;background:linear-gradient(#0c1a3a,#1d3a6b 62%,#46679c);color:#fff;font-weight:800}
+#hold h1{font-size:min(15.5vw,21vh);line-height:.95;text-shadow:0 .05em 0 #0c1a3a}#hold h1 small{display:block;font-size:.5em;color:#f6b91c;line-height:1.15}
+#hold p{font-size:min(6vw,5vh);font-weight:500;margin-top:.8em;max-width:22em}
+#hold .hill{position:absolute;left:-10%;right:-10%;bottom:-24vh;height:44vh;border-radius:50%;background:#f4f8ff}
+#hold .gang{position:absolute;left:0;right:0;bottom:5vh;display:flex;justify-content:center;gap:min(1.6vw,2vh);padding:0 3vw}
+#hold .gang i{flex:0 1 13vh;aspect-ratio:1;border-radius:50%;background:var(--c);padding:min(1.3vw,1.8vh);border:.5vmin solid #1c1420;animation:hop 1.1s ease-in-out infinite alternate}#hold .gang i:nth-child(2n){animation-delay:-1.1s}#hold .gang svg{display:block;width:100%;height:100%}
+#hold .lights{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-around;border-top:.5vmin solid #0a1228}
+#hold .lights i{width:min(2.6vw,2.4vh);height:min(4vw,3.8vh);border-radius:40% 40% 50% 50%;background:var(--c);box-shadow:0 0 3vmin var(--c);animation:glow 2.4s ease-in-out infinite alternate}#hold .lights i:nth-child(2n){margin-top:2.4vh;animation-delay:-2.4s}
+#hold .snow i{position:absolute;top:-3vh;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:.85;animation:snow var(--d) linear var(--w) infinite}
+@keyframes glow{from{opacity:.45}}
+@keyframes snow{to{transform:translate(6vw,108vh)}}
+@media(max-aspect-ratio:1/1){#hold .gang{flex-wrap:wrap;bottom:3vh}#hold .gang i{flex:0 0 15vw;padding:2.4vw}#hold{padding-bottom:30vh}#hold h1{font-size:21vw}}
+#join h1 small{display:block;font-size:.5em;line-height:1.15;white-space:nowrap}
