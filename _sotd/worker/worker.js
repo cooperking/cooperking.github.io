@@ -1249,15 +1249,48 @@ async function artistWatch(env) {
     try {
       if (rows.length || o !== look[0]) await new Promise(r => setTimeout(r, 400));   // (a moment between searches)
       const j = await spotify(token, '/search?type=playlist&limit=10&market=GB&q=' + encodeURIComponent(o.n));
+      const owners = {};
       for (const pl of ((j.playlists || {}).items || []).filter(Boolean)) {
         const ow = pl.owner || {};
         if (!ow.id || ow.id === 'spotify' || artistKey(ow.display_name) !== artistKey(o.n)) continue;
-        rows.push([o.n, pl.name || '', (pl.external_urls || {}).spotify || 'https://open.spotify.com/playlist/' + pl.id, ow.display_name || ow.id, ((pl.items || pl.tracks || {}).total) || '', o.song, new Date().toISOString().slice(0, 10), pl.id]);
+        owners[ow.id] = ow;
+      }
+      // (then every public playlist of the account it found, not only those the search showed: John, 23 Dec 2026, "Rostam has far
+      // more playlists than that one")
+      for (const ow of Object.values(owners)) {
+        (done[o.id] = done[o.id] || {}).acct = ow.id;
+        for (const pl of await artistAcctPlaylists(token, ow.id)) rows.push([o.n, pl.name || '', (pl.external_urls || {}).spotify || 'https://open.spotify.com/playlist/' + pl.id, ow.display_name || ow.id, ((pl.items || pl.tracks || {}).total) || '', o.song, new Date().toISOString().slice(0, 10), pl.id]);
       }
       done[o.id] = Object.assign(done[o.id] || {}, { n: o.n, p: Date.now() });
     } catch (e) { out.lookErr = String(e.message).slice(0, 200); break; }
   }
   await env.SOTD.put('artistDone', JSON.stringify(done));
+  // (once: the accounts found before every playlist was taken, each looked at again for all of its playlists; their owners kept in
+  // artistAcctQ until done, a few a run)
+  if (!(await env.SOTD.get('artistAcctAll1'))) {
+    let aq = await env.SOTD.get('artistAcctQ', 'json');
+    if (!aq) {   // (who they are: the search again for the artists whose playlists are in the sheet)
+      aq = order.filter(o => done[o.id] && done[o.id].p && !done[o.id].acct).map(o => ({ id: o.id, n: o.n, song: o.song }));
+      out.acctQ = aq.length;
+    }
+    const take = aq.splice(0, 20);
+    for (const o of take) {
+      try {
+        await new Promise(r => setTimeout(r, 400));
+        const j = await spotify(token, '/search?type=playlist&limit=10&market=GB&q=' + encodeURIComponent(o.n));
+        const owners = {};
+        for (const pl of ((j.playlists || {}).items || []).filter(Boolean)) { const ow = pl.owner || {}; if (ow.id && ow.id !== 'spotify' && artistKey(ow.display_name) === artistKey(o.n)) owners[ow.id] = ow; }
+        for (const ow of Object.values(owners)) {
+          (done[o.id] = done[o.id] || {}).acct = ow.id;
+          for (const pl of await artistAcctPlaylists(token, ow.id)) rows.push([o.n, pl.name || '', (pl.external_urls || {}).spotify || 'https://open.spotify.com/playlist/' + pl.id, ow.display_name || ow.id, ((pl.items || pl.tracks || {}).total) || '', o.song, new Date().toISOString().slice(0, 10), pl.id]);
+        }
+        if (!Object.keys(owners).length) (done[o.id] = done[o.id] || {}).acct = '-';
+      } catch (e) { aq.unshift(o); out.acctErr = String(e.message).slice(0, 160); break; }
+    }
+    await env.SOTD.put('artistDone', JSON.stringify(done));
+    if (aq.length) await env.SOTD.put('artistAcctQ', JSON.stringify(aq)); else { await env.SOTD.put('artistAcctAll1', String(Date.now())); await env.SOTD.delete('artistAcctQ'); }
+    out.acctLeft = aq.length;
+  }
   // to his sheet, with any that waited (each playlist once: KV artistPlSeen)
   const seen = new Set((await env.SOTD.get('artistPlSeen', 'json')) || []), q = ((await env.SOTD.get('artistRowsQ', 'json')) || []).concat(rows.filter(r => !seen.has(r[7])));
   if (q.length && mailScript(env)) {
@@ -1275,6 +1308,16 @@ async function artistWatch(env) {
 // each run of the artist watch kept (the last 100: when, how many looked at and found, any error), for checking that it runs and how
 // fast (John, 23 Dec 2026: "Are you sure because you said it would take about 12 hours yesterday and that was 19 hours ago"); a run
 // that stopped before it began (Spotify asked to wait, no sign-in) kept too
+async function artistAcctPlaylists(token, uid) {   // an account's public playlists, all of them (50 a page, 500 at most)
+  const out = [];
+  for (let off = 0; off < 500; off += 50) {
+    const j = await spotify(token, '/users/' + encodeURIComponent(uid) + '/playlists?limit=50&offset=' + off);
+    const got = (j.items || []).filter(pl => pl && pl.id && (!pl.owner || pl.owner.id === uid));   // (its own, not ones it follows)
+    out.push(...got);
+    if (!j.next || !(j.items || []).length) break;
+  }
+  return out;
+}
 async function artistRunLog(env, o) {
   const l = (await env.SOTD.get('artistRuns', 'json')) || [];
   l.unshift(o); l.length = Math.min(l.length, 100);
