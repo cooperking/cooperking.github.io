@@ -116,16 +116,17 @@
 .hal .ptr{position:absolute;width:min(9vw,8vh);left:54%;top:52%;animation:glide 1.9s ease-in-out}
 .hal .brain{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;background:radial-gradient(circle at 50% 38%,#12333c,#05080a 65%);visibility:hidden}
 .hal.dark .brain{visibility:visible;animation:wake 1.2s ease-out}.hal.dark .desk{opacity:0}
-.hal .brain svg{width:min(82vw,82vh);max-height:54vh}.hal .eye{transform-origin:150px 106px;animation:look 3.2s ease-in-out infinite}.hal .lid{transform-origin:150px 80px}
-.hal .mouth{transform-origin:150px 154px;transition:transform .15s}
+.hal .brain svg{width:min(70vw,88vh);max-height:50vh}.hal .iris{transform-origin:150px 85px;animation:gaze 7s ease-in-out infinite}.hal .lids{transform-origin:150px 85px;animation:blink 4.6s linear infinite}
+.hal .mouth{transform-origin:150px 85px;transition:transform .15s}
 .hal.sing .brain svg{animation:rock 2.16s ease-in-out infinite}
 .hal .brain p{margin:0;min-height:2.3em;padding:0 5vw;font-size:min(7.2vw,8.6vh);line-height:1.12;text-wrap:balance}
 .hal.sing .brain p span{opacity:.4;white-space:pre-wrap}.hal.sing .brain p span.on{opacity:1;color:#ffd968}
 @keyframes fill{from{width:2%}}
 @keyframes glide{from{transform:translate(45vw,40vh)}}
 @keyframes wake{from{opacity:0;transform:scaleY(.01)}}
-@keyframes look{0%,40%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
-@keyframes rock{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes gaze{0%,30%,100%{transform:none}38%,55%{transform:translateX(-26px)}64%,82%{transform:translateX(24px)}90%{transform:none}}
+@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.04)}}
+@keyframes rock{0%,100%{transform:translateY(-1%)}50%{transform:translateY(1.5%)}}
 @keyframes shake2{25%{transform:translate(-1.2%,1%)}50%{transform:translate(1.4%,-1.2%)}75%{transform:translate(-1%,.6%)}}
 #scb{white-space:nowrap;position:fixed;left:50%;bottom:5vh;transform:translateX(-50%);z-index:8;min-height:60px;padding:0 28px;font-size:22px;background:#f6b91c;color:#1c1420}
 #sc{position:fixed;inset:0;z-index:14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;padding:24px;background:#0c1a3a;color:#fff;text-align:center;font-size:clamp(24px,4vw,44px);font-weight:700;line-height:1.2}
@@ -149,3 +150,10 @@
 @keyframes tubeoff{45%{transform:scale(1,.012);filter:brightness(2)}80%{transform:scale(.02,.012);filter:brightness(2)}100%{transform:scale(0);filter:brightness(2)}}
 @keyframes jump2{0%,100%{transform:none}40%{transform:translateX(-5%)}43%{transform:translateY(9%) skewX(-7deg)}46%{transform:none}80%{transform:skewX(4deg)}83%{transform:none}}
 @keyframes skewy{0%,100%{transform:translateY(-50%)}41%{transform:translate(5%,-46%) skewX(-22deg)}45%{transform:translateY(-50%)}81%{transform:translate(-3%,-50%) skewX(14deg)}84%{transform:translateY(-50%)}}
+
+/* Televisions: a clear ring on the chosen button, and lighter effects */
+.tv button:focus{outline:6px solid #fff;outline-offset:5px;box-shadow:0 0 0 5px #1c1420}
+.tv #cb{min-height:48px}.tv #cb:focus{outline-width:4px;outline-offset:3px}
+.tv .rays{animation:none!important}.tv #show .spot{mix-blend-mode:normal;opacity:.6}.tv #show.open .spot{opacity:0}
+.tv .hal.c1 .brain svg,.tv .hal.c1 .brain p{filter:none}.tv #hold .lights i{box-shadow:none}
+#leave{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:40;background:#fff;color:#1c1420;border-radius:10px;padding:14px 26px;font-weight:700;font-size:24px;white-space:nowrap}

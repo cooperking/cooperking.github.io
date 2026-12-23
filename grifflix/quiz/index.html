@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><base href="/quiz/">
+<title>Quiz 2026</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="quiz.css">
+<link rel="stylesheet" href="intro.css?v=b6e5bb2417">
+<style>
+body{--c:#1c1420}
+#root{flex:1;min-height:0;display:flex;flex-direction:column}#board button{cursor:default;pointer-events:none}
+#stage{padding-bottom:2vh}#lead{padding-bottom:3vh}#wait{margin:auto;padding:16px;font-size:26px;font-weight:700;text-align:center}
+#lost{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#fff;color:#1c1420;border-radius:8px;padding:8px 14px;font-weight:700;white-space:nowrap}
+figure img{cursor:zoom-in}
+#zoom{position:fixed;inset:0;background:#1c1420;display:grid;place-items:center;padding:0;border:0;border-radius:0;width:100%;height:100%;cursor:zoom-out}#zoom img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+@media(max-width:700px){#board{grid-auto-rows:minmax(118px,1fr)}.pic .n{font-size:40px}.q h2{max-width:none}.ans{height:auto;min-height:104px;padding-block:14px}.ans:not(.on){min-height:0;height:0;padding:0;margin:0}.q.pic{padding-bottom:12px}.sheet{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px}.sheet h2{max-width:none}
+.recap.pics figure{height:16vh}
+#lead div{grid-template-columns:2em minmax(0,1fr) 2.6em;gap:10px}#lead i{display:none}}
+@media(max-height:480px) and (min-width:600px){.ans{height:74px}#top{padding-block:6px}.title svg{height:60vh}.ans span{font-size:15px;margin-top:2px}}
+</style></head><body>
+<script>
+// Televisions, told by their browser's name: the page is laid out 1280 wide, as Grifflix is
+const TV=/GRIFFLIXTV|\bAFT[A-Z0-9]|Android TV|Google ?TV|BRAVIA|SMART-TV|Tizen|Web0S/i.test(navigator.userAgent)||/[?&]tv=1/.test(location.search);
+if(TV){document.body.classList.add('tv');document.querySelector('meta[name=viewport]').content='width=1280'}
+</script>
+<div id="root"><p id="wait">Waiting for the quiz to start</p></div><video id="keep" playsinline preload="auto"></video><button id="cb" hidden>Capital clues</button><div id="cs" hidden><h2></h2><ol></ol><button>Back to the quiz</button></div><button id="scb" hidden>Test your sound</button>
+<div id="sc" hidden><p id="sm"></p><div id="sv"></div><div id="sq" hidden><button data-y="both">Both</button><button data-y="music">Only the music</button><button data-y="clip">Only the film clip</button><button data-y="none">Neither</button></div><ol id="st" hidden></ol><button id="sa" hidden>Test again</button><button id="sx" hidden>Done</button></div><div id="lost" hidden>Reconnecting…</div><div id="leave" hidden>Press Back again to leave the quiz</div><button id="zoom" aria-label="Close picture" hidden></button>
+<div id="join" hidden><h1>Quiz 2026</h1><button id="in">Join the quiz</button><p>Turn your sound on. You’ll want it.</p></div>
+<script src="intro.js?v=b6e5bb2417"></script>
+<script>
+{
+const LIVE='wss://quiz-live.cooperking.workers.dev',$=i=>document.getElementById(i),keep=[];
+const VERSION='b6e5bb2417';
+let last='',first=true;
+function put(f){
+  // A page older than the control window fetches the current one
+  if(f?.v&&f.v!==VERSION&&!location.search.includes(f.v)){location.replace(`${location.pathname}?v=${f.v}`);return}
+  const joining=first;first=false;
+  if(f&&f.html===last){if(f.check&&f.check!==checked){checked=f.check;soundCheck()}return clip(f.clip)}
+  if(!f)return;
+  checked=f.check;closeCheck();
+  park();clues(f.intro?null:f.clues);
+  $('scb').hidden=true;
+  if(f.intro){
+    last=f.html;$('zoom').hidden=true;$('root').innerHTML='';document.body.style.cssText='';
+    const age=(Date.now()-f.intro)/1000;
+    if(f.hal)return quizIntro.hal(joining&&age>3?Math.min(age,quizIntro.HALEND):0,f.hal);
+    return quizIntro.start(f.rounds,joining&&age>3?Math.min(age,quizIntro.END+1):0,f.win);
+  }
+  quizIntro.stop();
+  if(!keep.length)f.pics.forEach(u=>{const i=new Image();i.src=u;keep.push(i)});
+  last=f.html;
+  document.body.style.cssText=f.css;
+  $('zoom').hidden=true;
+  $('root').innerHTML=f.html;
+  $('scb').hidden=!$('hold')||window.top!==window;
+  scrollTo(0,0);
+  clip(f.clip);
+}
+// One video element is kept for every clip, so the tap on Join lets each clip play with sound
+const vid=$('keep');
+let playing=0,checked,checkRun=0;
+// Sound check: half the tune as music, the other half as a film clip
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function closeCheck(){checkRun++;if($('sc').hidden)return;$('sc').hidden=true;vid.pause();vid.onended=ended;vid.id='keep';document.body.append(vid)}
+async function soundCheck(){
+  if(!$('join').hidden&&window.top===window)return;
+  closeCheck();const me=++checkRun,say=t=>{$('sm').textContent=t};
+  $('sc').hidden=false;$('sq').hidden=$('sa').hidden=$('sx').hidden=$('st').hidden=true;$('sv').hidden=true;
+  say('First, the music…');quizIntro.jingle(1);
+  await wait(2900);if(me!==checkRun)return;
+  say('Now a film clip…');$('sv').hidden=false;vid.src='soundcheck.mp4';vid.removeAttribute('id');$('sv').append(vid);
+  let blocked=false;await vid.play().catch(()=>{blocked=true});
+  await wait(blocked?300:3600);if(me!==checkRun)return;
+  $('sv').hidden=true;$('sa').hidden=true;
+  if(blocked){say('This device blocked the clip. Choose Test again.');$('sa').hidden=false;return}
+  if(window.top!==window)return closeCheck();
+  say('Which parts did you hear?');$('sq').hidden=false;
+}
+$('scb').onclick=$('sa').onclick=soundCheck;$('sx').onclick=closeCheck;
+// Tips for what was missed, on the kind of device in use
+function tips(y){
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),phone=ios||/Android/.test(ua);
+  const again='Close this page, open the link again and tap Join.',zoom='If Zoom is on this same device, it may be taking over the sound. Leave Zoom running on another device if you can.';
+  if(TV)return y==='music'?['Choose Test again. The clip may just have been slow to load.','Check the TV’s Wi-Fi.','Leave the quiz with the Back button and open it again.']:['Turn the TV’s volume up, and check it isn’t muted.','If the sound goes to a soundbar or Bluetooth speaker, check that it’s on.','Leave the quiz with the Back button and open it again.'];
+  if(y==='music')return['Tap Test again. The clip may just have been slow to load.','Check your Wi-Fi or signal.',...(ios?['Turn off Low Power Mode, which can stop clips playing.']:[]),again,'If a clip shows a Tap to play button during the quiz, tap it.'];
+  if(y==='clip')return ios?['Turn silent mode off: use the switch or Action button on the side, or Control Centre. It mutes the music but not the clips.',again]:['Tap Test again.',again,'Try Chrome if you’re using another browser.'];
+  return phone?['Press the volume up button while the test is playing.',...(ios?['Turn silent mode off: use the switch or Action button on the side, or Control Centre.']:['Turn up Media volume in Settings, under Sound. It’s separate from the ringtone.']),'Turn Bluetooth off, in case the sound is going to headphones or a speaker.',zoom,again]
+    :['Turn up the volume on the computer, and on the speakers or TV if you’re using them.','Look for a crossed-out speaker on this browser tab. Right-click the tab and choose Unmute site.','Check the computer’s sound output is set to the right speakers or headphones.',zoom,again];
+}
+$('sq').onclick=e=>{
+  const y=e.target.dataset.y;if(!y)return;
+  $('sq').hidden=true;$('sx').hidden=false;$('sa').hidden=y==='both';$('st').hidden=y==='both';
+  $('sm').textContent=y==='both'?'You’re all set.':'Try these in order';
+  $('st').replaceChildren(...(y==='both'?[]:tips(y)).map(t=>{const i=document.createElement('li');i.textContent=t;return i}));
+};
+
+function park(){if(playing||vid.id!=='keep'){vid.pause();playing=0}if(vid.parentNode!==document.body){vid.id='keep';document.body.append(vid)}}
+function clip(c){
+  if(!c)return park();
+  if(vid.getAttribute('src')!==c.src){vid.pause();playing=0;vid.src=c.src;vid.load()}
+  if(!c.play){park();$('spot')?.classList.remove('on');return}
+  const spot=$('spot');
+  if(!spot||playing===c.play)return;
+  playing=c.play;vid.removeAttribute('id');spot.append(vid);spot.classList.add('on');
+  spot.querySelector('button')?.remove();
+  vid.currentTime=0;
+  vid.play().catch(()=>{
+    if(playing!==c.play)return;
+    const b=document.createElement('button');b.textContent=TV?'Press OK to play':'Tap to play';b.onclick=()=>{b.remove();vid.play()};spot.append(b);
+  });
+}
+function clues(c){
+  $('cb').hidden=!c;$('cs').hidden=true;document.body.classList.toggle('clued',!!c);
+  if(!c)return;
+  $('cs').querySelector('h2').textContent=c.n;
+  $('cs').querySelector('ol').replaceChildren(...c.q.map(t=>{const l=document.createElement('li');l.textContent=t;return l}));
+}
+$('cb').onclick=()=>{$('cs').hidden=false};
+$('cs').querySelector('button').onclick=()=>{$('cs').hidden=true};
+const ended=()=>{if(window.top!==window)new BroadcastChannel('quiz2026').postMessage({ended:playing})};
+vid.onended=ended;
+// Countdown for the interval, with a bell when it reaches nought
+let rung='';
+setInterval(()=>{
+  const e=document.querySelector('.count[data-end]');if(!e)return;
+  const s=Math.max(0,Math.ceil((e.dataset.end-Date.now())/1000)),box=$('interval'),nag=document.querySelector('.nag');
+  e.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  box.classList.toggle('late',!s);
+  if(s){rung=e.dataset.end;nag.textContent='';return}
+  if(rung===e.dataset.end){rung='';quizIntro.bell()}
+  const w=JSON.parse(nag.dataset.lines),t=w[Math.floor((Date.now()-e.dataset.end)/3000)%w.length];
+  if(nag.textContent!==t){nag.textContent=t;nag.style.animation='none';nag.offsetWidth;nag.style.animation=''}
+},200);
+// ---- Remote control: arrows move between buttons or scroll, OK presses
+const seen=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
+const layer=()=>['join','sc','cs'].map($).find(e=>!e.hidden)||document.body;
+const choices=()=>[...layer().querySelectorAll('button')].filter(b=>!b.disabled&&b.id!=='zoom'&&seen(b));
+let usesKeys=TV;
+function choose(){
+  if(!usesKeys||window.top!==window)return;
+  const c=choices();if(c.length&&!c.includes(document.activeElement))(c.find(b=>b.id!=='cb')||c[0]).focus({preventScroll:true});
+}
+new MutationObserver(()=>requestAnimationFrame(choose)).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+function step(k){
+  const c=choices(),at=document.activeElement,v=k==='ArrowUp'||k==='ArrowDown',s=k==='ArrowDown'||k==='ArrowRight'?1:-1;
+  if(!c.includes(at)){choose();if(c.length>0&&c.includes(document.activeElement)&&!v)return}
+  const mid=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+  if(c.includes(at)){
+    const [x,y]=mid(at);let best=null,low=1e9;
+    for(const b of c){if(b===at)continue;const [p,q]=mid(b),along=(v?q-y:p-x)*s,side=Math.abs(v?p-x:q-y);if(along<8)continue;const d=along+side*2;if(d<low){low=d;best=b}}
+    if(best){best.focus();best.scrollIntoView({block:'nearest'});return}
+  }
+  if(v){const box=[$('sc'),$('cs'),...document.querySelectorAll('.recap')].find(e=>seen(e)&&e.scrollHeight>e.clientHeight+4);box?.scrollBy({top:s*box.clientHeight*.6,behavior:'smooth'})}
+}
+addEventListener('keydown',e=>{
+  if(window.top!==window)return;
+  if(/^Arrow/.test(e.key)){usesKeys=true;e.preventDefault();step(e.key)}
+  else if((e.key==='Enter'||e.key===' '||e.keyCode===23)&&!choices().includes(document.activeElement)){usesKeys=true;const c=choices();if(c.length){e.preventDefault();choose();if(c.length===1)c[0].click()}}
+  else if(e.key==='Escape'&&back())e.preventDefault();
+});
+// Back closes whatever is open, and asks once before leaving the quiz
+let leaving=0;
+function back(){
+  if(!$('cs').hidden){$('cs').hidden=true;return true}
+  if(!$('sc').hidden){closeCheck();return true}
+  if(!$('zoom').hidden){$('zoom').hidden=true;return true}
+  if(!$('join').hidden||Date.now()-leaving<4000)return false;
+  leaving=Date.now();$('leave').hidden=false;setTimeout(()=>{$('leave').hidden=true},4000);return true;
+}
+window.grifflixTV={back:()=>back()?'done':'back',key(){}};
+// The screen stays on during the quiz
+let lock=null;
+async function keepAwake(){
+  try{window.GRIFFLIXTV?.playing(true)}catch{}
+  try{if(!document.hidden&&(!lock||lock.released))lock=await navigator.wakeLock?.request('screen')}catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepAwake()});
+addEventListener('pagehide',()=>{try{window.GRIFFLIXTV?.playing(false)}catch{}});
+
+if(window.top!==window){
+  const ch=new BroadcastChannel('quiz2026');
+  ch.onmessage=e=>put(e.data.frame);
+  ch.postMessage({hello:1});
+}else{
+  let ws,seen=0,timer;
+  const connect=()=>{
+    clearTimeout(timer);
+    const w=ws=new WebSocket(LIVE);
+    seen=Date.now();
+    w.onopen=()=>{seen=Date.now();$('lost').hidden=true};
+    w.onmessage=e=>{seen=Date.now();if(e.data!=='pong')put(JSON.parse(e.data).frame)};
+    w.onclose=()=>{if(w===ws){$('lost').hidden=false;clearTimeout(timer);timer=setTimeout(connect,1000+Math.random()*2000)}};
+  };
+  const renew=()=>{const w=ws;ws=null;w?.close();connect()};
+  setInterval(()=>{if(ws?.readyState===1){if(Date.now()-seen>25000)renew();else ws.send('ping')}},8000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(ws?.readyState!==1||Date.now()-seen>12000))renew()});
+  addEventListener('online',renew);
+  connect();
+  $('join').hidden=false;
+  keepAwake();choose();
+  $('in').onclick=()=>{quizIntro.wake();try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{}if(!playing){const u=vid.getAttribute('src');vid.src='blank.mp4';vid.play().catch(()=>{}).then(()=>{if(u&&!playing)vid.src=u})}$('join').hidden=true;keepAwake()};
+  document.addEventListener('click',()=>quizIntro.wake());
+  $('root').onclick=e=>{const i=e.target.closest('figure img');if(i){$('zoom').innerHTML=`<img src="${i.getAttribute('src')}" alt="">`;$('zoom').hidden=false}};
+  $('zoom').onclick=()=>{$('zoom').hidden=true};
+}
+}
+</script>
+</body></html>
