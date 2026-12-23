@@ -1214,7 +1214,7 @@ async function factsSignoff(request, env, videoOnly, ctx) {   // (videoOnly: /fa
 const ARTIST_FOLLOW_RUN = 40, ARTIST_LOOK_RUN = 20;   // (20 a run, a moment apart: the 4 at first was too careful, John, 23 Dec 2026)
 function artistKey(t) { return String(t || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, ''); }
 async function artistWatch(env) {
-  if (Date.now() - (Number(await env.SOTD.get('artistWatchAt')) || 0) < 10 * 60e3) return;
+  if (Date.now() - (Number(await env.SOTD.get('artistWatchAt')) || 0) < 9 * 60e3) return;   // (9, not 10: the timer's 10-minute ticks come a moment short of 10 minutes, and every other run was skipped: half speed, John, 23 Dec 2026)
   await env.SOTD.put('artistWatchAt', String(Date.now()));
   const last = (((await env.SOTD.get('songsLast', 'json')) || {}).songs || []).slice().sort((a, b) => (b.a > a.a ? 1 : -1));
   const done = (await env.SOTD.get('artistDone', 'json')) || {}, order = [];
