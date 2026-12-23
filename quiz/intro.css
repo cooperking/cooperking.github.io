@@ -59,7 +59,8 @@
 #show .words{inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5em;padding:8vmin;background:radial-gradient(circle at 50% 45%,#4a2030,#1c1420 70%);font-size:min(7.4vw,8vh);font-weight:500;line-height:1.25}
 #show .words p{margin:0;max-width:19em;text-wrap:balance;animation:rise 1.8s ease-out}
 #show .words p.name,#show .words p.fun{font-weight:800}
-#show .words p.later{animation:rise 1.8s 2.8s ease-out both}
+#show .words p.later{animation:rise 1.8s 4s ease-out both}
+#show .words p.also{animation:rise 1.8s 1.6s ease-out both}
 #show .words p.fun{font-size:min(38vw,46vh);line-height:1;color:#f6b91c;animation:pop .5s cubic-bezier(.2,1.8,.4,1)}
 @keyframes rise{from{opacity:0;transform:translateY(.35em)}}
 #show .say i{font-style:normal;visibility:hidden;display:inline-block}#show .say i.in{visibility:visible;animation:pop .3s cubic-bezier(.2,1.8,.4,1)}

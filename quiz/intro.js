@@ -110,10 +110,10 @@ function start(rounds,from){
 
   const words=el.querySelector('.words'),line=(t,c='')=>{words.innerHTML=`<p class="${c}">${t}</p>`};
   const quiet=[
-    [1,()=>{words.innerHTML='<p class="name">Peter, Dad, Taid</p><p class="later">will be much missed from the quiz this year…</p>'}],
-    [9,()=>line('But I know he would have loved the thought of leaving this to bamboozle and entertain you…')],
-    [16,()=>line('The most important thing is (really) not the score.')],
-    [20.2,()=>line('What he would have wanted above all else was we had…')],
+    [1,()=>{words.innerHTML='<p class="name">Peter, Dad, Taid,</p><p class="also">the original Quizmaster,</p><p class="later">will be much missed…</p>'}],
+    [9,()=>line('But I know he would have loved the thought of leaving this to bamboozle us…')],
+    [15,()=>line('The most important thing is (really) not the score…')],
+    [19.8,()=>line('What he would have wanted above all else is that we have…')],
     [24.6,()=>{line('fun!','fun');cannons(60)}],
     [PRE,()=>{words.remove();el.classList.remove('hush')}]
   ];
