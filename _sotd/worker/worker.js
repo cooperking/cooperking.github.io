@@ -435,6 +435,13 @@ export default {
       out.last = JSON.parse((await env.SOTD.get('artistWatchLast')) || 'null');
       await env.MEDIA.put('diag/artist7.json', JSON.stringify(out, null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(e => console.log('diagArtist2: ' + (e && e.message))));
+    ctx.waitUntil((async () => {   // once: the artist watch's state, for checking (John, 23 Dec 2026: "The sheets stopped working at 65")
+      if (!env.MEDIA || await env.SOTD.get('diagArtist8')) return;
+      await env.SOTD.put('diagArtist8', String(Date.now()));
+      const d = (await env.SOTD.get('artistDone', 'json')) || {}, vals = Object.values(d);
+      await env.MEDIA.put('diag/artist8.json', JSON.stringify({ last: JSON.parse((await env.SOTD.get('artistWatchLast')) || 'null'), artists: vals.length, followed: vals.filter(v => v.f).length, looked: vals.filter(v => v.p).length,
+        q: ((await env.SOTD.get('artistRowsQ', 'json')) || []).length, seen: ((await env.SOTD.get('artistPlSeen', 'json')) || []).length, at: await env.SOTD.get('artistWatchAt'), spWait: await env.SOTD.get('spotifyWait') }, null, 1), { httpMetadata: { contentType: 'application/json' } });
+    })().catch(e => console.log('diagArtist8: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
       await env.SOTD.put('diagCollab4', String(Date.now()));
