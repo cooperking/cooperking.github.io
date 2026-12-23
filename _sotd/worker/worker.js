@@ -141,7 +141,7 @@ export default {
     ctx.waitUntil(catalogHeal(env).catch(e => console.log('catalogHeal: ' + (e && e.message))));
     ctx.waitUntil(refetchTick(env).catch(e => console.log('refetchTick: ' + (e && e.message))));
     ctx.waitUntil(johnFilesWatch(env).catch(e => console.log('johnFilesWatch: ' + (e && e.message))));
-    ctx.waitUntil(artistWatch(env).catch(e => console.log('artistWatch: ' + (e && e.message))));
+    ctx.waitUntil(artistWatch(env).catch(e => { console.log('artistWatch: ' + (e && e.message)); return artistRunLog(env, { at: new Date().toISOString(), stopped: 'error: ' + String(e && e.message).slice(0, 160) }).catch(() => {}); }));
     ctx.waitUntil((async () => {   // once: playlists' own files that were only part of the song (the download code before its length check: John, 7 Nov 2026), taken off so they show as missing again (each playlist's record written once)
       if (!env.MEDIA || await env.SOTD.get('ownShort3')) return;
       await env.SOTD.put('ownShort3', String(Date.now()));
@@ -435,6 +435,11 @@ export default {
       out.last = JSON.parse((await env.SOTD.get('artistWatchLast')) || 'null');
       await env.MEDIA.put('diag/artist7.json', JSON.stringify(out, null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(e => console.log('diagArtist2: ' + (e && e.message))));
+    ctx.waitUntil((async () => {   // once, half an hour after the faster search began: its runs, for checking
+      if (!env.MEDIA || Date.now() < Date.parse('2026-12-23T09:52:00Z') || await env.SOTD.get('diagArtistRuns1')) return;
+      await env.SOTD.put('diagArtistRuns1', String(Date.now()));
+      await env.MEDIA.put('diag/artist-runs.json', JSON.stringify((await env.SOTD.get('artistRuns', 'json')) || [], null, 1), { httpMetadata: { contentType: 'application/json' } });
+    })().catch(e => console.log('diagArtistRuns: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
       await env.SOTD.put('diagCollab4', String(Date.now()));
@@ -1206,7 +1211,7 @@ async function factsSignoff(request, env, videoOnly, ctx) {   // (videoOnly: /fa
 // the day. If any artist has their own personal playlists, I'd like that added to a google sheet"). Every 10 minutes, a few at a
 // time (all his songs' artists, the newest first): KV artistDone { artist id: { n: name, f: when followed, p: when looked } }.
 // The sheet is made and written by his mailer (Apps Script, as him: op 'sheet'); rows it couldn't take wait in artistRowsQ.
-const ARTIST_FOLLOW_RUN = 40, ARTIST_LOOK_RUN = 4;
+const ARTIST_FOLLOW_RUN = 40, ARTIST_LOOK_RUN = 20;   // (20 a run, a moment apart: the 4 at first was too careful, John, 23 Dec 2026)
 function artistKey(t) { return String(t || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, ''); }
 async function artistWatch(env) {
   if (Date.now() - (Number(await env.SOTD.get('artistWatchAt')) || 0) < 10 * 60e3) return;
@@ -1215,8 +1220,9 @@ async function artistWatch(env) {
   const done = (await env.SOTD.get('artistDone', 'json')) || {}, order = [];
   for (const x of last) (x.aids || []).forEach((id, i) => { if (id && !order.some(o => o.id === id)) order.push({ id, n: (x.artists || [])[i] || x.artist || '', song: x.title }); });
   if (!order.length) return;
-  const token = await getToken(env);
   const out = { at: new Date().toISOString() };
+  let token;
+  try { token = await getToken(env); } catch (e) { out.stopped = 'no Spotify: ' + String(e && e.message).slice(0, 120); await artistRunLog(env, out); return; }
   // follow: as many as Spotify takes at once (an artist URI each), by its newer library call or the older following one
   const fol = order.filter(o => !(done[o.id] && done[o.id].f)).slice(0, ARTIST_FOLLOW_RUN);
   if (fol.length && !(await env.SOTD.get('artistNeedLogin'))) {
@@ -1241,6 +1247,7 @@ async function artistWatch(env) {
   const look = order.filter(o => !(done[o.id] && done[o.id].p)).slice(0, ARTIST_LOOK_RUN), rows = [];
   for (const o of look) {
     try {
+      if (rows.length || o !== look[0]) await new Promise(r => setTimeout(r, 400));   // (a moment between searches)
       const j = await spotify(token, '/search?type=playlist&limit=10&market=GB&q=' + encodeURIComponent(o.n));
       for (const pl of ((j.playlists || {}).items || []).filter(Boolean)) {
         const ow = pl.owner || {};
@@ -1261,7 +1268,17 @@ async function artistWatch(env) {
     else { await env.SOTD.put('artistRowsQ', JSON.stringify(q.slice(-500))); out.sheetErr = String((j && j.error) || (r && r.status) || 'no answer').slice(0, 160); }
   }
   out.left = order.filter(o => !(done[o.id] && done[o.id].f)).length + ' to follow, ' + order.filter(o => !(done[o.id] && done[o.id].p)).length + ' to look at';
+  out.looked = look.filter(o => done[o.id] && done[o.id].p).length; out.found = rows.length;
   await kvSoft(env, 'artistWatchLast', JSON.stringify(out));
+  await artistRunLog(env, out);
+}
+// each run of the artist watch kept (the last 100: when, how many looked at and found, any error), for checking that it runs and how
+// fast (John, 23 Dec 2026: "Are you sure because you said it would take about 12 hours yesterday and that was 19 hours ago"); a run
+// that stopped before it began (Spotify asked to wait, no sign-in) kept too
+async function artistRunLog(env, o) {
+  const l = (await env.SOTD.get('artistRuns', 'json')) || [];
+  l.unshift(o); l.length = Math.min(l.length, 100);
+  await kvSoft(env, 'artistRuns', JSON.stringify(l));
 }
 async function johnFilesWatch(env) {
   const last = ((await env.SOTD.get('songsLast', 'json')) || {}).songs || [], now = Date.now();
