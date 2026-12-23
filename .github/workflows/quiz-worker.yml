@@ -16,12 +16,24 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Make small copies of the clips
+        working-directory: _quiz/worker
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir -p big public/c
+          for n in $(seq -w 1 21); do
+            curl -fsS --retry 4 -o big/$n.mp4 https://media.grifflix.co.uk/quizclip/dads/$n.mp4
+            ffmpeg -v error -y -i big/$n.mp4 -map 0:v:0 -map 0:a:0 -map_metadata -1 -vf "scale=-2:'min(540,ih)',format=yuv420p" -c:v libx264 -profile:v main -preset slow -crf 27 -maxrate 800k -bufsize 1600k -g 50 -c:a aac -b:a 96k -ac 2 -movflags +faststart public/c/$n.mp4
+          done
+          printf '/c/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=86400\n  X-Robots-Tag: noindex\n' > public/_headers
+          ls -la public/c
+          test "$(ls public/c | wc -l)" = 21
       - name: Put the Worker in place
         working-directory: _quiz/worker
         env:
