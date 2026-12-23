@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Quiz 2026: share this window</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="quiz.css">
+<style>
+#root{flex:1;min-height:0;display:flex;flex-direction:column}#board button{cursor:default;pointer-events:none}
+#stage{padding-bottom:2vh}#lead{padding-bottom:3vh}#wait{margin:auto;font-size:32px;font-weight:700}
+#full{position:fixed;right:14px;top:10px;background:#1c1420;color:#fff;opacity:0}body.move #full,#full:focus-visible{opacity:1}
+</style></head><body>
+<div id="root"><p id="wait">Quiz 2026</p></div><button id="full">Full screen</button>
+<script>
+{
+const ch=new BroadcastChannel('quiz2026'),preview=window.top!==window,$=i=>document.getElementById(i);
+let last='',t;const keep=[];
+$('full').hidden=preview;
+const hello=()=>ch.postMessage({hello:1,preview});
+ch.onmessage=e=>{
+  const f=e.data.frame;
+  if(e.data.who)hello();
+  if(!f)return;
+  if(!keep.length)f.pics.forEach(u=>{const i=new Image();i.src=u;keep.push(i)});
+  if(f.html===last)return;
+  last=f.html;
+  document.body.style.cssText=f.css;
+  $('root').innerHTML=f.html;
+};
+const full=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});
+$('full').onclick=full;
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f'&&!e.metaKey&&!e.ctrlKey)full()});
+addEventListener('mousemove',()=>{document.body.classList.add('move');clearTimeout(t);t=setTimeout(()=>document.body.classList.remove('move'),2000)});
+if(!preview)addEventListener('pagehide',()=>ch.postMessage({bye:1}));
+hello();
+}
+</script>
+</body></html>
