@@ -97,3 +97,6 @@
 #interval h1{font-size:min(6vw,11vh)}#interval .count{font-size:min(19vw,36vh);line-height:1;color:#f6b91c;font-variant-numeric:tabular-nums}#interval .over{font-size:min(3vw,5.5vh);font-weight:500}
 #interval svg{width:100%;max-height:72vh}
 @media(max-aspect-ratio:1/1){#interval{grid-template-columns:minmax(0,1fr);align-content:center}#interval h1{font-size:11vw}#interval .count{font-size:30vw}#interval .over{font-size:6vw}}
+#interval .nag{display:none}
+#interval.late>div{display:none}#interval.late .nag{display:block;margin:0;font-size:min(6.6vw,12vh);line-height:1.08;text-wrap:balance;animation:pop .5s cubic-bezier(.2,1.8,.4,1)}
+@media(max-aspect-ratio:1/1){#interval.late .nag{font-size:12.5vw;min-height:4.4em;display:flex;align-items:end;justify-content:center}}
