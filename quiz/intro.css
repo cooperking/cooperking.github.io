@@ -1,0 +1,55 @@
+#show{position:fixed;inset:0;overflow:hidden;background:#12090f;color:#fff;font-family:Gabarito,"Trebuchet MS",sans-serif;font-weight:800;text-align:center;line-height:1}
+#show>*{position:absolute}
+#show canvas{inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+#show .rays{left:50%;top:50%;width:260vmax;height:260vmax;margin:-130vmax;background:repeating-conic-gradient(var(--a) 0 10deg,var(--b) 10deg 20deg);animation:turn 24s linear infinite}
+#show .cur{top:0;bottom:0;width:51%;background:repeating-linear-gradient(90deg,#7d0f1c 0,#c4182c 3.2vmin,#e2354a 4.6vmin,#a81324 7vmin,#7d0f1c 9vmin);z-index:4;transition:transform 1s cubic-bezier(.6,0,.3,1)}
+#show .cur::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5vmin;background:repeating-linear-gradient(90deg,#f6b91c 0 1.1vmin,#c98a0c 1.1vmin 1.7vmin)}
+#show .cl{left:0;transform-origin:0 0}#show .cr{right:0;transform-origin:100% 0}
+#show.open .cl{transform:translateX(-101%) skewX(9deg)}#show.open .cr{transform:translateX(101%) skewX(-9deg)}
+#show .pel{left:-2%;right:-2%;top:-2vmin;height:17vmin;z-index:5;background:radial-gradient(circle at 50% -20%,#d3233a 68%,#f6b91c 69% 75%,transparent 76%) 0 0/20% 100%;transition:transform .9s}
+#show.open .pel{transform:translateY(-130%)}
+#show .spot{z-index:6;top:-12vmax;width:46vmax;height:150vmax;background:linear-gradient(#fff6,#fff0 78%);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);transform-origin:50% 0;mix-blend-mode:screen;transition:opacity .5s}
+#show .s1{left:-6vmax;animation:sway 1.6s ease-in-out infinite alternate}#show .s2{right:-6vmax;animation:sway 1.6s ease-in-out infinite alternate-reverse}
+#show.open .spot{opacity:0}
+#show .say{z-index:7;inset:0;display:grid;place-items:center;padding:6vw;font-size:min(11vw,17vh);text-shadow:0 .05em 0 #5d0813,0 .1em .3em #0009;animation:pop .45s cubic-bezier(.2,1.8,.4,1)}
+#show .say.long{font-size:min(7.4vw,11vh)}#show .say span{max-width:14em}
+#show .rnd{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--c);color:var(--t);overflow:hidden}
+#show .rnd .rays{position:absolute;--a:#fff0;--b:#ffffff2b}
+#show .rnd b{position:absolute;font-size:min(95vh,90vw);opacity:.16;animation:zoom .8s ease-out both}
+#show .rnd svg{position:relative;width:min(58vh,76vw);height:min(58vh,76vw)}
+#show .rnd p{position:relative;margin:.1em 0 0;padding:0 4vw;font-size:min(9vw,14vh);animation:slam .3s cubic-bezier(.2,1.5,.4,1)}
+#show .m0 svg{animation:shake .2s linear 4}#show .m1 svg{animation:jump .4s ease-out 2}#show .m2 svg{animation:zoomin .5s cubic-bezier(.2,1.6,.4,1)}#show .m3 svg{animation:wob .4s ease-in-out 2}#show .m4 svg{animation:spin .8s cubic-bezier(.2,.8,.3,1)}
+#show .m5 svg{animation:shake .16s linear 5}#show .m6 svg{animation:drop .5s cubic-bezier(.3,1.5,.5,1)}#show .m7 svg{animation:flip .7s ease-out}#show .m8 svg{animation:swing .4s ease-in-out 2;transform-origin:50% 0}#show .m9 svg{animation:zoomin .6s cubic-bezier(.2,1.6,.4,1)}
+#show .stat{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--c);color:var(--t)}
+#show .stat b{font-size:min(62vh,46vw);line-height:.85;animation:pop .4s cubic-bezier(.2,1.8,.4,1)}#show .stat p{margin:.15em 0 0;font-size:min(13vw,17vh);animation:slam .3s .15s both cubic-bezier(.2,1.5,.4,1)}
+#show .fin{inset:0;--a:#cf3219;--b:#f6b91c}#show .fin .rays{position:absolute;animation-duration:14s}
+#show .fin h1{position:absolute;left:0;right:0;top:5vh;margin:0;font-size:min(34vw,38vh);line-height:.88;color:#fff;-webkit-text-stroke:.05em #1c1420;paint-order:stroke fill;text-shadow:0 .06em 0 #1c1420}
+#show .fin h1 span{display:inline-block;animation:letter .6s cubic-bezier(.3,1.6,.5,1) both,bob .8s ease-in-out 3s infinite alternate}
+#show .fin h1 div{font-size:.62em;color:#93cfea}
+#show .fin p{position:absolute;left:0;right:0;bottom:27vh;margin:0;font-size:min(8vw,8vh);color:#1c1420;animation:pop .5s cubic-bezier(.2,1.8,.4,1)}
+#show .fin p span{display:inline-block;background:#fff;padding:.18em .5em .22em;border-radius:.25em;transform:rotate(-2deg)}
+#show .conga{position:absolute;left:0;bottom:1vh;display:flex;width:max-content;animation:march 12.8s linear infinite}
+#show .conga i{flex:none;width:min(21vh,28vw);height:min(21vh,28vw);margin-right:min(4vh,5vw);border-radius:50%;background:var(--c);padding:min(3vh,4vw);animation:hop .4s ease-out infinite alternate;border:.6vmin solid #1c1420}
+#show .conga i:nth-child(2n){animation-delay:-.4s}#show .conga svg{width:100%;height:100%}
+#show .snd{z-index:20;left:50%;bottom:14px;transform:translateX(-50%);background:#fff;color:#1c1420}
+#join{position:fixed;inset:0;z-index:30;background:#cf3219;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;padding:24px;text-align:center}
+#join h1{font-size:min(20vw,24vh)}#join button{min-height:72px;padding:0 40px;font-size:28px;background:#f6b91c;color:#1c1420;border-radius:14px;animation:beat .8s ease-in-out infinite alternate}#join p{font-size:20px;max-width:24em}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes sway{from{transform:rotate(-34deg)}to{transform:rotate(34deg)}}
+@keyframes pop{from{transform:scale(0) rotate(-8deg)}}
+@keyframes slam{from{transform:scale(3.4) rotate(6deg);opacity:0}}
+@keyframes zoom{from{transform:scale(.5)}to{transform:scale(1.25)}}
+@keyframes zoomin{from{transform:scale(5) rotate(20deg);opacity:0}}
+@keyframes shake{25%{transform:translate(-3%,2%) rotate(-7deg)}75%{transform:translate(3%,-2%) rotate(7deg)}}
+@keyframes jump{50%{transform:translateY(-16%) scale(1.06,1.12)}100%{transform:scale(1.12,.9)}}
+@keyframes wob{25%{transform:rotate(-16deg)}75%{transform:rotate(16deg)}}
+@keyframes spin{from{transform:rotate(-900deg) scale(.1)}}
+@keyframes drop{from{transform:translateY(-140%)}}
+@keyframes flip{from{transform:perspective(800px) rotateY(-540deg) scale(.4)}}
+@keyframes swing{25%{transform:rotate(24deg)}75%{transform:rotate(-24deg)}}
+@keyframes letter{from{transform:translateY(-120vh) rotate(-60deg)}}
+@keyframes bob{to{transform:translateY(-6%) rotate(4deg)}}
+@keyframes hop{to{transform:translateY(-22%) rotate(9deg)}}
+@keyframes march{to{transform:translateX(-50%)}}
+@keyframes beat{to{transform:scale(1.08)}}
+@media(max-aspect-ratio:1/1){#show.open .cl{transform:translateX(-160%) skewX(9deg)}#show.open .cr{transform:translateX(160%) skewX(-9deg)}#show .say{font-size:15vw}#show .say.long{font-size:12vw}#show .rnd p{font-size:12vw}#show .fin h1{top:15vh;font-size:37vw;white-space:nowrap}#show .fin p{font-size:10vw}}
