@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="quiz.css">
 <link rel="stylesheet" href="intro.css?v=b3a9152644">
-<style>@media(min-width:701px){#cb{top:4.5vh;right:5vw}body.clued #play:has(.qa){padding-top:max(7vh,34px)}}</style>
+<style>#keep.show{opacity:1;z-index:5;object-fit:contain;background:#000;border-radius:10px}#keep.show.over{z-index:15}@media(min-width:701px){#cb{top:4.5vh;right:5vw}body.clued #play:has(.qa){padding-top:max(7vh,34px)}}</style>
 <style>
 body{--c:#1c1420}
 #root{flex:1;min-height:0;display:flex;flex-direction:column}#board button{cursor:default;pointer-events:none}
@@ -24,7 +24,7 @@ figure img{cursor:zoom-in}
 const TV=/GRIFFLIXTV|\bAFT[A-Z0-9]|Android TV|Google ?TV|BRAVIA|SMART-TV|Tizen|Web0S/i.test(navigator.userAgent)||/[?&]tv=1/.test(location.search);
 if(TV){document.body.classList.add('tv');document.querySelector('meta[name=viewport]').content='width=1280'}
 </script>
-<div id="root"><p id="wait">Waiting for the quiz to start</p></div><video id="keep" playsinline preload="auto"></video><button id="cb" hidden>Capital clues</button><div id="cs" hidden><h2></h2><ol></ol><button>Back to the quiz</button></div><button id="scb" hidden>Test your sound</button>
+<div id="root"><p id="wait">Waiting for the quiz to start</p></div><video id="keep" playsinline preload="auto" disableremoteplayback x-webkit-airplay="deny"></video><button id="cb" hidden>Capital clues</button><div id="cs" hidden><h2></h2><ol></ol><button>Back to the quiz</button></div><button id="scb" hidden>Test your sound</button>
 <div id="sc" hidden><p id="sm"></p><div id="sv"></div><div id="sq" hidden><button data-y="both">Both</button><button data-y="music">Only the music</button><button data-y="clip">Only the film clip</button><button data-y="none">Neither</button></div><ol id="st" hidden></ol><button id="sa" hidden>Test again</button><button id="sx" hidden>Done</button></div><div id="lost" hidden>Reconnecting…</div><div id="leave" hidden>Press Back again to leave the quiz</div><button id="zoom" aria-label="Close picture" hidden></button>
 <div id="join" hidden><h1>Quiz 2026</h1><button id="in">Join the quiz</button><p>Turn your sound on. You’ll want it.</p></div>
 <script src="intro.js?v=b3a9152644"></script>
@@ -62,18 +62,31 @@ function put(f){
 // One video element is kept for every clip, so the tap on Join lets each clip play with sound
 const vid=$('keep');
 let playing=0,checked,checkRun=0;
+// The video stays where it is in the page and is laid over the box it plays in, once it has a picture
+let box=null;
+function lay(){
+  if(!box?.isConnected){box=null;vid.classList.remove('show','over');vid.style.cssText='';return}
+  const r=box.getBoundingClientRect();
+  if(vid.classList.contains('show'))Object.assign(vid.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',bottom:'auto'});
+  requestAnimationFrame(lay);
+}
+function layIn(b){const idle=!box;box=b;vid.classList.remove('show');vid.style.cssText='';vid.classList.toggle('over',b.id==='sv');if(idle)lay()}
+function layOff(){box=null;vid.classList.remove('show','over');vid.style.cssText=''}
+vid.addEventListener('playing',()=>{if(box)vid.classList.add('show')});
 // Sound check: half the tune as music, the other half as a film clip
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-function closeCheck(){checkRun++;if($('sc').hidden)return;$('sc').hidden=true;vid.pause();vid.onended=ended;vid.id='keep';document.body.append(vid)}
+function closeCheck(){checkRun++;if($('sc').hidden)return;$('sc').hidden=true;vid.pause();vid.onended=ended;layOff()}
 async function soundCheck(){
   if(!$('join').hidden&&window.top===window)return;
   closeCheck();const me=++checkRun,say=t=>{$('sm').textContent=t};
   $('sc').hidden=false;$('sq').hidden=$('sa').hidden=$('sx').hidden=$('st').hidden=true;$('sv').hidden=true;
   say('First, the music…');quizIntro.jingle(1);
   await wait(2900);if(me!==checkRun)return;
-  say('Now a film clip…');$('sv').hidden=false;vidFor='';vid.src='soundcheck.mp4';vid.removeAttribute('id');$('sv').append(vid);
-  let blocked=false;await vid.play().catch(()=>{blocked=true});
-  await wait(blocked?300:3600);if(me!==checkRun)return;
+  say('Now a film clip…');$('sv').hidden=false;vidFor='';layIn($('sv'));vid.src='soundcheck.mp4';
+  let blocked=false,going=false;vid.addEventListener('playing',()=>{going=true},{once:true});
+  vid.play().catch(x=>{if(x.name==='NotAllowedError')blocked=true});
+  for(let k=0;k<40&&!blocked&&!going;k++)await wait(250);
+  await wait(blocked?300:3600);if(me!==checkRun)return;layOff();
   $('sv').hidden=true;$('sa').hidden=true;
   if(blocked){say('This device blocked the clip. Choose Test again.');$('sa').hidden=false;return}
   if(window.top!==window)return closeCheck();
@@ -97,7 +110,7 @@ $('sq').onclick=e=>{
   $('st').replaceChildren(...(y==='both'?[]:tips(y)).map(t=>{const i=document.createElement('li');i.textContent=t;return i}));
 };
 
-function park(){if(playing||vid.id!=='keep'){vid.pause();playing=0}if(vid.parentNode!==document.body){vid.id='keep';document.body.append(vid)}}
+function park(){if(playing||box){vid.pause();playing=0}layOff()}
 // Coming clips are downloaded whole, one after another, the one on screen first. One that can't be downloaded plays as it arrives
 const whole={},fails={};
 let wanted=[],busy='',stopBusy,vidFor='',latest;
@@ -138,7 +151,7 @@ function clip(c){
   if(!c.play){park();$('spot')?.classList.remove('on');return}
   const spot=$('spot');
   if(!spot||playing===c.play)return;
-  playing=c.play;vid.removeAttribute('id');spot.append(vid);spot.classList.add('on');
+  playing=c.play;layIn(spot);spot.classList.add('on');
   spot.querySelector('button')?.remove();
   vid.currentTime=0;
   vid.play().catch(()=>{
