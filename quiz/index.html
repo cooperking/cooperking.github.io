@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="quiz.css">
-<link rel="stylesheet" href="intro.css?v=7">
+<link rel="stylesheet" href="intro.css?v=9">
 <style>
 body{--c:#1c1420}
 #root{flex:1;min-height:0;display:flex;flex-direction:column}#board button{cursor:default;pointer-events:none}
@@ -20,7 +20,7 @@ figure img{cursor:zoom-in}
 </style></head><body>
 <div id="root"><p id="wait">Waiting for the quiz to start</p></div><video id="keep" playsinline preload="auto"></video><button id="cb" hidden>Capital clues</button><div id="cs" hidden><h2></h2><ol></ol><button>Back to the quiz</button></div><div id="lost" hidden>Reconnecting…</div><button id="zoom" aria-label="Close picture" hidden></button>
 <div id="join" hidden><h1>Quiz 2026</h1><button id="in">Join the quiz</button><p>Turn your sound on. You’ll want it.</p></div>
-<script src="intro.js?v=7"></script>
+<script src="intro.js?v=9"></script>
 <script>
 {
 const LIVE='wss://quiz-live.cooperking.workers.dev',$=i=>document.getElementById(i),keep=[];
@@ -71,6 +71,15 @@ function clues(c){
 $('cb').onclick=()=>{$('cs').hidden=false};
 $('cs').querySelector('button').onclick=()=>{$('cs').hidden=true};
 vid.onended=()=>{if(window.top!==window)new BroadcastChannel('quiz2026').postMessage({ended:playing})};
+// Countdown for the interval, with a bell when it reaches nought
+let rung='';
+setInterval(()=>{
+  const e=document.querySelector('.count[data-end]');if(!e)return;
+  const s=Math.max(0,Math.ceil((e.dataset.end-Date.now())/1000)),o=document.querySelector('.over');
+  e.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  if(s){o.textContent='Back when the clock runs out';rung=e.dataset.end}
+  else{o.textContent='Glasses down, pens up!';if(rung===e.dataset.end){rung='';quizIntro.bell()}}
+},200);
 if(window.top!==window){
   const ch=new BroadcastChannel('quiz2026');
   ch.onmessage=e=>put(e.data.frame);

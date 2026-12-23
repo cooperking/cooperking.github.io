@@ -174,5 +174,11 @@ function start(rounds,from){
   }
 }
 function wake(){ctx=ctx||new AudioContext();if(ctx.state!=='running')ctx.resume().catch(()=>{})}
-window.quizIntro={start,stop,wake,play,END};
+// Three rings of a dinner bell
+function bell(){
+  if(ctx?.state!=='running')return;
+  const g=ctx.createGain(),k=(g.gain.value=1.6,g.connect(ctx.destination),kit(ctx,g));
+  for(let i=0;i<9;i++)k.bell(ctx.currentTime+.05+Math.floor(i/3)*.75+i%3*.12,up(N('c',5),[0,4,7][i%3]),.16);
+}
+window.quizIntro={start,stop,wake,play,bell,END};
 }

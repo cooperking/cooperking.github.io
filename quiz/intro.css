@@ -92,3 +92,8 @@
 #cs{position:fixed;inset:0;z-index:12;overflow:auto;background:#3b2f8c;color:#fff;padding:4vh max(18px,6vw)}#cs h2{font-size:clamp(30px,5vw,60px)}
 #cs ol{font-size:clamp(20px,2.4vw,34px);line-height:1.25;padding-left:1.7em;margin:.8em 0}#cs li{margin-bottom:.45em}#cs button{background:#f6b91c;color:#1c1420}
 @media(max-width:700px){#cb{top:auto;bottom:6px}body.clued #root{padding-bottom:54px}}
+.recap.qa ol{font-size:clamp(17px,min(1.6vw,2.55vh),30px);line-height:1.18;gap:1.1vh 3vw}.recap.qa strong{display:block;font-weight:800;color:#1c1420;background:#fff;width:fit-content;padding:.05em .4em .1em;border-radius:.25em;margin-top:.15em;animation:up .3s ease-out}
+#interval{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:3vw;padding:0 5vw;font-weight:800;text-align:center}
+#interval h1{font-size:min(6vw,11vh)}#interval .count{font-size:min(19vw,36vh);line-height:1;color:#f6b91c;font-variant-numeric:tabular-nums}#interval .over{font-size:min(3vw,5.5vh);font-weight:500}
+#interval svg{width:100%;max-height:72vh}
+@media(max-aspect-ratio:1/1){#interval{grid-template-columns:minmax(0,1fr);align-content:center}#interval h1{font-size:11vw}#interval .count{font-size:30vw}#interval .over{font-size:6vw}}
