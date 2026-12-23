@@ -22,7 +22,6 @@
 
 <main id="home">
 <header><h1>Quiz 2026</h1>
-<div id="mode"><span>Show answers</span><button id="m-each">Each question</button><button id="m-two">Every two questions</button><button id="m-end">End of a round</button></div>
 <button id="reset" hidden>Clear played marks</button><button id="ha" class="solid" hidden></button><button id="hs" class="solid">Scores</button></header>
 <div id="board"></div>
 </main>
@@ -44,9 +43,9 @@
 // Picture files, keyed by round-question, for example '3-1':'img/3-1.jpg'
 const PICS={'3-1':'img/3-1.jpg','3-2':'img/3-2.jpg','3-3':'img/3-3.jpg','3-4':'img/3-4.jpg','3-5':'img/3-5.jpg','3-6':'img/3-6.jpg','3-7':'img/3-7.jpg','3-8':'img/3-8.jpg','3-9':'img/3-9.jpg','3-10':'img/3-10.jpg','3-e1':'img/3-e1.jpg','7-1':'img/7-1.jpg','7-2':'img/7-2.jpg','7-3':'img/7-3.jpg','7-4':'img/7-4.jpg','7-5':'img/7-5.jpg','7-6':'img/7-6.jpg','7-7':'img/7-7.jpg','7-8':'img/7-8.jpg','7-9':'img/7-9.jpg','7-10':'img/7-10.jpg','9-1':'img/9-1.jpg','9-2':'img/9-2.jpg','9-3':'img/9-3.jpg','9-4':'img/9-4.jpg','9-5':'img/9-5.jpg','9-6':'img/9-6.jpg','9-7':'img/9-7.jpg','9-8':'img/9-8.jpg','9-9':'img/9-9.jpg','9-10':'img/9-10.jpg','5-1':'img/5-1.jpg','5-2':'img/5-2.jpg','5-3':'img/5-3.jpg','5-4':'img/5-4.jpg','5-5':'img/5-5.jpg','5-6':'img/5-6.jpg','5-7':'img/5-7.jpg','5-8':'img/5-8.jpg','5-9':'img/5-9.jpg','5-10':'img/5-10.jpg','5-all':'img/5-all.jpg','5-names':'img/5-names.jpg'};
 
-// Each round: n name, c background, t text, how instruction, p picture round, ask shared question text, eg examples, q [question, answer, note]
+// Each round: n name, c background, t text, p picture round, ask shared question text, eg examples, q [question, answer, note]
 const R=[
-{n:'Food and drink',c:'#cf3219',t:'#fff',how:'Ten questions from the kitchen and the bar.',
+{n:'Food and drink',c:'#cf3219',t:'#fff',
  eg:[['What is the primary ingredient in the Middle Eastern dish falafel?','Chickpeas']],
  q:[['In Greek mythology, if nectar is the drink of the Gods, what is their food?','Ambrosia'],
  ['What is the full name of the American chef played by Meryl Streep in the 2009 film “Julie and Julia”?','Julia Child'],
@@ -58,28 +57,28 @@ const R=[
  ['Name either of “The Hairy Bikers”.','Si King or Dave Myers'],
  ['Kimchi is a pickled vegetable dish from which country?','Korea'],
  ['What liqueur is added to vodka and orange juice to make a Harvey Wallbanger?','Galliano']]},
-{n:'Celebrities with animal names',c:'#f6b91c',t:'#1c1420',how:'Every answer has an animal in it.',
+{n:'Celebrities with animal names',c:'#f6b91c',t:'#1c1420',
  eg:[['1580 circumnavigator','Francis Drake'],['Winner of posthumous Oscar for best actor 1976','Peter Finch']],
  q:[['Youngest ever Chief Scout','Bear Grylls'],['United States First Lady in the 1960s','Lady Bird Johnson'],['An unidentified male or female person','John or Jane Doe'],['She wrote “The Good Earth” in 1931','Pearl Buck'],['Saxophonist Charlie Parker’s nickname','Bird'],['Middle name of Robert Scott of the Antarctic','Falcon'],['England wicket-keeper for 10 years','Jack Russell'],['Who, in 1992, infamously spelt Potato adding a final ‘e’?','Dan Quayle'],['World Snooker Champion 1991','John Parrott'],['Director of Cathy Come Home','Ken Loach']]},
-{n:'Playing real people in TV and movies',c:'#5a1c48',t:'#fff',how:'Name the actor and the character they are playing. Half a point for each.',p:1,ask:'Who is the actor, and who are they playing?',
+{n:'Playing real people in TV and movies',c:'#5a1c48',t:'#fff',p:1,ask:'Who is the actor, and who are they playing?',
  eg:[['','Helen Mirren as Golda Meir','Golda']],
  q:[['','Robert Shaw as Henry VIII','A Man for All Seasons'],['','Renee Zellweger as Judy Garland','Judy'],['','Benedict Cumberbatch as Alan Turing','The Imitation Game'],['','Rami Malek as Freddie Mercury','Bohemian Rhapsody'],['','Ben Kingsley as Gandhi','Gandhi'],['','Forest Whitaker as Idi Amin','The Last King of Scotland'],['','James Mason as Field Marshal Erwin Rommel','The Desert Fox'],['','Adrien Brody as Władysław Szpilman','The Pianist'],['','Imelda Staunton as The Queen','The Crown'],['','Daniel Day-Lewis as Abraham Lincoln','Lincoln']]},
-{n:'Quotes',c:'#f49ab4',t:'#1c1420',how:'Who said it? Name the person, or the actor.',
+{n:'Quotes',c:'#f49ab4',t:'#1c1420',
  eg:[['“It is better to keep your mouth closed and let people think you are a fool than to open it and remove all doubt.”','Mark Twain']],
  q:[['“If I have seen further, it is by standing on the shoulders of giants.”','Isaac Newton'],['“A quarrel in a faraway country, between people of whom we know nothing.”','Neville Chamberlain'],['“All I was doing was trying to get home from work.”','Rosa Parks'],['“I told you I was ill” is inscribed on whose headstone?','Spike Milligan'],['“What does not kill me makes me stronger.”','Friedrich Nietzsche'],['“In the future everyone will be famous for fifteen minutes.”','Andy Warhol'],['“The only thing we have to fear is fear itself.”','Franklin D. Roosevelt'],['“That’ll do, pig. That’ll do.”','James Cromwell'],['“I am become Death, the destroyer of worlds.”','Lord Krishna','Cited by J. Robert Oppenheimer'],['“Two things are infinite: the universe and human stupidity; and I’m not sure about the universe.”','Albert Einstein']]},
-{n:'Geography: Europe',c:'#1261ad',t:'#fff',how:'Name the country on the map.',p:1,ask:'Which country is this?',
+{n:'Geography: Europe',c:'#1261ad',t:'#fff',p:1,ask:'Which country is this?',
  q:['Estonia','Latvia','Lithuania','Denmark','Austria','Slovakia','Moldova','Serbia','Bulgaria','Turkey'].map(a=>['',a])},
-{n:'Science',c:'#08746c',t:'#fff',how:'Ten questions from the lab.',
+{n:'Science',c:'#08746c',t:'#fff',
  eg:[['At what temperature in Fahrenheit does water start to boil at 1 atmospheric pressure?','212°F']],
  q:[['At what temperature are Celsius and Fahrenheit equal?','Minus 40'],['What is the study of fungi called?','Mycology'],['What element did Joseph Priestley discover in 1774?','Oxygen'],['Which two elements make up the alloy brass?','Copper and Zinc'],['Which scientist created the first polio vaccine?','Jonas Salk'],['What kind of substance turns litmus paper blue?','Alkali'],['Where did Fleming accidentally discover in 1928 that some of the fungal genus ‘penicillium’ had antibiotic uses?','St Mary’s Hospital, London'],['How many degrees apart are time zones around the world?','15'],['Potassium, Nitrogen, Oxygen and Tungsten all have single letter chemical symbols. When put together in that order, what four letter word do their symbols spell out?','KNOW'],['Name the only scientist to have won Nobel Prizes in two different <u>scientific</u> fields.','Marie Curie']]},
-{n:'Greek myth figures',c:'#e67d38',t:'#1c1420',how:'Name the figure in the picture.',p:1,ask:'Who is this?',
+{n:'Greek myth figures',c:'#e67d38',t:'#1c1420',p:1,ask:'Who is this?',
  q:[['','Zeus','King of the Gods on Mount Olympus'],['','Jason','Retrieved the Golden Fleece'],['','Hades','God of the dead. King of the Underworld'],['','Cerberus','3 headed dog guards the gate of the Underworld'],['','Poseidon','God of the Seas'],['','Dionysus','God of Wine'],['','Iris','Personification of the rainbow'],['','Sisyphus','Condemned to an eternity of futile labour'],['','Hermes','Herald of the gods with winged sandals'],['','Atlas','Bore the heavens on his shoulders for eternity']]},
-{n:'Literature',c:'#1d4a36',t:'#fff',how:'Ten questions from the bookshelf.',
+{n:'Literature',c:'#1d4a36',t:'#fff',
  eg:[['Mr Jeremy Fisher is what type of animal?','Frog'],['Where does Postman Pat live?','Greendale'],['Who was the tyrannical head nurse in Ken Kesey’s novel One Flew Over the Cuckoo’s Nest?','Nurse Ratched'],['Who was prisoner 24601?','Jean Valjean']],
  q:[['What literary character has a “trusty steed” named Rocinante, who, like him, is awkward, elderly, and not up to the task before him?','Don Quixote'],['Who is the youngest March daughter in “Little Women”?','Amy'],['What was Hilary Mantel’s 2012 sequel to “Wolf Hall”?','Bring up the Bodies'],['In 1993, who became the first African-American woman to win a Nobel Prize in Literature?','Toni Morrison'],['Who wrote “Gulliver’s Travels”?','Jonathan Swift'],['What language, in which “doubleplusungood” means “very bad,” is used to establish thought control in the novel “1984”?','Newspeak'],['Later adapted into the film Schindler’s List, who wrote the book “Schindler’s Ark”?','Thomas Keneally'],['What was the title of Harper Lee’s sequel of “To Kill a Mockingbird”, which was published in 2015?','Go Set a Watchman'],['Who was Arthur Dent’s friend and rescuer in “The Hitchhiker’s Guide to the Galaxy”?','Ford Prefect'],['What is the only animal named in the title of a Shakespeare play?','The Taming of the Shrew']]},
-{n:'Olympic medallists',c:'#93cfea',t:'#1c1420',how:'Name the athlete in the picture.',p:1,ask:'Who is this?',
+{n:'Olympic medallists',c:'#93cfea',t:'#1c1420',p:1,ask:'Who is this?',
  q:['Fanny Blankers-Koen','Mark Spitz','Eric Liddell','Louis Smith','Emil Zatopek','Johnny Weissmuller','Tommie Smith','Armand Duplantis','Cathy Freeman','Max Whitlock'].map((a,i)=>[i===6?'Who won gold?':'',a])},
-{n:'Cryptic capitals',c:'#3b2f8c',t:'#fff',how:'Each clue leads to a capital city.',
+{n:'Cryptic capitals',c:'#3b2f8c',t:'#fff',
  eg:[['Put Father In A Holdall.','Baghdad'],['Card game conurbation.','Bridgetown']],
  q:[['Another way more.','Rome'],['Reserve a peaceful break.','Bucharest'],['Multiplying By Two.','Dublin'],['Not front me?','Baku'],['Trendy Sandwich Shop Just Opened','New Delhi'],['EEE','Tripoli'],['Slang facial hair in the Garden of England','Tashkent'],['Buddy Holly’s Peggy goes French.','Suva'],['Hades Is Covered In Pen Fluid.','Helsinki'],['Feline gent of German you','Kathmandu']]}
 ];
@@ -113,7 +112,7 @@ ch.onmessage=e=>{
   if(m.bye)status(false);
 };
 const team=()=>({n:'',p:Array(10).fill('')});
-const fresh={r:-1,i:0,mode:'end',played:[],wait:[],a:false,from:0,sc:0,teams:[team(),team()]};
+const fresh={r:-1,i:0,played:[],wait:[],a:false,from:0,sc:0,teams:[team(),team()]};
 let gone=null,sure=false,armed=false,timer;
 // First press arms, second press within four seconds confirms
 const disarm=()=>{clearTimeout(timer);armed=false};
@@ -129,10 +128,8 @@ function build(){
     return out;
   }
   (r.eg||[]).forEach((_,i)=>out.push({k:'eg',i}));
-  if(S.mode==='two')for(let i=0;i<n;i+=2){
-    out.push({k:'q',i},{k:'q',i:i+1},{k:'q',i,pass:1},{k:'q',i:i+1,pass:1});
-  }else r.q.forEach((_,i)=>out.push({k:'q',i}));
-  out.push({k:S.mode==='end'?'recap':'end'});
+  r.q.forEach((_,i)=>out.push({k:'q',i}));
+  out.push({k:'recap'});
   return out;
 }
 const waiting=()=>{const w=S.wait.map(i=>i+1);return w.length>1?`rounds ${w.slice(0,-1).join(', ')} and ${w.at(-1)}`:`round ${w[0]}`};
@@ -145,9 +142,6 @@ function home(){
   $('home').hidden=false;$('play').hidden=true;
   document.body.style.cssText='';
   show(`<main id="home"><header><h1>Quiz 2026</h1></header><div id="board">${R.map((r,i)=>`<button disabled style="--c:${r.c};--t:${r.t}">${art(i)}<b>${i+1}</b><span>${r.n}<small>${S.wait.includes(i)?'Answers to come':S.played.includes(i)?'Played':''}</small></span></button>`).join('')}</div></main>`);
-  $('m-end').setAttribute('aria-pressed',S.mode==='end');
-  $('m-each').setAttribute('aria-pressed',S.mode==='each');
-  $('m-two').setAttribute('aria-pressed',S.mode==='two');
   $('ha').hidden=!S.wait.length;if(S.wait.length)$('ha').textContent=answersLabel();
   $('reset').hidden=!S.played.length;
   $('board').innerHTML=R.map((r,i)=>`<button data-r="${i}" style="--c:${r.c};--t:${r.t}">${art(i)}<b>${i+1}</b><span>${r.n}<small>${S.wait.includes(i)?'Answers waiting':S.played.includes(i)?'Played':r.p?'Picture round':''}</small></span></button>`).join('');
@@ -192,7 +186,7 @@ function draw(){
   $('rn').textContent=x.k==='title'?'':`${S.r+1}. ${r.n}`;
   $('pips').innerHTML=x.k==='title'?'':r.q.map((_,i)=>`<button data-q="${i}" aria-label="Question ${i+1}" ${x.k==='q'&&x.i===i?'aria-current="true"':''}>${i+1}</button>`).join('');
   let h;
-  if(x.k==='title')h=`<div class="title"><div><p class="r">Round ${S.r+1}${S.a?' answers':''}</p><h2>${r.n}</h2><p>${S.a?'':r.how}</p></div>${art(S.r)}</div>`;
+  if(x.k==='title')h=`<div class="title"><div><p class="r">Round ${S.r+1}${S.a?' answers':''}</p><h2>${r.n}</h2></div>${art(S.r)}</div>`;
   else if(x.k==='end'){
     const to=after();
     h=`<div class="title"><div><p class="r">End of round ${S.r+1}${S.a?' answers':''}</p><h2>${to<0?'That’s the quiz':'Next: '+R[to].n+(S.a&&S.wait.length?' answers':'')}</h2></div>${art(to<0?S.r:to)}</div>`;
@@ -205,15 +199,15 @@ function draw(){
   }
   show(`<main id="play"><div id="top"><span id="rn">${x.k==='title'?'':`${S.r+1}. ${r.n}`}</span></div><div id="stage">${h}</div></main>`,`--c:${r.c};--t:${r.t}`);
   notes(x,r);
-  const each=S.mode==='each',locked=x.k==='q'&&!x.pass&&!each;
+  const locked=x.k==='q'&&!x.pass;
   $('phase').hidden=!(x.k==='q'||x.k==='recap');
-  $('phase').textContent=x.pass?'Answers':each&&x.k==='q'?'Question':'Questions: answers locked';
+  $('phase').textContent=x.pass?'Answers':'Questions: answers locked';
   $('peek').hidden=x.k!=='recap'&&(!isQ||locked);
-  $('peek').textContent=x.k==='recap'?answersLabel():shown?'Hide answer':armed?'Press again to reveal':'Reveal answer';
+  $('peek').textContent=x.k==='recap'?answersLabel():shown?'Hide answer':'Reveal answer';
   $('ps').classList.toggle('solid',x.k==='end');
   $('ps').textContent=x.k==='end'?'Enter scores':'Scores';
   const nx=steps[S.i+1];
-  $('next').textContent=x.k==='title'?'Start':x.k==='end'||x.k==='recap'?(after()<0?'Finish':S.a&&S.wait.length?`Round ${after()+1} answers`:'Next round'):nx.k==='recap'?'Recap':nx.k==='end'?'End round':nx.k==='q'?(!nx.pass?'Next question':x.pass?'Next answer':`Answers to ${nx.i+1} and ${nx.i+2}`):'Next';
+  $('next').textContent=x.k==='title'?'Start':x.k==='end'||x.k==='recap'?(after()<0?'Finish':S.a&&S.wait.length?`Round ${after()+1} answers`:'Next round'):nx.k==='recap'?'Recap':nx.k==='end'?'End round':nx.k==='q'?(nx.pass?'Next answer':'Next question'):'Next';
 }
 function after(){
   if(S.a&&S.wait.length)return S.wait[0];
@@ -265,19 +259,15 @@ function peek(){
   if(S.r<0||!x)return;
   if(x.k==='recap')return confirmed()?answers(S.r):draw();
   if(x.k!=='q'&&x.k!=='eg')return;
-  if(x.k==='q'&&!x.pass){
-    if(S.mode!=='each')return;
-    if(!shown&&!confirmed())return draw();
-  }
+  if(x.k==='q'&&!x.pass)return;
   shown=!shown;draw();
 }
 function goHome(){disarm();S.a=false;S.r=-1;S.i=0;shown=false;draw()}
 function jump(n){disarm();const pass=steps[S.i].pass;S.i=steps.findIndex(x=>x.k==='q'&&x.i===n&&!x.pass===!pass);shown=false;draw()}
-function save(){try{localStorage.setItem('quiz2026-site',JSON.stringify({r:S.r,i:S.i,a:S.a,from:S.from,mode:S.mode,played:S.played,wait:S.wait,teams:S.teams}))}catch{}}
+function save(){try{localStorage.setItem('quiz2026-site',JSON.stringify({r:S.r,i:S.i,a:S.a,from:S.from,played:S.played,wait:S.wait,teams:S.teams}))}catch{}}
 
 $('board').onclick=e=>{const b=e.target.closest('[data-r]');if(b){disarm();S.a=false;S.r=+b.dataset.r;S.i=0;draw()}};
 $('pips').onclick=e=>{const b=e.target.closest('[data-q]');if(b)jump(+b.dataset.q)};
-for(const m of ['end','each','two'])$('m-'+m).onclick=()=>{S.mode=m;draw()};
 $('ha').onclick=()=>confirmed()?answers(Math.max(...S.wait)):draw();
 $('reset').onclick=()=>{S.played=[];S.wait=[];draw()};
 $('hs').onclick=$('ps').onclick=openScores;
@@ -307,7 +297,7 @@ addEventListener('keydown',e=>{
 Object.values(PICS).forEach(u=>{new Image().src=u});
 
 const boot=x=>{
-  try{const o=JSON.parse(localStorage.getItem('quiz2026-site'));if(o)S={...S,mode:['each','two'].includes(o.mode)?o.mode:'end',wait:Array.isArray(o.wait)?o.wait:[],played:Array.isArray(o.played)?o.played:[],teams:Array.isArray(o.teams)?o.teams:S.teams}}catch{}
+  try{const o=JSON.parse(localStorage.getItem('quiz2026-site'));if(o)S={...S,wait:Array.isArray(o.wait)?o.wait:[],played:Array.isArray(o.played)?o.played:[],teams:Array.isArray(o.teams)?o.teams:S.teams}}catch{}
   try{const o=JSON.parse(localStorage.getItem('quiz2026-site'));if(o&&R[o.r])S={...S,r:o.r,i:o.i|0,a:!!o.a,from:o.from|0}}catch{}
   if(x&&typeof x.r==='number')S={...S,...x};
   S.wait=S.wait||[];
