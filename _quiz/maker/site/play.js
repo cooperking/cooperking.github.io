@@ -322,7 +322,7 @@ setInterval(()=>{
 },200);
 // ---- Remote control: arrows move between buttons or scroll, OK presses
 const seen=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
-const layer=()=>['join','team','call','sc','cs','ms'].map($).find(e=>!e.hidden)||document.body;
+const layer=()=>['join','ask','team','call','sc','cs','ms'].map($).find(e=>!e.hidden)||document.body;
 const choices=()=>[...(($('front')&&!$('front').hidden)?$('front'):layer()).querySelectorAll('button,input')].filter(b=>!b.disabled&&b.id!=='zoom'&&seen(b));
 let usesKeys=TV;
 function choose(){
@@ -393,7 +393,16 @@ function play(c){
       seenAt=Date.now();if(e.data==='pong')return;
       const m=JSON.parse(e.data);
       if(m.rtc){call?.hear(m.rtc);return}
-      if('as'in m){as=m.as;mineBar();return}
+      if('as'in m){
+        as=m.as;
+        if(m.key)try{const l=JSON.parse(localStorage.getItem('quiz-maker-mine')||'[]');localStorage.setItem('quiz-maker-mine',JSON.stringify([{code,key:m.key,title:frame?.title||'',n:m.n},...l.filter(q=>q.code!==code||q.key!==m.key)]))}catch{}
+        mineBar();return;
+      }
+      if('offer'in m){
+        $('ask').hidden=!m.offer||!joined;
+        if(m.offer){$('askt').textContent=`${m.offer.n} would like you to run ${m.offer.round||'this round'}`;$('ask').onclick=e=>{const a=e.target.dataset.a;if(!a)return;$('ask').hidden=true;ws.send(JSON.stringify({[a]:m.offer.id}))}}
+        return;
+      }
       if('who'in m){turned(m);return}
       if('call'in m)canCall=m.call;
       if(m.teams){teams=m.teams;if(me){const t=teams.find(t=>t.id===me.id);if(t)me.n=t.n;else{was_=me.id;me=null;store.set(`quiz-team-${code}`,null);if(joined)pickTeam()}}if(!me&&was_&&teams.some(t=>t.id===was_)){const id=was_;was_='';enter({id})}if(!$('team').hidden)pickTeam()}

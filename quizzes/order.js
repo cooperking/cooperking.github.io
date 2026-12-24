@@ -18,7 +18,7 @@ function plan(z){
     }
     const answers=r=>{if(!R[r].late&&R[r].q.length)P.push({t:'answers',r,part,id:'a'+R[r].id})},reveal=r=>{if(R[r].bonus)P.push({t:'reveal',r,part,id:'v'+R[r].id})};
     // Each quizmaster gives all their answers in one go
-    if(new Set(g.map(r=>R[r].by||'main')).size>1)for(const r of g){answers(r);reveal(r)}
+    if(new Set(g.map(r=>R[r].was||R[r].by||'main')).size>1)for(const r of g){answers(r);reveal(r)}
     else{g.forEach(answers);g.forEach(reveal)}
     if(end)R.forEach((x,r)=>{if(x.late&&x.q.length)P.push({t:'answers',r,part,id:'a'+x.id})});
     P.push({t:'scores',part,last:end,id:'s'+gi});

@@ -69,3 +69,4 @@ dialog{border:0;border-radius:14px;padding:24px;width:min(560px,94vw);background
 @media(max-width:700px){#warn{flex-wrap:nowrap}#warn:has(#fresh:not([hidden])){flex-wrap:wrap}#st{font-size:15px;line-height:1.15;margin-right:auto}#warn button{padding:0 10px}}
 #bar #next{margin-left:auto}#bar #peek:not([style*=hidden])+#next{margin-left:0}@media(max-width:1100px){#bar #peek[style*=hidden]{display:none}#bar #next{min-width:200px}}
 .inside #main{grid-template-columns:200px minmax(0,1fr)}@media(max-width:900px){.inside #main{grid-template-columns:minmax(0,1fr)}}
+dialog h3{font-size:18px;margin:16px 0 0}dialog .acts:last-child{margin-top:18px}

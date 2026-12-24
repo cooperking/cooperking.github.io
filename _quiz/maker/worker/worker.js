@@ -46,7 +46,7 @@ const owner = r => r?.by || 'main';
 // What everyone else sees of a round: its name, look and number of questions
 function veil(r) {
   const blank = q => ({ t: '', a: '', n: '', p: +q.p || 1, hid: true }), l = (r.q || []).filter(full);
-  return { id: r.id, name: r.name, c: r.c, art: r.art, by: r.by, late: !!r.late, hid: true, ask: '', show: r.show === 'each' || l.some(media) ? 'each' : 'theme', eg: (r.eg || []).filter(full).map(blank), q: l.map(blank), bonus: full(r.bonus) ? blank(r.bonus) : null };
+  return { id: r.id, name: r.name, c: r.c, art: r.art, by: r.by, was: r.was, late: !!r.late, hid: true, ask: '', show: r.show === 'each' || l.some(media) ? 'each' : 'theme', eg: (r.eg || []).filter(full).map(blank), q: l.map(blank), bonus: full(r.bonus) ? blank(r.bonus) : null };
 }
 const seenBy = (quiz, role) => ({ ...quiz, rounds: (quiz.rounds || []).map(r => owner(r) === role ? r : veil(r)) });
 const files = o => [...JSON.stringify(o || {}).matchAll(/"id":"([a-z0-9]{20})"/g)].map(m => m[1]);
@@ -117,7 +117,19 @@ export class Quiz extends DurableObject {
     return { rev: now + 1, quiz: seenBy(next, role) };
   }
   // Adds, renames and removes quizmasters, makes one a new code, and passes a round from one to another
-  async people_(b) {
+  async people_(b, role = 'main') {
+    // Anyone can add rounds of their own and take them out again
+    if (role !== 'main') {
+      const s = this.ctx.storage, quiz = await s.get('quiz'), k = 'rev:' + role;
+      if (b.op === 'more' && b.r && typeof b.r.id === 'string' && /^[a-z0-9]{8}$/.test(b.r.id) && quiz.rounds.length < 60 && !quiz.rounds.some(r => r.id === b.r.id)) quiz.rounds.push({ ...b.r, by: role, hid: undefined, was: undefined });
+      else if (b.op === 'drop' && quiz.rounds.some(r => r.id === b.round && r.by === role)) {
+        const r = quiz.rounds.find(r => r.id === b.round), bin = await s.get('bin') || {};
+        bin[r.id] = r; await s.put('bin', bin); quiz.rounds.splice(quiz.rounds.indexOf(r), 1);
+      } else return { error: 'op' };
+      for (const x of ['rev', k]) await s.put(x, (await s.get(x) || 1) + 1);
+      await s.put('quiz', quiz); this.tell(w => w.host, { edited: role });
+      return { masters: await this.names(role), quiz: seenBy(quiz, role), rev: await s.get(k) };
+    }
     const s = this.ctx.storage, l = await s.get('masters') || [], quiz = await s.get('quiz'), m = l.find(x => x.id === b.id), n = String(b.n || '').trim().slice(0, 30);
     if (b.op === 'add') {
       if (!n || l.length >= 40) return { error: 'name' };
@@ -132,8 +144,7 @@ export class Quiz extends DurableObject {
       if (!r || (b.to !== 'main' && !to)) return { error: 'round' };
       // Pages open anywhere for either person have to fetch the quiz again before they can save
       for (const k of ['rev', `rev:${owner(r)}`, `rev:${b.to}`]) await s.put(k, (await s.get(k) || 1) + 1);
-      // Whose round it was is remembered, so their team is still treated as its quizmaster's
-      if (to) delete r.was; else if (r.by) r.was = r.by;
+      delete r.was;
       r.by = to; await s.put('quiz', quiz); this.tell(w => w.host, { edited: 'main' });
     } else return { error: 'op' };
     await s.put('masters', l);
@@ -279,12 +290,42 @@ export class Quiz extends DurableObject {
           this.tell(w => !w.host, { frame: shown }); this.tell(w => w.host, { frame: bare(shown) }, ws);
         }
       }
+      if (m.here) return ws.send(JSON.stringify({ here: this.here() }));
+      if (m.pass) return this.pass(me.role, String(m.pass.round), String(m.pass.to));
+      // Asks the people playing in a team, or one person on the call, to run a round
+      if (m.offer) {
+        const r = (await s.get('quiz')).rounds.find(r => r.id === m.offer.round), to = String(m.offer.to);
+        if (!r || !await this.mayPass(me.role, r)) return;
+        const offer = { id: pick('abcdefghijkmnpqrstuvwxyz23456789', 12), round: r.id, to, from: me.role };
+        await s.put('offer', offer);
+        const n = (await s.get('masters') || []).find(x => x.id === me.role)?.n || (await s.get('quiz')).me || 'The quizmaster';
+        for (const w of this.all()) if (this.spot(w) === to) w.send(JSON.stringify({ offer: { id: offer.id, n, round: r.name || '' } }));
+        return;
+      }
       if (m.clear && me.role === 'main') {
         await s.delete([...(await s.list({ prefix: 'a:' })).keys()].slice(0, 128));
         await s.delete('begun');
         this.tell(() => true, { cleared: true });
       }
       return;
+    }
+    // Someone who was asked to run a round answers. Saying yes makes them a quizmaster
+    if (typeof m.take === 'string' || typeof m.refuse === 'string') {
+      const offer = await s.get('offer');
+      if (!offer || offer.id !== (m.take || m.refuse) || this.spot(ws) !== offer.to) return;
+      await s.delete('offer');
+      const n = me.rtc?.n || (await s.get('teams') || []).find(t => t.id === me.team)?.n || 'Quizmaster';
+      for (const w of this.all(ws)) if (this.spot(w) === offer.to) w.send(JSON.stringify({ offer: null }));
+      if (m.refuse) return this.tell(w => w.role === offer.from, { refused: n });
+      const l = await s.get('masters') || [];
+      let id = me.as;
+      if (!id) {
+        const key = newKey(); id = pick('abcdefghijkmnpqrstuvwxyz23456789', 6);
+        l.push({ id, n: n.slice(0, 30), key, lock: await sha('quiz:' + key) }); await s.put('masters', l);
+        this.patch(ws, { as: id }); ws.send(JSON.stringify({ as: id, key, n: n.slice(0, 30) }));
+      }
+      await this.pass(offer.from, offer.round, id);
+      return this.pair(ws);
     }
     // Players: choose or make a team, then answer the rounds that are open
     if (m.join) {
@@ -304,7 +345,7 @@ export class Quiz extends DurableObject {
       ws.send(JSON.stringify({ team: t, mine: await s.get('a:' + t.id) || {} }));
     } else if (m.ans && me.team) {
       const { r, q } = m.ans, t = String(m.ans.t || '').slice(0, 200), o = (await s.get('open') || []).find(o => o.id === r);
-      if (!o || !Number.isInteger(q) || q < 0 || q >= o.k) return ws.send(JSON.stringify({ shut: { r, q } }));
+      if (!o || (me.as && me.as === await this.by(r)) || !Number.isInteger(q) || q < 0 || q >= o.k) return ws.send(JSON.stringify({ shut: { r, q } }));
       const mine = await s.get('a:' + me.team) || {};
       (mine[r] ||= {})[q] = t;
       await s.put('a:' + me.team, mine);
@@ -324,6 +365,31 @@ export class Quiz extends DurableObject {
   async turn(who, one) {
     const o = { who, open: this.all().some(w => this.who(w).host && this.who(w).role === who), many: !!(await this.ctx.storage.get('masters'))?.length };
     if (one) one.send(JSON.stringify(o)); else this.tell(w => !w.host, o);
+  }
+  // Where a player's page can be reached: its team, or its place on the call
+  spot(w) { const a = this.who(w); return a.host ? '' : a.team ? 't:' + a.team : a.rtc ? 'c:' + a.rtc.id : ''; }
+  here() {
+    const l = new Map();
+    for (const w of this.all()) { const a = this.who(w), k = this.spot(w); if (k && !a.as && !l.has(k)) l.set(k, { k, team: a.team, n: a.rtc?.n || '' }); }
+    return [...l.values()];
+  }
+  // The main quizmaster can pass on any round and a quizmaster their own. Others can step in for the round that is on now
+  async mayPass(role, r) { return role === 'main' || owner(r) === role || (await this.ctx.storage.get('sync'))?.pos?.slice(1) === r.id; }
+  // Moves a round to another quizmaster while the quiz is running, with the answers sent in so far
+  async pass(role, id, to) {
+    const s = this.ctx.storage, quiz = await s.get('quiz'), r = quiz.rounds.find(r => r.id === id), l = await s.get('masters') || [];
+    if (!r || !await this.mayPass(role, r) || (to !== 'main' && !l.some(x => x.id === to)) || owner(r) === to) return;
+    const from = owner(r), sync = await s.get('sync') || {};
+    for (const k of ['rev', `rev:${from}`, `rev:${to}`]) await s.put(k, (await s.get(k) || 1) + 1);
+    r.was ||= from; r.by = to === 'main' ? undefined : to; await s.put('quiz', quiz);
+    const people = l.map(x => ({ id: x.id, n: x.n })), given = { round: id, to, from, was: r.was, people }, answers = {};
+    for (const [k, v] of await s.list({ prefix: 'a:' })) answers[k.slice(2)] = Object.fromEntries(Object.entries(v).filter(([x]) => x.replace(/^b-/, '') === id));
+    this.tell(w => w.host && w.role !== to, { given }); this.tell(w => w.host && w.role === to, { given, r, answers });
+    if (sync.pos?.slice(1) === id && !sync.brk) {
+      await s.put('before', from);
+      await this.change([[['who'], to], ...(role === to ? [] : [[['hand'], 1], [['clipAt'], 0]])]);
+      await this.turn(to); await this.people();
+    }
   }
   async by(rid) { const id = String(rid).replace(/^b-/, ''); return owner((await this.ctx.storage.get('quiz')).rounds.find(r => r.id === id)); }
   async mine(role) { const l = new Set((await this.ctx.storage.get('quiz')).rounds.filter(r => owner(r) === role).map(r => r.id)); return rid => l.has(String(rid).replace(/^b-/, '')); }
@@ -453,7 +519,7 @@ export default {
         if (p === '/api/films') return json({ films: JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(FILMS), c => c.charCodeAt(0)))) });
         if (p === '/api/media' && req.method === 'POST') return q.fetch('https://quiz/keep', { method: 'POST', body: req.body, headers: { 'content-type': req.headers.get('content-type') || '' } });
         if (p === '/api/sweep' && req.method === 'POST') return json({ bytes: await q.sweep((await req.json()).used || []) });
-        if (p === '/api/masters') return role === 'main' && req.method === 'POST' ? json(await q.people_(await req.json())) : json({ error: 'main' }, 403);
+        if (p === '/api/masters') return req.method === 'POST' ? json(await q.people_(await req.json(), role)) : json({ error: 'main' }, 403);
         if (req.method === 'GET') return json(await q.read(role));
         if (req.method === 'DELETE' && role !== 'main') return json({ error: 'main' }, 403);
         if (req.method === 'DELETE') { await q.wipe(); await desk.drop(code); return json({ ok: true }); }

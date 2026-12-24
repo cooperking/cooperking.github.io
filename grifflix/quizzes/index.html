@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="quiz.css?v=e4397eb179">
-<link rel="stylesheet" href="show.css?v=e4397eb179">
-<link rel="stylesheet" href="play.css?v=e4397eb179">
+<link rel="stylesheet" href="quiz.css?v=6d4f5527f3">
+<link rel="stylesheet" href="show.css?v=6d4f5527f3">
+<link rel="stylesheet" href="play.css?v=6d4f5527f3">
 <style>html.nvon,html.nvon body{background:transparent!important}html.nvon::before,html.nvon::after,html.nvon body::before,html.nvon body::after{display:none!important}html.nvon body *{visibility:hidden!important}html.nvon #leave{visibility:visible!important}</style>
 </head><body>
 <script>
@@ -28,6 +28,7 @@ if(TV){document.body.classList.add('tv');document.querySelector('meta[name=viewp
 <div id="lost" hidden>Reconnecting…</div><div id="leave" hidden>Press Back again to leave the quiz</div><button id="zoom" aria-label="Close picture" hidden></button>
 <div id="team" hidden><h1>Your team</h1><p>Everyone in your home can share one team.</p><div id="tlist"></div><form><label for="tname" id="tnew">Name your team</label><input id="tname" maxlength="40" autocomplete="off" enterkeyhint="go"><button>Start team</button></form><button id="watch">I’m not answering, just watching</button></div>
 <div id="call" hidden><h1>Do you want to be seen and heard?</h1><p>Only one device in each room should use its microphone.</p><form><div id="cnbox"><label for="cname">Your name, shown under your picture</label><input id="cname" maxlength="40" autocomplete="off"></div><button data-c="on" class="solid">Yes, use my camera and microphone</button><button type="button" data-c="listen">No, just watch and listen</button><button type="button" data-c="second">Another device here is already on the call</button></form><p id="cwhy" role="status"></p></div>
+<div id="ask" hidden><h1 id="askt"></h1><p>You’ll see its questions and answers, and your controls open on this screen.</p><div class="row"><button data-a="take" class="solid">Yes, I’ll run it</button><button data-a="refuse">No thanks</button></div></div>
 <div id="join" hidden><h1 id="jt">Quiz</h1><button id="in">Join the quiz</button><p>Turn your sound on. You’ll want it.</p></div>
 <main id="front" hidden>
 <div class="gate"><h1>Got a quiz code?</h1>
@@ -44,9 +45,9 @@ if(TV){document.body.classList.add('tv');document.querySelector('meta[name=viewp
 </div>
 </main>
 <div id="codes" hidden></div>
-<script src="screens.js?v=e4397eb179"></script>
-<script src="show.js?v=e4397eb179"></script>
-<script src="call.js?v=e4397eb179"></script>
-<script src="play.js?v=e4397eb179"></script>
-<script src="front.js?v=e4397eb179"></script>
+<script src="screens.js?v=6d4f5527f3"></script>
+<script src="show.js?v=6d4f5527f3"></script>
+<script src="call.js?v=6d4f5527f3"></script>
+<script src="play.js?v=6d4f5527f3"></script>
+<script src="front.js?v=6d4f5527f3"></script>
 </body></html>

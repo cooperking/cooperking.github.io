@@ -15,5 +15,6 @@ Cameras and talking (`call.js`, and `rtc` in the Worker) use Cloudflare Realtime
 - The main quizmaster made the quiz. Others are added on the editor's Quizmasters page and each has a code of their own (`masters` in the Worker). A round belongs to the quizmaster in its `by`, or to the main one.
 - The Worker decides what each code can see: `veil()` leaves only a round's name, look and number of questions for everyone else, the main quizmaster included. Phone answers to a round go only to its quizmaster. Giving a round to someone (`give`) moves the right to see it.
 - Every control page shares one state (`sync` in the Worker): each page sends the differences (`ops`) and takes in the others'. `who` in it is whose turn it is, worked out from the running order (`QZ.order.who`). Only that quizmaster's page changes players' screens.
+- During a quiz a round can be passed on (`pass`), or offered to someone who is only playing (`offer`, `take`), which makes them a quizmaster. `was` keeps whose round it first was, for the running order and for their team's average.
 - Points are worked out by the page that knows the answers and shared as `pts`.
 - A quizmaster who is playing gets the controls inside the players' page (`#ctl`, `run.html?in=1`), opened and closed as turns change.

@@ -11,7 +11,8 @@ try{
   if(r.status===403)return stop('That quizmaster’s code doesn’t open a quiz. <a href="./">Go to the front page</a>');
   const o=await r.json();z=QZ.ready(o.quiz);saved=o.state;sync=o.sync;role=o.role||'main';people=o.masters||[];
 }catch{return stop('That didn’t get through. Check your connection and reload the page.')}
-const boss=role==='main',many=people.length>0,called=id=>id==='main'?z.me||'the quizmaster':people.find(p=>p.id===id)?.n||'the quizmaster',Called=id=>{const n=called(id);return n[0].toUpperCase()+n.slice(1)};
+let many=people.length>0;
+const boss=role==='main',called=id=>id==='main'?z.me||'the quizmaster':people.find(p=>p.id===id)?.n||'the quizmaster',Called=id=>{const n=called(id);return n[0].toUpperCase()+n.slice(1)};
 if(!z.rounds.length)return stop(`This quiz has no questions yet. <a href="edit.html#${CODE}-${KEY}">Add some</a>`);
 const R=z.rounds,T=theme(z.theme),phones=z.answers==='phones',P=order(z),steps=g=>stepsOf(z,g),name=g=>nameOf(z,g);
 const hue=r=>T.pal[(r.c|0)%10],rname=r=>r.name||`Round ${R.indexOf(r)+1}`;
@@ -116,6 +117,17 @@ function connect(){
       put(base,m.ops);unpack(base);
       if(was!==JSON.stringify([S.p,S.i,S.brk,S.end,S.len,S.mins,shown,list,lead,clipAt,intro,hal,sound,hand])){disarm();draw()}else soon(m.ops.some(([p])=>['order','tn','tp'].includes(p[0])));
     }
+    if(m.given){
+      // A round has moved to another quizmaster. Its questions come with it for the one who has it now
+      const g=m.given,r=R.find(r=>r.id===g.round),was=turn();people=g.people.map(p=>({...people.find(x=>x.id===p.id),...p}));many=people.length>0;
+      if(!r)return location.reload();
+      if(m.r){Object.assign(r,QZ.ready({rounds:[m.r]}).rounds[0]);delete r.hid;for(const t in m.answers)answers[t]={...answers[t],...m.answers[t]}}else if(role!==g.to)r.hid=true;
+      r.by=g.to==='main'?undefined:g.to;r.was=g.was;if($('dlg').open)$('dlg').close();
+      if(P[S.p].r===R.indexOf(r)&&!S.brk&&g.to!==role&&(was===role||boss))tell({frame:{v:1,title:z.title,theme:z.theme,phones,cams:!!z.cams,open:opened(),names:phones?begun():[],...over(P[S.p])}});
+      show.last='';draw();return;
+    }
+    if(m.here)return choosePerson(m.here);
+    if(m.refused)return sure(`${esc(m.refused)} said no`,'','Ask someone else',()=>tell({here:true}),'Close');
     if(m.frame&&!mine())see(m.frame);
     if(m.edited){if(S.p===0&&!call.state.on&&$('names').hidden&&$('goto').hidden)location.reload();else $('fresh').hidden=false}
     if(m.cleared)answers={};
@@ -271,7 +283,7 @@ function notes(g,x){
 // While another quizmaster has the controls
 function waitFor(g,sec){
   const w=turn(),n=esc(called(w)),next=P.slice(S.p+1).find(x=>whose(z,x)===role&&x.r!==undefined);
-  return sec(S.brk?'Break':`${esc(Called(w))} has the controls`,`<p class="big">${esc(S.brk?'Holding page':name(g))}</p>${hand?`<p>Waiting for ${n} to press Start.</p>`:''}<p>Your screen follows along. ${boss?'Go to any screen and Show holding page still work.':next?`Your turn comes at: ${esc(name(next))}.`:''}</p>`)+(boss&&R[g.r]?.hid?sec(`If ${n} can’t be here`,`<p>You can run this yourself. You’ll see its questions and answers.</p><div class="acts"><button id="mineNow">${armed==='mine'?'Press again to see the answers':'Run it myself'}</button><button id="skip">Skip it</button></div>`):'');
+  return sec(S.brk?'Break':`${esc(Called(w))} has the controls`,`<p class="big">${esc(S.brk?'Holding page':name(g))}</p>${hand?`<p>Waiting for ${n} to press Start.</p>`:''}<p>Your screen follows along. ${boss?'Go to any screen and Show holding page still work.':next?`Your turn comes at: ${esc(name(next))}.`:''}</p>`)+(R[g.r]?.hid&&!S.brk?sec(`If ${n} can’t run this`,`<p>If you run it, you’ll see its questions and answers.</p><div class="acts"><button id="mineNow">${armed==='mine'?'Press again to see the answers':'Run it myself'}</button><button id="other">Ask someone else</button>${boss?'<button id="skip">Skip it</button>':''}</div>`):'');
 }
 
 // ---- Scores: points typed in, or added up from the marks
@@ -282,7 +294,7 @@ function count(){
   if(!phones)return;
   for(const r of R)for(const rid of [r.id,...(r.bonus?['b-'+r.id]:[])]){
     if(r.hid)continue;const a=at(rid===r.id?'answers':'reveal',R.indexOf(r));if(a<0||S.p<a)continue;
-    S.pts[rid]=Object.fromEntries(S.teams.filter(t=>t.n.trim()).map(t=>[t.id,many&&S.mt[r.was||r.by||'main']===t.id&&!Object.values(answers[t.id]?.[rid]||{}).some(v=>v.trim())?'own':tidy(QS(rid).reduce((b,q,i)=>b+(markOf(t,rid,i)||0)*worth(q),0))]));
+    S.pts[rid]=Object.fromEntries(S.teams.filter(t=>t.n.trim()).map(t=>[t.id,many&&[r.was,r.by||'main'].some(x=>x&&S.mt[x]===t.id)&&!Object.values(answers[t.id]?.[rid]||{}).some(v=>v.trim())?'own':tidy(QS(rid).reduce((b,q,i)=>b+(markOf(t,rid,i)||0)*worth(q),0))]));
     S.left[rid]=unchecked(rid);
   }
 }
@@ -312,7 +324,7 @@ function check(e){
   e.setAttribute('aria-invalid',bad);if(m)m.textContent=bad?'Numbers only, like 2.5':over?`Only ${most(c)} to win here`:a!==''&&+a!==num(v)?`Marks say ${a}`:'';
 }
 function table(g){
-  const now=P.filter(q=>q.part===g.part&&(q.t==='answers'||q.t==='reveal')).map(q=>q.t==='reveal'?'bonus':R[q.r].id),left=phones?COLS.reduce((n,c)=>n+(c.id==='bonus'?0:S.p>at('answers',c.i)?S.left[c.id]||0:0),0)+R.reduce((n,r,i)=>n+(r.bonus&&S.p>at('reveal',i)?S.left['b-'+r.id]||0:0),0):0,owns=phones&&many?S.teams.flatMap(t=>COLS.filter(c=>c.id!=='bonus'&&got(t,c.id)==='own').map(c=>`${esc(tname(t))} ran round ${c.i+1}, so ${z.own==='none'?'they get no points for it':fair(t,c)===''?'they get their average for it once they’ve played another round':'they get their average for it'}.`)):[];
+  const now=P.filter(q=>q.part===g.part&&(q.t==='answers'||q.t==='reveal')).map(q=>q.t==='reveal'?'bonus':R[q.r].id),left=phones?COLS.reduce((n,c)=>n+(c.id==='bonus'?0:S.p>at('answers',c.i)?S.left[c.id]||0:0),0)+R.reduce((n,r,i)=>n+(r.bonus&&S.p>at('reveal',i)?S.left['b-'+r.id]||0:0),0):0,owns=phones&&many?S.teams.flatMap(t=>COLS.filter(c=>c.id!=='bonus'&&got(t,c.id)==='own').map(c=>`${esc(tname(t))}: their own quizmaster ran round ${c.i+1}, so ${z.own==='none'?'the team gets no points for it':fair(t,c)===''?'the team gets its average for it once it has played another round':'the team gets its average for it'}.`)):[];
   $('grid').innerHTML=`${left?`<button id="s-check" class="solid">${left} ${left===1?'answer':'answers'} to check. ${left===1?'It counts':'They count'} as 0 until ${left===1?'it is':'they are'}</button>`:''}<table><thead><tr><th class="w">Team</th>${COLS.map(c=>`<th class="${now.includes(c.id)?'now':''}" style="--c:${c.c[0]};--t:${c.c[1]}" title="${esc(c.n)}">${c.id==='bonus'?'Bonus':`${c.i+1}<small>${esc(c.n)}</small>`}</th>`).join('')}<th class="w r">Total</th><th class="w r">Place</th><th class="w"></th></tr></thead><tbody>${S.teams.map((t,i)=>`<tr><td><input id="n${i}" data-i="${i}" maxlength="40" autocomplete="off" aria-label="Name of team ${i+1}" placeholder="Team ${i+1}" value="${esc(t.n)}"></td>${COLS.map((c,j)=>`<td><input id="p${i}-${j}" data-i="${i}" data-j="${j}" inputmode="decimal" maxlength="5" autocomplete="off" aria-label="Team ${i+1}, ${esc(c.n)} points" value="${esc(t.p[c.id]??'')}"><small id="m${i}-${j}"></small></td>`).join('')}<td class="tot" id="tot${i}"></td><td class="pl" id="pl${i}"></td><td class="x"><button data-x="${i}" aria-label="Remove team ${i+1}">×</button></td></tr>`).join('')}</tbody></table><button id="s-add" class="solid" style="margin:10px 4px">Add team</button><p style="padding:4px">${phones?`Points come from ${many?'each quizmaster’s':'your'} marks. A number you type replaces them until you clear the box.${owns.length?'<br>'+owns.join('<br>'):''}`:'Outlined columns are the ones to fill in now.'}</p>`;
   S.teams.forEach((t,i)=>COLS.forEach((c,j)=>check($(`p${i}-${j}`))));
   totals();
@@ -361,6 +373,7 @@ function draw(){
   $('undo').hidden=!gone||!grid;if(gone)$('undo').textContent=`Put ${gone.t.n.trim()||'the team'} back`;
   $('brk').textContent=S.brk?'End break':'Show holding page';
   owed=/^Reveal/.test(peek);if(owed)$('peek').textContent='Skip';$('peek').classList.toggle('solid',!owed);
+  $('pass').hidden=S.brk||g.r===undefined;
   $('prev').disabled=off||(!S.brk&&(S.p===0&&S.i===0||(!boss&&S.i===0&&whose(z,P[S.p-1])!==role)));
   const to=nx?(nx.k==='q'?`Question ${nx.i+1}`:nx.k==='eg'?'Example':nx.k==='all'?'All the questions':'Answers list'):ng?name(ng):'';
   const pass=!nx&&ng&&whose(z,ng)!==role;
@@ -413,6 +426,17 @@ $('next').onclick=next;$('prev').onclick=prev;$('peek').onclick=()=>owed?on(fals
 $('path').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p){const p=+b.dataset.p;if(!may(p)||p===S.p&&!S.i)return;if(Math.abs(p-S.p)<2)go(p);else sure(`Show players “${esc(name(P[p]))}”?`,'','Show it',()=>go(p),'Stay here')}else{openPart=+b.dataset.part;draw()}};
 $('pips').onclick=e=>{const b=e.target.closest('[data-q]');if(b)go(S.p,steps(P[S.p]).findIndex(x=>x.k==='q'&&x.i===+b.dataset.q))};
 $('brk').onclick=()=>{S.brk=!S.brk;clipAt=0;draw()};
+// Lists who could run the round that's on: the other quizmasters, then everyone else who has joined
+function choosePerson(here){
+  const r=R[P[S.p].r];if(!r)return;const now=whose(z,P[S.p]),own=[...(role!=='main'&&now!=='main'?[{id:'main',n:Called('main')}]:[]),...people.filter(p=>p.id!==role&&p.id!==now)];
+  const rest=here.map(h=>({k:h.k,n:(h.team&&S.teams.find(t=>t.id===h.team)?.n)||h.n})).filter(h=>h.n);
+  $('dlg').innerHTML=`<h2>Who should run ${esc(rname(r))}?</h2>${own.length?`<h3>Quizmasters</h3><div class="acts">${own.map(p=>`<button data-to="${esc(p.id)}">${esc(p.n)}</button>`).join('')}</div>`:''}${rest.length?`<h3>${own.length?'Everyone else':'People playing'}</h3><p>They’re asked first. If they say yes, they see the questions and answers.</p><div class="acts">${rest.map(h=>`<button data-ask="${esc(h.k)}">${esc(h.n)}</button>`).join('')}</div>`:''}${own.length||rest.length?'':'<p>Nobody else has joined yet. People are listed here once they’ve joined with a team name or a camera.</p>'}<div class="acts"><button id="no">Cancel</button></div>`;
+  $('no').onclick=()=>$('dlg').close();
+  $('dlg').querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{tell({pass:{round:r.id,to:b.dataset.to}})});
+  $('dlg').querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>{tell({offer:{round:r.id,to:b.dataset.ask}});$('dlg').innerHTML=`<h2>Asking ${esc(b.textContent)}…</h2><p>A question is on their screen now.</p><div class="acts"><button id="no">Close</button></div>`;$('no').onclick=()=>$('dlg').close()});
+  if(!$('dlg').open)$('dlg').showModal();
+}
+$('pass').onclick=()=>tell({here:true});
 const sure=(h,t,yes,then,no='Cancel',cls='solid')=>{$('dlg').innerHTML=`<h2>${h}</h2>${t?`<p>${t}</p>`:''}<div class="acts"><button id="yes" class="${cls}">${yes}</button><button id="no">${no}</button></div>`;$('yes').onclick=()=>{$('dlg').close();then()};$('no').onclick=()=>$('dlg').close();$('dlg').showModal();$('no').focus()};
 $('reset').onclick=()=>sure('Start the quiz again?','This deletes every score, mark and phone answer. Team names stay.','Delete scores and start again',()=>{S.teams.forEach(t=>{t.p={}});S.marks={};S.reach={};S.pts={};S.left={};S.shut={};answers={};tell({clear:true});go(0)},'Cancel','del');
 $('jump').onclick=places;$('less').onclick=()=>addMinute(-1);
@@ -435,9 +459,10 @@ $('priv').onclick=e=>{
   if(e.target.dataset.reopen){delete S.shut[e.target.dataset.reopen];return draw()}
   if(e.target.dataset.do)return $(e.target.dataset.do).click();
   if(e.target.id==='skip'){const w=turn();let p=S.p+1;while(p<P.length-1&&whose(z,P[p])===w)p++;return go(p)}
+  if(e.target.id==='other')return tell({here:true});
   if(e.target.id==='mineNow'){
     if(!confirmed('mine'))return notesOnly();
-    e.target.textContent='Getting it…';fetch(`${API}/api/masters?code=${CODE}`,{method:'POST',headers:{authorization:'Bearer '+KEY},body:JSON.stringify({op:'give',round:R[P[S.p].r].id,to:'main'})}).then(r=>{if(!r.ok)throw 0;location.reload()}).catch(()=>{e.target.textContent='That didn’t work. Try again'});return;
+    tell({pass:{round:R[P[S.p].r].id,to:role}});return;
   }
   if(e.target.id==='only'){only=!only;just.clear();notesOnly();return}
   minsClick(e);

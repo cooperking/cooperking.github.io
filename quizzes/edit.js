@@ -125,7 +125,9 @@ $('side').onclick=e=>{const b=e.target.closest('[data-at]');if(b){open(b.dataset
 function open(k){typing='';showSet=false;at=k;sel=null;withAnswer=false;clipAt=0;showing='';draw();$('main').scrollTop=0;if(innerWidth<=760)$('main').scrollIntoView()}
 $('all').onclick=()=>$('side').scrollIntoView();$('see').onclick=()=>document.body.classList.toggle('peek',true);$('unsee').onclick=()=>document.body.classList.remove('peek');
 $('codes2').onclick=()=>$('codes').click();$('run2').onclick=()=>$('run').click();
-$('addr').onclick=()=>{step('adding a round');const r=QZ.blankR(Z.rounds.length);Z.rounds.push(r);changed();open(r.id);$('main').querySelector('input')?.focus({preventScroll:true})};
+$('addr').onclick=async()=>{
+  if(!main){const r=QZ.blankR(Z.rounds.length);try{await flush();await ask({op:'more',r});status('Saved');open(r.id)}catch{status('That didn’t get through. Try again.',true)}return}
+  step('adding a round');const r=QZ.blankR(Z.rounds.length);Z.rounds.push(r);changed();open(r.id);$('main').querySelector('input')?.focus({preventScroll:true})};
 
 // ---- Pages
 const F=(label,path,o={})=>`<div class="f"><label for="f-${path}">${label}</label>${o.area?`<textarea id="f-${path}" data-f="${path}" rows="${o.rows||3}" placeholder="${esc(o.ph||'')}">${esc(o.v)}</textarea>`:`<input id="f-${path}" data-f="${path}" value="${esc(o.v)}" maxlength="${o.max||80}" autocomplete="off" placeholder="${esc(o.ph||'')}" ${o.type?`type="${o.type}" min="${o.min}" max="${o.top}"`:''}>`}${o.hint?`<small>${o.hint}</small>`:''}</div>`;
@@ -138,9 +140,9 @@ function order(){
 const PAGES={
   look:()=>`<h1>Name and look</h1>${F('Name of the quiz','title',{v:Z.title,max:60})}<div class="looks">${Object.entries(THEMES).map(([k,t])=>`<button data-theme-k="${k}" aria-pressed="${Z.theme===k}" style="--a:${t.join[0]};--d:${t.join[1]}"><em style='font-family:${t.fam};font-size:${27*t.fs}px'>${t.n}</em><span>${t.pal.map(p=>`<i style="--c:${p[0]}"></i>`).join('')}</span></button>`).join('')}</div><p class="hint" style="margin-top:14px">The look sets the lettering, the colours for each round, the holding page and the opening show.</p>`,
   how:()=>`<h1>How it runs</h1><fieldset><legend>How teams answer</legend>${radio('answers',Z.answers,[['paper','On paper','You type in the points after marking.'],['phones','On their phones','Teams type answers. Matching ones are ticked for you, and you check the rest.']])}</fieldset>${tick('cams',Z.cams,'Cameras and talking on the quiz page','Everyone can see and hear each other, so you don’t need Zoom. You mute and unmute the players. Each person chooses whether to turn on their camera and microphone.')}<p class="hint" id="vid" role="status">Checking the video service…</p><fieldset><legend>When you go through the answers</legend>${radio('after',Z.after,[[1,'After every round',''],[2,'After every two rounds',''],[3,'After every three rounds',''],[0,'All at the end','']])}</fieldset>${people.length&&Z.answers==='phones'?`<fieldset><legend>When a team’s own quizmaster runs a round</legend>${radio('own',Z.own||'avg',[['avg','Give the team its average','The average of its other rounds, if nobody in the team answers.'],['none','No points','The team misses out on that round.']])}</fieldset>`:''}<div class="sec"><h2>Running order</h2><div id="ord">${order()}</div></div>`,
-  people:()=>`<h1>Quizmasters</h1><p class="hint" style="margin-bottom:18px">Give each person a round to write and run. They get their own link, and nobody else can see their questions or answers. That includes you.</p>
+  people:()=>`<h1>Quizmasters</h1><p class="hint" style="margin-bottom:18px">Give each person a round to write and run. They get their own link, and nobody else can see their questions or answers. That includes you. Someone can have as many rounds as you like, and can add more themselves.</p>
 <form id="padd" class="f"><label for="pn">Add a quizmaster</label><div class="row" style="margin:0"><input id="pn" maxlength="30" autocomplete="off" placeholder="Their name" style="flex:1 1 200px;width:auto"><button class="solid">Add</button></div><small id="pm" role="status">They start with an empty round, which you can move or give a name.</small></form>
-${people.map(p=>{const l=Z.rounds.map((r,i)=>[r,i]).filter(([r])=>r.by===p.id);return `<div class="who" data-p="${p.id}"><div><b>${esc(p.n)}</b>${l.map(([r,i])=>`<span>Round ${i+1}${r.name?`, ${esc(r.name)}`:''}: ${r.q.filter(filled).length||'no'} ${r.q.filter(filled).length===1?'question':'questions'} so far</span>`).join('')||'<span>No round yet. Open a round and choose who runs it.</span>'}</div><button class="solid" data-w="link">Copy their link</button><button data-w="key">Make a new link</button>${l.length?'':'<button data-w="remove" class="del">Remove</button>'}</div>`}).join('')}
+${people.map(p=>{const l=Z.rounds.map((r,i)=>[r,i]).filter(([r])=>r.by===p.id);return `<div class="who" data-p="${p.id}"><div><b>${esc(p.n)}</b>${l.map(([r,i])=>`<span>Round ${i+1}${r.name?`, ${esc(r.name)}`:''}: ${r.q.filter(filled).length||'no'} ${r.q.filter(filled).length===1?'question':'questions'} so far</span>`).join('')||'<span>No round yet. Open a round and choose who runs it.</span>'}</div><button class="solid" data-w="link">Copy their link</button><button data-w="more">Give them another round</button><button data-w="key">Make a new link</button>${l.length?'':'<button data-w="remove" class="del">Remove</button>'}</div>`}).join('')}
 ${out.length?`<div class="sec"><h2>Removed rounds</h2>${out.map(r=>`<div class="who"><div><b>${esc(r.name||`${person(r.by)}’s round`)}</b><span>${esc(person(r.by))}: ${r.q.length} ${r.q.length===1?'question':'questions'}</span></div><button data-back="${r.id}">Put it back</button></div>`).join('')}</div>`:''}
 ${F('Your name','me',{v:Z.me||'',max:30,hint:'Players see “Over to” and this name when it’s your round.'})}`,
   none:()=>`<h1>No round yet</h1><p>You’ll be able to write your round here once ${esc(Z.me||'the main quizmaster')} gives you one.</p>`,
@@ -164,7 +166,7 @@ ${tick('late',r.late,'Keep this round open to the end','Players can look back at
 <fieldset><legend>Colour</legend><div class="sw">${T.pal.map((p,k)=>`<button data-c="${k}" aria-label="Colour ${k+1}" aria-pressed="${k===(r.c|0)%10}" style="--c:${p[0]};--t:${p[1]}">Aa</button>`).join('')}</div></fieldset>
 <fieldset><legend>Picture for the round</legend><div class="sw icons" style="--c:${c[0]}">${ART_NAMES.map((n,k)=>`<button data-art="${k}" aria-label="${n}" title="${n}" aria-pressed="${k===r.art}">${art(k)}</button>`).join('')}</div></fieldset>
 <h3>Examples</h3><p class="hint">Shown before the questions, with a button to reveal the answer. Useful for puzzles.</p>${r.eg.map((q,k)=>card(q,'eg',k)).join('')}<div class="row"><button id="addeg">Add an example</button></div></details>
-${main?`<div class="sec">${moves(r,i)}</div>`:''}`;
+${main?`<div class="sec">${moves(r,i)}</div>`:Z.rounds.filter(own).length>1?'<div class="row sec"><button id="delr" class="del">Remove this round</button></div>':''}`;
 }
 function draw(){const r=roundOf();if(!r&&(!PAGES[at]||(!main&&at!=='none')))at=main?'look':Z.rounds.find(own)?.id||'none';$('main').innerHTML=r?roundPage(r):PAGES[at]();if($('rset'))$('rset').ontoggle=()=>{showSet=$('rset').open};side();look();todo();video()}
 let vidSays;
@@ -217,6 +219,7 @@ $('main').onclick=async e=>{
   else if(b.id==='addeg'){step('adding an example');r.eg.push(QZ.blankQ());changed();redraw(`[data-q="eg/${r.eg.length-1}"] textarea`)}
   else if(b.id==='addb'){step('adding a bonus');r.bonus=QZ.blankQ();changed();redraw('[data-q="bonus/0"] textarea')}
   else if(b.id==='dupr'){step();const c=JSON.parse(JSON.stringify(r));c.id=QZ.id();c.name=c.name?c.name+' (copy)':'';Z.rounds.splice(Z.rounds.indexOf(r)+1,0,c);changed();open(c.id)}
+  else if(b.id==='delr'&&!main)dialog(`<h2>Remove ${esc(r.name||'this round')}?</h2><p>It’s left out of the quiz. ${esc(person('main'))} can put it back.</p><div class="row"><button id="yes" class="del">Remove it</button><button data-close>Keep it</button></div>`,()=>{$('yes').onclick=async()=>{try{await flush();await ask({op:'drop',round:r.id});status('Saved');dlg.close();open(Z.rounds.find(own)?.id||'none')}catch{$('yes').textContent='That didn’t work. Try again'}}});
   else if(b.id==='delr'){
     const go=()=>{step('remove');const i=Z.rounds.indexOf(roundOf());if(!own(r))out=[...out,r];Z.rounds.splice(i,1);changed();open(Z.rounds[Math.max(0,i-1)]?.id||'look')};
     if(own(r))go();else dialog(`<h2>Remove ${esc(person(r.by))}’s round?</h2><p>It’s left out of the quiz. You can put it back from the Quizmasters page.</p><div class="row"><button id="yes" class="del">Remove it</button><button data-close>Keep it</button></div>`,()=>{$('yes').onclick=()=>{dlg.close();go()}});
@@ -255,6 +258,7 @@ $('main').addEventListener('submit',async e=>{
 function peopleClick(id,what,b){
   const p=people.find(p=>p.id===id);if(!p)return;
   if(what==='link')return clip(b,linkOf(p));
+  if(what==='more'){step('adding a round');Z.rounds.push({...QZ.blankR(Z.rounds.length),by:id});changed();return redraw()}
   const go=async()=>{try{await ask({op:what,id});dlg.close();draw()}catch{$('yes').textContent='That didn’t work. Try again'}};
   dialog(what==='key'?`<h2>Make a new link for ${esc(p.n)}?</h2><p>The link they have now stops working. Their questions are kept.</p><div class="row"><button id="yes" class="solid">Make a new link</button><button data-close>Cancel</button></div>`:`<h2>Remove ${esc(p.n)}?</h2><p>Their link stops working.</p><div class="row"><button id="yes" class="del">Remove</button><button data-close>Cancel</button></div>`,()=>{$('yes').onclick=go});
 }
@@ -368,7 +372,7 @@ function pickMedia(p,key){
         try{
           let m;
           try{
-            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=e4397eb179';s.onload=y;s.onerror=n;document.head.append(s)});
+            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=6d4f5527f3';s.onload=y;s.onerror=n;document.head.append(s)});
             const blob=await QuizCut(file,k,from,len,p=>say(`Cutting out the piece: ${Math.round(p*100)}%`));say('Adding it…');m={k,id:await upload(blob)};
           }catch(x){
             // A browser that can't cut it: the whole file goes in, and only the piece is played
@@ -394,7 +398,7 @@ async function saveCopy(){
 
 $('title').value=Z.title;$('title').oninput=()=>{step('','title');Z.title=$('title').value;titled=true;changed();look()};
 try{const l=JSON.parse(localStorage.getItem('quiz-maker-mine')||'[]');localStorage.setItem('quiz-maker-mine',JSON.stringify([{code:CODE,key:KEY,title:Z.title,...(main?{}:{n:person(role)})},...l.filter(q=>q.code!==CODE||q.key!==KEY)]))}catch{}
-document.title=`Edit: ${Z.title}`;$('run').href=main?`run.html#${CODE}-${KEY}`:`./#${CODE}`;if(!main){$('run').textContent=$('run2').textContent='Join the quiz';$('title').readOnly=true;$('addr').hidden=$('sidet').hidden=true}$('run').onclick=async e=>{if($('saved').textContent==='Saving…'){e.preventDefault();clearTimeout(timer);await push();location.href=$('run').href}};
+document.title=`Edit: ${Z.title}`;$('run').href=main?`run.html#${CODE}-${KEY}`:`./#${CODE}`;if(!main){$('run').textContent=$('run2').textContent='Join the quiz';$('title').readOnly=true;$('sidet').hidden=true}$('run').onclick=async e=>{if($('saved').textContent==='Saving…'){e.preventDefault();clearTimeout(timer);await push();location.href=$('run').href}};
 for(const t of Object.values(THEMES)){const l=document.createElement('link');l.rel='stylesheet';l.href=`https://fonts.googleapis.com/css2?family=${t.font}&text=${encodeURIComponent(t.n)}&display=swap`;document.head.append(l)}
 $('lock').hidden=true;$('bar').hidden=$('app').hidden=false;
 $('pv').firstElementChild.src=`./?preview=${CODE}/edit`;
