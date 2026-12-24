@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Quizzes</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="quiz.css?v=4e0451a022">
+<link rel="stylesheet" href="show.css?v=4e0451a022">
+<link rel="stylesheet" href="play.css?v=4e0451a022">
+<style>html.nvon,html.nvon body{background:transparent!important}html.nvon::before,html.nvon::after,html.nvon body::before,html.nvon body::after{display:none!important}html.nvon body *{visibility:hidden!important}html.nvon #leave{visibility:visible!important}</style>
+</head><body>
+<script>
+// Televisions, told by their browser's name: the page is laid out 1280 wide
+const TV=/GRIFFLIXTV|\bAFT[A-Z0-9]|Android TV|Google ?TV|BRAVIA|SMART-TV|Tizen|Web0S/i.test(navigator.userAgent)||/[?&]tv=1/.test(location.search);
+if(TV){document.body.classList.add('tv');document.querySelector('meta[name=viewport]').content='width=1280'}
+</script>
+<div id="root"></div>
+<div id="strip" hidden><button id="mya" hidden></button><button id="cb" hidden></button><button id="mute">Sound on</button></div>
+<div id="sheet" hidden></div>
+<video id="keep" playsinline preload="auto" disableremoteplayback x-webkit-airplay="deny"></video>
+<div id="cs" hidden><h2></h2><ol></ol><button>Back to the quiz</button></div>
+<div id="ms" hidden></div>
+<button id="scb" hidden>Test your sound</button>
+<div id="sc" hidden><p id="sm"></p><div id="sv"></div><div id="sq" hidden><button data-y="both">Both</button><button data-y="music">Only the music</button><button data-y="clip">Only the film clip</button><button data-y="none">Neither</button></div><ol id="st" hidden></ol><button id="sa" hidden>Test again</button><button id="sx" hidden>Done</button></div>
+<div id="lost" hidden>Reconnecting…</div><div id="leave" hidden>Press Back again to leave the quiz</div><button id="zoom" aria-label="Close picture" hidden></button>
+<div id="team" hidden><h1>Your team</h1><form><label for="tname">Team name</label><input id="tname" maxlength="40" autocomplete="off" enterkeyhint="go"><button>Join</button></form><div id="tlist"></div><button id="watch">Just watching</button></div>
+<div id="join" hidden><h1 id="jt">Quiz</h1><button id="in">Join the quiz</button><p>Turn your sound on. You’ll want it.</p></div>
+<main id="front" hidden>
+<div class="gate"><h1>Got a quiz code?</h1>
+<form id="cf"><input id="code" aria-label="Quiz code" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCDE"><button class="solid">Go</button></form>
+<p id="cm" role="status">Five letters to play. A quizmaster’s code opens the quiz to edit or run.</p></div>
+<div class="desk" id="deskbox">
+<section id="yours" hidden><h2>Your quizzes</h2><div id="ylist"></div></section>
+<section id="make"><h2>Make a quiz</h2>
+<form id="mf"><label>Name of the quiz<input id="mt" maxlength="60" autocomplete="off" placeholder="New Year Quiz 2027"></label>
+<fieldset><legend>Look</legend><div id="mlooks"></div></fieldset>
+<label>Password for making quizzes<input id="mp" type="password" autocomplete="current-password"></label>
+<div class="row"><button class="solid">Make it</button><button type="button" id="mfile">Open a saved quiz file</button><input id="ff" type="file" accept=".json,application/json" hidden></div>
+<p id="mm" role="status"></p></form></section>
+</div>
+</main>
+<div id="codes" hidden></div>
+<script src="screens.js?v=4e0451a022"></script>
+<script src="show.js?v=4e0451a022"></script>
+<script src="play.js?v=4e0451a022"></script>
+<script src="front.js?v=4e0451a022"></script>
+</body></html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Run a quiz</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="quiz.css?v=@VERSION@"><link rel="stylesheet" href="run.css?v=@VERSION@">
+</head><body>
+<div id="lock">Opening the quiz…</div>
+<div id="warn" hidden><span id="qname"></span><span id="st"></span><button id="open">Copy players’ link</button><button id="tn">Team names</button><button id="jump">Go to any screen</button><button id="brk">Show holding page</button><button id="reset">Start quiz again</button><a id="ed">Edit</a></div>
+<div id="main" hidden>
+<nav id="path" aria-label="Running order"></nav>
+<main id="work">
+<div id="head"><h1 id="now"></h1><span id="phase"></span><nav id="pips" aria-label="Questions"></nav></div>
+<div id="desk"><div><h2 id="seen">Players see</h2><div id="pv"><iframe title="What players see" tabindex="-1" allow="autoplay"></iframe></div></div><div id="priv" aria-live="polite"></div></div>
+<div id="grid" hidden></div>
+<div id="bar"><button id="prev">Back</button><button id="extra"></button><button id="less" hidden>Take off a minute</button><button id="prank" hidden></button><button id="undo" hidden>Undo remove</button><button id="peek" class="solid"></button><button id="next"></button></div>
+</main></div>
+<div id="names" hidden>
+<header><h1>Team names</h1><button id="n-back" class="solid">Done</button></header>
+<p>Players’ screens don’t change while you type.</p>
+<div id="nlist"></div><button id="n-add" class="solid">Add a team</button>
+</div>
+<div id="goto" hidden>
+<header><h1>Go to any screen</h1><button id="g-back" class="solid">Close</button></header>
+<p>Answers stay hidden wherever you go. Scores are kept.</p>
+<div id="glist"></div>
+</div>
+<script>/*DEV*/</script>
+<script src="screens.js?v=@VERSION@"></script><script src="order.js?v=@VERSION@"></script><script src="run.js?v=@VERSION@"></script>
+</body></html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Edit a quiz</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="edit.css?v=4e0451a022">
+</head><body>
+<p id="lock">Opening the quiz…</p>
+<header id="bar" hidden><a href="./" id="home">Quizzes</a><input id="title" aria-label="Name of the quiz" maxlength="60" autocomplete="off"><span id="saved" role="status"></span><button id="undo" hidden>Undo</button><button id="codes">Codes</button><a id="run" class="solid">Run the quiz</a></header>
+<div id="app" hidden>
+<nav id="side"><h2>The quiz</h2><div id="sets"></div><h2>Rounds</h2><ol id="rounds"></ol><button id="addr">Add a round</button><p id="todo"></p></nav>
+<main id="main"></main>
+<aside id="look"><h2>What players see</h2><div id="pv"><iframe title="What players see" tabindex="-1" allow="autoplay"></iframe></div><div id="pvbar"></div></aside>
+</div>
+<dialog id="dlg"></dialog>
+<script src="screens.js?v=4e0451a022"></script><script src="order.js?v=4e0451a022"></script><script src="edit.js?v=4e0451a022"></script>
+</body></html>
