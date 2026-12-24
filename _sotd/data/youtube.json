@@ -8243,6 +8243,50 @@
 ],
 "embed":true,
 "secs":266
+},
+"4ZEEcEMGjkWOfZNBcIB9yE":{
+"n":318,
+"checked":"2026-12-24",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"hZJRJpbGkG4",
+"title":"War",
+"channel":"Edwin Starr - Topic",
+"score":103
+},
+{
+"id":"01-2pNCZiNk",
+"title":"Edwin Starr - War (Original Video - 1969)",
+"channel":"Stream Crops",
+"score":65
+},
+{
+"id":"ztZI2aLQ9Sw",
+"title":"Edwin Starr - War (What is it good for) + Lycris HQ!!",
+"channel":"Marcel Rosenthal (Nobody87)",
+"score":65
+},
+{
+"id":"3Y3y5BSBtQA",
+"title":"Edwin Starr - WAR (1972)",
+"channel":"Beat-Club",
+"score":65
+}
+],
+"id":"hZJRJpbGkG4",
+"title":"War",
+"channel":"Edwin Starr - Topic",
+"kind":"audio",
+"score":103,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":231
 }
 }
 }

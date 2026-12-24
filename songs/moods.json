@@ -14811,8 +14811,8 @@
    "moodFrom": "Claude",
    "sound": [
     "Energetic",
-    "Playful",
-    "Joyful"
+    "Joyful",
+    "Playful"
    ],
    "claude": [
     "Joyful",
@@ -18548,8 +18548,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Dreamy",
     "Uplifting",
+    "Dreamy",
     "Mellow"
    ],
    "claude": [
@@ -18869,8 +18869,8 @@
    "moodFrom": "Claude",
    "sound": [
     "Joyful",
-    "Playful",
-    "Uplifting"
+    "Uplifting",
+    "Playful"
    ],
    "claude": [
     "Joyful",
@@ -20202,8 +20202,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Energetic",
     "Playful",
+    "Energetic",
     "Romantic"
    ],
    "claude": [
@@ -20708,8 +20708,8 @@
    "moodFrom": "Claude",
    "sound": [
     "Mellow",
-    "Dreamy",
-    "Melancholy"
+    "Melancholy",
+    "Dreamy"
    ],
    "claude": [
     "Romantic",
@@ -25169,7 +25169,7 @@
      ]
     ]
    ],
-   "checkWhy": "Mellow, but the audio sounds livelier than 87% of the songs",
+   "checkWhy": "Mellow, but the audio sounds livelier than 86% of the songs",
    "check": true
   },
   "7uhgdMtt4b4p35ehIYRqq6": {
@@ -26386,7 +26386,7 @@
     ],
     [
      "Energetic",
-     20
+     19
     ],
     [
      "Dark",
@@ -26404,7 +26404,7 @@
       ],
       [
        "Energetic",
-       20
+       19
       ],
       [
        "Dark",
@@ -26864,7 +26864,7 @@
    "moodMix": [
     [
      "Energetic",
-     53
+     52
     ],
     [
      "Joyful",
@@ -26882,7 +26882,7 @@
      [
       [
        "Energetic",
-       53
+       52
       ],
       [
        "Joyful",
@@ -27562,7 +27562,7 @@
     ],
     [
      "Joyful",
-     14
+     15
     ]
    ],
    "moodEvidence": [
@@ -27580,7 +27580,7 @@
       ],
       [
        "Joyful",
-       14
+       15
       ]
      ]
     ]
@@ -28172,16 +28172,16 @@
    "title": "Must of Got Lost",
    "artist": "The J. Geils Band",
    "moods": [
-    "Energetic",
-    "Melancholy"
+    "Melancholy",
+    "Energetic"
    ],
    "moodMix": [
     [
-     "Energetic",
+     "Melancholy",
      20
     ],
     [
-     "Melancholy",
+     "Energetic",
      20
     ],
     [
@@ -28195,11 +28195,11 @@
      100,
      [
       [
-       "Energetic",
+       "Melancholy",
        20
       ],
       [
-       "Melancholy",
+       "Energetic",
        20
       ],
       [
@@ -28211,8 +28211,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Energetic",
     "Melancholy",
+    "Energetic",
     "Joyful"
    ],
    "listeners": "none",
@@ -29876,16 +29876,16 @@
    "title": "Being Special",
    "artist": "Sophia Kennedy",
    "moods": [
-    "Melancholy",
-    "Mellow"
+    "Mellow",
+    "Melancholy"
    ],
    "moodMix": [
     [
-     "Melancholy",
+     "Mellow",
      20
     ],
     [
-     "Mellow",
+     "Melancholy",
      20
     ],
     [
@@ -29899,11 +29899,11 @@
      100,
      [
       [
-       "Melancholy",
+       "Mellow",
        20
       ],
       [
-       "Mellow",
+       "Melancholy",
        20
       ],
       [
@@ -29915,8 +29915,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Melancholy",
     "Mellow",
+    "Melancholy",
     "Dark"
    ],
    "listeners": "none",
@@ -30017,7 +30017,7 @@
    "moodMix": [
     [
      "Bittersweet",
-     41
+     42
     ],
     [
      "Romantic",
@@ -30035,7 +30035,7 @@
      [
       [
        "Bittersweet",
-       41
+       42
       ],
       [
        "Romantic",
@@ -30682,7 +30682,7 @@
    "moodMix": [
     [
      "Energetic",
-     45
+     44
     ],
     [
      "Joyful",
@@ -30700,7 +30700,7 @@
      [
       [
        "Energetic",
-       45
+       44
       ],
       [
        "Joyful",
@@ -30794,11 +30794,11 @@
     ],
     [
      "Energetic",
-     26
+     25
     ],
     [
      "Joyful",
-     16
+     17
     ]
    ],
    "moodEvidence": [
@@ -30812,11 +30812,11 @@
       ],
       [
        "Energetic",
-       26
+       25
       ],
       [
        "Joyful",
-       16
+       17
       ]
      ]
     ]
@@ -31126,7 +31126,7 @@
    "moodMix": [
     [
      "Uplifting",
-     19
+     20
     ],
     [
      "Bittersweet",
@@ -31144,7 +31144,7 @@
      [
       [
        "Uplifting",
-       19
+       20
       ],
       [
        "Bittersweet",
@@ -32336,7 +32336,7 @@
     ],
     [
      "Energetic",
-     28
+     27
     ],
     [
      "Playful",
@@ -32354,7 +32354,7 @@
       ],
       [
        "Energetic",
-       28
+       27
       ],
       [
        "Playful",
@@ -32706,7 +32706,7 @@
     ],
     [
      "Playful",
-     23
+     22
     ],
     [
      "Mellow",
@@ -32724,7 +32724,7 @@
       ],
       [
        "Playful",
-       23
+       22
       ],
       [
        "Mellow",
@@ -33076,11 +33076,11 @@
      72
     ],
     [
-     "Playful",
+     "Bittersweet",
      5
     ],
     [
-     "Bittersweet",
+     "Playful",
      5
     ]
    ],
@@ -33094,11 +33094,11 @@
        72
       ],
       [
-       "Playful",
+       "Bittersweet",
        5
       ],
       [
-       "Bittersweet",
+       "Playful",
        5
       ]
      ]
@@ -33107,8 +33107,8 @@
    "moodFrom": "Weighed up",
    "sound": [
     "Romantic",
-    "Playful",
-    "Bittersweet"
+    "Bittersweet",
+    "Playful"
    ],
    "listeners": "none",
    "styles": [
@@ -33271,7 +33271,7 @@
     ],
     [
      "Playful",
-     13
+     12
     ]
    ],
    "moodEvidence": [
@@ -33289,7 +33289,7 @@
       ],
       [
        "Playful",
-       13
+       12
       ]
      ]
     ]
@@ -33366,7 +33366,7 @@
     ],
     [
      "Joyful",
-     25
+     26
     ],
     [
      "Dark",
@@ -33384,7 +33384,7 @@
       ],
       [
        "Joyful",
-       25
+       26
       ],
       [
        "Dark",
@@ -33463,6 +33463,121 @@
     "indie rock",
     "lo-fi",
     "rock"
+   ],
+   "check": true
+  },
+  "4ZEEcEMGjkWOfZNBcIB9yE": {
+   "n": 318,
+   "title": "War",
+   "artist": "Edwin Starr",
+   "moods": [
+    "Energetic"
+   ],
+   "moodMix": [
+    [
+     "Energetic",
+     52
+    ],
+    [
+     "Playful",
+     22
+    ],
+    [
+     "Dark",
+     9
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Energetic",
+       52
+      ],
+      [
+       "Playful",
+       22
+      ],
+      [
+       "Dark",
+       9
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Energetic",
+    "Playful",
+    "Dark"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Funk",
+    "Soul",
+    "Hard Rock"
+   ],
+   "genres": [
+    "Soul & R&B"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Soul & R&B",
+     81
+    ],
+    [
+     "Pop",
+     10
+    ],
+    [
+     "Rock",
+     9
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     71,
+     [
+      [
+       "Soul & R&B",
+       89
+      ],
+      [
+       "Pop",
+       11
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     29,
+     [
+      [
+       "Soul & R&B",
+       62
+      ],
+      [
+       "Rock",
+       30
+      ],
+      [
+       "Pop",
+       8
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "disco",
+    "funk",
+    "northern soul",
+    "pop soul",
+    "psychedelic soul",
+    "soul"
    ],
    "check": true
   }
