@@ -1,0 +1,31 @@
+build 1
+build-tools 37.0.0, platform android-36, target 34, version 1
+package: name='io.github.cooperking.quiz' versionCode='1' versionName='1.1' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'22'
+targetSdkVersion:'34'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'
+application-label:'Quizzes'
+application-icon-160:'res/drawable-mdpi-v4/ic_launcher.png'
+application-icon-240:'res/drawable-hdpi-v4/ic_launcher.png'
+application-icon-320:'res/drawable-xhdpi-v4/ic_launcher.png'
+application-icon-480:'res/drawable-xxhdpi-v4/ic_launcher.png'
+application-icon-640:'res/drawable-xxxhdpi-v4/ic_launcher.png'
+application: label='Quizzes' icon='res/drawable-mdpi-v4/ic_launcher.png' banner='res/drawable-mdpi-v4/banner.png'
+launchable-activity: name='io.github.cooperking.quiz.MainActivity'  label='Quizzes' icon='res/drawable-mdpi-v4/ic_launcher.png'
+leanback-launchable-activity: name='io.github.cooperking.quiz.MainActivity'  label='Quizzes' icon='res/drawable-mdpi-v4/ic_launcher.png' banner='res/drawable-mdpi-v4/banner.png'
+feature-group: label=''
+  uses-feature-not-required: name='android.hardware.touchscreen'
+  uses-feature-not-required: name='android.software.leanback'
+  uses-feature: name='android.hardware.screen.landscape'
+  uses-implied-feature: name='android.hardware.screen.landscape' reason='one or more activities have specified a landscape orientation'
+main
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales: '--_--'
+densities: '160' '240' '320' '480' '640'
+V3.0 Signer: certificate DN: CN=Quizzes
+V3.0 Signer: certificate SHA-256 digest: b8f043093265e19a1f9933dd862038027c32bf4b6d0e0e1502a16f3682c6468a
+V3.0 Signer: certificate SHA-1 digest: 50212e2f4547b882e7292bc2af1fcd933080602f
+V3.0 Signer: certificate MD5 digest: 69c3e4f13e0ce6baec2f5b763ccccb63
