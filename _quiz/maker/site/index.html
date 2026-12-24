@@ -12,7 +12,7 @@
 </head><body>
 <script>
 // Televisions, told by their browser's name: the page is laid out 1280 wide
-const TV=/GRIFFLIXTV|\bAFT[A-Z0-9]|Android TV|Google ?TV|BRAVIA|SMART-TV|Tizen|Web0S/i.test(navigator.userAgent)||/[?&]tv=1/.test(location.search);
+const TV=/GRIFFLIXTV|QUIZTV|\bAFT[A-Z0-9]|Android TV|Google ?TV|BRAVIA|SMART-TV|Tizen|Web0S/i.test(navigator.userAgent)||/[?&]tv=1/.test(location.search);
 if(TV){document.body.classList.add('tv');document.querySelector('meta[name=viewport]').content='width=1280'}
 </script>
 <div id="root"></div>

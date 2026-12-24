@@ -4,24 +4,25 @@
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="quiz.css?v=ab1ade4b5c"><link rel="stylesheet" href="play.css?v=ab1ade4b5c">
+<link rel="stylesheet" href="quiz.css?v=4a985ca030"><link rel="stylesheet" href="play.css?v=4a985ca030">
 </head><body class="qm">
 <p id="opening">Opening…</p>
 <main id="signin" hidden><h1>Quizmasters</h1>
 <form id="ef"><label for="em">Your email address</label><div class="row"><input id="em" type="email" autocomplete="email" required maxlength="190"><button class="solid">Email me a code</button></div></form>
 <form id="kf" hidden><label for="kc">The six numbers in the email</label><div class="row"><input id="kc" inputmode="numeric" autocomplete="one-time-code" maxlength="9" required><button class="solid">Sign in</button></div><button type="button" id="again">Use another address, or send a new code</button></form>
 <p id="sm" role="status">There’s no password. You stay signed in on this device.</p><a href="./">Joining a quiz? Put in its code</a></main>
-<main id="front" hidden><header><h1>Quizmasters</h1><span id="who"></span><button id="out">Sign out</button></header>
+<main id="front" hidden><header><h1>Quizmasters</h1><span id="who"></span><button id="addem" hidden>Add your email address</button><button id="out">Sign out</button></header>
 <div class="desk" id="deskbox">
 <section id="yours" hidden><h2>Your quizzes</h2><div id="ylist"></div></section>
+<section id="nomake" hidden><h2>Make a quiz</h2><p>You need an invitation from someone who already makes quizzes here.</p><details><summary>I have a password instead</summary><form id="pf"><div class="row"><input id="pw" type="password" autocomplete="off" aria-label="Password for making quizzes"><button class="solid">Go</button></div><p id="pm" role="status"></p></form></details></section>
 <section id="make"><h2>Make a quiz</h2>
 <form id="mf"><label>Name of the quiz<input id="mt" maxlength="60" autocomplete="off" placeholder="New Year Quiz 2027"></label>
 <fieldset><legend>Look</legend><div id="mlooks"></div></fieldset>
-<label id="mpl">Password for making quizzes. You’re asked once<input id="mp" type="password" autocomplete="current-password"></label>
 <div class="row"><button class="solid">Make it</button><button type="button" id="mfile">Open a saved quiz file</button><input id="ff" type="file" accept=".json,application/json" hidden></div>
 <p id="mm" role="status"></p></form></section>
+<section id="invite" hidden><h2>Invite someone to make quizzes</h2><p>They can make quizzes of their own, with no password. To give someone a round in one of yours, use the Quizmasters page in that quiz.</p><form id="if"><div class="row"><input id="in" maxlength="40" autocomplete="name" aria-label="Your name" placeholder="Your name"><input id="ie" type="email" maxlength="190" autocomplete="off" aria-label="Their email address" placeholder="Their email address"><button class="solid">Send the invitation</button><button type="button" id="il">Copy a link instead</button></div><p id="im" role="status"></p></form></section>
 </div>
 </main>
 <div id="codes" hidden></div>
-<script src="screens.js?v=ab1ade4b5c"></script><script src="quizmasters.js?v=ab1ade4b5c"></script>
+<script src="screens.js?v=4a985ca030"></script><script src="quizmasters.js?v=4a985ca030"></script>
 </body></html>

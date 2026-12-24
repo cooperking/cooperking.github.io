@@ -46,14 +46,34 @@ export class Desk extends DurableObject {
     await s.put('mail:' + email, { h: await sha(email + ':' + code), until: now + 600000, tries: 0 });
     return code;
   }
+  async few(k, most) {
+    const s = this.ctx.storage, hour = Math.floor(Date.now() / 36e5), c = await s.get('n:' + k), n = c?.hour === hour ? c.n : 0;
+    if (n >= most) return false; await s.put('n:' + k, { hour, n: n + 1 }); return true;
+  }
   async enter(email, code) {
     const s = this.ctx.storage, k = 'mail:' + email, m = await s.get(k);
     if (!m || m.until < Date.now() || m.tries >= 5) return { error: 'old' };
     if (m.h !== await sha(email + ':' + String(code).replace(/\D/g, ''))) { await s.put(k, { ...m, tries: m.tries + 1 }); return { error: 'code' }; }
     await s.delete(k);
+    return this.admit(email);
+  }
+  // who: an email address, or 'link:…' for someone who came by a link and hasn't given one
+  async admit(who) {
     const token = pick('abcdefghijklmnopqrstuvwxyz0123456789', 40);
-    await s.put('in:' + await sha(token), { email, until: Date.now() + 180 * 864e5 });
-    return { token, email };
+    await this.ctx.storage.put('in:' + await sha(token), { email: who, until: Date.now() + 180 * 864e5 });
+    return { token };
+  }
+  // An invitation signs in whoever opens it, on a few devices, for thirty days
+  async invite(who, left) {
+    const t = pick('abcdefghijklmnopqrstuvwxyz0123456789', 40);
+    await this.ctx.storage.put('inv:' + await sha(t), { who, left, until: Date.now() + 30 * 864e5 });
+    return t;
+  }
+  async accept(t) {
+    const s = this.ctx.storage, k = 'inv:' + await sha(String(t)), i = await s.get(k);
+    if (!i || i.until < Date.now() || i.left < 1) return { error: 'old' };
+    await s.put(k, { ...i, left: i.left - 1 }); await this.keep(i.who, { maker: true });
+    return this.admit(i.who);
   }
   async who(token) {
     const s = this.ctx.storage, k = 'in:' + await sha(String(token || '')), i = await s.get(k);
@@ -66,7 +86,7 @@ export class Desk extends DurableObject {
     if (change.maker) u.maker = true;
     if (change.add) u.quizzes = [change.add, ...u.quizzes.filter(q => q.code !== change.add.code || q.key !== change.add.key)].slice(0, 200);
     if (change.only) u.quizzes = u.quizzes.filter(q => change.only.includes(q.key));
-    if (change.ask) u.asked = [change.ask, ...u.asked.filter(a => a.code !== change.ask.code || a.id !== change.ask.id)].slice(0, 200);
+    if (change.ask) { u.maker = true; u.asked = [change.ask, ...u.asked.filter(a => a.code !== change.ask.code || a.id !== change.ask.id)].slice(0, 200); }
     await this.ctx.storage.put(k, u);
   }
   async note(code, title) { await this.ctx.storage.put('quiz:' + code, { code, title, at: Date.now() }); }
@@ -522,7 +542,7 @@ async function mail(env, to, subject, text) {
     return !!(await r.json()).ok;
   } catch { return false; }
 }
-const CODE = /^[A-Z]{5}$/;
+const CODE = /^[A-Z]{5}$/, PAGE = /^https?:\/\/(cooperking\.github\.io|localhost:\d+)\/[\w\/.-]*$/;
 export default {
   async fetch(req, env) {
     const u = new URL(req.url), p = u.pathname;
@@ -541,7 +561,11 @@ export default {
         return quiz(m[1]).fetch('https://quiz/' + m[2], { headers: h });
       }
       if (p === '/api/signin' && req.method === 'POST') {
-        const b = await req.json(), email = mailbox(b.email); if (!email) return json({ error: 'email' }, 400);
+        const b = await req.json(), email = mailbox(b.email);
+        if (b.invite) { const o = await desk.accept(b.invite); return json(o, o.error ? 403 : 200); }
+        // A quizmaster's own link opens without an email. The main quizmaster's doesn't
+        if (b.key) { const role = CODE.test(b.quiz) && await quiz(b.quiz).opens(b.key); return role && role !== 'main' ? json(await desk.admit(`link:${b.quiz}:${role}`)) : json({ error: 'email' }, 403); }
+        if (!email) return json({ error: 'email' }, 400);
         if (b.code) { const o = await desk.enter(email, b.code); return json(o, o.error ? 403 : 200); }
         const c = await desk.code(email, req.headers.get('cf-connecting-ip') || 'x'); if (!c) return json({ error: 'wait' }, 429);
         return await mail(env, email, `Your quiz code: ${c}`, `Your code to sign in is ${c}.\n\nType it on the quizmasters’ page within ten minutes.\n\nIf you didn’t ask for this, you can ignore it.`) ? json({ ok: true }) : json({ error: 'mail' }, 502);
@@ -550,12 +574,23 @@ export default {
       if (p === '/api/me') {
         const me = await desk.who(key); if (!me) return json({ error: 'in' }, 401);
         if (req.method === 'DELETE') { await desk.leave(key); return json({ ok: true }); }
-        if (req.method === 'POST') for (const q of ((await req.json()).add || []).slice(0, 50)) if (CODE.test(q.code) && await quiz(q.code).opens(q.key)) { await desk.keep(me.email, { add: { code: q.code, key: String(q.key).toLowerCase() } }); }
+        if (req.method === 'POST') for (const q of ((await req.json()).add || []).slice(0, 50)) if (CODE.test(q.code) && await quiz(q.code).opens(q.key)) { await desk.keep(me.email, { maker: true, add: { code: q.code, key: String(q.key).toLowerCase() } }); }
         const now = await desk.who(key), out = [], good = [];
         for (const q of now.quizzes) { const c = await quiz(q.code).card(q.key); if (c) { good.push(q.key); out.push({ code: q.code, ...c }); } }
         if (good.length < now.quizzes.length) await desk.keep(me.email, { only: good });
         for (const a of now.asked) { const c = await quiz(a.code).card(null, a.id, me.email); if (c && !out.some(q => q.code === a.code && q.key === c.key)) out.push({ code: a.code, ...c }); }
-        return json({ email: me.email, maker: now.maker, quizzes: out });
+        return json({ email: me.email.startsWith('link:') ? '' : me.email, name: out.find(q => q.n)?.n || '', maker: now.maker, quizzes: out });
+      }
+      // Anyone who can make quizzes can invite others to
+      if (p === '/api/invite' && req.method === 'POST') {
+        const me = await desk.who(key); if (!me?.maker) return json({ error: 'in' }, 403);
+        const b = await req.json(), to = mailbox(b.email); if (!PAGE.test(b.page || '')) return json({ error: 'page' }, 400);
+        if (!b.email) return json({ link: `${b.page}#in=${await desk.invite('link:' + pick('abcdefghijklmnopqrstuvwxyz0123456789', 12), 3)}` });
+        if (!to) return json({ error: 'email' }, 400);
+        if (!await desk.few('invite:' + me.email, 20)) return json({ error: 'wait' }, 429);
+        await desk.keep(to, { maker: true });
+        const from = String(b.name || '').trim().slice(0, 40) || (me.email.includes('@') ? me.email : 'Someone'), link = `${b.page}#in=${await desk.invite(to, 10)}`;
+        return json({ sent: await mail(env, to, `${from} has invited you to make a quiz`, `Hello,\n\n${from} has invited you to make quizzes and run them for your family and friends.\n\nOpen this to start. It signs you in, so there’s no password:\n${link}\n\nIt works for thirty days. After that, sign in on the same page with this email address.\n`), link });
       }
       if (p === '/api/new' && req.method === 'POST') {
         const text = await req.text(); if (text.length > TEXT_MAX) return json({ error: 'size' }, 413);
@@ -595,7 +630,7 @@ export default {
             const x = o.masters.find(x => b.op === 'email' ? x.id === b.id : x.email === to && x.n === String(b.n).trim().slice(0, 30));
             if (x) await desk.keep(to, { ask: { code, id: x.id } });
             // The invitation says who it's from and where to sign in
-            if (x && b.page && /^https?:\/\/(cooperking\.github\.io|localhost:\d+)\//.test(b.page)) o.sent = await mail(env, to, `${o.quiz.me || 'Someone'} has asked you to run a round: ${o.quiz.title}`, `Hello ${x.n},\n\n${o.quiz.me || 'The quizmaster'} would like you to write and run a round of ${o.quiz.title}. Nobody else can see your questions.\n\nSign in with this email address here:\n${b.page}\n`);
+            if (x && PAGE.test(b.page || '')) o.sent = await mail(env, to, `${o.quiz.me || 'Someone'} has asked you to run a round: ${o.quiz.title}`, `Hello ${x.n},\n\n${o.quiz.me || 'The quizmaster'} would like you to write and run a round of ${o.quiz.title}. Nobody else can see your questions.\n\nOpen this to start. It signs you in, so there’s no password:\n${b.page}#in=${await desk.invite(to, 10)}\n\nIt works for thirty days. After that, sign in on the same page with this email address.\n`);
           }
           return json(o);
         }

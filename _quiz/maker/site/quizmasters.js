@@ -6,6 +6,7 @@ const keepList=l=>{try{localStorage.setItem('quiz-maker-mine',JSON.stringify(l))
 const token=()=>{try{return localStorage.getItem('quiz-who')||''}catch{return''}},say=(i,t)=>{$(i).textContent=t};
 const [,LCODE,LKEY]=/^#([A-Z]{5})-([a-z0-9-]{14})$/.exec(location.hash)||[],TO=new URLSearchParams(location.search).get('to');
 let look='party',me=null;
+const INVITE=/^#in=([a-z0-9]{40})$/.exec(location.hash)?.[1];
 const only=i=>{for(const k of ['opening','signin','front'])$(k).hidden=k!==i};
 
 // ---- Signing in
@@ -18,6 +19,7 @@ $('ef').onsubmit=async e=>{
     $('ef').hidden=true;$('kf').hidden=false;$('kc').value='';$('kc').focus();say('sm',`A code is on its way to ${email}. It works for ten minutes. If it isn’t there, look in your junk mail.`);
   }catch{say('sm','That didn’t get through. Check your connection and try again.')}
 };
+$('addem').onclick=()=>{only('signin');$('em').focus();say('sm','Sign in with your email address and these quizzes come with you. Then you can open them on any device.')};
 $('again').onclick=()=>{$('kf').hidden=true;$('ef').hidden=false;say('sm','');$('em').focus()};
 $('kf').onsubmit=async e=>{
   e.preventDefault();say('sm','Checking it…');
@@ -25,6 +27,11 @@ $('kf').onsubmit=async e=>{
     const o=await ask({email,code:$('kc').value});if(!o.token)return say('sm',o.error==='code'?'That isn’t the code. Check the email and try again.':'That code has run out. Send a new one.');
     localStorage.setItem('quiz-who',o.token);await enter();
   }catch{say('sm','That didn’t get through. Check your connection and try again.')}
+};
+// Someone who hasn't been invited can use the password instead
+$('pf').onsubmit=async e=>{
+  e.preventDefault();say('pm','Checking it…');
+  try{const o=await(await fetch(`${API}/api/new`,{method:'POST',headers:{authorization:'Bearer '+token()},body:JSON.stringify({password:$('pw').value})})).json();if(o.ok){$('pw').value='';await enter()}else say('pm',o.error==='wait'?'Too many tries. Wait ten minutes, then try again.':'That password isn’t right.')}catch{say('pm','That didn’t get through. Try again.')}
 };
 $('out').onclick=async()=>{await fetch(`${API}/api/me`,{method:'DELETE',headers:{authorization:'Bearer '+token()}}).catch(()=>{});try{localStorage.removeItem('quiz-who')}catch{}keepList([]);history.replaceState(null,'',location.pathname);location.reload()};
 // Quizzes already on this device, and the one in the link, join the person's list
@@ -34,7 +41,7 @@ async function enter(){
   if(r.status===401){try{localStorage.removeItem('quiz-who')}catch{}only('signin');return}
   me=await r.json();if(!me.quizzes)throw 0;
   keepList(me.quizzes.map(q=>({code:q.code,key:q.key,title:q.title,...(q.n?{n:q.n}:{})})));
-  say('who',me.email);$('mpl').hidden=me.maker;mine();only('front');
+  say('who',me.email||me.name);$('addem').hidden=!!me.email;$('make').hidden=!me.maker;$('nomake').hidden=me.maker;$('invite').hidden=!me.maker;mine();only('front');
   if(LCODE){const q=me.quizzes.find(q=>q.code===LCODE&&q.key===LKEY);history.replaceState(null,'',location.pathname);if(q){if(['edit','run'].includes(TO))return location.replace(`${TO}.html#${LCODE}-${LKEY}`);show(q)}else say('mm','That link doesn’t open a quiz any more. Ask for a new one.')}
 }
 
@@ -55,10 +62,10 @@ function show(q,fresh){
 $('mlooks').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button type="button" class="look" data-k="${k}" aria-pressed="${k===look}" style="--a:${t.join[0]};--b:${t.acc};--d:${t.join[1]}">${t.n}</button>`).join('');
 $('mlooks').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;look=b.dataset.k;$('mlooks').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
 async function make(quiz){
-  const password=$('mp').value;if(!password&&!me.maker)return say('mm','Type the password for making quizzes first.'),null;
-  const r=await fetch(`${API}/api/new`,{method:'POST',headers:{authorization:'Bearer '+token()},body:JSON.stringify({password,quiz})}),b=await r.json();
-  if(b.code){me.maker=true;$('mpl').hidden=true;me.quizzes=[{code:b.code,key:b.key,role:'main',title:quiz.title},...me.quizzes];keepList([{code:b.code,key:b.key,title:quiz.title},...list()]);mine();return b}
-  say('mm',b.error==='wait'?'Too many tries. Wait ten minutes, then try again.':b.error==='password'?'That password isn’t right. Ask whoever runs this page for it.':'That didn’t work. Try again.');return null;
+  
+  const r=await fetch(`${API}/api/new`,{method:'POST',headers:{authorization:'Bearer '+token()},body:JSON.stringify({quiz})}),b=await r.json();
+  if(b.code){me.quizzes=[{code:b.code,key:b.key,role:'main',title:quiz.title},...me.quizzes];keepList([{code:b.code,key:b.key,title:quiz.title},...list()]);mine();return b}
+  say('mm','That didn’t work. Try again.');return null;
 }
 $('mf').onsubmit=async e=>{
   e.preventDefault();const title=$('mt').value.trim();if(!title)return say('mm','Give the quiz a name first.');
@@ -66,7 +73,7 @@ $('mf').onsubmit=async e=>{
   try{const b=await make(QZ.blank(title,look));if(b){say('mm','');show({code:b.code,key:b.key,title},true)}}catch{say('mm','That didn’t get through. Check your connection and try again.')}
 };
 // A saved quiz file holds the questions with their pictures, sounds and clips
-$('mfile').onclick=()=>{if(!$('mp').value&&!me.maker)return say('mm','Type the password for making quizzes first.');$('ff').click()};
+$('mfile').onclick=()=>{$('ff').click()};
 $('ff').onchange=async()=>{
   const file=$('ff').files[0];$('ff').value='';if(!file)return;
   try{
@@ -86,6 +93,28 @@ $('ff').onchange=async()=>{
   }catch{say('mm','That file couldn’t be opened all the way. Check your connection and try again.')}
 };
 
-if(token())enter().catch(()=>{only('signin');say('sm','That didn’t get through. Check your connection and reload the page.')});else only('signin');
-addEventListener('hashchange',()=>{if(/^#[A-Z]{5}-/.test(location.hash))location.reload()});
+// ---- Inviting someone to make quizzes of their own
+$('if').onsubmit=async e=>{e.preventDefault();invite($('ie').value.trim())};$('il').onclick=()=>invite('');
+async function invite(email){
+  if(!email&&document.activeElement!==$('il'))return say('im','Type their email address, or copy a link instead.');
+  say('im',email?'Sending it…':'Making it…');
+  try{
+    const o=await(await fetch(`${API}/api/invite`,{method:'POST',headers:{authorization:'Bearer '+token()},body:JSON.stringify({email,name:$('in').value.trim(),page:new URL('quizmasters.html',location.href).href})})).json();
+    if(o.sent){$('ie').value='';return say('im',`An invitation is on its way to ${email}.`)}
+    if(!o.link)return say('im',({email:'That doesn’t look like an email address.',wait:'That’s a lot of invitations this hour. Try again later.'})[o.error]||'That didn’t work. Try again.');
+    try{await navigator.clipboard.writeText(o.link);say('im',email?'The email couldn’t be sent. The invitation link is copied, so you can send it yourself.':'Copied. Send it to one person: it signs them in. It works for thirty days.')}catch{say('im',o.link)}
+  }catch{say('im','That didn’t get through. Check your connection and try again.')}
+}
+
+// An invitation, or a quizmaster's own link, signs its owner in
+async function arrive(){
+  const b=INVITE?{invite:INVITE}:LCODE&&!token()?{quiz:LCODE,key:LKEY}:null;
+  if(b){
+    const o=await ask(b);if(INVITE)history.replaceState(null,'',location.pathname);
+    if(o.token)localStorage.setItem('quiz-who',o.token);else if(INVITE&&!token()){only('signin');return say('sm','That invitation has run out. Sign in with the email address it was sent to, or ask for a new one.')}
+  }
+  if(token())await enter();else only('signin');
+}
+arrive().catch(()=>{only('signin');say('sm','That didn’t get through. Check your connection and reload the page.')});
+addEventListener('hashchange',()=>{if(/^#([A-Z]{5}-|in=)/.test(location.hash))location.reload()});
 }

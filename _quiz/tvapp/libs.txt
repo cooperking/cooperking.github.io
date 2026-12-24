@@ -1,0 +1,15 @@
+# The libraries the app's film player (ExoPlayer, from Google's Media3) is built with: fetched by build.sh, each checked against its
+# SHA-256 here. Media3 1.8.1 is the newest that still runs on Fire OS 5 (Android 5.1, the first Fire TV Stick): 1.9 needs Android 6.
+# Only what playing a film needs: not androidx.core or Kotlin, which Media3 uses only for downloads and notifications.
+https://dl.google.com/dl/android/maven2/androidx/media3/media3-common/1.8.1/media3-common-1.8.1.aar 0e0144f8d0ff5c7f53055b5f37bed4517a87bfdf73601c801d1da1a65829fb6c
+https://dl.google.com/dl/android/maven2/androidx/media3/media3-container/1.8.1/media3-container-1.8.1.aar 3860a15aa5b2a2baf2dcde38c3b638a384a84daf4855ac47867714c9dac0368d
+https://dl.google.com/dl/android/maven2/androidx/media3/media3-datasource/1.8.1/media3-datasource-1.8.1.aar 9bb676ab1f259b822b30f00755879c6111d7e88466622f9041d588fc7aeb6915
+https://dl.google.com/dl/android/maven2/androidx/media3/media3-decoder/1.8.1/media3-decoder-1.8.1.aar ffa96597c2418de39d6b24975c788d3aa4bdab00fb89e6b5b22aef2a49a919e8
+https://dl.google.com/dl/android/maven2/androidx/media3/media3-extractor/1.8.1/media3-extractor-1.8.1.aar 778312cd8a9975debd50c86a20ae4ed7b0770ff43e9b72acfb6664b6ed36d3ae
+https://dl.google.com/dl/android/maven2/androidx/media3/media3-database/1.8.1/media3-database-1.8.1.aar 13bf4ccce6bc9e8ef8e04a62e90fa6c1589b89bee8633f0db9f61ae2c23f6ef6
+https://dl.google.com/dl/android/maven2/androidx/media3/media3-exoplayer/1.8.1/media3-exoplayer-1.8.1.aar c484f5d03f56f59700bd42b006f8e50d64bf7919a2ffed78a25bc06c4e9ddf12
+https://dl.google.com/dl/android/maven2/androidx/media3/media3-exoplayer-hls/1.8.1/media3-exoplayer-hls-1.8.1.aar cc7fe465f7e35c5992946ea257b6014b722d29d4cd0d2d1ac39dc712817879f7
+https://repo1.maven.org/maven2/com/google/guava/guava/33.3.1-android/guava-33.3.1-android.jar 2c3e41d1b380f2044d257947a3aa82dabf3ae4b978622745254aa18b6cf89ab0
+https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2.jar 8a8f81cf9b359e3f6dfa691a1e776985c061ef2f223c9b2c80753e1b458e8064
+https://dl.google.com/dl/android/maven2/androidx/collection/collection/1.2.0/collection-1.2.0.jar 16d77e8c443fa55fe9a6074d00445d520ca5c9f913cefdbf4828356255214e42
+https://dl.google.com/dl/android/maven2/androidx/exifinterface/exifinterface/1.3.6/exifinterface-1.3.6.aar 1804105e9e05fdd8f760413bad5de498c381aa329f4f9d94c851bc891ac654c6

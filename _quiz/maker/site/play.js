@@ -36,7 +36,7 @@ function put(f){
 const vid=$('keep'),player=quizIntro.player;
 let playing=0,checked,checkRun=0,soundOff=0,call=null;
 // The Fire TV app plays video itself, full screen behind the page, which turns see-through once there is a picture
-const app=window.GRIFFLIXTV&&GRIFFLIXTV.nvOpen?GRIFFLIXTV:null;
+const app=window.QUIZTV||(window.GRIFFLIXTV&&GRIFFLIXTV.nvOpen?GRIFFLIXTV:null);
 let appN=0,appOn=false;
 function appStop(){if(!appOn)return;appOn=false;appN++;document.documentElement.classList.remove('nvon');try{app.nvStop()}catch{}}
 function appPlay(src,told,from=0,len=0){
@@ -361,11 +361,11 @@ window.grifflixTV={back:()=>back()?'done':'back',key(){}};
 // The screen stays on during the quiz
 let lock=null;
 async function keepAwake(){
-  try{window.GRIFFLIXTV?.playing(true)}catch{}
+  try{app?.playing(true)}catch{}
   try{if(!document.hidden&&(!lock||lock.released))lock=await navigator.wakeLock?.request('screen')}catch{}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&code)keepAwake()});
-addEventListener('pagehide',()=>{flush();try{window.GRIFFLIXTV?.playing(false)}catch{}});
+addEventListener('pagehide',()=>{flush();try{app?.playing(false)}catch{}});
 
 // ---- Links: from the quizmaster's page to its preview, and from the live service to players
 let channel;
