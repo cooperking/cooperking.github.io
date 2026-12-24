@@ -82,7 +82,7 @@ function connect(){
     if(m.teams&&merge(m.teams))draw();
     if(m.ans){((answers[m.ans.team]||={})[m.ans.r]||={})[m.ans.q]=m.ans.t;soon()}
   };
-  w.onclose=e=>{if(w===ws){why=`code ${e.code}, step ${step}`;ready=false;call.up(false);talkBar();status(false);setTimeout(connect,1500)}};
+  w.onclose=e=>{if(w===ws){why=e.reason||`code ${e.code}, step ${step}`;ready=false;call.up(false);talkBar();status(false);setTimeout(connect,1500)}};
 }
 // Teams that join on their own phones appear in the scores
 function merge(l){

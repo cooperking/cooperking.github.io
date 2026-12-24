@@ -277,7 +277,11 @@ export default {
     const code = (u.searchParams.get('code') || '').toUpperCase(), key = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
     try {
       let m;
-      if ((m = /^\/live\/([A-Z]{5})$/.exec(p)) && req.headers.get('Upgrade') === 'websocket') return quiz(m[1]).fetch(req);
+      if ((m = /^\/live\/([A-Z]{5})$/.exec(p)) && req.headers.get('Upgrade') === 'websocket') {
+        // A page can't read why a link was refused, so the reason goes in the closing message
+        const shut = why => { const [client, server] = Object.values(new WebSocketPair()); server.accept(); server.close(4000, why.slice(0, 100)); return new Response(null, { status: 101, webSocket: client }); };
+        try { const r = await quiz(m[1]).fetch(req); return r.status === 101 ? r : shut(`${r.status} ${await r.text()}`); } catch (e) { return shut(String(e.message || e)); }
+      }
       if ((m = /^\/m\/([A-Z]{5})\/([a-z0-9]{20})$/.exec(p)) && req.method === 'GET') {
         const h = {}; if (req.headers.get('range')) h.range = req.headers.get('range');
         return quiz(m[1]).fetch('https://quiz/' + m[2], { headers: h });
