@@ -62,7 +62,7 @@ function blank(title,look){
     prank:{on:false,name:'everyone',want:'I need a biscuit too.'},win:{on:true},rounds:[blankR(0),blankR(1)]};
 }
 const media=q=>q&&q.m&&['pic','sound','video','film'].includes(q.m.k)?q.m:null;
-const filled=q=>!!(q&&((q.t||'').trim()||(q.a||'').trim()||media(q)));
+const filled=q=>!!(q&&(q.hid||(q.t||'').trim()||(q.a||'').trim()||media(q)));
 // Rounds with a picture, sound or clip always go one question at a time
 const each=r=>r.show==='each'||r.q.some(media);
 // The quiz without its empty questions and rounds

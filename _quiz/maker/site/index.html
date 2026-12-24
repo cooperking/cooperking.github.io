@@ -16,17 +16,18 @@ const TV=/GRIFFLIXTV|\bAFT[A-Z0-9]|Android TV|Google ?TV|BRAVIA|SMART-TV|Tizen|W
 if(TV){document.body.classList.add('tv');document.querySelector('meta[name=viewport]').content='width=1280'}
 </script>
 <div id="root"></div>
-<div id="strip" hidden><button id="mya" hidden></button><button id="cb" hidden></button><button id="mic" hidden></button><button id="cam" hidden></button><button id="pics" hidden></button><button id="mute">Sound on</button></div>
+<div id="strip" hidden><button id="qm" hidden></button><button id="mya" hidden></button><button id="cb" hidden></button><button id="mic" hidden></button><button id="tools" hidden>More</button><button id="cam" hidden></button><button id="gal" hidden></button><button id="pics" hidden></button><button id="mute">Sound on</button></div>
 <div id="sheet" hidden></div>
 <video id="keep" playsinline preload="auto" disableremoteplayback x-webkit-airplay="deny"></video>
 <div id="faces" hidden></div>
+<div id="ctl" hidden></div>
 <div id="cs" hidden><h2></h2><ol></ol><button>Back to the quiz</button></div>
 <div id="ms" hidden></div>
 <button id="scb" hidden>Test your sound</button>
 <div id="sc" hidden><p id="sm"></p><div id="sv"></div><div id="sq" hidden><button data-y="both">Both</button><button data-y="music">Only the music</button><button data-y="clip">Only the film clip</button><button data-y="none">Neither</button></div><ol id="st" hidden></ol><button id="sa" hidden>Test again</button><button id="sx" hidden>Done</button></div>
 <div id="lost" hidden>Reconnecting…</div><div id="leave" hidden>Press Back again to leave the quiz</div><button id="zoom" aria-label="Close picture" hidden></button>
-<div id="team" hidden><h1>Your team</h1><form><label for="tname">Team name</label><input id="tname" maxlength="40" autocomplete="off" enterkeyhint="go"><button>Join</button></form><div id="tlist"></div><button id="watch">Just watching</button></div>
-<div id="call" hidden><h1>Cameras and talking</h1><form><div id="cnbox"><label for="cname">Your name, shown under your picture</label><input id="cname" maxlength="40" autocomplete="off"></div><button data-c="on" class="solid">Use my camera and microphone</button><button type="button" data-c="listen">Just watch and listen</button><button type="button" data-c="second">Second screen in this room</button></form><p id="cwhy" role="status">Use one device in each room for the camera and microphone. Pick Second screen on any others, so the sound doesn’t howl.</p></div>
+<div id="team" hidden><h1>Your team</h1><p>Everyone in your home can share one team.</p><div id="tlist"></div><form><label for="tname" id="tnew">Name your team</label><input id="tname" maxlength="40" autocomplete="off" enterkeyhint="go"><button>Start team</button></form><button id="watch">I’m not answering, just watching</button></div>
+<div id="call" hidden><h1>Do you want to be seen and heard?</h1><p>Only one device in each room should use its microphone.</p><form><div id="cnbox"><label for="cname">Your name, shown under your picture</label><input id="cname" maxlength="40" autocomplete="off"></div><button data-c="on" class="solid">Yes, use my camera and microphone</button><button type="button" data-c="listen">No, just watch and listen</button><button type="button" data-c="second">Another device here is already on the call</button></form><p id="cwhy" role="status"></p></div>
 <div id="join" hidden><h1 id="jt">Quiz</h1><button id="in">Join the quiz</button><p>Turn your sound on. You’ll want it.</p></div>
 <main id="front" hidden>
 <div class="gate"><h1>Got a quiz code?</h1>

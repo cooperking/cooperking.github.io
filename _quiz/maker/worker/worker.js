@@ -40,6 +40,26 @@ export class Desk extends DurableObject {
   async all() { return [...(await this.ctx.storage.list({ prefix: 'quiz:' })).values()].sort((a, b) => b.at - a.at); }
 }
 
+// ---- Rounds that belong to different quizmasters. 'main' is the one who made the quiz
+const media = q => q && q.m && ['pic', 'sound', 'video', 'film'].includes(q.m.k), full = q => !!(q && ((q.t || '').trim() || (q.a || '').trim() || media(q)));
+const owner = r => r?.by || 'main';
+// What everyone else sees of a round: its name, look and number of questions
+function veil(r) {
+  const blank = q => ({ t: '', a: '', n: '', p: +q.p || 1, hid: true }), l = (r.q || []).filter(full);
+  return { id: r.id, name: r.name, c: r.c, art: r.art, by: r.by, late: !!r.late, hid: true, ask: '', show: r.show === 'each' || l.some(media) ? 'each' : 'theme', eg: (r.eg || []).filter(full).map(blank), q: l.map(blank), bonus: full(r.bonus) ? blank(r.bonus) : null };
+}
+const seenBy = (quiz, role) => ({ ...quiz, rounds: (quiz.rounds || []).map(r => owner(r) === role ? r : veil(r)) });
+const files = o => [...JSON.stringify(o || {}).matchAll(/"id":"([a-z0-9]{20})"/g)].map(m => m[1]);
+// Changes one place in a nested object. null takes it out
+function setAt(o, path, v) {
+  if (!Array.isArray(path) || !path.length || path.length > 4 || path.some(k => typeof k !== 'string' || k.length > 40 || ['__proto__', 'constructor', 'prototype'].includes(k))) return;
+  for (const k of path.slice(0, -1)) { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; o = o[k]; }
+  const k = path.at(-1); if (v === null || v === undefined) delete o[k]; else o[k] = v;
+}
+// A screen without the list of files players fetch early
+const bare = f => { if (!f) return null; const { ahead, pics, ...o } = f; return o; };
+const newKey = () => [4, 4, 4].map(n => pick('abcdefghjkmnpqrstuvwxyz23456789', n)).join('-');
+
 // ---- One for each quiz
 export class Quiz extends DurableObject {
   constructor(ctx, env) {
@@ -48,18 +68,76 @@ export class Quiz extends DurableObject {
   }
   async create(quiz) {
     if (await this.ctx.storage.get('lock')) return null;
-    const key = [4, 4, 4].map(n => pick('abcdefghjkmnpqrstuvwxyz23456789', n)).join('-');
+    const key = newKey();
     await this.ctx.storage.put({ lock: await sha('quiz:' + key), quiz, rev: 1 });
     return key;
   }
   async exists() { return !!await this.ctx.storage.get('lock'); }
-  async opens(key) { const l = await this.ctx.storage.get('lock'); return !!l && l === await sha('quiz:' + String(key).toLowerCase()); }
-  async read() { const m = await this.ctx.storage.get(['quiz', 'rev', 'state', 'bytes']); return { quiz: m.get('quiz'), rev: m.get('rev'), state: m.get('state'), bytes: m.get('bytes') || 0 }; }
-  async write(quiz, rev) {
-    const now = await this.ctx.storage.get('rev');
+  // Which quizmaster a key belongs to: 'main', another quizmaster's id, or null
+  async opens(key) {
+    const m = await this.ctx.storage.get(['lock', 'masters']), h = await sha('quiz:' + String(key).toLowerCase());
+    if (!m.get('lock')) return null;
+    return m.get('lock') === h ? 'main' : (m.get('masters') || []).find(x => x.lock === h)?.id || null;
+  }
+  async names(role) { return (await this.ctx.storage.get('masters') || []).map(x => ({ id: x.id, n: x.n, ...(role === 'main' ? { key: x.key } : {}) })); }
+  async read(role) {
+    const m = await this.ctx.storage.get(['quiz', 'rev', 'state', 'sync', 'bytes', 'rev:' + role]);
+    return { quiz: seenBy(m.get('quiz'), role), role, masters: await this.names(role), ...(role === 'main' ? { out: Object.values((await this.ctx.storage.get('bin')) || {}).filter(r => owner(r) !== 'main').map(veil) } : {}), rev: (role === 'main' ? m.get('rev') : m.get('rev:' + role)) || 1, state: m.get('state'), sync: m.get('sync'), bytes: m.get('bytes') || 0 };
+  }
+  // The main quizmaster saves the settings, the order and their own rounds. Others save only the rounds that are theirs
+  async write(role, quiz, rev) {
+    const s = this.ctx.storage, k = role === 'main' ? 'rev' : 'rev:' + role, now = await s.get(k) || 1, old = await s.get('quiz');
     if (rev !== now) return { conflict: now };
-    await this.ctx.storage.put({ quiz, rev: now + 1 });
-    return { rev: now + 1 };
+    const had = new Map((old.rounds || []).map(r => [r.id, r]));
+    let next;
+    if (role === 'main') {
+      const bin = await s.get('bin') || {}, people = new Set((await s.get('masters') || []).map(x => x.id)), kept = new Set();
+      const rounds = (quiz.rounds || []).map(r => {
+        const o = had.get(r.id) || (r.hid ? bin[r.id] : null), by = people.has(r.by) ? r.by : undefined;
+        if (r.hid && !o) return null;
+        kept.add(r.id); delete bin[r.id];
+        if (o && owner(o) !== 'main') return { ...o, by: by || o.by };
+        // A hidden copy from a page that is out of date never replaces the real round
+        if (r.hid) return o;
+        return { ...r, by, hid: undefined };
+      }).filter(Boolean);
+      for (const r of had.values()) if (!kept.has(r.id) && owner(r) !== 'main') bin[r.id] = r;
+      next = { ...quiz, rounds };
+      await s.put('bin', bin);
+    } else {
+      const mine = new Map((quiz.rounds || []).map(r => [r.id, r]));
+      // A round that has been taken out for now still keeps what its quizmaster writes
+      const bin = await s.get('bin') || {}; let kept = false;
+      for (const [id, r] of mine) if (bin[id] && owner(bin[id]) === role) { bin[id] = { ...r, id, by: bin[id].by, hid: undefined }; kept = true; }
+      if (kept) await s.put('bin', bin);
+      next = { ...old, rounds: old.rounds.map(r => owner(r) === role && mine.has(r.id) ? { ...mine.get(r.id), id: r.id, by: r.by, hid: undefined } : r) };
+    }
+    await s.put({ quiz: next, [k]: now + 1 });
+    this.tell(w => w.host, { edited: role });
+    return { rev: now + 1, quiz: seenBy(next, role) };
+  }
+  // Adds, renames and removes quizmasters, makes one a new code, and passes a round from one to another
+  async people_(b) {
+    const s = this.ctx.storage, l = await s.get('masters') || [], quiz = await s.get('quiz'), m = l.find(x => x.id === b.id), n = String(b.n || '').trim().slice(0, 30);
+    if (b.op === 'add') {
+      if (!n || l.length >= 40) return { error: 'name' };
+      const key = newKey(); l.push({ id: pick('abcdefghijkmnpqrstuvwxyz23456789', 6), n, key, lock: await sha('quiz:' + key) });
+    } else if (b.op === 'name' && m) { if (n) m.n = n; }
+    else if (b.op === 'key' && m) { m.key = newKey(); m.lock = await sha('quiz:' + m.key); for (const w of this.all()) if (this.who(w).role === m.id) w.close(4001, 'new code'); }
+    else if (b.op === 'remove' && m) {
+      if (quiz.rounds.some(r => r.by === m.id)) return { error: 'rounds' };
+      l.splice(l.indexOf(m), 1); for (const w of this.all()) if (this.who(w).role === m.id) w.close(4001, 'removed');
+    } else if (b.op === 'give') {
+      const r = quiz.rounds.find(r => r.id === b.round), to = b.to === 'main' ? undefined : l.find(x => x.id === b.to)?.id;
+      if (!r || (b.to !== 'main' && !to)) return { error: 'round' };
+      // Pages open anywhere for either person have to fetch the quiz again before they can save
+      for (const k of ['rev', `rev:${owner(r)}`, `rev:${b.to}`]) await s.put(k, (await s.get(k) || 1) + 1);
+      // Whose round it was is remembered, so their team is still treated as its quizmaster's
+      if (to) delete r.was; else if (r.by) r.was = r.by;
+      r.by = to; await s.put('quiz', quiz); this.tell(w => w.host, { edited: 'main' });
+    } else return { error: 'op' };
+    await s.put('masters', l);
+    return { masters: await this.names('main'), quiz: seenBy(quiz, 'main'), rev: await s.get('rev') || 1 };
   }
   async wipe() {
     for (const w of this.ctx.getWebSockets()) w.close(4004, 'deleted');
@@ -75,16 +153,17 @@ export class Quiz extends DurableObject {
     if (bytes + body.length > QUIZ_MAX) return json({ error: 'full' }, 413);
     const id = pick('abcdefghijklmnopqrstuvwxyz0123456789', 20), n = Math.ceil(body.length / CHUNK);
     for (let i = 0; i < n; i++) await this.ctx.storage.put(`m:${id}:${i}`, body.slice(i * CHUNK, (i + 1) * CHUNK));
-    await this.ctx.storage.put({ [`f:${id}`]: { type, size: body.length }, bytes: bytes + body.length });
+    await this.ctx.storage.put({ [`f:${id}`]: { type, size: body.length, at: Date.now() }, bytes: bytes + body.length });
     return json({ id });
   }
   // Removes files the quiz no longer uses, once they are a day old or when asked
   async sweep(used) {
-    const files = await this.ctx.storage.list({ prefix: 'f:' });
+    used = [...used, ...files(await this.ctx.storage.get('quiz')), ...files(await this.ctx.storage.get('bin'))];
+    const stored = await this.ctx.storage.list({ prefix: 'f:' });
     let bytes = 0;
-    for (const [k, f] of files) {
+    for (const [k, f] of stored) {
       const id = k.slice(2);
-      if (used.includes(id)) { bytes += f.size; continue; }
+      if (used.includes(id) || Date.now() - (f.at || 0) < 864e5) { bytes += f.size; continue; }
       const n = Math.ceil(f.size / CHUNK);
       for (let i = 0; i < n; i++) await this.ctx.storage.delete(`m:${id}:${i}`);
       await this.ctx.storage.delete(k);
@@ -146,30 +225,64 @@ export class Quiz extends DurableObject {
     try { m = JSON.parse(text); } catch { return; }
     const me = this.who(ws), s = this.ctx.storage;
     if (typeof m.key === 'string') {
-      if (!await this.opens(m.key)) return ws.close(4001, 'wrong key');
-      this.patch(ws, { host: true });
-      const teams = await s.get('teams') || [], answers = {};
-      for (const [k, v] of await s.list({ prefix: 'a:' })) answers[k.slice(2)] = v;
-      ws.send(JSON.stringify({ host: true, teams, answers, call: this.calls() }));
-      return this.count();
+      const role = await this.opens(m.key);
+      if (!role) return ws.close(4001, 'wrong key');
+      this.patch(ws, { host: true, role });
+      const teams = await s.get('teams') || [], answers = {}, mine = await this.mine(role);
+      for (const [k, v] of await s.list({ prefix: 'a:' })) answers[k.slice(2)] = Object.fromEntries(Object.entries(v).filter(([r]) => mine(r)));
+      ws.send(JSON.stringify({ host: true, role, teams, answers, sync: await s.get('sync') || null, frame: bare(await s.get('frame')), call: this.calls() }));
+      this.count();
+      return this.people();
+    }
+    // A quizmaster who is also playing on this device
+    if (typeof m.as === 'string') {
+      const role = await this.opens(m.as);
+      if (role) { this.patch(ws, { as: role }); ws.send(JSON.stringify({ as: role, n: (await s.get('masters') || []).find(x => x.id === role)?.n || '' })); await this.turn((await s.get('sync'))?.who || 'main', ws); await this.pair(ws); if (me.rtc) await this.people(); }
+      return;
     }
     if (m.rtc) return this.rtc(ws, m.rtc);
     if (me.host) {
+      if (Array.isArray(m.ops)) {
+        const sync = await s.get('sync') || {}, was = sync.who, free = me.role === 'main' || !was || was === me.role, all = m.ops.slice(0, 3000), ops = all.filter(([p]) => free || ['marks', 'pts', 'left', 'tp', 'tn', 'order'].includes(p?.[0])), before = JSON.stringify([sync.order, sync.tn]);
+        for (const [path, v] of ops) setAt(sync, path, v);
+        if (JSON.stringify(sync).length > 1000000) return;
+        await s.put('sync', sync);
+        this.tell(w => w.host, { ops }, ws);
+        if (was === undefined) for (const w of this.all()) await this.pair(w);
+        // Someone out of turn is put back in step with the others
+        if (ops.length < all.length) ws.send(JSON.stringify({ ops: all.filter(o => !ops.includes(o)).map(([p]) => [[p[0]], sync[p[0]] ?? null]) }));
+        if (JSON.stringify([sync.order, sync.tn]) !== before) {
+          const teams = (sync.order || []).slice(0, 200).map(id => ({ id: String(id).slice(0, 12), n: String(sync.tn?.[id] || '').slice(0, 40) }));
+          await s.put('teams', teams);
+          this.tell(w => !w.host, { teams });
+        }
+        if (sync.who !== was) { await s.put('before', was || 'main'); await this.turn(sync.who); await this.people(); }
+      }
+      // Only the quizmaster whose turn it is changes players' screens, apart from the card that hands over
       if (m.frame) {
-        await s.put({ frame: m.frame, open: (m.frame.open || []).map(o => ({ id: o.id, k: o.k })) });
-        this.tell(w => !w.host, { frame: m.frame });
+        const who = (await s.get('sync'))?.who || 'main', f = m.frame;
+        if (me.role === who || (f.k === 'card' && (me.role === 'main' || me.role === await s.get('before')))) {
+          const begun = await s.get('begun') || [];
+          if (f.rid && !begun.includes(f.rid)) await s.put('begun', [...begun, String(f.rid)].slice(-100));
+          if (f.clues?.ask) { const r = (await s.get('quiz')).rounds.find(r => r.id === f.clues.id && r.late && begun.includes(r.id)); f.clues = r ? { id: r.id, n: f.clues.n, q: r.q.filter(full).map(q => q.t) } : undefined; }
+          // Clips from other quizmasters' rounds are added to the ones players fetch early
+          const shown = { ...f }, next = f.next; delete shown.next;
+          if ((await s.get('masters'))?.length) {
+            const quiz = await s.get('quiz');
+            for (const [k, clip, most] of [['ahead', true, 12], ['pics', false, 40]]) {
+              const l = [...(f[k] || [])];
+              for (const r of quiz.rounds) if (r.id === next && owner(r) !== me.role) for (const q of [...(r.eg || []), ...(r.q || []), r.bonus]) if (media(q) && (q.m.k !== 'pic') === clip && !l.some(x => x.id === q.m.id)) l.push({ k: q.m.k, id: q.m.id });
+              shown[k] = l.slice(0, most);
+            }
+          }
+          await s.put({ frame: shown, open: (f.open || []).map(o => ({ id: o.id, k: o.k })) });
+          this.tell(w => !w.host, { frame: shown }); this.tell(w => w.host, { frame: bare(shown) }, ws);
+        }
       }
-      if (m.state && JSON.stringify(m.state).length < 100000) await s.put('state', m.state);
-      if (m.teams) {
-        const teams = m.teams.slice(0, 200).map(t => ({ id: String(t.id).slice(0, 12), n: String(t.n || '').slice(0, 40) }));
-        for (const t of await s.get('teams') || []) if (!teams.some(x => x.id === t.id)) await s.delete('a:' + t.id);
-        await s.put('teams', teams);
-        this.tell(w => !w.host, { teams });
-        this.tell(w => w.host, { teams }, ws);
-      }
-      if (m.clear) {
+      if (m.clear && me.role === 'main') {
         await s.delete([...(await s.list({ prefix: 'a:' })).keys()].slice(0, 128));
-        this.tell(w => true, { cleared: true });
+        await s.delete('begun');
+        this.tell(() => true, { cleared: true });
       }
       return;
     }
@@ -182,9 +295,12 @@ export class Quiz extends DurableObject {
         const blank = teams.find(t => !t.n.trim());
         if (blank) { blank.n = n; t = blank; } else { t = { id: pick('abcdefghijkmnpqrstuvwxyz23456789', 8), n }; teams.push(t); }
         await s.put('teams', teams);
-        this.tell(() => true, { teams });
+        this.tell(w => !w.host, { teams });
+        const sync = await s.get('sync');
+        if (sync?.order) await this.change([[['order'], teams.map(t => t.id)], [['tn', t.id], t.n]]); else this.tell(w => w.host, { teams });
       }
       this.patch(ws, { team: t.id });
+      await this.pair(ws);
       ws.send(JSON.stringify({ team: t, mine: await s.get('a:' + t.id) || {} }));
     } else if (m.ans && me.team) {
       const { r, q } = m.ans, t = String(m.ans.t || '').slice(0, 200), o = (await s.get('open') || []).find(o => o.id === r);
@@ -194,9 +310,25 @@ export class Quiz extends DurableObject {
       await s.put('a:' + me.team, mine);
       ws.send(JSON.stringify({ kept: { r, q, t } }));
       const word = { ans: { team: me.team, r, q, t } };
-      this.tell(w => w.host || w.team === me.team, word, ws);
+      const by = await this.by(r);
+      this.tell(w => w.host ? w.role === by : w.team === me.team, word, ws);
     }
   }
+  // Makes changes to the shared state from here, and passes them to the control pages
+  async change(ops) {
+    const sync = await this.ctx.storage.get('sync') || {};
+    for (const [path, v] of ops) setAt(sync, path, v);
+    await this.ctx.storage.put('sync', sync); this.tell(w => w.host, { ops });
+  }
+  // Tells players' pages whose turn it is, and whether that quizmaster has the controls open somewhere already
+  async turn(who, one) {
+    const o = { who, open: this.all().some(w => this.who(w).host && this.who(w).role === who), many: !!(await this.ctx.storage.get('masters'))?.length };
+    if (one) one.send(JSON.stringify(o)); else this.tell(w => !w.host, o);
+  }
+  async by(rid) { const id = String(rid).replace(/^b-/, ''); return owner((await this.ctx.storage.get('quiz')).rounds.find(r => r.id === id)); }
+  async mine(role) { const l = new Set((await this.ctx.storage.get('quiz')).rounds.filter(r => owner(r) === role).map(r => r.id)); return rid => l.has(String(rid).replace(/^b-/, '')); }
+  // Remembers which team each quizmaster plays in
+  async pair(ws) { const { as, team } = this.who(ws), sync = await this.ctx.storage.get('sync'); if (as && team && sync?.order && sync.mt?.[as] !== team) await this.change([[['mt', as], team]]); }
   webSocketClose(ws) { this.count(ws); this.gone(ws); }
   webSocketError(ws) { this.count(ws); this.gone(ws); }
 
@@ -217,8 +349,8 @@ export class Quiz extends DurableObject {
   }
   peers(not) { return this.all(not).filter(w => this.who(w).rtc); }
   async people(not) {
-    const talk = await this.ctx.storage.get('talk') || { quiet: false, held: [], hidden: [] };
-    const people = this.peers(not).map(w => { const { rtc: p, host } = this.who(w); return { id: p.id, n: p.n, host: !!host, live: p.live ? p.has : '', mic: p.mic, cam: p.cam }; });
+    const talk = await this.ctx.storage.get('talk') || { quiet: false, held: [], hidden: [] }, who = (await this.ctx.storage.get('sync'))?.who || 'main';
+    const people = this.peers(not).map(w => { const { rtc: p, host, as } = this.who(w); return { id: p.id, n: p.n, host: !!host || as === 'main' || (!!as && as === who), qm: !!host || (!!as && as === who), live: p.live ? p.has : '', mic: p.mic, cam: p.cam }; });
     this.tell(w => w.rtc || w.host, { rtc: { people, talk } }, not);
   }
   gone(ws) { if (this.who(ws).rtc) return this.people(ws); }
@@ -313,20 +445,23 @@ export default {
         if (p === '/api/owner/quiz' && req.method === 'DELETE' && CODE.test(code)) { await quiz(code).wipe(); await desk.drop(code); return json({ ok: true }); }
         return json({ error: 'path' }, 404);
       }
-      if (p === '/api/quiz' || p === '/api/video' || p === '/api/media' || p === '/api/films' || p === '/api/sweep') {
-        if (!CODE.test(code) || !await quiz(code).opens(key)) return json({ error: 'key' }, 403);
+      if (p === '/api/quiz' || p === '/api/video' || p === '/api/media' || p === '/api/films' || p === '/api/sweep' || p === '/api/masters') {
+        const role = CODE.test(code) && await quiz(code).opens(key);
+        if (!role) return json({ error: 'key' }, 403);
         const q = quiz(code);
         if (p === '/api/video') return json(await q.video());
         if (p === '/api/films') return json({ films: JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(FILMS), c => c.charCodeAt(0)))) });
         if (p === '/api/media' && req.method === 'POST') return q.fetch('https://quiz/keep', { method: 'POST', body: req.body, headers: { 'content-type': req.headers.get('content-type') || '' } });
         if (p === '/api/sweep' && req.method === 'POST') return json({ bytes: await q.sweep((await req.json()).used || []) });
-        if (req.method === 'GET') return json(await q.read());
+        if (p === '/api/masters') return role === 'main' && req.method === 'POST' ? json(await q.people_(await req.json())) : json({ error: 'main' }, 403);
+        if (req.method === 'GET') return json(await q.read(role));
+        if (req.method === 'DELETE' && role !== 'main') return json({ error: 'main' }, 403);
         if (req.method === 'DELETE') { await q.wipe(); await desk.drop(code); return json({ ok: true }); }
         if (req.method === 'PUT') {
           const text = await req.text(); if (text.length > TEXT_MAX) return json({ error: 'size' }, 413);
           const b = JSON.parse(text); if (!b.quiz || typeof b.quiz !== 'object') return json({ error: 'quiz' }, 400);
-          const r = await q.write(b.quiz, b.rev);
-          if (r.rev && b.titled) await desk.note(code, String(b.quiz.title || '').slice(0, 80));
+          const r = await q.write(role, b.quiz, b.rev);
+          if (r.rev && b.titled && role === 'main') await desk.note(code, String(b.quiz.title || '').slice(0, 80));
           return json(r, r.conflict ? 409 : 200);
         }
       }

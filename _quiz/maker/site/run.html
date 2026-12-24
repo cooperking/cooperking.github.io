@@ -7,11 +7,11 @@
 <link rel="stylesheet" href="quiz.css?v=@VERSION@"><link rel="stylesheet" href="run.css?v=@VERSION@">
 </head><body>
 <div id="lock">Opening the quiz…</div>
-<div id="warn" hidden><span id="qname"></span><span id="st"></span><button id="open">Copy players’ link</button><button id="tn">Team names</button><button id="jump">Go to any screen</button><button id="brk">Show holding page</button><button id="reset">Start quiz again</button><a id="ed">Edit</a></div>
+<div id="warn" hidden><span id="qname"></span><span id="st"></span><button id="fresh" hidden>The quiz has been changed: reload</button><button id="brk">Show holding page</button><details id="more"><summary>More</summary><div><button id="open">Copy players’ link</button><button id="tn">Team names</button><button id="jump">Go to any screen</button><a id="ed">Edit the quiz</a><button id="reset" class="del">Start quiz again</button></div></details></div>
 <div id="main" hidden>
 <nav id="path" aria-label="Running order"></nav>
 <main id="work">
-<div id="head"><h1 id="now"></h1><span id="phase"></span><nav id="pips" aria-label="Questions"></nav></div>
+<div id="head"><h1 id="now"></h1><span id="turn" hidden></span><span id="phase"></span><nav id="pips" aria-label="Questions"></nav></div>
 <div id="desk"><div><h2 id="seen">Players see</h2><div id="pv"><iframe title="What players see" tabindex="-1" allow="autoplay"></iframe></div></div><div id="priv" aria-live="polite"></div></div>
 <div id="grid" hidden></div>
 <section id="talk" hidden><div id="tbar"><button id="tjoin" class="solid">Turn on your camera and microphone</button><button id="tmute" hidden></button><button id="tmic" hidden></button><button id="tcam" hidden></button><span id="tsay" role="status"></span></div><div id="faces" hidden></div></section>
@@ -27,6 +27,7 @@
 <p>Answers stay hidden wherever you go. Scores are kept.</p>
 <div id="glist"></div>
 </div>
+<dialog id="dlg"></dialog>
 <script>/*DEV*/</script>
 <script src="screens.js?v=@VERSION@"></script><script src="order.js?v=@VERSION@"></script><script src="call.js?v=@VERSION@"></script><script src="run.js?v=@VERSION@"></script>
 </body></html>

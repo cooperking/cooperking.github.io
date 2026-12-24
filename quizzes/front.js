@@ -22,20 +22,24 @@ async function open(raw){
     try{
       const r=await fetch(`${API}/api/quiz?code=${code}`,{headers:{authorization:'Bearer '+k}});
       if(!r.ok)return say('cm','That quizmaster’s code doesn’t open a quiz. Check each letter and number.');
-      const q=await r.json();remember(code,k,q.quiz.title);show(code,k,q.quiz.title);
+      const q=await r.json(),me=q.masters?.find(m=>m.id===q.role);history.replaceState(null,'',location.pathname+location.search);say('cm','');remember(code,k,q.quiz.title,me?.n);show(code,k,q.quiz.title,false,me&&{n:me.n,r:q.quiz.rounds.map((r,i)=>r.by===me.id?`Round ${i+1}${r.name?`, ${r.name}`:''}`:'').filter(Boolean)});
     }catch{say('cm','That didn’t get through. Check your connection and try again.')}
     return;
   }
   say('cm','A code to play is five letters. A quizmaster’s code is longer, like ABCDE-ab12-cd34-ef56.');
 }
-function remember(code,key,title){keepList([{code,key,title},...list().filter(q=>q.code!==code)]);mine()}
+function remember(code,key,title,n){keepList([{code,key,title,...(n?{n}:{})},...list().filter(q=>q.code!==code||q.key!==key)]);mine()}
 function mine(){
   const l=list();$('yours').hidden=!l.length;
-  $('ylist').innerHTML=l.map(q=>`<div><b>${esc(q.title||'Untitled')}<small>${esc(q.code)}</small></b><a href="run.html#${esc(q.code)}-${esc(q.key)}">Run</a><a class="lite" href="edit.html#${esc(q.code)}-${esc(q.key)}">Edit</a><button data-c="${esc(q.code)}">Codes</button></div>`).join('');
+  $('ylist').innerHTML=l.map(q=>`<div><b>${esc(q.title||'Untitled')}<small>${esc(q.code)}${q.n?`, as ${esc(q.n)}`:''}</small></b>${q.n?`<a href="./?join#${esc(q.code)}">Join</a><a class="lite" href="edit.html#${esc(q.code)}-${esc(q.key)}">Your round</a>`:`<a href="run.html#${esc(q.code)}-${esc(q.key)}">Run</a><a class="lite" href="edit.html#${esc(q.code)}-${esc(q.key)}">Edit</a><a class="lite" href="./?join#${esc(q.code)}">Join</a>`}<button data-c="${esc(q.code)}" data-key="${esc(q.key)}">${q.n?'Open':'Codes'}</button></div>`).join('');
 }
-$('ylist').onclick=e=>{const b=e.target.closest('[data-c]');if(b){const q=list().find(q=>q.code===b.dataset.c);show(q.code,q.key,q.title)}};
-function show(code,key,title,fresh){
-  $('codes').innerHTML=`<h1>${esc(title||'Untitled')}</h1><dl><div><dt>Code for players</dt><dd>${esc(code)}</dd></div><div><dt>Your quizmaster’s code. Keep it to yourself</dt><dd>${esc(code)}-${esc(key)}</dd></div></dl><p>${fresh?'Save the quizmaster’s code now. It opens the quiz on any device, and there’s no way to get it back if it’s lost. ':''}Anyone with the quizmaster’s code can see the answers and change the quiz.</p><div class="row"><a class="go" href="edit.html#${esc(code)}-${esc(key)}">Edit the quiz</a><a class="go" href="run.html#${esc(code)}-${esc(key)}">Run the quiz</a><button id="cc">Copy both codes</button><button id="cx">Close</button></div>`;
+$('ylist').onclick=e=>{const b=e.target.closest('[data-c]');if(b){const q=list().find(q=>q.code===b.dataset.c&&q.key===b.dataset.key);open(`${q.code}${q.key}`)}};
+function show(code,key,title,fresh,me){
+  if(me){
+    $('codes').innerHTML=`<h1>Hello, ${esc(me.n)}</h1><p class="lead">You’re a quizmaster for ${esc(title||'this quiz')}. ${me.r.length?`You’re running ${esc(me.r.join(' and '))}. Nobody else can see your questions.`:'You don’t have a round yet.'}</p><div class="row"><a class="go" href="edit.html#${esc(code)}-${esc(key)}">Write your round</a><a class="go" href="./?join#${esc(code)}">Join the quiz</a><button id="cx">Close</button></div><p>On the day, join the quiz on this device. When it’s your turn, your controls open by themselves. To use another device, open your link on it first.</p>`;
+    $('codes').hidden=false;$('cx').onclick=()=>{$('codes').hidden=true};return;
+  }
+  $('codes').innerHTML=`<h1>${esc(title||'Untitled')}</h1><dl><div><dt>Players’ code</dt><dd>${esc(code)}</dd></div><div><dt>Quizmaster’s code. Keep it to yourself</dt><dd>${esc(code)}-${esc(key)}</dd></div></dl><p>${fresh?'Save the quizmaster’s code now. It opens the quiz on any device, and there’s no way to get it back if it’s lost. ':''}Anyone with it can change the quiz.${fresh?'':' If you join as a player on this device, your controls are on the quiz page too.'}</p><div class="row"><a class="go" href="edit.html#${esc(code)}-${esc(key)}">Edit the quiz</a><a class="go" href="run.html#${esc(code)}-${esc(key)}">Run the quiz</a><a class="go" href="./?join#${esc(code)}">Join as a player</a><button id="cc">Copy both codes</button><button id="cx">Close</button></div>`;
   $('codes').hidden=false;
   $('cx').onclick=()=>{$('codes').hidden=true};
   $('cc').onclick=async()=>{const t=`${title}\nTo play: ${new URL('./',location.href).href.split('#')[0]}#${code}\nQuizmaster’s code: ${code}-${key}`;try{await navigator.clipboard.writeText(t);$('cc').textContent='Copied'}catch{$('cc').textContent='Couldn’t copy'}};
@@ -76,7 +80,7 @@ $('ff').onchange=async()=>{
 };
 mine();
 const start=decodeURIComponent(location.hash.slice(1));
-if(mark(start).length===5)open(start);
+if([5,17].includes(mark(start).length))open(start);
 $('front').hidden=false;if(TV)setTimeout(()=>quizPlay.choose(),100);
-addEventListener('hashchange',()=>{if(mark(location.hash).length===5)location.reload()});
+addEventListener('hashchange',()=>{if([5,17].includes(mark(location.hash).length))location.reload()});
 }
