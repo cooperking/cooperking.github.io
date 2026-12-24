@@ -77,8 +77,10 @@ const API=window.QUIZ_API||O;
 const FILM='https://quiz-live.cooperking.workers.dev/c/';
 // The address of a picture, sound or clip
 const src=(code,m)=>m.k==='film'?(/^\d\d$/.test(m.id)?FILM+m.id+'.mp4':''):/^[A-Z]{5}$/.test(code)&&/^[a-z0-9]{20}$/.test(m.id)?`${API}/m/${code}/${m.id}`:'';
-const size=(n,small)=>{const v=n<45?6:n<85?4.7:n<125?3.8:3.3;return small?`clamp(24px,min(${v*.68}vw,${v*1.25}vh),90px)`:`clamp(26px,min(${v}vw,${v*1.75}vh),130px)`};
-const band=a=>{const t=a?String(a.a||''):'';return `<div class="ans ${a?'on':''}" style="--g:clamp(28px,min(${t.length>34?3.7:t.length>24?4.4:6}vw,${a?.n?8:10}vh),110px)">${a?`<b>${esc(t)}</b>${a.n?`<span>${esc(a.n)}</span>`:''}`:''}</div>`};
+// beside: sizes are measured against the space the screen has, not the whole window
+let beside=false;const fit=t=>beside?t.replace(/(\d)v(w|h|min)\b/g,'$1cq$2'):t;
+const size=(n,small)=>{const v=n<45?6:n<85?4.7:n<125?3.8:3.3;return fit(small?`clamp(24px,min(${v*.68}vw,${v*1.25}vh),90px)`:`clamp(26px,min(${v}vw,${v*1.75}vh),130px)`)};
+const band=a=>{const t=a?String(a.a||''):'';return `<div class="ans ${a?'on':''}" style="--g:${fit(`clamp(28px,min(${t.length>34?3.7:t.length>24?4.4:6}vw,${a?.n?8:10}vh),110px)`)}">${a?`<b>${esc(t)}</b>${a.n?`<span>${esc(a.n)}</span>`:''}`:''}</div>`};
 const page=(top,h)=>`<main id="play"><div id="top"><span id="rn">${esc(top)}</span></div><div id="stage">${h}</div></main>`;
 const title=(top,h,a)=>page('',`<div class="title"><div><p class="r">${esc(top)}</p><h2 class="${h.length>26?'long':''}">${esc(h)}</h2></div>${art(a)}</div>`);
 const pic=(u,t)=>`<figure><img decoding="sync" src="${u}" alt="${esc(t)}"></figure>`;
@@ -93,10 +95,11 @@ const spot=m=>`<div id="spot" class="${m.k}">${m.k==='sound'?SOUNDART:art(2)}</d
 
 function hold(f){
   const t=theme(f.theme),n=t.bits==='none'?0:t.bits==='stars'?70:t.bits==='bats'?12:34,back=f.back;
-  return `<main id="hold" class="${t.bits}"><div class="snow">${Array.from({length:n},(_,i)=>`<i style="--x:${i*37%106-6}%;--y:${i*53%70}%;--s:${.6+i*7%10/8}vmin;--d:${8+i*5%9}s;--w:-${i*11%17}s;--c:${t.pal[i%10][0]}"></i>`).join('')}</div>${t.lights.length?`<div class="lights">${Array.from({length:18},(_,i)=>`<i style="--c:${t.lights[i%t.lights.length]}"></i>`).join('')}</div>`:''}<h1>${back?'Back soon':'You’re in!'}</h1><p>${back?'We’re having a short break.':'We’ll start when everyone’s here.'}</p><div class="hill"></div></main>`;
+  return `<main id="hold" class="${t.bits}"><div class="snow">${Array.from({length:n},(_,i)=>`<i style="--x:${i*37%106-6}%;--y:${i*53%70}%;--s:${fit(`${.6+i*7%10/8}vmin`)};--d:${8+i*5%9}s;--w:-${i*11%17}s;--c:${t.pal[i%10][0]}"></i>`).join('')}</div>${t.lights.length?`<div class="lights">${Array.from({length:18},(_,i)=>`<i style="--c:${t.lights[i%t.lights.length]}"></i>`).join('')}</div>`:''}<h1>${back?'Back soon':'You’re in!'}</h1><p>${back?'We’re having a short break.':'We’ll start when everyone’s here.'}</p><div class="hill"></div></main>`;
 }
 // Turns one message from the quizmaster into a page: its HTML and its two colours
-function render(f,code){
+function render(f,code,by){
+  beside=!!by;
   const t=theme(f.theme),r=f.r||{},c=Array.isArray(f.c)?f.c:[t.base,'#fff'],css=`--c:${hue(c[0])};--t:${hue(c[1])}`,dark=`--c:${t.base};--t:#fff`;
   const U=m=>m?src(code,m):'';
   switch(f.k){

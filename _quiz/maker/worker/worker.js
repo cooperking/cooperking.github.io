@@ -126,7 +126,7 @@ export class Quiz extends DurableObject {
       const [client, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server);
       const frame = await this.ctx.storage.get('frame'), teams = await this.ctx.storage.get('teams') || [];
-      server.send(JSON.stringify({ frame: frame || null, teams: teams.map(t => ({ id: t.id, n: t.n })) }));
+      server.send(JSON.stringify({ frame: frame || null, teams: teams.map(t => ({ id: t.id, n: t.n })), call: this.calls() }));
       this.count();
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -136,6 +136,7 @@ export class Quiz extends DurableObject {
 
   // ---- Live
   who(w) { return w.deserializeAttachment() || {}; }
+  patch(w, o) { w.serializeAttachment({ ...this.who(w), ...o }); }
   all(not) { return this.ctx.getWebSockets().filter(w => w !== not && w.readyState === 1); }
   tell(test, o, not) { const t = JSON.stringify(o); for (const w of this.all(not)) if (test(this.who(w))) try { w.send(t); } catch {} }
   count(leaving) { this.tell(w => w.host, { players: this.all(leaving).filter(w => !this.who(w).host).length }, leaving); }
@@ -146,12 +147,13 @@ export class Quiz extends DurableObject {
     const me = this.who(ws), s = this.ctx.storage;
     if (typeof m.key === 'string') {
       if (!await this.opens(m.key)) return ws.close(4001, 'wrong key');
-      ws.serializeAttachment({ host: true });
+      this.patch(ws, { host: true });
       const teams = await s.get('teams') || [], answers = {};
       for (const [k, v] of await s.list({ prefix: 'a:' })) answers[k.slice(2)] = v;
-      ws.send(JSON.stringify({ host: true, teams, answers }));
+      ws.send(JSON.stringify({ host: true, teams, answers, call: this.calls() }));
       return this.count();
     }
+    if (m.rtc) return this.rtc(ws, m.rtc);
     if (me.host) {
       if (m.frame) {
         await s.put({ frame: m.frame, open: (m.frame.open || []).map(o => ({ id: o.id, k: o.k })) });
@@ -182,7 +184,7 @@ export class Quiz extends DurableObject {
         await s.put('teams', teams);
         this.tell(() => true, { teams });
       }
-      ws.serializeAttachment({ team: t.id });
+      this.patch(ws, { team: t.id });
       ws.send(JSON.stringify({ team: t, mine: await s.get('a:' + t.id) || {} }));
     } else if (m.ans && me.team) {
       const { r, q } = m.ans, t = String(m.ans.t || '').slice(0, 200), o = (await s.get('open') || []).find(o => o.id === r);
@@ -195,8 +197,75 @@ export class Quiz extends DurableObject {
       this.tell(w => w.host || w.team === me.team, word, ws);
     }
   }
-  webSocketClose(ws) { this.count(ws); }
-  webSocketError(ws) { this.count(ws); }
+  webSocketClose(ws) { this.count(ws); this.gone(ws); }
+  webSocketError(ws) { this.count(ws); this.gone(ws); }
+
+  // ---- Cameras and microphones, carried by Cloudflare Realtime. Its secret stays here
+  calls() { return !!(this.env.REALTIME_APP_ID && this.env.REALTIME_APP_SECRET); }
+  async sfu(path, body, method = 'POST') {
+    const r = await fetch(`${this.env.REALTIME_BASE || 'https://rtc.live.cloudflare.com/v1'}/apps/${this.env.REALTIME_APP_ID}/sessions/${path}`, {
+      method, headers: { authorization: 'Bearer ' + this.env.REALTIME_APP_SECRET, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10000)
+    });
+    const o = await r.json().catch(() => ({}));
+    if (!r.ok || o.errorCode) throw new Error(`${r.status} ${o.errorCode || ''}`);
+    return o;
+  }
+  peers(not) { return this.all(not).filter(w => this.who(w).rtc); }
+  async people(not) {
+    const talk = await this.ctx.storage.get('talk') || { quiet: false, held: [], hidden: [] };
+    const people = this.peers(not).map(w => { const { rtc: p, host } = this.who(w); return { id: p.id, n: p.n, host: !!host, live: p.live ? p.has : '', mic: p.mic, cam: p.cam }; });
+    this.tell(w => w.rtc || w.host, { rtc: { people, talk } }, not);
+  }
+  gone(ws) { if (this.who(ws).rtc) return this.people(ws); }
+  async rtc(ws, m) {
+    const s = this.ctx.storage, me = this.who(ws), p = me.rtc, answer = o => { try { ws.send(JSON.stringify({ rtc: { re: m.n, ...o } })); } catch {} };
+    const set = o => this.patch(ws, { rtc: { ...this.who(ws).rtc, ...o } });
+    try {
+      if (m.op === 'talk' && me.host) {
+        const t = await s.get('talk') || { quiet: false, held: [], hidden: [] };
+        if (typeof m.quiet === 'boolean') t.quiet = m.quiet;
+        for (const k of ['held', 'hidden']) if (typeof m[k] === 'string') { t[k] = t[k].filter(x => x !== m[k]); if (m.on) t[k] = [...t[k], m[k]].slice(-100); }
+        await s.put('talk', t);
+        await this.people();
+        return answer({ ok: true });
+      }
+      if (m.op === 'join') {
+        if (!this.calls() || !(await s.get('quiz'))?.cams) return answer({ error: 'off' });
+        // A device that lost its link takes its own place again
+        const old = typeof m.token === 'string' && m.token.length === 24 ? this.peers(ws).find(w => this.who(w).rtc.token === m.token) : null;
+        if (!old && !p && this.peers().length >= 40) return answer({ error: 'full' });
+        const was = old ? this.who(old).rtc : await s.get('p:' + m.token), token = was ? m.token : pick('abcdefghijklmnopqrstuvwxyz0123456789', 24), id = p?.id || was?.id || pick('abcdefghijklmnopqrstuvwxyz0123456789', 8);
+        if (old) { const a = this.who(old); delete a.rtc; old.serializeAttachment(a); }
+        await s.put('p:' + token, { id });
+        this.patch(ws, { rtc: { id, token, n: String(m.name || '').trim().slice(0, 40) || 'Player', live: false, has: '', mic: false, cam: false } });
+        answer({ ok: true, id, token });
+        return this.people();
+      }
+      if (!p) return answer({ error: 'join' });
+      if (m.op === 'leave') { const a = this.who(ws); delete a.rtc; ws.serializeAttachment(a); answer({ ok: true }); return this.people(); }
+      if (m.op === 'me') { set({ mic: !!m.mic, cam: !!m.cam, ...(m.name ? { n: String(m.name).trim().slice(0, 40) } : {}) }); return this.people(); }
+      if (m.op === 'live') { set({ live: true }); answer({ ok: true }); return this.people(); }
+      if (m.op === 'push') {
+        const tracks = (m.tracks || []).filter(t => t.k === 'a' || t.k === 'v').slice(0, 2), { sessionId } = await this.sfu('new');
+        const o = await this.sfu(sessionId + '/tracks/new', { sessionDescription: { type: 'offer', sdp: m.sdp }, tracks: tracks.map(t => ({ location: 'local', mid: String(t.mid), trackName: t.k })) });
+        if (o.tracks?.some(t => t.errorCode)) throw new Error('track');
+        set({ pub: sessionId, has: tracks.map(t => t.k).join(''), live: false });
+        return answer({ sdp: o.sessionDescription.sdp });
+      }
+      if (m.op === 'subscribe') { const { sessionId } = await this.sfu('new'); set({ sub: sessionId }); return answer({ ok: true }); }
+      if (!p.sub) return answer({ error: 'subscribe' });
+      if (m.op === 'pull') {
+        const all = new Map(this.peers(ws).map(w => [this.who(w).rtc.id, this.who(w).rtc]));
+        const want = (m.want || []).slice(0, 60).filter(t => { const q = all.get(t.id); return q?.live && q.has.includes(t.k); });
+        if (!want.length) return answer({ tracks: [] });
+        const o = await this.sfu(p.sub + '/tracks/new', { tracks: want.map(t => ({ location: 'remote', sessionId: all.get(t.id).pub, trackName: t.k })) });
+        return answer({ sdp: o.requiresImmediateRenegotiation ? o.sessionDescription.sdp : null, tracks: (o.tracks || []).map((t, i) => ({ id: want[i].id, k: want[i].k, mid: t.errorCode ? null : t.mid })) });
+      }
+      if (m.op === 'answer') { await this.sfu(p.sub + '/renegotiate', { sessionDescription: { type: 'answer', sdp: m.sdp } }, 'PUT'); return answer({ ok: true }); }
+      if (m.op === 'close') { await this.sfu(p.sub + '/tracks/close', { force: true, tracks: (m.mids || []).slice(0, 60).map(x => ({ mid: String(x) })) }, 'PUT'); return answer({ ok: true }); }
+      answer({ error: 'op' });
+    } catch (e) { answer({ error: 'service', why: String(e.message || e).slice(0, 80) }); }
+  }
 }
 
 const CODE = /^[A-Z]{5}$/;

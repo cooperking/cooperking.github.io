@@ -62,7 +62,7 @@ function opened(){
 const begun=()=>R.flatMap((r,i)=>[...(at('round',i)>=0&&S.p>=at('round',i)?[{id:r.id,n:rname(r)}]:[]),...(r.bonus&&S.p>=at('bonus',i)?[{id:'b-'+r.id,n:`Bonus question ${i+1}`}]:[])]);
 function show(f){
   const c=coming();
-  frame={v:1,title:z.title,theme:z.theme,phones,open:opened(),names:phones?begun():[],...c,...f};
+  frame={v:1,title:z.title,theme:z.theme,phones,cams:!!z.cams,open:opened(),names:phones?begun():[],...c,...f};
   const t=JSON.stringify(frame);if(t===show.last)return;show.last=t;
   ch.postMessage({frame});tell({frame});
 }
@@ -73,13 +73,14 @@ function connect(){
   w.onmessage=e=>{
     seen=Date.now();if(e.data==='pong')return;
     const m=JSON.parse(e.data);
-    if(m.host){ready=true;answers=m.answers||{};merge(m.teams);sendTeams();tell({frame});tell({state:S});status(true);draw();return}
+    if(m.rtc){call.hear(m.rtc);talkBar();return}
+    if(m.host){ready=true;canCall=m.call;call.up(true);talkBar();answers=m.answers||{};merge(m.teams);sendTeams();tell({frame});tell({state:S});status(true);draw();return}
     if(!ready)return;
     if('players'in m){players=m.players;status(true)}
     if(m.teams&&merge(m.teams))draw();
     if(m.ans){((answers[m.ans.team]||={})[m.ans.r]||={})[m.ans.q]=m.ans.t;soon()}
   };
-  w.onclose=()=>{if(w===ws){ready=false;status(false);setTimeout(connect,1500)}};
+  w.onclose=()=>{if(w===ws){ready=false;call.up(false);talkBar();status(false);setTimeout(connect,1500)}};
 }
 // Teams that join on their own phones appear in the scores
 function merge(l){
@@ -90,13 +91,30 @@ function merge(l){
 let later;const soon=()=>{clearTimeout(later);later=setTimeout(()=>{const f=document.activeElement;if(f?.closest?.('#grid,#mins'))totals();else notesOnly()},250)};
 setInterval(()=>{
   if(ws?.readyState!==1)return;
-  if(Date.now()-seen>25000){const w=ws;ws=null;w.close();ready=false;status(false);connect();return}
+  if(Date.now()-seen>25000){const w=ws;ws=null;w.close();ready=false;call.up(false);status(false);connect();return}
   ws.send('ping');
 },8000);
 ch.onmessage=e=>{
   if(e.data.hello&&frame)ch.postMessage({frame});
   if(e.data.ended&&e.data.ended===clipAt){clipAt=-clipAt;draw()}
 };
+
+// ---- Cameras and microphones: everyone's pictures, with the mute buttons
+let canCall=false,saidWhy='';
+const call=QuizCall({send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))},box:$('faces'),loud:()=>false,boss:true,changed:w=>{if(w==='full')saidWhy='The call is full.';talkBar()},
+  buttons:(p,mine,t)=>p.host?'':`<button data-hold="${p.id}" aria-pressed="${t.held.includes(p.id)}" ${t.quiet?'disabled':''}>${t.held.includes(p.id)?'Unmute':'Mute'}</button><button data-hide="${p.id}" aria-pressed="${t.hidden.includes(p.id)}">${t.hidden.includes(p.id)?'Show':'Hide'}</button>`});
+function talkBar(){
+  if(!z.cams)return;const s=call.state,n=s.people.filter(p=>!p.host).length;
+  $('talk').hidden=false;$('tjoin').hidden=s.on||!canCall||!ready;
+  for(const i of ['tmute','tmic','tcam'])$(i).hidden=!s.on;$('tmic').hidden=!s.on||!s.has;
+  $('tmute').textContent=s.quiet?'Unmute everyone':'Mute everyone';$('tmute').classList.toggle('solid',!s.quiet);$('tmute').classList.toggle('quiet',s.quiet);
+  $('tmic').textContent=s.mic?'Your microphone is on':'Your microphone is off';$('tcam').textContent=s.cam?'Your camera is on':'Your camera is off';
+  $('tsay').textContent=!ready?'':!canCall?'Cameras and talking need the video service switching on first.':saidWhy||(!s.on?'Players can’t hear you until you do.':s.quiet?'Players can hear only you.':n?`${n} ${n===1?'player':'players'} on the call. Everyone can hear each other.`:'Nobody else is on the call yet.');
+}
+$('tjoin').onclick=async()=>{saidWhy='Connecting…';talkBar();try{await call.start({name:'Quizmaster',media:true});saidWhy=''}catch(e){saidWhy=e.name==='NotAllowedError'?'The browser blocked the camera and microphone. Allow them for this page, then press the button again.':'No camera or microphone could be used. Close anything else that’s using them, such as Zoom, then try again.'}talkBar()};
+const muteAll=()=>{if(call.state.on)call.talk({quiet:!call.state.quiet}).catch(()=>{saidWhy='That didn’t get through. Try again.';talkBar();setTimeout(()=>{saidWhy='';talkBar()},4000)})};
+$('tmute').onclick=muteAll;$('tmic').onclick=()=>{call.mic();talkBar()};$('tcam').onclick=()=>call.cam().then(talkBar);
+$('faces').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.hold?'held':'hidden',id=b.dataset.hold||b.dataset.hide;call.talk({[k]:id,on:!call.state.talk[k].includes(id)}).catch(()=>{})};
 
 // ---- Players' screens, as plain data
 const WORDS=['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
@@ -328,7 +346,7 @@ $('open').onclick=async()=>{try{await navigator.clipboard.writeText(link());$('o
 addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||!$('goto').hidden||!$('names').hidden||['INPUT','SELECT'].includes(e.target.tagName))return;
   if((e.key===' '||e.key==='Enter')&&e.target.closest?.('button'))return;
-  const f={ArrowRight:next,PageDown:next,' ':next,Enter:next,ArrowLeft:prev,PageUp:prev,a:reveal}[e.key.length===1?e.key.toLowerCase():e.key];
+  const f={ArrowRight:next,PageDown:next,' ':next,Enter:next,ArrowLeft:prev,PageUp:prev,a:reveal,...(z.cams?{m:muteAll}:{})}[e.key.length===1?e.key.toLowerCase():e.key];
   if(f){e.preventDefault();f()}
 });
 setInterval(()=>document.querySelectorAll('.count[data-end]').forEach(e=>{const s=Math.max(0,Math.ceil((e.dataset.end-Date.now())/1000));e.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}),200);
@@ -336,5 +354,5 @@ document.title=`Quizmaster: ${z.title}`;$('qname').textContent=`${z.title} (${CO
 $('lock').hidden=true;$('warn').hidden=$('main').hidden=false;
 $('pv').firstElementChild.src=`./?preview=${CODE}`;
 new ResizeObserver(()=>{$('pv').firstElementChild.style.transform=`scale(${$('pv').clientWidth/1280})`}).observe($('pv'));
-status(false);draw();connect();
+status(false);talkBar();draw();connect();
 })();

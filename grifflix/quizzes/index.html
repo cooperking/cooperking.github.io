@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="quiz.css?v=74edbd6c5d">
-<link rel="stylesheet" href="show.css?v=74edbd6c5d">
-<link rel="stylesheet" href="play.css?v=74edbd6c5d">
+<link rel="stylesheet" href="quiz.css?v=de6ff56757">
+<link rel="stylesheet" href="show.css?v=de6ff56757">
+<link rel="stylesheet" href="play.css?v=de6ff56757">
 <style>html.nvon,html.nvon body{background:transparent!important}html.nvon::before,html.nvon::after,html.nvon body::before,html.nvon body::after{display:none!important}html.nvon body *{visibility:hidden!important}html.nvon #leave{visibility:visible!important}</style>
 </head><body>
 <script>
@@ -16,15 +16,17 @@ const TV=/GRIFFLIXTV|\bAFT[A-Z0-9]|Android TV|Google ?TV|BRAVIA|SMART-TV|Tizen|W
 if(TV){document.body.classList.add('tv');document.querySelector('meta[name=viewport]').content='width=1280'}
 </script>
 <div id="root"></div>
-<div id="strip" hidden><button id="mya" hidden></button><button id="cb" hidden></button><button id="mute">Sound on</button></div>
+<div id="strip" hidden><button id="mya" hidden></button><button id="cb" hidden></button><button id="mic" hidden></button><button id="cam" hidden></button><button id="pics" hidden></button><button id="mute">Sound on</button></div>
 <div id="sheet" hidden></div>
 <video id="keep" playsinline preload="auto" disableremoteplayback x-webkit-airplay="deny"></video>
+<div id="faces" hidden></div>
 <div id="cs" hidden><h2></h2><ol></ol><button>Back to the quiz</button></div>
 <div id="ms" hidden></div>
 <button id="scb" hidden>Test your sound</button>
 <div id="sc" hidden><p id="sm"></p><div id="sv"></div><div id="sq" hidden><button data-y="both">Both</button><button data-y="music">Only the music</button><button data-y="clip">Only the film clip</button><button data-y="none">Neither</button></div><ol id="st" hidden></ol><button id="sa" hidden>Test again</button><button id="sx" hidden>Done</button></div>
 <div id="lost" hidden>Reconnecting…</div><div id="leave" hidden>Press Back again to leave the quiz</div><button id="zoom" aria-label="Close picture" hidden></button>
 <div id="team" hidden><h1>Your team</h1><form><label for="tname">Team name</label><input id="tname" maxlength="40" autocomplete="off" enterkeyhint="go"><button>Join</button></form><div id="tlist"></div><button id="watch">Just watching</button></div>
+<div id="call" hidden><h1>Cameras and talking</h1><form><div id="cnbox"><label for="cname">Your name, shown under your picture</label><input id="cname" maxlength="40" autocomplete="off"></div><button data-c="on" class="solid">Use my camera and microphone</button><button type="button" data-c="listen">Just watch and listen</button><button type="button" data-c="second">Second screen in this room</button></form><p id="cwhy" role="status">Use one device in each room for the camera and microphone. Pick Second screen on any others, so the sound doesn’t howl.</p></div>
 <div id="join" hidden><h1 id="jt">Quiz</h1><button id="in">Join the quiz</button><p>Turn your sound on. You’ll want it.</p></div>
 <main id="front" hidden>
 <div class="gate"><h1>Got a quiz code?</h1>
@@ -41,8 +43,9 @@ if(TV){document.body.classList.add('tv');document.querySelector('meta[name=viewp
 </div>
 </main>
 <div id="codes" hidden></div>
-<script src="screens.js?v=74edbd6c5d"></script>
-<script src="show.js?v=74edbd6c5d"></script>
-<script src="play.js?v=74edbd6c5d"></script>
-<script src="front.js?v=74edbd6c5d"></script>
+<script src="screens.js?v=de6ff56757"></script>
+<script src="show.js?v=de6ff56757"></script>
+<script src="call.js?v=de6ff56757"></script>
+<script src="play.js?v=de6ff56757"></script>
+<script src="front.js?v=de6ff56757"></script>
 </body></html>

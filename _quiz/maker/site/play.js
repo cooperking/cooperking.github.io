@@ -24,7 +24,7 @@ function put(f){
     return quizIntro.start({...f.cfg,theme:f.theme,title:f.title},f.k==='win'?Math.min(from,40):from?Math.min(from,quizIntro.END-quizIntro.PRE+quizIntro.lead(f.cfg).q+1):0,f.k==='win'?f.win:undefined);
   }
   quizIntro.stop();
-  const p=render(f,code);
+  const p=render(f,code,document.body.classList.contains('cams'));
   document.body.style.cssText=p.css;$('root').innerHTML=p.h;
   $('scb').hidden=f.k!=='hold'||!!preview;
   scrollTo(0,0);yours();sheet();clip(c);
@@ -32,7 +32,7 @@ function put(f){
 
 // ---- Sounds and clips. One video element and one sound player are kept, so the tap on Join lets each play with sound
 const vid=$('keep'),player=quizIntro.player;
-let playing=0,checked,checkRun=0,soundOff=0;
+let playing=0,checked,checkRun=0,soundOff=0,call=null;
 // The Fire TV app plays video itself, full screen behind the page, which turns see-through once there is a picture
 const app=window.GRIFFLIXTV&&GRIFFLIXTV.nvOpen?GRIFFLIXTV:null;
 let appN=0,appOn=false;
@@ -60,7 +60,7 @@ function layIn(b){const idle=!box;box=b;vid.classList.remove('show');vid.style.c
 function layOff(){box=null;vid.classList.remove('show','over');vid.style.cssText=''}
 vid.addEventListener('playing',()=>{if(box)vid.classList.add('show')});
 quizIntro.setBusy(()=>!!soundOff);
-function hushed(on){muted=on;player.muted=vid.muted=on;$('mute').textContent=on?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',on)}
+function hushed(on){muted=on;player.muted=vid.muted=on;call?.muffle(on);$('mute').textContent=on?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',on)}
 $('mute').onclick=()=>hushed(!muted);
 // Sound check: half the tune as music, the other half as a film clip
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -181,7 +181,7 @@ let drawn='';
 function sheet(){
   const f=frame||{},able=!!me&&f.phones&&!TV,o=able&&f.rid?open(f.rid):null;
   $('strip').hidden=!joined||!!preview||['intro','win','hal'].includes(f.k)||TV&&$('cb').hidden;
-  $('mute').hidden=TV;
+  $('mute').hidden=TV;callButtons();
   $('mya').hidden=!able;if(able)$('mya').innerHTML=`<span>${esc(me.n)}: </span>my answers`;
   const show=o&&(f.k==='title'?f.boxes:f.k==='all'?true:f.k==='q'&&!f.ans),one=show&&f.k==='q';
   const now=show?JSON.stringify([o.id,one?f.i:'all',one?0:o.k]):'';
@@ -211,8 +211,51 @@ function pickTeam(){
 }
 $('tlist').onclick=e=>{const b=e.target.closest('[data-t]');if(b)enter({id:b.dataset.t})};
 $('team').querySelector('form').onsubmit=e=>{e.preventDefault();const n=$('tname').value.trim();if(n)enter({n})};
-$('watch').onclick=()=>{$('team').hidden=true;me=null;store.set(`quiz-team-${code}`,{watch:1});sheet();yours()};
+let asked=false;
+$('watch').onclick=()=>{if(!asked){asked=true;setTimeout(pickCall)}$('team').hidden=true;me=null;store.set(`quiz-team-${code}`,{watch:1});sheet();yours()};
 const enter=j=>{if(ws?.readyState===1)ws.send(JSON.stringify({join:j}))};
+
+// ---- Cameras and microphones
+let canCall=false;
+const callable=()=>canCall&&!!frame?.cams&&!TV&&!preview&&!!window.RTCPeerConnection&&!!navigator.mediaDevices;
+const noisy=()=>!player.paused||(!vid.paused&&!!box);
+function callButtons(){
+  const s=call?.state,live=!!s?.on,small=innerWidth<=700;
+  for(const i of ['mic','cam'])$(i).hidden=!live||(i==='mic'&&!s.has);$('pics').hidden=!live&&!callable();
+  if(live){
+    $('mic').textContent=s.held?(small?'Muted':'Muted by the quizmaster'):(small?'Mic ':'Microphone ')+(s.mic?'on':'off');$('mic').classList.toggle('live',s.heard);$('mic').disabled=s.held;
+    $('cam').textContent=s.cam?'Camera on':'Camera off';
+    $('pics').textContent=s.slow?(small?'Slow: show':'Pictures paused: slow connection'):small?(s.pics?'Hide':'Show'):s.pics?'Hide everyone':'Show everyone';
+  }else $('pics').textContent=small?'Cameras':'Cameras and talking';
+  const show=live&&s.pics&&s.people.length>0;
+  if(document.body.classList.contains('cams')!==show&&!noisy()){
+    // Screens are measured against the space beside the pictures
+    document.body.classList.toggle('cams',show);
+    for(const n of ['quiz','show']){const l=document.querySelector(`link[href^="${n}."]`);l.href=l.getAttribute('href').replace(/^\w+(\.beside)?\.css/,`${n}${show?'.beside':''}.css`)}
+    if(!['intro','win','hal'].includes(frame?.k)&&frame&&$('root').firstElementChild){last='';put(frame)}
+  }
+}
+function pickCall(){
+  if(!callable()||call?.state.on)return;
+  $('cnbox').hidden=!!me;$('cname').value=me?me.n:store.get('quiz-name')||'';$('call').hidden=false;
+}
+async function joinCall(how){
+  const name=me?me.n:$('cname').value.trim();
+  if(how==='on'&&!name){$('cwhy').textContent='Type your name first, so people know who they’re looking at.';$('cname').focus();return}
+  if(!me&&name)store.set('quiz-name',name);
+  if(how==='second'){$('call').hidden=true;return}
+  call||=QuizCall({send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))},box:$('faces'),loud:noisy,boss:false,changed:w=>{if(w==='off'||w==='full'){$('cwhy').textContent=w==='full'?'The call is full. You can still play the quiz.':'Cameras aren’t switched on for this quiz.';$('call').hidden=false}callButtons()}});
+  call.up(ws?.readyState===1);
+  $('cwhy').textContent='Connecting…';
+  try{await call.start({name:name||'Listening',media:how==='on'});$('call').hidden=true;$('cwhy').textContent=''}
+  catch(e){$('cwhy').textContent=e.name==='NotAllowedError'?'The browser blocked the camera and microphone. Allow them for this page, then try again, or choose Just watch and listen.':'No camera or microphone could be used. Close anything else that’s using them, such as Zoom, then try again.'}
+  callButtons();
+}
+$('call').querySelector('form').onsubmit=e=>{e.preventDefault();joinCall('on')};
+$('call').onclick=e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(c&&c!=='on')joinCall(c)};
+$('mic').onclick=()=>{call.mic();callButtons()};$('cam').onclick=()=>call.cam();
+$('pics').onclick=()=>{if(call?.state.on){call.pictures();callButtons()}else pickCall()};
+setInterval(()=>{if(call?.state.on)callButtons()},1000);
 
 // ---- Interval countdown, with a bell when it reaches nought
 let rung='';
@@ -229,7 +272,7 @@ setInterval(()=>{
 },200);
 // ---- Remote control: arrows move between buttons or scroll, OK presses
 const seen=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
-const layer=()=>['join','team','sc','cs','ms'].map($).find(e=>!e.hidden)||document.body;
+const layer=()=>['join','team','call','sc','cs','ms'].map($).find(e=>!e.hidden)||document.body;
 const choices=()=>[...(($('front')&&!$('front').hidden)?$('front'):layer()).querySelectorAll('button,input')].filter(b=>!b.disabled&&b.id!=='zoom'&&seen(b));
 let usesKeys=TV;
 function choose(){
@@ -259,7 +302,7 @@ addEventListener('keydown',e=>{
 // Back closes whatever is open, and asks once before leaving the quiz
 let leaving=0;
 function back(){
-  for(const i of ['cs','ms','zoom'])if(!$(i).hidden){flush();$(i).hidden=true;return true}
+  for(const i of ['call','cs','ms','zoom'])if(!$(i).hidden){flush();$(i).hidden=true;return true}
   if(!$('sc').hidden){closeCheck();return true}
   if(!code||!$('join').hidden||Date.now()-leaving<4000)return false;
   leaving=Date.now();$('leave').hidden=false;setTimeout(()=>{$('leave').hidden=true},4000);return true;
@@ -295,16 +338,18 @@ function play(c){
   const connect=()=>{
     clearTimeout(timer);
     const w=ws=new WebSocket(`${LIVE}/live/${code}`);seenAt=Date.now();
-    w.onopen=()=>{seenAt=Date.now();$('lost').hidden=true;const t=store.get(`quiz-team-${code}`);if(t?.n)enter({id:t.id,n:t.n})};
+    w.onopen=()=>{seenAt=Date.now();$('lost').hidden=true;call?.up(true);const t=store.get(`quiz-team-${code}`);if(t?.n)enter({id:t.id,n:t.n})};
     w.onmessage=e=>{
       seenAt=Date.now();if(e.data==='pong')return;
       const m=JSON.parse(e.data);
+      if(m.rtc){call?.hear(m.rtc);return}
+      if('call'in m)canCall=m.call;
       if(m.teams){teams=m.teams;if(me){const t=teams.find(t=>t.id===me.id);if(t)me.n=t.n;else{me=null;store.set(`quiz-team-${code}`,null);if(joined)pickTeam()}}if(!$('team').hidden)pickTeam()}
       if(m.cleared){my={};kept={};store.set(`quiz-answers-${code}`,my);drawn='-';sheet();yours()}
       if('team'in m){
         if(m.team){
           const same=store.get(`quiz-team-${code}`)?.id===m.team.id;
-          me={id:m.team.id,n:m.team.n};store.set(`quiz-team-${code}`,me);$('team').hidden=true;
+          me={id:m.team.id,n:m.team.n};store.set(`quiz-team-${code}`,me);$('team').hidden=true;if(call?.state.on)call.rename(m.team.n);else if(joined&&!asked){asked=true;pickCall()}
           // Anything typed while the link was down is sent again
           const late=same?my:{};my=m.mine||{};
           for(const r in my)for(const q in my[r])kept[r+'/'+q]=my[r][q];
@@ -317,9 +362,9 @@ function play(c){
       if(m.ans){(my[m.ans.r]||={})[m.ans.q]=m.ans.t;kept[m.ans.r+'/'+m.ans.q]=m.ans.t;store.set(`quiz-answers-${code}`,my);['sheet','cs','ms'].forEach(i=>fill($(i)))}
       if(m.frame){const was=frame?.phones;put(m.frame);if(joined&&!was&&frame.phones&&!me&&!store.get(`quiz-team-${code}`)?.watch)pickTeam()}
     };
-    w.onclose=e=>{if(w!==ws)return;if(e.code===4004){$('lost').textContent='This quiz has been deleted';$('lost').hidden=false;return}$('lost').hidden=false;clearTimeout(timer);timer=setTimeout(connect,1000+Math.random()*2000)};
+    w.onclose=e=>{if(w!==ws)return;call?.up(false);if(e.code===4004){$('lost').textContent='This quiz has been deleted';$('lost').hidden=false;return}$('lost').hidden=false;clearTimeout(timer);timer=setTimeout(connect,1000+Math.random()*2000)};
   };
-  const renew=()=>{const w=ws;ws=null;w?.close();connect()};
+  const renew=()=>{const w=ws;ws=null;w?.close();call?.up(false);connect()};
   setInterval(()=>{if(ws?.readyState===1){if(Date.now()-seenAt>25000)renew();else ws.send('ping')}},8000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(ws?.readyState!==1||Date.now()-seenAt>12000))renew()});
   addEventListener('online',renew);
@@ -329,7 +374,7 @@ function play(c){
     joined=true;near.postMessage({joined:1});quizIntro.wake();try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{}
     if(!playing&&!app){vidFor='';vid.src='blank.mp4';vid.play().catch(()=>{}).then(()=>{if(!playing&&$('sc').hidden)clip(latest)})}
     $('join').hidden=true;keepAwake();if(app)clip(latest);sheet();
-    if(frame?.phones&&!me&&!store.get(`quiz-team-${code}`)?.watch)pickTeam();
+    if(frame?.phones&&!me&&!store.get(`quiz-team-${code}`)?.watch)pickTeam();else{asked=true;pickCall()}
   };
   document.addEventListener('click',()=>quizIntro.wake());
   $('root').onclick=e=>{const i=e.target.closest('figure img');if(i){$('zoom').innerHTML=`<img src="${i.getAttribute('src')}" alt="">`;$('zoom').hidden=false}};

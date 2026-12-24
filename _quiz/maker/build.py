@@ -15,6 +15,10 @@ for n in sorted(os.listdir(src)):
         t=t.replace('<script>/*DEV*/</script>\n',"<script>window.QUIZ_API='http://localhost:8788'</script>\n" if dev else '')
         b=t.encode()
     open(os.path.join(out,n),'wb').write(b)
+# The same styles measured against the space beside the players' cameras
+for n in ('quiz','show'):
+    t=open(os.path.join(out,n+'.css'),encoding='utf-8').read()
+    open(os.path.join(out,n+'.beside.css'),'w',encoding='utf-8').write(re.sub(r'(?<=\d)v(w|h|min|max)\b',r'cq\1',t))
 t=open(os.path.join(out,'index.html'),encoding='utf-8').read()
 assert t.count('<meta charset="utf-8">')==1
 open(os.path.join(tv,'index.html'),'w',encoding='utf-8').write(t.replace('<meta charset="utf-8">','<meta charset="utf-8"><base href="/quizzes/">'))

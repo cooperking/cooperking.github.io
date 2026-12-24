@@ -20,7 +20,7 @@ async function load(){
 function wake(){
   if(active){if(player.paused)player.play().then(()=>{unlocked=true}).catch(()=>{});return}
   if(unlocked||!player.paused)return;
-  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+  try{if(navigator.audioSession)navigator.audioSession.type=window.quizCalling?'play-and-record':'playback'}catch{}
   player.src='blank.mp3';player.play().then(()=>{unlocked=true}).catch(()=>{});
 }
 // Plays a file alongside the scenes, and starts it again if the device interrupts it.

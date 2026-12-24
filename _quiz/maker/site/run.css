@@ -45,3 +45,9 @@ body{--c:#1c1420;--t:#fff;--base:#1c1420;--on:#1c1420;--acc:#f6b91c}
 .mk p{display:flex;gap:3px;margin:0!important}.mk button{min-width:42px;min-height:42px;padding:0;background:#1c1420;font-size:18px}.mk button[aria-pressed=true]{background:#fff;color:#1c1420}
 #mkbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#mkbar button{background:#1c1420}
 #grid input::placeholder{color:#fff;opacity:.95}#grid td:first-child input::placeholder{color:#b8adbd}
+
+#talk{flex:none;border-top:2px solid #3a2f40;padding:8px 0 0}#tbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#tbar button:not(.solid){background:#3a2f40}#tbar #tmute{min-width:170px;min-height:50px;font-size:18px}#tbar #tmute.quiet{background:#c22d14;color:#fff}#tsay{font-weight:700}
+#faces{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px}
+.face{position:relative;flex:0 0 138px;border-radius:8px;overflow:hidden;background:#3a2f40;outline:3px solid #0000;outline-offset:-3px}.face video,.face>b{display:block;width:138px;height:92px;object-fit:cover}.face>b{display:grid;place-items:center;font-size:40px;opacity:.7}.face video{position:absolute;top:0;left:0}.face.self video{transform:scaleX(-1)}
+.face span{position:absolute;left:0;top:70px;max-width:100%;background:#1c1420d9;font-size:14px;font-weight:700;line-height:1;padding:4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:0 6px 0 0}.face p{display:flex;gap:2px;margin:0;min-height:40px}.face p button{flex:1;min-height:40px;padding:0;font-size:15px;border-radius:0;background:#1c1420}.face p button[aria-pressed=true]{background:#c22d14}
+.face.talks{outline-color:#2fbf71}.off{width:14px;height:14px;margin-right:4px;vertical-align:-2px;fill:none;stroke:#ff8f7a;stroke-width:2.500;stroke-linecap:round}
