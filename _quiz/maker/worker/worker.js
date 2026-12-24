@@ -36,7 +36,6 @@ export class Desk extends DurableObject {
     await this.ctx.storage.put('password', { salt, hash: await stretch(tidy(password), salt) });
   }
   async note(code, title) { await this.ctx.storage.put('quiz:' + code, { code, title, at: Date.now() }); }
-  async tidyUp() { await this.ctx.storage.delete(['seed:key', 'seed:done']); }
   async drop(code) { await this.ctx.storage.delete('quiz:' + code); }
   async all() { return [...(await this.ctx.storage.list({ prefix: 'quiz:' })).values()].sort((a, b) => b.at - a.at); }
 }
@@ -225,7 +224,6 @@ export default {
         }
         return json({ error: 'codes' }, 500);
       }
-      if (p === '/tidy') { await desk.tidyUp(); return new Response('Tidy'); }
       if (p === '/api/exists') return json({ exists: CODE.test(code) && await quiz(code).exists() });
       if (p.startsWith('/api/owner/')) {
         if (await sha('owner:' + key) !== OWNER) return json({ error: 'key' }, 403);
