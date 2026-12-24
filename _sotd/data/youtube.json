@@ -8198,6 +8198,51 @@
 ],
 "embed":true,
 "secs":244
+},
+"2fDdW9LPYBD5KwYXRYpWce":{
+"n":317,
+"checked":"2026-12-24",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"hVyjLwKnOCk",
+"title":"Sidney Gish - Sin Triangle (Official Video)",
+"channel":"Sidney Gish",
+"score":115
+},
+{
+"id":"db_Dds20a34",
+"title":"Sidney Gish - Sin Triangle",
+"channel":"cool music for cool people",
+"score":65
+},
+{
+"id":"RTWTVc4eAAs",
+"title":"[가사/해석] Sidney Gish - Sin Triangle",
+"channel":"gotone",
+"score":65
+},
+{
+"id":"tu1f5KIaStc",
+"title":"Sidney Gish - Sin Triangle | Audiotree Live",
+"channel":"Audiotree",
+"score":50
+}
+],
+"id":"hVyjLwKnOCk",
+"title":"Sidney Gish - Sin Triangle (Official Video)",
+"channel":"Sidney Gish",
+"kind":"video",
+"score":115,
+"why":[
+"title",
+"artist",
+"official channel",
+"official video"
+],
+"embed":true,
+"secs":266
 }
 }
 }

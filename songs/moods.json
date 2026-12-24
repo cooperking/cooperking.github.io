@@ -18548,8 +18548,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Uplifting",
     "Dreamy",
+    "Uplifting",
     "Mellow"
    ],
    "claude": [
@@ -20202,9 +20202,9 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Playful",
     "Energetic",
-    "Joyful"
+    "Playful",
+    "Romantic"
    ],
    "claude": [
     "Playful",
@@ -20603,7 +20603,7 @@
    "sound": [
     "Mellow",
     "Dreamy",
-    "Dark"
+    "Melancholy"
    ],
    "claude": [
     "Playful"
@@ -26864,7 +26864,7 @@
    "moodMix": [
     [
      "Energetic",
-     52
+     53
     ],
     [
      "Joyful",
@@ -26882,7 +26882,7 @@
      [
       [
        "Energetic",
-       52
+       53
       ],
       [
        "Joyful",
@@ -27252,7 +27252,7 @@
    "moodMix": [
     [
      "Joyful",
-     31
+     30
     ],
     [
      "Uplifting",
@@ -27270,7 +27270,7 @@
      [
       [
        "Joyful",
-       31
+       30
       ],
       [
        "Uplifting",
@@ -27393,7 +27393,7 @@
    "moodMix": [
     [
      "Joyful",
-     66
+     65
     ],
     [
      "Romantic",
@@ -27562,7 +27562,7 @@
     ],
     [
      "Joyful",
-     15
+     14
     ]
    ],
    "moodEvidence": [
@@ -27580,7 +27580,7 @@
       ],
       [
        "Joyful",
-       15
+       14
       ]
      ]
     ]
@@ -27685,7 +27685,7 @@
    "moodMix": [
     [
      "Joyful",
-     19
+     18
     ],
     [
      "Energetic",
@@ -27703,7 +27703,7 @@
      [
       [
        "Joyful",
-       19
+       18
       ],
       [
        "Energetic",
@@ -28449,7 +28449,7 @@
     ],
     [
      "Energetic",
-     15
+     14
     ]
    ],
    "moodEvidence": [
@@ -28467,7 +28467,7 @@
       ],
       [
        "Energetic",
-       15
+       14
       ]
      ]
     ]
@@ -28867,7 +28867,7 @@
     ],
     [
      "Dark",
-     25
+     24
     ],
     [
      "Bittersweet",
@@ -28885,7 +28885,7 @@
       ],
       [
        "Dark",
-       25
+       24
       ],
       [
        "Bittersweet",
@@ -29876,16 +29876,16 @@
    "title": "Being Special",
    "artist": "Sophia Kennedy",
    "moods": [
-    "Mellow",
-    "Melancholy"
+    "Melancholy",
+    "Mellow"
    ],
    "moodMix": [
     [
-     "Mellow",
+     "Melancholy",
      20
     ],
     [
-     "Melancholy",
+     "Mellow",
      20
     ],
     [
@@ -29899,11 +29899,11 @@
      100,
      [
       [
-       "Mellow",
+       "Melancholy",
        20
       ],
       [
-       "Melancholy",
+       "Mellow",
        20
       ],
       [
@@ -29915,8 +29915,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Mellow",
     "Melancholy",
+    "Mellow",
     "Dark"
    ],
    "listeners": "none",
@@ -30682,7 +30682,7 @@
    "moodMix": [
     [
      "Energetic",
-     44
+     45
     ],
     [
      "Joyful",
@@ -30700,7 +30700,7 @@
      [
       [
        "Energetic",
-       44
+       45
       ],
       [
        "Joyful",
@@ -30798,7 +30798,7 @@
     ],
     [
      "Joyful",
-     17
+     16
     ]
    ],
    "moodEvidence": [
@@ -30816,7 +30816,7 @@
       ],
       [
        "Joyful",
-       17
+       16
       ]
      ]
     ]
@@ -31368,7 +31368,7 @@
     ],
     [
      "Energetic",
-     26
+     25
     ],
     [
      "Bittersweet",
@@ -31386,7 +31386,7 @@
       ],
       [
        "Energetic",
-       26
+       25
       ],
       [
        "Bittersweet",
@@ -31814,7 +31814,7 @@
    "moodMix": [
     [
      "Playful",
-     60
+     59
     ],
     [
      "Joyful",
@@ -31832,7 +31832,7 @@
      [
       [
        "Playful",
-       60
+       59
       ],
       [
        "Joyful",
@@ -32818,7 +32818,7 @@
    "artist": "King Creosote",
    "moods": [
     "Joyful",
-    "Playful"
+    "Romantic"
    ],
    "moodMix": [
     [
@@ -32826,11 +32826,11 @@
      19
     ],
     [
-     "Playful",
-     17
+     "Romantic",
+     16
     ],
     [
-     "Romantic",
+     "Playful",
      16
     ]
    ],
@@ -32844,11 +32844,11 @@
        19
       ],
       [
-       "Playful",
-       17
+       "Romantic",
+       16
       ],
       [
-       "Romantic",
+       "Playful",
        16
       ]
      ]
@@ -32857,8 +32857,8 @@
    "moodFrom": "Weighed up",
    "sound": [
     "Joyful",
-    "Playful",
-    "Romantic"
+    "Romantic",
+    "Playful"
    ],
    "listeners": "none",
    "styles": [
@@ -33168,7 +33168,7 @@
    "moodMix": [
     [
      "Playful",
-     26
+     25
     ],
     [
      "Joyful",
@@ -33186,7 +33186,7 @@
      [
       [
        "Playful",
-       26
+       25
       ],
       [
        "Joyful",
@@ -33348,6 +33348,121 @@
    ],
    "musicbrainz": [
     "pop"
+   ],
+   "check": true
+  },
+  "2fDdW9LPYBD5KwYXRYpWce": {
+   "n": 317,
+   "title": "Sin Triangle",
+   "artist": "Sidney Gish",
+   "moods": [
+    "Playful",
+    "Joyful"
+   ],
+   "moodMix": [
+    [
+     "Playful",
+     27
+    ],
+    [
+     "Joyful",
+     25
+    ],
+    [
+     "Dark",
+     14
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Playful",
+       27
+      ],
+      [
+       "Joyful",
+       25
+      ],
+      [
+       "Dark",
+       14
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Playful",
+    "Joyful",
+    "Dark"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Pop Rock",
+    "Indie Rock",
+    "Brit Pop"
+   ],
+   "genres": [
+    "Indie"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Indie",
+     68
+    ],
+    [
+     "Pop",
+     15
+    ],
+    [
+     "Rock",
+     14
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     71,
+     [
+      [
+       "Indie",
+       80
+      ],
+      [
+       "Rock",
+       20
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     29,
+     [
+      [
+       "Pop",
+       54
+      ],
+      [
+       "Indie",
+       37
+      ],
+      [
+       "Hip-hop",
+       9
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "bedroom pop",
+    "indie",
+    "indie rock",
+    "lo-fi",
+    "rock"
    ],
    "check": true
   }
