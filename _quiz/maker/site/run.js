@@ -66,13 +66,15 @@ function show(f){
   const t=JSON.stringify(frame);if(t===show.last)return;show.last=t;
   ch.postMessage({frame});tell({frame});
 }
-function status(on){$('st').className=on?'on':'';$('st').textContent=on?`Live: ${players} ${players===1?'player screen':'player screens'}`:'Not connected: players’ screens won’t change'}
+function status(on){$('st').className=on?'on':'';$('st').textContent=on?`Live: ${players} ${players===1?'player screen':'player screens'}`:`Not connected: players’ screens won’t change${why?` (${why})`:''}`}
+let why='',step=0;
 function connect(){
+  step=0;
   const w=ws=new WebSocket(`${API.replace(/^http/,'ws')}/live/${CODE}`);
-  w.onopen=()=>{seen=Date.now();ready=false;w.send(JSON.stringify({key:KEY}))};
+  w.onopen=()=>{step=1;seen=Date.now();ready=false;w.send(JSON.stringify({key:KEY}))};
   w.onmessage=e=>{
     seen=Date.now();if(e.data==='pong')return;
-    const m=JSON.parse(e.data);
+    const m=JSON.parse(e.data);step=Math.max(step,m.host?3:2);
     if(m.rtc){call.hear(m.rtc);talkBar();return}
     if(m.host){ready=true;canCall=m.call;call.up(true);talkBar();answers=m.answers||{};merge(m.teams);sendTeams();tell({frame});tell({state:S});status(true);draw();return}
     if(!ready)return;
@@ -80,7 +82,7 @@ function connect(){
     if(m.teams&&merge(m.teams))draw();
     if(m.ans){((answers[m.ans.team]||={})[m.ans.r]||={})[m.ans.q]=m.ans.t;soon()}
   };
-  w.onclose=()=>{if(w===ws){ready=false;call.up(false);talkBar();status(false);setTimeout(connect,1500)}};
+  w.onclose=e=>{if(w===ws){why=`code ${e.code}, step ${step}`;ready=false;call.up(false);talkBar();status(false);setTimeout(connect,1500)}};
 }
 // Teams that join on their own phones appear in the scores
 function merge(l){
