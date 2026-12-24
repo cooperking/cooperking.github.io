@@ -334,11 +334,11 @@ function play(c){
   const near=new BroadcastChannel('quiz-maker-'+code);
   near.onmessage=e=>{if(e.data.who&&joined)near.postMessage({joined:1})};
   addEventListener('pagehide',()=>near.postMessage({left:1}));
-  let seenAt=0,timer;
+  let seenAt=0,timer,other=false;
   const connect=()=>{
     clearTimeout(timer);
-    const w=ws=new WebSocket(`${LIVE}/live/${code}`);seenAt=Date.now();
-    w.onopen=()=>{seenAt=Date.now();$('lost').hidden=true;call?.up(true);const t=store.get(`quiz-team-${code}`);if(t?.n)enter({id:t.id,n:t.n})};
+    const w=ws=new WebSocket(`${LIVE}/${other?'?live=':'live/'}${code}`);let met=false;seenAt=Date.now();
+    w.onopen=()=>{met=true;seenAt=Date.now();$('lost').hidden=true;call?.up(true);const t=store.get(`quiz-team-${code}`);if(t?.n)enter({id:t.id,n:t.n})};
     w.onmessage=e=>{
       seenAt=Date.now();if(e.data==='pong')return;
       const m=JSON.parse(e.data);
@@ -362,7 +362,7 @@ function play(c){
       if(m.ans){(my[m.ans.r]||={})[m.ans.q]=m.ans.t;kept[m.ans.r+'/'+m.ans.q]=m.ans.t;store.set(`quiz-answers-${code}`,my);['sheet','cs','ms'].forEach(i=>fill($(i)))}
       if(m.frame){const was=frame?.phones;put(m.frame);if(joined&&!was&&frame.phones&&!me&&!store.get(`quiz-team-${code}`)?.watch)pickTeam()}
     };
-    w.onclose=e=>{if(w!==ws)return;call?.up(false);if(e.code===4004){$('lost').textContent='This quiz has been deleted';$('lost').hidden=false;return}$('lost').hidden=false;clearTimeout(timer);timer=setTimeout(connect,1000+Math.random()*2000)};
+    w.onclose=e=>{if(w!==ws)return;if(!met)other=!other;call?.up(false);if(e.code===4004){$('lost').textContent='This quiz has been deleted';$('lost').hidden=false;return}$('lost').hidden=false;clearTimeout(timer);timer=setTimeout(connect,1000+Math.random()*2000)};
   };
   const renew=()=>{const w=ws;ws=null;w?.close();call?.up(false);connect()};
   setInterval(()=>{if(ws?.readyState===1){if(Date.now()-seenAt>25000)renew();else ws.send('ping')}},8000);

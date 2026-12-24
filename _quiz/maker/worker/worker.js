@@ -201,10 +201,15 @@ export class Quiz extends DurableObject {
   webSocketError(ws) { this.count(ws); this.gone(ws); }
 
   // ---- Cameras and microphones, carried by Cloudflare Realtime. Its secret stays here
+  // Opens an empty session, to see whether the App ID and secret are right
+  async video() {
+    if (!this.calls()) return { video: 'off', id: !!this.env.REALTIME_APP_ID, secret: !!this.env.REALTIME_APP_SECRET };
+    try { await this.sfu('new'); return { video: 'on' }; } catch (e) { return { video: 'refused', why: String(e.message || e).slice(0, 80) }; }
+  }
   calls() { return !!(this.env.REALTIME_APP_ID && this.env.REALTIME_APP_SECRET); }
   async sfu(path, body, method = 'POST') {
-    const r = await fetch(`${this.env.REALTIME_BASE || 'https://rtc.live.cloudflare.com/v1'}/apps/${this.env.REALTIME_APP_ID}/sessions/${path}`, {
-      method, headers: { authorization: 'Bearer ' + this.env.REALTIME_APP_SECRET, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10000)
+    const r = await fetch(`${this.env.REALTIME_BASE || 'https://rtc.live.cloudflare.com/v1'}/apps/${this.env.REALTIME_APP_ID.trim()}/sessions/${path}`, {
+      method, headers: { authorization: 'Bearer ' + this.env.REALTIME_APP_SECRET.trim(), 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10000)
     });
     const o = await r.json().catch(() => ({}));
     if (!r.ok || o.errorCode) throw new Error(`${r.status} ${o.errorCode || ''}`);
@@ -277,7 +282,7 @@ export default {
     const code = (u.searchParams.get('code') || '').toUpperCase(), key = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
     try {
       let m;
-      if ((m = /^\/live\/([A-Z]{5})$/.exec(p)) && req.headers.get('Upgrade') === 'websocket') {
+      if ((m = /^\/live\/([A-Z]{5})$/.exec(p) || (p === '/' && /^([A-Z]{5})$/.exec(u.searchParams.get('live') || ''))) && req.headers.get('Upgrade') === 'websocket') {
         // A page can't read why a link was refused, so the reason goes in the closing message
         const shut = why => { const [client, server] = Object.values(new WebSocketPair()); server.accept(); server.close(4000, why.slice(0, 100)); return new Response(null, { status: 101, webSocket: client }); };
         try { const r = await quiz(m[1]).fetch(req); return r.status === 101 ? r : shut(`${r.status} ${await r.text()}`); } catch (e) { return shut(String(e.message || e)); }
@@ -308,9 +313,10 @@ export default {
         if (p === '/api/owner/quiz' && req.method === 'DELETE' && CODE.test(code)) { await quiz(code).wipe(); await desk.drop(code); return json({ ok: true }); }
         return json({ error: 'path' }, 404);
       }
-      if (p === '/api/quiz' || p === '/api/media' || p === '/api/films' || p === '/api/sweep') {
+      if (p === '/api/quiz' || p === '/api/video' || p === '/api/media' || p === '/api/films' || p === '/api/sweep') {
         if (!CODE.test(code) || !await quiz(code).opens(key)) return json({ error: 'key' }, 403);
         const q = quiz(code);
+        if (p === '/api/video') return json(await q.video());
         if (p === '/api/films') return json({ films: JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(FILMS), c => c.charCodeAt(0)))) });
         if (p === '/api/media' && req.method === 'POST') return q.fetch('https://quiz/keep', { method: 'POST', body: req.body, headers: { 'content-type': req.headers.get('content-type') || '' } });
         if (p === '/api/sweep' && req.method === 'POST') return json({ bytes: await q.sweep((await req.json()).used || []) });

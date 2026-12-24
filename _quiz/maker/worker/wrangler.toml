@@ -2,6 +2,8 @@ name = "quiz-maker"
 main = "worker.js"
 compatibility_date = "2026-06-01"
 workers_dev = true
+# Values added in the Cloudflare dashboard stay when this is deployed
+keep_vars = true
 
 [[durable_objects.bindings]]
 name = "QUIZ"
