@@ -18,7 +18,6 @@ async function stretch(password, salt) {
   const k = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: Uint8Array.from(salt.match(/../g), h => parseInt(h, 16)), iterations: 100000 }, k, 256));
 }
-const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 const tidy = p => String(p || '').trim().toLowerCase().replace(/[\s-]+/g, '-');
 
 // ---- One for everything: the password for making quizzes, and the list of quizzes
@@ -36,38 +35,8 @@ export class Desk extends DurableObject {
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
     await this.ctx.storage.put('password', { salt, hash: await stretch(tidy(password), salt) });
   }
-  // Loads one locked quiz from the site, once
-  async seedKey() {
-    let k = await this.ctx.storage.get('seed:key');
-    if (!k) {
-      const p = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
-      k = { priv: await crypto.subtle.exportKey('jwk', p.privateKey), pub: b64(await crypto.subtle.exportKey('spki', p.publicKey)) };
-      await this.ctx.storage.put('seed:key', k);
-    }
-    return k.pub;
-  }
-  async seedRun(o) {
-    const was = await this.ctx.storage.get('seed:done');
-    if (was) return was;
-    const k = await this.ctx.storage.get('seed:key');
-    const priv = await crypto.subtle.importKey('jwk', k.priv, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
-    const raw = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, priv, unb64(o.k)), aes = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
-    const quiz = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.iv) }, aes, unb64(o.d))));
-    const pics = [], got = [];
-    for (const r of quiz.rounds) for (const q of r.q) if (q.m?.k === 'pic') pics.push(q.m);
-    for (const m of pics) { const r = await fetch('https://cooperking.github.io/' + m.id); if (!r.ok) throw new Error('picture ' + m.id); got.push(await r.arrayBuffer()); }
-    let code, key;
-    for (let i = 0; i < 20 && !key; i++) { code = [0, 1, 2, 3, 4].map(n => pick(n % 2 ? 'AEIOU' : 'BDGHKLMNPRTVZ', 1)).join(''); key = await this.env.QUIZ.get(this.env.QUIZ.idFromName(code)).create(quiz); }
-    const stub = this.env.QUIZ.get(this.env.QUIZ.idFromName(code));
-    for (let i = 0; i < pics.length; i++) pics[i].id = (await (await stub.fetch('https://quiz/keep', { method: 'POST', body: got[i], headers: { 'content-type': 'image/jpeg' } })).json()).id;
-    const w = await stub.write(quiz, 1);
-    await this.note(code, quiz.title);
-    const mine = await crypto.subtle.importKey('spki', unb64('MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0glcn5azmwN9tCQ+uPjo4YNMUPAsiBOaJC/GYR8RV0fTpAUgsNxN9LSiF+4Ptc+jAfdFsbHmj9/CpGi3d+qucRiG8BWrnBOzzbxw5h5tKVmKC/eGsNswb4nMCSnKfNSrADaS3Tml652y7YdCIW2ZcmdmwoO00lztYzEctHFAJBd8HQrR/bFMo6yNAnlTaYM1wqjNO9C4GOO5DNrWQg/Z0KIAHu1Gce8GzqD/+SCxBzZq3qoWYO9VymrCeQqGD6zlsga6njKkF0E5h/OtlYE8E7cVCWVsZ2j+Xc1LsJEtQwbCKe8zVS9ZvURMA3bcIJeirHNX2PFfYzpLDvQfmA1cBQIDAQAB'), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
-    const done = b64(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, mine, enc.encode(JSON.stringify({ code, key, rev: w.rev, pics: pics.filter(p => /^[a-z0-9]{20}$/.test(p.id)).length }))));
-    await this.ctx.storage.put('seed:done', done);
-    return done;
-  }
   async note(code, title) { await this.ctx.storage.put('quiz:' + code, { code, title, at: Date.now() }); }
+  async tidyUp() { await this.ctx.storage.delete(['seed:key', 'seed:done']); }
   async drop(code) { await this.ctx.storage.delete('quiz:' + code); }
   async all() { return [...(await this.ctx.storage.list({ prefix: 'quiz:' })).values()].sort((a, b) => b.at - a.at); }
 }
@@ -256,8 +225,7 @@ export default {
         }
         return json({ error: 'codes' }, 500);
       }
-      if (p === '/seed/key') return new Response(await desk.seedKey());
-      if (p === '/seed/run') { const r = await fetch('https://cooperking.github.io/quizzes/seed.json'); if (!r.ok) return json({ error: 'nothing to load' }, 404); return new Response(await desk.seedRun(await r.json())); }
+      if (p === '/tidy') { await desk.tidyUp(); return new Response('Tidy'); }
       if (p === '/api/exists') return json({ exists: CODE.test(code) && await quiz(code).exists() });
       if (p.startsWith('/api/owner/')) {
         if (await sha('owner:' + key) !== OWNER) return json({ error: 'key' }, 403);
