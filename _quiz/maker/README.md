@@ -24,3 +24,5 @@ Cameras and talking (`call.js`, and `rtc` in the Worker) use Cloudflare Realtime
 Quizmasters sign in with an email address and a six-digit code (`/api/signin`, `/api/me`, kept in the Worker's `Desk`). The codes and invitations are sent by the Song of the Day mailer (`_sotd/mailer`), signed Quizzes, with its `MAILER_URL` and `MAILER_KEY` put on the Worker by the workflow; its 100 emails a day are shared. An invitation (`/api/invite`, or adding a quizmaster by email) carries a link that signs its owner in (`#in=`), and a quizmaster's own link does the same without an email. Anyone invited can make quizzes; the password is only for someone who hasn't been. A quiz's own key is still what opens it: signing in keeps each person's keys, and `edit.html` and `run.html` send anyone who isn't signed in to `quizmasters.html`. The controls inside the players' page open without it.
 
 The Fire TV app is `_quiz/tvapp`.
+
+A television can show everyone but isn't on the call itself: it only receives (`tv` in the call), with pictures alone or with voices too, up to nine pictures, and lets go of them while the TV app plays a clip (`rest`).

@@ -376,7 +376,7 @@ function pickMedia(p,key){
         try{
           let m;
           try{
-            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=4a985ca030';s.onload=y;s.onerror=n;document.head.append(s)});
+            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=da5d39093e';s.onload=y;s.onerror=n;document.head.append(s)});
             const blob=await QuizCut(file,k,from,len,p=>say(`Cutting out the piece: ${Math.round(p*100)}%`));say('Adding it…');m={k,id:await upload(blob)};
           }catch(x){
             // A browser that can't cut it: the whole file goes in, and only the piece is played

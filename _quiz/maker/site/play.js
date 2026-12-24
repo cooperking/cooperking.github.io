@@ -28,7 +28,7 @@ function put(f){
   const p=render(f,code,document.body.classList.contains('cams'));
   document.body.style.cssText=p.css;$('root').innerHTML=p.h;
   $('scb').hidden=f.k!=='hold'||!!preview;
-  if(TV&&f.cams&&f.k==='hold')$('root').querySelector('#hold p')?.insertAdjacentHTML('afterend','<p class="tvcam">To see and talk to everyone, open the quiz on a phone or laptop too.</p>');
+  if(TV&&f.cams&&f.k==='hold')$('root').querySelector('#hold p')?.insertAdjacentHTML('afterend','<p class="tvcam">To be seen and heard, join on a phone or laptop too.</p>');
   if(f.k==='list')requestAnimationFrame(()=>[...document.querySelectorAll('#root .recap li:has(strong)')].at(-1)?.scrollIntoView({block:'nearest'}));else scrollTo(0,0);yours();sheet();clip(c);
 }
 
@@ -38,9 +38,11 @@ let playing=0,checked,checkRun=0,soundOff=0,call=null;
 // The Fire TV app plays video itself, full screen behind the page, which turns see-through once there is a picture
 const app=window.QUIZTV||(window.GRIFFLIXTV&&GRIFFLIXTV.nvOpen?GRIFFLIXTV:null);
 let appN=0,appOn=false;
-function appStop(){if(!appOn)return;appOn=false;appN++;document.documentElement.classList.remove('nvon');try{app.nvStop()}catch{}}
+// The TV's own player and the pictures of other people take turns
+let restful;const rest=v=>{clearTimeout(restful);if(v)call?.rest(true);else restful=setTimeout(()=>call?.rest(false),800)};
+function appStop(){if(!appOn)return;appOn=false;appN++;rest(false);document.documentElement.classList.remove('nvon');try{app.nvStop()}catch{}}
 function appPlay(src,told,from=0,len=0){
-  appStop();appOn=true;const n=++appN,clear=()=>{if(appOn&&n===appN)document.documentElement.classList.add('nvon')};
+  appStop();rest(true);appOn=true;const n=++appN,clear=()=>{if(appOn&&n===appN)document.documentElement.classList.add('nvon')};
   window.__nv=m=>{
     if(!m||m.n!==n||n!==appN)return;
     if(m.e==='picture'){clear();told('picture');if(len)setTimeout(()=>{if(appOn&&n===appN){appStop();told('ended')}},len*1000)}
@@ -185,7 +187,7 @@ document.addEventListener('focusout',e=>{const d=e.target.dataset;if(d?.r&&waiti
 let drawn='';
 function sheet(){
   const f=frame||{},able=!!me&&f.phones&&!TV,o=able&&f.rid?open(f.rid):null;
-  $('strip').hidden=!joined||!!preview||['intro','win','hal'].includes(f.k)||TV&&$('cb').hidden;
+  $('strip').hidden=!joined||!!preview||['intro','win','hal'].includes(f.k)||TV&&$('cb').hidden&&!call?.state.on&&!callable();
   $('mute').hidden=TV;callButtons();
   const free=!me&&f.phones&&!TV&&!as;$('mya').hidden=!able&&!free;$('mya').innerHTML=free?'Join a team':`<span>${esc(me?.n)}: </span>my answers`;
   const small=innerWidth<=700||innerHeight<=480,under=!!o&&f.k==='all'&&small;document.body.classList.toggle('under',under||(!!o&&small&&f.k==='title'&&f.boxes));
@@ -227,7 +229,7 @@ const enter=j=>{if(ws?.readyState===1)ws.send(JSON.stringify({join:j}))};
 
 // ---- Cameras and microphones
 let canCall=false;
-const callable=()=>canCall&&!!frame?.cams&&!TV&&!preview&&!!window.RTCPeerConnection&&!!navigator.mediaDevices;
+const callable=()=>canCall&&!!frame?.cams&&!preview&&!!window.RTCPeerConnection&&(TV||!!navigator.mediaDevices);
 const noisy=()=>!player.paused||(!vid.paused&&!!box);
 // Pictures fill the screen when there's no question on it, and move beside the quiz when there is. A person's own choice for each comes first
 const bare=()=>['hold','title','card','interval'].includes(frame?.k)&&!(innerWidth<=700&&!$('sheet').hidden),wish={};
@@ -248,7 +250,7 @@ function spread(){
 new ResizeObserver(()=>{if(document.body.classList.contains('gal'))spread()}).observe($('faces'));
 function callButtons(){
   const s=call?.state,live=!!s?.on,room=$('strip').clientWidth||innerWidth,small=room<900;document.body.classList.toggle('slim',small);$('strip').classList.toggle('tight',room<620);
-  for(const i of ['mic','cam'])$(i).hidden=!live||(i==='mic'&&!s.has);$('pics').hidden=!live&&!callable();
+  for(const i of ['mic','cam'])$(i).hidden=!live||TV||(i==='mic'&&!s.has);$('pics').hidden=!live&&!callable();
   if(live){
     $('mic').textContent=s.held?(small?'Muted':'Muted by the quizmaster'):(small?'Mic ':'Microphone ')+(s.mic?'on':'off');$('mic').classList.toggle('live',s.heard);$('mic').disabled=s.held;
     $('cam').textContent=s.cam?'Camera on':'Camera off';$('tools').hidden=false;
@@ -268,16 +270,17 @@ function pickCall(asker){
   // After a reload the same choice is made again
   let was='';try{was=sessionStorage.getItem('quiz-call')}catch{}
   if(!asker&&was==='second')return;
-  if(['on','listen'].includes(was)&&!asker&&(me||store.get('quiz-name'))){$('cname').value=store.get('quiz-name')||'';return joinCall(was)}
-  $('cnbox').hidden=!!me;$('cname').value=me?me.n:store.get('quiz-name')||'';$('call').hidden=false;
+  if(!asker&&(TV?['pics','voices'].includes(was):['on','listen'].includes(was)&&(me||store.get('quiz-name')))){$('cname').value=store.get('quiz-name')||'';return joinCall(was)}
+  $('cnbox').hidden=TV||!!me;$('cname').value=me?me.n:store.get('quiz-name')||'';$('call').hidden=false;
 }
 async function joinCall(how){
   const name=me?me.n:$('cname').value.trim();
   if(how==='on'&&!name){$('cwhy').textContent='Type your name first, so people know who they’re looking at.';$('cname').focus();return}
-  if(!me&&name)store.set('quiz-name',name);
+  if(!TV&&!me&&name)store.set('quiz-name',name);
   if(how==='second'){$('call').hidden=true;try{sessionStorage.setItem('quiz-call',how)}catch{}return}
   call||=QuizCall({code,send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))},box:$('faces'),loud:noisy,boss:()=>false,changed:w=>{if(w==='off'||w==='full'){$('cwhy').textContent=w==='full'?'The call is full. You can still play the quiz.':'Cameras aren’t switched on for this quiz.';$('call').hidden=false}callButtons()}});
   call.up(ws?.readyState===1);
+  if(TV){$('call').hidden=true;try{await call.start({name:'TV',media:false,tv:true,silent:how==='pics'});sessionStorage.setItem('quiz-call',how)}catch{}callButtons();return}
   $('cwhy').textContent='Connecting…';
   try{await call.start({name:name||'Listening',media:how==='on'});$('call').hidden=true;$('cwhy').textContent='';try{sessionStorage.setItem('quiz-call',how)}catch{}}
   catch(e){$('cnbox').hidden=!!me;$('call').hidden=false;$('cwhy').textContent=e.name==='NotAllowedError'?'Your browser is blocking the camera. Press the icon beside the web address, allow Camera and Microphone, then reload this page. Or choose No, just watch and listen.':'No camera or microphone could be used. Close anything else that’s using them, such as Zoom, then try again.'}
@@ -421,7 +424,7 @@ function play(c){
       if(m.kept){kept[m.kept.r+'/'+m.kept.q]=m.kept.t;['sheet','cs','ms','root'].forEach(i=>fill($(i)))}
       if(m.shut){kept[m.shut.r+'/'+m.shut.q]='shut';['sheet','cs','ms','root'].forEach(i=>fill($(i)))}
       if(m.ans){(my[m.ans.r]||={})[m.ans.q]=m.ans.t;kept[m.ans.r+'/'+m.ans.q]=m.ans.t;store.set(`quiz-answers-${code}`,my);['sheet','cs','ms','root'].forEach(i=>fill($(i)))}
-      if(m.frame){const was=frame?.phones;put(m.frame);if(joined&&!was&&frame.phones&&!me&&!store.get(`quiz-team-${code}`)?.watch)pickTeam();else if(joined&&!asked&&callable()&&$('team').hidden){asked=true;pickCall()}}
+      if(m.frame){const was=frame?.phones;put(m.frame);if(!TV&&joined&&!was&&frame.phones&&!me&&!store.get(`quiz-team-${code}`)?.watch)pickTeam();else if(joined&&!asked&&callable()&&$('team').hidden){asked=true;pickCall()}}
     };
     w.onclose=e=>{if(w!==ws)return;if(!met)other=!other;call?.up(false);if(e.code===4004){$('lost').textContent='This quiz has been deleted';$('lost').hidden=false;return}$('lost').hidden=false;clearTimeout(timer);timer=setTimeout(connect,1000+Math.random()*2000)};
   };
@@ -435,7 +438,7 @@ function play(c){
     joined=true;near.postMessage({joined:1});quizIntro.wake();try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{}
     if(!playing&&!app){vidFor='';vid.src='blank.mp4';vid.play().catch(()=>{}).then(()=>{if(!playing&&$('sc').hidden)clip(latest)})}
     $('join').hidden=true;if(as&&many&&who===as){const w=who;who='';turned({who:w,many,open:false})}keepAwake();if(app)clip(latest);sheet();
-    if(frame?.phones&&!me&&!store.get(`quiz-team-${code}`)?.watch)pickTeam();else if(callable()){asked=true;pickCall()}
+    if(!TV&&frame?.phones&&!me&&!store.get(`quiz-team-${code}`)?.watch)pickTeam();else if(callable()){asked=true;pickCall()}
   };
   document.addEventListener('click',()=>quizIntro.wake());
   $('root').onclick=e=>{const i=e.target.closest('figure img');if(i){$('zoom').innerHTML=`<img src="${i.getAttribute('src')}" alt="">`;$('zoom').hidden=false}};

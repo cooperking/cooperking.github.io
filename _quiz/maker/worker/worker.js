@@ -430,7 +430,7 @@ export class Quiz extends DurableObject {
     if (one) one.send(JSON.stringify(o)); else this.tell(w => !w.host, o);
   }
   // Where a player's page can be reached: its team, or its place on the call
-  spot(w) { const a = this.who(w); return a.host ? '' : a.team ? 't:' + a.team : a.rtc ? 'c:' + a.rtc.id : ''; }
+  spot(w) { const a = this.who(w); return a.host ? '' : a.team ? 't:' + a.team : a.rtc && !a.rtc.tv ? 'c:' + a.rtc.id : ''; }
   here() {
     const l = new Map();
     for (const w of this.all()) { const a = this.who(w), k = this.spot(w); if (k && !a.as && !l.has(k)) l.set(k, { k, team: a.team, n: a.rtc?.n || '' }); }
@@ -479,7 +479,7 @@ export class Quiz extends DurableObject {
   peers(not) { return this.all(not).filter(w => this.who(w).rtc); }
   async people(not) {
     const talk = await this.ctx.storage.get('talk') || { quiet: false, held: [], hidden: [] }, who = (await this.ctx.storage.get('sync'))?.who || 'main';
-    const people = this.peers(not).map(w => { const { rtc: p, host, as } = this.who(w); return { id: p.id, n: p.n, host: !!host || as === 'main' || (!!as && as === who), qm: !!host || (!!as && as === who), live: p.live ? p.has : '', mic: p.mic, cam: p.cam }; });
+    const people = this.peers(not).filter(w => !this.who(w).rtc.tv).map(w => { const { rtc: p, host, as } = this.who(w); return { id: p.id, n: p.n, host: !!host || as === 'main' || (!!as && as === who), qm: !!host || (!!as && as === who), live: p.live ? p.has : '', mic: p.mic, cam: p.cam }; });
     this.tell(w => w.rtc || w.host, { rtc: { people, talk } }, not);
   }
   gone(ws) { if (this.who(ws).rtc) return this.people(ws); }
@@ -503,7 +503,7 @@ export class Quiz extends DurableObject {
         const was = old ? this.who(old).rtc : await s.get('p:' + m.token), token = was ? m.token : pick('abcdefghijklmnopqrstuvwxyz0123456789', 24), id = p?.id || was?.id || pick('abcdefghijklmnopqrstuvwxyz0123456789', 8);
         if (old) { const a = this.who(old); delete a.rtc; old.serializeAttachment(a); }
         await s.put('p:' + token, { id });
-        this.patch(ws, { rtc: { id, token, n: String(m.name || '').trim().slice(0, 40) || 'Player', live: false, has: '', mic: false, cam: false } });
+        this.patch(ws, { rtc: { id, token, n: String(m.name || '').trim().slice(0, 40) || 'Player', ...(m.tv ? { tv: true } : {}), live: false, has: '', mic: false, cam: false } });
         answer({ ok: true, id, token });
         return this.people();
       }
