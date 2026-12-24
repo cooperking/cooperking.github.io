@@ -1,4 +1,74 @@
 {
- "songs": {},
+ "songs": {
+  "2fDdW9LPYBD5KwYXRYpWce": {
+   "n": 317,
+   "title": "Sin Triangle",
+   "artist": "Sidney Gish",
+   "written": "2026-12-24T06:16:18+00:00",
+   "s": [
+    {
+     "t": "The spoken voice in it comes from a 1950s instructional film, Improve Your Personality. Sidney Gish had it bookmarked, and clicked around until she found some speech without music.",
+     "u": "http://www.krtuindie.org/blog/2018/10/22/qampa-sidney-gish",
+     "src": "Q&A: Sidney Gish (KRTU Indie Overnight)",
+     "q": "on “Sin Triangle,” it’s from a video called “Improve Your Personality,” which is like an instructional 50s video on how to be a better person. ... I had one of the videos bookmarked, and I just clicked around and found a chunk of speech without any music behind it."
+    },
+    {
+     "t": "Jalopnik’s Adam Ismail named it his song of 2021. He was ‘pretty sure’ he had seen Sidney Gish live in Brooklyn about four years earlier, and had totally forgotten.",
+     "u": "https://www.jalopnik.com/traffic-jams-sidney-gish-sin-triangle-1848170436/",
+     "src": "Traffic Jams: Sidney Gish – ‘Sin Triangle’ (Jalopnik)",
+     "q": "this is my song of 2021. ... I'm actually pretty sure I saw Sidney Gish about four years ago at Silent Barn in Brooklyn, a venue that no longer exists. ... Anyway, I'd totally forgotten she opened for Remember Sports that night"
+    },
+    {
+     "t": "Its 2019 video acts out many lyrics: Sidney Gish’s hook becomes a cake at a frat party. It also has an Edvard Munch blow-up doll and a holy book.",
+     "u": "https://www.thefader.com/2019/05/02/sidney-gish-sin-triangle-music-video-no-dogs-allowed",
+     "src": "Watch Sidney Gish’s extremely charming “Sin Triangle” video (The FADER)",
+     "q": "The clip actualizes many of the lyrics in the song, turning it's hook into a \"two faces bitches never lie\" cake at a frat party. There's also an Edvard Munch blow-up doll, an all-knowing holy book and plenty of wonky animations"
+    }
+   ],
+   "a": {
+    "2orBKFyc84jo9AZH5jarhI": {
+     "name": "Sidney Gish",
+     "f": [
+      {
+       "t": "She was an intern at Island Records, where the job included reporting on Spotify’s New Music Friday playlist, when her boss noticed that she was on it herself.",
+       "u": "https://www.billboard.com/music/rock/sidney-gish-interview-8464433/",
+       "src": "Meet Sidney Gish, the 21-Year-Old Singer-Songwriter Opening for Mitski (Billboard)",
+       "q": "The first week of my job, it was on [the Spotify playlist] New Music Friday. We do A&R research by reporting on charts like that, and my boss came up to me. She’s like, “What?” ... I would have essentially been scouting myself."
+      },
+      {
+       "t": "She recorded No Dogs Allowed in her basement next to her rabbit. After Pitchfork reviewed it, she decided: ‘I guess it’s a real album.’",
+       "u": "https://www.billboard.com/music/rock/sidney-gish-interview-8464433/",
+       "src": "Meet Sidney Gish, the 21-Year-Old Singer-Songwriter Opening for Mitski (Billboard)",
+       "q": "And then once it gets a Pitchfork review it’s like, “Oh, this has a Pitchfork review, I guess it’s a real album.” ... I was recording an album in my basement next to my rabbit the whole time"
+      },
+      {
+       "t": "She went to bed with about 7,000 monthly listeners on Spotify and woke to find she had 80,000. She put her phone down and went back to sleep.",
+       "u": "https://www.thecrimson.com/article/2024/4/16/sidney-gish-profile-tumblr-dot-com-bandcamp-camp-bedroompop-dead-arm/",
+       "src": "Arts Artist Profile: Sidney Gish, from Bandcamp to Boston Calling (The Harvard Crimson)",
+       "q": "After going to bed with about 7,000 monthly listeners on Spotify, Gish picked up her phone one morning to find that she now had 80,000. “I just put my phone down and went back to sleep,” Gish said."
+      },
+      {
+       "t": "In 2016, when she was a student, her doodles went viral: her mother, Susan, had embroidered one from her maths notes, and sold the finished pieces on Etsy.",
+       "u": "https://www.buzzfeednews.com/article/krishrach/oh-stitch-waddup",
+       "src": "This Mom Has Been Turning Her Daughter’s Doodles Into Hilariously Adorable Embroideries (BuzzFeed News)",
+       "q": "Sidney sent her a doodle from her math notes called \"'Make Good Choices' Egg,\" which her mother then embroidered. ... Sidney shared the results to her Tumblr page, where they quickly went viral. ... Susan puts all the finished artwork on her Etsy"
+      },
+      {
+       "t": "She recorded the last track of No Dogs Allowed on New Year’s Eve 2017, finished the artwork at a friend’s party that night and released the album from his house.",
+       "u": "https://lunchwithravenandcrow.com/journal/sidney-gish/",
+       "src": "Sidney Gish interview (raven + crow)",
+       "q": "It was the last thing I recorded. I then did really rough mastering, went to my friend’s NYE party, finished the art there, and posted it on Bandcamp at his house."
+      }
+     ]
+    }
+   },
+   "nf": {
+    "t": "The spoken voice in it was lifted from a 1950s film called Improve Your Personality",
+    "u": "http://www.krtuindie.org/blog/2018/10/22/qampa-sidney-gish",
+    "src": "Q&A: Sidney Gish (KRTU Indie Overnight)",
+    "q": "on “Sin Triangle,” it’s from a video called “Improve Your Personality,” which is like an instructional 50s video on how to be a better person. ... I had one of the videos bookmarked, and I just clicked around and found a chunk of speech without any music behind it."
+   }
+  }
+ },
  "about": "Song facts written and checked, waiting for John to sign them off on the Songs tab of songs/admin.html. Each fact: t the fact, u and src its source, q the words in the source that back it."
 }
