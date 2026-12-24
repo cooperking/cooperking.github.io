@@ -3,12 +3,14 @@
 const $=i=>document.getElementById(i),{esc,API,media,each,theme,filled}=QZ,{plan:order,steps:stepsOf,partName,name:nameOf,who:whose}=QZ.order;
 const [,CODE,KEY]=/^#([A-Z]{5})-([a-z0-9-]{14})$/.exec(location.hash)||[];
 const stop=t=>{$('lock').innerHTML=t};
-if(!CODE)return stop('Open this page from <a href="./">the front page</a>, with your quizmaster’s code.');
+if(!CODE)return location.replace('quizmasters.html');
+// Quizmasters sign in first. The controls inside the players' page open without
+if(!new URLSearchParams(location.search).has('in')&&!localStorage.getItem('quiz-who'))return location.replace(`quizmasters.html?to=run#${CODE}-${KEY}`);
 const inside=new URLSearchParams(location.search).has('in');
 let z,saved,sync,role='main',people=[];
 try{
   const r=await fetch(`${API}/api/quiz?code=${CODE}`,{headers:{authorization:'Bearer '+KEY}});
-  if(r.status===403)return stop('That quizmaster’s code doesn’t open a quiz. <a href="./">Go to the front page</a>');
+  if(r.status===403)return stop('This link doesn’t open a quiz any more. <a href="quizmasters.html">Go to your quizzes</a>');
   const o=await r.json();z=QZ.ready(o.quiz);saved=o.state;sync=o.sync;role=o.role||'main';people=o.masters||[];
 }catch{return stop('That didn’t get through. Check your connection and reload the page.')}
 let many=people.length>0;

@@ -3,7 +3,7 @@
 - `site/`: the pages. Edit here, then run `python3 _quiz/maker/build.py`, which writes `quizzes/` and `grifflix/quizzes/` (the front page again, at an address the Fire TV app opens inside itself).
 - `worker/`: the Cloudflare Worker `quiz-maker`, put in place by `.github/workflows/quiz-maker.yml`. It stores each quiz with its pictures and clips, and carries it live to players. Only hashes of the password and owner's key are in it.
 - `cut.src.js`: the source of `site/cut.js`, bundled with esbuild and Mediabunny.
-- Pages: `index.html` (codes, playing, making), `edit.html`, `run.html`. `screens.js` draws players' screens and is shared by all three. Players are only sent the screen being shown.
+- Pages: `index.html` (a quiz's code, and playing), `quizmasters.html` (signing in, the person's quizzes, making one), `edit.html`, `run.html`. `screens.js` draws players' screens and is shared by all three. Players are only sent the screen being shown.
 - The film clips are the ones the `quiz-live` Worker serves.
 
 `quiz/`, `quiz-2026/` and `_quiz/worker/` are the first quiz, on its own.
@@ -18,3 +18,7 @@ Cameras and talking (`call.js`, and `rtc` in the Worker) use Cloudflare Realtime
 - During a quiz a round can be passed on (`pass`), or offered to someone who is only playing (`offer`, `take`), which makes them a quizmaster. `was` keeps whose round it first was, for the running order and for their team's average.
 - Points are worked out by the page that knows the answers and shared as `pts`.
 - A quizmaster who is playing gets the controls inside the players' page (`#ctl`, `run.html?in=1`), opened and closed as turns change.
+
+## Signing in
+
+Quizmasters sign in with an email address and a six-digit code (`/api/signin`, `/api/me`, kept in the Worker's `Desk`). The codes and invitations are sent by the Song of the Day mailer (`_sotd/mailer`), signed Quizzes, with its `MAILER_URL` and `MAILER_KEY` put on the Worker by the workflow; its 100 emails a day are shared. The password for making quizzes is asked for once and remembered with the account. A quiz's own key is still what opens it: signing in keeps each person's keys, and `edit.html` and `run.html` send anyone who isn't signed in to `quizmasters.html`. The controls inside the players' page open without it.

@@ -28,3 +28,11 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4.171.1 deploy
+      - name: Give it the mailer that sends the sign-in codes
+        working-directory: _quiz/maker/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MAILER_URL: ${{ secrets.MAILER_URL }}
+          MAILER_KEY: ${{ secrets.MAILER_KEY }}
+        run: node -e 'const {MAILER_URL,MAILER_KEY}=process.env;if(MAILER_URL&&MAILER_KEY)console.log(JSON.stringify({MAILER_URL,MAILER_KEY}));else process.exit(1)' | npx --yes wrangler@4.171.1 secret bulk

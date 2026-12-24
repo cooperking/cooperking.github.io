@@ -30,21 +30,12 @@ if(TV){document.body.classList.add('tv');document.querySelector('meta[name=viewp
 <div id="call" hidden><h1>Do you want to be seen and heard?</h1><p>Only one device in each room should use its microphone.</p><form><div id="cnbox"><label for="cname">Your name, shown under your picture</label><input id="cname" maxlength="40" autocomplete="off"></div><button data-c="on" class="solid">Yes, use my camera and microphone</button><button type="button" data-c="listen">No, just watch and listen</button><button type="button" data-c="second">Another device here is already on the call</button></form><p id="cwhy" role="status"></p></div>
 <div id="ask" hidden><h1 id="askt"></h1><p>You’ll see its questions and answers, and your controls open on this screen.</p><div class="row"><button data-a="take" class="solid">Yes, I’ll run it</button><button data-a="refuse">No thanks</button></div></div>
 <div id="join" hidden><h1 id="jt">Quiz</h1><button id="in">Join the quiz</button><p>Turn your sound on. You’ll want it.</p></div>
+<p id="opening" hidden>Opening the quiz…</p>
 <main id="front" hidden>
 <div class="gate"><h1>Got a quiz code?</h1>
 <form id="cf"><input id="code" aria-label="Quiz code" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCDE"><button class="solid">Go</button></form>
-<p id="cm" role="status">Five letters to play. A quizmaster’s code opens the quiz to edit or run.</p></div>
-<div class="desk" id="deskbox">
-<section id="yours" hidden><h2>Your quizzes</h2><div id="ylist"></div></section>
-<section id="make"><h2>Make a quiz</h2>
-<form id="mf"><label>Name of the quiz<input id="mt" maxlength="60" autocomplete="off" placeholder="New Year Quiz 2027"></label>
-<fieldset><legend>Look</legend><div id="mlooks"></div></fieldset>
-<label>Password for making quizzes<input id="mp" type="password" autocomplete="current-password"></label>
-<div class="row"><button class="solid">Make it</button><button type="button" id="mfile">Open a saved quiz file</button><input id="ff" type="file" accept=".json,application/json" hidden></div>
-<p id="mm" role="status"></p></form></section>
-</div>
+<p id="cm" role="status"></p><a id="qms" href="quizmasters.html">Quizmasters: sign in</a></div>
 </main>
-<div id="codes" hidden></div>
 <script>/*DEV*/</script>
 <script src="screens.js?v=@VERSION@"></script>
 <script src="show.js?v=@VERSION@"></script>

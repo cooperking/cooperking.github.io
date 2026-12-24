@@ -35,6 +35,40 @@ export class Desk extends DurableObject {
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
     await this.ctx.storage.put('password', { salt, hash: await stretch(tidy(password), salt) });
   }
+  // ---- People who sign in with their email. Codes last ten minutes; a sign-in lasts half a year on each device
+  async code(email, ip) {
+    const s = this.ctx.storage, now = Date.now(), hour = Math.floor(now / 36e5);
+    for (const [k, most] of [['n:' + email, 6], ['n:' + ip, 30], ['n:all', 60]]) {
+      const c = await s.get(k), n = c?.hour === hour ? c.n : 0; if (n >= most) return null;
+      await s.put(k, { hour, n: n + 1 });
+    }
+    const code = pick('0123456789', 6);
+    await s.put('mail:' + email, { h: await sha(email + ':' + code), until: now + 600000, tries: 0 });
+    return code;
+  }
+  async enter(email, code) {
+    const s = this.ctx.storage, k = 'mail:' + email, m = await s.get(k);
+    if (!m || m.until < Date.now() || m.tries >= 5) return { error: 'old' };
+    if (m.h !== await sha(email + ':' + String(code).replace(/\D/g, ''))) { await s.put(k, { ...m, tries: m.tries + 1 }); return { error: 'code' }; }
+    await s.delete(k);
+    const token = pick('abcdefghijklmnopqrstuvwxyz0123456789', 40);
+    await s.put('in:' + await sha(token), { email, until: Date.now() + 180 * 864e5 });
+    return { token, email };
+  }
+  async who(token) {
+    const s = this.ctx.storage, k = 'in:' + await sha(String(token || '')), i = await s.get(k);
+    if (!i) return null; if (i.until < Date.now()) { await s.delete(k); return null; }
+    return { email: i.email, maker: false, quizzes: [], asked: [], ...await s.get('user:' + i.email) };
+  }
+  async leave(token) { await this.ctx.storage.delete('in:' + await sha(String(token || ''))); }
+  async keep(email, change) {
+    const k = 'user:' + email, u = { maker: false, quizzes: [], asked: [], ...await this.ctx.storage.get(k) };
+    if (change.maker) u.maker = true;
+    if (change.add) u.quizzes = [change.add, ...u.quizzes.filter(q => q.code !== change.add.code || q.key !== change.add.key)].slice(0, 200);
+    if (change.only) u.quizzes = u.quizzes.filter(q => change.only.includes(q.key));
+    if (change.ask) u.asked = [change.ask, ...u.asked.filter(a => a.code !== change.ask.code || a.id !== change.ask.id)].slice(0, 200);
+    await this.ctx.storage.put(k, u);
+  }
   async note(code, title) { await this.ctx.storage.put('quiz:' + code, { code, title, at: Date.now() }); }
   async drop(code) { await this.ctx.storage.delete('quiz:' + code); }
   async all() { return [...(await this.ctx.storage.list({ prefix: 'quiz:' })).values()].sort((a, b) => b.at - a.at); }
@@ -58,6 +92,7 @@ function setAt(o, path, v) {
 }
 // A screen without the list of files players fetch early
 const bare = f => { if (!f) return null; const { ahead, pics, ...o } = f; return o; };
+const mailbox = e => { const t = String(e || '').trim().toLowerCase(); return t.length < 200 && /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(t) ? t : ''; };
 const newKey = () => [4, 4, 4].map(n => pick('abcdefghjkmnpqrstuvwxyz23456789', n)).join('-');
 
 // ---- One for each quiz
@@ -79,7 +114,14 @@ export class Quiz extends DurableObject {
     if (!m.get('lock')) return null;
     return m.get('lock') === h ? 'main' : (m.get('masters') || []).find(x => x.lock === h)?.id || null;
   }
-  async names(role) { return (await this.ctx.storage.get('masters') || []).map(x => ({ id: x.id, n: x.n, ...(role === 'main' ? { key: x.key } : {}) })); }
+  // What a signed-in person sees in their list. For someone added by email, their own key as well
+  async card(key, id, email) {
+    const m = await this.ctx.storage.get(['quiz', 'masters']), x = id && (m.get('masters') || []).find(x => x.id === id && x.email === email), k = x ? x.key : key;
+    const role = k && await this.opens(k); if (!role) return null;
+    const rounds = (m.get('quiz').rounds || []).map((r, i) => owner(r) === role ? { i: i + 1, name: r.name } : null).filter(Boolean);
+    return { key: k, role, title: m.get('quiz').title, ...(role === 'main' ? {} : { n: (m.get('masters') || []).find(x => x.id === role)?.n, rounds }) };
+  }
+  async names(role) { return (await this.ctx.storage.get('masters') || []).map(x => ({ id: x.id, n: x.n, ...(role === 'main' ? { key: x.key, email: x.email } : {}) })); }
   async read(role) {
     const m = await this.ctx.storage.get(['quiz', 'rev', 'state', 'sync', 'bytes', 'rev:' + role]);
     return { quiz: seenBy(m.get('quiz'), role), role, masters: await this.names(role), ...(role === 'main' ? { out: Object.values((await this.ctx.storage.get('bin')) || {}).filter(r => owner(r) !== 'main').map(veil) } : {}), rev: (role === 'main' ? m.get('rev') : m.get('rev:' + role)) || 1, state: m.get('state'), sync: m.get('sync'), bytes: m.get('bytes') || 0 };
@@ -130,11 +172,12 @@ export class Quiz extends DurableObject {
       await s.put('quiz', quiz); this.tell(w => w.host, { edited: role });
       return { masters: await this.names(role), quiz: seenBy(quiz, role), rev: await s.get(k) };
     }
-    const s = this.ctx.storage, l = await s.get('masters') || [], quiz = await s.get('quiz'), m = l.find(x => x.id === b.id), n = String(b.n || '').trim().slice(0, 30);
+    const s = this.ctx.storage, l = await s.get('masters') || [], quiz = await s.get('quiz'), m = l.find(x => x.id === b.id), n = String(b.n || '').trim().slice(0, 30), email = mailbox(b.email);
     if (b.op === 'add') {
       if (!n || l.length >= 40) return { error: 'name' };
-      const key = newKey(); l.push({ id: pick('abcdefghijkmnpqrstuvwxyz23456789', 6), n, key, lock: await sha('quiz:' + key) });
+      const key = newKey(); l.push({ id: pick('abcdefghijkmnpqrstuvwxyz23456789', 6), n, key, ...(email ? { email } : {}), lock: await sha('quiz:' + key) });
     } else if (b.op === 'name' && m) { if (n) m.n = n; }
+    else if (b.op === 'email' && m && email) m.email = email;
     else if (b.op === 'key' && m) { m.key = newKey(); m.lock = await sha('quiz:' + m.key); for (const w of this.all()) if (this.who(w).role === m.id) w.close(4001, 'new code'); }
     else if (b.op === 'remove' && m) {
       if (quiz.rounds.some(r => r.by === m.id)) return { error: 'rounds' };
@@ -471,6 +514,14 @@ export class Quiz extends DurableObject {
   }
 }
 
+// Sends an email through John's mailer
+async function mail(env, to, subject, text) {
+  if (!env.MAILER_URL || !env.MAILER_KEY) return false;
+  try {
+    const r = await fetch(env.MAILER_URL, { method: 'POST', redirect: 'follow', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: env.MAILER_KEY, to, subject, text, name: 'Quizzes' }), signal: AbortSignal.timeout(20000) });
+    return !!(await r.json()).ok;
+  } catch { return false; }
+}
 const CODE = /^[A-Z]{5}$/;
 export default {
   async fetch(req, env) {
@@ -489,14 +540,32 @@ export default {
         const h = {}; if (req.headers.get('range')) h.range = req.headers.get('range');
         return quiz(m[1]).fetch('https://quiz/' + m[2], { headers: h });
       }
+      if (p === '/api/signin' && req.method === 'POST') {
+        const b = await req.json(), email = mailbox(b.email); if (!email) return json({ error: 'email' }, 400);
+        if (b.code) { const o = await desk.enter(email, b.code); return json(o, o.error ? 403 : 200); }
+        const c = await desk.code(email, req.headers.get('cf-connecting-ip') || 'x'); if (!c) return json({ error: 'wait' }, 429);
+        return await mail(env, email, `Your quiz code: ${c}`, `Your code to sign in is ${c}.\n\nType it on the quizmasters’ page within ten minutes.\n\nIf you didn’t ask for this, you can ignore it.`) ? json({ ok: true }) : json({ error: 'mail' }, 502);
+      }
+      // The signed-in person's quizzes: the ones they made or opened, and the ones they were added to by email
+      if (p === '/api/me') {
+        const me = await desk.who(key); if (!me) return json({ error: 'in' }, 401);
+        if (req.method === 'DELETE') { await desk.leave(key); return json({ ok: true }); }
+        if (req.method === 'POST') for (const q of ((await req.json()).add || []).slice(0, 50)) if (CODE.test(q.code) && await quiz(q.code).opens(q.key)) { await desk.keep(me.email, { add: { code: q.code, key: String(q.key).toLowerCase() } }); }
+        const now = await desk.who(key), out = [], good = [];
+        for (const q of now.quizzes) { const c = await quiz(q.code).card(q.key); if (c) { good.push(q.key); out.push({ code: q.code, ...c }); } }
+        if (good.length < now.quizzes.length) await desk.keep(me.email, { only: good });
+        for (const a of now.asked) { const c = await quiz(a.code).card(null, a.id, me.email); if (c && !out.some(q => q.code === a.code && q.key === c.key)) out.push({ code: a.code, ...c }); }
+        return json({ email: me.email, maker: now.maker, quizzes: out });
+      }
       if (p === '/api/new' && req.method === 'POST') {
         const text = await req.text(); if (text.length > TEXT_MAX) return json({ error: 'size' }, 413);
-        const b = JSON.parse(text), ok = await desk.allowed(b.password, req.headers.get('cf-connecting-ip') || 'x');
+        const b = JSON.parse(text), me = key ? await desk.who(key) : null, ok = me?.maker ? 'yes' : await desk.allowed(b.password, req.headers.get('cf-connecting-ip') || 'x');
         if (ok !== 'yes') return json({ error: ok === 'wait' ? 'wait' : 'password' }, 403);
+        if (me && !me.maker) await desk.keep(me.email, { maker: true });
         if (!b.quiz) return json({ ok: true });
         for (let i = 0; i < 20; i++) {
           const c = [0, 1, 2, 3, 4].map(n => pick(n % 2 ? 'AEIOU' : 'BDGHKLMNPRTVZ', 1)).join(''), k = await quiz(c).create(b.quiz);
-          if (k) { await desk.note(c, String(b.quiz.title || '').slice(0, 80)); return json({ code: c, key: k }); }
+          if (k) { if (me) await desk.keep(me.email, { add: { code: c, key: k } }); await desk.note(c, String(b.quiz.title || '').slice(0, 80)); return json({ code: c, key: k }); }
         }
         return json({ error: 'codes' }, 500);
       }
@@ -519,7 +588,17 @@ export default {
         if (p === '/api/films') return json({ films: JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(FILMS), c => c.charCodeAt(0)))) });
         if (p === '/api/media' && req.method === 'POST') return q.fetch('https://quiz/keep', { method: 'POST', body: req.body, headers: { 'content-type': req.headers.get('content-type') || '' } });
         if (p === '/api/sweep' && req.method === 'POST') return json({ bytes: await q.sweep((await req.json()).used || []) });
-        if (p === '/api/masters') return req.method === 'POST' ? json(await q.people_(await req.json(), role)) : json({ error: 'main' }, 403);
+        if (p === '/api/masters') {
+          if (req.method !== 'POST') return json({ error: 'main' }, 403);
+          const b = await req.json(), o = await q.people_(b, role), to = role === 'main' && mailbox(b.email);
+          if (to && !o.error && (b.op === 'add' || b.op === 'email')) {
+            const x = o.masters.find(x => b.op === 'email' ? x.id === b.id : x.email === to && x.n === String(b.n).trim().slice(0, 30));
+            if (x) await desk.keep(to, { ask: { code, id: x.id } });
+            // The invitation says who it's from and where to sign in
+            if (x && b.page && /^https?:\/\/(cooperking\.github\.io|localhost:\d+)\//.test(b.page)) o.sent = await mail(env, to, `${o.quiz.me || 'Someone'} has asked you to run a round: ${o.quiz.title}`, `Hello ${x.n},\n\n${o.quiz.me || 'The quizmaster'} would like you to write and run a round of ${o.quiz.title}. Nobody else can see your questions.\n\nSign in with this email address here:\n${b.page}\n`);
+          }
+          return json(o);
+        }
         if (req.method === 'GET') return json(await q.read(role));
         if (req.method === 'DELETE' && role !== 'main') return json({ error: 'main' }, 403);
         if (req.method === 'DELETE') { await q.wipe(); await desk.drop(code); return json({ ok: true }); }
