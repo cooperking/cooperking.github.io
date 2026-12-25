@@ -719,7 +719,7 @@ function play(c){
   const near=new BroadcastChannel('quiz-maker-'+code);
   near.onmessage=e=>{if(e.data.who&&joined)near.postMessage({joined:1})};
   addEventListener('pagehide',()=>near.postMessage({left:1}));
-  let seenAt=0,timer,other=false;
+  let seenAt=0,timer,other=false,missed=0;
   const connect=()=>{
     clearTimeout(timer);
     const w=ws=new WebSocket(`${LIVE}/${other?'?live=':'live/'}${code}`);let met=false;seenAt=Date.now();
@@ -761,7 +761,7 @@ function play(c){
       if(m.ans){(my[m.ans.r]||={})[m.ans.q]=m.ans.t;kept[m.ans.r+'/'+m.ans.q]=m.ans.t;store.set(`quiz-answers-${code}`,my);fillAll()}
       if(m.frame){const was=frame?.phones;const first=!was;put(m.frame);fresh=false;if(first||!asked)settleIn()}
     };
-    w.onclose=e=>{if(w!==ws)return;if(!met)other=!other;call?.up(false);if(e.code===4004){$('lost').textContent='This quiz has been deleted';$('lost').hidden=false;return}$('lost').textContent='Reconnecting… Your answers are safe here.';$('lost').hidden=false;clearTimeout(timer);timer=setTimeout(connect,1000+Math.random()*2000)};
+    w.onclose=e=>{if(w!==ws)return;if(!met)other=!other;call?.up(false);if(e.code===4004){$('lost').textContent='This quiz has been deleted';$('lost').hidden=false;return}missed=met?0:missed+1;$('lost').textContent=missed>2?`Still trying to connect. Check your internet, or reload the page. (${e.reason||'code '+e.code})`:'Reconnecting… Your answers are safe here.';$('lost').hidden=false;clearTimeout(timer);timer=setTimeout(connect,1000+Math.random()*2000)};
   };
   renew=()=>{const w=ws;ws=null;w?.close();call?.up(false);connect()};
   setInterval(()=>{if(ws?.readyState===1){if(Date.now()-seenAt>25000)renew();else ws.send('ping')}},8000);
