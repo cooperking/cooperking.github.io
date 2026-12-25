@@ -55,7 +55,7 @@ const TESTS = {
     const hosts = [await control(code, key), await control(code, key), await control(code, sam.key), await control(code, extra.key)];
     const late = [], sent = {}, people = await Promise.all(Array.from({ length: 25 }, (_, i) => player(code, 'Team ' + (i % 12), { on: m => { if (m.frame?.t in sent) late.push(performance.now() - sent[m.frame.t]); } })));
     hosts[0].send({ ops: [[['pos'], 'rrnd00004'], [['i'], 0], [['who'], 'main'], [['order'], people.slice(0, 12).map(p => p.team.id)]] });
-    const open = [{ id: 'rnd00004', k: 10 }];
+    const open = [{ id: 'rnd00004', k: 10 }]; hosts[0].send({ frame: frame('open', { open }) }); await Promise.all(people.map(p => p.until(m => m.frame?.t === 'open', 'the round opening')));
     for (let k = 0; k < 20; k++) {
       sent['S' + k] = performance.now(); hosts[0].send({ ops: [[['i'], k]], frame: frame('S' + k, { open }) }); hosts[1].send({ frame: frame('S' + k, { open }) });
       people.forEach((p, i) => { p.send({ ans: { r: 'rnd00004', q: k % 10, t: `t${k} ${i}` } }); if (i % 3 === k % 3) p.send({ react: k % 8 }); });
@@ -124,7 +124,33 @@ const TESTS = {
     ok(p.log.filter(m => m.react).length <= 12, `reactions let through: ${p.log.filter(m => m.react).length}`); same((await control(code, key)).hello.sync.i, 7, 'state'); same({}.bad, undefined, 'prototype');
   },
   async 'link: a control page can number its messages and hear that each is stored'() { const [code, key] = await make(), h = await control(code, key); h.send({ n: 7, ops: [[['i'], 1]] }); await h.until(m => m.got === 7, 'got'); ok(Math.abs(h.hello.now - Date.now()) < 2000, 'the service’s clock'); },
+  async 'link: a countdown started on a second page just after a press on the first reaches players'() {
+    const [code, key] = await make(), a = await control(code, key), b = await control(code, key), p = await player(code, 'Reds'), timer = { end: 1, len: 30 };
+    a.send({ ops: [[['i'], 1]], frame: frame('one') }); await p.until(m => m.frame?.t === 'one', 'screen'); b.send({ ops: [[['tend'], 1], [['tlen'], 30]], frame: frame('one', { timer }) }); await p.until(m => m.frame?.timer, 'the countdown');
+  },
+  async 'link: a change too big to store isn’t said to be stored'() {
+    const [code, key] = await make(), h = await control(code, key); for (let n = 1; n <= 7; n++) h.send({ n, ops: [[['marks', 'k' + n], 'x'.repeat(190000)]] }); h.send({ n: 8, ops: [[['marks', 'k7'], 'y']] });
+    await h.until(m => m.got === 8, 'the last'); ok(h.log.some(m => m.got === 5) && !h.log.some(m => m.got === 6 || m.got === 7), 'said to be stored: ' + h.log.map(m => m.got).filter(Boolean)); const l = (await control(code, key)).hello.sync.marks; same([l.k5?.length, l.k6, l.k7], [190000, undefined, 'y'], 'what is stored');
+  },
+  async 'media: forty screens can fetch a clip at once, during a quiz'() {
+    const [code, key] = await make(), h = await control(code, key), p = await player(code, 'Reds'), size = 8e6, body = new Uint8Array(size).map((_, i) => i * 7);
+    const { id } = await (await fetch(`${API}/api/media?code=${code}`, { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'video/mp4' }, body })).json(), url = `${API}/m/${code}/${id}`;
+    const all = Promise.all(Array.from({ length: 40 }, async () => { const r = await fetch(url); return [r.status, Buffer.compare(Buffer.from(await r.arrayBuffer()), Buffer.from(body))].join(); }));
+    const t = performance.now(); h.send({ frame: frame('meanwhile') }); await p.until(m => m.frame?.t === 'meanwhile', 'a screen'); say.push(`   a screen took ${(performance.now() - t).toFixed(0)} ms meanwhile`);
+    same([...new Set(await all)], ['200,0'], 'what they got'); ok(!p.shut && !h.shut, 'a link was lost');
+    const part = await fetch(url, { headers: { range: 'bytes=1499990-1500009' } }); same([part.status, [...new Uint8Array(await part.arrayBuffer())].join()], [206, [...body.slice(1499990, 1500010)].join()], 'a piece across two chunks');
+  },
   // ---- Secrets
+  async 'secrets: a quizmaster can’t begin another’s round, or see its options or questions that way'() {
+    const [code, key] = await make({ rounds: quiz().rounds.map(r => r.id === 'rnd00002' ? { ...r, late: true } : r) }); await second(code, key); const h = await control(code, key), p = await player(code, 'Reds'), h2 = await control(code, key);
+    h.send({ ops: [[['who'], 'main'], [['pos'], 'rrnd00001']], frame: frame('trick', { rid: 'rnd00002', clues: { ask: true, id: 'rnd00002', n: 'Two' }, open: [{ id: 'rnd00002', k: 2 }, { id: 'b-rnd00002', k: 1 }] }) }); await p.until(m => m.frame?.t === 'trick', 'screen');
+    h.send({ frame: frame('again', { clues: { ask: true, id: 'rnd00002', n: 'Two' }, open: [{ id: 'rnd00002', k: 2 }] }) }); await p.until(m => m.frame?.t === 'again', 'screen'); await h2.until(m => m.frame?.t === 'again', 'screen'); ok(!/HIDDENOPTION|Q3|Q4|"b1"/.test(JSON.stringify([p.log, h2.log, h.log])), 'something of round two got out');
+  },
+  async 'secrets: options of another’s round stop at the last question asked'() {
+    const [code, key] = await make({ rounds: [R('rnd00001', 'One', [Q('Q1', 'A1')]), R('rnd00002', 'Two', [Q('Q3', 'A3', ['first', 'z']), Q('Q4', 'A4', ['UNASKED', 'z'])], { show: 'each' })] }), sam = await second(code, key), h = await control(code, key), s = await control(code, sam.key), p = await player(code, 'Reds');
+    h.send({ ops: [[['who'], sam.id]] }); await nap(50); s.send({ frame: frame('Q3', { rid: 'rnd00002', open: [{ id: 'rnd00002', k: 1, o: [['first', 'z', 'x']] }] }) }); await p.until(m => m.frame?.t === 'Q3', 'screen');
+    s.send({ ops: [[['who'], 'main']] }); await nap(50); h.send({ frame: frame('break', { open: [{ id: 'rnd00002', k: 2 }] }) }); const f = (await p.until(m => m.frame?.t === 'break', 'screen')).frame; same(f.open[0].o?.[0]?.[0], 'first', 'the question asked'); ok(!/UNASKED/.test(JSON.stringify(f)), 'an option of a question not asked');
+  },
   async 'secrets: nothing sent to players has an answer, a hidden round or its options'() {
     const [code, key] = await make(), sam = await second(code, key), h = await control(code, key), s = await control(code, sam.key), p = await player(code, 'Reds');
     h.send({ ops: [[['who'], 'main'], [['pos'], 'rrnd00001']], frame: frame('Q1', { rid: 'rnd00001', o: ['x', 'y', 'A1'], next: 'rnd00002', open: [{ id: 'rnd00001', k: 1, o: [['x', 'y', 'A1'], ['EARLY', 'z']] }, { id: 'rnd00002', k: 2 }] }) });
@@ -168,6 +194,10 @@ const TESTS = {
   async 'handing over: someone asked while their phone was asleep is asked when it wakes'() {
     const [code, key] = await make(), h = await control(code, key), p = await player(code, 'Reds'); p.close(); await nap(80); h.send({ offer: { round: 'rnd00001', to: 't:' + p.team.id } }); await nap(80);
     const q = await player(code, { id: p.team.id, n: 'Reds' }), o = await q.until(m => m.offer, 'the question'); q.send({ take: o.offer.id }); const as = await q.until(m => m.key, 'a code'); const g = await h.until(m => m.given, 'the round moving'); same(g.given.to, as.as, 'who has it');
+  },
+  async 'handing over: the question still says who is asking after the service has slept (takes a while)'() {
+    const [code, key] = await make(), h = await control(code, key), p = await player(code, 'Reds'); p.close(); await nap(80); h.send({ offer: { round: 'rnd00001', to: 't:' + p.team.id } }); await nap(200); h.close(); await nap(13000);
+    const q = await player(code, { id: p.team.id, n: 'Reds' }), o = await q.until(m => m.offer, 'the question'); same([o.offer.n, o.offer.round], ['Alex', 'One'], 'who and what');
   },
   // ---- The call, without media
   async 'call: a place is held while a link drops, and a second page gets a place of its own'() {

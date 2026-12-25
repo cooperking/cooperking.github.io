@@ -108,8 +108,9 @@ function start(cfg,from,win){
       say('');el.classList.add('open');
       const n=names(first),row=Array.from({length:Math.max(10,rounds.length)},(_,i)=>rounds[i%rounds.length]||{c:'#1261ad',art:QZ.art(14)}).map(r=>`<i style="--c:${r.c}">${r.art}</i>`).join('');
       act.innerHTML=`<div class="fin champ" style="position:absolute"><div class="rays"></div><div class="cup">${CUP}</div>${toys()}<div class="mid"><h1><span>${n}</span></h1><h3>Champions of ${esc(cfg.title)}</h3></div><div class="conga">${row+row}</div></div>`;
-      {const m=act.querySelector('.mid'),h=m.firstElementChild;fit(h,()=>m.scrollHeight>m.clientHeight+1||h.scrollWidth>h.clientWidth+1,28)}
-      cannons(130);
+      me.refit=()=>{const m=act.querySelector('.mid');if(!m)return;const h=m.firstElementChild;fit(m.lastElementChild,()=>m.lastElementChild.offsetHeight>m.clientHeight*.36,16);fit(h,()=>m.scrollHeight>m.clientHeight+1||h.scrollWidth>h.clientWidth+1,22)};
+      me.refit();
+      me.won=performance.now();cannons(130);
     }]);
     for(let b=1;b<60;b++)c.push([WIN+b*(b<9?BAR:BAR*2),()=>cannons(b<9?60:35)]);
     c.push([WIN+12.8,()=>{cannons(110);burst(.5,.5,120,-1.57,1.3)}]);
@@ -216,5 +217,10 @@ function hal(from,name,want){
   tick();
   if(from<HALEND)me.hush=track('hal',now,d=>{t0-=d*1000},HALEND+.5,null,[6.1,SONG-.3]);
 }
-window.quizIntro={setBusy(f){busy=f},active:()=>active,lead,PRE,player,files,jingle,bell,load,wake,hal,HALEND,start,stop,END};
+// Keeps the winners above whatever covers the bottom of the screen. n: its height. people: whether everyone's pictures are there
+function above(n,people){
+  const e=run?.el;if(!e||!run.refit||run.foot===n+'/'+people+innerWidth+'x'+innerHeight)return;run.foot=n+'/'+people+innerWidth+'x'+innerHeight;
+  e.style.setProperty('--foot',n+'px');e.classList.toggle('people',!!people||n>innerHeight*.25);if(performance.now()-run.won>1200)e.classList.add('landed');run.refit();
+}
+window.quizIntro={above,setBusy(f){busy=f},active:()=>active,lead,PRE,player,files,jingle,bell,load,wake,hal,HALEND,start,stop,END};
 }

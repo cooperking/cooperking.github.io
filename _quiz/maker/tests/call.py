@@ -33,7 +33,7 @@ def trio(b):
 def basics(b):
     "three people see and hear each other, and leaving is seen at once"
     code,key,(a,c,d)=trio(b)
-    ok(a.evaluate("()=>CALL.state.quality")=='good','quality is good')
+    until(a,"()=>CALL.state.quality==='good'",'quality is good',30000)
     a.click('.face:not(.self) .big');a.wait_for_timeout(300);ok(a.evaluate("()=>!!CALL.state.front&&document.querySelectorAll('.face.front').length===1"),'bringing someone forward')
     d.close();until(a,hears(1),'one voice after leaving',4000)
 @test
@@ -93,6 +93,61 @@ def rest(b):
 def mutes(b):
     "the quizmaster's mute stops a person's sound at both ends"
     code,key,(a,c,d)=trio(b);h=page(b,'run.html#'+code+'-'+key,1280,800);i=a.evaluate("()=>CALL.state.id");h.wait_for_timeout(800);h.click('#tjoin');until(a,hears(3),'the quizmaster');h.click(f'[data-hold="{i}"]');until(a,"()=>CALL.state.held&&!CALL.debug.stream.getAudioTracks()[0].enabled",'the microphone going off');until(c,"()=>CALL.debug.got.get(%s)?.audio.muted"%json.dumps(i),'others not hearing')
+@test
+def stays(b):
+    "a microphone that was off is still off after a reload, and leaving while the browser asks turns nothing on"
+    code,key=fresh(b);a=person(b,code,'Ann');a.click('#mic');a.wait_for_timeout(300);ok(a.evaluate("()=>!CALL.state.mic"),'off');a.reload();a.wait_for_timeout(700);join(a,'Ann',True);until(a,"()=>window.CALL?.state.on&&CALL.debug.stream&&CALL.debug.pub?.connectionState==='connected'",'joining again');a.wait_for_timeout(500)
+    ok(a.evaluate("()=>!CALL.state.mic&&!CALL.debug.stream.getAudioTracks()[0].enabled"),'the microphone is off after a reload');a.evaluate("()=>CALL.mic()");a.wait_for_timeout(400);ok(a.evaluate("()=>CALL.state.mic&&CALL.debug.stream.getAudioTracks()[0].enabled"),'and goes on when asked')
+    r=a.evaluate("""async()=>{const g=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices),given=[];let go;const wait=new Promise(y=>{go=y});navigator.mediaDevices.getUserMedia=async w=>{await wait;const s=await g(w);given.push(...s.getTracks());return s};
+      const sent=[],c=QuizCall({code:'TESTS',send:m=>sent.push(m.rtc.op),box:null,loud:()=>false,boss:()=>false});c.up(true);const one=c.start({name:'x',media:true}),two=c.start({name:'x',media:true});c.stop();go();await one;await two;await new Promise(r=>setTimeout(r,300));return[c.state.on,sent,given.length,given.every(t=>t.readyState==='ended')]}""");ok(not r[0]and not r[1]and r[2]==4 and r[3],'left while being asked: %s'%r)
+@test
+def refusal(b):
+    "a browser that refuses isn't asked over and over"
+    code,key,(a,c,d)=trio(b)
+    a.evaluate("""()=>{window.asks=0;navigator.mediaDevices.getUserMedia=async()=>{asks++;throw new DOMException('no','NotAllowedError')};const m=CALL.debug.stream.getAudioTracks()[0];m.stop();m.dispatchEvent(new Event('ended'))}""")
+    for _ in range(12):a.wait_for_timeout(700);a.evaluate("()=>{document.body.click();document.dispatchEvent(new Event('visibilitychange'))}")
+    n=a.evaluate("()=>asks");ok(n==2,'asked twice at most: %s'%n);a.evaluate("()=>CALL.mic()");a.wait_for_timeout(900);n=a.evaluate("()=>asks");ok(n==3,'the button asks once: %s'%n);ok(a.evaluate("()=>CALL.state.lost.mic&&CALL.state.has"),'the button stays')
+    a.evaluate("()=>{delete navigator.mediaDevices.getUserMedia;CALL.mic()}");until(a,"()=>CALL.state.heard&&!CALL.state.lost.mic",'the microphone coming back')
+@test
+def wheel(b):
+    "nothing goes round for ever once a person who couldn't be heard has left"
+    code,key=fresh(b);a=person(b,code,'Ann');x=person(b,code,'Bob')
+    until(x,hears(1),'Ann');r=x.evaluate("""async()=>{const sent=[];let c;const ear=m=>setTimeout(()=>c.hear(m)),answers={join:{id:'me',token:'t',pub:false,sub:false},pull:{tracks:[]}};
+      c=QuizCall({code:'TESTS',send:({rtc:m})=>{sent.push(m.op);ear({re:m.n,ok:true,...answers[m.op],...(m.op==='pull'?{tracks:m.want.map(w=>({...w,mid:null}))}:{})})},box:null,loud:()=>false,boss:()=>false});
+      c.up(true);await c.start({name:'x',media:false});const who=g=>({rtc:0,talk:{quiet:false,held:[],hidden:[]},people:[{id:'other',n:'O',live:'a',mic:true,cam:false,g}]});c.hear(who(1));await new Promise(r=>setTimeout(r,300));const one=sent.filter(o=>o==='pull').length;
+      c.hear(who(2));await new Promise(r=>setTimeout(r,300));const two=sent.filter(o=>o==='pull').length;c.hear({...who(2),people:[]});await new Promise(r=>setTimeout(r,500));
+      const real=setTimeout;let n=0;window.setTimeout=(f,t,...a)=>{if(t===500)n++;return real(f,t,...a)};await new Promise(r=>real(r,5000));window.setTimeout=real;c.stop();return[one,two,n]}""")
+    ok(r[0]==1 and r[1]==2,'someone who starts again is asked for at once: %s'%r);ok(r[2]<2,'still going round: %s'%r)
+@test
+def oldTv(b):
+    "the call uses nothing newer than the browser of an old television"
+    t=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','site','call.js')).read()
+    ok(not re.search(r"\.at\(|findLast|structuredClone|hasOwn|toSorted|toSpliced|toReversed|groupBy|AbortSignal\.|randomUUID|\bstatic\{|\bawait import",t),'newer methods')
+    code,key,(a,c,d)=trio(b)
+    x=page(b,'about:blank',960,540,tv=True);x.add_init_script(HOOK+";delete Array.prototype.at;delete String.prototype.at;delete Object.hasOwn;delete window.structuredClone;delete HTMLMediaElement.prototype.setSinkId;delete navigator.audioSession");x.goto(B+'?tv=1#'+code);x.wait_for_timeout(900)
+    x.click('#in',force=True);x.wait_for_timeout(500);x.locator('[data-c=voices]:visible').first.click();until(x,hears(3),'three voices on a TV');until(x,sees(3),'three pictures on a TV')
+    a.evaluate("()=>CALL.mic()");x.wait_for_timeout(500);ok(x.evaluate("()=>CALL.state.people.some(p=>!p.mic)"),'a microphone off is shown')
+@test
+def iphone(b):
+    "on an iPhone, a microphone that can't be changed or stays silent after a phone call comes back"
+    code,key=fresh(b);c=b.new_context(viewport={'width':390,'height':844},user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1');c.add_init_script(HOOK+";delete HTMLMediaElement.prototype.setSinkId");x=c.new_page();x.on('pageerror',lambda e:ok(False,str(e)[:300]));x.goto(B+'#'+code);x.wait_for_timeout(700);join(x,'Ann',True);until(x,"()=>window.CALL?.state.on&&CALL.debug.pub?.connectionState==='connected'",'joining')
+    d=person(b,code,'Bob');until(d,hears(1),'Ann');l=x.evaluate("()=>CALL.devices()")
+    x.evaluate("""async id=>{const g=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);let n=0;navigator.mediaDevices.getUserMedia=async w=>{if(n++<1)throw new DOMException('busy','NotReadableError');return g(w)};window.was=CALL.debug.stream;await CALL.use({mic:id}).catch(()=>{})}""",l['mics'][-1]['id'])
+    until(x,"()=>CALL.debug.stream&&CALL.debug.stream!==was&&CALL.debug.stream.getAudioTracks()[0].readyState==='live'",'the microphone after a change that failed',6000)
+    x.evaluate("()=>{const t=CALL.debug.stream.getAudioTracks()[0];window.was=CALL.debug.stream;Object.defineProperty(t,'muted',{value:true});t.dispatchEvent(new Event('mute'))}")
+    until(d,"()=>CALL.state.people.some(p=>p.n==='Ann'&&!p.mic)",'others being told',5000);x.evaluate("()=>document.dispatchEvent(new Event('visibilitychange'))")
+    until(x,"()=>CALL.debug.stream&&CALL.debug.stream!==was&&CALL.state.heard",'the microphone after a phone call',8000);until(d,"()=>CALL.state.people.some(p=>p.n==='Ann'&&p.mic)",'others being told',5000)
+@test
+def many(b):
+    "twelve people, one joining while everyone is being muted"
+    code,key=fresh(b);a=person(b,code,'Ann',True,1200,700);h=page(b,'run.html#'+code+'-'+key,1280,800);h.wait_for_timeout(800);h.click('#tjoin');until(a,hears(1),'the quizmaster')
+    x=page(b,'about:blank',700,600);x.goto(B+'#'+code);x.wait_for_timeout(500)
+    crowd="""async([code,from,to])=>{window.all||=[];for(let i=from;i<to;i++){const w=new WebSocket(QZ.API.replace(/^http/,'ws')+'/live/'+code);await new Promise(y=>{w.onopen=y});
+      const c=QuizCall({code:code+i,send:o=>w.send(JSON.stringify(o)),box:null,loud:()=>false,boss:()=>false});w.onmessage=e=>{const m=JSON.parse(e.data);if(m.rtc)c.hear(m.rtc)};all.push(c);c.up(true);c.rest(true);await c.start({name:'P'+i,media:true})}}"""
+    x.evaluate(crowd,[code,0,9]);until(a,hears(10),'ten voices',60000);until(a,sees(10),'ten pictures',60000)
+    h.click('#tmute');x.evaluate(crowd,[code,9,10]);until(a,hears(11),'eleven voices',30000);until(a,sees(11),'eleven pictures',30000)
+    x.wait_for_timeout(600);ok(x.evaluate("()=>all.length===10&&all.every(c=>c.state.held&&!c.debug.stream.getAudioTracks()[0].enabled)"),'a microphone is on while everyone is muted');r=a.evaluate("()=>[...CALL.debug.got.values()].map(g=>[CALL.state.people.find(p=>p.id===g.id).host,g.audio.muted])");ok(all(m!=host for host,m in r),'only the quizmaster is heard: %s'%r)
+    h.click('#tmute');x.wait_for_timeout(700);ok(x.evaluate("()=>all.every(c=>c.debug.stream.getAudioTracks()[0].enabled)"),'on again');x.evaluate("()=>all.forEach(c=>c.stop())");until(a,hears(1),'the others leaving',6000)
 want=sys.argv[1] if len(sys.argv)>1 else ''
 with sync_playwright() as p:
     for name,f in T.items():

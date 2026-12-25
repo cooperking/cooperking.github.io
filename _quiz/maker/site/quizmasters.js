@@ -76,7 +76,7 @@ function next(q){
   const wait=z.rounds.map((r,i)=>({r,i,p:people.find(p=>p.id===r.by)})).find(x=>x.p&&!x.r.q.length&&!x.r.bonus);
   if(wait)return[`Remind ${wait.p.n}`,{p:wait.p},`${wait.p.n} hasn’t started round ${wait.i+1}.`];
   if(!w)return['Say when it starts',page('edit',q,'?at=look'),'The questions are ready.'];
-  return['Run the quiz',run,left>0?'Everything’s ready. Try your controls before the day.':'Everything’s ready.'];
+  return left>4*36e5?['Rehearse',page('run',q,'?rehearse=1'),'Everything’s ready. Practise before the day.']:['Run the quiz',run,'Everything’s ready.'];
 }
 function cardOf(q,i){
   const d=q.d,z=d?.z,T=theme(z?.theme),w=+z?.when||0,m=z&&M.length(z);let body='<p class="wait">Looking at how it’s going…</p>';
@@ -109,12 +109,12 @@ $('yours').onclick=e=>{
 };
 // What an invited quizmaster sees first: who asked, what for, when, and one thing to press
 async function show(q){
-  const d=await detail(q),z=d?.z,T=theme(z?.theme),{code,title}=q,own=z?z.rounds.map((r,i)=>({r,i})).filter(({r})=>r.by===d.role):q.rounds.map(r=>({r,i:r.i-1})),n=own.reduce((n,{r})=>n+(r.q||[]).filter(filled).length,0),one=own.length===1,w=+z?.when||0,first=own.find(({r})=>!(r.q||[]).some(filled))||own[0];
+  const d=await detail(q),z=d?.z,T=theme(z?.theme),{code,title}=q,own=z?z.rounds.map((r,i)=>({r,i})).filter(({r})=>r.by===d.role):q.rounds.map(r=>({r,i:r.i-1})),n=own.reduce((n,{r})=>n+(r.q||[]).filter(filled).length,0),one=own.length===1,w=+z?.when||0,first=own.find(({r})=>!(r.q||[]).some(filled))||own[0],[go,to]=d?next(q):[n?`Carry on with your ${one?'round':'rounds'}`:'Write your round',page('edit',q)],join=go.startsWith('Join');
   $('codes').className='hello';$('codes').style.cssText=`--a:${T.join[0]};--d:${T.join[1]};--b:${T.acc};--o:${T.on}`;
   $('codes').innerHTML=`<div>${first?.r.art!==undefined?`<i class="ha">${art(first.r.art)}</i>`:''}<h1 style='font-family:${T.fam},Gabarito,sans-serif'>Hello, ${esc(q.n)}</h1><p class="lead">${own.length?`${esc(z?.me||'You’ve been asked')} ${z?.me?'would like you ':''}to write and run ${one?`round ${own[0].i+1}`:`${own.length} rounds`} of <b>${esc(title||'a quiz')}</b>${one&&own[0].r.name?`: ${esc(own[0].r.name)}`:''}.`:`You’re a quizmaster for <b>${esc(title||'this quiz')}</b>. You can add a round of your own.`}</p>${w?`<p class="lead"><b>${esc(M.when(w))}</b></p>`:''}
-<div class="row"><a class="go" href="${page('edit',q,first?.r.id?`?at=${first.r.id}`:'')}">${n?`Carry on with your ${one?'round':'rounds'}`:own.length?`Write your ${one?'round':'rounds'}`:'Add a round'}</a><button id="cx">Not now</button></div>
-<ol><li><b>Write it when you like.</b> Eight to twelve questions takes about ten minutes. It saves as you go, and nobody else can see your questions.</li><li><b>On the day, join the quiz as a player.</b> The players’ code is <b class="pc">${esc(code)}</b>.</li><li><b>When it’s your turn, your controls open by themselves.</b> You press Next, and everyone’s screen follows.</li></ol></div>`;
-  $('codes').hidden=false;$('front').inert=true;$('cx').onclick=unshow;const h=$('codes').querySelector('h1');h.tabIndex=-1;h.focus({preventScroll:true});
+<div class="row"><a class="go" href="${esc(to)}">${esc(go)}</a>${join&&own.length?`<a class="alt" href="${page('edit',q,`?at=${own[0].r.id}`)}">Look over your ${one?'round':'rounds'}</a>`:'<button id="cx">Not now</button>'}</div>
+${join?'<p class="lead">When it’s your turn, your controls open by themselves.</p>':'<ol><li><b>Write it when you like.</b> Eight to twelve questions takes about ten minutes. It saves as you go, and nobody else can see your questions.</li><li><b>On the day, open this page again.</b> You play like everyone else.</li><li><b>When it’s your turn, your controls open by themselves.</b> You press Next, and everyone’s screen follows.</li></ol>'}</div>`;
+  $('codes').hidden=false;$('front').inert=true;if($('cx'))$('cx').onclick=unshow;const h=$('codes').querySelector('h1');h.tabIndex=-1;h.focus({preventScroll:true});
 }
 const unshow=()=>{$('codes').hidden=true;$('front').inert=false};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('codes').hidden&&!dlg.open)unshow()});
@@ -147,7 +147,7 @@ async function make(quiz){
 $('mf').onsubmit=async e=>{
   e.preventDefault();const title=$('mt').value.trim();if(!title)return say('mm','Give the quiz a name first.');
   say('mm','Making it…');
-  try{const z=QZ.blank(title,look);for(const r of z.rounds)r.q=[];const b=await make(z);if(b)location.href=page('edit',b,'?at=look')}catch{say('mm','That didn’t get through. Check your connection and try again.')}
+  try{const z=QZ.blank(title,look);for(const r of z.rounds)r.q=[];const b=await make(z);if(b)location.href=page('edit',b,z.rounds[0]?`?at=${z.rounds[0].id}`:'')}catch{say('mm','That didn’t get through. Check your connection and try again.')}
 };
 // A saved quiz file holds the questions with their pictures, sounds and clips
 $('mfile').onclick=()=>{$('ff').click()};

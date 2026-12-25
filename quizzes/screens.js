@@ -184,7 +184,7 @@ const pic=(u,t)=>`<figure><img decoding="sync" src="${u}" alt="${esc(t)}"></figu
 const mine=(r,q)=>`<em class="mine" data-r="${esc(r)}" data-q="${+q}"></em>`;
 const TICK='<svg class="tick" viewBox="0 0 100 100" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" d="m18 54 22 22 42-50"/></svg>';
 // The choices, each with its letter. The right one is marked once the answer is given
-const opts=(o,a,land)=>`<ul class="opts ${o.some(x=>x.length>22)?'wide':''} ${a?'done':''}">${o.map((x,i)=>{const r=a&&flat(x)===flat(a.a);return `<li class="${a?r?'right':'wrong':''}"><b>${'ABCDEF'[i]}</b><span>${esc(x)}</span>${r?`${TICK}<em class="vh">, the answer</em>${land?fly(9):''}`:''}</li>`}).join('')}</ul>`;
+const opts=(o,a,land)=>`<ul class="opts ${o.some(x=>x.length>22)?'wide':o.length%2===0&&o.every(x=>x.length<17&&x.split(' ').every(w=>w.length<11))?'short':''} ${a?'done':''}">${o.map((x,i)=>{const r=a&&flat(x)===flat(a.a);return `<li class="${a?r?'right':'wrong':''}"><b>${'ABCDEF'[i]}</b><span>${esc(x)}</span>${r?`${TICK}<em class="vh">, the answer</em>${land?fly(9):''}`:''}</li>`}).join('')}</ul>`;
 const choice=x=>Array.isArray(x)&&x.length>1?x.slice(0,6).map(String):null;
 const PLATE={
   cheese:`<svg viewBox="0 0 240 170" aria-hidden="true"><ellipse cx="122" cy="154" rx="112" ry="13" fill="#1c1420" opacity=".35"/><path d="M14 138h214l-14 16H28z" fill="#a8642c"/><path d="M14 138h214v5H14z" fill="#c98243"/><path d="M92 92 196 66q14 8 14 26v46H92z" fill="#f6b91c"/><path d="M92 92 196 66q14 8 14 26z" fill="#ffd968"/><path d="M92 92h118v7H92z" fill="#e09d0c"/><circle cx="118" cy="116" r="9" fill="#d18f08"/><circle cx="152" cy="126" r="7" fill="#d18f08"/><circle cx="178" cy="111" r="11" fill="#d18f08"/><circle cx="150" cy="84" r="4" fill="#e0a51c"/><path d="M30 22h46q5 46-23 50-28-4-23-50z" fill="#fff" opacity=".3"/><path d="M29.500 40h47q-2 29-23.500 32-21.500-3-23.500-32z" fill="#c4183c"/><path d="M50 71h6v55h-6z" fill="#fff" opacity=".6"/><ellipse cx="53" cy="131" rx="23" ry="6" fill="#fff" opacity=".6"/><path d="M36 28q-1 14 3 24" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>${[[213,124],[223,131],[203,131],[213,137],[228,120],[218,113]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7.500" fill="#6d3a86"/><circle cx="${x-2}" cy="${y-3}" r="2" fill="#c49ad6"/>`).join('')}</svg>`,
@@ -247,13 +247,13 @@ function render(f,code,by){
     }
     case'card':return{h:title(f.p,f.h,+f.art,o),css:dark};
     case'title':return{h:title(f.p,f.h,+f.art,o),css};
-    case'list':return{h:page(f.top,`<div class="recap qa ${items.length<5?'few':''}"><ol style="--n:${Math.ceil(items.length/2)}">${items.map((x,i)=>`<li class="${x.a!==undefined&&(fresh?0:old.items)<=i?'new':''}"><b>${i+1}</b><span>${esc(x.t)}${x.a!==undefined?`<br><strong>${esc(x.a)}</strong>${mine(f.rid,i)}`:'<br class="hush"><u class="hush">–</u>'}</span></li>`).join('')}</ol></div>`,o),css};
-    case'all':{const p=items.some(x=>x.m);return{h:page(f.top,`<div class="recap ${p?'pics':items.length<5?'few':''}"><h2>All ${items.length===10?'ten ':''}questions</h2><ol style="--n:${Math.ceil(items.length/2)}">${items.map((x,i)=>{const c=choice(x.o);return `<li><b>${i+1}</b>${x.m?pic(U(x.m),'Picture '+(i+1)):`<span>${esc(x.t)}${c?`<small class="ch">${c.map((y,k)=>`<span><b>${'ABCDEF'[k]}</b> ${esc(y)}</span>`).join(' ')}</small>`:''}</span>`}</li>`}).join('')}</ol></div>`,o),css}}
+    case'list':return{h:page(f.top,`<div class="recap qa ${items.length<5?'few':items.length<8?'mid':''}"><ol style="--n:${Math.ceil(items.length/2)}">${items.map((x,i)=>`<li class="${x.a!==undefined&&(fresh?0:old.items)<=i?'new':''}"><b>${i+1}</b><span>${esc(x.t)}${x.a!==undefined?`<br><strong>${esc(x.a)}</strong>${mine(f.rid,i)}`:'<br class="hush"><u class="hush">–</u>'}</span></li>`).join('')}</ol></div>`,o),css};
+    case'all':{const p=items.some(x=>x.m);return{h:page(f.top,`<div class="recap ${p?'pics':items.length<5?'few':items.length<8?'mid':''}"><h2>All ${items.length===10?'ten ':''}questions</h2><ol style="--n:${Math.ceil(items.length/2)}">${items.map((x,i)=>{const c=choice(x.o);return `<li><b>${i+1}</b>${x.m?pic(U(x.m),'Picture '+(i+1)):`<span>${esc(x.t)}${c?`<small class="ch">${c.map((y,k)=>`<span><b>${'ABCDEF'[k]}</b> ${esc(y)}</span>`).join(' ')}</small>`:''}</span>`}</li>`}).join('')}</ol></div>`,o),css}}
     case'q':{
       const m=f.m,on=f.ans,show=on&&f.am?f.am:m,box=show&&show.k==='pic',clip=show&&!box,text=String(f.t||''),ch=choice(f.o),hit=!!ch&&!!on&&ch.some(x=>flat(x)===flat(on.a));
       const n=+f.i+1,head=f.eg?`<p class="n eg">${esc(f.eg)}</p>`:`<p class="n ${n>9?'two':''}">${badge(look)}<b>${n}</b></p>`;
       const opened=box&&(fresh||(land&&f.am));
-      return{h:page(f.top,`<div class="q ${show?'pic':''} ${clip?'bonus':''} ${ch?'pick':''} ${land?'told':''}" style="--f:${size(text.length+(ch?40:0),!!show)};--fp:${show||ch?26:text.length<30?46:text.length<90?36:text.length<150?30:25}px">${box?pic(U(show),'Picture '+n).replace('<figure>',`<figure class="${opened?'opens':''}">`):clip?spot(show):''}<div class="qt">${head}<div class="tx"><h2>${esc(text)}</h2>${ch?opts(ch,on,land):''}</div></div></div>${band(on,land,!!ch&&(!on||hit))}${on&&f.rid?mine(f.rid,f.i):''}`,o),css};
+      return{h:page(f.top,`<div class="q ${show?'pic':''} ${clip?'bonus':''} ${ch?'pick':''} ${land?'told':''}" style="--f:${size(text.length+(ch?12:0),!!show)};--fp:${show?26:ch?(text.length<60?32:26):text.length<30?46:text.length<90?36:text.length<150?30:25}px">${box?pic(U(show),'Picture '+n).replace('<figure>',`<figure class="${opened?'opens':''}">`):clip?spot(show):''}<div class="qt">${head}<div class="tx"><h2>${esc(text)}</h2>${ch?opts(ch,on,land):''}</div></div></div>${band(on,land,!!ch&&(!on||hit))}${on&&f.rid?mine(f.rid,f.i):''}`,o),css};
     }
   }
   return{h:'',css:''};
@@ -316,18 +316,20 @@ function fitting(){
   if(q){
     const h=$1('h2',q),tx=$1('.qt',q),o=$1('.opts',q),fig=$1('figure,#spot',q),stacked=fig&&getComputedStyle(q).gridTemplateColumns.trim().split(' ').length<2;
     const room=()=>q.clientHeight*(stacked&&!q.classList.contains('bonus')?.62:1),wide=()=>h.scrollWidth>h.clientWidth+1||(o&&[...o.querySelectorAll('span')].some(s=>s.scrollWidth>s.clientWidth+1));
+    q.style.removeProperty('--k');const px=e=>e?parseFloat(getComputedStyle(e).fontSize):99,base=Math.min(px(h),px(o)),least=n=>Math.min(1,n/base);
     const run=(over,min)=>{q.style.removeProperty('--k');for(let k=1;k>min&&over();){k*=.93;q.style.setProperty('--k',k.toFixed(3))}};
-    run(()=>tx.offsetHeight>room()||wide(),.5);
+    run(()=>tx.offsetHeight>room()||wide(),least(tv?18:17));
     // A word too long for any line is broken instead
-    if(wide()||tx.offsetHeight>room()){main.classList.remove('fitting');run(()=>tx.offsetHeight>room()*.8,.3);main.classList.add('fitting')}
+    if(wide()){main.classList.remove('fitting');run(()=>tx.offsetHeight>room(),least(tv?18:16));main.classList.add('fitting')}
     q.classList.toggle('spill',tx.offsetHeight>room()+2);
   }
   const a=$1('.ans.on',main);if(a){const b=$1('b',a),s=$1(':scope>span',a),tall=e=>e?e.offsetHeight:0,over=()=>!narrow&&tall(b)+tall(s)+(s?8:0)>a.clientHeight||(b&&b.scrollWidth>b.clientWidth+1);if(b)shrink(b,over,low);if(s)shrink(s,over,16)}
-  const t=$1('.title h2',main);if(t)shrink(t,()=>t.scrollWidth>t.clientWidth+1||t.parentNode.offsetHeight>t.closest('.title').clientHeight*(narrow&&!H?.6:.96),20);
+  const t=$1('.title h2',main);if(t)shrink(t,()=>t.scrollWidth>t.clientWidth+1||t.parentNode.offsetHeight>t.closest('.title').clientHeight*(narrow&&!H&&t.closest('.title').querySelector('.disc')?.offsetParent?.6:.96),20);
   const l=$1('.recap ol',main);if(l&&!narrow&&!l.querySelector('input')){const r=l.closest('.recap');shrink(l,()=>r.scrollHeight>r.clientHeight+1,tv?18:16)}
   const say=$1('.hello .say',main);if(say){const g=$1('h1',say);shrink(g,()=>g.scrollWidth>g.clientWidth+1||say.offsetHeight>say.parentNode.clientHeight+1,24)}
   main.querySelectorAll('#lead div').forEach(r=>{const n=r.children[1];shrink(n,()=>n.scrollHeight>r.clientHeight+2||n.scrollWidth>n.clientWidth+1,14)});
   main.classList.remove('fitting');
+  main.querySelectorAll('#lead div').forEach(r=>{const n=r.children[1],over=()=>n.scrollHeight>r.clientHeight+2;if(over())shrink(n,over,14)});
 }
 // A picture's box is cut to the picture's own shape
 function shape(i){

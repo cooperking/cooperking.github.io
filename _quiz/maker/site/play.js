@@ -16,6 +16,7 @@ function put(f){
   const now=JSON.stringify([f.k,f.at,f.title,f.theme,f.c,f.r,f.i,f.t,f.m,f.am,f.ans,f.items,f.rows,f.h,f.p,f.top,f.back,f.end,f.lines,f.eg,f.pic,f.o,f.last,f.when,f.join]);
   if(now===last){if(f.check&&f.check!==checked){checked=f.check;soundCheck()}sheet();clues(f.clues);yours();return clip(c)}
   setTimeout(callButtons);
+  if(TV&&f.k!=='hold'&&!joining)untouched();
   checked=f.check;closeCheck();park();last=now;ended_=false;document.body.classList.remove('party');saving(f);
   clues(f.clues);$('scb').hidden=true;$('zoom').hidden=true;
   if(['intro','win','hal'].includes(f.k)){
@@ -26,7 +27,7 @@ function put(f){
   }
   quizIntro.stop();
   const p=render(view(f),code,fits&&document.body.classList.contains('cams'));
-  document.body.style.cssText=p.css;$('root').innerHTML=p.h;
+  document.body.style.cssText=p.css;$('root').innerHTML=p.h;if(tapped&&f.k==='q'&&f.o&&!f.ans)tiles(f);
   $('scb').hidden=f.k!=='hold'||!!preview;
   if(TV&&f.cams&&f.k==='hold'&&!(f.join&&QZ.qr))$('root').querySelector('#hold p')?.insertAdjacentHTML('afterend','<p class="tvcam">To be seen and heard, join on a phone or laptop too.</p>');
   if(f.k==='list')requestAnimationFrame(()=>[...document.querySelectorAll('#root .recap li strong')].pop()?.closest('li').scrollIntoView({block:'nearest'}));else scrollTo(0,0);yours();sheet();clip(c);
@@ -161,7 +162,7 @@ function clues(c){
   $('cb').hidden=!c;document.body.classList.toggle('clued',!!c);
   if(!c){$('cs').hidden=true;return}
   if(!Array.isArray(c.q))c={...c,q:[]};
-  $('cb').innerHTML=`<span>Look back: ${esc(c.n)}</span>`;if(!$('cs').hidden&&$('cs').dataset.id===c.id)return;
+  $('cb').innerHTML=`Look back<span>: ${esc(c.n)}</span>`;if(!$('cs').hidden&&$('cs').dataset.id===c.id)return;
   $('cs').hidden=true;$('cs').dataset.id=c.id;$('cs').querySelector('h2').textContent=c.n;
   $('cs').querySelector('ol').innerHTML=c.q.map((t,i)=>`<li>${esc(t)}${me&&open(c.id)?field(c.id,i,''):''}</li>`).join('');fill($('cs'));
 }
@@ -180,20 +181,25 @@ function remember(f){
   if(Array.isArray(f.items))f.items.forEach((x,q)=>{if(x.o)keep(f.rid,q,x.o);word(f.rid,q,x.t)});
 }
 const able=()=>!!me&&!!frame?.phones&&!TV;
-// A question whose choices can be tapped on this screen is drawn without them
+// A list whose choices can be tapped on this screen is drawn without them
 let tapped=false;
 function view(f){
   tapped=able()&&!!f.rid&&!!open(f.rid);if(!tapped)return f;
-  if(f.k==='q'&&f.o&&!f.ans)return{...f,o:undefined};
   if(f.k==='all'&&Array.isArray(f.items))return{...f,items:f.items.map(({o,...x})=>x)};
   return f;
 }
 const about=(r,q)=>`Answer to question ${+q+1}${texts[r]?.[q]?': '+texts[r][q]:''}`;
-const field=(r,q,label)=>opts[r]?.[q]?`<div class="choose" role="group" aria-label="${esc(about(r,q))}" data-r="${esc(r)}" data-q="${q}">${label?`<span>${label}</span>`:''}<div class="${opts[r][q].some(t=>t.length>16)?'long':''}">${opts[r][q].map((t,i)=>`<button type="button" data-v="${esc(t)}" aria-pressed="false"><b>${'ABCDEF'[i]}</b><span>${esc(t)}</span></button>`).join('')}</div><i></i></div>`
+const choice=(t,i)=>`<button type="button" data-v="${esc(t)}" aria-pressed="false"><b>${'ABCDEF'[i]}</b><span>${esc(t)}</span></button>`;
+// Turns the choices on a question's screen into buttons
+function tiles(f){
+  const u=$('root').querySelector('.opts'),l=opts[f.rid]?.[f.i];if(!u||!l)return;const d=document.createElement('div');
+  d.className=u.className+' choose';d.dataset.r=f.rid;d.dataset.q=f.i;d.setAttribute('role','group');d.setAttribute('aria-label',about(f.rid,f.i));d.innerHTML=l.map(choice).join('')+'<i></i>';u.replaceWith(d);
+}
+const field=(r,q,label)=>opts[r]?.[q]?`<div class="choose" role="group" aria-label="${esc(about(r,q))}" data-r="${esc(r)}" data-q="${q}">${label?`<span>${label}</span>`:''}<div class="n${opts[r][q].length} ${opts[r][q].some(t=>t.length>16)?'long':''}">${opts[r][q].map(choice).join('')}</div><i></i></div>`
   :`<label class="af">${label?`<span>${label}</span>`:''}<input data-r="${esc(r)}" data-q="${q}" maxlength="200" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${frame?.k==='q'?'done':'next'}" aria-label="${esc(about(r,q))}"><i></i></label>`;
 function fill(box){
   box.querySelectorAll('input[data-r]').forEach(i=>{if(document.activeElement!==i)i.value=my[i.dataset.r]?.[i.dataset.q]||'';mark(i)});
-  box.querySelectorAll('.choose').forEach(c=>{const v=my[c.dataset.r]?.[c.dataset.q]||'';c.querySelectorAll('[data-v]').forEach(b=>{const on=!!v&&plain(b.dataset.v)===plain(v);b.setAttribute('aria-pressed',on);if(on&&!b.querySelector('i'))b.append(c.querySelector('i'))});mark(c)});
+  box.querySelectorAll('.choose').forEach(c=>{const v=my[c.dataset.r]?.[c.dataset.q]||'';c.querySelectorAll('[data-v]').forEach(b=>{const on=!!v&&plain(b.dataset.v)===plain(v);b.setAttribute('aria-pressed',on);if(on&&!b.querySelector('i'))b.append(c.querySelector('i'))});c.classList.toggle('set',!!c.querySelector('[aria-pressed=true]'));mark(c)});
 }
 const fillAll=()=>{for(const i of ['sheet','cs','ms','root'])fill($(i));nudge()};
 function mark(e){
@@ -232,8 +238,8 @@ function sheet(){
   // Each question in a list has its box under it. Otherwise the boxes are in a sheet under the screen
   const list=!!o&&f.k==='all';document.body.classList.toggle('inline',list);
   if(list){document.querySelectorAll('#root .recap li').forEach((li,i)=>{if(i<o.k&&!li.querySelector('.af,.choose'))li.insertAdjacentHTML('beforeend',field(o.id,i,''))});fill($('root'))}
-  const show=!!o&&!list&&(f.k==='title'?!!f.boxes:f.k==='q'&&!f.ans),one=show&&f.k==='q';
-  document.body.classList.toggle('boxes',show&&!one);document.body.classList.toggle('picks',one&&!!opts[o.id]?.[f.i]);
+  const tile=$('root').querySelector('.opts.choose'),show=!!o&&!list&&!tile&&(f.k==='title'?!!f.boxes:f.k==='q'&&!f.ans),one=show&&f.k==='q';if(tile)fill($('root'));
+  document.body.classList.toggle('boxes',show&&!one);document.body.classList.toggle('picks',!!tile||one&&!!opts[o.id]?.[f.i]);
   callButtons();
   const now=show?JSON.stringify([o.id,one?f.i:'all',one?0:o.k,one?opts[o.id]?.[f.i]:opts[o.id]]):'';nudge();
   if(now===drawn){fill($('sheet'));return}
@@ -264,6 +270,8 @@ function yours(){
   document.querySelectorAll('.mine').forEach(e=>{
     const {r,q}=e.dataset,t=me&&f.phones?my[r]?.[q]:'',a=f.k==='q'?f.ans?.a:f.items?.[q]?.a,yes=!!t&&got(r,q,a),h=t?`<span>You said ${esc(t)}</span>${yes?TICK+'<b>Got it</b>':''}`:'';
     if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;e.classList.toggle('yes',yes)}
+    if(f.k!=='q')return;e.parentNode.classList.toggle('said',!!t);
+    e.parentNode.querySelectorAll('.opts li').forEach(l=>{const on=!!t&&plain(l.querySelector('span').textContent)===plain(t);if(on&&!l.querySelector('small'))l.insertAdjacentHTML('beforeend','<small>You</small>');else if(!on)l.querySelector('small')?.remove()});
   });
 }
 $('mya').onclick=()=>{
@@ -281,7 +289,7 @@ const mineCall=()=>store.get(`quiz-call-${code}`);
 function lobby(){
   if($('join').hidden)return;
   const t=store.get(`quiz-team-${code}`),teamed=!TV&&!!frame?.phones,back=!joined&&!edit&&(teamed?!!(t?.n||t?.watch):!!(mineCall()&&frame)),ask=teamed&&!back,some=teams.some(t=>t.n.trim()),how=mineCall()?.how;
-  $('jt').textContent=joined?'Your team':frame?.title||'Quiz';
+  $('jt').textContent=joined?'Your team':frame?.k==='interval'?'The quiz':frame?.title||'Quiz';
   $('jb').hidden=!back;$('jb').textContent=t?.n&&teamed?`Welcome back, ${t.n}`:'Welcome back';
   $('team').hidden=$('watch').hidden=!ask;$('join').classList.toggle('ask',ask);
   $('tnew').textContent=some?'Or start a new team':'What’s your team called?';
@@ -336,16 +344,16 @@ function largest(w,h,n,wide){
 function part(over){
   const f=frame||{},k=f.k,c=document.body.classList;
   if(!$('ctl').hidden)return over?.14:.18;
-  if(over&&c.contains('boxes'))return open(f.rid)?.k>5?.18:.34;
-  if(over)return k==='q'?(f.m||f.am?.2:c.contains('picks')?.3:.38):k==='board'?.32:.18;
+  if(over&&c.contains('boxes'))return open(f.rid)?.k>4||innerHeight<740||opts[f.rid]?.18:.3;
+  if(over)return k==='q'?(f.m||f.am||f.o&&(f.o.length>4||f.o.some(x=>x.length>22))?.18:innerHeight<740?.24:f.o||c.contains('picks')?.3:.38):k==='board'?.32:.18;
   return k==='q'?(f.m||f.am?.26:TV?.3:.38):k==='board'?.36:k==='all'||k==='list'?(TV?.22:.25):.3;
 }
 let sized='';
 function arrange(){
   const c=document.body.classList,f=$('faces'),s=document.documentElement.style,on=c.contains('cams')||c.contains('party'),n=f.children.length,one=f.classList.contains('one'),m=n-(one?1:0),H=innerHeight,W=innerWidth,over=W<H;
-  c.toggle('over',over);if(!on||!n)return;
+  c.toggle('over',over);if(c.contains('party')&&!n)return foot();if(!on||!n)return;
   const put=o=>{const k=JSON.stringify(o);if(k===sized)return;sized=k;for(const i in o)s.setProperty('--'+i,o[i]+'px')};
-  if(c.contains('party')){const[t]=largest(W-12,H*(over?.26:.2),n);f.classList.toggle('tiny',t<230);return put({tw:t})}
+  if(c.contains('party')){const[t]=largest(W-12,H*(over?.26:.2),n);f.classList.toggle('tiny',t<230);put({tw:t});return foot()}
   if(c.contains('gal')){
     const w=f.clientWidth-12,h=f.clientHeight-12,tall=w<h;if(w<50||h<50)return;
     const[t]=one?largest(tall?w:w*.27-10,tall?h*.3:h,m):largest(w,h,n);
@@ -356,12 +364,17 @@ function arrange(){
   f.classList.toggle('tiny',t<230);
   put({tw:t,fw,rail:Math.max(fw,cols*t+6*(cols-1))+12,band:Math.ceil(fw*.75+rows*t*.75+6*(rows-1+(one&&m?1:0))+12)});
 }
-new ResizeObserver(()=>arrange()).observe($('faces'));addEventListener('resize',()=>{if(call)callButtons()});
+// The winners' show keeps to the space above the pictures and the buttons
+function foot(){
+  const s=document.documentElement.style,strip=$('strip').offsetHeight,tray=$('tray').offsetHeight;s.setProperty('--strip',strip+'px');s.setProperty('--lift',strip+tray+'px');
+  const p=document.body.classList.contains('cams')&&$('faces').children.length>0;quizIntro.above(strip+tray+(p?$('faces').offsetHeight:0),p);
+}
+{const o=new ResizeObserver(()=>arrange());for(const i of ['faces','strip','tray'])o.observe($(i))}addEventListener('resize',()=>{if(call)callButtons()});
 const ICON=(d,off)=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}${off?'<path d="M3 3l18 18"/>':''}</svg>`;
 const MIC=off=>ICON('<path d="M9 5.500a3 3 0 0 1 6 0V11a3 3 0 0 1-6 0zM5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21"/>',off),CAM=off=>ICON('<rect x="3" y="6.500" width="12.500" height="11" rx="2.500"/><path d="M15.500 11l5.500-3v8l-5.500-3z"/>',off);
 const face=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
 function callButtons(){
-  const s=call?.state,live=!!s?.on,room=$('strip').clientWidth||innerWidth,small=room<760,tight=room<560;$('strip').classList.toggle('least',room<388);document.body.classList.toggle('slim',small);$('strip').classList.toggle('tight',tight);
+  const s=call?.state,live=!!s?.on,room=$('strip').clientWidth||innerWidth,small=room<760,tight=room<($('cb').hidden?640:760);$('strip').classList.toggle('least',room<388);document.body.classList.toggle('slim',small);$('strip').classList.toggle('tight',tight);
   $('mic').hidden=!live||TV||!s.has;$('cam').hidden=!live||TV||tight||!s.has&&!s.cam;$('cam2').hidden=!live||TV||!tight||!s.has&&!s.cam;$('pics').hidden=!live;$('talk').hidden=!callable()&&!live;
   $('react').hidden=!Array.isArray(QZ.REACT)||!QZ.REACT.length;if(!$('react').hidden)face($('react'),`${QZ.REACT[1]?.svg||QZ.REACT[0].svg}<span>React</span>`);$('react').setAttribute('aria-label','React');
   if(live){
@@ -371,6 +384,7 @@ function callButtons(){
   }
   $('talk').textContent=TV?(live?'Choose pictures or voices':'Show everyone on this TV'):!live?'Join the call':s.has||s.cam?'Leave the call':'Turn on your camera and microphone';
   $('slow').hidden=!(live&&(s.slow||s.deaf))&&!muted;$('slow').textContent=live&&s.deaf?(small?'Tap to hear':'Tap to hear everyone'):live&&s.slow?(small?'Show pictures':'Pictures paused, slow connection: show'):small?'Sound off':'Sound is off: turn on';
+  {const b=$('cb'),n=b.querySelector('span');b.classList.remove('brief');if(!b.hidden&&n&&n.scrollWidth>n.clientWidth+1)b.classList.add('brief')}
   const show=live&&s.pics&&s.people.length>0;
   gallery(show);
   if(document.body.classList.contains('cams')!==show&&(ended_||!noisy())){
@@ -432,9 +446,10 @@ function pickCall(asker){
   if(!asker&&(TV?['pics','voices']:['on','listen']).includes(c.how)&&(TV||me||pend||store.get('quiz-name'))){$('cname').value=store.get('quiz-name')||'';return joinCall(c.how)}
   $('cnbox').hidden=TV||!!me||!!pend;$('cname').value=store.get('quiz-name')||'';$('call').hidden=false;$('call').scrollTop=0;if(!TV)steps($('call'),!asker&&me||pend&&!asker?1:-1);look();
   // A television nobody touches starts with pictures
-  clearTimeout(idle);if(TV&&!asker)idle=setTimeout(()=>{if(!$('call').hidden)joinCall('pics')},25000);
+  clearTimeout(idle);idle=0;if(TV&&!asker){idle=setTimeout(untouched,25000);$('cwhy').textContent='Pictures come on by themselves if nobody chooses.'}
 }
-let idle=0;if(TV)addEventListener('keydown',()=>clearTimeout(idle),true);
+let idle=0;function untouched(){if(!idle)return;clearTimeout(idle);idle=0;if(!$('call').hidden)joinCall('pics')}
+if(TV)addEventListener('keydown',()=>{if(idle){clearTimeout(idle);idle=0;$('cwhy').textContent=''}},true);
 // Hands the next request for a camera the pictures and sound already in hand
 const lend=s=>{const d=navigator.mediaDevices;d.getUserMedia=()=>{delete d.getUserMedia;return Promise.resolve(s)}};
 async function joinCall(how){
@@ -442,7 +457,7 @@ async function joinCall(how){
   if(how==='on'&&!name){$('cwhy').textContent='Type your name first, so people know who they’re looking at.';$('cname').focus();return}
   if(!TV&&!me&&!pend&&name)store.set('quiz-name',name);
   const keep=()=>store.set(`quiz-call-${code}`,{how,cam:wantCam,mic:wantMic});
-  if(call?.state.on)call.stop();
+  call?.stop();
   if(how==='second'){keep();closeCall();callButtons();return}
   call||=QuizCall({code,send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))},box:$('faces'),loud:noisy,boss:()=>false,changed:w=>{if(w==='off'||w==='full'){$('cwhy').textContent=w==='full'?'The call is full. You can still play the quiz.':'Cameras aren’t switched on for this quiz.';$('call').hidden=false}callButtons()}});
   call.up(ws?.readyState===1);
@@ -537,7 +552,7 @@ function nudge(){
   const gap=o?Array.from({length:o.k},(_,i)=>i).filter(i=>!(my[o.id]?.[i]||'').trim()):[],safe=!!o&&!gap.length&&Array.from({length:o.k},(_,i)=>i).every(i=>kept[o.id+'/'+i]===my[o.id][i]);
   n.hidden=!o||!(safe||gap.length&&s<=Math.max(10,timing.len/2));if(n.hidden)return;
   n.disabled=safe;n.dataset.r=o.id;n.dataset.q=gap.includes(frame.i)?frame.i:gap[0]??'';
-  n.textContent=safe?(o.k>1?'Your answers are in':'Your answer is in'):gap.length===1?(frame.k==='q'&&gap[0]===frame.i?'No answer yet':`No answer to question ${gap[0]+1}`):gap.length<4?`No answers to ${gap.slice(0,-1).map(i=>i+1).join(', ')} and ${gap[gap.length-1]+1}`:`${gap.length} without an answer`;
+  n.textContent=safe?(o.k>1?'Your answers are in':'Your answer is in'):gap.length===1?(frame.k==='q'&&gap[0]===frame.i?'No answer yet':`No answer to ${gap[0]+1}`):gap.length<4?`No answers to ${gap.slice(0,-1).map(i=>i+1).join(', ')} and ${gap[gap.length-1]+1}`:`${gap.length} without an answer`;
 }
 $('nudge').onclick=()=>{
   const {r,q}=$('nudge').dataset,find=b=>[...$(b).querySelectorAll('input[data-r],.choose')].find(e=>e.dataset.r===r&&e.dataset.q===q);let e=find('sheet')||find('root');
@@ -559,10 +574,12 @@ function floatUp({k,n}){
 function tray(open){
   $('tray').hidden=!open;document.body.classList.toggle('trayed',open);$('react').setAttribute('aria-expanded',open);
   if(open&&!$('tray').firstChild)$('tray').innerHTML=QZ.REACT.slice(0,8).map((r,i)=>`<button data-k="${i}" aria-label="${esc(r.n)}" title="${esc(r.n)}">${r.svg}</button>`).join('');
-  if(usesKeys)(open?$('tray').firstChild:$('react')).focus();arrange();
+  if(usesKeys&&!document.body.classList.contains('calm'))(open?$('tray').firstChild:$('react')).focus();if(open)trayIdle();arrange();
 }
 $('react').onclick=()=>tray($('tray').hidden);
-$('tray').onclick=e=>{const b=e.target.closest('[data-k]');if(b&&ws?.readyState===1){ws.send(JSON.stringify({react:+b.dataset.k}));b.classList.remove('sent');b.offsetWidth;b.classList.add('sent')}};
+$('tray').onclick=e=>{const b=e.target.closest('[data-k]');if(b&&ws?.readyState===1){ws.send(JSON.stringify({react:+b.dataset.k}));b.classList.remove('sent');b.offsetWidth;b.classList.add('sent');trayIdle()}};
+// Reactions close by themselves a while after the last one
+let trayT;function trayIdle(){clearTimeout(trayT);trayT=setTimeout(()=>{if($('tray').hidden)return;if($('tray').matches(':hover,:focus-within')&&matchMedia('(hover:hover)').matches)return trayIdle();tray(false)},9000)}
 function menu(open){$('menu').hidden=!open;$('tools').setAttribute('aria-expanded',open);if(open)$('menu').querySelector('button:not([hidden])')?.focus();else if(usesKeys)$('tools').focus()}
 $('tools').onclick=()=>menu($('menu').hidden);
 document.addEventListener('click',e=>{if(!$('menu').hidden&&!e.target.closest('#menu,#tools'))menu(false);else if(e.target.closest('#menu')&&e.target.closest('button'))$('menu').hidden=true});
@@ -570,7 +587,7 @@ document.addEventListener('click',e=>{if(!$('menu').hidden&&!e.target.closest('#
 let ended_=false;
 setInterval(()=>{
   if(ended_||!joined||preview||frame?.k!=='win'||!document.querySelector('#show .champ'))return;
-  ended_=true;document.body.classList.add('party');sheet();
+  ended_=true;document.body.classList.add('party');sheet();arrange();
 },1500);
 
 // ---- A picture of the final results to keep
@@ -619,7 +636,7 @@ const view_=window.visualViewport;
 function typingRoom(){
   const t=document.activeElement?.tagName==='INPUT',up=t&&view_.scale<1.05&&innerHeight-view_.height>110,c=document.body.classList;
   document.documentElement.style.setProperty('--room',up?view_.height+'px':'100%');if(c.contains('kb')!==up)c.toggle('kb',up);
-  if(up){if(scrollY||view_.offsetTop)scrollTo(0,0);if(!document.activeElement.closest('#sheet'))document.activeElement.scrollIntoView({block:'center'})}
+  if(up){if(scrollY||view_.offsetTop)scrollTo(0,0);if(!document.activeElement.closest('#sheet.one'))document.activeElement.scrollIntoView({block:'center'})}
 }
 if(view_&&!TV){view_.addEventListener('resize',typingRoom);view_.addEventListener('scroll',()=>{if(document.body.classList.contains('kb')&&view_.offsetTop)scrollTo(0,0)});document.addEventListener('focusout',()=>setTimeout(typingRoom,250))}
 
@@ -628,8 +645,17 @@ const seen=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&g
 const layer=()=>['join','ask','call','sc','cs','ms','menu'].map($).find(e=>!e.hidden)||document.body;
 const choices=()=>[...(($('front')&&!$('front').hidden)?$('front'):layer()).querySelectorAll('button,input')].filter(b=>!b.disabled&&b.id!=='zoom'&&seen(b));
 let usesKeys=TV;
+// A television shows only the quiz and the people until the remote is used. The first press brings the buttons back
+let touched=Date.now();
+const restless=()=>!joined||layer()!==document.body||!$('front').hidden||!!$('spot')?.querySelector('button')||!!document.querySelector('#show .snd')||call?.state.deaf||!$('ask').hidden;
+function calm(on){$('hint').hidden=!on||frame?.k!=='hold';if(document.body.classList.contains('calm')===on)return;document.body.classList.toggle('calm',on);if(on){if(!$('tray').hidden)tray(false);document.activeElement?.blur()}else choose();arrange()}
+if(TV&&!preview){
+  setInterval(()=>calm(!restless()&&Date.now()-touched>6000),500);
+  addEventListener('keydown',e=>{touched=Date.now();if(!document.body.classList.contains('calm')||e.key==='Escape')return;calm(false);e.preventDefault();e.stopImmediatePropagation()},true);
+  for(const t of ['pointermove','pointerdown'])addEventListener(t,()=>{touched=Date.now();calm(false)});
+}
 function choose(){
-  if(!usesKeys||preview)return;
+  if(!usesKeys||preview||document.body.classList.contains('calm'))return;
   const c=choices();if(c.length&&!c.includes(document.activeElement))(c.find(b=>b.id==='scb')||c.find(b=>b.matches('.solid,.choose [aria-pressed=true]'))||c.find(b=>!b.matches('.big,#cb'))||c[0]).focus({preventScroll:true});
 }
 new MutationObserver(()=>requestAnimationFrame(choose)).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
@@ -648,7 +674,7 @@ addEventListener('keydown',e=>{
   if(preview||e.altKey||e.ctrlKey||e.metaKey)return;
   const typing=e.target.tagName==='INPUT';
   // The letter of a choice picks it
-  const pick=!typing&&layer()===document.body&&document.body.classList.contains('picks')&&/^[a-f]$/i.test(e.key)&&$('sheet').querySelectorAll('.choose [data-v]')[e.key.toLowerCase().charCodeAt(0)-97];if(pick){pick.click();pick.focus();return}
+  const pick=!typing&&layer()===document.body&&document.body.classList.contains('picks')&&/^[a-f]$/i.test(e.key)&&document.querySelectorAll('#root .opts [data-v],#sheet .choose [data-v]')[e.key.toLowerCase().charCodeAt(0)-97];if(pick){pick.click();pick.focus();return}
   if(/^Arrow/.test(e.key)&&!(typing&&/Left|Right/.test(e.key))){usesKeys=true;e.preventDefault();step(e.key)}
   else if(typing&&e.key!=='Escape')return;
   else if((e.key==='Enter'||e.key===' '||e.keyCode===23)&&!choices().includes(document.activeElement)){usesKeys=true;const c=choices();if(c.length){e.preventDefault();choose();if(c.length===1)c[0].click()}}

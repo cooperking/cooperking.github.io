@@ -9,6 +9,7 @@ async function open(raw){
   say('Looking for it…');
   try{
     const r=await(await fetch(`${API}/api/exists?code=${t}`)).json();
+    if(r.error==='wait')return back('Too many tries. Wait a minute and try again.');
     if(!r.exists)return back(`There’s no quiz with the code ${t}. Check it with your quizmaster.`);
   }catch{return back('That didn’t get through. Check your connection and try again.')}
   if(TV)try{localStorage.setItem('quiz-last',t)}catch{}

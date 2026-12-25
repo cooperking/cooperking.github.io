@@ -35,8 +35,10 @@ A television can show everyone but isn't on the call itself: it only receives (`
 - Each quiz is one Durable Object with a WebSocket for each screen. What it knows is read once and remembered (`Memory` in the Worker), and every change is stored as it's made, so it can sleep or restart at any moment. What is only in memory (message allowances, who pressed last) can be lost without harm.
 - A frame is taken only from the quizmaster whose turn it is. For two seconds after one of their pages moves the quiz on, frames from their other pages are ignored, so an older screen can't come back.
 - Answers that have been replaced or cleared are remembered (`h:` beside `a:`, eight to a question). A phone that comes back and sends one of those is told the present answer instead.
-- `open` in a frame carries the options (`o`) players can tap, never beyond the questions asked. For another quizmaster's round the Worker adds them itself, once that round has begun.
-- The first message to every page has `now`, the service's clock. A control page that puts a number `n` on a message gets `{got: n}` once it is stored.
+- A control page keeps what it has sent until it is confirmed (`sent`) and puts it on top of the service's state after a gap (`catchUp`). If another page has moved the quiz on meanwhile, only its marks, points and teams go in. Changes that turn up late from a link it has left (`ghosts`) are put right again. A link that doesn't answer is replaced within about eight seconds. Marks and points that hadn't gone when the page closed wait in the browser for half an hour (`quiz-late-CODE-role`).
+- `reach` holds how many questions of each round have been asked. Only those can be answered: a round passed over in the running order stays shut. `num` is the place in the running order, for when the place itself has been taken out.
+- `open` in a frame carries the options (`o`) players can tap, never beyond the questions asked. For another quizmaster's round the Worker adds them itself, once that round has begun (`begun`) and only as far as it has been asked (`asked`). Only a round's own quizmaster can begin it.
+- The first message to every page has `now`, the service's clock. A control page that puts a number `n` on a message gets `{got: n}` once it is stored, and nothing if it couldn't be.
 - A screen that has said nothing for two and a half minutes is closed. The sign-in object (`Desk`) removes codes, invitations and sign-ins that have run out once a day.
 
 ## The call
@@ -45,14 +47,17 @@ A television can show everyone but isn't on the call itself: it only receives (`
 - Pictures are sent in two sizes (`a` large, `b` small) where the browser and Realtime allow it, and in one where they don't. A page receives the large one from someone brought forward, or from everyone when there are only a few.
 - Voices are fetched before pictures. When sound is being lost, pictures go small, then stop, and come back by themselves.
 - Realtime forgets a track that sends nothing for thirty seconds, so one that starts again after a gap is sent afresh, with a new number (`g`) that tells everyone else to fetch it again.
+- A camera or microphone that is taken away is opened again by itself. One the browser has refused twice waits for its own button.
 
 ## Tests
 
-Against a local copy only: `node maker/tests/run.mjs` for the service, and `python3 maker/tests/call.py` for the call in real browsers. Each takes part of a test's name to run just that one. `QUIZ_API` is the service's address and `QUIZ_KIT` the folder with `kit.py`. `QUIZ_PASSWORD` can be used for making quizzes instead of the kit.
+Against a local copy only: `node maker/tests/run.mjs` for the service, and `python3 maker/tests/call.py` for the call in real browsers. `QUIZ_OLD=<the worker.js that is live now> node maker/tests/deploy.mjs` starts a copy of its own, stores a quiz with the old version and carries on with this one, and checks each request to Cloudflare Realtime: run it before putting a new version in place. Each takes part of a test's name to run just that one. `QUIZ_API` is the service's address and `QUIZ_KIT` the folder with `kit.py`. `QUIZ_PASSWORD` can be used for making quizzes instead of the kit.
 
 ## The players' page
 
-`play.js` shows each screen the quizmaster sends. `arrange()` works out how large everyone's pictures can be beside (`--rail`), above (`--band`) or instead of (`body.gal`) each kind of screen. Choices that can be tapped are taken off the screen itself and drawn as buttons (`field()`, `view()`). Answers are kept on the device, sent, and marked In when the service has them; one that isn't acknowledged is sent again on a new link. `clock()` allows for a device whose clock is wrong. The team, the camera and the last choice of both are remembered for each quiz, so coming back takes one press.
+`play.js` shows each screen the quizmaster sends. `arrange()` works out how large everyone's pictures can be beside (`--rail`), above (`--band`) or instead of (`body.gal`) each kind of screen. On a question's own screen the choices become buttons where they are (`tiles()`); in lists and in the sheet they are drawn by `field()`. Answers are kept on the device, sent, and marked In when the service has them; one that isn't acknowledged is sent again on a new link. `clock()` allows for a device whose clock is wrong. The team, the camera and the last choice of both are remembered for each quiz, so coming back takes one press.
+
+A television hides its buttons (`body.calm`) after six seconds without the remote, and the next press only brings them back. In the winners’ show `foot()` measures the pictures and buttons, and `quizIntro.above()` fits the winners into the space left.
 
 ## Rehearsal
 

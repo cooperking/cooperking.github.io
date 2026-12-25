@@ -132,11 +132,13 @@ body.gal #interval h1{font-size:calc(min(7vw,24vh)*var(--fs))}body.gal #interval
 @media(max-aspect-ratio:1/1){#interval.late .nag{font-size:12.5vw;min-height:4.4em;display:flex;align-items:end;justify-content:center}}
 #show .say small{display:block;font-size:.55em;font-weight:500;margin-bottom:.25em}
 #show .champ{--a:var(--cur1);--b:var(--cur2)}
-#show .champ .cup{position:absolute;left:0;right:0;top:3vh;height:min(33vh,62vw);animation:letter .7s cubic-bezier(.3,1.6,.5,1)}#show .champ .cup svg{height:100%;animation:wob 1.6s ease-in-out infinite}
-#show .champ .mid{position:absolute;left:6vw;right:6vw;top:36vh;bottom:25vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh}
+#show .champ{bottom:var(--foot,0px)}#show .champ .cup{position:absolute;left:0;right:0;top:3%;height:min(33%,62vw);animation:letter .7s cubic-bezier(.3,1.6,.5,1)}#show .champ .cup svg{height:100%;animation:wob 1.6s ease-in-out infinite}
+#show.people .conga{display:none}#show.people .champ .mid{bottom:3%;top:38%}#show.people .champ .cup{height:min(36%,62vw)}
+#show .champ .mid{position:absolute;left:6vw;right:6vw;top:37%;bottom:27vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh}
 #show .champ h1{position:static;width:100%;font-size:calc(min(15vw,24vh)*var(--fs));line-height:.98;white-space:normal;text-wrap:balance;-webkit-text-stroke-width:.07em}#show .champ h1 span{animation:slam .5s cubic-bezier(.2,1.5,.4,1),bob2 .8s 1s ease-in-out infinite alternate}@keyframes bob2{to{transform:scale(1.03)}}
-#show .champ h3{margin:0;font-size:min(5vw,5vh);line-height:1.1;text-shadow:0 .08em 0 var(--on)}
-@media(max-aspect-ratio:1/1){#show .champ .cup{top:8vh}#show .champ h1{font-size:calc(19vw*var(--fs))}#show .champ h3{font-size:6.5vw}}
+#show.landed .champ .cup,.tv #show.landed .champ h1 span,.tv #show.landed .champ .side i{animation:none}#show.landed .champ h1 span{animation:bob2 .8s ease-in-out infinite alternate}#show.landed .champ .side i{animation:bob .8s calc(var(--i)*.13s) ease-in-out infinite alternate}
+#show .champ h3{margin:0;max-width:100%;text-wrap:balance;font-size:clamp(20px,min(5vw,6vh),60px);line-height:1.1;text-shadow:0 .08em 0 var(--on)}
+@media(max-aspect-ratio:1/1){#show .champ .cup{top:7%}#show .champ .mid,#show.people .champ .mid{top:42%}#show .champ h1{font-size:calc(19vw*var(--fs))}#show .champ h3{font-size:6.5vw}}
 #show.still *{animation:none!important}#show .rnd p{text-wrap:balance}
 #show .side{position:absolute;inset:0;pointer-events:none}#show .side i{position:absolute;width:min(17vh,20vw);height:min(17vh,20vw);left:10vw;top:calc(5vh + var(--i)*21vh);animation:pop .5s calc(3.2s + var(--i)*.4s) backwards cubic-bezier(.2,1.8,.4,1),bob .8s calc(3.8s + var(--i)*.13s) ease-in-out infinite alternate}#show .side i:nth-child(2){left:17vw}#show .side i:nth-child(n+4){left:auto;right:10vw;top:calc(5vh + (var(--i) - 3)*21vh)}#show .side i:nth-child(5){right:17vw}#show .side svg{width:100%;height:100%}
 #show .champ .side i:nth-child(2),#show .champ .side i:nth-child(5),#show .champ .side i:nth-child(3),#show .champ .side i:nth-child(6){display:none}
@@ -202,3 +204,6 @@ body.gal #interval h1{font-size:calc(min(7vw,24vh)*var(--fs))}body.gal #interval
 .tv:not(.clued):not(.cams) .dense #top{min-height:max(13vh,76px)}
 #play,#hold,#interval,#root #scores{isolation:isolate}#scb{border:3px solid var(--on)}
 body.gal #interval.late .nag{font-size:min(5vw,32vh);min-height:0;display:block}
+
+body.gal .timed h1{white-space:nowrap}
+@media(min-width:701px) and (max-aspect-ratio:1/1){.q.bonus{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;align-content:center}.bonus #spot{height:auto;aspect-ratio:16/9}}
