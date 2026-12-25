@@ -1,4 +1,86 @@
 {
- "songs": {},
+ "songs": {
+  "7waVlYyEacmMKYCm2VuefB": {
+   "n": 319,
+   "title": "Come on! Let's Boogey to the Elf Dance!",
+   "artist": "Sufjan Stevens",
+   "written": "2026-12-25T08:48:21+00:00",
+   "s": [
+    {
+     "t": "Sufjan Stevens played every instrument on it himself, eleven in all, from banjo, flute and recorder to glockenspiel, drums and sleigh bells.",
+     "u": "https://musicbrainz.org/recording/a3a69644-fdfd-48ad-9540-0b2f529ff19b",
+     "src": "MusicBrainz: Come On! Let’s Boogey to the Elf Dance!",
+     "q": "drums (drum set), sleigh bells, piano, glockenspiel, guitar, flute, recorder, tambourine, shakers, bass, banjo: Sufjan Stevens"
+    },
+    {
+     "t": "In December 2026, Teel Short and Melody Fevrier came to their Chicago group's yearly Sufjan Stevens sing-along dressed as this song's Uncle Bob and Aunt Marie.",
+     "u": "https://chicago.suntimes.com/music/2026/12/15/sufjan-stevens-jam-sufjam-concert-performance-singalong-christmas-holidays",
+     "src": "Chicago Sun-Times: How a musical jam turned into an annual Sufjan Stevens sing-along",
+     "q": "Many attendees dressed up. Short was Uncle Bob from “Come On! Let’s Boogey to the Elf Dance” and his wife and fellow Sufjam planner Melody Fevrier was dressed as Aunt Marie."
+    },
+    {
+     "t": "Laura Myers and Colin Stevens, who sing backing vocals on Sufjan Stevens's recording, have a second, odder credit on it: ‘Christmas cheer’.",
+     "u": "https://musicbrainz.org/recording/a3a69644-fdfd-48ad-9540-0b2f529ff19b",
+     "src": "MusicBrainz: Come On! Let’s Boogey to the Elf Dance!",
+     "q": "background vocals: Laura Myers, Colin Stevens; other vocals [Christmas cheer]: Laura Myers, Colin Stevens"
+    },
+    {
+     "t": "Sufjan Stevens first gave it away: it was on a December 2003 EP released privately to family and friends, and only reached shops in a 2006 box set.",
+     "u": "https://musicbrainz.org/release/0783ce87-5aae-46fd-b9c8-051c38cdcb2d",
+     "src": "MusicBrainz: Ding! Dong! Songs for Christmas, Volume III",
+     "q": "Released commercially as part of a box set, this was originally only privately released to family and friends."
+    },
+    {
+     "t": "Sufjan Stevens's recording plays in the Netflix series Dash & Lily as Dash and Boomer take Lily's lost boot to Queens, hoping it will lead them to her.",
+     "u": "https://screenrant.com/dash-lily-season-1-soundtrack-songs/",
+     "src": "Screen Rant: Dash & Lily Soundtrack: Every Song In Season 1",
+     "q": "\"Come On! Let's Boogey to the Elf Dance!\" by Sufjan Stevens: Dash and Boomer head to Queens to investigate Lily's boot (Operation Cinderella)."
+    }
+   ],
+   "a": {
+    "4MXUO7sVCaFgFjoTI5ox5c": {
+     "name": "Sufjan Stevens",
+     "f": [
+      {
+       "t": "He wanted to play the trumpet at school, but so many children had signed up for it that the teacher decided he'd make a good oboist instead.",
+       "u": "https://www.smithsonianmag.com/arts-culture/one-man-band-166309598/",
+       "src": "Smithsonian Magazine: One Man Band",
+       "q": "I wanted to play trumpet, but there were so many kids signed up for trumpet that the teacher decided I would be a good oboist. I practiced a lot just because there was nothing else to do."
+      },
+      {
+       "t": "The beats behind his electronic album Enjoy Your Rabbit began at his desk job: he made them on a work computer while a graphic designer at Penguin Putnam.",
+       "u": "https://tapeop.com/interviews/70/sufjan-stevens",
+       "src": "Tape Op: Sufjan Stevens",
+       "q": "In my spare time at work, I started making beats on the computer. That's when I started making the beats that would become the basis of Enjoy Your Rabbit."
+      },
+      {
+       "t": "Despite recording over 100 Christmas songs, he said in 2022 he prefers the Fourth of July: his birthday is 1 July and he spent about $2,000 a year on fireworks.",
+       "u": "https://stereogum.com/2207163/sufjan-stevens-talks-beyonce-the-50-states-and-why-christmas-is-actually-not-his-favorite-holiday/news",
+       "src": "Stereogum: Sufjan Stevens Talks Beyoncé, The 50 States, And Why Christmas Is Actually Not His Favorite Holiday",
+       "q": "I'm not so secretly a Fourth of July person because my birthday is July 1, and I am a pyromaniac. I love fireworks. Every year, I drive to Pennsylvania and drop like $2,000 on illegal fireworks"
+      },
+      {
+       "t": "Recording in a huge old Gothic church one night, he fled when a fallen microphone began picking up clanging dishes and people speaking German.",
+       "u": "https://www.rollingstone.com/music/music-news/qa-sufjan-stevens-93264/",
+       "src": "Rolling Stone: Q&A: Sufjan Stevens",
+       "q": "One night, I had headphones on, and a mike fell on the ground, and it started picking up this weird sound, dishes clanging and people speaking in German. All the hairs stood on the back of my neck, and I got out of there as quickly as I could."
+      },
+      {
+       "t": "His stepfather ran pretend radio shows at home, spinning the records while Stevens and his siblings introduced the songs and read the news and weather.",
+       "u": "https://www.rollingstone.com/music/music-news/qa-sufjan-stevens-93264/",
+       "src": "Rolling Stone: Q&A: Sufjan Stevens",
+       "q": "He would organize these fake radio shows where he would spin the records and me and my siblings would do all the talking. We’d introduce songs and give the news and weather. He was living out his DJ fantasy through us."
+      }
+     ]
+    }
+   },
+   "nf": {
+    "t": "He played all 11 instruments; two singers are credited with ‘Christmas cheer’",
+    "u": "https://musicbrainz.org/recording/a3a69644-fdfd-48ad-9540-0b2f529ff19b",
+    "src": "MusicBrainz: Come On! Let’s Boogey to the Elf Dance!",
+    "q": "drums (drum set), sleigh bells, piano, glockenspiel, guitar, flute, recorder, tambourine, shakers, bass, banjo: Sufjan Stevens; other vocals [Christmas cheer]: Laura Myers, Colin Stevens"
+   }
+  }
+ },
  "about": "Song facts written and checked, waiting for John to sign them off on the Songs tab of songs/admin.html. Each fact: t the fact, u and src its source, q the words in the source that back it."
 }
