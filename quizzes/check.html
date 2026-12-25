@@ -4,12 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Check your connection</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="edit.css?v=fa864f5e56">
+<link rel="stylesheet" href="edit.css?v=6b40793f12">
 <style>body{display:block}main{max-width:640px;margin:0 auto;padding:32px 20px}ol{list-style:none;padding:0;display:grid;gap:10px;margin:20px 0}li{background:#fff;border:2px solid #1c142022;border-radius:12px;padding:14px 16px;font-size:18px;display:grid;grid-template-columns:auto 1fr;gap:2px 12px}li b{grid-row:1/3}li small{font-size:16px}li.yes b{color:#1b7a43}li.no b{color:#b3261e}</style>
 </head>
 <body>
 <main><h1>Check your connection</h1><p id="say" role="status">Checking…</p><ol id="l"></ol><button id="again" class="solid" hidden>Check again</button></main>
-<script src="screens.js?v=fa864f5e56"></script>
+<script src="screens.js?v=6b40793f12"></script>
 <script>
 // Tries each thing a quiz needs, one after another, and says which of them work
 {
@@ -30,7 +30,7 @@ const TESTS=[['The live link to the quiz',()=>link('/live/AAAAA')],['The quiz se
 async function run(){
   $('again').hidden=true;$('l').innerHTML='';$('say').textContent='Checking…';const all=[];
   for(const [n,f] of TESTS){const [ok,why]=await f(),li=document.createElement('li');li.className=ok?'yes':'no';li.innerHTML='<b></b><span></span><small></small>';li.children[0].textContent=ok?'Works':'Doesn’t work';li.children[1].textContent=n;li.children[2].textContent=why;$('l').append(li);all.push(ok);await wait(150)}
-  $('say').textContent=all.every(Boolean)?'Everything works. You’re ready to play.':(all[0]||all[2]||all[3])&&all[1]?(all[4]?'You can play. One way in didn’t work, and the quiz uses another by itself.':'You can play, but pictures and voices may not work on this network.'):'Something on this network or device is stopping the quiz. Try another network, such as your phone’s own signal, then check again.';
+  $('say').textContent=all.every(Boolean)?'Everything works. You’re ready to play.':(all[0]||all[2]||all[3])&&all[1]?(all[4]?'You can play. One way in didn’t work, and the quiz uses another by itself.':'You can play, but pictures and voices may not work on this network.'):all[1]?'The quiz service answers, but its live link won’t open from here. Try another network, such as your phone’s own signal, then check again.':'The quiz service can’t be reached from here. Check your internet, or try another network, then check again.';
   $('again').hidden=false;
 }
 $('again').onclick=run;run();
