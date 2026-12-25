@@ -505,8 +505,8 @@
    ],
    "moodFrom": "Claude",
    "sound": [
-    "Bittersweet",
     "Romantic",
+    "Bittersweet",
     "Melancholy"
    ],
    "claude": [
@@ -5897,7 +5897,7 @@
    "sound": [
     "Dark",
     "Bittersweet",
-    "Uplifting"
+    "Romantic"
    ],
    "claude": [
     "Uplifting",
@@ -18458,8 +18458,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Dreamy",
     "Romantic",
+    "Dreamy",
     "Mellow"
    ],
    "claude": [
@@ -18548,8 +18548,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Uplifting",
     "Dreamy",
+    "Uplifting",
     "Mellow"
    ],
    "claude": [
@@ -18869,8 +18869,8 @@
    "moodFrom": "Claude",
    "sound": [
     "Joyful",
-    "Uplifting",
-    "Playful"
+    "Playful",
+    "Uplifting"
    ],
    "claude": [
     "Joyful",
@@ -25169,7 +25169,7 @@
      ]
     ]
    ],
-   "checkWhy": "Mellow, but the audio sounds livelier than 86% of the songs",
+   "checkWhy": "Mellow, but the audio sounds livelier than 87% of the songs",
    "check": true
   },
   "7uhgdMtt4b4p35ehIYRqq6": {
@@ -28720,7 +28720,7 @@
    "moodMix": [
     [
      "Dark",
-     87
+     88
     ],
     [
      "Energetic",
@@ -28738,7 +28738,7 @@
      [
       [
        "Dark",
-       87
+       88
       ],
       [
        "Energetic",
@@ -28998,7 +28998,7 @@
     ],
     [
      "Melancholy",
-     32
+     33
     ],
     [
      "Dark",
@@ -29016,7 +29016,7 @@
       ],
       [
        "Melancholy",
-       32
+       33
       ],
       [
        "Dark",
@@ -29876,16 +29876,16 @@
    "title": "Being Special",
    "artist": "Sophia Kennedy",
    "moods": [
-    "Mellow",
-    "Melancholy"
+    "Melancholy",
+    "Mellow"
    ],
    "moodMix": [
     [
-     "Mellow",
+     "Melancholy",
      20
     ],
     [
-     "Melancholy",
+     "Mellow",
      20
     ],
     [
@@ -29899,11 +29899,11 @@
      100,
      [
       [
-       "Mellow",
+       "Melancholy",
        20
       ],
       [
-       "Melancholy",
+       "Mellow",
        20
       ],
       [
@@ -29915,8 +29915,8 @@
    ],
    "moodFrom": "Weighed up",
    "sound": [
-    "Mellow",
     "Melancholy",
+    "Mellow",
     "Dark"
    ],
    "listeners": "none",
@@ -31126,7 +31126,7 @@
    "moodMix": [
     [
      "Uplifting",
-     20
+     19
     ],
     [
      "Bittersweet",
@@ -31144,7 +31144,7 @@
      [
       [
        "Uplifting",
-       20
+       19
       ],
       [
        "Bittersweet",
@@ -31244,7 +31244,7 @@
    "moodMix": [
     [
      "Joyful",
-     41
+     42
     ],
     [
      "Uplifting",
@@ -31262,7 +31262,7 @@
      [
       [
        "Joyful",
-       41
+       42
       ],
       [
        "Uplifting",
@@ -31703,7 +31703,7 @@
     ],
     [
      "Romantic",
-     14
+     15
     ],
     [
      "Mellow",
@@ -31721,7 +31721,7 @@
       ],
       [
        "Romantic",
-       14
+       15
       ],
       [
        "Mellow",
@@ -31814,7 +31814,7 @@
    "moodMix": [
     [
      "Playful",
-     59
+     60
     ],
     [
      "Joyful",
@@ -31832,7 +31832,7 @@
      [
       [
        "Playful",
-       59
+       60
       ],
       [
        "Joyful",
@@ -31900,7 +31900,7 @@
    "moodMix": [
     [
      "Melancholy",
-     45
+     46
     ],
     [
      "Mellow",
@@ -31918,7 +31918,7 @@
      [
       [
        "Melancholy",
-       45
+       46
       ],
       [
        "Mellow",
@@ -32336,7 +32336,7 @@
     ],
     [
      "Energetic",
-     27
+     28
     ],
     [
      "Playful",
@@ -32354,7 +32354,7 @@
       ],
       [
        "Energetic",
-       27
+       28
       ],
       [
        "Playful",
@@ -32702,7 +32702,7 @@
    "moodMix": [
     [
      "Joyful",
-     38
+     39
     ],
     [
      "Playful",
@@ -32720,7 +32720,7 @@
      [
       [
        "Joyful",
-       38
+       39
       ],
       [
        "Playful",
@@ -32827,7 +32827,7 @@
     ],
     [
      "Romantic",
-     16
+     17
     ],
     [
      "Playful",
@@ -32845,7 +32845,7 @@
       ],
       [
        "Romantic",
-       16
+       17
       ],
       [
        "Playful",
@@ -32945,7 +32945,7 @@
     ],
     [
      "Romantic",
-     21
+     22
     ],
     [
      "Uplifting",
@@ -32963,7 +32963,7 @@
       ],
       [
        "Romantic",
-       21
+       22
       ],
       [
        "Uplifting",
@@ -33073,7 +33073,7 @@
    "moodMix": [
     [
      "Romantic",
-     72
+     73
     ],
     [
      "Bittersweet",
@@ -33091,7 +33091,7 @@
      [
       [
        "Romantic",
-       72
+       73
       ],
       [
        "Bittersweet",
@@ -33476,7 +33476,7 @@
    "moodMix": [
     [
      "Energetic",
-     52
+     53
     ],
     [
      "Playful",
@@ -33494,7 +33494,7 @@
      [
       [
        "Energetic",
-       52
+       53
       ],
       [
        "Playful",
@@ -33578,6 +33578,130 @@
     "pop soul",
     "psychedelic soul",
     "soul"
+   ],
+   "check": true
+  },
+  "7waVlYyEacmMKYCm2VuefB": {
+   "n": 319,
+   "title": "Come on! Let's Boogey to the Elf Dance!",
+   "artist": "Sufjan Stevens",
+   "moods": [
+    "Uplifting",
+    "Dreamy"
+   ],
+   "moodMix": [
+    [
+     "Uplifting",
+     34
+    ],
+    [
+     "Dreamy",
+     21
+    ],
+    [
+     "Bittersweet",
+     9
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Uplifting",
+       34
+      ],
+      [
+       "Dreamy",
+       21
+      ],
+      [
+       "Bittersweet",
+       9
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Uplifting",
+    "Dreamy",
+    "Bittersweet"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Folk",
+    "Celtic",
+    "Folk Rock"
+   ],
+   "genres": [
+    "Folk"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Folk",
+     40
+    ],
+    [
+     "Indie",
+     18
+    ],
+    [
+     "Rock",
+     15
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     71,
+     [
+      [
+       "Folk",
+       41
+      ],
+      [
+       "Indie",
+       25
+      ],
+      [
+       "Pop",
+       21
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     29,
+     [
+      [
+       "Folk",
+       38
+      ],
+      [
+       "Rock",
+       26
+      ],
+      [
+       "Electronic",
+       21
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "alternative rock",
+    "alternative rock music",
+    "art pop",
+    "chamber folk",
+    "chamber pop",
+    "contemporary folk",
+    "electronica",
+    "folk",
+    "folk music",
+    "folk rock"
    ],
    "check": true
   }

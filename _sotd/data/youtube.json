@@ -8287,6 +8287,50 @@
 ],
 "embed":true,
 "secs":231
+},
+"7waVlYyEacmMKYCm2VuefB":{
+"n":319,
+"checked":"2026-12-25",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"k_eo76lM7iw",
+"title":"Sufjan Stevens - Come on! Let's Boogey to the Elf Dance! [OFFICIAL AUDIO]",
+"channel":"Sufjan Stevens",
+"score":103
+},
+{
+"id":"CAGhJ62TQ0g",
+"title":"Come On! Let's Boogey to the Elf Dance! by Sufjan Stevens",
+"channel":"lauriesch",
+"score":65
+},
+{
+"id":"Bzrkyy9h4x8",
+"title":"Sufjan Stevens- Come On! Let's Boogey to the Elf Dance!",
+"channel":"Seiklone",
+"score":65
+},
+{
+"id":"kkAn4xCwpW4",
+"title":"Sufjan Stevens - Come On! Let’s Boogey to the Elf Dance! - Christmas Show NYC 22-12-2012",
+"channel":"Lys Wantsmusic",
+"score":65
+}
+],
+"id":"k_eo76lM7iw",
+"title":"Sufjan Stevens - Come on! Let's Boogey to the Elf Dance! [OFFICIAL AUDIO]",
+"channel":"Sufjan Stevens",
+"kind":"audio",
+"score":103,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":232
 }
 }
 }
