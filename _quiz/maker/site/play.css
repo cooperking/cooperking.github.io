@@ -227,3 +227,4 @@ body.tall:not(.kb):not(.split) #sheet{max-height:84%}body.tall:not(.split) #root
 body.kinded.split .q.kind:not(.pic) .qt{grid-template-columns:minmax(0,1fr);gap:8px}body.draws.split .q.kind{padding-inline:12px}body.draws.split .q.kind .n:not(.eg){font-size:22px;margin:0}
 /* The word In has its place from the start, so nothing moves under a finger when an answer arrives */
 #sheet .yin>i,#sheet .yin>i:empty{display:block;min-height:31px;margin-top:6px}#sheet .yin:has(.y-note:only-child)>i:empty{display:none}
+#lost a{color:inherit}#lost small{font-size:inherit;opacity:.8}

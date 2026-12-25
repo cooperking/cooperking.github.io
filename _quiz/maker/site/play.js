@@ -1070,7 +1070,7 @@ function play(c){
       if(m.ans){(my[m.ans.r]||={})[m.ans.q]=m.ans.t;kept[m.ans.r+'/'+m.ans.q]=m.ans.t;store.set(`quiz-answers-${code}`,my);fillAll()}
       if(m.frame){const was=frame?.phones;const first=!was;put(m.frame);fresh=false;if(first||!asked)settleIn()}
     };
-    w.onclose=e=>{if(w!==ws)return;if(!met)other=!other;call?.up(false);if(e.code===4004){$('lost').textContent='This quiz has been deleted';$('lost').hidden=false;return}missed=met?0:missed+1;$('lost').textContent=missed>2?`Still trying to connect. Check your internet, or reload the page. (${e.reason||'code '+e.code})`:'Reconnecting… Your answers are safe here.';$('lost').hidden=false;clearTimeout(timer);timer=setTimeout(connect,1000+Math.random()*2000)};
+    w.onclose=e=>{if(w!==ws)return;if(!met)other=!other;call?.up(false);if(e.code===4004){$('lost').textContent='This quiz has been deleted';$('lost').hidden=false;return}missed=met?0:missed+1;if(missed>2){$('lost').innerHTML=`Still trying to connect. <a href="check.html" target="_blank" rel="noopener">Check your connection</a>, or reload the page. <small></small>`;$('lost').lastChild.textContent=`(${e.reason||'code '+e.code})`}else $('lost').textContent='Reconnecting… Your answers are safe here.';$('lost').hidden=false;clearTimeout(timer);timer=setTimeout(connect,1000+Math.random()*2000)};
   };
   renew=()=>{const w=ws;ws=null;w?.close();call?.up(false);connect()};
   setInterval(()=>{if(ws?.readyState===1){if(Date.now()-seenAt>25000)renew();else ws.send('ping')}},8000);
