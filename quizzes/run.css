@@ -29,7 +29,9 @@ button{background:var(--raise);touch-action:manipulation}button:disabled{cursor:
 #desk h2{font-size:16px;font-weight:700;color:var(--soft);margin-bottom:8px;text-wrap:wrap}
 #desk section{background:var(--panel);border-radius:12px;padding:14px 18px}#desk section.quiet{background:none;padding:2px 18px}
 #priv,#side{display:grid;gap:12px;align-content:start}#desk p+p{margin-top:6px}
-.ask{font-size:clamp(28px,2.9vw,46px);font-weight:800;line-height:1.12;text-wrap:balance;overflow-wrap:anywhere}.big{font-size:clamp(20px,1.7vw,26px);font-weight:800;line-height:1.15}
+.ask{font-size:clamp(28px,2.9vw,46px);font-weight:800;line-height:1.12;text-wrap:balance;overflow-wrap:anywhere}/* A shorter thing to say is larger, and what players see takes more of the page, when there is only one question on it */
+.roomy #desk{grid-template-columns:minmax(0,1.25fr) minmax(250px,1fr)}.roomy .ask{font-size:clamp(30px,3.1vw,56px)}.ask.l2{font-size:clamp(30px,3.5vw,62px)}.ask.l1{font-size:clamp(32px,4.4vw,78px)}#priv:has(.marking,.r-ents,.r-words,.r-first) .say .ask{font-size:clamp(24px,2.5vw,42px)}#priv:has(.r-words) .say .key{display:none}.roomy .key b{font-size:clamp(26px,2.7vw,46px)}.roomy .key small{font-size:clamp(17px,1.5vw,24px)}.roomy .picks{font-size:clamp(20px,2vw,34px)}
+.big{font-size:clamp(20px,1.7vw,26px);font-weight:800;line-height:1.15}
 .ask.site{font-size:clamp(20px,2vw,30px)}.code{font-size:clamp(46px,5vw,76px);font-weight:800;line-height:1;letter-spacing:.08em;color:var(--key)}.ask.count{font-size:clamp(56px,7vw,110px);font-variant-numeric:tabular-nums}
 .key{margin-top:16px;border-top:2px solid var(--raise);padding-top:10px}.key span{color:var(--soft);font-size:16px;font-weight:700}.key b{display:block;font-size:clamp(24px,2.1vw,34px);line-height:1.15;color:var(--key)}.key small,.qa small{display:block;font-size:17px;line-height:1.25;font-weight:500}
 .key.on{border-top-color:#4fd08a}.key.on span{color:#9ff0c4}
@@ -65,7 +67,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .waiting :is(#main>#bar,#head){display:none}.waiting #main{padding-top:14px}
 
 /* Cameras */
-#talk{flex:none;border-top:2px solid var(--panel);padding-top:8px}#tbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#tbar button{font-size:16px;padding:0 14px}#tmute.quiet{background:#c22d14}#tsay{font-weight:700;color:var(--soft);font-size:16px}
+#talk{flex:none;border-top:2px solid var(--panel);padding-top:8px}#tbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#tbar button{font-size:16px;padding:0 14px}#tmute.quiet{background:#c22d14}#tbar .visiting{background:#f6b91c;color:#1c1420}#tsay{font-weight:700;color:var(--soft);font-size:16px}
 #faces{display:flex;gap:6px;overflow-x:auto;padding:8px 0 0;align-items:end}#faces.away{display:none}
 .face{position:relative;flex:0 0 120px;border-radius:8px;overflow:hidden;background:#3a2f40;outline:3px solid #0000;outline-offset:-3px}.face video,.face>b{display:block;width:120px;height:80px;object-fit:cover}.face>b{display:grid;place-items:center;font-size:36px;opacity:.7}.face video{position:absolute;top:0;left:0}.face.self video{transform:scaleX(-1)}
 .face span{position:absolute;left:0;top:58px;max-width:100%;background:#1c1420d9;font-size:14px;font-weight:700;line-height:1;padding:4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:0 6px 0 0}.face p{display:flex;gap:2px;margin:0;min-height:44px}.face p button{flex:1;padding:0;font-size:15px;border-radius:0;background:#1c1420}.face p button[aria-pressed=true]{background:#c22d14}
@@ -79,9 +81,30 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 #s-check{border:2px solid #f6b91c;color:var(--key)}
 #grid input::placeholder{color:#fff;opacity:.95}#grid td:first-child input::placeholder{color:#b8adbd}#grid tbody td:not(:first-child) input:not(:placeholder-shown){box-shadow:inset 0 0 0 2px #ffffff80}
 
+/* Newer kinds of question: who buzzed, whose turn, and everyone's answers */
+.r-note{font-size:16px;color:var(--soft)}.r-rules{margin:8px 0 0;padding-left:1.1em;font-size:18px;line-height:1.35}#desk .r-first{order:-1;background:#f6b91c;color:#1c1420}#desk .r-first h2{color:#1c1420}#desk .acts button[aria-pressed=true]{background:#fff;color:#1c1420}#desk section>.acts+.r-note{margin-top:10px}
+.r-words .acts button{font-size:20px;padding:0 16px;min-height:52px}.r-words i{font-style:normal;margin-right:7px}.mk em{font-style:normal;color:var(--key)}.r-seen{display:block;width:190px;max-width:100%;background:#fff;color:#1c1420;border-radius:6px;overflow:hidden;--big:26px;--mid:20px;--little:16px}.r-seen :is(img,svg,canvas){display:block;width:100%;height:auto}
+.r-ents{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.r-ents li{min-width:0;background:#1c1420;border-radius:8px;padding:8px;display:grid;gap:6px;align-content:space-between;font-weight:700;overflow-wrap:anywhere}.r-ents li>span{color:var(--soft);font-size:16px}.r-ents button{font-size:16px;padding:0 10px}.r-ents .gone div{color:var(--soft)}
+#msgs ul{list-style:none;padding:0;margin:0}#msgs li{display:flex;gap:10px;align-items:center}#msgs li p{flex:1;margin:0;overflow-wrap:anywhere}#msgs li button{flex:none;font-size:16px;padding:0 12px}#msgs:empty{display:none}
+
+/* The quiz running itself */
+.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#1c1420;border-radius:10px;padding:4px}.ways button{background:none;font-size:17px;line-height:1.15;padding:8px 10px;min-height:52px;margin:0;color:inherit}.ways button[aria-pressed=true]{background:#f6b91c;color:#1c1420}dialog .ways{background:#1c142014}
+.ways+p{margin-top:10px!important}.r-tick{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;font-weight:700;cursor:pointer}.r-tick input{width:24px;height:24px;flex:none;accent-color:#f6b91c}
+#self{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:10px;padding:4px 14px 4px 4px}#bar #pause{min-height:48px;min-width:104px}#bar #pause.on{background:#fff;color:#1c1420}#when{font-weight:700;font-variant-numeric:tabular-nums;min-width:8em}
+.along :is(#go,#clock,#extra,#less,#prank,#undo,#prev,#hint,#pips,#jump,#phase,#part,#tn,#mixbtn,#pass,#cover,#trybtn){display:none!important}.along #self{flex:1;padding:6px 6px 6px 8px}.along #when{flex:1;min-width:0;font-size:21px;text-align:center}.along #bar #hop{background:#f6b91c;color:#1c1420;min-width:120px;min-height:56px}.along #bar #pause{min-height:56px}
+.along #desk,.along.roomy #desk{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}.along #desk .say .ask{font-size:clamp(22px,2.2vw,32px)}
+
+@media(max-width:900px) and (min-height:501px){.along #side{grid-template-columns:minmax(0,1fr)}}
+@media(max-height:500px){.along #desk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Mixing people into teams */
+#m-say{color:var(--soft);font-weight:700;margin:4px 0 0}#m-bar{align-items:center;margin-bottom:14px}#m-how{display:flex;align-items:center;gap:4px;background:var(--panel);border-radius:10px;padding:4px}#m-how button{width:48px;padding:0;font-size:24px}#m-how b{min-width:5em;text-align:center}#m-use{margin-left:auto}
+.pool{display:flex;flex-wrap:wrap;gap:8px}.pool span{background:var(--panel);border-radius:8px;padding:12px 16px;font-weight:700;font-size:20px}
+.sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.sides section{background:var(--panel);border-radius:12px;padding:12px;display:grid;gap:6px;align-content:start}.sides input{width:100%;height:48px;border:0;border-radius:8px;padding:0 12px;font:700 20px Gabarito,sans-serif;background:#fff;color:#1c1420}.sides p{margin:0;color:var(--soft);font-weight:700}.sides button{justify-content:flex-start;text-align:left;font-size:18px;background:var(--raise);margin:0}.sides button[aria-pressed=true]{background:#fff;color:#1c1420}.sides .to{background:none;box-shadow:inset 0 0 0 2px #f6b91c;color:var(--key)}
+
 /* Pages laid over the controls */
-#names,#goto{position:fixed;inset:0;z-index:20;overflow:auto;background:#1c1420;padding:0 max(16px,2.5vw) 24px}:is(#names,#goto) header{display:flex;align-items:center;padding:14px 0 4px;position:sticky;top:0;background:#1c1420;z-index:1}:is(#names,#goto) h1{font-size:clamp(28px,3.4vw,44px);margin-right:auto}
-.trial :is(#names,#goto){inset:8px}
+#names,#goto,#mix{position:fixed;inset:0;z-index:20;overflow:auto;background:#1c1420;padding:0 max(16px,2.5vw) 24px}:is(#names,#goto,#mix) header{display:flex;align-items:center;padding:14px 0 4px;position:sticky;top:0;background:#1c1420;z-index:1}:is(#names,#goto,#mix) h1{font-size:clamp(28px,3.4vw,44px);margin-right:auto}
+.trial :is(#names,#goto,#mix){inset:8px}
 #nlist{margin-top:12px}#nlist div{display:flex;gap:10px;margin:0 0 8px;max-width:640px}#nlist input{flex:1;min-width:0;height:52px;border:0;border-radius:8px;padding:0 14px;font:700 22px Gabarito,sans-serif;background:#fff;color:#1c1420}
 #glist{columns:2;column-gap:32px;margin-top:12px}#glist section{break-inside:avoid;margin-bottom:22px}#glist h2{font-size:18px;color:var(--soft);margin-bottom:8px}
 #glist .row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;break-inside:avoid}#glist button{background:var(--panel);font-size:16px;min-height:44px;padding:0 12px;min-width:44px}#glist .row button:first-child{font-weight:800;text-align:left;font-size:18px;background:var(--raise);flex:1 0 100%}#glist .row small{font-weight:500;font-size:16px;color:var(--soft);margin-left:10px}#glist .done button:not(.on){color:var(--soft)}#glist button.on{background:#f6b91c!important;color:#1c1420}#glist .on small{color:inherit!important}#glist button:disabled{background:none!important;color:var(--soft)}
@@ -93,23 +116,24 @@ dialog dl{margin:8px 0 12px}dialog dl div{display:flex;gap:14px;padding:4px 0}di
 /* A tablet held upright, and phones: one column, with the words to say first */
 @media(max-width:900px) and (min-height:501px){
   #desk{display:block}#side{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;margin-top:12px}#who:empty{display:none}
-  .ask{font-size:clamp(28px,5vw,44px)}.qa{font-size:22px}.key b{font-size:clamp(25px,4vw,34px)}
+  .ask,.roomy .ask{font-size:clamp(28px,5vw,44px)}.qa{font-size:22px}.key b{font-size:clamp(25px,4vw,34px)}
   #go{flex:1 0 100%}#bar #next{flex:1;min-width:0}#glist{columns:1}
 }
 @media(max-width:700px){
   #warn{padding:6px 10px;gap:6px}#warn>button,#more summary{padding:0 9px;font-size:15px}#brk span{display:none}#brk i{display:inline}#qname{display:none}#st{margin:0 auto 0 4px}#st span{display:none}#st.on::after{content:"\00a0on"}#warn:has(#fresh:not([hidden])){flex-wrap:wrap}#warn #fresh{order:1;flex:1 0 100%;justify-content:center}
-  #main{padding:0 12px}#head{padding:8px 0;gap:6px 10px}#head h1{font-size:23px}#head #pips{margin:0;width:100%}#pips button{min-width:40px}
-  #desk section{padding:12px 14px}#desk section.quiet{padding:2px 4px}.ask{font-size:28px}.qa{font-size:19px}.qa>li{grid-template-columns:1.5em minmax(0,1fr)}.qa .a{grid-column:2}
+  #main{padding:0 12px}#head{position:relative;padding:8px 0;gap:6px 10px}#phase{position:absolute;right:0;top:3px;padding:3px 9px;line-height:1.1}#part{line-height:1.35}#head h1{font-size:23px}#head #pips{margin:0;width:100%}#pips button{min-width:40px}
+  #desk section{padding:12px 14px}#desk section.quiet{padding:2px 4px}.ask,.roomy .ask{font-size:28px}.qa{font-size:19px}.qa>li{grid-template-columns:1.5em minmax(0,1fr)}.qa .a{grid-column:2}
   #side{grid-template-columns:minmax(0,1fr)!important}#who{order:-1}
   #main>#bar{gap:6px;padding:8px 0 10px}#bar button{font-size:16px;padding:0 12px;min-height:50px}#bar #next{min-height:60px;font-size:20px;padding:0 12px}#bar>button{order:1}#clock{order:2;margin-left:auto;padding-left:8px}#clock button{min-width:44px;min-height:44px;padding:0 9px}#main>#bar::after{content:"";order:2;flex-basis:100%}#clock span{display:none}#bar #prev{order:3;min-height:60px}#bar #peek{min-height:60px}#go{order:4;flex:1 1 60%}#hint{text-align:left;font-size:16px}
   #tsay{font-size:16px;line-height:1.2}
   #grid table{min-width:0}#grid:not(.wide) .old{display:none}#grid:not(.wide) :is(.pl,.x){display:none}#grid td:first-child{width:44%}#grid td:first-child input{font-size:18px;padding:0 8px}#grid .tot{font-size:22px}#s-all{display:block}#grid.wide table{min-width:850px}
+  .ways{grid-template-columns:1fr}.ways button{min-height:46px}#self{order:2;flex:1 0 100%;padding-right:10px}#self:not([hidden]){margin:0}.along #desk{display:block}.along #bar #hop{min-width:96px}.along #when{font-size:18px}.r-ents{grid-template-columns:repeat(2,minmax(0,1fr))}#m-use{margin-left:0;flex:1 0 100%}
   #jump{margin-right:auto}#trial{flex-wrap:wrap;gap:2px 10px}#tnote{order:2;flex-basis:100%;font-size:16px;line-height:1.15}#head #pips:not(:has([aria-current])){display:none}#tbar{flex-wrap:nowrap;overflow-x:auto}#tbar button{flex:none}#tbar:has(#tjoin:not([hidden])){flex-wrap:wrap}#tbar:has(#tmic:not([hidden]),#tcam:not([hidden])) #tsay{display:none}#more div{position:fixed;left:12px;right:12px;top:58px;width:auto}
 }
 /* A phone on its side */
 @media(max-height:500px){
   #warn{padding:3px 10px}.trial #trial{padding:10px 16px 2px}#head{padding:4px 0}#part{display:none}#head h1{font-size:20px}
-  #desk{grid-template-columns:minmax(0,1.9fr) minmax(190px,1fr);gap:10px}#desk section{padding:9px 14px}.ask{font-size:24px}.key{margin-top:8px;padding-top:6px}.key b{font-size:22px}.picks{margin-top:4px;font-size:18px;gap:0 14px}.qa{font-size:18px}
+  #desk{grid-template-columns:minmax(0,1.9fr) minmax(190px,1fr);gap:10px}#desk section{padding:9px 14px}.ask,.roomy .ask{font-size:24px}.roomy #desk{grid-template-columns:minmax(0,1.5fr) minmax(190px,1fr)}.key,.roomy .key{margin-top:8px;padding-top:6px}.key b,.roomy .key b{font-size:22px}.roomy .key small{font-size:16px}.picks,.roomy .picks{margin-top:4px;font-size:18px;gap:0 14px}.qa{font-size:18px}
   #main>#bar{padding:5px 0 6px;flex-wrap:nowrap}#bar button{min-height:46px;padding:0 10px;font-size:15px;white-space:nowrap}#bar #next{min-width:190px;font-size:18px;white-space:normal}#clock{padding:0 0 0 8px}#clock span{display:none}#clock button{min-height:46px}
   #talk{padding-top:8px}#tbar button{width:100%}#desk #talk{background:none;padding:8px 0 0;border-radius:0}#hint{font-size:15px;padding-top:2px}
 }

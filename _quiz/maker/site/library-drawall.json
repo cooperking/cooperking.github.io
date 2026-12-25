@@ -1,0 +1,12 @@
+{"q":[
+{"lv":1,"t":"Draw a bicycle from memory.","y":"draw","x":{"by":"vote"}},
+{"lv":1,"t":"Draw a map of the country you’re in.","y":"draw","x":{"by":"vote"}},
+{"lv":1,"t":"Draw a horse. It must have the right number of legs.","y":"draw","x":{"by":"vote"}},
+{"lv":1,"t":"Draw a monster that’s scared of you.","y":"draw","x":{"by":"vote"}},
+{"lv":1,"t":"Draw a flag for this group of people.","y":"draw","x":{"by":"vote"}},
+{"lv":1,"t":"Draw your pet, or the pet you’d like.","y":"draw","x":{"by":"vote"}},
+{"lv":1,"t":"Draw the quizmaster as a superhero.","y":"draw","x":{"by":"vote"}},
+{"lv":1,"t":"Draw a cat with your eyes shut.","y":"draw","x":{"by":"vote"}},
+{"lv":1,"t":"Draw your breakfast as if it were in a museum.","y":"draw","x":{"by":"vote"}},
+{"lv":2,"t":"Draw the Mona Lisa from memory.","y":"draw","x":{"by":"vote"}}
+]}

@@ -72,11 +72,11 @@
 #hold .hill{position:absolute;left:-10%;right:-10%;bottom:-24vh;height:44vh;border-radius:50%;background:var(--ground)}
 .hello{position:relative;z-index:2;flex:1;min-height:0;width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:4vw;align-items:center;pointer-events:none}
 .hello .say{max-width:100%}
-#hold h1{font-size:calc(min(14vw,19vh)*var(--fs));line-height:1;text-shadow:0 .05em 0 var(--s1)}[data-theme=summer] #hold h1{text-shadow:0 .05em 0 #fff8}
+#hold h1{font-size:calc(min(14vw,19vh)*var(--fs));line-height:1;text-shadow:0 .05em 0 var(--glow,var(--s1))}
 #hold.timed h1{font-size:calc(min(10vw,13vh)*var(--fs))}
 #hold p{font-size:clamp(18px,min(5.4vw,4.4vh),38px);font-weight:500;margin:.5em auto 0;max-width:24em;line-height:1.25}
-.until{font-family:var(--fam),Gabarito,sans-serif;font-size:calc(min(16vw,18vh)*var(--fs));line-height:1;margin-top:.12em;color:var(--acc);font-variant-numeric:tabular-nums}.until.wordy{font-size:calc(min(9vw,9vh)*var(--fs))}[data-theme=summer] .until{color:#a3242f}
-.joke{margin-top:3.2vh;min-height:min(20vw,14.5vh)}#hold .joke p{font-weight:700;margin:0 auto;font-size:clamp(18px,min(5vw,3.9vh),34px)}#hold .joke .ja{font-weight:800;margin-top:.35em;color:var(--acc)}[data-theme=summer] #hold .joke .ja{color:#a3242f}
+.until{font-family:var(--fam),Gabarito,sans-serif;font-size:calc(min(16vw,18vh)*var(--fs));line-height:1;margin-top:.12em;color:var(--strong,var(--acc));font-variant-numeric:tabular-nums}.until.wordy{font-size:calc(min(9vw,9vh)*var(--fs))}
+.joke{margin-top:3.2vh;min-height:min(20vw,14.5vh)}#hold .joke p{font-weight:700;margin:0 auto;font-size:clamp(18px,min(5vw,3.9vh),34px)}#hold .joke .ja{font-weight:800;margin-top:.35em;color:var(--strong,var(--acc))}
 .joke .new{animation:arrive .35s ease-out}
 .scanme{display:none;background:#fff;color:#111;border-radius:18px;padding:1.6vh 1.6vh 2vh;width:min(27vw,44vh);justify-self:end;text-align:center;font-weight:800}.scanme svg{display:block;width:100%;height:auto}
 #hold .scanme p{font-size:clamp(16px,min(1.7vw,2.7vh),24px);font-weight:700;margin:0;max-width:none}.scanme b{display:block;font-size:min(4vw,6.6vh);line-height:1.1;letter-spacing:.08em;margin-right:-.08em}
@@ -200,10 +200,31 @@ body.gal #interval h1{font-size:calc(min(7vw,24vh)*var(--fs))}body.gal #interval
 #show .say{font-size:calc(min(11vw,17vh)*var(--fs))}#show .say.long{font-size:calc(min(9vw,14.5vh)*var(--fs))}#show .rnd p{font-size:calc(min(9vw,14vh)*var(--fs))}#show .rnd.long p{font-size:calc(min(6.5vw,9vh)*var(--fs))}
 @media(max-aspect-ratio:1/1){#show .fin h1.w{font-size:min(calc(100vw / var(--l) * 1.35 * var(--fs)),37vw)}#show .rnd.long p{font-size:calc(9vw*var(--fs))}#show .fin p.long{font-size:8vw}}
 @media(max-aspect-ratio:1/1){#show .say{font-size:calc(15vw*var(--fs))}#show .say.long{font-size:calc(12.5vw*var(--fs))}#show .rnd p{font-size:calc(12vw*var(--fs));padding:0 6vw}#show .champ .side{display:none}#show .words{font-size:10vw}}
-[data-theme=seventies] #hold :is(.until,.joke .ja){color:#fff0d2}[data-theme=seventies] #hold::before{opacity:.3}
+[data-theme=seventies] #hold::before{opacity:.3}
 .tv:not(.clued):not(.cams) .dense #top{min-height:max(13vh,76px)}
 #play,#hold,#interval,#root #scores{isolation:isolate}#scb{border:3px solid var(--on)}
 body.gal #interval.late .nag{font-size:min(5vw,32vh);min-height:0;display:block}
 
 body.gal .timed h1{white-space:nowrap}
 @media(min-width:701px) and (max-aspect-ratio:1/1){.q.bonus{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;align-content:center}.bonus #spot{height:auto;aspect-ratio:16/9}}
+
+/* The holding pages of the other looks: what falls, what is in the sky, and how their things move */
+#hold.petals .snow i{border-radius:80% 0 80% 0;width:calc(var(--s)*1.5);height:calc(var(--s)*1.5);background:var(--c);opacity:.9}[data-theme=wedding] #hold.petals .snow i{background:#ffe3e0}
+#hold.dust .snow i{top:var(--y);background:#fff;opacity:.28;width:calc(var(--s)*.4);height:calc(var(--s)*.4);animation:twinkle calc(var(--d)/2) ease-in-out var(--w) infinite alternate}
+#hold.rain .snow i{border-radius:9px;width:.24vmin;height:7vmin;background:#a9c8ff;opacity:.34;top:-9vh;animation:rain calc(var(--d)/6) linear var(--w) infinite}
+@keyframes rain{to{transform:translate(-5vw,120vh)}}
+[data-theme=wedding] #hold .toys i{top:-20vh;animation-name:toy-down}:is([data-theme=office],[data-theme=stadium],[data-theme=late],[data-theme=garden]) #hold .toys i{left:-18vmin;top:var(--y);animation-name:toy-across}
+[data-theme=garden] #hold::before,[data-theme=late] #hold::before,[data-theme=stadium] #hold::before,[data-theme=elegant] #hold::before{content:"";position:absolute;border-radius:50%}
+[data-theme=garden] #hold::before{left:5vw;top:6vh;width:18vmin;height:18vmin;background:#ffd166}
+[data-theme=late] #hold::before{left:47vw;top:4vh;width:13vmin;height:13vmin;background:#ffe9c4;box-shadow:0 0 9vmin #ffc56b66}[data-theme=late] #hold .scene circle.a:first-child{display:none}
+[data-theme=stadium] #hold::before{left:-14vw;right:-14vw;top:-34vh;height:74vh;border-radius:0;background:conic-gradient(from 152deg at 22% 0,#fff0 0,#ffffff2e 14deg,#fff0 28deg,#fff0 360deg),conic-gradient(from 180deg at 78% 0,#fff0 0,#ffffff2e 14deg,#fff0 28deg,#fff0 360deg);-webkit-mask:linear-gradient(#000 45%,#0000);mask:linear-gradient(#000 45%,#0000)}
+[data-theme=elegant] #hold::before{left:50%;top:auto;bottom:12vh;width:120vmin;height:120vmin;margin-left:-60vmin;background:repeating-conic-gradient(from -1.500deg,#e0c0742e 0 3deg,#0000 3deg 15deg);-webkit-mask:radial-gradient(circle,#0000 16%,#000 16.500%,#000 48%,#0000 70%);mask:radial-gradient(circle,#0000 16%,#000 16.500%,#000 48%,#0000 70%);opacity:.7}
+[data-theme=elegant] #hold .hill{height:39vh}
+:is([data-theme=garden],[data-theme=late],[data-theme=stadium],[data-theme=elegant]) body.gal #hold::before{display:none}
+[data-theme=school] #hold .scene .l{stroke:#ffffff38}
+
+/* A picture of the quizmaster's own in the opening show */
+#show .shot{background:var(--base);--a:var(--base);--b:var(--base2);gap:3vh}#show .shot .rays{position:absolute}#show .shot figure{position:relative;height:min(68vh,120vw);width:80vw;animation:pop .45s cubic-bezier(.2,1.5,.4,1)}#show .shot img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto;border:1.2vmin solid #fff;border-radius:1.2vmin;transform:rotate(-1.500deg);background:#fff}#show .shot p{margin:0;color:#fff;font-size:min(8vw,11vh)}#show .shot p.long{font-size:min(5.5vw,7vh)}
+#show .stat .back .line{fill:none;stroke:var(--c);opacity:.5}#show .stat .back .fold{fill:var(--c);opacity:.5}
+[data-theme=late] #show .fin .rays{animation:none;background:repeating-radial-gradient(circle,var(--a) 0 9vmax,var(--b) 9vmax 18vmax)}[data-theme=office] #show .fin .rays,[data-theme=stadium] #show .fin .rays{animation:none;background:repeating-linear-gradient(100deg,var(--a) 0 9vmax,var(--b) 9vmax 18vmax)}
+:is([data-theme=stadium],[data-theme=late],[data-theme=office],[data-theme=garden]) body.gal #hold .scene .g{opacity:.35}

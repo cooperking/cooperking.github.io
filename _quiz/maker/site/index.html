@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="quiz.css?v=@VERSION@">
+<link rel="stylesheet" href="types.css?v=@VERSION@"><link rel="stylesheet" href="types-party.css?v=@VERSION@"><link rel="stylesheet" href="quiz.css?v=@VERSION@">
 <link rel="stylesheet" href="show.css?v=@VERSION@">
 <link rel="stylesheet" href="play.css?v=@VERSION@">
 <style>html.nvon,html.nvon body{background:transparent!important}html.nvon::before,html.nvon::after,html.nvon body::before,html.nvon body::after{display:none!important}html.nvon body *{visibility:hidden!important}html.nvon #leave{visibility:visible!important}</style>
@@ -18,10 +18,14 @@ if(TV){document.body.classList.add('tv');document.querySelector('meta[name=viewp
 <div id="root"></div>
 <div id="clock" hidden><b></b><div aria-hidden="true"><i></i></div><button id="nudge" hidden></button></div>
 <div id="sheet" hidden></div>
-<button id="save" hidden>Save a picture of the results</button>
+<div id="after" hidden><button id="save" hidden>Save a picture of the results</button><button id="stay" hidden></button><a id="own" href="quizmasters.html" target="_blank" rel="noopener">Make your own quiz</a></div>
+<p id="ears" hidden></p>
+<button id="line" hidden></button>
 <div id="tray" hidden></div>
-<div id="strip" hidden><button id="qm" hidden></button><button id="mya" hidden></button><button id="cb" hidden></button><button id="react" hidden aria-expanded="false" aria-controls="tray"></button><button id="mic" hidden></button><button id="cam" hidden></button><button id="slow" hidden>Pictures paused: show</button><button id="tools" aria-expanded="false" aria-controls="menu">More</button></div>
-<div id="menu" hidden><button id="cam2" hidden></button><button id="gal" hidden></button><button id="pics" hidden></button><button id="talk" hidden></button><button id="mute">Turn sound off</button><button id="tsound">Test your sound</button><button id="tchange" hidden>Change team</button></div>
+<div id="strip" hidden><button id="qm" hidden></button><button id="mya" hidden></button><button id="cb" hidden></button><button id="react" hidden aria-expanded="false" aria-controls="tray"></button><button id="say" hidden aria-expanded="false" aria-controls="chat"></button><button id="mic" hidden></button><button id="cam" hidden></button><button id="slow" hidden>Pictures paused: show</button><button id="tools" aria-expanded="false" aria-controls="menu">More</button></div>
+<div id="menu" hidden><button id="mya2" hidden>My answers</button><button id="cam2" hidden></button><button id="gal" hidden></button><button id="pics" hidden></button><button id="talk" hidden></button><button id="mute">Turn sound off</button><button id="tsound">Test your sound</button><button id="tchange" hidden>Change team</button></div>
+<div id="chat" hidden role="dialog" aria-label="Messages"><header><h2>Messages</h2><button type="button">Close</button></header><ol aria-live="polite"></ol><form><div id="cto" role="group" aria-label="Send to"><button type="button" data-to="all">Everyone</button><button type="button" data-to="team">My team</button></div><div class="sayit"><input id="ct" maxlength="300" autocomplete="off" enterkeyhint="send"><button class="solid">Send</button></div><p id="cn" role="status"></p></form></div>
+<div id="side" class="flow" hidden role="dialog" aria-label="Your team"><p>You’re in</p><h1></h1><ul></ul><p class="with"></p><button type="button" class="solid">Right, let’s play</button></div>
 <p id="hint" hidden>Press OK for the sound test and other buttons</p>
 <div id="floats" aria-hidden="true"></div><p id="said" class="sr" role="status"></p>
 <video id="keep" playsinline preload="auto" disableremoteplayback x-webkit-airplay="deny"></video>
@@ -40,16 +44,20 @@ if(TV){document.body.classList.add('tv');document.querySelector('meta[name=viewp
 <form><div id="cnbox"><label for="cname">Your name, shown under your picture</label><input id="cname" maxlength="40" autocomplete="off"></div><button data-c="on" class="solid ntv">Join the call</button><button type="button" data-c="listen" class="ntv">Just watch and listen</button><button type="button" data-c="second" class="ntv">Someone here is already on the call</button><button type="button" data-c="pics" class="solid otv">Pictures only</button><button type="button" data-c="voices" class="otv">Pictures and voices</button><button type="button" data-c="second" class="otv">No, just the quiz</button></form><p id="cwhy" role="status"></p></div>
 <div id="ask" hidden><h1 id="askt"></h1><p>You’ll see its questions and answers, and your controls open on this screen.</p><div class="row"><button data-a="take" class="solid">Yes, I’ll run it</button><button data-a="refuse">No thanks</button></div></div>
 <div id="join" class="flow" hidden><ol class="steps ntv"></ol><h1 id="jt">Quiz</h1><p id="jb" hidden></p>
-<div id="team" hidden><div id="tlist"></div><form id="tform"><label for="tname" id="tnew">What’s your team called?</label><input id="tname" maxlength="40" autocomplete="off" enterkeyhint="go"></form><p id="tm" role="status"></p></div>
-<button id="in">Join the quiz</button><button id="watch" hidden>I’m not answering, just watching</button><button id="jc" hidden></button><p id="jn">Turn your sound on. You’ll want it.</p></div>
+<div id="team" hidden><div id="tlist"></div><form id="tform"><label for="tname" id="tnew">What’s your team called?</label><input id="tname" maxlength="40" autocomplete="off" enterkeyhint="go" aria-describedby="tsay"></form><p id="tm" role="status"></p><p id="tsay"></p></div>
+<button id="in">Join the quiz</button><button id="watch" hidden>I’m not answering, just watching</button><button id="jc" hidden></button><button id="tvplay" hidden></button><p id="jn">Turn your sound on. You’ll want it.</p></div>
 <p id="opening" hidden>Opening the quiz…</p>
 <main id="front" hidden>
-<div class="gate"><h1>Got a quiz code?</h1>
-<form id="cf"><input id="code" aria-label="Quiz code" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCDE"><button class="solid">Go</button></form>
-<p id="cm" role="status"></p><a id="qms" href="quizmasters.html">Quizmasters: sign in</a></div>
+<div class="gate"><div class="what"><h1>One quiz, played together from anywhere</h1><p>Everyone answers on their own screen, and you can see and hear each other as you play.</p></div>
+<svg class="rooms" viewBox="0 0 640 300" aria-hidden="true"><path d="M150 228q170 52 340 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 15"/>
+<g><rect x="18" y="30" width="180" height="180" rx="22" fill="#ffd9a0"/><circle cx="66" cy="78" r="22" fill="#f6b91c"/><path d="M18 188h180v0a22 22 0 0 1-22 22H40a22 22 0 0 1-22-22z" fill="#e8a85a"/><circle cx="150" cy="104" r="21" fill="#7a4a2c"/><path d="M112 188q2-56 38-56t38 56z" fill="#1261ad"/><rect x="62" y="116" width="50" height="86" rx="9" fill="#1c1420"/><rect x="67" y="124" width="40" height="66" rx="4" fill="#fff"/><path d="M72 131h30v8H72z" fill="#1c1420"/><path d="M72 145h30v10H72zM72 173h30v10H72z" fill="#c9cfdc"/><path d="M72 159h30v10H72z" fill="#1b7a43"/></g>
+<g><rect x="226" y="12" width="188" height="188" rx="22" fill="#2b2f6b"/><path d="M226 172h188v6a22 22 0 0 1-22 22H248a22 22 0 0 1-22-22z" fill="#1a1d47"/><rect x="250" y="34" width="140" height="84" rx="8" fill="#1c1420"/><rect x="257" y="41" width="126" height="70" rx="4" fill="#0b8a6b"/><path d="M309 62q1-13 13-13 12 0 12 11 0 6-6 10-4 3-4 8h-7q0-8 5-12 4-3 4-6 0-4-4-4-5 0-5 7z" fill="#fff"/><circle cx="321" cy="86" r="4.500" fill="#fff"/><path d="M277 98h88" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/><circle cx="283" cy="146" r="17" fill="#f0b98c"/><path d="M252 200q2-40 31-40t31 40z" fill="#f49ab4"/><circle cx="352" cy="140" r="18" fill="#d6d3da"/><path d="M319 200q2-45 33-45t33 45z" fill="#f6b91c"/></g>
+<g><rect x="442" y="30" width="180" height="180" rx="22" fill="#a8dcef"/><path d="M442 128q46-34 92-8t88-14v82H442z" fill="#5cab7c"/><path d="M442 184h180v4a22 22 0 0 1-22 22H464a22 22 0 0 1-22-22z" fill="#3b7d58"/><circle cx="494" cy="96" r="20" fill="#5b3422"/><path d="M458 184q2-60 36-60t36 60z" fill="#fff"/><path d="M526 128h76v50h-76z" fill="#1c1420"/><path d="M532 134h64v38h-64z" fill="#fff"/><path d="M514 178h100l-7 10h-86z" fill="#4a4250"/><path d="M538 140h34v6h-34z" fill="#1c1420"/><path d="M538 151h24v6h-24zM566 151h24v6h-24zM538 161h24v6h-24z" fill="#c9cfdc"/><path d="M566 161h24v6h-24z" fill="#1b7a43"/></g></svg>
+<form id="cf"><label for="code">Got a code? Type it here</label><div><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCDE"><button class="solid">Go</button></div><p id="cm" role="status"></p></form>
+<p id="make"><a id="qms" href="quizmasters.html">Make a quiz</a><span>Or sign in to one you’ve made or been asked to run</span></p></div>
 </main>
 <script>/*DEV*/</script>
-<script src="screens.js?v=@VERSION@"></script>
+<script src="screens.js?v=@VERSION@"></script><script src="sounds.js?v=@VERSION@"></script><script src="effects.js?v=@VERSION@"></script><script src="types.js?v=@VERSION@"></script><script src="types-think.js?v=@VERSION@"></script><script src="types-party.js?v=@VERSION@"></script>
 <script src="show.js?v=@VERSION@"></script>
 <script src="call.js?v=@VERSION@"></script>
 <script src="play.js?v=@VERSION@"></script>

@@ -1,0 +1,16 @@
+{"q":[
+{"lv":1,"t":"Which country is shaped like a boot?","a":"Italy","n":"Sicily is the ball it seems to be kicking."},
+{"lv":1,"t":"Which river runs through the middle of Paris?","a":"Seine"},
+{"lv":1,"t":"Which country has a maple leaf on its flag?","a":"Canada","n":"The leaf has eleven points."},
+{"lv":2,"t":"Haiti shares its island with which other country?","a":"Dominican Republic / The Dominican Republic"},
+{"lv":2,"t":"Which country’s flag isn’t a rectangle or a square?","a":"Nepal","n":"It’s two triangles, one above the other."},
+{"lv":2,"t":"Which country calls itself Suomi?","a":"Finland"},
+{"lv":1,"t":"Which line round the middle of the Earth divides north from south?","a":"Equator"},
+{"lv":2,"t":"Easter Island, with its great stone heads, belongs to which country?","a":"Chile","o":["France","New Zealand","Chile","Peru"],"n":"It’s about 3,500 kilometres from the mainland. The heads have bodies too."},
+{"lv":2,"t":"The city of Timbuktu is in which country?","a":"Mali","o":["Nepal","Morocco","Mali","Peru"],"n":"It was once a great centre of learning, famous for its handwritten books."},
+{"lv":3,"t":"Which is the deepest lake in the world?","a":"Lake Baikal / Baikal","n":"It’s in Siberia, and holds about a fifth of all the unfrozen fresh water on the Earth’s surface."},
+{"lv":3,"t":"What is the only country whose name in English begins with the letter O?","a":"Oman"},
+{"lv":2,"t":"Which is the largest hot desert in the world?","a":"Sahara","n":"Deserts are measured by how dry they are. Antarctica is a bigger one."},
+{"lv":1,"t":"In which Italian city do people get about by gondola, with canals for streets?","a":"Venice"},
+{"lv":2,"t":"Which strait separates Spain from Morocco?","a":"Strait of Gibraltar / Gibraltar / Straits of Gibraltar","n":"It’s about 14 kilometres across at the narrowest point."}
+]}

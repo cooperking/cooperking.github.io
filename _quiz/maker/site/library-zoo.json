@@ -1,0 +1,14 @@
+{"q":[
+{"lv":1,"t":"Which animal has a trunk?","a":"Elephant","o":["Elephant","Rhino","Camel","Hippo"],"n":"It can use it as a snorkel when it swims."},
+{"lv":1,"t":"What does a tadpole grow into?","a":"A frog","o":["A lizard","A fish","A frog","A snail"]},
+{"lv":1,"t":"How many legs does a spider have?","a":"Eight","o":["Eight","Four","Ten","Six"],"n":"Insects have six, so a spider isn’t an insect."},
+{"lv":1,"t":"Which bird can turn its head nearly all the way round?","a":"Owl","o":["Owl","Duck","Parrot","Robin"],"n":"It can’t move its eyes, so it moves its head instead."},
+{"lv":1,"t":"What do giant pandas eat most of the time?","a":"Bamboo","o":["Grass","Bananas","Fish","Bamboo"],"n":"They can spend twelve hours a day eating it."},
+{"lv":1,"t":"Which one of these is an insect?","a":"Ladybird","o":["Snail","Worm","Spider","Ladybird"]},
+{"lv":1,"t":"What does a caterpillar turn into?","a":"A butterfly or a moth","o":["A worm","A butterfly or a moth","A bee","A dragonfly"]},
+{"lv":1,"t":"Where does a wild rabbit usually live?","a":"In a burrow","o":["In a burrow","In a web","In a kennel","In a hive"],"n":"A lot of burrows joined together is called a warren."},
+{"lv":1,"t":"Which animal has black and white stripes?","a":"Zebra","o":["Cow","Zebra","Leopard","Giraffe"],"n":"No two zebras have the same stripes."},
+{"lv":1,"t":"Which of these is the fastest runner?","a":"Cheetah","o":["Rabbit","Horse","Lion","Cheetah"],"n":"It can only keep it up for less than a minute."},
+{"lv":1,"t":"What is a hedgehog covered with?","a":"Prickles","o":["Feathers","Prickles","Scales","Wool"],"n":"A grown-up hedgehog has thousands of them."},
+{"lv":1,"t":"Which of these is the biggest?","a":"Blue whale","o":["Giraffe","Blue whale","Great white shark","Elephant"],"n":"It lives on krill, which are smaller than your finger."}
+]}

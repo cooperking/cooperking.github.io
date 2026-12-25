@@ -1,0 +1,14 @@
+{"q":[
+{"lv":1,"t":"Find something red","y":"hunt","x":{"win":"first"}},
+{"lv":1,"t":"Find something soft","y":"hunt","x":{"win":"first"}},
+{"lv":1,"t":"Find something with wheels","y":"hunt","x":{"win":"first"}},
+{"lv":1,"t":"Find something perfectly round","y":"hunt","x":{"win":"first"}},
+{"lv":1,"t":"Find something with a number on it","y":"hunt","x":{"win":"first"}},
+{"lv":1,"t":"Find a spoon, and something to balance on it","y":"hunt","x":{"win":"first"}},
+{"lv":1,"t":"Find one odd sock","y":"hunt","x":{"win":"first"}},
+{"lv":1,"t":"Find something that smells nice","y":"hunt","x":{"win":"first"}},
+{"lv":1,"t":"Find something older than you","y":"hunt","x":{"win":"first"}},
+{"lv":1,"t":"Find something with a hole in it","y":"hunt","x":{"win":"first"}},
+{"lv":1,"t":"Find a book with a name in its title","y":"hunt","x":{"win":"first"}},
+{"lv":2,"t":"Find a key that opens nothing you know of","y":"hunt","x":{"win":"first"}}
+]}

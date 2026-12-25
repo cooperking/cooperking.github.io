@@ -1,0 +1,12 @@
+{"q":[
+{"lv":1,"t":"How would they spend a day off?","y":"knows","x":{"secret":"This one’s about you. Give the honest answer","o":["Out walking","On the sofa","Seeing friends","Fixing something"]}},
+{"lv":1,"t":"Do they get up early or stay up late?","y":"knows","x":{"secret":"This one’s about you. Give the honest answer","o":["Up early","Up late"]}},
+{"lv":1,"t":"Which season do they like best?","y":"knows","x":{"secret":"This one’s about you. Give the honest answer","o":["Spring","Summer","Autumn","Winter"]}},
+{"lv":1,"t":"Mountains or the sea?","y":"knows","x":{"secret":"This one’s about you. Give the honest answer","o":["Mountains","The sea"]}},
+{"lv":1,"t":"When do they get to the airport?","y":"knows","x":{"secret":"This one’s about you. Give the honest answer","o":["Hours before","Just in time","Last on the plane"]}},
+{"lv":1,"t":"What would they order in a café?","y":"knows","x":{"secret":"This one’s about you. Give the honest answer","o":[]}},
+{"lv":1,"t":"What do they always say?","y":"knows","x":{"secret":"This one’s about you. Give the honest answer","o":[]}},
+{"lv":1,"t":"What would they be famous for?","y":"knows","x":{"secret":"This one’s about you. Give the honest answer","o":[]}},
+{"lv":1,"t":"What would they buy first if they won a lot of money?","y":"knows","x":{"secret":"This one’s about you. Give the honest answer","o":[]}},
+{"lv":1,"t":"Which chore will they do anything to avoid?","y":"knows","x":{"secret":"This one’s about you. Give the honest answer","o":[]}}
+]}

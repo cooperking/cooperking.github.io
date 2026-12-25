@@ -1,0 +1,14 @@
+{"q":[
+{"lv":2,"t":"How many spots are there altogether on two ordinary dice?","y":"number","x":{"n":"42","win":"close","by":0,"unit":"spots","lo":"","hi":""},"n":"Opposite sides of a dice always add up to seven."},
+{"lv":2,"t":"In which year did the first postage stamp, the Penny Black, go on sale?","y":"number","x":{"n":"1840","win":"close","by":0,"unit":"","lo":"","hi":"","as":"year"},"n":"It was used for less than a year. The red cancelling ink was too easy to clean off."},
+{"lv":2,"t":"In which year did the Eiffel Tower open?","y":"number","x":{"n":"1889","win":"close","by":0,"unit":"","lo":"","hi":"","as":"year"},"n":"It was only meant to stand for twenty years."},
+{"lv":3,"t":"Count the squares of every size on a chessboard, from the small ones to the whole board. How many are there?","y":"number","x":{"n":"204","win":"close","by":0,"unit":"squares","lo":"","hi":""},"n":"64 small ones, 49 that are two by two, and so on up to the board itself."},
+{"lv":2,"t":"How many days does a hen’s egg usually take to hatch?","y":"number","x":{"n":"21","win":"close","by":0,"unit":"days","lo":"","hi":""}},
+{"lv":2,"t":"How many letters are there in the Greek alphabet?","y":"number","x":{"n":"24","win":"close","by":0,"unit":"letters","lo":"","hi":""},"n":"It starts with alpha and ends with omega."},
+{"lv":2,"t":"How many minutes are there in a week?","y":"number","x":{"n":"10080","win":"close","by":0,"unit":"minutes","lo":"","hi":""}},
+{"lv":3,"t":"How far away is the Moon, on average, in kilometres?","y":"number","x":{"n":"384400","win":"close","by":0,"unit":"kilometres","lo":"","hi":""},"n":"About thirty Earths would fit side by side in the gap."},
+{"lv":2,"t":"How long is a marathon, in kilometres?","y":"number","x":{"n":"42.195","win":"close","by":0,"unit":"kilometres","lo":"","hi":""},"n":"It’s 26 miles and 385 yards. The odd bit dates from the London Olympics of 1908."},
+{"lv":3,"t":"How many Earth years does Neptune take to go once round the Sun?","y":"number","x":{"n":"165","win":"close","by":0,"unit":"years","lo":"","hi":""},"n":"It was discovered in 1846 and finished its first lap since then in 2011."},
+{"lv":3,"t":"How many sonnets are there in the book of them Shakespeare published in 1609?","y":"number","x":{"n":"154","win":"close","by":0,"unit":"sonnets","lo":"","hi":""}},
+{"lv":2,"t":"How many dominoes are there in an ordinary double-six set?","y":"number","x":{"n":"28","win":"close","by":0,"unit":"dominoes","lo":"","hi":""}}
+]}

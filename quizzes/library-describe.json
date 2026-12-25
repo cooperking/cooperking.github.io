@@ -1,0 +1,8 @@
+{"q":[
+{"lv":1,"t":"Describe these everyday things without saying them","y":"describe","x":{"secret":"Umbrella: rain, wet\nToaster: bread, breakfast\nLadder: climb, steps\nPillow: bed, sleep\nScissors: cut, paper\nLighthouse: sea, lamp"}},
+{"lv":1,"t":"Describe these foods without saying them","y":"describe","x":{"secret":"Pancake: flip, batter\nPopcorn: cinema, corn\nBanana: yellow, monkey\nSoup: bowl, spoon\nCheese: milk, mouse\nHoney: bee, jar"}},
+{"lv":1,"t":"Describe these animals without saying them","y":"describe","x":{"secret":"Giraffe: neck, tall\nHedgehog: prickles, garden\nOctopus: eight, arms\nCamel: desert, hump\nParrot: talk, pirate\nSnail: slow, shell"}},
+{"lv":1,"t":"Describe these places without saying them","y":"describe","x":{"secret":"Airport: plane, fly\nLibrary: books, quiet\nBeach: sand, sea\nMuseum: old, dinosaur\nCastle: king, queen\nSupermarket: food, shop"}},
+{"lv":1,"t":"Describe these jobs without saying them","y":"describe","x":{"secret":"Dentist: teeth, chair\nAstronaut: space, rocket\nPlumber: pipes, water\nMagician: rabbit, hat\nTeacher: school, class\nChef: cook, kitchen"}},
+{"lv":2,"t":"Describe these things you do without saying them","y":"describe","x":{"secret":"Swimming: water, pool\nWhistling: lips, tune\nCamping: tent, field\nJuggling: balls, throw\nSneezing: nose, cold\nDancing: music, feet"}}
+]}

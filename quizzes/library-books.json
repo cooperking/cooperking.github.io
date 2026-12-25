@@ -1,0 +1,16 @@
+{"q":[
+{"lv":1,"t":"Which detective lives at 221B Baker Street?","a":"Sherlock Holmes / Holmes","n":"When the stories came out, there was no 221 in the street."},
+{"lv":2,"t":"Who wrote Pride and Prejudice?","a":"Jane Austen / Austen","n":"Her name wasn’t on it. The title page said it was by the author of Sense and Sensibility."},
+{"lv":2,"t":"Who wrote Frankenstein?","a":"Mary Shelley / Shelley","n":"She was 18 when she started it."},
+{"lv":3,"t":"What is the name of the ship in Treasure Island?","a":"Hispaniola"},
+{"lv":2,"t":"Which Shakespeare play has Oberon, Titania and Puck in it?","a":"A Midsummer Night’s Dream / Midsummer Night’s Dream","n":"Three moons of Uranus are named after them."},
+{"lv":1,"t":"How many March sisters are there in Little Women?","a":"Four / 4","n":"Meg, Jo, Beth and Amy."},
+{"lv":1,"t":"In Jules Verne’s story, in how many days does Phileas Fogg set out to go round the world?","a":"80 / Eighty","n":"An American reporter, Nellie Bly, really did it in 1889 and 1890. She took 72."},
+{"lv":3,"t":"Which Finnish writer and artist created the Moomins?","a":"Tove Jansson / Jansson","n":"She wrote in Swedish."},
+{"lv":1,"t":"Which cat in Alice’s Adventures in Wonderland can vanish and leave only its grin?","a":"Cheshire Cat / The Cheshire Cat"},
+{"lv":1,"t":"Which bear is named after a London railway station?","a":"Paddington / Paddington Bear","n":"He came from Peru."},
+{"lv":1,"t":"What sort of animal is Moby Dick?","a":"Whale / Sperm whale"},
+{"lv":1,"t":"Which book by Charles Dickens is about Ebenezer Scrooge?","a":"A Christmas Carol / Christmas Carol","n":"Dickens wrote it in about six weeks."},
+{"lv":3,"t":"George Orwell was a pen name. What was his real name?","a":"Eric Blair","o":["Charles Dodgson","Samuel Clemens","Eric Blair","David Cornwell"],"n":"David Cornwell was John le Carré, Charles Dodgson was Lewis Carroll, and Samuel Clemens was Mark Twain."},
+{"lv":2,"t":"Who wrote The Hobbit?","a":"J. R. R. Tolkien / Tolkien / JRR Tolkien","n":"He said the first line came to him while he was marking exam papers."}
+]}

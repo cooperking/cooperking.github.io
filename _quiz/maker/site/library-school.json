@@ -1,0 +1,14 @@
+{"q":[
+{"lv":1,"t":"What is the Sun?","a":"A star","o":["A planet","A comet","A moon","A star"],"n":"It’s the nearest star to us by a very long way."},
+{"lv":1,"t":"Which planet is called the Red Planet?","a":"Mars","o":["Neptune","Saturn","Venus","Mars"],"n":"The red is rust."},
+{"lv":1,"t":"How many sides, or points, does a snowflake usually have?","a":"Six","o":["Four","Five","Eight","Six"]},
+{"lv":1,"t":"What did the wolf fail to blow down in The Three Little Pigs?","a":"The house of bricks","o":["The house of straw","The barn","The house of sticks","The house of bricks"]},
+{"lv":1,"t":"How many legs do two dogs and a robin have altogether?","a":"Ten","o":["Twelve","Six","Eight","Ten"]},
+{"lv":1,"t":"Which of these tells you which way is north?","a":"A compass","o":["A thermometer","A ruler","A clock","A compass"]},
+{"lv":1,"t":"Which light is at the top of a set of traffic lights?","a":"Red","o":["Red","Green","Amber","Blue"]},
+{"lv":1,"t":"What did Humpty Dumpty sit on?","a":"A wall","o":["A chair","A wall","A hill","A horse"],"n":"The rhyme never says he was an egg."},
+{"lv":2,"t":"In a leap year, February has an extra day. How many days does it have then?","a":"29","o":["28","29","30","31"]},
+{"lv":1,"t":"What is half of fifty?","a":"25","o":["15","20","25","30"]},
+{"lv":1,"t":"Which of these floats on water?","a":"A cork","o":["A key","A coin","A cork","A stone"],"n":"Cork is the bark of a tree."},
+{"lv":1,"t":"What do you call a person who flies an aeroplane?","a":"A pilot","o":["A captain’s mate","A driver","A conductor","A pilot"]}
+]}

@@ -5,7 +5,7 @@ const list=()=>{try{return JSON.parse(localStorage.getItem('quiz-maker-mine'))||
 const keepList=l=>{try{localStorage.setItem('quiz-maker-mine',JSON.stringify(l))}catch{}};
 const token=()=>{try{return localStorage.getItem('quiz-who')||''}catch{return''}},say=(i,t)=>{$(i).textContent=t};
 const [,LCODE,LKEY]=/^#([A-Z]{5})-([a-z0-9-]{14})$/.exec(location.hash)||[],ASKED=new URLSearchParams(location.search),TO=ASKED.get('to');
-let look='party',me=null;
+let look='party',plan=null,me=null;
 const INVITE=/^#in=([a-z0-9]{40})$/.exec(location.hash)?.[1];
 const only=i=>{for(const k of ['opening','signin','front'])$(k).hidden=k!==i};
 
@@ -49,6 +49,8 @@ async function enter(){
 }
 
 // ---- The person's quizzes
+// What a quiz wears: its own look when it has one
+const worn=z=>QZ.looks?.of?.(z)??z?.theme;
 const dlg=$('dlg');
 function dialog(html,then){dlg.innerHTML=html;dlg.showModal();then?.()}
 dlg.onclick=e=>{if(e.target===dlg&&!dlg.querySelector('input,textarea')||e.target.closest('[data-close]'))dlg.close()};
@@ -79,11 +81,11 @@ function next(q){
   return left>4*36e5?['Rehearse',page('run',q,'?rehearse=1'),'Everything’s ready. Practise before the day.']:['Run the quiz',run,'Everything’s ready.'];
 }
 function cardOf(q,i){
-  const d=q.d,z=d?.z,T=theme(z?.theme),w=+z?.when||0,m=z&&M.length(z);let body='<p class="wait">Looking at how it’s going…</p>';
+  const d=q.d,z=d?.z,T=theme(worn(z)),w=+z?.when||0,m=z&&M.length(z);let body='<p class="wait">Looking at how it’s going…</p>';
   if(d===null)body=`<p class="wait">Its details didn’t load. You can still open it.</p><div class="acts"><a class="go" href="${page('edit',q)}">${q.n?'Your rounds':'Edit the quiz'}</a></div>`;
   if(d){
     const [say,to,why]=next(q),name=r=>(r.by||'main')===d.role?'You':r.by?d.people.find(p=>p.id===r.by)?.n||'Someone else':z.me||'The main quizmaster',many=d.people.length>0;
-    body=`<ol>${z.rounds.map((r,k)=>{const c=T.pal[(r.c|0)%10],n=r.q.filter(filled).length;return `<li><i style="--c:${c[0]};--t:${c[1]}">${k+1}</i><span><b>${esc(r.name||`Round ${k+1}`)}</b>${many?`<small>${esc(name(r))}</small>`:''}</span><em>${n?`${n} ${n===1?'question':'questions'}`:'Not started'}</em></li>`}).join('')||'<li><span>No rounds yet</span></li>'}</ol><p class="why">${esc(why)}</p><div class="acts">${typeof to==='string'?`<a class="go" href="${esc(to)}">${esc(say)}</a>`:`<button class="go" data-nudge="${i}" data-to="${esc(to.p.id)}">${esc(say)}</button>`}${q.n?`${say.startsWith('Join')?'':`<a href="./?join#${esc(q.code)}">Join the quiz</a>`}`:`<a href="${page('edit',q)}">Edit</a>${say.includes('unning')||say.startsWith('Run')?'':`<a href="${page('run',q)}">Run</a>`}`}<button data-xs aria-expanded="${opened.has(q.key)}">More</button><div class="xs" ${opened.has(q.key)?'':'hidden'}>${q.n?'':`<a href="./?join#${esc(q.code)}">Join as a player</a>`}<button data-link="${i}">${M.phone()?'Send the players’ link':'Copy the players’ link'}</button><a href="${page('edit',q,'?at=print')}">Print</a>${me.maker&&z.rounds.some(r=>(r.by||'main')===d.role&&r.q.some(filled))?`<button data-copy="${i}">Make a copy</button>`:''}</div></div>`;
+    body=`<ol>${z.rounds.map((r,k)=>{const c=T.pal[(r.c|0)%10],n=r.q.filter(filled).length;return `<li><i style="--c:${c[0]};--t:${c[1]}">${k+1}</i><span><b>${esc(r.name||`Round ${k+1}`)}</b>${many?`<small>${esc(name(r))}</small>`:''}</span><em>${n?`${n} ${n===1?'question':'questions'}`:'Not started'}</em></li>`}).join('')||'<li><span>No rounds yet</span></li>'}</ol><p class="why">${esc(why)}</p><div class="acts">${typeof to==='string'?`<a class="go" href="${esc(to)}">${esc(say)}</a>`:`<button class="go" data-nudge="${i}" data-to="${esc(to.p.id)}">${esc(say)}</button>`}${q.n?`${say.startsWith('Join')?'':`<a href="./?join#${esc(q.code)}">Join the quiz</a>`}`:`<a href="${page('edit',q)}">Edit</a>${say.includes('unning')||say.startsWith('Run')?'':`<a href="${page('run',q)}">Run</a>`}`}<button data-xs aria-expanded="${opened.has(q.key)}">More</button><div class="xs" ${opened.has(q.key)?'':'hidden'}>${q.n?'':`<a href="./?join#${esc(q.code)}">Join as a player</a>`}<a href="${page('edit',q,'?at=share')}">Share</a><a href="${page('edit',q,'?at=print')}">Print</a>${me.maker&&z.rounds.some(r=>(r.by||'main')===d.role&&r.q.some(filled))?`<button data-copy="${i}">Make a copy</button>`:''}</div></div>`;
   }
   return `<article data-n="${i}" style="--a:${T.join[0]};--d:${T.join[1]}"><header><h2 style='font-family:${T.fam},Gabarito,sans-serif;font-size:${29*T.fs}px'>${esc(q.title||'Untitled')}</h2><p>${w?`<b>${M.away(w)}</b>: ${esc(M.when(w))}`:d?'No date yet':''}</p><p>Players’ code <b class="pc">${esc(q.code)}</b>${m?`<span class="ln">About ${M.spell(m)}</span>`:''}</p></header>${body}</article>`;
 }
@@ -93,7 +95,7 @@ function mine(){
   const l=me.quizzes,up=l.map((q,i)=>[q,i]),order=([a],[b])=>(+a.d?.z.when||Infinity)-(+b.d?.z.when||Infinity)||0;$('yours').hidden=!l.length;
   $('ylist').innerHTML=up.filter(([q])=>!past(q)).sort(order).map(([q,i])=>cardOf(q,i)).join('')||'<p>Nothing coming up.</p>';
   const old=up.filter(([q])=>past(q)).sort(order).reverse();$('older').hidden=!old.length;$('olist').innerHTML=old.map(([q,i])=>cardOf(q,i)).join('');
-  for(const q of l){const t=q.d&&theme(q.d.z.theme);if(t&&!fonts.has(t.font)){fonts.add(t.font);const e=document.createElement('link');e.rel='stylesheet';e.href=`https://fonts.googleapis.com/css2?family=${t.font}&display=swap`;document.head.append(e)}}
+  for(const q of l){const t=q.d&&theme(worn(q.d.z));if(t&&!fonts.has(t.font)){fonts.add(t.font);const e=document.createElement('link');e.rel='stylesheet';e.href=`https://fonts.googleapis.com/css2?family=${t.font}&display=swap`;document.head.append(e)}}
 }
 // Fills in the cards a few at a time
 async function details(){const l=me.quizzes.filter(q=>q.d===undefined);await Promise.all([0,1,2,3].map(async()=>{for(let q;q=l.shift();)await detail(q)}));mine()}
@@ -109,7 +111,7 @@ $('yours').onclick=e=>{
 };
 // What an invited quizmaster sees first: who asked, what for, when, and one thing to press
 async function show(q){
-  const d=await detail(q),z=d?.z,T=theme(z?.theme),{code,title}=q,own=z?z.rounds.map((r,i)=>({r,i})).filter(({r})=>r.by===d.role):q.rounds.map(r=>({r,i:r.i-1})),n=own.reduce((n,{r})=>n+(r.q||[]).filter(filled).length,0),one=own.length===1,w=+z?.when||0,first=own.find(({r})=>!(r.q||[]).some(filled))||own[0],[go,to]=d?next(q):[n?`Carry on with your ${one?'round':'rounds'}`:'Write your round',page('edit',q)],join=go.startsWith('Join');
+  const d=await detail(q),z=d?.z,T=theme(worn(z)),{code,title}=q,own=z?z.rounds.map((r,i)=>({r,i})).filter(({r})=>r.by===d.role):q.rounds.map(r=>({r,i:r.i-1})),n=own.reduce((n,{r})=>n+(r.q||[]).filter(filled).length,0),one=own.length===1,w=+z?.when||0,first=own.find(({r})=>!(r.q||[]).some(filled))||own[0],[go,to]=d?next(q):[n?`Carry on with your ${one?'round':'rounds'}`:'Write your round',page('edit',q)],join=go.startsWith('Join');
   $('codes').className='hello';$('codes').style.cssText=`--a:${T.join[0]};--d:${T.join[1]};--b:${T.acc};--o:${T.on}`;
   $('codes').innerHTML=`<div>${first?.r.art!==undefined?`<i class="ha">${art(first.r.art)}</i>`:''}<h1 style='font-family:${T.fam},Gabarito,sans-serif'>Hello, ${esc(q.n)}</h1><p class="lead">${own.length?`${esc(z?.me||'You’ve been asked')} ${z?.me?'would like you ':''}to write and run ${one?`round ${own[0].i+1}`:`${own.length} rounds`} of <b>${esc(title||'a quiz')}</b>${one&&own[0].r.name?`: ${esc(own[0].r.name)}`:''}.`:`You’re a quizmaster for <b>${esc(title||'this quiz')}</b>. You can add a round of your own.`}</p>${w?`<p class="lead"><b>${esc(M.when(w))}</b></p>`:''}
 <div class="row"><a class="go" href="${esc(to)}">${esc(go)}</a>${join&&own.length?`<a class="alt" href="${page('edit',q,`?at=${own[0].r.id}`)}">Look over your ${one?'round':'rounds'}</a>`:'<button id="cx">Not now</button>'}</div>
@@ -136,18 +138,38 @@ function copyOf(q){
     };
   });
 }
-$('mlooks').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button type="button" class="look" data-k="${k}" aria-pressed="${k===look}" style="--a:${t.join[0]};--b:${t.acc};--d:${t.join[1]}">${t.n}</button>`).join('');
-$('mlooks').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;look=b.dataset.k;$('mlooks').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('mlooks').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button type="button" class="look" data-k="${k}" style="--a:${t.join[0]};--b:${t.acc};--d:${t.join[1]}">${t.n}</button>`).join('');
+const wear=k=>{look=k;$('mlooks').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k))};
+$('mlooks').onclick=e=>{const b=e.target.closest('[data-k]');if(b)wear(b.dataset.k)};
+// First what it's for, then its name and look
+$('plans').innerHTML=M.PLANS.map(p=>`<button type="button" data-plan="${p.id}">${M.icon(p)}<span><b>${p.name}</b><small>${p.hint}</small></span></button>`).join('');
+$('plans').onclick=e=>{
+  const b=e.target.closest('[data-plan]');if(!b)return;plan=M.PLANS.find(p=>p.id===b.dataset.plan);
+  // A quick game is only a round to choose: its name and its look are set, and can be changed later
+  if(plan.go==='play'&&QZ.library?.pick)return quick();
+  $('plan').hidden=true;$('mf').hidden=false;$('mwhat').innerHTML=`${M.icon(plan)}<span><b>${plan.name}</b> ${plan.hint}. You can change any of it later.</span>`;$('mt').value=plan.title;wear(plan.look);say('mm','');$('mt').focus();$('mt').select();
+};
+const quick=()=>dialog('<div id="libbox"></div><p id="lbs" role="status"></p><div class="row"><button data-close>Cancel</button></div>',()=>{dlg.classList.add('wide');QZ.library.pick($('libbox'),async(r,p)=>{
+  if(making)return;making=true;$('lbs').textContent='Making it…';try{const b=await make(M.begin('quick',p.name,plan.look,[r]));if(b)return void(location.href=page('edit',b,'?at=share'));$('lbs').textContent='That didn’t work. Try again.'}catch{$('lbs').textContent='That didn’t get through. Try again.'}making=false},
+  {title:'Choose something to play',only:M.runsItself,add:n=>`Play ${n===1?'this question':`these ${n} questions`}`})});
+$('mback').onclick=()=>{$('plan').hidden=false;$('mf').hidden=true;say('mm','');$('plans').querySelector(`[data-plan="${plan.id}"]`).focus()};
 // Makes the quiz and puts it in the person's list
 async function make(quiz){
   const r=await fetch(`${API}/api/new`,{method:'POST',headers:{authorization:'Bearer '+token()},body:JSON.stringify({quiz})}),b=await r.json();
   if(b.code){me.quizzes=[{code:b.code,key:b.key,role:'main',title:quiz.title},...me.quizzes];keepList([{code:b.code,key:b.key,title:quiz.title},...list()]);return b}
   say('mm','That didn’t work. Try again.');return null;
 }
+let making=false;
+// A whole quiz from the library, ready to share as it is
+$('mready').hidden=!QZ.library?.pickQuiz;
+$('mready').onclick=()=>dialog('<div id="libbox"></div><p id="lbs" role="status"></p><div class="row"><button data-close>Cancel</button></div>',()=>{dlg.classList.add('wide');QZ.library.pickQuiz($('libbox'),async z=>{
+  if(making)return;making=true;try{const b=await make(z);if(b)return void(location.href=page('edit',b,'?at=share'));$('lbs').textContent='That didn’t work. Try again.'}catch{$('lbs').textContent='That didn’t get through. Try again.'}making=false})});
+dlg.addEventListener('close',()=>dlg.classList.remove('wide'));
 $('mf').onsubmit=async e=>{
-  e.preventDefault();const title=$('mt').value.trim();if(!title)return say('mm','Give the quiz a name first.');
-  say('mm','Making it…');
-  try{const z=QZ.blank(title,look);for(const r of z.rounds)r.q=[];const b=await make(z);if(b)location.href=page('edit',b,z.rounds[0]?`?at=${z.rounds[0].id}`:'')}catch{say('mm','That didn’t get through. Check your connection and try again.')}
+  e.preventDefault();if(making)return;const title=$('mt').value.trim();if(!title){say('mm','Give the quiz a name first.');return $('mt').focus()}
+  making=true;say('mm','Making it…');
+  try{const z=M.begin(plan.id,title,look),b=await make(z);if(b)location.href=page('edit',b,plan.go==='people'?'?at=people&new':`?at=${z.rounds[0].id}&new`)}catch{say('mm','That didn’t get through. Check your connection and try again.')}
+  making=false;
 };
 // A saved quiz file holds the questions with their pictures, sounds and clips
 $('mfile').onclick=()=>{$('ff').click()};

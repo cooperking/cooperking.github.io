@@ -1,0 +1,50 @@
+# Stand-in for Cloudflare Realtime: the same requests and answers, for tests on this computer. One command: python3 maker/tests/video.py [port, or 8790]
+# The local service finds it at REALTIME_BASE in the .dev.vars beside its wrangler.toml
+import asyncio,uuid,json,sys
+from aiohttp import web
+from aiortc import RTCPeerConnection,RTCSessionDescription,RTCConfiguration
+from aiortc.contrib.media import MediaRelay
+import av,fractions
+import aiortc.rtcrtpreceiver as RR
+real=RR.get_decoder
+# Sound is passed on as it came, without being taken apart and put together again
+class Through:
+    def decode(self,e):
+        p=av.Packet(e.data);p.pts=e.timestamp;p.time_base=fractions.Fraction(1,48000);return[p]
+RR.get_decoder=lambda c:Through() if c.mimeType.lower()=='audio/opus' else real(c)
+S={};relay=MediaRelay();LOG=[]
+async def new(q):
+    i=uuid.uuid4().hex;S[i]={'pc':RTCPeerConnection(RTCConfiguration(iceServers=[])),'tracks':{},'names':{}};return web.json_response({'sessionId':i})
+async def wait(pc):
+    while pc.iceGatheringState!='complete':await asyncio.sleep(.02)
+async def tracks(q):
+    s=S.get(q.match_info['s']);b=await q.json();pc=s['pc'];LOG.append(b['tracks'][0]['location'])
+    if b['tracks'][0]['location']=='local':
+        got={}
+        @pc.on('track')
+        def t(tr):
+            for x in pc.getTransceivers():
+                if x.receiver.track is tr:got[x.mid]=tr
+        await pc.setRemoteDescription(RTCSessionDescription(**b['sessionDescription']));await pc.setLocalDescription(await pc.createAnswer());await wait(pc)
+        for t in b['tracks']:s['tracks'][t['trackName']]=got[t['mid']]
+        return web.json_response({'sessionDescription':{'type':'answer','sdp':pc.localDescription.sdp},'tracks':b['tracks']})
+    if pc.signalingState!='stable':return web.json_response({'errorCode':'session_error'},status=409)
+    if pc.remoteDescription and pc.connectionState!='connected':return web.json_response({'errorCode':'session_error'},status=425)
+    trs=[]
+    for t in b['tracks']:
+        o=S[t['sessionId']]['tracks'][t['trackName']];trs.append(pc.addTransceiver(relay.subscribe(o,buffered=False),direction='sendonly'))
+    await pc.setLocalDescription(await pc.createOffer());await wait(pc)
+    return web.json_response({'requiresImmediateRenegotiation':True,'sessionDescription':{'type':'offer','sdp':pc.localDescription.sdp},'tracks':[{**t,'mid':x.mid} for t,x in zip(b['tracks'],trs)]})
+async def reneg(q):
+    s=S[q.match_info['s']];b=await q.json();await s['pc'].setRemoteDescription(RTCSessionDescription(**b['sessionDescription']));return web.json_response({})
+async def close(q):
+    s=S[q.match_info['s']];b=await q.json();assert b['force']
+    for t in b['tracks']:
+        for x in s['pc'].getTransceivers():
+            if x.mid==t['mid']:x.sender.replaceTrack(None)
+    LOG.append('close');return web.json_response({'tracks':b['tracks']})
+app=web.Application(client_max_size=10**7)
+app.router.add_post('/apps/{a}/sessions/new',new);app.router.add_post('/apps/{a}/sessions/{s}/tracks/new',tracks);app.router.add_put('/apps/{a}/sessions/{s}/renegotiate',reneg);app.router.add_put('/apps/{a}/sessions/{s}/tracks/close',close)
+async def log(q):return web.json_response(LOG)
+app.router.add_get('/log',log)
+web.run_app(app,port=int(sys.argv[1]) if len(sys.argv)>1 else 8790,print=None)

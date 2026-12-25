@@ -1,0 +1,10 @@
+{"q":[
+{"lv":1,"t":"River or mountain?","p":4,"y":"sort","x":{"g":[{"n":"River","l":"Nile\nDanube\nAmazon"},{"n":"Mountain","l":"Everest\nKilimanjaro\nMatterhorn"}],"part":""}},
+{"lv":1,"t":"Cheese or dance?","p":4,"y":"sort","x":{"g":[{"n":"Cheese","l":"Gouda\nManchego\nGruyère\nHalloumi"},{"n":"Dance","l":"Foxtrot\nRumba\nTango\nPolka"}],"part":""}},
+{"lv":2,"t":"Does it lay eggs?","p":4,"y":"sort","x":{"g":[{"n":"Lays eggs","l":"Crocodile\nPlatypus\nPenguin\nTurtle"},{"n":"Has live young","l":"Dolphin\nBat\nHedgehog\nKangaroo"}],"part":""},"n":"The platypus is one of the very few mammals that lay eggs."},
+{"lv":2,"t":"Pasta or composer?","p":4,"y":"sort","x":{"g":[{"n":"Pasta","l":"Fusilli\nRigatoni\nLinguine\nOrzo"},{"n":"Composer","l":"Vivaldi\nPuccini\nRossini\nVerdi"}],"part":""},"n":"Rossini was very keen on his food, and has a steak dish named after him."},
+{"lv":2,"t":"Bigger or smaller than the Earth?","p":4,"y":"sort","x":{"g":[{"n":"Bigger","l":"Jupiter\nSaturn\nUranus\nNeptune"},{"n":"Smaller","l":"Mercury\nVenus\nMars\nThe Moon"}],"part":""},"n":"Venus is only just smaller."},
+{"lv":2,"t":"Did they have it in 1800?","p":4,"y":"sort","x":{"g":[{"n":"Yes","l":"Telescope\nCompass\nPaper\nPiano"},{"n":"Not yet","l":"Telephone\nPhotograph\nZip\nBicycle"}],"part":""}},
+{"lv":2,"t":"North or south of the equator?","p":4,"y":"sort","x":{"g":[{"n":"North","l":"Norway\nJapan\nMexico\nEgypt"},{"n":"South","l":"Argentina\nNew Zealand\nMadagascar\nSouth Africa"}],"part":""}},
+{"lv":1,"t":"How do you play it?","p":4,"y":"sort","x":{"g":[{"n":"Strings","l":"Cello\nHarp\nViola"},{"n":"Blow it","l":"Flute\nTuba\nOboe"},{"n":"Hit it","l":"Xylophone\nTimpani\nTriangle"}],"part":""}}
+]}

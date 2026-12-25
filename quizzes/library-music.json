@@ -1,0 +1,16 @@
+{"q":[
+{"lv":1,"t":"Which family of instruments does the trombone belong to?","a":"Brass"},
+{"lv":2,"t":"Who composed The Four Seasons?","a":"Antonio Vivaldi / Vivaldi","n":"He had red hair, and was nicknamed the red priest."},
+{"lv":2,"t":"What is the highest singing voice in a choir called?","a":"Soprano / Treble","n":"Below it come alto, tenor and bass."},
+{"lv":1,"t":"How many lines are there in a stave, the lines that music is written on?","a":"Five / 5"},
+{"lv":2,"t":"A piece of music is marked forte. How should it be played?","a":"Loudly","o":["Quietly","Slowly","Quickly","Loudly"],"n":"Piano means softly. The piano’s full name is pianoforte, as it can do both."},
+{"lv":1,"t":"Which ballet has the Sugar Plum Fairy in it?","a":"The Nutcracker / Nutcracker","n":"The tinkling instrument in her dance is a celesta."},
+{"lv":1,"t":"Which great German composer went on writing music after he lost his hearing?","a":"Ludwig van Beethoven / Beethoven","n":"His Ninth Symphony was one of the pieces he never heard."},
+{"lv":2,"t":"How many musicians play in an octet?","a":"Eight / 8"},
+{"lv":2,"t":"Which country did Adolphe Sax, the inventor of the saxophone, come from?","a":"Belgium","o":["The United States","Belgium","Germany","France"],"n":"He came from Dinant, where giant saxophones stand on the bridge."},
+{"lv":2,"t":"What does it mean to sing a cappella?","a":"Without instruments","o":["With a piano","Very high","Without instruments","In Italian"]},
+{"lv":2,"t":"A piccolo is a small version of which instrument?","a":"Flute","n":"Piccolo is Italian for small."},
+{"lv":1,"t":"Which of these usually plays the lowest notes?","a":"Double bass","o":["Double bass","Violin","Viola","Cello"]},
+{"lv":3,"t":"Which instrument do you play without touching it?","a":"Theremin","o":["Sitar","Glockenspiel","Theremin","Oboe"],"n":"You wave your hands near two aerials. It makes the wobbly sound in old space films."},
+{"lv":2,"t":"Which country did the group Abba come from?","a":"Sweden","n":"They won the Eurovision Song Contest in Brighton in 1974."}
+]}

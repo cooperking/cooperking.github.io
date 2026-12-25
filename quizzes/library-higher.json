@@ -1,0 +1,10 @@
+{"q":[
+{"lv":1,"t":"How many legs?","p":4,"y":"higher","x":{"l":[{"t":"Spider","v":"8"},{"t":"Ant","v":"6"},{"t":"Lobster","v":"10"},{"t":"Cow","v":"4"},{"t":"Penguin","v":"2"}],"unit":"legs"},"n":"The lobster’s claws count as legs."},
+{"lv":1,"t":"How many sides?","p":4,"y":"higher","x":{"l":[{"t":"Triangle","v":"3"},{"t":"Octagon","v":"8"},{"t":"Pentagon","v":"5"},{"t":"Hexagon","v":"6"},{"t":"Square","v":"4"}],"unit":"sides"}},
+{"lv":2,"t":"How far is it from the Sun?","p":4,"y":"higher","x":{"l":[{"t":"Earth","v":"150"},{"t":"Mars","v":"228"},{"t":"Venus","v":"108"},{"t":"Neptune","v":"4500"},{"t":"Jupiter","v":"778"}],"unit":"million kilometres"}},
+{"lv":2,"t":"Which year? Higher means later.","p":4,"y":"higher","x":{"l":[{"t":"First postage stamp","v":"1840"},{"t":"Baird shows television to scientists","v":"1926"},{"t":"First telescope","v":"1608"},{"t":"First telephone patent","v":"1876"},{"t":"First person on the Moon","v":"1969"}],"unit":""}},
+{"lv":2,"t":"How many players are there in a team?","p":4,"y":"higher","x":{"l":[{"t":"Football","v":"11"},{"t":"Basketball","v":"5"},{"t":"Rugby union","v":"15"},{"t":"Netball","v":"7"},{"t":"Volleyball","v":"6"}],"unit":"players"},"n":"That’s how many play at once."},
+{"lv":2,"t":"How high is it?","p":4,"y":"higher","x":{"l":[{"t":"Ben Nevis","v":"1345"},{"t":"Kilimanjaro","v":"5895"},{"t":"Matterhorn","v":"4478"},{"t":"Everest","v":"8849"},{"t":"Olympus Mons, on Mars","v":"21900"}],"unit":"metres"},"n":"Olympus Mons is a volcano about as wide as Poland."},
+{"lv":2,"t":"How many strings does it usually have?","p":4,"y":"higher","x":{"l":[{"t":"Violin","v":"4"},{"t":"Guitar","v":"6"},{"t":"Banjo","v":"5"},{"t":"Harp","v":"47"},{"t":"Ukulele","v":"4"}],"unit":"strings"}},
+{"lv":3,"t":"What is its atomic number?","p":4,"y":"higher","x":{"l":[{"t":"Gold","v":"79"},{"t":"Iron","v":"26"},{"t":"Lead","v":"82"},{"t":"Oxygen","v":"8"},{"t":"Silver","v":"47"}],"unit":""},"n":"It’s how many protons there are in each atom."}
+]}

@@ -1,0 +1,16 @@
+{"q":[
+{"lv":1,"t":"Fruit","y":"vowels","x":{"a":"Strawberry","gap":""}},
+{"lv":1,"t":"Fruit","y":"vowels","x":{"a":"Pineapple","gap":""}},
+{"lv":1,"t":"Animal","y":"vowels","x":{"a":"Crocodile","gap":""}},
+{"lv":2,"t":"Animal","y":"vowels","x":{"a":"Hippopotamus","gap":""},"n":"It’s Greek for river horse."},
+{"lv":2,"t":"Country","y":"vowels","x":{"a":"Argentina","gap":""},"n":"Its name comes from the Latin for silver."},
+{"lv":2,"t":"Country","y":"vowels","x":{"a":"Singapore","gap":""}},
+{"lv":2,"t":"Capital city","y":"vowels","x":{"a":"Copenhagen","gap":""}},
+{"lv":1,"t":"Musical instrument","y":"vowels","x":{"a":"Saxophone","gap":""}},
+{"lv":2,"t":"Musical instrument","y":"vowels","x":{"a":"Accordion","gap":""}},
+{"lv":1,"t":"Something to eat","y":"vowels","x":{"a":"Spaghetti","gap":""}},
+{"lv":1,"t":"Fairy tale","y":"vowels","x":{"a":"Sleeping beauty","gap":""}},
+{"lv":1,"t":"Someone in a story","y":"vowels","x":{"a":"Robin Hood","gap":""}},
+{"lv":2,"t":"Famous building","y":"vowels","x":{"a":"Tower of London","gap":""},"n":"It has been a palace, a prison, a mint and a zoo."},
+{"lv":3,"t":"Something in the sky","y":"vowels","x":{"a":"Aurora borealis","gap":""},"n":"The northern lights."}
+]}

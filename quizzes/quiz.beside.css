@@ -108,7 +108,7 @@ figure img.cut{margin:auto;border-radius:10px;box-shadow:0 0 0 .5cqh var(--c3)}
 .dense .scene{opacity:.55}
 .mine{font-style:normal;font-weight:700}.mine:empty{display:none}#stage>.mine:not(:empty){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.1em .6em;min-height:clamp(64px,10cqh,110px);padding:8px max(16px,5cqw);font-size:clamp(23px,min(4cqw,5.6cqh),48px);line-height:1.15;background:var(--on);color:#fff;text-align:center}#stage>.mine strong{font-weight:800;overflow-wrap:anywhere}
 .ans.slim:not(.on){margin-top:0;height:clamp(64px,10cqh,110px);flex-shrink:4}.said .ans.slim:not(.on){display:none}
-.opts small{position:absolute;right:.7em;top:-.75em;font-size:max(16px,.6em);border:2px solid #fff;font-weight:800;line-height:1;background:var(--on);color:#fff;border-radius:.4em;padding:.35em .55em .4em}.opts .wrong:has(small){opacity:.8}
+
 
 /* A new screen arrives: the last one's colour moves away, then the number and the words land */
 .wipe{position:absolute;inset:0;z-index:9;visibility:hidden;background:var(--o);pointer-events:none;animation:wipe-left .4s cubic-bezier(.6,0,.3,1) both}.wipe .edge{fill:var(--o)}
@@ -147,3 +147,90 @@ figure img.cut{margin:auto;border-radius:10px;box-shadow:0 0 0 .5cqh var(--c3)}
 .opts,.opts.wide{grid-template-columns:minmax(0,1fr);font-size:calc(22px*var(--k));gap:calc(10px*var(--k))}.opts.short{grid-template-columns:repeat(2,minmax(0,1fr))}.opts.short :is(li,button){min-height:3.2em;padding-inline:.45em;gap:.4em}.pick .qt,.pic.pick .qt{grid-template-columns:auto minmax(0,1fr);gap:0 10px}.pick .n:not(.eg),.pic.pick .n:not(.eg){font-size:27px;margin-left:-6px}.pick .qt:has(.eg){grid-template-columns:minmax(0,1fr);row-gap:8px}.pic.pick .opts{margin-top:10px}#root #lead div{grid-template-columns:2.2em minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) 8px;gap:4px 10px;font-size:clamp(18px,min(6cqw,calc(var(--rh)*.4)),28px);height:max(46px,min(76px,var(--rh)));padding-bottom:6px}#root #lead i{display:block;height:8px;grid-area:2/2/3/4}#lead .up{display:none}#lead b{grid-area:1/3}.scene{height:22cqh}.dense .scene{display:none}}
 @media(max-height:480px) and (min-width:701px){#lead div{height:max(24px,var(--rh))}}
 body.gal .scene{height:100cqh;opacity:.6}
+
+/* The other looks: corners, the badge's own marks, and how a screen changes */
+[data-theme=fair]{--rad:22px;--lrad:50%}[data-theme=garden]{--rad:26px 26px 26px 4px;--lrad:60% 40% 55% 45%/55% 60% 40% 45%}[data-theme=office]{--rad:3px 3px 20px 3px;--lrad:3px 3px 9px 3px}[data-theme=school]{--rad:12px;--lrad:10px}[data-theme=wedding]{--rad:99px;--lrad:50%}[data-theme=stadium]{--rad:4px 22px 4px 22px;--lrad:6px 6px 50% 50%}[data-theme=late]{--rad:16px;--lrad:50%}[data-theme=elegant]{--rad:2px;--lrad:2px}
+.n svg .line,.stat .back .line{fill:none;stroke:var(--c);stroke-width:2.500;opacity:.55}.n svg .fold{fill:var(--c);opacity:.4}.disc .back .line{fill:none;stroke:var(--c2);stroke-width:2.500}.disc .back .fold,.stat .back .fold{fill:var(--c);opacity:.5}
+[data-theme=wedding] .disc svg:not(.back){transform:translateY(-3%) scale(.5)}[data-theme=school] .disc svg:not(.back){transform:translateY(6%) scale(.52)}[data-theme=garden] .disc svg:not(.back),[data-theme=stadium] .disc svg:not(.back){transform:scale(.5)}[data-theme=fair] .disc svg:not(.back){transform:scale(.5)}
+[data-theme=school] .n b{padding-top:.14em}[data-theme=wedding] .n b{padding:0 0 .08em}[data-theme=stadium] .n b{padding:0 0 .06em}
+[data-theme=late] .opts :is(li,button){box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--t) 30%,#0000)}[data-theme=elegant] .opts :is(li,button){box-shadow:inset 0 0 0 1.500px var(--t)}
+[data-theme=elegant] .ans.on{box-shadow:0 3cqh 0 var(--t)}
+[data-theme=wedding] .wipe{animation:wipe-fade .5s ease-in both}[data-theme=wedding] .wipe .edge{display:none}[data-theme=garden] .wipe,[data-theme=school] .wipe{animation:wipe-down .46s cubic-bezier(.55,0,.4,1) both}[data-theme=fair] .wipe{animation:wipe-toss .45s cubic-bezier(.6,-.2,.6,1) both;transform-origin:0 100%}[data-theme=fair] .wipe .edge{display:none}[data-theme=late] .wipe{animation:wipe-warp .42s ease-in both}[data-theme=elegant] .wipe{animation:wipe-door .46s cubic-bezier(.5,0,.2,1) both;transform-origin:50% 50%}
+[data-theme=stadium] .wipe{background:none;animation:none}[data-theme=stadium] .wipe i{display:block;position:absolute;top:0;bottom:0;width:33.6%;left:0;background:var(--o);animation:wipe-up .4s cubic-bezier(.6,0,.3,1) both}[data-theme=stadium] .wipe i:nth-child(2){top:0;left:33.2%}[data-theme=stadium] .wipe i:nth-child(3){top:0;left:66.6%}[data-theme=stadium] .wipe .edge{display:none}@keyframes wipe-up{from{visibility:visible}to{transform:translateY(-103%);visibility:hidden}}
+[data-theme=fair] :is(.in .n,.in .back){animation-name:spin-in}[data-theme=garden] :is(.in .n,.in .back){animation-name:sun-in}[data-theme=school] :is(.in .n,.in .back){animation:drop-in .5s .06s backwards cubic-bezier(.3,1.5,.5,1)}[data-theme=stadium] :is(.in .n,.in .back){animation:drop-in .42s .06s backwards cubic-bezier(.3,1.7,.5,1)}[data-theme=wedding] :is(.in .n,.in .back){animation-name:heart-in}[data-theme=late] :is(.in .n,.in .back){animation:flick .5s backwards steps(1)}[data-theme=elegant] :is(.in .n,.in .back){animation:turn-in .5s backwards ease-out}[data-theme=office] :is(.in .n,.in .back){animation:stick .34s .06s backwards cubic-bezier(.3,1.3,.5,1);transform-origin:50% 0}
+@keyframes drop-in{from{transform:translateY(-260%)}}@keyframes heart-in{0%{transform:scale(0)}55%{transform:scale(1.14)}75%{transform:scale(.95)}}@keyframes flick{0%{opacity:0}20%{opacity:1}35%{opacity:.15}50%{opacity:1}65%{opacity:.4}80%{opacity:1}}@keyframes turn-in{from{transform:perspective(800px) rotateY(-90deg)}}@keyframes stick{from{transform:scale(1.5) rotate(9deg);opacity:0}}
+[data-theme=late] .opens img{animation:flick .5s steps(1)}[data-theme=stadium] .opens img,[data-theme=elegant] .opens img{animation-name:open-beam}[data-theme=office] .opens img,[data-theme=fair] .opens img{animation-name:open-deal}
+
+/* The rules of a round, under its name */
+.title .rules{list-style:none;margin:1.1em 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.5em .6em;font-size:clamp(17px,min(2.1cqw,3.6cqh),34px);font-weight:700;line-height:1.15}
+.rules li{background:var(--c3);border-radius:var(--rad);padding:.45em .85em .5em}.in .rules li{animation:arrive .32s backwards ease-out}.in .rules li:nth-child(1){animation-delay:.3s}.in .rules li:nth-child(2){animation-delay:.38s}.in .rules li:nth-child(3){animation-delay:.46s}.in .rules li:nth-child(n+4){animation-delay:.54s}
+.ruled h2{font-size:calc(min(7cqw,12cqh)*var(--fs))}.ruled h2.long{font-size:calc(min(5.4cqw,9.5cqh)*var(--fs))}
+
+/* A question of one of the newer kinds: the words, then the kind's own part in all the space that is left */
+.q.kind{grid-template-rows:auto minmax(0,1fr);gap:2.4cqh 3cqw;padding-top:.6cqh;padding-bottom:3cqh}
+.kind .qt{gap:min(2cqw,3cqh);justify-self:center}.kind.pic .qt{justify-self:start}.q.near{grid-template-rows:auto auto;align-content:center;gap:4cqh}.near .kb{height:auto}.light h2{font-size:calc(var(--fl)*var(--k))}.light .n:not(.eg){font-size:min(5cqw,9cqh)}.kind .n:not(.eg){font-size:min(3.6cqw,6.4cqh)}.kind h2,.q.kind:not(.pic) h2{max-width:none;text-wrap:balance}
+.kb{position:relative;min-height:0;height:100%;overflow:hidden;display:grid;align-content:center;justify-items:stretch}.kf{min-width:0;max-width:100%;text-align:center}.kf.scaled{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0}
+.rolls .kb{-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),#0002);mask-image:linear-gradient(#000 calc(100% - 22px),#0002);padding-bottom:14px;overflow:auto;align-content:start;-webkit-overflow-scrolling:touch}
+.q.kind.pic{grid-template-rows:auto minmax(0,1fr)}.q.kind.pic>:is(figure,#spot){grid-row:1/3;grid-column:1}.q.kind.pic>:is(.qt,.kb){grid-column:2}.kind.pic .qt{gap:1.4cqh}.kind.pic .kb{align-content:start}
+.q.kind.bonus #spot{height:100%}
+.kf.come{animation:arrive .32s .14s backwards ease-out}.kf.more{animation:nudge .38s cubic-bezier(.3,1.3,.5,1)}.kf.land{animation:weigh .5s cubic-bezier(.2,1.3,.4,1)}.kf.scaled{animation:none}
+@keyframes nudge{from{transform:translateY(10px);opacity:.4}}@keyframes weigh{0%{transform:scale(.94)}45%{transform:scale(1.025)}}
+.kb .fly{top:55%}
+.cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--cols,6),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:12px;font-family:var(--qfam),Gabarito,sans-serif}
+.cards li{position:relative;min-height:0;display:flex;flex-direction:column;align-items:stretch;justify-content:center;background:var(--c3);border-radius:min(16px,3cqmin);overflow:hidden;padding:.25em .4em}
+.cards .it{flex:1;min-height:0;overflow:hidden;display:grid;place-items:center;align-content:center;text-align:center;font-size:var(--f,24px);font-weight:700;line-height:1.12;overflow-wrap:anywhere}.cards:not(.drawn) .it{padding:0 calc(var(--no,20px)*1.5)}
+.cards.told:not(.drawn) .it{padding-top:clamp(28px,4.6cqh,48px)}.cards.drawn li{background:#fff;color:#1c1420;padding:0}.cards.drawn .it>*{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block}.cards.drawn .it>span{height:auto;padding:4px 8px}
+.cards .no{position:absolute;left:0;top:0;z-index:1;min-width:1.8em;padding:.25em .4em .3em;font-size:var(--no,20px);line-height:1;text-align:center;background:var(--t);color:var(--c);border-radius:0 0 .5em 0}
+.cards em{flex:none;font-style:normal;font-weight:700;font-size:clamp(16px,2.4cqh,26px);line-height:1.15;text-align:center;padding:2px 8px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cards.drawn em{background:var(--c);color:var(--t)}
+.cards strong{position:absolute;right:0;top:0;z-index:1;font-size:clamp(16px,2.6cqh,28px);line-height:1;padding:.35em .6em .4em;background:var(--on);color:#fff;border-radius:0 0 0 .5em}
+.cards .best{outline:max(4px,.7cqh) solid var(--acc);outline-offset:-1px;z-index:1}.cards .best strong{background:var(--acc);color:var(--on)}
+.come .cards li{animation:deal .34s calc(var(--i)*40ms + .1s) backwards ease-out}.land .cards .best{animation:chosen2 .55s .15s backwards cubic-bezier(.2,1.5,.4,1)}@keyframes deal{from{transform:translateY(18px) rotate(-2deg);opacity:0}}@keyframes chosen2{40%{transform:scale(1.06)}}
+
+/* Who is to do something, in the strip where the answer goes */
+.call{height:clamp(104px,21cqh,220px);margin-top:14px;display:flex;align-items:center;gap:min(2.4cqw,3.4cqh);padding:0 max(16px,5cqw);background:var(--on);color:#fff;box-shadow:0 3cqh 0 var(--on)}
+.call>div{flex:1}.call b{display:block;font-weight:800;font-family:var(--fam),Gabarito,sans-serif;font-size:calc(clamp(28px,min(5cqw,7.4cqh),84px)*var(--fs));line-height:1.02;overflow-wrap:break-word}.call span{display:block;font-weight:700;font-size:clamp(17px,min(2cqw,3.4cqh),32px);line-height:1.15;margin-top:.25em}
+.call .hand{flex:none;height:62%;width:auto;color:var(--acc)}.call.who{background:var(--acc);color:var(--on);box-shadow:0 3cqh 0 var(--acc);animation:land .3s cubic-bezier(.2,1.15,.35,1)}.call.who b{font-size:calc(clamp(34px,min(8cqw,11.5cqh),130px)*var(--fs));animation:hit .34s .06s backwards cubic-bezier(.2,1.5,.4,1);transform-origin:0 60%}.call.who .hand{color:var(--on)}.call.still,.call.still *{animation:none!important}
+.kind+.call:not(.who){height:clamp(84px,15cqh,160px)}
+
+/* How many had it right */
+.ans .got{margin:0;display:flex;flex-direction:column;align-items:flex-end;gap:.35em;font-size:clamp(17px,min(2cqw,3.5cqh),32px)}.got u{text-decoration:none;font-weight:700;background:var(--c);color:var(--t);border-radius:.35em;padding:.22em .6em .28em;max-width:100%}.got u+u{background:none;color:inherit;padding:0 .2em}
+.ans.tally{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:3cqw;align-content:center;align-items:center}.ans.tally>:is(b,span:not(.got)){grid-column:1}.ans.tally>.got{grid-column:2;grid-row:1/3}.ans.slim.tally>span:not(.got){grid-row:1/3}.ans.tally.alone>.got{grid-column:1/-1;flex-direction:row;justify-content:center;align-items:center;gap:1.4em}
+.ans.land .got u{animation:arrive .35s .6s backwards ease-out}.ans.land .got u+u{animation-delay:.75s}
+
+/* Titles, messages and pictures from the running order */
+.note .qt{grid-template-columns:minmax(0,1fr)}.note .r{font-size:calc(clamp(20px,min(2.8cqw,5cqh),46px)*var(--k));font-weight:700;margin-bottom:.5em}.note h2{font-family:var(--fam),Gabarito,sans-serif;text-wrap:balance}.note .w{font-size:calc(clamp(20px,min(2.9cqw,5cqh),48px)*var(--k));font-weight:500;line-height:1.28;margin-top:.8em;max-width:32em;white-space:pre-line;overflow-wrap:break-word}
+.note.pic .w{font-size:calc(clamp(18px,min(2cqw,3.6cqh),34px)*var(--k))}.q.note.pic.bare{grid-template-columns:minmax(0,1fr)!important}.note.bare .qt{display:none}#stage>.note:last-of-type{padding-bottom:2cqh}.note:not(.pic) .qt{justify-self:center;text-align:center}.note:not(.pic) .tx{display:grid;justify-items:center}
+
+/* A picture that comes clear */
+.slow{overflow:hidden}.slow .pane{position:absolute;inset:0;margin:auto;overflow:hidden;border-radius:10px;box-shadow:0 0 0 .5cqh var(--c3)}.slow canvas{position:absolute;inset:0;width:100%;height:100%}.slow .hard{image-rendering:pixelated}.slow .pane i{position:absolute;background:var(--c3);transition:opacity .45s ease-out}
+
+@media(min-width:701px) and (max-aspect-ratio:1/1){.q.kind.pic{grid-template-rows:minmax(0,.8fr) auto minmax(0,1fr)!important}.q.kind.pic>*{grid-column:1!important;grid-row:auto!important}.title .rules{font-size:clamp(20px,3cqw,34px)}}
+@media(max-width:700px){.q.kind,.q.kind.pic{grid-template-columns:minmax(0,1fr)!important;gap:12px}.q.kind.pic{grid-template-rows:minmax(0,.7fr) auto minmax(0,1fr)!important}.q.kind.pic>*{grid-column:1!important;grid-row:auto!important}.kind .qt{grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}.kind .n:not(.eg){font-size:27px;margin-left:-6px}.kind .qt:has(.eg){grid-template-columns:minmax(0,1fr)}
+.title .rules{margin-top:18px}.call{height:auto;min-height:92px;padding-block:12px}.call .hand{height:52px}.call b{font-size:clamp(26px,8cqw,40px)}.call.who b{font-size:clamp(34px,11cqw,60px)}
+.ans.tally{grid-template-columns:minmax(0,1fr)}.ans.tally>.got{grid-column:1;grid-row:auto;flex-direction:row;flex-wrap:wrap;align-items:center;margin-top:10px}.note .qt{align-self:center}}
+@media(max-height:480px){.q.kind{gap:6px 2cqw}.kind .n:not(.eg){font-size:22px}.call{height:74px}.call span{font-size:16px;margin-top:0}}
+@media(max-width:700px){.kind.pic .kb{align-content:start}.note.pic{padding-bottom:12cqh!important}.note.pic img.cut{margin-bottom:0}}
+.cards.list{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));grid-auto-rows:auto;gap:8px}.cards.list li{min-height:52px;padding:8px 10px;gap:2px}.cards.list .it{font-size:19px;padding:0 0 0 34px!important;text-align:left;justify-items:start}.cards.list.told .it{padding-right:84px!important}.cards.list em{text-align:left;padding:0 0 0 34px;font-size:16px;opacity:.9}.cards.list strong{font-size:16px}.cards.list .no{--no:16px}
+.tv .call span,.tv .ans .got,.tv .rules li,.tv .cards :is(em,strong){font-size:max(22px,min(2.2cqw,3.6cqh))}.tv .cards .no{font-size:22px}.tv .note .w{font-size:max(24px,calc(min(2.9cqw,5cqh)*var(--k)))}.tv .y-say{font-size:max(22px,2cqw)}.tv .call b{font-size:calc(max(34px,min(5cqw,7cqh))*var(--fs))}.tv .call.who b{font-size:calc(clamp(48px,min(8cqw,11.5cqh),130px)*var(--fs))}
+/* In a low, wide strip the question stands beside its kind's part */
+.q.aside{grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);grid-template-rows:minmax(0,1fr);gap:3cqw;padding-bottom:1cqh}.aside .qt{align-self:center;justify-self:start}.aside .kb{align-self:stretch}
+body.gal .call,body.gal .kind+.call:not(.who){height:clamp(56px,19cqh,110px);margin-top:4px}body.gal .call b{font-size:calc(clamp(24px,8cqh,60px)*var(--fs))}body.gal .call.who b{font-size:calc(clamp(30px,13cqh,90px)*var(--fs))}body.gal .call span{margin-top:0}body.gal .kind+.ans.on{height:clamp(60px,19cqh,120px);margin-top:4px}
+body.gal .title .rules{margin-top:.5em;font-size:clamp(16px,8cqh,22px);gap:.3em .4em}
+@media(max-height:480px){.kind+.call:not(.who),.kind+.ans.on{height:56px;margin-top:4px}}
+.ans.slim.tally:not(.alone)>.got{flex-direction:row-reverse;align-items:center;gap:1em;white-space:nowrap}@media(max-width:700px){.ans.slim.tally:not(.alone)>.got{flex-direction:row;white-space:normal}}
+@media(max-width:700px){.ans.on.tally,.kind+.ans.on{height:auto;min-height:84px;padding-block:14px}}@media(max-width:560px){.kf .y-tiles:is(.y-n3,.y-n5,.y-n6,.y-n9){grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* The moment between the last vote and the answer */
+.drums{position:absolute!important;inset:0;z-index:3!important;display:grid;place-items:center;align-content:center;text-align:center;pointer-events:none;opacity:0;animation:drums 1.3s calc(var(--beat) - 1.3s) linear}
+.drums svg{grid-area:1/1;width:min(52cqh,64cqw);height:min(52cqh,64cqw);fill:var(--t);overflow:visible;animation:shake .13s linear infinite alternate}.drums svg *{fill:var(--t)}.drums b{grid-area:1/1;position:relative;max-width:min(40cqh,48cqw);color:var(--c);font:800 calc(min(7.400cqh,8.600cqw)*var(--fs))/1 var(--fam),Gabarito,sans-serif}
+@keyframes drums{0%{opacity:0;transform:scale(.6)}16%{opacity:1;transform:none}88%{opacity:1;transform:scale(1.06)}100%{opacity:0;transform:scale(1.3)}}@keyframes shake{from{transform:rotate(-2.500deg)}to{transform:rotate(2.500deg)}}
+.beat #stage :is(.qt,.kb),.beat #stage>:is(.ans,.mine:not(:empty)){animation:arrive .35s calc(var(--beat) - .14s) backwards ease-out!important}.beat .kf.land{animation-delay:var(--beat)}.beat .land .cards .best{animation-delay:calc(var(--beat) + .25s)}.beat .fly i{animation-delay:calc(var(--beat) + .1s + var(--w))}
+/* A narrow list stands in the middle of its space */
+.kf>:is(.y-ord,.y-clues){width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}.kf>.y-clues{min-width:min(100%,58%)}
+.kf>.y-clues+.y-num{margin-top:.4em}
+/* An answer in many words */
+#stage>.mine.long{font-size:clamp(17px,min(2.2cqw,3.6cqh),30px);min-height:0}.mine.long>span:first-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@media(max-width:700px){.ans.on.tally{min-height:0;padding-block:8px 10px;margin-top:8px}.ans.on.tally>.got{margin-top:4px;gap:4px 10px;font-size:16px;justify-content:flex-start}.ans.on.tally.alone>.got{justify-content:center;margin:0}.ans.on.tally b{font-size:min(var(--g),34px)}.kind+.ans.on~.mine:not(:empty){min-height:54px;font-size:20px}}
+@media(max-width:700px) and (max-height:700px){.kind+.ans .got u+u{display:none}}
+@media(max-height:480px){.ans.on.tally .got u+u{display:none}.ans.on.tally>span:not(.got){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:16px;margin:0}.ans.on.tally b{font-size:min(var(--g),24px)!important}.kind+.ans.on{height:46px}#stage>.mine:not(:empty){min-height:40px;padding-block:4px;font-size:19px}#stage>.mine.long{font-size:16px}}
+.kind .qt:has(.eg){grid-template-columns:minmax(0,1fr)!important;row-gap:.4em;justify-items:center}

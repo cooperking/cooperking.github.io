@@ -1,17 +1,21 @@
-// Shared by the editor and the quizmasters' page: multiple choice, how long a quiz takes, dates, sheets to print and copying a quiz
+// Shared by the editor and the quizmasters' page: starting a quiz, kinds of round, the running order as a list, multiple choice, how long a quiz takes, dates and places, sheets to print and copying a quiz
 {
-const {esc,media,filled,each,ready,src,API}=QZ;
+const {esc,media,filled,each,ready,src,API}=QZ,safe=(f,no)=>{try{return f()??no}catch{return no}};
 const secs=m=>!m||m.k==='pic'?0:+m.secs||+m.len||20;
 // About how many minutes a quiz takes, from its rounds and settings
 function length(z){
   let s=0;const R=ready(z).rounds,per=z.after>0?z.after:Math.max(1,R.length);
-  for(const r of R)s+=roundLength(r)+r.q.length*(each(r)?22:18)+(r.bonus?25:0);
+  // A quiz that runs itself keeps to its own times, unless a round has a time of its own
+  const u=z.auto?.on?z.auto:null,self=(r,q)=>(+u.read||5)+(+r.rules?.secs||+u.think||20)+(+u.tell||7)+secs(media(q))+extra(q);
+  for(const r of R)s+=u?20+[...r.q,...(r.bonus?[r.bonus]:[])].reduce((n,q)=>n+self(r,q),0):roundLength(r)+r.q.length*(r.rules?.now?8:each(r)?22:18)+(r.bonus?25:0);
   if(!R.length)return 0;
-  s+=Math.ceil(R.length/per)*120+(z.intro?.on?60:0)+(z.win?.on?60:0)+(z.interval?.on?(+z.interval.mins||0)*60:0);
+  s+=(u?20:Math.ceil(R.length/per)*120)+(z.intro?.on?60:0)+(z.win?.on?60:0)+(z.interval?.on?(+z.interval.mins||0)*60:0);
   return Math.max(5,Math.round(s/300)*5);
 }
+// Seconds a newer kind of question adds: its parts, a vote, or a team's turn
+const extra=q=>q?.y?safe(()=>(QZ.stages(q)-1)*12+(QZ.phases(q).length-1)*35+(QZ.kindOf(q).secret?40:0),0):0;
 // Seconds to ask one round
-function roundLength(r){const l=r.q.filter(filled),e=each(r);return 40+l.reduce((n,q)=>n+(e?55:48)+secs(media(q)),0)+(r.eg||[]).filter(filled).length*40+(filled(r.bonus)?75+secs(media(r.bonus)):0)}
+function roundLength(r){const l=r.q.filter(filled),e=each(r);return 40+l.reduce((n,q)=>n+(e?55:48)+secs(media(q))+extra(q),0)+(r.eg||[]).filter(filled).length*40+(filled(r.bonus)?75+secs(media(r.bonus)):0)}
 const spell=m=>{const h=m/60|0,n=m%60;return[h?`${h} ${h===1?'hour':'hours'}`:'',n?`${n} ${n===1?'minute':'minutes'}`:''].filter(Boolean).join(' ')||'less than a minute'};
 
 // ---- Dates, in the person's own time zone
@@ -33,9 +37,11 @@ const shuffle=l=>{l=[...l];for(let i=l.length-1;i>0;i--){const j=Math.random()*(
 
 // ---- Sheets to print. A round that belongs to someone else is only ever a number of lines
 const LET='ABCDEF';
-function teamSheet(z){
+// What a question has on a team's sheet: a line, a box, nothing to write, or its kind's own lines
+const slot=(q,n,code)=>{const h=q.y&&!q.hid?safe(()=>QZ.kindOf(q).sheet?.(q,{code}),'line'):'line';return h==='box'?`<li class="bx"><b>${n}</b><i></i></li>`:h==='none'?`<li class="no"><b>${n}</b><span>Answered on the page</span></li>`:!h||h==='line'?`<li><b>${n}</b><i></i></li>`:`<li class="own"><b>${n}</b><div>${h}</div></li>`};
+function teamSheet(z,code){
   const R=ready(z).rounds;
-  return `<section class="a4"><header><h1>${esc(z.title)}</h1><p class="team"><span>Team</span><i></i></p></header><div class="rounds">${R.map((r,i)=>`<div class="rd"><h2><b>${i+1}</b>${esc(r.name||`Round ${i+1}`)}</h2><ol>${r.q.map((q,k)=>`<li><b>${k+1}</b><i></i></li>`).join('')}${r.bonus?'<li class="bn"><b>Bonus</b><i></i></li>':''}</ol><p class="pts"><span>Points</span><i></i></p></div>`).join('')}</div></section>`;
+  return `<section class="a4"><header><h1>${esc(z.title)}</h1><p class="team"><span>${['people','mix'].includes(z.sides)?'Name':'Team'}</span><i></i></p></header><div class="rounds">${R.map((r,i)=>`<div class="rd"><h2><b>${i+1}</b>${esc(r.name||`Round ${i+1}`)}</h2><ol>${r.q.map((q,k)=>slot(q,k+1,code)).join('')}${r.bonus?slot(r.bonus,'Bonus',code):''}</ol><p class="pts"><span>Points</span><i></i></p></div>`).join('')}</div></section>`;
 }
 const line=(z,q,n,code,ask)=>{const m=media(q),o=q.o?.length?q.o:null;return `<li><b class="n">${n}</b><div><p class="ask">${m?.k==='pic'?`<img src="${src(code,m)}" alt="">`:''}<span>${esc(q.t||ask||(m?'What is it?':''))}${m&&m.k!=='pic'?` <em>${({sound:'Sound',video:'Clip',film:'Film clip'})[m.k]}${m.name?`: ${esc(m.name)}`:''}</em>`:''}</span></p>${o?`<p class="os">${o.map((x,i)=>`<span class="${x===q.a?'yes':''}">${LET[i]}. ${esc(x)}</span>`).join('')}</p>`:''}<p class="ansr">${o?'':`<strong>${q.a?esc(q.a):'No answer yet'}</strong>`}${q.n?` <span>${esc(q.n)}</span>`:''}${(+q.p||1)!==1?` <em>${+q.p===.5?'Half a point':`${+q.p} points`}</em>`:''}</p></div><i class="box"></i></li>`};
 function ownSheet(z,own,code){
@@ -45,10 +51,11 @@ function ownSheet(z,own,code){
 
 // ---- Copying: puts files into a quiz and points its questions at them
 const everyQ=r=>[...(r.q||[]),...(r.eg||[]),...(r.bonus?[r.bonus]:[])];
-const fileIds=l=>[...new Set(l.flatMap(everyQ).flatMap(q=>[q.m,q.am]).filter(m=>m&&m.k!=='film'&&/^[a-z0-9]{20}$/.test(m.id)).map(m=>m.id))];
+// Every file a quiz uses, wherever it is in it
+const fileIds=z=>[...new Set([...JSON.stringify(z).matchAll(/"([a-z0-9]{20})"/g)].map(m=>m[1]))];
 // get(id) gives the file, or null for one that has gone. say(n, all) reports progress
 async function fill(to,quiz,get,say){
-  const ids=fileIds(quiz.rounds),map={};let n=0;
+  const ids=fileIds(quiz),map={};let n=0;
   for(const id of ids){
     say(++n,ids.length);const blob=await get(id);if(!blob)continue;
     const r=await(await fetch(`${API}/api/media?code=${to.code}`,{method:'POST',headers:{authorization:'Bearer '+to.key,'content-type':blob.type.split(';')[0]},body:blob})).json();
@@ -56,6 +63,8 @@ async function fill(to,quiz,get,say){
   }
   if(!ids.length)return;
   for(const r of quiz.rounds)for(const q of everyQ(r))for(const k of ['m','am'])if(q[k]&&q[k].k!=='film'){if(map[q[k].id])q[k].id=map[q[k].id];else delete q[k]}
+  // Files anywhere else: in a kind of question's own part, or a note in the running order
+  const more=JSON.stringify(quiz).replace(/"([a-z0-9]{20})"/g,(t,id)=>map[id]?`"${map[id]}"`:t);Object.assign(quiz,JSON.parse(more));
   const w=await fetch(`${API}/api/quiz?code=${to.code}`,{method:'PUT',headers:{authorization:'Bearer '+to.key},body:JSON.stringify({quiz,rev:1})});if(!w.ok)throw 0;
 }
 // A quiz with only the person's own rounds, ready to use again
@@ -63,6 +72,7 @@ function again(quiz,role,title){
   const rounds=quiz.rounds.filter(r=>(r.by||'main')===role&&!r.hid).map(r=>({...r,by:undefined,was:undefined})),b=QZ.blank(title,quiz.theme),z=JSON.parse(JSON.stringify({...(role==='main'?quiz:b),title,theme:quiz.theme,rounds}));
   delete z.when;if(role==='main'){z.intro={...z.intro,top:b.intro.top,year:b.intro.year};if(z.interval&&+z.interval.after>=rounds.length)z.interval.after=0}
   if(!rounds.length)z.rounds=[QZ.blankR(0)];
+  if(z.order)z.order=running(z);if(role!=='main'&&quiz.look)z.look=quiz.look;
   return z;
 }
 // Passes on a message: the phone's own share sheet, or the clipboard. Gives 'sent', 'copied', '' when closed, or null when neither works
@@ -73,5 +83,155 @@ async function send(text){
 }
 const inviteText=(z,name,link,me)=>`Hello ${name}. ${me||'I'}${me?' has':'’ve'} given you a round to write and run in ${z.title}${+z.when>Date.now()?`, on ${when(z.when)}`:''}. This link is only for you, and there’s no password:\n${link}\nNobody else can see your questions.`;
 const nudgeText=(z,name,link)=>`Hello ${name}. Your round for ${z.title} is waiting for its questions${+z.when>Date.now()?`. The quiz is on ${when(z.when)}`:''}. This opens it:\n${link}`;
-QZ.make={length,roundLength,spell,secs,when,away,clock,choices,choose,shuffle,LET,teamSheet,ownSheet,fill,again,send,phone,inviteText,nudgeText};
+
+// ---- Kinds of round to start from. Each sets how the round is asked and what its boxes say. eg: a good question, its answer and its options
+const ROUNDS=[
+  {id:'read',group:'Answer',name:'Questions read out',hint:'You read, players write or type',art:14,set:{show:'theme'},eg:['Which planet is closest to the Sun?','Mercury'],tip:'Keep them short enough to say in one breath. Mix easy ones with one or two that start an argument.'},
+  {id:'screen',group:'Answer',name:'One question at a time',hint:'Each on a screen of its own',art:12,set:{show:'each'},eg:['How many sides does a hexagon have?','Six'],tip:'Good for all ages, as everyone can read along. Fifteen words or fewer is easiest to read from the sofa.'},
+  {id:'quote',group:'Answer',name:'Who said it?',hint:'Famous people, or people you know',art:3,set:{show:'each'},eg:['“I’m not asleep, I’m resting my eyes”','Grandad'],tip:'Something said at your own table works very well. So does anything said by a politician.',as:'Who said it?',ph:['The words they said, in quotation marks','Who said it']},
+  {id:'link',group:'Answer',name:'Connections',hint:'What do these have in common?',art:5,set:{show:'each'},eg:['What do a comb, a saw and a zip have in common?','They all have teeth'],tip:'Three things are enough. Check there isn’t a second link that also fits.',as:'Connections',ph:['The things that go together','What links them']},
+  {id:'mc',group:'Choose',name:'Multiple choice',hint:'One right answer out of two to six',art:8,set:{show:'each'},eg:['What is the capital of Peru?','Lima',['Quito','Lima','Bogotá','La Paz']],tip:'Make the wrong ones believable, and let one of them be funny.',as:'Multiple choice'},
+  {id:'tf',group:'Choose',name:'True or false',hint:'Quick, and anyone can win it',art:15,set:{show:'each'},eg:['The Moon is bigger than the Earth.','False',['True','False']],tip:'The best ones sound wrong but are true. Say why in the note.',as:'True or false',ph:['Something that is true, or isn’t','Answer']},
+  {id:'pic',group:'Look and listen',name:'Pictures',hint:'A picture for each question',art:18,set:{show:'each',ask:'What is this?'},eg:[17,'A tree'],tip:'Use one clear thing in each picture. Everyday objects seen very close up suit every age.',as:'Picture round',ph:['Question, if it isn’t the one at the top','Answer']},
+  {id:'music',group:'Look and listen',name:'Music and sounds',hint:'Play a few seconds of each',art:10,set:{show:'each',ask:'Name this song'},eg:[10,'The name of the song, with who sings it in the note'],tip:'Start at the bit people know, or just before it. Ten to twenty seconds is plenty.',as:'Music round',ph:['Question, if it isn’t the one at the top','Answer']}
+];
+const ICON={
+  read:'<path d="M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5"/>',screen:'<path d="M3 4h18v12H3zM8 20h8M12 16v4M8 10h8"/>',text:'<path d="M4 7h16v10H4zM8 10v4M11 14h6"/>',quote:'<path d="M9 7q-5 2-5 7v3h6v-6H7q0-2 3-3M20 7q-5 2-5 7v3h6v-6h-3q0-2 3-3"/>',
+  link:'<path d="M10 14l4-4M8 11l-3 3a3.500 3.500 0 0 0 5 5l3-3M16 13l3-3a3.500 3.500 0 0 0-5-5l-3 3"/>',mc:'<circle cx="6" cy="7" r="2.500"/><circle cx="6" cy="17" r="2.500"/><path d="M12 7h8M12 17h8M5 17l1 1 2-2"/>',tf:'<path d="M3 12l3.500 4L11 8M15 8l6 8M21 8l-6 8"/>',
+  pic:'<path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5"/><circle cx="16" cy="9" r="1.500"/>',music:'<circle cx="7" cy="17" r="3"/><circle cx="17" cy="15" r="3"/><path d="M10 17V6l10-2v11"/>',other:'<path d="M9 9q0-4 3.500-4T16 9q0 2-4 4.500V15M12 19v.5"/>'};
+const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k?.id]||k?.icon||ICON.other}</svg>`;
+const GROUPS=()=>QZ.GROUPS||['Answer'],newer=()=>safe(()=>QZ.kinds().filter(k=>k.id!=='text'&&k.id!=='choice'),[]);
+const ART={Answer:14,Choose:8,Arrange:5,'Look and listen':18,'Everyone together':18,'Up on your feet':11};
+// Everything a round can start as: the ones above, then one for each newer kind of question
+const TF=ROUNDS.find(r=>r.id==='tf'),rounds=()=>[...ROUNDS,...newer().map(k=>({...(k.id==='truth'?{eg:TF.eg,tip:TF.tip,ph:TF.ph}:{}),id:'y:'+k.id,y:k.id,group:k.group,name:k.name,hint:k.hint,icon:k.icon,art:ART[k.group]??14,set:{show:'each'},as:k.name}))];
+// Everything one question can be
+const kinds=()=>[{id:'text',group:'Answer',name:'Type the answer',hint:'A word or a name'},...['mc','tf','pic','music'].map(i=>ROUNDS.find(r=>r.id===i)),...newer().map(k=>({id:'y:'+k.id,y:k.id,group:k.group,name:k.name,hint:k.hint,icon:k.icon}))];
+// True or false is offered once: as a kind of its own where there is one, unless that isn't what the question is now
+const once=(l,now)=>l.some(k=>k.id==='y:truth')?l.filter(k=>k.id!==(now==='tf'?'y:truth':'tf')):l;
+const roundKind=r=>rounds().find(k=>k.id===r.kind);
+// Sets up a round as one kind, without touching a name of its own
+function startAs(r,id){
+  const was=roundKind(r),k=rounds().find(k=>k.id===id);if(was&&r.name===(was.as||''))r.name='';
+  if(!k){r.kind='';r.ask='';r.show='theme';return r}
+  if(!r.name)r.name=k.as||'';r.kind=k.id;r.art=k.art;r.ask='';return Object.assign(r,k.set);
+}
+// An example of what to write in the question box of each kind
+const ASKS={number:'How many steps are there up the Eiffel Tower?',several:'Which of these are in Africa?',truth:'A tomato is a fruit',odd:'Which is the odd one out?',pics:'Which of these is a wombat?',order:'Put these inventions in order, earliest first',pairs:'Match each country to its capital',sort:'River or mountain?',wall:'Find the four groups of four',list:'Name the planets',blanks:'What’s missing?',jumble:'A place in London',vowels:'Something to eat',first:'What does this stand for?',letters:'Which animal is it?',clues:'Who am I?',pin:'Where is Machu Picchu?',either:'Which came first?',higher:'How tall is it?',glimpse:'How many sheep were there?',free:'Explain cricket to someone from space',buzzer:'What is the opposite of north-east?',act:'What are they doing?',hum:'What’s the tune?',noise:'What’s that noise?',sketch:'What is it?',describe:'Things in a kitchen'};
+const asks=k=>k?`Question, such as: ${ASKS[k.id]||k.ideas?.find(t=>typeof t==='string')||k.name}`:'';
+// Whether someone has to say who was right, as nothing on the page can tell
+const byHand=k=>!!k&&!k.auto&&!k.pointless&&(!!k.buzz||k.id==='free'||(['Everyone together','Up on your feet'].includes(k.group)&&Array.isArray(k.phases)&&k.phases.length<2));
+// Whether a ready-made round can be played with nobody in charge of it
+const runsItself=p=>p.kinds.every(y=>{if(y==='choice')return true;const k=safe(()=>QZ.kinds().find(k=>k.id===y),null);return!!k&&y!=='text'&&!byHand(k)&&(!k.secret||!!k.auto)});
+// The kinds chosen lately on this device, latest first
+const lately=()=>{try{return JSON.parse(localStorage.getItem('quiz-kinds'))||[]}catch{return[]}},usedKind=id=>{try{localStorage.setItem('quiz-kinds',JSON.stringify([id,...lately().filter(x=>x!==id)].slice(0,8)))}catch{}};
+// A chooser of kinds: the latest ones first, then group by group, with a box to search in when there are many
+function picker(box,list,done,now){
+  list=once(list,now);
+  const card=k=>`<button type="button" data-pk="${esc(k.id)}" ${k.id===now?'aria-current="true"':''}>${icon(k)}<span><b>${esc(k.name)}</b><small>${k.id===now?'What it is now':esc(k.hint||'')}</small></span></button>`,many=list.length>12;
+  const recent=many?lately().map(i=>list.find(k=>k.id===i)).filter(Boolean).slice(0,3):[],groups=GROUPS().filter(g=>list.some(k=>k.group===g));for(const k of list)if(!groups.includes(k.group))groups.push(k.group);
+  box.innerHTML=`${many?`<div class="pkf"><input type="search" placeholder="Find a kind: drawing, order, music" aria-label="Find a kind of question"><div class="pkg" role="group" aria-label="Show">${['All',...groups].map((g,i)=>`<button type="button" data-g="${i?esc(g):''}" aria-pressed="${!i}">${esc(g)}</button>`).join('')}</div></div>`:''}<div class="pkl">${recent.length?`<section data-r><h3>Used lately</h3><div class="kinds">${recent.map(card).join('')}</div></section>`:''}${groups.map(g=>`<section data-s="${esc(g)}">${many?`<h3>${esc(g)}</h3>`:''}<div class="kinds">${list.filter(k=>k.group===g).map(card).join('')}</div></section>`).join('')}</div><p class="pkn" role="status" hidden>Nothing like that. Try another word, or “Type the answer” does for most things.</p>`;
+  let g='';const inp=box.querySelector('input'),words=k=>`${k.name} ${k.hint} ${k.group}`.toLowerCase();
+  const sift=()=>{
+    const t=(inp?.value||'').toLowerCase().trim().split(/\s+/).filter(Boolean);let n=0;
+    box.querySelectorAll('section').forEach(s=>{const r='r'in s.dataset;let any=0;s.querySelectorAll('[data-pk]').forEach(b=>{const k=list.find(k=>k.id===b.dataset.pk),on=t.every(w=>words(k).includes(w));b.hidden=!on;any+=on});s.hidden=!any||(r?!!(t.length||g):!!g&&!t.length&&s.dataset.s!==g);if(!s.hidden&&!r)n+=any});
+    box.querySelector('.pkn').hidden=n>0;box.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',!t.length&&b.dataset.g===g));
+  };
+  if(inp){inp.oninput=sift;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();[...box.querySelectorAll('[data-pk]')].find(b=>b.offsetParent)?.click()}}}
+  box.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.dataset.g!==undefined){g=b.dataset.g;if(inp)inp.value='';sift();const f=box.querySelector('.pkf');if(f.getBoundingClientRect().top>box.getBoundingClientRect().top+4)box.scrollIntoView({block:'start'})}else if(b.dataset.pk){usedKind(b.dataset.pk);done(b.dataset.pk)}};
+}
+
+// ---- What a new quiz can be. Each is a set of settings, and every one of them can be changed later. go: the page the maker sees first
+const like=(...l)=>{const n=newer(),out=[];for(const x of l){const k=n.find(k=>x.test(`${k.id} ${k.name}`.toLowerCase())&&!out.includes(k));if(k)out.push(k)}return out.map(k=>'y:'+k.id)};
+const PLANS=[
+  {id:'night',name:'A quiz night',hint:'Several rounds, teams, and you in charge',title:'Quiz night',look:'pub',icon:'<path d="M7 4h10v7a5 5 0 0 1-10 0zM7 6H4q0 5 4 5M17 6h3q0 5-4 5M12 16v4M8 20h8"/>',rounds:()=>['','',''],set:{}},
+  {id:'each',name:'Everyone writes a round',hint:'You invite people, and they take turns to run it',title:'Our quiz',look:'seventies',icon:'<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.500"/><path d="M2 20q0-7 6-7t6 7M15 14q6-1 7 5"/>',rounds:()=>[''],set:{},go:'people'},
+  {id:'quick',name:'A quick game now',hint:'It runs itself, so you can play too',title:'Quick quiz',look:'space',icon:'<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>',rounds:()=>['mc'],set:{sides:'people',auto:{on:true,read:5,think:20,tell:7},interval:0,intro:0},rules:{now:true},go:'play'},
+  {id:'party',name:'A party',hint:'Drawing, guessing and dares',title:'Party games',look:'party',icon:'<path d="M4 21L9 8l7 7zM14 4q2 2 0 4M20 10q-2-2-4 0M18 3l1 1M21 6l.5.5"/>',rounds:()=>{const l=like(/draw/,/\b(act|mime|charade)|describe/,/dare|photo|show/,/vote|bluff|likely|caption/);return l.length?l:['quote','mc']},set:{sides:'mix'},rules:{now:true}},
+  {id:'kids',name:'Something for children',hint:'Pictures and choices, no typing and no rush',title:'Children’s quiz',look:'summer',icon:'<circle cx="12" cy="12" r="9"/><path d="M8.500 14.500q3.500 3.500 7 0M9 9.500v.5M15 9.500v.5"/>',rounds:()=>['mc',newer().some(k=>k.id==='truth')?'y:truth':'tf',...(like(/match|pair|memory/).slice(0,1))],set:{chat:false,interval:0,intro:1},rules:{now:true}},
+  {id:'work',name:'An office or a class',hint:'Everyone for themselves, against the clock',title:'Quiz',look:'classic',icon:'<path d="M3 5h18v11H3zM8 20h8M12 16v4M7 12l3-3 3 2 4-4"/>',rounds:()=>['mc'],set:{sides:'people',cams:false,interval:0,intro:0},rules:{secs:30,speed:true,now:true}}
+];
+// A new quiz for a plan, with nothing in it that belongs to any other
+function begin(id,title,look,rounds){
+  const p=PLANS.find(p=>p.id===id)||PLANS[0],[,top='',rest='']=/^(.*?)\bquiz\b(.*)$/i.exec(title)||[,title],year=rest.trim().slice(0,12),z=QZ.blank(title,look||p.look),{interval=1,intro=1,...set}=p.set;
+  Object.assign(z,{answers:'phones',cams:true,after:1},copy(set));
+  Object.assign(z.intro,{on:!!intro,names:[],quiet:[],late:'',n:'',what:'',top:top.trim(),year:year&&year[0].toUpperCase()+year.slice(1),end:'Good luck!'});
+  Object.assign(z.interval,{on:!!interval,title:'Interval',mins:10,pic:'tea',lines:['Time’s up.','Is everyone back?']});z.prank.on=false;z.win.on=true;
+  z.rounds=rounds?.length?adopt(rounds,[]):p.rounds().map((k,i)=>{const r={...QZ.blankR(i),q:[]};return k?startAs(r,k):r});
+  if(p.rules)for(const r of z.rounds)r.rules={...p.rules,...r.rules};
+  return z;
+}
+const copy=o=>JSON.parse(JSON.stringify(o));
+// Rounds from somewhere else, with ids of their own and a colour that isn't next to it already
+const adopt=(l,have)=>l.map((r,i)=>({...QZ.blankR(have.length+i),...copy(r),id:QZ.id(),by:undefined,was:undefined,hid:undefined,c:(have.length+i)%10}));
+
+// ---- The running order as a list. A quiz has one of its own in `order` once someone has arranged it
+function listOf(z){
+  // Rounds nobody has written yet have their places as well
+  const R=z.rounds.map(r=>r.q?.some(filled)||filled(r.bonus)?r:{...r,q:[{t:'?',a:'?',n:''}]}),y={...z,order:undefined,rounds:R};
+  if(QZ.order?.list)return copy(QZ.order.list(y));
+  const n=R.length,iv=z.interval||{},l=[],P=safe(()=>QZ.order.plan(y),[]);
+  for(const g of P){
+    const r=R[g.r];
+    if(g.t==='intro')l.push({k:'intro'});else if(g.t==='win')l.push({k:'win'});else if(g.t==='scores')l.push({k:'scores'});
+    else if(g.t==='interval')l.push({k:'interval',id:'interval',title:iv.title,mins:iv.mins,lines:iv.lines,pic:iv.pic});
+    else if((g.t==='round'||g.t==='bonus')&&!l.some(e=>e.k==='round'&&e.id===r.id))l.push({k:'round',id:r.id});
+    else if(g.t==='answers'||g.t==='reveal'){const e=l.at(-1);if(l.some(e=>e.k==='answers'&&e.ids.includes(r.id)))continue;if(e?.k==='answers')e.ids.push(r.id);else l.push({k:'answers',ids:[r.id]})}
+  }
+  return copy(l);
+}
+// The list as it stands: rounds that have gone are left out, and new ones are in before the last scores
+function running(z){
+  const has=new Set(z.rounds.map(r=>r.id)),seen=new Set(),l=[];
+  for(const e of copy(z.order?.length?z.order:listOf(z))){
+    if(e.k==='round'){if(!has.has(e.id)||seen.has(e.id))continue;seen.add(e.id)}
+    if(e.k==='answers'){e.ids=(e.ids||[]).filter(i=>has.has(i));if(!e.ids.length)continue}
+    l.push(e);
+  }
+  const late=z.rounds.filter(r=>!seen.has(r.id)).map(r=>({k:'round',id:r.id}));
+  if(late.length){const at=l.map(e=>e.k).lastIndexOf('scores');l.splice(at<0?l.length:at,0,...late)}
+  return after(l);
+}
+const ends=(l,e)=>l.reduce((n,x,i)=>x.k==='round'&&e.ids.includes(x.id)?i:n,-1);
+// Answers never come before their rounds: any that do move down to just after the last of them
+function after(l){
+  l=[...l];
+  for(let n=0;n<l.length;n++){const i=l.findIndex((e,i)=>e.k==='answers'&&ends(l,e)>i);if(i<0)break;const [e]=l.splice(i,1);l.splice(ends(l,e)+1,0,e)}
+  return l;
+}
+
+// ---- Times in other places, from the browser's own list of time zones
+const MORE='Wales|London,Scotland|London,England|London,Edinburgh|London,Cardiff|London,Belfast|London,Manchester|London,Ireland|Dublin,France|Paris,Spain|Madrid,Barcelona|Madrid,Portugal|Lisbon,Germany|Berlin,Munich|Berlin,Hamburg|Berlin,Italy|Rome,Milan|Rome,Netherlands|Amsterdam,Belgium|Brussels,Switzerland|Zurich,Geneva|Zurich,Austria|Vienna,Sweden|Stockholm,Norway|Oslo,Denmark|Copenhagen,Finland|Helsinki,Poland|Warsaw,Krakow|Warsaw,Greece|Athens,Cyprus|Asia/Nicosia,Turkey|Istanbul,Ukraine|Kiev,India|Asia/Calcutta,Delhi|Asia/Calcutta,Mumbai|Asia/Calcutta,Bangalore|Asia/Calcutta,Chennai|Asia/Calcutta,Pakistan|Asia/Karachi,Lahore|Asia/Karachi,Bangladesh|Asia/Dhaka,Nepal|Asia/Katmandu,Sri Lanka|Asia/Colombo,China|Asia/Shanghai,Beijing|Asia/Shanghai,Japan|Asia/Tokyo,South Korea|Asia/Seoul,Thailand|Asia/Bangkok,Vietnam|Asia/Saigon,Malaysia|Asia/Kuala_Lumpur,Philippines|Asia/Manila,Israel|Asia/Jerusalem,Tel Aviv|Asia/Jerusalem,Saudi Arabia|Asia/Riyadh,Abu Dhabi|Asia/Dubai,Egypt|Africa/Cairo,Nigeria|Africa/Lagos,Kenya|Africa/Nairobi,Ghana|Africa/Accra,South Africa|Africa/Johannesburg,Cape Town|Africa/Johannesburg,Boston|America/New_York,Washington|America/New_York,Philadelphia|America/New_York,Atlanta|America/New_York,Miami|America/New_York,Florida|America/New_York,Texas|America/Chicago,Dallas|America/Chicago,Houston|America/Chicago,Austin|America/Chicago,Minneapolis|America/Chicago,Colorado|America/Denver,Salt Lake City|America/Denver,California|America/Los_Angeles,San Francisco|America/Los_Angeles,San Diego|America/Los_Angeles,Seattle|America/Los_Angeles,Portland|America/Los_Angeles,Las Vegas|America/Los_Angeles,Hawaii|Pacific/Honolulu,Montreal|America/Toronto,Ottawa|America/Toronto,Calgary|America/Edmonton,Mexico|America/Mexico_City,Brazil|America/Sao_Paulo,Rio de Janeiro|America/Sao_Paulo,Argentina|America/Buenos_Aires,Chile|America/Santiago,Peru|America/Lima,Colombia|America/Bogota,Canberra|Australia/Sydney,Tasmania|Australia/Hobart,New Zealand|Pacific/Auckland,Wellington|Pacific/Auckland,Christchurch|Pacific/Auckland';
+const MAIN='Europe/London,Europe/Dublin,Europe/Lisbon,Europe/Madrid,Europe/Paris,Europe/Berlin,Europe/Rome,Europe/Amsterdam,Europe/Brussels,Europe/Zurich,Europe/Vienna,Europe/Prague,Europe/Budapest,Europe/Stockholm,Europe/Oslo,Europe/Copenhagen,Europe/Helsinki,Europe/Warsaw,Europe/Athens,Europe/Istanbul,Europe/Kiev,Europe/Bucharest,Europe/Sofia,Asia/Dubai,Asia/Karachi,Asia/Singapore,Asia/Hong_Kong,Asia/Taipei,Asia/Jakarta,America/New_York,America/Detroit,America/Chicago,America/Denver,America/Phoenix,America/Los_Angeles,America/Anchorage,America/Toronto,America/Winnipeg,America/Edmonton,America/Vancouver,America/Halifax,America/Jamaica,Australia/Sydney,Australia/Melbourne,Australia/Brisbane,Australia/Adelaide,Australia/Darwin,Australia/Perth'.split(',');
+let known;
+const works=t=>{try{new Intl.DateTimeFormat('en-GB',{timeZone:t});return true}catch{return false}},word=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'');
+function places(){
+  if(known)return known;const all=safe(()=>Intl.supportedValuesOf('timeZone'),[]),m=new Map();
+  for(const x of MORE.split(',')){const [n,t]=x.split('|');m.set(n,t.includes('/')?t:'Europe/'+t)}
+  for(const t of [...MAIN,...all])if(!/^(Etc|SystemV|US)\//.test(t)&&t.includes('/')){const n=t.split('/').pop().replace(/_/g,' ');if(!m.has(n))m.set(n,t)}
+  return known=[...m].map(([n,z])=>({n,z})).sort((a,b)=>a.n.localeCompare(b.n));
+}
+// The place someone means by what they typed, or null
+const place=t=>{const w=word(t),l=places();if(!w)return null;const p=l.find(p=>word(p.n)===w)||(w.length>2&&l.find(p=>word(p.n).startsWith(w)))||null;return p&&works(p.z)?p:null};
+// A time as the clock on the wall says it somewhere else, with the day when it's another one
+function there(ms,z){
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:z,weekday:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(+ms)).map(x=>[x.type,x.value])),h=+p.hour%24,m=p.minute;
+  return{t:`${h%12||12}${m==='00'?'':'.'+m} ${h<12?'am':'pm'}`,day:+p.day===new Date(+ms).getDate()?'':p.weekday};
+}
+const elsewhere=(z,p)=>{const x=there(z.when,p.z);return `${x.t}${x.day?` on ${x.day}`:''} in ${p.n}`};
+// The message that brings people in
+function invite(z,link,code){
+  const on=+z.when>Date.now()-36e5,far=on?(z.places||[]).filter(p=>works(p.z)).map(p=>elsewhere(z,p)):[],home=on&&far.length?` ${zoneName()?`${zoneName()} time`:''}`.trimEnd():'';
+  return `${z.title||'Quiz'}${on?`: ${when(z.when)}${home}${far.length?` (${far.join(', ')})`:''}`:''}.\n\nOpen this on a phone, a computer or a television, give a name, and you’re in:\n${link}\n\nIf it asks for a code, it’s ${code}.`;
+}
+const zoneName=()=>safe(()=>Intl.DateTimeFormat().resolvedOptions().timeZone.split('/').pop().replace(/_/g,' '),'');
+// A calendar file. Its times are given in universal time, so every calendar shows its own
+function calendar(z,link,code){
+  const t=ms=>new Date(ms).toISOString().replace(/[-:]|\.\d+/g,''),x=s=>String(s).replace(/([\\;,])/g,'\\$1').replace(/\r?\n/g,'\\n'),mins=Math.max(60,length(z)||0);
+  const fold=l=>{const e=new TextEncoder();let out='',n=0;for(const c of l){const b=e.encode(c).length;if(n+b>73){out+='\r\n ';n=1}out+=c;n+=b}return out};
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Quizzes//EN','METHOD:PUBLISH','BEGIN:VEVENT',`UID:${code}@quizzes`,`DTSTAMP:${t(Date.now())}`,`DTSTART:${t(+z.when)}`,`DTEND:${t(+z.when+mins*60000)}`,`SUMMARY:${x(z.title||'Quiz')}`,`DESCRIPTION:${x(`Open this to join: ${link}\nThe code is ${code}.`)}`,`LOCATION:${x(link)}`,`URL:${link}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${x(z.title||'Quiz')}`,'TRIGGER:-PT15M','END:VALARM','END:VEVENT','END:VCALENDAR',''].map(fold).join('\r\n');
+}
+// A sheet to put on a wall or a table
+const poster=(z,link,code)=>`<section class="a4 poster"><h1>${esc(z.title||'Quiz')}</h1>${+z.when>Date.now()?`<p class="pw">${esc(when(z.when))}</p>`:''}${QZ.qr(link)}<p>Point a phone’s camera at this to join</p><p class="pl">or go to ${esc(link.split('#')[0].replace(/^https?:\/\//,'').replace(/\/$/,''))} and put in</p><p class="pc">${esc(code)}</p></section>`;
+QZ.make={length,roundLength,spell,secs,when,away,clock,choices,choose,shuffle,LET,teamSheet,ownSheet,poster,fill,fileIds,again,send,phone,inviteText,nudgeText,
+  ICON,icon,asks,byHand,runsItself,rounds,kinds,roundKind,startAs,picker,lately,PLANS,begin,adopt,running,after,places,place,there,elsewhere,invite,calendar,zoneName};
 }

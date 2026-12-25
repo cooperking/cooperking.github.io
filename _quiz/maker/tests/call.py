@@ -12,6 +12,9 @@ def ok(v,t):
     if not v:bad.append(t);print('   FAILED:',t)
 def until(x,js,what,ms=20000):
     try:x.wait_for_function(js,timeout=ms);return True
+    except Exception:
+        if not x.evaluate("()=>!!window.CALL?.debug"):ok(False,'never came: '+what);return False
+    try:x.wait_for_function(js,timeout=100);return True
     except Exception:ok(False,'never came: '+what+' '+json.dumps(x.evaluate("()=>({s:CALL?.state,sent:sent.slice(-12),got:[...CALL.debug.got.values()].map(g=>({...g,stream:!!g.stream,audio:!!g.audio,track:0,video:0}))})"))[:900]);return False
 def fresh(b):
     "A quiz whose holding page is up"
@@ -148,6 +151,72 @@ def many(b):
     h.click('#tmute');x.evaluate(crowd,[code,9,10]);until(a,hears(11),'eleven voices',30000);until(a,sees(11),'eleven pictures',30000)
     x.wait_for_timeout(600);ok(x.evaluate("()=>all.length===10&&all.every(c=>c.state.held&&!c.debug.stream.getAudioTracks()[0].enabled)"),'a microphone is on while everyone is muted');r=a.evaluate("()=>[...CALL.debug.got.values()].map(g=>[CALL.state.people.find(p=>p.id===g.id).host,g.audio.muted])");ok(all(m!=host for host,m in r),'only the quizmaster is heard: %s'%r)
     h.click('#tmute');x.wait_for_timeout(700);ok(x.evaluate("()=>all.every(c=>c.debug.stream.getAudioTracks()[0].enabled)"),'on again');x.evaluate("()=>all.forEach(c=>c.stop())");until(a,hears(1),'the others leaving',6000)
+# Everyone in one page, each with a link, a call and pictures of their own, so that a busy computer can keep up. talk: whether the quiz says it uses team talk
+ROOM=r"""async([code,key,l])=>{
+  const m=navigator.mediaDevices,g=m.getUserMedia.bind(m);window.room={};
+  // A small picture that changes twice a second, in place of the camera
+  const small=()=>{const c=document.createElement('canvas');c.width=64;c.height=48;const x=c.getContext('2d');let k=0;setInterval(()=>{x.fillStyle=k++%2?'#a33':'#3a3';x.fillRect(0,0,64,48)},500);return c.captureStream(2).getVideoTracks()[0]};
+  m.getUserMedia=async w=>{const s=w.audio?await g({audio:w.audio}):new MediaStream();if(w.video)s.addTrack(small());return s};
+  window.enter=async(n,team,o={})=>{
+    const me=room[n]={sent:[],log:[],team:''},w=me.ws=new WebSocket(QZ.API.replace(/^http/,'ws')+'/live/'+code);await new Promise(y=>{w.onopen=y});me.say=x=>w.send(JSON.stringify(x));
+    me.box=document.createElement('div');document.body.append(me.box);const c=me.call=QuizCall({code:code+n,send:x=>{me.sent.push(x.rtc.op);me.say(x)},box:me.box,loud:()=>false,boss:()=>!!o.host});
+    const got=new Promise(y=>{w.onmessage=e=>{const x=JSON.parse(e.data);if(x.rtc)return c.hear(x.rtc);if(x.team)me.team=x.team.id;me.log.push(x);if(x.team||x.host)y()}});if(o.host)me.say({key});else if(team)me.say({join:{n:team}});if(o.host||team)await got;
+    c.up(true);await c.start({name:n,media:!o.tv,tv:o.tv});
+  };
+  // Whose voices come out of someone's speakers. any: whatever reaches them at all, which is what a page that had been tampered with could listen to
+  const loud=async(d,t)=>{let e=0;(await d.sub.getStats(t)).forEach(s=>{if(s.type==='inbound-rtp')e+=s.totalAudioEnergy||0});return e};
+  window.voices=async(n,any)=>{const d=room[n].call.debug,l=[];for(const g of d.got.values())for(const [a,t] of [[g.audio,g.track],[g.ear,g.near]])if(a&&t&&(any||!a.muted))l.push([g.id,t,await loud(d,t)]);await new Promise(r=>setTimeout(r,1500));const s=new Set();for(const [id,t,e] of l)if(await loud(d,t)-e>1e-5)s.add(room[n].call.state.people.find(p=>p.id===id)?.n);return[...s].sort()};
+  window.joined=n=>{const c=room[n].call,all=Object.keys(room).filter(x=>x!==n&&!c.state.people.find(p=>p.n===x)?.tv&&room[x].call.debug.stream);return c.debug.pub?.connectionState==='connected'&&all.every(x=>[...c.debug.got.values()].some(g=>g.a&&g.v&&c.state.people.find(p=>p.id===g.id)?.n===x))};
+  for(const [n,team,o] of l)await enter(n,team,o)}"""
+def room(b,talk,more=()):
+    code,key=newquiz(**({'talk':{'team':True}} if talk else {}));x=page(b,'#'+code,700,600);x.set_default_timeout(90000)
+    x.evaluate(ROOM,[code,key,[['Alex','',{'host':True}],['Ann','Reds'],['Bob','Reds'],['Dee','Blues'],*more]])
+    for n in ('Alex','Ann','Bob','Dee'):until(x,f"()=>joined('{n}')",n+' having everyone',120000)
+    x.evaluate("()=>room.Alex.say({ops:[[['who'],'main']]})");return x
+# What someone is sent, and what each person is sending, for a failure to be understood
+STATE='''async n=>{const o={},d=room[n].call.debug,st=[];(await d.sub.getStats()).forEach(s=>{if(s.type==='inbound-rtp'&&s.kind==='audio')st.push([s.mid,s.packetsReceived,s.packetsLost,+s.totalAudioEnergy.toFixed(4)])});o.got=[...d.got.values()].map(g=>[room[n].call.state.people.find(p=>p.id===g.id)?.n,g.a,g.t,g.audio?.muted,g.ear?.muted]);o.streams=st;for(const [k,r] of Object.entries(room)){const e=r.call.debug,m=e.stream?.getAudioTracks()[0];if(m){const out=[];(await e.pub.getStats()).forEach(s=>{if(s.type==='outbound-rtp'&&s.kind==='audio')out.push([s.mid,s.packetsSent])});o[k]=[m.enabled,m.readyState,m.muted,e.twin?.enabled,e.teamLive,e.pub.getSenders().map(s=>s.track===m?'mic':s.track===e.twin?'twin':s.track?.kind),out,r.sent.slice(-8)]}}return o}'''
+def same(x,n,names,what,any=False):
+    "Who is heard, tried again for a sound that is late in coming. Nobody else may be heard once things have settled"
+    for k in range(5):
+        l=x.evaluate("([n,a])=>voices(n,a)",[n,any])
+        if l==sorted(names):return
+    ok(False,f'{what}: {n} hears {l} and should hear {sorted(names)}');print('  ',json.dumps(x.evaluate(STATE,n)))
+SWITCH="""async([o,on])=>{const t=performance.now(),l=Object.entries(room).filter(([n])=>n!=='Alex').map(([,r])=>r.call),right=c=>{const d=c.debug;return c.state.team===on&&d.twin.enabled===on&&d.stream.getAudioTracks()[0].enabled!==on&&(on||[...d.got.values()].every(g=>!g.audio||!g.audio.muted))};room.Alex.call.talk(o);while(!l.every(right)&&performance.now()-t<8000)await new Promise(r=>setTimeout(r,4));return Math.round(performance.now()-t)}"""
+def quick(x,o,on):
+    ms=x.evaluate(SWITCH,[o,on]);most=500*max(1,os.getloadavg()[0]/os.cpu_count());print(f"   {'on' if on else 'off'} for everyone after {ms} ms");ok(ms<most,'too slow: %s ms'%ms)
+KEEP="()=>{for(const r of Object.values(room)){r.sent.length=0;r.was=[r.call.debug.pub,r.call.debug.sub]}}"
+KEPT="()=>Object.entries(room).filter(([n,r])=>r.was&&(r.was[0]!==r.call.debug.pub||r.was[1]!==r.call.debug.sub)).map(([n,r])=>[n,r.sent])"
+near=lambda n,k:f"()=>[...room.{n}.call.debug.got.values()].filter(g=>g.t).length==={k}"
+@test
+def teamTalk(b):
+    "team talk: each team hears itself and the quizmaster, at once, with nothing connected again, and new people too"
+    x=room(b,True)
+    for n in ('Ann','Bob'):until(x,near(n,1),'the team voice ready beforehand')
+    ok(x.evaluate(near('Dee',0)),'the other team was given it');same(x,'Dee',['Alex','Ann','Bob'],'before');x.evaluate(KEEP)
+    quick(x,{'team':True},True);x.wait_for_timeout(700);same(x,'Ann',['Alex','Bob'],'team talk');same(x,'Dee',['Alex'],'team talk');same(x,'Dee',['Alex'],'what reaches her',True);same(x,'Alex',[],'what reaches the quizmaster',True)
+    ok(x.evaluate("()=>room.Dee.box.querySelectorAll('.face.apart').length")==2,'which people are apart');ok(x.evaluate("()=>room.Dee.box.querySelectorAll('video[hidden]').length")<=1,'a picture was lost');ok(not x.evaluate(KEPT),'a connection was made again: %s'%x.evaluate(KEPT))
+    x.evaluate("()=>enter('Eve','Blues')");until(x,"()=>joined('Eve')",'someone new',90000);until(x,near('Eve',1),'the team voice for someone new',60000);until(x,near('Dee',1),'the voice of someone new',60000);same(x,'Eve',['Alex','Dee'],'someone new');same(x,'Dee',['Alex','Eve'],'someone new');same(x,'Ann',['Alex','Bob'],'what reaches the other team',True)
+    quick(x,{'team':False},False);x.wait_for_timeout(500);same(x,'Dee',['Alex','Ann','Bob','Eve'],'afterwards')
+@test
+def visits(b):
+    "team talk: first used in the middle of a quiz, a visit from the quizmaster, and a microphone that is changed or muted"
+    x=room(b,False);ok(x.evaluate("()=>Object.values(room).every(r=>!r.call.debug.twin&&r.call.debug.pub.getSenders().length===2)"),'a second voice was sent before it was needed');x.evaluate(KEEP)
+    x.evaluate("()=>room.Alex.call.talk({team:true})");until(x,"()=>Object.values(room).every(r=>r.call.debug.teamLive)",'the team voices being added',60000);until(x,near('Ann',1),'Bob',60000);x.wait_for_timeout(700);same(x,'Ann',['Alex','Bob'],'team talk');same(x,'Dee',['Alex'],'what reaches her',True)
+    # The stand-in takes one size of picture only, and a browser then can't add to that connection, so each is sent again, once
+    ok(x.evaluate("()=>Object.values(room).every(r=>r.was[1]===r.call.debug.sub&&r.sent.filter(o=>o==='push').length===1)"),'sent again more than once: %s'%x.evaluate(KEPT))
+    x.evaluate("()=>room.Alex.call.talk({visit:room.Ann.team})");until(x,"()=>room.Ann.call.state.visited&&!room.Dee.call.state.visited",'being told');until(x,near('Alex',2),'the quizmaster listening',60000);until(x,near('Bob',2),'the team listening',60000);x.wait_for_timeout(700);same(x,'Alex',['Ann','Bob'],'the visit');same(x,'Ann',['Alex','Bob'],'the visit');same(x,'Dee',[],'what reaches the others',True);ok('With your team'in x.evaluate("()=>room.Ann.box.textContent")and'With your team'not in x.evaluate("()=>room.Dee.box.textContent"),'the team can see it')
+@test
+def microphones(b):
+    "team talk: a microphone that is changed or muted, and the end of a visit"
+    x=room(b,True);x.evaluate("()=>room.Alex.call.talk({team:true}).then(()=>room.Alex.call.talk({visit:room.Ann.team}))");until(x,near('Alex',2),'the quizmaster listening',60000);until(x,near('Bob',2),'the team listening',60000)
+    x.evaluate("async()=>{const c=room.Ann.call,l=await c.devices();await c.use({mic:l.mics[l.mics.length-1].id})}");x.wait_for_timeout(700);same(x,'Bob',['Alex','Ann'],'after changing the microphone');same(x,'Dee',[],'after changing the microphone',True);x.evaluate("()=>room.Ann.call.mic()");x.wait_for_timeout(700);same(x,'Bob',['Alex'],'a microphone that is off',True);x.evaluate("()=>room.Ann.call.mic()")
+    x.evaluate("()=>room.Alex.call.talk({visit:''})");until(x,near('Alex',0),'the visit ending');until(x,near('Bob',1),'the visit ending');x.wait_for_timeout(700);same(x,'Dee',['Alex'],'after the visit');same(x,'Alex',[],'what reaches the quizmaster',True)
+    x.evaluate("()=>room.Alex.call.talk({team:false})");x.wait_for_timeout(700);same(x,'Dee',['Alex','Ann','Bob'],'at the end');ok(x.evaluate("()=>{const t=room.Ann.call.debug.twin;room.Ann.call.stop();return t.readyState==='ended'}"),'the microphone is let go')
+@test
+def teamTv(b):
+    "team talk: a television hears its team if it has one, and otherwise only the quizmaster"
+    x=room(b,True,[['Telly','',{'tv':True}]]);until(x,"()=>room.Telly.call.debug.got.size===4&&[...room.Telly.call.debug.got.values()].every(g=>g.a)",'four voices',60000);x.evaluate("()=>room.Alex.call.talk({team:true})");x.wait_for_timeout(700);same(x,'Telly',['Alex'],'without a team')
+    x.evaluate("()=>room.Telly.say({join:{n:'Reds'}})");until(x,near('Telly',2),'its team',60000);x.wait_for_timeout(500);same(x,'Telly',['Alex','Ann','Bob'],'with a team');x.evaluate("()=>room.Telly.say({join:{n:'Blues'}})");until(x,near('Telly',1),'the other team',60000);x.wait_for_timeout(700);same(x,'Telly',['Alex','Dee'],'after changing team',True)
 want=sys.argv[1] if len(sys.argv)>1 else ''
 with sync_playwright() as p:
     for name,f in T.items():

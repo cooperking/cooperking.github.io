@@ -1,0 +1,12 @@
+{"q":[
+{"lv":2,"t":"Match each animal to its young.","p":4,"y":"pairs","x":{"l":[{"a":"Goose","b":"Gosling"},{"a":"Hare","b":"Leveret"},{"a":"Goat","b":"Kid"},{"a":"Eel","b":"Elver"},{"a":"Kangaroo","b":"Joey"}],"part":""}},
+{"lv":1,"t":"Match each country to its capital.","p":4,"y":"pairs","x":{"l":[{"a":"Egypt","b":"Cairo"},{"a":"Ireland","b":"Dublin"},{"a":"Norway","b":"Oslo"},{"a":"Thailand","b":"Bangkok"},{"a":"Portugal","b":"Lisbon"}],"part":""}},
+{"lv":2,"t":"Match each composer to the music.","p":4,"y":"pairs","x":{"l":[{"a":"Handel","b":"Messiah"},{"a":"Tchaikovsky","b":"Swan Lake"},{"a":"Holst","b":"The Planets"},{"a":"Mozart","b":"The Magic Flute"}],"part":""}},
+{"lv":2,"t":"Match each writer to someone they made up.","p":4,"y":"pairs","x":{"l":[{"a":"Agatha Christie","b":"Hercule Poirot"},{"a":"A. A. Milne","b":"Eeyore"},{"a":"J. M. Barrie","b":"Captain Hook"},{"a":"Bram Stoker","b":"Count Dracula"},{"a":"Daniel Defoe","b":"Robinson Crusoe"}],"part":""}},
+{"lv":2,"t":"Match each job to what it’s about.","p":4,"y":"pairs","x":{"l":[{"a":"Farrier","b":"Horseshoes"},{"a":"Milliner","b":"Hats"},{"a":"Fletcher","b":"Arrows"},{"a":"Chandler","b":"Candles"},{"a":"Cobbler","b":"Mending shoes"}],"part":""},"n":"Fletcher and Chandler are surnames too."},
+{"lv":2,"t":"Match each animal to its home.","p":4,"y":"pairs","x":{"l":[{"a":"Badger","b":"Sett"},{"a":"Squirrel","b":"Drey"},{"a":"Beaver","b":"Lodge"},{"a":"Eagle","b":"Eyrie"},{"a":"Rabbit","b":"Burrow"}],"part":""}},
+{"lv":1,"t":"Match the British word to the American one.","p":4,"y":"pairs","x":{"l":[{"a":"Crisps","b":"Potato chips"},{"a":"Pavement","b":"Sidewalk"},{"a":"Tap","b":"Faucet"},{"a":"Nappy","b":"Diaper"},{"a":"Lift","b":"Elevator"}],"part":""}},
+{"lv":2,"t":"Match each Greek god to what they looked after.","p":4,"y":"pairs","x":{"l":[{"a":"Zeus","b":"The sky"},{"a":"Poseidon","b":"The sea"},{"a":"Ares","b":"War"},{"a":"Aphrodite","b":"Love"},{"a":"Hermes","b":"Messages"}],"part":""}},
+{"lv":2,"t":"Match each place to its country.","p":4,"y":"pairs","x":{"l":[{"a":"Petra","b":"Jordan"},{"a":"Angkor Wat","b":"Cambodia"},{"a":"Machu Picchu","b":"Peru"},{"a":"Taj Mahal","b":"India"},{"a":"Alhambra","b":"Spain"}],"part":""}},
+{"lv":1,"t":"What do you call a group of them?","p":4,"y":"pairs","x":{"l":[{"a":"Geese","b":"Gaggle"},{"a":"Bees","b":"Swarm"},{"a":"Wolves","b":"Pack"},{"a":"Fish","b":"Shoal"},{"a":"Lions","b":"Pride"}],"part":""},"n":"Geese are only a gaggle on the ground. In the air they’re a skein."}
+]}

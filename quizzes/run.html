@@ -4,18 +4,18 @@
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="quiz.css?v=deafe3394d"><link rel="stylesheet" href="run.css?v=deafe3394d">
+<link rel="stylesheet" href="types.css?v=d096c4eb54"><link rel="stylesheet" href="types-party.css?v=d096c4eb54"><link rel="stylesheet" href="quiz.css?v=d096c4eb54"><link rel="stylesheet" href="run.css?v=d096c4eb54">
 </head><body>
 <div id="lock">Opening the quiz…</div>
 <div id="trial" hidden><b>Rehearsal</b><span id="tnote">Players see nothing. Nothing is kept.</span><button id="t-end">End rehearsal</button></div>
-<div id="warn" hidden><button id="jump">Running order</button><span id="qname"></span><span id="st" role="status"></span><button id="fresh" hidden>The quiz has changed: update</button><button id="brk"><span>Show holding page</span><i aria-hidden="true">Holding page</i></button><details id="more"><summary>More</summary><div><button id="open">Copy players’ link</button><button id="tn">Team names</button><button id="pass" hidden>Pass this round to someone else</button><button id="cover" aria-pressed="false">Cover the answers</button><button id="trybtn" hidden>Rehearse</button><button id="help">Help and keys</button><a id="ed" target="_blank" rel="noopener">Edit the quiz</a><button id="reset" class="del">Start quiz again</button></div></details></div>
+<div id="warn" hidden><button id="jump">Running order</button><span id="qname"></span><span id="st" role="status"></span><button id="fresh" hidden>The quiz has changed: update</button><button id="brk"><span>Show holding page</span><i aria-hidden="true">Holding page</i></button><details id="more"><summary>More</summary><div><button id="open">Copy players’ link</button><button id="tn">Team names</button><button id="mixbtn" hidden>Mix the teams</button><button id="selfrun">Who runs the quiz</button><button id="pass" hidden>Pass this round to someone else</button><button id="cover" aria-pressed="false">Cover the answers</button><button id="trybtn" hidden>Rehearse</button><button id="help">Help and keys</button><a id="ed" target="_blank" rel="noopener">Edit the quiz</a><button id="reset" class="del">Start quiz again</button></div></details></div>
 <main id="main" hidden>
 <div id="head"><div><p id="part"></p><h1 id="now"></h1></div><span id="phase"></span><nav id="pips" aria-label="Questions"></nav></div>
-<div id="desk"><div id="priv"></div><div id="side"><div id="see"><h2 id="seen">Players see</h2><div id="pv"><iframe title="What players see" tabindex="-1" allow="autoplay"></iframe></div><div id="cheer" aria-hidden="true"></div></div><div id="who"></div></div></div>
+<div id="desk"><div id="priv"></div><div id="side"><div id="see"><h2 id="seen">Players see</h2><div id="pv"><iframe title="What players see" tabindex="-1" allow="autoplay"></iframe></div><div id="cheer" aria-hidden="true"></div></div><div id="who"></div><div id="msgs"></div></div></div>
 <div id="grid" hidden></div>
-<section id="talk" aria-label="Pictures and sound" hidden><div id="tbar"><button id="tjoin">Turn on your camera and microphone</button><button id="tmute" hidden></button><button id="tmic" hidden></button><button id="tcam" hidden></button><button id="tpics" hidden></button><span id="tsay" role="status"></span></div><div id="faces" hidden></div></section>
+<section id="talk" aria-label="Pictures and sound" hidden><div id="tbar"><button id="tjoin">Turn on your camera and microphone</button><button id="tmute" hidden></button><button id="tmic" hidden></button><button id="tcam" hidden></button><button id="tteam" hidden></button><button id="tvisit" hidden></button><button id="tpics" hidden></button><span id="tsay" role="status"></span></div><div id="faces" hidden></div></section>
 <p id="hint" hidden></p>
-<div id="bar"><button id="prev">Back</button><button id="extra"></button><button id="less" hidden>Take off a minute</button><button id="prank" hidden></button><button id="undo" hidden>Undo remove</button><div id="clock" role="group" aria-label="Countdown" hidden></div><div id="go"><button id="peek"></button><button id="next"></button></div></div>
+<div id="bar"><button id="prev">Back</button><button id="extra"></button><button id="less" hidden>Take off a minute</button><button id="prank" hidden></button><button id="undo" hidden>Undo remove</button><div id="clock" role="group" aria-label="Countdown" hidden></div><div id="self" role="group" aria-label="Running itself" hidden><button id="pause">Pause</button><span id="when" role="timer"></span><button id="hop" hidden>Skip</button></div><div id="go"><button id="peek"></button><button id="next"></button></div></div>
 </main>
 <div id="names" hidden>
 <header><h1>Team names</h1><button id="n-back" class="solid">Done</button></header>
@@ -27,7 +27,13 @@
 <p>Press any screen to show it to players. Its answers stay hidden and scores are kept.</p>
 <div id="glist"></div>
 </div>
+<div id="mix" hidden>
+<header><h1>Mix the teams</h1><button id="m-back">Close</button></header>
+<p id="m-say" role="status"></p>
+<div class="acts" id="m-bar"><div id="m-how"><button id="m-few" aria-label="One team fewer">−</button><b id="m-count"></b><button id="m-many" aria-label="One team more">+</button></div><button id="m-mix">Mix</button><button id="m-use" class="solid" hidden>Use these teams</button></div>
+<div id="m-body"></div>
+</div>
 <dialog id="dlg"></dialog>
 <div id="heard" class="sr" role="status"></div>
-<script src="screens.js?v=deafe3394d"></script><script src="order.js?v=deafe3394d"></script><script src="call.js?v=deafe3394d"></script><script src="run.js?v=deafe3394d"></script>
+<script src="screens.js?v=d096c4eb54"></script><script src="sounds.js?v=d096c4eb54"></script><script src="effects.js?v=d096c4eb54"></script><script src="types.js?v=d096c4eb54"></script><script src="types-think.js?v=d096c4eb54"></script><script src="types-party.js?v=d096c4eb54"></script><script src="order.js?v=d096c4eb54"></script><script src="call.js?v=d096c4eb54"></script><script src="run.js?v=d096c4eb54"></script>
 </body></html>

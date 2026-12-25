@@ -1,0 +1,14 @@
+{"q":[
+{"lv":1,"t":"Show us something older than anyone in the room","y":"show","x":{"by":"vote"}},
+{"lv":1,"t":"Show us the brightest thing you can reach","y":"show","x":{"by":"vote"}},
+{"lv":1,"t":"Show us your strangest mug","y":"show","x":{"by":"vote"}},
+{"lv":1,"t":"Show us the best hat in the house, on somebody’s head","y":"show","x":{"by":"vote"}},
+{"lv":1,"t":"Show us a book you’ve read more than once","y":"show","x":{"by":"vote"}},
+{"lv":1,"t":"Show us something that came from another country","y":"show","x":{"by":"vote"}},
+{"lv":1,"t":"Show us the view from the nearest window","y":"show","x":{"by":"vote"}},
+{"lv":1,"t":"Show us a face, made out of things on a table","y":"show","x":{"by":"vote"}},
+{"lv":1,"t":"Show us the smallest thing you can find","y":"show","x":{"by":"vote"}},
+{"lv":1,"t":"Show us something that isn’t where it belongs","y":"show","x":{"by":"vote"}},
+{"lv":2,"t":"Show us a famous painting, with you in it","y":"show","x":{"by":"vote"}},
+{"lv":2,"t":"Show us something nobody else here will be able to name","y":"show","x":{"by":"vote"}}
+]}

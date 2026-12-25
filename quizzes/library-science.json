@@ -1,0 +1,16 @@
+{"q":[
+{"lv":1,"t":"Which planet is nearest to the Sun?","a":"Mercury","n":"It isn’t the hottest. That’s Venus, wrapped in thick cloud."},
+{"lv":1,"t":"What do you call an animal that eats only plants?","a":"Herbivore"},
+{"lv":2,"t":"What is the chemical symbol for gold?","a":"Au","n":"From aurum, the Latin for gold."},
+{"lv":2,"t":"Which instrument measures the pressure of the air?","a":"Barometer","n":"A falling barometer often means rain is on its way."},
+{"lv":1,"t":"In a thunderstorm, why do you see the lightning before you hear the thunder?","a":"Light travels faster than sound","o":["Ears are slower than eyes","Light travels faster than sound","Clouds hold back the noise","Thunder happens later"],"n":"Count the seconds between them. Every three is about a kilometre, and every five about a mile."},
+{"lv":2,"t":"What is the most common element in the universe?","a":"Hydrogen","n":"Most of what’s left is helium."},
+{"lv":2,"t":"What is the green stuff in leaves that catches the sunlight?","a":"Chlorophyll","n":"Leaves look yellow in autumn when it goes and the other colours show."},
+{"lv":2,"t":"About how long does the Sun’s light take to reach us?","a":"Eight minutes","o":["Eight days","Eight minutes","Eight hours","Eight seconds"],"n":"You always see the Sun as it was eight minutes ago."},
+{"lv":2,"t":"What do you call a scientist who studies fossils?","a":"Palaeontologist / Paleontologist"},
+{"lv":2,"t":"What is the everyday name for frozen carbon dioxide?","a":"Dry ice","n":"It turns straight into gas without melting, so nothing gets wet."},
+{"lv":3,"t":"Which unit is electrical resistance measured in?","a":"Ohm / Ohms","n":"Named after Georg Ohm, a German physicist."},
+{"lv":3,"t":"Which metal has the chemical symbol W?","a":"Tungsten / Wolfram","n":"It has the highest melting point of any metal, so it was used in light bulbs."},
+{"lv":2,"t":"Marble starts out as another kind of rock. Which one?","a":"Limestone","o":["Limestone","Granite","Slate","Flint"],"n":"Heat and pressure deep underground turn one into the other."},
+{"lv":1,"t":"What force keeps the Moon going round the Earth?","a":"Gravity","n":"The Moon pulls back, and that raises the tides in the sea."}
+]}

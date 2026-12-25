@@ -1,0 +1,15 @@
+{"q":[
+{"lv":1,"t":"Ciao. Which language is that hello from?","a":"Italian","o":["Greek","Italian","Polish","Welsh"],"n":"It does for goodbye as well."},
+{"lv":1,"t":"Konnichiwa. Which language is that hello from?","a":"Japanese","o":["Vietnamese","Korean","Thai","Japanese"],"n":"It’s for the daytime. Evenings have another one."},
+{"lv":1,"t":"Aloha. Which language is that hello from?","a":"Hawaiian","o":["Icelandic","Hawaiian","Swahili","Maltese"],"n":"It means love as well."},
+{"lv":2,"t":"Merhaba. Which language is that hello from?","a":"Turkish","o":["Finnish","Hungarian","Zulu","Turkish"]},
+{"lv":2,"t":"Namaste. Which language is that hello from?","a":"Hindi","o":["Hebrew","Hindi","Russian","Mandarin"],"n":"It’s said with the hands together. Nepali has it too."},
+{"lv":2,"t":"Sawubona. Which language is that hello from?","a":"Zulu","o":["Hawaiian","Basque","Zulu","Portuguese"],"n":"It means we see you."},
+{"lv":2,"t":"Annyeong haseyo. Which language is that hello from?","a":"Korean","o":["Korean","Japanese","Turkish","Mongolian"]},
+{"lv":2,"t":"Ni hao. Which language is that hello from?","a":"Mandarin","o":["Hungarian","Mandarin","Hindi","Thai"],"n":"Word for word, you good."},
+{"lv":2,"t":"Dia duit. Which language is that hello from?","a":"Irish","o":["Irish","Romanian","Estonian","Spanish"],"n":"You say it jee-a gwit."},
+{"lv":2,"t":"Shwmae. Which language is that hello from?","a":"Welsh","o":["Danish","Welsh","Arabic","Dutch"],"n":"You say it shoo-my. There’s a day for it every October."},
+{"lv":3,"t":"Xin chao. Which language is that hello from?","a":"Vietnamese","o":["Vietnamese","Mandarin","Korean","Italian"],"n":"You say it sin chow."},
+{"lv":2,"t":"Yassou. Which language is that hello from?","a":"Greek","o":["Japanese","Welsh","Swedish","Greek"],"n":"It wishes you good health."},
+{"lv":2,"t":"Jambo. Which language is that hello from?","a":"Swahili","o":["Tagalog","Icelandic","Swahili","Greek"]}
+]}

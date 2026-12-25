@@ -1,0 +1,16 @@
+{"q":[
+{"lv":1,"t":"What is a female fox called?","a":"Vixen"},
+{"lv":1,"t":"Which bird lays the biggest egg?","a":"Ostrich","n":"One weighs about as much as two dozen hens’ eggs."},
+{"lv":2,"t":"How many legs does a lobster have, if you count the big claws?","a":"Ten","o":["Ten","Eight","Six","Twelve"],"n":"Crabs have ten as well. They’re called decapods, which means ten feet."},
+{"lv":2,"t":"What is a group of owls called?","a":"A parliament","o":["A library","A parliament","A council","A choir"]},
+{"lv":2,"t":"What do koalas eat, and hardly anything else?","a":"Eucalyptus leaves / Eucalyptus / Gum leaves","n":"The leaves give so little energy that a koala sleeps for most of the day."},
+{"lv":1,"t":"Which is the tallest animal in the world?","a":"Giraffe","n":"Its neck has seven bones, the same number as yours."},
+{"lv":3,"t":"What sort of creature is a natterjack?","a":"A toad","o":["A cricket","A woodpecker","A newt","A toad"],"n":"It runs instead of hopping."},
+{"lv":1,"t":"What is a young swan called?","a":"Cygnet"},
+{"lv":2,"t":"Which is the largest kind of penguin?","a":"Emperor / Emperor penguin","n":"The father keeps the egg warm on his feet for about two months."},
+{"lv":2,"t":"Which seahorse carries the eggs until they hatch?","a":"The father","o":["The father","Neither","The mother","They take turns"],"n":"He has a pouch on his front for them."},
+{"lv":2,"t":"What colour is a polar bear’s skin, under the fur?","a":"Black","o":["Grey","Black","White","Pink"],"n":"The fur isn’t white either. Each hair is see-through."},
+{"lv":2,"t":"Which animal leaves droppings shaped like cubes?","a":"Wombat","o":["Badger","Hedgehog","Armadillo","Wombat"],"n":"They’re shaped in the last stretch of its gut."},
+{"lv":3,"t":"What is the home of an otter called?","a":"A holt","o":["A form","A holt","A sett","A drey"],"n":"Badgers have setts, squirrels have dreys and hares have forms."},
+{"lv":2,"t":"Which of these animals sleeps through the winter?","a":"Dormouse","o":["Fox","Rabbit","Dormouse","Robin"],"n":"The hazel dormouse can be asleep for half the year or more."}
+]}

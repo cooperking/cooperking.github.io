@@ -4,10 +4,10 @@
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="quiz.css?v=deafe3394d"><link rel="stylesheet" href="play.css?v=deafe3394d"><link rel="stylesheet" href="quizmasters.css?v=deafe3394d">
+<link rel="stylesheet" href="types.css?v=d096c4eb54"><link rel="stylesheet" href="types-party.css?v=d096c4eb54"><link rel="stylesheet" href="quiz.css?v=d096c4eb54"><link rel="stylesheet" href="play.css?v=d096c4eb54"><link rel="stylesheet" href="quizmasters.css?v=d096c4eb54">
 </head><body class="qm">
 <p id="opening">Opening…</p>
-<main id="signin" hidden><h1>Quizmasters</h1><p class="lead">Write a round, or a whole quiz, and run it for your family and friends.</p>
+<main id="signin" hidden><h1>Quizmasters</h1><p class="lead">Make a quiz, share its code, and play together from anywhere.</p>
 <form id="ef"><label for="em">Your email address</label><div class="row"><input id="em" type="email" autocomplete="email" required maxlength="190"><button class="solid">Email me a code</button></div></form>
 <form id="kf" hidden><label for="kc">The six numbers in the email</label><div class="row"><input id="kc" inputmode="numeric" autocomplete="one-time-code" maxlength="9" required><button class="solid">Sign in</button></div><button type="button" id="again">Use another address, or send a new code</button></form>
 <p id="sm" role="status">There’s no password. You stay signed in on this device.</p><a href="./">Joining a quiz? Put in the players’ code</a></main>
@@ -15,15 +15,16 @@
 <div class="desk" id="deskbox">
 <section id="yours" hidden aria-label="Your quizzes"><div id="ylist"></div><details id="older" hidden><summary>Earlier quizzes</summary><div id="olist"></div></details></section>
 <section id="nomake" hidden><h2>Make a quiz</h2><p>You need an invitation from someone who already makes quizzes here.</p><details><summary>I have a password instead</summary><form id="pf"><div class="row"><input id="pw" type="password" autocomplete="off" aria-label="Password for making quizzes"><button class="solid">Go</button></div><p id="pm" role="status"></p></form></details></section>
-<section id="make"><details id="mbox"><summary><b>Make a new quiz</b><span id="mwhy">Give it a name and a look. You can change both later.</span></summary>
-<form id="mf"><label>Name of the quiz<input id="mt" maxlength="60" autocomplete="off" placeholder="New Year Quiz 2027"></label>
+<section id="make"><details id="mbox"><summary><b>Make a new quiz</b><span id="mwhy">Say what you’re planning, and the rest is set for you.</span></summary>
+<div id="plan"><h2>What are you planning?</h2><div id="plans"></div><div class="row"><button type="button" id="mready" hidden>Choose a ready-made quiz</button><button type="button" id="mfile">Open a saved file</button><input id="ff" type="file" accept=".json,application/json" hidden></div></div>
+<form id="mf" hidden><p class="chosen" id="mwhat"></p><label>Name of the quiz<input id="mt" maxlength="60" autocomplete="off"></label>
 <fieldset><legend>Look</legend><div id="mlooks"></div></fieldset>
-<div class="row"><button class="solid">Make it</button><button type="button" id="mfile">Open a saved file</button><input id="ff" type="file" accept=".json,application/json" hidden></div>
-<p id="mm" role="status"></p></form></details></section>
+<div class="row"><button class="solid">Make it</button><button type="button" id="mback">Back</button></div></form>
+<p id="mm" role="status"></p></details></section>
 <section id="invite" hidden><details><summary><b>Invite someone to make their own quizzes</b><span>To give someone a round in one of yours, open that quiz and choose Quizmasters.</span></summary><form id="if"><div class="row"><input id="in" maxlength="40" autocomplete="name" aria-label="Your name" placeholder="Your name"><input id="ie" type="email" maxlength="190" autocomplete="off" aria-label="Their email address" placeholder="Their email address"><button class="solid">Send the invitation</button><button type="button" id="il">Copy a link instead</button></div><p id="im" role="status">It signs them in, so there’s no password.</p></form></details></section>
 </div>
 </main>
 <div id="codes" hidden></div>
 <dialog id="dlg"></dialog>
-<script src="screens.js?v=deafe3394d"></script><script src="making.js?v=deafe3394d"></script><script src="quizmasters.js?v=deafe3394d"></script>
+<script src="screens.js?v=d096c4eb54"></script><script src="sounds.js?v=d096c4eb54"></script><script src="effects.js?v=d096c4eb54"></script><script src="types.js?v=d096c4eb54"></script><script src="types-think.js?v=d096c4eb54"></script><script src="types-party.js?v=d096c4eb54"></script><script src="making.js?v=d096c4eb54"></script><script src="library.js?v=d096c4eb54"></script><script src="quizmasters.js?v=d096c4eb54"></script>
 </body></html>

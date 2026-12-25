@@ -1,6 +1,6 @@
 // Opening words in silence, then the opening show: scenes and music run from one clock
 {
-const BEAT=.4,BAR=1.6,PRE=25.8,FIN=20.8,WIN=9.6,END=PRE+33.6;
+const BEAT=.4,BAR=1.6,PRE=25.8,FIN=20.8,WIN=9.6,END=PRE+33.6,SHORT=17.6;
 let run=null;
 
 // Music comes from audio files on one player, which the tap on Join unlocks and silent mode doesn't mute
@@ -53,19 +53,25 @@ const CUP='<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M30 26H8q0 34 
 function stop(){if(!run)return;run.quiet?.();run.dead=true;run.hush?.();run.el.remove();run=null}
 
 const MEDAL=(n,c,d)=>`<svg class="medal" viewBox="0 0 100 120" aria-hidden="true"><path fill="#cf3219" d="M22 2h24l12 44H36z"/><path fill="#fff" d="M78 2H54L42 46h22z"/><circle cx="50" cy="78" r="38" fill="${c}"/><circle cx="50" cy="78" r="29" fill="none" stroke="${d}" stroke-width="4"/><text x="50" y="93" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="42" fill="#1c1420">${n}</text></svg>`;
-const esc=t=>String(t??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),QZ=window.QZ,LOOKS=QZ.THEMES;
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),QZ=window.QZ;
 // How long the opening words last: each line has time to be read, up to the music's own quiet start
 function lead(cfg){
+  if(cfg.short)return{w:[],q:0};
   const w=(cfg.quiet||[]).map(t=>String(t).trim()).filter(Boolean).slice(0,6);if(!w.length)return{w:[],q:0};
   const need=w.map(t=>Math.max(2.6,1.8+t.length*.075)),all=need.reduce((a,b)=>a+b,0),k=Math.min(1,(PRE-1)/all);
   return{w:w.map((t,i)=>({t,d:need[i]*k})),q:Math.min(PRE,all*k+1)};
 }
+// How many seconds the opening show lasts, with its opening words. The short one starts later in the same music
+const length=cfg=>cfg.short?END-PRE-SHORT:END-PRE+lead(cfg).q;
+// The quiz this page is showing, from its address
+const room=()=>((/[?&]preview=([A-Z]{5})/i.exec(location.search)||/^#([A-Z]{5})/i.exec(location.hash)||[])[1]||'').toUpperCase();
 // cfg: the quizmaster's words. rounds: name, colours and picture of each. win: the winning teams, for the winners' show
 function start(cfg,from,win){
   stop();
   const rounds=(cfg.rounds||[]).slice(0,40).map(r=>({n:esc(r.n),c:QZ.hue(r.c?.[0]),t:QZ.hue(r.c?.[1]),art:QZ.art(+r.a)})),talkFirst=lead(cfg);
   // The clock starts part of the way through the quiet when there are few opening words
-  if(!win)from+=PRE-talkFirst.q;
+  const short=!win&&!!cfg.short,opens=short?PRE+SHORT:PRE;
+  if(!win)from=Math.min(END+1,from+(short?opens:PRE-talkFirst.q));
   const el=document.createElement('div'),me=run={el};
   let t0=performance.now()-from*1000;
   el.id='show';document.body.append(el);
@@ -79,7 +85,7 @@ function start(cfg,from,win){
   };
   el.innerHTML='<div class="cur cl"></div><div class="cur cr"></div><div class="pel"></div><div class="spot s1"></div><div class="spot s2"></div><div id="act" style="inset:0;z-index:1"></div><div id="talk" style="inset:0;z-index:7"></div><div class="words">'+QZ.scene(cfg.theme)+'<div></div></div><canvas></canvas>';
   const act=el.querySelector('#act'),talk=el.querySelector('#talk');
-  const look=LOOKS[cfg.theme]?cfg.theme:'christmas';
+  const look=QZ.lookOf(cfg.theme);
   const over=(e,box)=>()=>e.scrollWidth>e.clientWidth+1||e.offsetHeight>box.clientHeight-parseFloat(getComputedStyle(box).paddingTop)*2+1;
   // Makes lettering fit its place, measured with everything standing still
   const fit=(e,test,min)=>{el.classList.add('still');QZ.shrink(e,test,min);el.classList.remove('still')};
@@ -88,7 +94,7 @@ function start(cfg,from,win){
   const words=el.querySelector('.words'),line=(t,c='')=>{words.lastElementChild.innerHTML=`<p class="${c}">${t}</p>`};
   const quiet=[[PRE,()=>{words.remove();el.classList.remove('hush')}]];
   {let t=PRE-talkFirst.q+1;talkFirst.w.forEach((l,i)=>{const last=i===talkFirst.w.length-1,big=last&&l.t.length<9;quiet.push([t,()=>{line(esc(l.t),big?'fun':i?'':'name');if(big)cannons(60)}]);t+=l.d})}
-  if(win)words.remove();else el.classList.add('hush');
+  if(win||short)words.remove();else el.classList.add('hush');
 
   // Confetti
   const cv=el.querySelector('canvas'),g=cv.getContext('2d'),bits=[],cols=[...QZ.theme(cfg.theme).pal.map(p=>p[0]).slice(0,8),'#fff'];
@@ -107,7 +113,7 @@ function start(cfg,from,win){
     c.push([WIN,()=>{
       say('');el.classList.add('open');
       const n=names(first),row=Array.from({length:Math.max(10,rounds.length)},(_,i)=>rounds[i%rounds.length]||{c:'#1261ad',art:QZ.art(14)}).map(r=>`<i style="--c:${r.c}">${r.art}</i>`).join('');
-      act.innerHTML=`<div class="fin champ" style="position:absolute"><div class="rays"></div><div class="cup">${CUP}</div>${toys()}<div class="mid"><h1><span>${n}</span></h1><h3>Champions of ${esc(cfg.title)}</h3></div><div class="conga">${row+row}</div></div>`;
+      act.innerHTML=`<div class="fin champ" style="position:absolute"><div class="rays"></div><div class="cup">${CUP}</div>${toys()}<div class="mid"><h1><span>${n}</span></h1><h3>${esc(cfg.champs||(cfg.sides==='people'?first.length>1?'Winners of':'Winner of':'Champions of'))} ${esc(cfg.title)}</h3></div><div class="conga">${row+row}</div></div>`;
       me.refit=()=>{const m=act.querySelector('.mid');if(!m)return;const h=m.firstElementChild;fit(m.lastElementChild,()=>m.lastElementChild.offsetHeight>m.clientHeight*.36,16);fit(h,()=>m.scrollHeight>m.clientHeight+1||h.scrollWidth>h.clientWidth+1,22)};
       me.refit();
       me.won=performance.now();cannons(130);
@@ -124,16 +130,22 @@ function start(cfg,from,win){
   const stats=[[count,count===1?'round':'rounds'],[questions,questions===1?'question':'questions'],clips?[clips,clips===1?'bonus question':'bonus questions']:null,[cfg.n||'0',cfg.what||'']].filter(s=>s&&s[1]);
   const word=[...String(cfg.word||'QUIZ').slice(0,12)],year=[...String(cfg.year||'').slice(0,12)],top=String(cfg.top||'').slice(0,40);
   const spell=(w,at)=>w.map((c,i)=>`<span style="animation-delay:${at+i*.2}s,${at+3+i*.2}s">${c===' '?'&nbsp;':esc(c)}</span>`).join('');
+  // A picture of the quizmaster's own takes the first place among the numbers
+  const shot=!short&&cfg.pic?.id&&QZ.src(room(),{k:'pic',id:cfg.pic.id});if(shot){new Image().src=shot;stats.unshift(null);if(stats.length>4)stats.pop()}
+  const hello=esc(cfg.hello||(who.length?'Ladies and gentlemen':'Are you ready?')),t0_=short?SHORT:0,after=short?1.2:1.6,each=short?Math.min(.4,1.4/Math.max(1,who.length)):gap;
   const cues=[
-    ...(who.length?[[0,()=>say('Ladies and gentlemen')]]:[[0,()=>say('Are you ready?')]]),...who.map((n,i,a)=>[1.6+i*gap,()=>{
+    [t0_,()=>say(hello,hello.length>24)],...who.map((n,i,a)=>[t0_+after+i*each,()=>{
       if(!i)say(a.map(x=>`<i>${esc(x)}</i>`).join(a.length<4?'<br>':' '),1);
       const t=talk.querySelectorAll('i')[i];if(t)t.className='in';
     }]),
-    ...(cfg.late?[[4.3,()=>say(esc(cfg.late),1)]]:[]),[5.4,()=>say('Please welcome…')],
+    ...(short?who.length?[]:[[SHORT+1.6,()=>say(esc(cfg.title||''),1)]]:[...(cfg.late?[[4.3,()=>say(esc(cfg.late),1)]]:[]),[5.4,()=>say(esc(cfg.welcome||'Please welcome…'),String(cfg.welcome||'').length>20)]]),
     [6.4,()=>{say('');el.classList.add('open');cannons(50)}],
     ...Array.from({length:turns},(_,i)=>{const k=i%shown.length,r=shown[k];return[6.4+i*every,()=>{act.innerHTML=`<div class="rnd m${i%10} ${r.n.length>26?'long':''}" style="position:absolute;--c:${r.c};--t:${r.t}"><div class="rays"></div><b>${k+1}</b>${r.art}<p>${r.n}</p></div>`;const p=act.querySelector('p');fit(p,()=>p.scrollWidth>p.clientWidth+1||p.offsetHeight>innerHeight*.3,20)}]}),
-    ...stats.map(([b,p],i)=>[14.4+i*6.4/stats.length,()=>{const [c,t]=pal[(i*3+1)%10];act.innerHTML=`<div class="stat" style="position:absolute;${QZ.tones(c,t)}">${QZ.scene(look)}${QZ.badge(look,'back')}<b class="${String(b).length>3?'small':''}">${esc(b)}</b><p class="${p.length>12?'long':''}">${esc(p)}</p></div>`;burst(.5,.6,50,-1.57,1)}]),
+    ...stats.map((s,i)=>[14.4+i*6.4/stats.length,()=>{
+      if(!s){act.innerHTML=`<div class="stat shot" style="position:absolute"><div class="rays"></div><figure><img src="${shot}" alt=""></figure>${cfg.picline?`<p class="${String(cfg.picline).length>12?'long':''}">${esc(cfg.picline)}</p>`:''}</div>`;return}
+      const [b,p]=s,[c,t]=pal[(i*3+1)%10];act.innerHTML=`<div class="stat" style="position:absolute;${QZ.tones(c,t)}">${QZ.scene(look)}${QZ.badge(look,'back')}<b class="${String(b).length>3?'small':''}">${esc(b)}</b><p class="${p.length>12?'long':''}">${esc(p)}</p></div>`;burst(.5,.6,50,-1.57,1)}]),
     [FIN,()=>{
+      say('');el.classList.add('open');
       const row=Array.from({length:Math.max(10,shown.length)},(_,i)=>shown[i%shown.length]).map(r=>`<i style="--c:${r.c}">${r.art}</i>`).join('');
       act.innerHTML=`<div class="fin" style="position:absolute"><div class="rays"></div><h1 class="${word.length>5||year.length>7?'w':''} ${year.length?'':'noyear'}" style="--l:${Math.max(word.length,year.length*.62)};--e:${Math.max(8,top.length)}">${top?`<em class="${top.length>18?'long':''}">${esc(top)}</em>`:''}${spell(word,0)}<div>${spell(year,.8)}</div></h1>${toys()}<div class="conga">${row+row}</div></div>`;
       cannons();
@@ -142,11 +154,11 @@ function start(cfg,from,win){
     ...(cfg.end?[[27.2,()=>{act.firstElementChild.insertAdjacentHTML('beforeend',`<p class="${cfg.end.length>16?'long':''}"><span>${esc(cfg.end)}</span></p>`)}]]:[]),
     [33.6,()=>{cannons(110);burst(.5,.5,120,-1.57,1.3)}]
   ];
-  if(win)cues.splice(0,cues.length,...winCues());else{cues.forEach(c=>{c[0]+=PRE});cues.push(...quiet)}cues.sort((a,b)=>a[0]-b[0]);
+  if(win)cues.splice(0,cues.length,...winCues());else{if(short)cues.splice(0,cues.length,...cues.filter(c=>c[0]>=SHORT));cues.forEach(c=>{c[0]+=PRE});if(!short)cues.push(...quiet)}cues.sort((a,b)=>a[0]-b[0]);
   let i=0,prev=now();
   if(win){if(from>WIN){i=cues.findIndex(c=>c[0]===WIN);el.classList.add('open')}}
   else if(from>PRE+FIN){i=cues.findIndex(c=>c[0]===PRE+FIN);el.classList.add('open');el.classList.remove('hush');words.remove()}
-  else if(from>PRE)i=cues.findIndex(c=>c[0]===PRE);
+  else if(from>opens)i=cues.findIndex(c=>c[0]===opens);
   const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const tick=()=>{
     if(me.dead)return;
@@ -222,5 +234,5 @@ function above(n,people){
   const e=run?.el;if(!e||!run.refit||run.foot===n+'/'+people+innerWidth+'x'+innerHeight)return;run.foot=n+'/'+people+innerWidth+'x'+innerHeight;
   e.style.setProperty('--foot',n+'px');e.classList.toggle('people',!!people||n>innerHeight*.25);if(performance.now()-run.won>1200)e.classList.add('landed');run.refit();
 }
-window.quizIntro={above,setBusy(f){busy=f},active:()=>active,lead,PRE,player,files,jingle,bell,load,wake,hal,HALEND,start,stop,END};
+window.quizIntro={above,length,setBusy(f){busy=f},active:()=>active,lead,PRE,player,files,jingle,bell,load,wake,hal,HALEND,start,stop,END};
 }
