@@ -15,7 +15,7 @@ for n in sorted(os.listdir(src)):
     b=open(os.path.join(src,n),'rb').read()
     if n.endswith(('.html','.js','.css')) and n!='cut.js':
         t=b.decode().replace('@VERSION@',v)
-        t=t.replace('<script>/*DEV*/</script>\n',"<script>window.QUIZ_API='http://localhost:8788'</script>\n" if dev else '')
+        t=t.replace('<script>/*DEV*/</script>\n',"<script>window.QUIZ_API='http://localhost:%s'</script>\n"%os.environ.get('DEV_API','8788') if dev else '')
         b=t.encode()
     open(os.path.join(out,n),'wb').write(b)
 # The same styles measured against the space beside the players' cameras

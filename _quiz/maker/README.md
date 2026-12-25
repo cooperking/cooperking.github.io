@@ -4,6 +4,9 @@
 - `worker/`: the Cloudflare Worker `quiz-maker`, put in place by `.github/workflows/quiz-maker.yml`. It stores each quiz with its pictures and clips, and carries it live to players. Only hashes of the password and owner's key are in it.
 - `cut.src.js`: the source of `site/cut.js`, bundled with esbuild and Mediabunny.
 - Pages: `index.html` (a quiz's code, and playing), `quizmasters.html` (signing in, the person's quizzes, making one), `edit.html`, `run.html`. `screens.js` draws players' screens and is shared by all three. Players are only sent the screen being shown.
+- `making.js` is shared by the editor and the quizmasters’ page: multiple choice, how long a quiz takes, dates, the sheets to print, and copying a quiz.
+- A question may have `o`, 2 to 6 options, one of them the same as its answer `a`. Until there are two different ones and the right one is chosen, the editor keeps them in `mc` instead. `kind` on a round is the kind it was started from. `when` on a quiz is its start time in ms.
+- Changes the editor hasn’t sent yet are kept in the browser (`quiz-draft-CODE-role`) and merged in when the page next opens.
 - The film clips are the ones the `quiz-live` Worker serves.
 
 `quiz/`, `quiz-2026/` and `_quiz/worker/` are the first quiz, on its own.
@@ -26,3 +29,31 @@ Quizmasters sign in with an email address and a six-digit code (`/api/signin`, `
 The Fire TV app is `_quiz/tvapp`.
 
 A television can show everyone but isn't on the call itself: it only receives (`tv` in the call), with pictures alone or with voices too, up to nine pictures, and lets go of them while the TV app plays a clip (`rest`).
+
+## The live link
+
+- Each quiz is one Durable Object with a WebSocket for each screen. What it knows is read once and remembered (`Memory` in the Worker), and every change is stored as it's made, so it can sleep or restart at any moment. What is only in memory (message allowances, who pressed last) can be lost without harm.
+- A frame is taken only from the quizmaster whose turn it is. For two seconds after one of their pages moves the quiz on, frames from their other pages are ignored, so an older screen can't come back.
+- Answers that have been replaced or cleared are remembered (`h:` beside `a:`, eight to a question). A phone that comes back and sends one of those is told the present answer instead.
+- `open` in a frame carries the options (`o`) players can tap, never beyond the questions asked. For another quizmaster's round the Worker adds them itself, once that round has begun.
+- The first message to every page has `now`, the service's clock. A control page that puts a number `n` on a message gets `{got: n}` once it is stored.
+- A screen that has said nothing for two and a half minutes is closed. The sign-in object (`Desk`) removes codes, invitations and sign-ins that have run out once a day.
+
+## The call
+
+- `call.js` keeps one connection for sending and one for receiving, and mends each on its own. Neither is touched when the live link drops or the service restarts: the page joins again with its token and says which connections still work (`keep`), and its place (`seats` in the Worker) is held for twelve seconds.
+- Pictures are sent in two sizes (`a` large, `b` small) where the browser and Realtime allow it, and in one where they don't. A page receives the large one from someone brought forward, or from everyone when there are only a few.
+- Voices are fetched before pictures. When sound is being lost, pictures go small, then stop, and come back by themselves.
+- Realtime forgets a track that sends nothing for thirty seconds, so one that starts again after a gap is sent afresh, with a new number (`g`) that tells everyone else to fetch it again.
+
+## Tests
+
+Against a local copy only: `node maker/tests/run.mjs` for the service, and `python3 maker/tests/call.py` for the call in real browsers. Each takes part of a test's name to run just that one. `QUIZ_API` is the service's address and `QUIZ_KIT` the folder with `kit.py`. `QUIZ_PASSWORD` can be used for making quizzes instead of the kit.
+
+## The players' page
+
+`play.js` shows each screen the quizmaster sends. `arrange()` works out how large everyone's pictures can be beside (`--rail`), above (`--band`) or instead of (`body.gal`) each kind of screen. Choices that can be tapped are taken off the screen itself and drawn as buttons (`field()`, `view()`). Answers are kept on the device, sent, and marked In when the service has them; one that isn't acknowledged is sent again on a new link. `clock()` allows for a device whose clock is wrong. The team, the camera and the last choice of both are remembered for each quiz, so coming back takes one press.
+
+## Rehearsal
+
+`run.html?rehearse=1` runs a quizmaster's own rounds without opening the live link. It only reads the quiz.

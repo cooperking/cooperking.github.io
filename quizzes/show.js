@@ -52,7 +52,8 @@ const up=(f,s)=>f*2**(s/12);
 const CUP='<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M30 26H8q0 34 32 38M90 26h22q0 34-32 38" fill="none" stroke="#c98a0c" stroke-width="8"/><path d="M26 12h68q2 58-34 62-36-4-34-62z" fill="#f6b91c"/><path d="M76 12h18q2 58-34 62 20-14 16-62z" fill="#d9990f"/><path d="M36 20q0 28 10 40" stroke="#fff2c0" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="12" rx="34" ry="5" fill="#ffd968"/><path d="M54 72h12v16H54z" fill="#c98a0c"/><path d="M38 88h44l6 12H32z" fill="#f6b91c"/><path d="M26 100h68v14H26z" fill="#1c1420"/><path d="m60 26 5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#fff"/></svg>';
 function stop(){if(!run)return;run.quiet?.();run.dead=true;run.hush?.();run.el.remove();run=null}
 
-const esc=t=>String(t??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),QZ=window.QZ;
+const MEDAL=(n,c,d)=>`<svg class="medal" viewBox="0 0 100 120" aria-hidden="true"><path fill="#cf3219" d="M22 2h24l12 44H36z"/><path fill="#fff" d="M78 2H54L42 46h22z"/><circle cx="50" cy="78" r="38" fill="${c}"/><circle cx="50" cy="78" r="29" fill="none" stroke="${d}" stroke-width="4"/><text x="50" y="93" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="42" fill="#1c1420">${n}</text></svg>`;
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),QZ=window.QZ,LOOKS=QZ.THEMES;
 // How long the opening words last: each line has time to be read, up to the music's own quiet start
 function lead(cfg){
   const w=(cfg.quiet||[]).map(t=>String(t).trim()).filter(Boolean).slice(0,6);if(!w.length)return{w:[],q:0};
@@ -76,32 +77,38 @@ function start(cfg,from,win){
       b.onclick=()=>{b.remove();player.currentTime=now();player.play().catch(()=>{})};
     },[0,0],win?0:PRE-3);
   };
-  el.innerHTML='<div class="cur cl"></div><div class="cur cr"></div><div class="pel"></div><div class="spot s1"></div><div class="spot s2"></div><div id="act" style="inset:0;z-index:1"></div><div id="talk" style="inset:0;z-index:7"></div><div class="words"></div><canvas></canvas>';
+  el.innerHTML='<div class="cur cl"></div><div class="cur cr"></div><div class="pel"></div><div class="spot s1"></div><div class="spot s2"></div><div id="act" style="inset:0;z-index:1"></div><div id="talk" style="inset:0;z-index:7"></div><div class="words">'+QZ.scene(cfg.theme)+'<div></div></div><canvas></canvas>';
   const act=el.querySelector('#act'),talk=el.querySelector('#talk');
-  const say=(t,long)=>{talk.innerHTML=t?`<div class="say ${long?'long':''}" style="position:absolute"><span>${t}</span></div>`:''};
+  const look=LOOKS[cfg.theme]?cfg.theme:'christmas';
+  const over=(e,box)=>()=>e.scrollWidth>e.clientWidth+1||e.offsetHeight>box.clientHeight-parseFloat(getComputedStyle(box).paddingTop)*2+1;
+  // Makes lettering fit its place, measured with everything standing still
+  const fit=(e,test,min)=>{el.classList.add('still');QZ.shrink(e,test,min);el.classList.remove('still')};
+  const say=(t,long)=>{talk.innerHTML=t?`<div class="say ${long?'long':''}" style="position:absolute"><span>${t}</span></div>`:'';const b=talk.firstElementChild;if(b)fit(b.firstElementChild,over(b.firstElementChild,b),20)};
 
-  const words=el.querySelector('.words'),line=(t,c='')=>{words.innerHTML=`<p class="${c}">${t}</p>`};
+  const words=el.querySelector('.words'),line=(t,c='')=>{words.lastElementChild.innerHTML=`<p class="${c}">${t}</p>`};
   const quiet=[[PRE,()=>{words.remove();el.classList.remove('hush')}]];
   {let t=PRE-talkFirst.q+1;talkFirst.w.forEach((l,i)=>{const last=i===talkFirst.w.length-1,big=last&&l.t.length<9;quiet.push([t,()=>{line(esc(l.t),big?'fun':i?'':'name');if(big)cannons(60)}]);t+=l.d})}
   if(win)words.remove();else el.classList.add('hush');
 
   // Confetti
   const cv=el.querySelector('canvas'),g=cv.getContext('2d'),bits=[],cols=[...QZ.theme(cfg.theme).pal.map(p=>p[0]).slice(0,8),'#fff'];
-  const size=()=>{cv.width=innerWidth;cv.height=innerHeight};size();
-  const burst=(x,y,n,dir,pow)=>{if(document.body.classList.contains('tv'))n=Math.ceil(n/3);for(let i=0;i<n&&bits.length<420;i++){const a=dir+(Math.random()-.5)*1.1,v=(.45+Math.random()*.75)*pow*innerHeight;bits.push({x:x*innerWidth,y:y*innerHeight,vx:Math.cos(a)*v,vy:Math.sin(a)*v,s:6+Math.random()*innerHeight*.014,r:Math.random()*6,w:(Math.random()-.5)*14,c:cols[i%cols.length]})}};
+  const tv=document.body.classList.contains('tv'),px=tv?.5:1,size=()=>{cv.width=Math.round(innerWidth*px);cv.height=Math.round(innerHeight*px)};size();let clean=true;
+  const burst=(x,y,n,dir,pow)=>{if(tv)n=Math.ceil(n/3);for(let i=0;i<n&&bits.length<420;i++){const a=dir+(Math.random()-.5)*1.1,v=(.45+Math.random()*.75)*pow*innerHeight;bits.push({x:x*innerWidth,y:y*innerHeight,vx:Math.cos(a)*v,vy:Math.sin(a)*v,s:6+Math.random()*innerHeight*.014,r:Math.random()*6,w:(Math.random()-.5)*14,c:cols[i%cols.length]})}};
   const cannons=(n=70)=>{burst(0,1,n,-1.05,1.5);burst(1,1,n,-2.09,1.5)};
 
+  // The look's own things, bouncing at the sides
+  const toys=()=>`<div class="side">${[0,1,2,1,2,0].map((k,i)=>`<i style="--i:${i}"><svg viewBox="0 0 100 100" aria-hidden="true">${QZ.toys(look)[k]}</svg></i>`).join('')}</div>`;
   const names=a=>a.map(esc).join(' and ');
   const winCues=()=>{
     const [first,second,third]=win,c=[[0,()=>say('The scores are in…')]];
-    if(third)c.push([2.4,()=>say(`<small>In third place</small>${names(third)}`,1)]);
-    if(second)c.push([4.8,()=>say(`<small>In second place</small>${names(second)}`,1)]);
-    c.push([7.2,()=>say(first.length>1?'And it’s a draw!':'And the winner is…')]);
+    if(third)c.push([2.4,()=>say(`${MEDAL(3,'#d98a4a','#9c5a26')}<small>In third place</small>${names(third)}`,1)]);
+    if(second)c.push([4.8,()=>say(`${MEDAL(2,'#d5dbe8','#8d97ab')}<small>In second place</small>${names(second)}`,1)]);
+    c.push([7.2,()=>{say(first.length>1?'And it’s a draw!':'And the winner is…');el.classList.add('hold')}]);
     c.push([WIN,()=>{
       say('');el.classList.add('open');
-      const all=first.join(' and '),word=Math.max(...all.split(/\s+/).map(w=>w.length)),k=lines=>Math.max(7,word+1,all.length>13?Math.ceil(all.length/lines)+3:all.length);
       const n=names(first),row=Array.from({length:Math.max(10,rounds.length)},(_,i)=>rounds[i%rounds.length]||{c:'#1261ad',art:QZ.art(14)}).map(r=>`<i style="--c:${r.c}">${r.art}</i>`).join('');
-      act.innerHTML=`<div class="fin champ" style="position:absolute"><div class="rays"></div><div class="cup">${CUP}</div><h1 style="--k:${k(2)};--m:${k(3)}"><span>${n}</span></h1><h3>Champions of ${esc(cfg.title)}</h3><div class="conga">${row+row}</div></div>`;
+      act.innerHTML=`<div class="fin champ" style="position:absolute"><div class="rays"></div><div class="cup">${CUP}</div>${toys()}<div class="mid"><h1><span>${n}</span></h1><h3>Champions of ${esc(cfg.title)}</h3></div><div class="conga">${row+row}</div></div>`;
+      {const m=act.querySelector('.mid'),h=m.firstElementChild;fit(h,()=>m.scrollHeight>m.clientHeight+1||h.scrollWidth>h.clientWidth+1,28)}
       cannons(130);
     }]);
     for(let b=1;b<60;b++)c.push([WIN+b*(b<9?BAR:BAR*2),()=>cannons(b<9?60:35)]);
@@ -118,16 +125,16 @@ function start(cfg,from,win){
   const spell=(w,at)=>w.map((c,i)=>`<span style="animation-delay:${at+i*.2}s,${at+3+i*.2}s">${c===' '?'&nbsp;':esc(c)}</span>`).join('');
   const cues=[
     ...(who.length?[[0,()=>say('Ladies and gentlemen')]]:[[0,()=>say('Are you ready?')]]),...who.map((n,i,a)=>[1.6+i*gap,()=>{
-      if(!i)say(a.map(x=>`<i>${esc(x)}</i>`).join(' '),1);
+      if(!i)say(a.map(x=>`<i>${esc(x)}</i>`).join(a.length<4?'<br>':' '),1);
       const t=talk.querySelectorAll('i')[i];if(t)t.className='in';
     }]),
     ...(cfg.late?[[4.3,()=>say(esc(cfg.late),1)]]:[]),[5.4,()=>say('Please welcome…')],
     [6.4,()=>{say('');el.classList.add('open');cannons(50)}],
-    ...Array.from({length:turns},(_,i)=>{const k=i%shown.length,r=shown[k];return[6.4+i*every,()=>{act.innerHTML=`<div class="rnd m${i%10} ${r.n.length>26?'long':''}" style="position:absolute;--c:${r.c};--t:${r.t}"><div class="rays"></div><b>${k+1}</b>${r.art}<p>${r.n}</p></div>`}]}),
-    ...stats.map(([b,p],i)=>[14.4+i*6.4/stats.length,()=>{const [c,t]=pal[(i*3+1)%10];act.innerHTML=`<div class="stat" style="position:absolute;--c:${c};--t:${t}"><b class="${String(b).length>3?'small':''}">${esc(b)}</b><p class="${p.length>12?'long':''}">${esc(p)}</p></div>`;burst(.5,.6,50,-1.57,1)}]),
+    ...Array.from({length:turns},(_,i)=>{const k=i%shown.length,r=shown[k];return[6.4+i*every,()=>{act.innerHTML=`<div class="rnd m${i%10} ${r.n.length>26?'long':''}" style="position:absolute;--c:${r.c};--t:${r.t}"><div class="rays"></div><b>${k+1}</b>${r.art}<p>${r.n}</p></div>`;const p=act.querySelector('p');fit(p,()=>p.scrollWidth>p.clientWidth+1||p.offsetHeight>innerHeight*.3,20)}]}),
+    ...stats.map(([b,p],i)=>[14.4+i*6.4/stats.length,()=>{const [c,t]=pal[(i*3+1)%10];act.innerHTML=`<div class="stat" style="position:absolute;${QZ.tones(c,t)}">${QZ.scene(look)}${QZ.badge(look,'back')}<b class="${String(b).length>3?'small':''}">${esc(b)}</b><p class="${p.length>12?'long':''}">${esc(p)}</p></div>`;burst(.5,.6,50,-1.57,1)}]),
     [FIN,()=>{
       const row=Array.from({length:Math.max(10,shown.length)},(_,i)=>shown[i%shown.length]).map(r=>`<i style="--c:${r.c}">${r.art}</i>`).join('');
-      act.innerHTML=`<div class="fin" style="position:absolute"><div class="rays"></div><h1 class="${word.length>5||year.length>7?'w':''} ${year.length?'':'noyear'}" style="--l:${Math.max(word.length,year.length*.62)};--e:${Math.max(8,top.length)}">${top?`<em class="${top.length>18?'long':''}">${esc(top)}</em>`:''}${spell(word,0)}<div>${spell(year,.8)}</div></h1><div class="conga">${row+row}</div></div>`;
+      act.innerHTML=`<div class="fin" style="position:absolute"><div class="rays"></div><h1 class="${word.length>5||year.length>7?'w':''} ${year.length?'':'noyear'}" style="--l:${Math.max(word.length,year.length*.62)};--e:${Math.max(8,top.length)}">${top?`<em class="${top.length>18?'long':''}">${esc(top)}</em>`:''}${spell(word,0)}<div>${spell(year,.8)}</div></h1>${toys()}<div class="conga">${row+row}</div></div>`;
       cannons();
     }],
     ...[1,2,3,4,5,6,7].map(b=>[FIN+b*BAR,()=>cannons(45)]),
@@ -144,14 +151,15 @@ function start(cfg,from,win){
     if(me.dead)return;
     const t=now(),dt=Math.min(.05,t-prev);prev=t;
     while(i<cues.length&&cues[i][0]<=t)cues[i++][1]();
-    if(cv.width!==innerWidth||cv.height!==innerHeight)size();
-    g.clearRect(0,0,cv.width,cv.height);
+    if(cv.width!==Math.round(innerWidth*px)||cv.height!==Math.round(innerHeight*px))size();
     if(calm)bits.length=0;
+    if(!clean)g.clearRect(0,0,cv.width,cv.height);clean=!bits.length;
     for(let j=bits.length;j--;){
       const b=bits[j];b.vy+=innerHeight*1.1*dt;b.vx*=1-1.1*dt;b.vy*=1-.9*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.r+=b.w*dt;
       if(b.y>innerHeight+40&&b.vy>0){bits.splice(j,1);continue}
-      g.save();g.translate(b.x,b.y);g.rotate(b.r);g.scale(1,Math.cos(b.r*2));g.fillStyle=b.c;g.fillRect(-b.s/2,-b.s/3,b.s,b.s*.66);g.restore();
+      {const f=Math.cos(b.r*2),c=Math.cos(b.r)*px,s=Math.sin(b.r)*px;g.setTransform(c,s,-s*f,c*f,b.x*px,b.y*px);g.fillStyle=b.c;g.fillRect(-b.s/2,-b.s/3,b.s,b.s*.66)}
     }
+    g.setTransform(1,0,0,1,0,0);
     requestAnimationFrame(tick);
   };
   tick();

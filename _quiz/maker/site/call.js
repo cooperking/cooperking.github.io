@@ -3,27 +3,78 @@
 window.QuizCall=function({code,send,box,loud,boss,changed,buttons}){
   const esc=QZ.esc,ICE={iceServers:[{urls:'stun:stun.cloudflare.com:3478'}],bundlePolicy:'max-bundle'};
   const mark='quiz-token-'+code;let on=false,linked=false,name='',token='';try{token=sessionStorage.getItem(mark)||''}catch{}
-  let id='',people=[],talk={quiet:false,held:[],hidden:[]},stream=null,mic=true,cam=true,pics=true,slow=false;
-  let pub=null,sub=null,run=0,n=0,queue=Promise.resolve(),got=new Map(),again,camTrack=null,sender=null,blank=null;
+  let id='',people=[],talk={quiet:false,held:[],hidden:[]},mic=true,cam=true,pics=true,downAt=0;
   // tv: a television, which only watches. silent: its voices come from another device in the room. resting: nothing is received while a clip plays
-  let tv=false,silent=false,resting=false;
-  const waiting=new Map(),nap=ms=>new Promise(r=>setTimeout(r,ms));
-  const ask=(op,o={})=>new Promise((yes,no)=>{const k=++n,t=setTimeout(()=>{waiting.delete(k);no(new Error('slow'))},15000);waiting.set(k,m=>{clearTimeout(t);m.error?no(new Error(m.error)):yes(m)});send({rtc:{n:k,op,...o}})});
-  const settle=pc=>new Promise((yes,no)=>{const f=()=>{if(pc.connectionState==='connected')yes();else if(['failed','closed'].includes(pc.connectionState))no(new Error('link'))};pc.addEventListener('connectionstatechange',f);f();setTimeout(()=>no(new Error('link')),15000)});
+  let tv=false,silent=false,resting=false,muffled=false,n=0;
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  const waiting=new Map();
+  const ask=(op,o={})=>new Promise((yes,no)=>{const k=++n,t=setTimeout(()=>{waiting.delete(k);no(new Error('slow'))},16000);waiting.set(k,m=>{clearTimeout(t);m.error?no(new Error(m.error)):yes(m)});send({rtc:{n:k,op,...o}})});
+  const alive=pc=>!!pc&&pc.connectionState==='connected';
+  const settle=pc=>new Promise((yes,no)=>{
+    const end=(f,e)=>{clearTimeout(t);pc.removeEventListener('connectionstatechange',look);f(e)},t=setTimeout(()=>end(no,new Error('connect')),15000);
+    const look=()=>{if(pc.connectionState==='connected')end(yes);else if(['failed','closed'].includes(pc.connectionState))end(no,new Error('connect'))};
+    pc.addEventListener('connectionstatechange',look);look();
+  });
 
   // ---- This device's own camera and microphone
+  // chosen: the devices picked by the person, kept on this device. lost: what another app or an unplugged cable took away
+  let stream=null,camTrack=null,blank=null,camRun=0,micRun=0,lost={mic:false,cam:false},chosen={};
+  try{chosen=JSON.parse(localStorage.getItem('quiz-devices'))||{}}catch{}
+  const micTrack=()=>stream?.getAudioTracks()[0]||null,seen=()=>!!camTrack&&cam&&!camTrack.muted;
   const held=()=>!lead()&&(talk.quiet||talk.held.includes(id));
-  const lead=()=>boss()||!!people.find(p=>p.id===id)?.host,heard=()=>mic&&linked&&!held()&&(boss()||!loud());
+  // While the live link is down a mute can't arrive, so after a few seconds nobody hears this device
+  const reach=()=>linked||Date.now()-downAt<8000;
+  const lead=()=>boss()||!!people.find(p=>p.id===id)?.host,heard=()=>mic&&reach()&&!held()&&(boss()||!loud());
   function apply(){
-    const a=stream?.getAudioTracks()[0];if(a)a.enabled=heard();
-    for(const p of got.values())if(p.audio){const q=people.find(x=>x.id===p.id);p.audio.muted=!q||(!q.host&&(talk.quiet||talk.held.includes(p.id)))||muffled}
+    const a=micTrack(),h=on&&heard();if(a&&a.enabled!==h)a.enabled=h;
+    for(const p of got.values())if(p.audio){const q=people.find(x=>x.id===p.id),m=!q||(!q.host&&(talk.quiet||talk.held.includes(p.id)))||muffled;if(p.audio.muted!==m)p.audio.muted=m}
   }
-  let muffled=false;
+  const wants={
+    video:d=>({width:{ideal:640},height:{ideal:480},frameRate:{ideal:15,max:20},...(d?{deviceId:{exact:d}}:{facingMode:'user'})}),
+    audio:d=>({echoCancellation:true,noiseSuppression:true,autoGainControl:true,...(d?{deviceId:{exact:d}}:{})})
+  };
+  // Opens the chosen device, or whichever there is if that one isn't plugged in
+  const open=w=>navigator.mediaDevices.getUserMedia(w).catch(e=>{if(!['OverconstrainedError','NotFoundError'].includes(e.name)||!Object.values(w).some(x=>x.deviceId))throw e;return navigator.mediaDevices.getUserMedia(Object.fromEntries(Object.keys(w).map(k=>[k,wants[k]()])))});
   async function media(){
-    const video={width:{ideal:640},height:{ideal:480},frameRate:{ideal:15,max:20},facingMode:'user'},audio={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
+    const video=wants.video(chosen.cam),audio=wants.audio(chosen.mic);
     let why;
-    for(const w of [{audio,video},{audio},{video}])try{return await navigator.mediaDevices.getUserMedia(w)}catch(e){why=e;if(e.name==='NotAllowedError')break}
+    for(const w of [{audio,video},{audio},{video}])try{return await open(w)}catch(e){why=e;if(e.name==='NotAllowedError')break}
     throw why;
+  }
+  // Follows a track that is taken away, falls silent or comes back
+  function guard(t,k){
+    const mine=()=>(k==='cam'?camTrack:micTrack())===t,told=()=>{if(mine()){tellMe();draw()}};
+    t.addEventListener('ended',()=>{if(!mine())return;lost[k]=true;if(k==='cam'){camTrack=null;fill()}else{stream=null;asend?.replaceTrack(null).catch(()=>{})}tellMe();draw();if(!document.hidden)regain(0)});
+    t.addEventListener('mute',()=>setTimeout(()=>{if(t.muted)told()},1200));t.addEventListener('unmute',()=>{told();wakeUp()});
+    return t;
+  }
+  // Tries to get back what was taken, a few times, and again when the page is looked at or a device is plugged in
+  let regaining;
+  function regain(k){
+    clearTimeout(regaining);if(!on||document.hidden||!(lost.mic||lost.cam))return;
+    regaining=setTimeout(async()=>{
+      if(lost.mic)await openMic().catch(()=>{});if(lost.cam&&cam)await openCam().catch(()=>{});
+      if((lost.mic||lost.cam)&&k<3&&!ios)regain(k+1);
+    },[400,3000,8000,20000][k]);
+  }
+  // Puts a new microphone in place of the old one, without anyone else noticing
+  async function openMic(){
+    const me=++micRun,old=micTrack();let s;
+    // An iPhone gives a microphone to one user at a time
+    if(ios)old?.stop();
+    s=await open({audio:wants.audio(chosen.mic)});
+    if(me!==micRun||!(on||trying)){s.getTracks().forEach(t=>t.stop());return}
+    const t=guard(s.getAudioTracks()[0],'mic');t.enabled=trying||heard();stream=new MediaStream([t]);lost.mic=false;meter=null;
+    if(asend)await asend.replaceTrack(t).catch(()=>publish());else if(on)publish();
+    if(old!==t)old?.stop();apply();tellMe();draw();
+  }
+  async function openCam(){
+    const me=++camRun,old=camTrack;if(ios&&old){camTrack=null;old.stop()}
+    const s=await open({video:wants.video(chosen.cam)});
+    if(me!==camRun||!(on||trying)||!cam){s.getTracks().forEach(t=>t.stop());return}
+    camTrack=guard(s.getVideoTracks()[0],'cam');lost.cam=false;if(old&&old!==camTrack)old.stop();
+    if(sender)await fill();else if(on)publish();
+    tellMe();draw();
   }
   // A black picture is sent while the camera is off, which keeps its place
   function black(){
@@ -31,88 +82,203 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons}){
     const t=setInterval(()=>{g.fillStyle=k++%2?'#000':'#010101';g.fillRect(0,0,160,120)},500);
     const s=c.captureStream(2).getVideoTracks()[0];blank={track:s,end(){clearInterval(t);s.stop()}};return blank;
   }
+  const picture=()=>camTrack&&cam?camTrack:black().track;
+  const fill=()=>sender?sender.replaceTrack(picture()).then(()=>{if(camTrack&&cam&&blank){blank.end();blank=null}}).catch(()=>publish()):Promise.resolve();
   async function setCam(v){
     cam=v;
-    if(!v){camTrack?.stop();camTrack=null;if(sender)await sender.replaceTrack(black().track)}
-    else if(!camTrack)try{const s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:15,max:20},facingMode:'user'}});camTrack=s.getVideoTracks()[0];if(sender)await sender.replaceTrack(camTrack);else if(on)link()}catch{cam=false}
+    if(!v){camRun++;camTrack?.stop();camTrack=null;lost.cam=false;await fill()}
+    else if(!camTrack)try{await openCam()}catch{cam=false}
     tellMe();draw();
   }
-  const tellMe=()=>{if(on&&linked&&id)ask('me',{mic,cam:cam&&!!camTrack,name}).catch(()=>{})};
+  let away=false;
+  const tellMe=()=>{if(on&&linked&&id)ask('me',{mic:mic&&!!micTrack(),cam:seen(),name,...(away?{away}:{})}).catch(()=>{})};
 
-  // Fewer people means a sharper picture from each
-  const share=()=>{const n=people.filter(p=>p.live||p.cam).length;return n<=3?[300000,1]:n<=6?[180000,1.4]:[110000,2]};
-  let shared='';
-  function sharpen(){
-    const [rate,down]=share(),k=rate+'';if(!sender||shared===k)return;const e=sender.getParameters?.();if(!e?.encodings?.length)return;
-    shared=k;e.encodings[0].maxBitrate=rate;e.encodings[0].scaleResolutionDownBy=down;sender.setParameters(e).catch(()=>{shared=''});
+  // ---- Choosing devices, before joining or during the call
+  let trying=false,meter=null,ears=null;
+  const saveChoice=()=>{try{localStorage.setItem('quiz-devices',JSON.stringify(chosen))}catch{}};
+  async function devices(){
+    const l=await navigator.mediaDevices.enumerateDevices().catch(()=>[]),of=k=>l.filter(d=>d.kind===k&&d.deviceId&&!['default','communications'].includes(d.deviceId)).map((d,i)=>({id:d.deviceId,n:d.label||`${{audioinput:'Microphone',videoinput:'Camera',audiooutput:'Speaker'}[k]} ${i+1}`}));
+    const now=t=>{const i=t?.getSettings?.().deviceId||'';return i==='default'?'':i};
+    return{mics:of('audioinput'),cams:of('videoinput'),speakers:'setSinkId'in HTMLMediaElement.prototype?of('audiooutput'):[],mic:now(micTrack()),cam:now(camTrack),speaker:chosen.speaker||''};
   }
-
-  // ---- Links to the video service: one connection sends, one receives
-  function drop(){run++;for(const p of [pub,sub])try{p?.close()}catch{}pub=sub=sender=null;shared='';for(const g of got.values())g.audio?.remove();got.clear();queue=Promise.resolve()}
-  async function link(){
-    clearTimeout(again);if(!on||!linked)return;
-    drop();const me=run;
+  // Changes the microphone, camera or speaker. An empty string goes back to the device's own choice
+  async function use(o){
+    const was={...chosen};for(const k of ['mic','cam','speaker'])if(typeof o[k]==='string')chosen[k]=o[k];
+    if('speaker'in o)for(const g of got.values())aim(g.audio);
+    try{if('mic'in o&&(on||trying))await openMic();if('cam'in o&&cam&&(on||trying))await openCam();saveChoice()}
+    catch(e){chosen=was;if(!micTrack()&&'mic'in o){lost.mic=true;regain(0)}if(!camTrack&&'cam'in o){lost.cam=true;regain(0)}tellMe();draw();throw e}
+  }
+  const aim=a=>a?.setSinkId?.(chosen.speaker||'').catch(()=>{});
+  // Headphones plugged in or taken out: a chosen device that has come back is used again, and otherwise the computer's own choice is followed
+  let plugged,usual='';
+  const usualMic=async()=>(await navigator.mediaDevices.enumerateDevices().catch(()=>[])).find(d=>d.kind==='audioinput'&&d.deviceId==='default')?.groupId||'';
+  const onPlug=()=>{clearTimeout(plugged);plugged=setTimeout(async()=>{
+    if(!on||!micTrack()&&!lost.mic&&!lost.cam&&!camTrack)return;
+    const d=await devices(),u=await usualMic(),new_=u&&usual&&u!==usual;usual=u;
+    if(lost.mic||lost.cam)return regain(0);
+    if(micTrack()&&(chosen.mic?d.mics.some(m=>m.id===chosen.mic)&&d.mic!==chosen.mic:new_))await openMic().catch(()=>{});
+    for(const g of got.values())aim(g.audio);wakeUp();changed?.('devices');
+  },700)};
+  navigator.mediaDevices?.addEventListener?.('devicechange',onPlug);
+  // How loud this device's microphone is now, from 0 to 1
+  function level(){
+    const t=micTrack();if(!t)return 0;
     try{
-      const j=await ask('join',{name,token,tv});if(me!==run)return;id=j.id;token=j.token;try{sessionStorage.setItem(mark,token)}catch{}tellMe();
-      if(stream||camTrack){
-        const pc=pub=new RTCPeerConnection(ICE),a=stream?.getAudioTracks()[0],list=[];
-        if(a){a.enabled=false;list.push([pc.addTransceiver(a,{direction:'sendonly',sendEncodings:[{maxBitrate:32000}]}),'a'])}
-        const v=pc.addTransceiver(camTrack&&cam?camTrack:black().track,{direction:'sendonly',sendEncodings:[{maxBitrate:share()[0],maxFramerate:15,scaleResolutionDownBy:share()[1]}]});sender=v.sender;list.push([v,'v']);
-        await pc.setLocalDescription(await pc.createOffer());
-        const r=await ask('push',{sdp:pc.localDescription.sdp,tracks:list.map(([t,k])=>({mid:t.mid,k}))});if(me!==run)return;
-        await pc.setRemoteDescription({type:'answer',sdp:r.sdp});await settle(pc);if(me!==run)return;
-        watch(pc,me);await ask('live');apply();
-      }
-      sync();
-    }catch(e){if(me===run)retry(e)}
+      if(!meter){ears||=new(window.AudioContext||webkitAudioContext)();const a=ears.createAnalyser(),c=t.clone();c.enabled=true;a.fftSize=512;const s=ears.createMediaStreamSource(new MediaStream([c]));s.connect(a);const end=()=>{s.disconnect();c.stop()};t.addEventListener('ended',end);meter={t,a,end,b:new Uint8Array(512)}}
+      if(ears.state==='suspended')ears.resume();
+      clearTimeout(level.idle);level.idle=setTimeout(quiet,3000);
+      meter.a.getByteTimeDomainData(meter.b);let s=0;for(const v of meter.b)s+=(v-128)**2;return Math.min(1,Math.sqrt(s/512)/40);
+    }catch{return 0}
+  }
+  function quiet(){clearTimeout(level.idle);meter?.end();meter=null;ears?.close().catch(()=>{});ears=null}
+  const take=s=>{stream=s.getAudioTracks().length?new MediaStream(s.getAudioTracks()):null;camTrack=s.getVideoTracks()[0]||null;if(stream)guard(micTrack(),'mic');if(camTrack)guard(camTrack,'cam');cam=!!camTrack;mic=!!stream;lost={mic:false,cam:false}};
+  // Turns on the camera and microphone to try them before joining. Joining afterwards uses the same ones
+  async function preview(){
+    if(on||trying)return camTrack?new MediaStream([camTrack]):null;
+    trying=true;try{const s=await media();if(!trying||on){s.getTracks().forEach(t=>t.stop());return null}take(s)}catch(e){trying=false;throw e}
+    return camTrack?new MediaStream([camTrack]):null;
+  }
+  function letGo(){trying=false;micRun++;camRun++;quiet();stream?.getTracks().forEach(t=>t.stop());camTrack?.stop();stream=camTrack=null;blank?.end();blank=null}
+
+  // ---- Joining. The sending and receiving connections are looked after separately: one that fails is made again without touching the other
+  let run=0,again,tries=0;
+  async function link(){
+    clearTimeout(again);if(!on||!linked)return;const me=++run;
+    try{
+      const j=await ask('join',{name,token,tv,keep:{pub:alive(pub),sub:alive(sub)&&!halfway}});if(me!==run||!on)return;
+      id=j.id;token=j.token;tries=0;try{sessionStorage.setItem(mark,token)}catch{}tellMe();
+      if(!j.pub)publish();if(!j.sub)dropSub();sync();
+    }catch(e){
+      if(me!==run||!on)return;
+      if(['off','full'].includes(e.message)){on=false;drop();letGo();window.quizCalling=false;draw();changed?.(e.message);return}
+      if(linked)again=setTimeout(link,Math.min(20000,1500*2**tries++));
+    }
     draw();
   }
-  let tries=0;
-  function retry(e){if(['off','full'].includes(e?.message)){on=false;drop();changed?.(e.message);return}clearTimeout(again);again=setTimeout(link,Math.min(20000,1500*2**tries++))}
-  function watch(pc,me){pc.addEventListener('connectionstatechange',()=>{if(me!==run)return;if(pc.connectionState==='connected')tries=0;if(pc.connectionState==='failed')retry();if(pc.connectionState==='disconnected')setTimeout(()=>{if(me===run&&pc.connectionState==='disconnected')retry()},6000)})}
+  function drop(){run++;clearTimeout(again);dropPub();dropSub()}
+  // What to do when a request fails: join again if the service has forgotten this device, wait if the live link is down, otherwise start that connection again
+  const lapse=(e,go)=>{if(e?.message==='link'||!linked)return;['join','left'].includes(e?.message)?link():go()};
+  function watch(pc,cur,go){pc.addEventListener('connectionstatechange',()=>{
+    if(!cur())return;if(pc.connectionState==='failed')go();if(pc.connectionState==='disconnected')setTimeout(()=>{if(cur()&&pc.connectionState==='disconnected')go()},4000);draw();
+  })}
+
+  // ---- Sending
+  let pub=null,sender=null,asend=null,pubRun=0,pubTries=0,pubTimer,layered=false,shared='',upLow=0,moved={};
+  function dropPub(){pubRun++;clearTimeout(pubTimer);try{pub?.close()}catch{}pub=sender=asend=null;shared='';layered=false;moved={}}
+  const pubAgain=()=>{clearTimeout(pubTimer);pubTimer=setTimeout(()=>{if(on&&linked)publish()},Math.min(20000,1000*2**pubTries++))};
+  // Fewer people means a sharper picture from each. a: large, b: small
+  const share=()=>{const n=people.filter(p=>p.live||p.cam).length;return n<=3?[400000,1]:n<=6?[260000,1]:[200000,1.34]};
+  // Two sizes of the same picture, the small one first, so that it is the one kept when there isn't room for both
+  const sizes=()=>{const [rate,down]=share();return[{rid:'b',maxBitrate:90000,maxFramerate:15,scaleResolutionDownBy:down*2},{rid:'a',maxBitrate:rate,maxFramerate:15,scaleResolutionDownBy:down}]};
+  const single=()=>{const n=people.filter(p=>p.live||p.cam).length,[rate,down]=n<=3?[300000,1]:n<=6?[180000,1.4]:[110000,2];return[{maxBitrate:rate,maxFramerate:15,scaleResolutionDownBy:down}]};
+  async function publish(){
+    dropPub();if(!on||!linked||!(micTrack()||camTrack))return;const me=pubRun,cur=()=>me===pubRun;
+    try{
+      const pc=pub=new RTCPeerConnection(ICE),a=micTrack(),list=[];
+      if(a){a.enabled=false;const t=pc.addTransceiver(a,{direction:'sendonly',sendEncodings:[{maxBitrate:32000,priority:'high',networkPriority:'high'}]});asend=t.sender;list.push([t,'a'])}
+      let v;try{if(pubTries>2)throw 0;v=pc.addTransceiver(picture(),{direction:'sendonly',sendEncodings:sizes()})}catch{v=pc.addTransceiver(picture(),{direction:'sendonly',sendEncodings:single()})}
+      sender=v.sender;list.push([v,'v']);
+      await pc.setLocalDescription(await pc.createOffer());
+      const r=await ask('push',{sdp:pc.localDescription.sdp,tracks:list.map(([t,k])=>({mid:t.mid,k}))});if(!cur())return;
+      await pc.setRemoteDescription({type:'answer',sdp:r.sdp});await settle(pc);if(!cur())return;
+      // A service that takes one size only gets one, at the size that suits the number of people
+      layered=(sender.getParameters?.().encodings||[]).length>1&&/a=simulcast:recv/.test(r.sdp);shared='';sharpen();
+      watch(pc,cur,publish);await ask('live',{lay:layered});if(!cur())return;pubTries=0;moved={};
+      if(asend&&asend.track!==micTrack())asend.replaceTrack(micTrack()).catch(()=>{});if(sender.track!==picture())fill();
+      apply();tellMe();
+    }catch(e){if(cur())lapse(e,pubAgain)}
+    draw();
+  }
+  function sharpen(){
+    const e=sender?.getParameters?.();if(!e?.encodings?.length||!alive(pub))return;
+    const l=layered?sizes():single(),k=l.map(x=>[x.maxBitrate,x.scaleResolutionDownBy]).join()+'/'+upLow;if(shared===k)return;
+    shared=k;
+    e.encodings.forEach((x,i)=>{const w=e.encodings.length===l.length?l[i]:l[0];x.maxBitrate=upLow>1?40000:upLow&&!layered?70000:w.maxBitrate;x.scaleResolutionDownBy=w.scaleResolutionDownBy*(upLow&&!layered?1.5:1);x.maxFramerate=upLow>1?6:15;if(layered&&x.rid==='a')x.active=!upLow});
+    sender.setParameters(e).catch(()=>{shared=''});
+  }
+
+  // ---- Receiving
+  let sub=null,subRun=0,subTries=0,halfway=false,queue=Promise.resolve(),got=new Map(),failing=new Map(),later;
+  // low: how far pictures have given way to sound. 1: small ones only. 2: none
+  let low=0,front='';
+  function dropSub(){subRun++;halfway=false;clearTimeout(later);const s=sub;sub=null;try{s?.close()}catch{}for(const g of got.values())free(g);got.clear();failing.clear();queue=Promise.resolve();tally.clear()}
   // Asks for the sounds and pictures that are missing, and lets go of the ones that have gone, one change at a time
-  function sync(){const me=run;queue=queue.then(()=>me===run&&on&&linked&&!resting?change(me):0).catch(e=>{if(me===run)retry(e)})}
+  function sync(){
+    const me=subRun;
+    queue=queue.then(()=>me===subRun&&on&&linked&&id&&!resting?change(me):0).catch(e=>{if(me!==subRun)return;lapse(e,()=>{dropSub();later=setTimeout(sync,Math.min(20000,1000*2**subTries++));draw()})});
+  }
+  const count=()=>people.filter(p=>p.id!==id&&p.live.includes('v')&&p.cam).length;
+  // The size of picture worth receiving from a person
+  const size=p=>low<1&&(p.id===front||count()<=(tv?4:3))||low===1&&p.id===front?'a':'b';
   async function change(me){
-    const others=people.filter(p=>p.id!==id&&p.live),want=[],bye=[];
-    const show=new Set(others.filter(p=>p.live.includes('v')).sort((a,b)=>b.host-a.host).slice(0,tv?9:24).map(p=>p.id));
-    for(const p of others){const g=got.get(p.id)||{};if(!silent&&p.live.includes('a')&&!g.a)want.push({id:p.id,k:'a'});if(pics&&!slow&&show.has(p.id)&&!g.v)want.push({id:p.id,k:'v'})}
-    for(const g of got.values()){const p=others.find(p=>p.id===g.id);for(const k of ['a','v'])if(g[k]&&(!p||(k==='v'&&(!pics||slow||!show.has(g.id))))){bye.push(g[k]);g[k]=null;if(k==='v')g.stream=null}if(!p){g.audio?.remove();got.delete(g.id)}}
-    if(bye.length&&sub)await ask('close',{mids:bye});
-    if(me!==run)return;
-    if(want.length){
+    const others=people.filter(p=>p.id!==id&&p.live),bye=[],now=Date.now(),want=[],pic=pics&&low<2;
+    const show=new Set(others.filter(p=>p.live.includes('v')).sort((a,b)=>(b.id===front)-(a.id===front)||b.host-a.host).slice(0,tv?9:24).map(p=>p.id));
+    for(const g of [...got.values()]){
+      const p=others.find(p=>p.id===g.id),old=p&&(p.g||0)!==g.g;
+      for(const k of ['a','v'])if(g[k]&&(!p||old||g.dead?.[k]||(k==='v'&&(!pic||!show.has(g.id))))){bye.push(g[k]);g[k]=null;if(k==='v')g.stream=null;else hush(g)}
+      if(g.dead)g.dead=null;if(!p||old){free(g);got.delete(g.id)}
+    }
+    if(bye.length&&sub)await ask('close',{mids:bye}).catch(e=>{if(e.message!=='service')throw e});
+    if(me!==subRun)return;
+    const ready=k=>{const f=failing.get(k);return!f||f.at<=now};
+    for(const p of others){const g=got.get(p.id)||{};
+      if(!silent&&p.live.includes('a')&&!g.a&&ready(p.id+'a'))want.push({id:p.id,k:'a'});
+      if(pic&&show.has(p.id)&&!g.v&&ready(p.id+'v'))want.push({id:p.id,k:'v',rid:size(p)});
+    }
+    // Voices first, then pictures
+    want.sort((a,b)=>(a.k==='v')-(b.k==='v'));const some=want.filter(w=>w.k===want[0].k).slice(0,40);
+    if(some.length){
       if(!sub){
-        await ask('subscribe');if(me!==run)return;
-        sub=new RTCPeerConnection(ICE);watch(sub,me);
-        sub.ontrack=e=>{arrived.set(e.transceiver.mid,e.track);place()};
+        await ask('subscribe');if(me!==subRun)return;
+        sub=new RTCPeerConnection(ICE);watch(sub,()=>me===subRun,()=>{dropSub();sync();draw()});
       }
-      const pc=sub,r=await ask('pull',{want});if(me!==run)return;
+      const pc=sub;halfway=true;const r=await ask('pull',{want:some});if(me!==subRun)return;
       if(r.sdp){
-        for(const t of r.tracks)if(t.mid!=null)mids.set(String(t.mid),t);
         await pc.setRemoteDescription({type:'offer',sdp:r.sdp});await pc.setLocalDescription(await pc.createAnswer());
-        await ask('answer',{sdp:pc.localDescription.sdp});if(me!==run)return;
-        place();await settle(pc);
+        await ask('answer',{sdp:pc.localDescription.sdp});if(me!==subRun)return;
       }
+      halfway=false;
+      for(const w of some){
+        const t=r.tracks.find(t=>t.id===w.id&&t.k===w.k),x=t?.mid!=null&&pc.getTransceivers().find(x=>x.mid===String(t.mid)),k=w.id+w.k;
+        if(x){failing.delete(k);place(t,x.receiver.track,w.rid)}
+        // One that isn't ready is asked for again, less often each time
+        else{const f=failing.get(k)||{n:0};failing.set(k,{n:f.n+1,at:Date.now()+Math.min(30000,1500*2**f.n)})}
+      }
+      if(r.sdp)await settle(pc);if(me!==subRun)return;subTries=0;
+      if(want.length>some.length)sync();
     }
+    await layers(me);
+    if(failing.size){clearTimeout(later);later=setTimeout(sync,Math.max(500,Math.min(...[...failing.values()].map(f=>f.at))-Date.now()+50))}
     draw();
   }
-  const mids=new Map(),arrived=new Map();
-  function place(){
-    for(const [mid,track] of arrived){
-      const t=mids.get(mid);if(!t)continue;arrived.delete(mid);mids.delete(mid);
-      let g=got.get(t.id);if(!g)got.set(t.id,g={id:t.id});
-      g[t.k]=mid;const s=new MediaStream([track]);
-      if(t.k==='v')g.stream=s;
-      else{g.audio?.remove();const a=g.audio=document.createElement('audio');a.autoplay=true;a.playsInline=true;a.muted=true;a.srcObject=s;document.body.append(a);g.track=track;apply();a.play().catch(()=>{})}
+  // Changes the size of pictures that are already arriving
+  async function layers(me){
+    for(const rid of ['a','b']){
+      const l=[...got.values()].filter(g=>g.v&&g.rid!==rid&&people.some(p=>p.id===g.id&&p.lay&&size(p)===rid));if(!l.length)continue;
+      l.forEach(g=>{g.rid=rid});await ask('layer',{mids:l.map(g=>g.v),rid}).catch(e=>{if(e.message==='link')throw e});if(me!==subRun)return;
     }
+  }
+  // Players for the voices. An iPhone lets one play later if it was touched when the person pressed a button
+  const spare=[];
+  const newEar=()=>{const a=document.createElement('audio');a.autoplay=true;a.playsInline=true;aim(a);return a};
+  const prime=()=>{while(spare.length<(ios?24:0)){const a=newEar();a.load();spare.push(a)}};
+  function hush(g){if(g.audio){g.audio.pause();g.audio.srcObject=null;g.audio.remove();spare.push(g.audio)}g.audio=g.track=null}
+  const free=g=>{hush(g);g.stream=null};
+  let deaf=false;
+  const start=a=>a.play().then(()=>{if(deaf){deaf=false;changed?.('sound')}}).catch(e=>{if(e.name==='NotAllowedError'&&!deaf){deaf=true;changed?.('sound')}});
+  function place(t,track,rid){
+    let g=got.get(t.id);if(!g)got.set(t.id,g={id:t.id,g:t.g||0});
+    g[t.k]=String(t.mid);const s=new MediaStream([track]);
+    if(t.k==='v'){g.stream=s;g.rid=rid;g.video=track}
+    else{hush(g);const a=g.audio=spare.pop()||newEar();a.muted=true;a.srcObject=s;document.body.append(a);g.track=track;apply();start(a)}
     draw();
   }
-  const wakeUp=()=>{for(const g of got.values())if(g.audio?.paused)g.audio.play().catch(()=>{})};
-  document.addEventListener('click',wakeUp);
+  const wakeUp=()=>{for(const g of got.values())if(g.audio?.paused)start(g.audio);for(const v of box?.querySelectorAll('video')||[])if(v.srcObject&&v.paused&&!v.hidden)v.play().catch(()=>{})};
+  for(const e of ['click','touchend','keydown'])document.addEventListener(e,()=>{if(on)wakeUp()});
 
   // ---- The pictures
   const icon=q=>q?'<svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4M3 3l18 18"/></svg>':'';
-  // front: the person whose picture is brought forward on this screen
-  let drawn='',front='';
+  let drawn='';
   function draw(){
     if(!box)return;
     if(front&&!people.some(p=>p.id===front))front='';sharpen();
@@ -125,7 +291,7 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons}){
     }
     for(const p of list){
       const f=[...box.children].find(f=>f.dataset.id===p.id),v=f.querySelector('video'),mine=p.id===id,hush=!p.host&&(talk.quiet||talk.held.includes(p.id)),away=talk.hidden.includes(p.id)||!p.cam;
-      const s=mine?(camTrack&&cam?mineStream():null):got.get(p.id)?.stream||null;
+      const s=mine?(seen()?mineStream():null):got.get(p.id)?.stream||null;
       if(v.srcObject!==s){v.srcObject=s;if(s)v.play().catch(()=>{})}
       v.hidden=away||!s;f.classList.toggle('self',mine);f.classList.toggle('front',p.id===front);
       const g=f.querySelector('.big'),t=p.id===front?'Put this picture back':`Bring ${mine?'your picture':p.n} forward`;if(g.title!==t){g.title=t;g.setAttribute('aria-label',t)}
@@ -135,44 +301,104 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons}){
     }
     box.classList.toggle('one',!!front);changed?.();
   }
-  box?.addEventListener('click',e=>{const f=e.target.closest('.big')?.parentNode;if(f){front=front===f.dataset.id?'':f.dataset.id;draw()}});
+  // front: the person whose picture is brought forward on this screen. It's asked for at its larger size
+  const forward=i=>{front=front===i?'':i;draw();sync()};
+  box?.addEventListener('click',e=>{const f=e.target.closest('.big')?.parentNode;if(f)forward(f.dataset.id)});
   let own=null;const mineStream=()=>{if(!own||own.getVideoTracks()[0]!==camTrack)own=new MediaStream([camTrack]);return own};
   // Lights up whoever is speaking, and follows clips starting and stopping
   setInterval(()=>{
-    apply();if(!on||!box)return;
-    for(const f of box.children){const g=got.get(f.dataset.id),r=sub?.getReceivers().find(r=>r.track===g?.track),l=r?.getSynchronizationSources?.()[0]?.audioLevel||0;f.classList.toggle('talks',l>.02&&!!g?.audio&&!g.audio.muted)}
+    apply();if(!on||!box)return;const ears_=sub?.getReceivers()||[];
+    for(const f of box.children){const g=got.get(f.dataset.id),r=g?.track&&ears_.find(r=>r.track===g.track),l=r?.getSynchronizationSources?.()[0]?.audioLevel||0;f.classList.toggle('talks',l>.02&&!!g?.audio&&!g.audio.muted)}
   },250);
-  // Pictures give way when sound is being lost
-  let last=null,bad=0;
-  setInterval(async()=>{
-    if(!sub||sub.connectionState!=='connected'||!pics||slow)return;
-    let lost=0,ok=0;(await sub.getStats()).forEach(s=>{if(s.type==='inbound-rtp'&&s.kind===(silent?'video':'audio')){lost+=s.packetsLost;ok+=s.packetsReceived}});
-    if(last){const a=lost-last[0],b=ok-last[1];bad=b>50&&a/(a+b)>.08?bad+1:0}last=[lost,ok];
-    if(bad>=2){slow=true;bad=0;sync();changed?.('slow')}
-  },5000);
+
+  // ---- How well it's going, looked at every four seconds
+  // tally: what each arriving track had received last time, and since when it has stood still
+  const tally=new Map();let last=null,bad=0,good=0,patience=1,quality='good',upBad=0,upGood=0,looked=0;
+  async function look(){
+    if(!on||document.hidden&&ios)return;const now=Date.now(),asleep=now-looked>15000;looked=now;let rtt=0,loss=0;
+    if(alive(sub)){
+      const me=subRun,st=await sub.getStats();if(me!==subRun)return;
+      let gone=0,ok=0,hid=0,all=0;const flow=new Map();
+      st.forEach(s=>{
+        if(s.type==='inbound-rtp'){
+          flow.set(String(s.mid??''),s.packetsReceived||0);
+          if(s.kind===(silent?'video':'audio')){gone+=s.packetsLost||0;ok+=s.packetsReceived||0;hid+=(s.concealedSamples||0)-(s.silentConcealedSamples||0);all+=s.totalSamplesReceived||0}
+        }
+        if(s.type==='candidate-pair'&&s.nominated)rtt=Math.max(rtt,s.currentRoundTripTime||0);
+      });
+      const v=[gone,ok,hid,all];
+      if(last&&!asleep&&ok>=last[1]){const a=Math.max(0,gone-last[0]),b=ok-last[1],c=all-last[3];loss=b>50?Math.max(a/(a+b),c>0?(hid-last[2])/c:0):0;weigh(loss)}last=v;
+      still(flow,now,asleep);
+    }else last=null;
+    let up=0;
+    if(alive(pub)){
+      const me=pubRun,st=await pub.getStats();if(me!==pubRun)return;let room=0;const sent={};
+      st.forEach(s=>{
+        if(s.type==='remote-inbound-rtp'&&s.kind==='audio'){up=s.fractionLost||0;rtt=Math.max(rtt,s.roundTripTime||0)}
+        if(s.type==='outbound-rtp')sent[s.kind]=(sent[s.kind]||0)+(s.packetsSent||0);
+        if(s.type==='candidate-pair'&&s.nominated)room=s.availableOutgoingBitrate||0;
+      });
+      // The service forgets a sound or picture that has sent nothing for half a minute, so it is sent afresh when it starts again
+      for(const k in sent){const m=moved[k]||(moved[k]={n:-1,at:now});if(sent[k]!==m.n){if(m.n>=0&&now-m.at>25000){moved={};publish();break}m.n=sent[k];m.at=now}}
+      const poor=up>.1||(room>0&&room<110000);upBad=poor?upBad+1:0;upGood=poor?0:upGood+1;
+      if(upBad>=2&&upLow<2){upLow++;upBad=0}else if(upGood>=8&&upLow){upLow--;upGood=0}
+      sharpen();
+    }
+    const q=!linked||(sub&&!alive(sub))||(pub&&!alive(pub))?'lost':low>1||upLow>1||loss>.08||up>.1?'poor':low||upLow||loss>.03||rtt>.4?'fair':'good';
+    if(q!==quality){quality=q;changed?.('quality')}
+  }
+  // Pictures give way when sound is being lost, first in size and then altogether, and come back by themselves once it's clear
+  function weigh(loss){
+    if(!pics)return;
+    if(loss>.08){good=0;if(++bad<2)return;bad=0;if(low<2){low=low||![...got.values()].some(g=>g.rid==='a'&&people.some(p=>p.id===g.id&&p.lay))?2:1;patience=Math.min(16,patience*2);sync();if(low===2)changed?.('slow')}}
+    else{bad=0;if(loss<.03&&low&&++good>=5*patience){good=0;low--;sync()}else if(!low&&++good>75)patience=1}
+  }
+  // A voice or picture that has stopped arriving, though its owner is still sending, is asked for again
+  function still(flow,now,asleep){
+    let any=false;
+    for(const g of got.values())for(const k of ['a','v']){
+      const p=people.find(p=>p.id===g.id),key=g.id+k,c=flow.get(g[k]);
+      if(!g[k]||!p||p.away||(k==='v'?!p.cam:!p.mic)||c===undefined||asleep){tally.delete(key);continue}
+      const t=tally.get(key);if(!t||t.mid!==g[k]||t.c!==c){tally.set(key,{c,mid:g[k],at:now,n:t?.c!==c&&c>0&&t?.mid===g[k]?0:t?.n||0});continue}
+      if(now-t.at>11000*2**Math.min(4,t.n)){t.at=now;t.n++;(g.dead||={})[k]=true;any=true}
+    }
+    if(any)sync();
+  }
+  setInterval(()=>look().catch(()=>{}),4000);
+  document.addEventListener('visibilitychange',()=>{
+    if(!on)return;
+    // An iPhone stops the camera and microphone while the page is out of sight
+    if(document.hidden){if(ios){away=true;tellMe()}return}
+    away=false;tellMe();wakeUp();regain(0);setTimeout(()=>look().catch(()=>{}),1500);
+  });
+  addEventListener('pagehide',()=>{if(on&&linked)send({rtc:{n:++n,op:'leave'}})});
+  addEventListener('pageshow',e=>{if(e.persisted&&on&&linked){dropPub();dropSub();link()}});
 
   return{
     // media: with camera and microphone. Without, this device only watches and listens
     async start(o){
-      name=o.name;tv=!!o.tv;silent=!!o.silent;if(o.media){const s=await media();stream=s.getAudioTracks().length?new MediaStream(s.getAudioTracks()):null;camTrack=s.getVideoTracks()[0]||null;cam=!!camTrack;mic=!!stream;window.quizCalling=true;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch{}}
-      on=true;tries=0;await link();
+      name=o.name;tv=!!o.tv;silent=!!o.silent;prime();
+      if(o.media){if(!trying||!(stream||camTrack)){trying=false;const s=await media();take(s)}trying=false;window.quizCalling=true;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch{}usualMic().then(u=>{usual=u})}
+      else letGo();
+      on=true;tries=pubTries=subTries=low=upLow=0;looked=Date.now();await link();
     },
-    stop(){if(on&&linked)send({rtc:{n:++n,op:'leave'}});on=false;drop();stream?.getTracks().forEach(t=>t.stop());camTrack?.stop();stream=camTrack=null;blank?.end();blank=null;window.quizCalling=false;people=[];draw()},
-    // The live link came up or went down. While it's down nobody can hear this device
-    up(v){linked=v;if(!v){for(const f of waiting.values())f({error:'link'});waiting.clear()}apply();if(v&&on){tries=0;link()}},
+    stop(){if(on&&linked)send({rtc:{n:++n,op:'leave'}});on=false;drop();letGo();window.quizCalling=false;people=[];draw()},
+    // The live link came up or went down. Sound and pictures carry on without it for a while
+    up(v){if(linked&&!v)downAt=Date.now();linked=v;if(!v){run++;clearTimeout(again);for(const f of waiting.values())f({error:'link'});waiting.clear()}apply();if(v&&on){tries=pubTries=subTries=0;link()}},
     hear(m){
       if(m.re){const f=waiting.get(m.re);if(f){waiting.delete(m.re);f(m)}return}
+      // This place was opened again on another page, so this one takes a place of its own
+      if(m.moved){token='';try{sessionStorage.removeItem(mark)}catch{}if(on){dropPub();dropSub();link()}return}
       if(m.people){people=m.people;talk=m.talk;apply();if(on)sync();draw()}
     },
     // Lets go of everything being received, and asks for it again afterwards
-    rest(v){
-      if(resting===v)return;resting=v;
-      if(v){const s=sub;sub=null;try{s?.close()}catch{}for(const g of got.values())g.audio?.remove();got.clear();mids.clear();arrived.clear();draw()}else if(on)sync();
-    },
+    rest(v){if(resting===v)return;resting=v;if(v){dropSub();draw()}else if(on)sync()},
     rename(v){name=v;tellMe()},
-    mic(){mic=!mic;apply();tellMe();draw()},cam(){return setCam(!cam)},pictures(){if(slow){slow=false;pics=true}else pics=!pics;sync();draw()},muffle(v){muffled=v;apply()},
+    mic(){if(lost.mic){lost.mic=false;mic=true;openMic().catch(()=>{lost.mic=true;draw()})}else mic=!mic;apply();tellMe();draw()},cam(){return setCam(!(cam&&camTrack))},pictures(){if(pics&&low>1){low=1;bad=good=0}else pics=!pics;sync();draw()},muffle(v){muffled=v;apply()},
     talk:o=>ask('talk',o),draw,
-    get state(){return{on,mic,cam:cam&&!!camTrack,held:held(),quiet:talk.quiet,heard:heard()&&!!stream,has:!!stream,pics:pics&&!slow,slow,people,talk,id}},
-    get debug(){return{got,pub,sub,stream}}
+    // Trying devices, choosing them, and bringing someone forward
+    preview,unpreview(){if(!on)letGo()},level,devices,use,forward,wake:wakeUp,
+    get state(){const slow=low>1;return{on,mic,cam:seen(),held:held(),quiet:talk.quiet,heard:heard()&&!!stream,has:!!stream||lost.mic,pics:pics&&!slow,slow,people,talk,id,quality,simple:low===1,lost:{...lost},deaf,front,previewing:trying}},
+    get debug(){return{got,pub,sub,stream,low,upLow,layered}}
   };
 };

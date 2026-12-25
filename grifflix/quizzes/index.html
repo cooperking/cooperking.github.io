@@ -2,12 +2,12 @@
 <html lang="en-GB"><head><meta charset="utf-8"><base href="/quizzes/">
 <title>Quizzes</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="quiz.css?v=da5d39093e">
-<link rel="stylesheet" href="show.css?v=da5d39093e">
-<link rel="stylesheet" href="play.css?v=da5d39093e">
+<link rel="stylesheet" href="quiz.css?v=5e9593bb18">
+<link rel="stylesheet" href="show.css?v=5e9593bb18">
+<link rel="stylesheet" href="play.css?v=5e9593bb18">
 <style>html.nvon,html.nvon body{background:transparent!important}html.nvon::before,html.nvon::after,html.nvon body::before,html.nvon body::after{display:none!important}html.nvon body *{visibility:hidden!important}html.nvon #leave{visibility:visible!important}</style>
 </head><body>
 <script>
@@ -16,29 +16,40 @@ const TV=/GRIFFLIXTV|QUIZTV|\bAFT[A-Z0-9]|Android TV|Google ?TV|BRAVIA|SMART-TV|
 if(TV){document.body.classList.add('tv');document.querySelector('meta[name=viewport]').content='width=1280'}
 </script>
 <div id="root"></div>
-<div id="strip" hidden><button id="qm" hidden></button><button id="mya" hidden></button><button id="cb" hidden></button><button id="mic" hidden></button><button id="tools" hidden>More</button><button id="cam" hidden></button><button id="gal" hidden></button><button id="pics" hidden></button><button id="mute">Sound on</button></div>
+<div id="clock" hidden><b></b><div aria-hidden="true"><i></i></div><button id="nudge" hidden></button></div>
 <div id="sheet" hidden></div>
+<button id="save" hidden>Save a picture of the results</button>
+<div id="tray" hidden></div>
+<div id="strip" hidden><button id="qm" hidden></button><button id="mya" hidden></button><button id="cb" hidden></button><button id="react" hidden aria-expanded="false" aria-controls="tray"></button><button id="mic" hidden></button><button id="cam" hidden></button><button id="slow" hidden>Pictures paused: show</button><button id="tools" aria-expanded="false" aria-controls="menu">More</button></div>
+<div id="menu" hidden><button id="cam2" hidden></button><button id="gal" hidden></button><button id="pics" hidden></button><button id="talk" hidden></button><button id="mute">Turn sound off</button><button id="tsound">Test your sound</button><button id="tchange" hidden>Change team</button></div>
+<div id="floats" aria-hidden="true"></div><p id="said" class="sr" role="status"></p>
 <video id="keep" playsinline preload="auto" disableremoteplayback x-webkit-airplay="deny"></video>
 <div id="faces" hidden></div>
 <div id="ctl" hidden></div>
 <div id="cs" hidden><h2></h2><ol></ol><button>Back to the quiz</button></div>
 <div id="ms" hidden></div>
 <button id="scb" hidden>Test your sound</button>
-<div id="sc" hidden><p id="sm"></p><div id="sv"></div><div id="sq" hidden><button data-y="both">Both</button><button data-y="music">Only the music</button><button data-y="clip">Only the film clip</button><button data-y="none">Neither</button></div><ol id="st" hidden></ol><button id="sa" hidden>Test again</button><button id="sx" hidden>Done</button></div>
+<div id="sc" hidden role="dialog" aria-label="Sound test"><p id="sm"></p><div id="sv"></div><div id="sq" hidden><button data-y="both">Both</button><button data-y="music">Only the music</button><button data-y="clip">Only the film clip</button><button data-y="none">Neither</button></div><ol id="st" hidden></ol><button id="sa" hidden>Test again</button><button id="sx" hidden>Done</button></div>
 <div id="lost" hidden>Reconnecting…</div><div id="leave" hidden>Press Back again to leave the quiz</div><button id="zoom" aria-label="Close picture" hidden></button>
-<div id="team" hidden><h1>Your team</h1><p>Everyone in your home can share one team.</p><div id="tlist"></div><form><label for="tname" id="tnew">Name your team</label><input id="tname" maxlength="40" autocomplete="off" enterkeyhint="go"><button>Start team</button></form><button id="watch">I’m not answering, just watching</button></div>
-<div id="call" hidden><h1 class="ntv">Do you want to be seen and heard?</h1><p class="ntv">Only one device in each room should use its microphone.</p><h1 class="otv">Show everyone on this TV?</h1><p class="otv">Choose Pictures only if a phone or laptop in this room is on the call. The voices come from that one, so nobody hears an echo.</p><form><div id="cnbox"><label for="cname">Your name, shown under your picture</label><input id="cname" maxlength="40" autocomplete="off"></div><button type="button" data-c="pics" class="solid otv">Pictures only</button><button type="button" data-c="voices" class="otv">Pictures and voices</button><button type="button" data-c="second" class="otv">No, just the quiz</button><button data-c="on" class="solid ntv">Yes, use my camera and microphone</button><button type="button" data-c="listen" class="ntv">No, just watch and listen</button><button type="button" data-c="second" class="ntv">Another device here is already on the call</button></form><p id="cwhy" role="status"></p></div>
+<div id="call" class="flow" hidden><ol class="steps ntv"></ol>
+<h1 class="ntv">See and be seen</h1><h1 class="otv">Show everyone on this TV?</h1><p class="otv">Choose Pictures only if a phone or laptop in this room is on the call. The voices come from that one, so nobody hears an echo.</p>
+<div id="mirror" class="ntv"><video id="self" muted playsinline autoplay></video><b></b><div id="level" hidden><i></i></div></div>
+<p id="selfn" class="ntv" role="status"></p>
+<div class="row ntv" id="mine2"><button type="button" id="pmic" hidden></button><button type="button" id="pcam" hidden></button><select id="dmic" aria-label="Microphone" hidden></select><select id="dcam" aria-label="Camera" hidden></select></div>
+<form><div id="cnbox"><label for="cname">Your name, shown under your picture</label><input id="cname" maxlength="40" autocomplete="off"></div><button data-c="on" class="solid ntv">Join the call</button><button type="button" data-c="listen" class="ntv">Just watch and listen</button><button type="button" data-c="second" class="ntv">Someone here is already on the call</button><button type="button" data-c="pics" class="solid otv">Pictures only</button><button type="button" data-c="voices" class="otv">Pictures and voices</button><button type="button" data-c="second" class="otv">No, just the quiz</button></form><p id="cwhy" role="status"></p></div>
 <div id="ask" hidden><h1 id="askt"></h1><p>You’ll see its questions and answers, and your controls open on this screen.</p><div class="row"><button data-a="take" class="solid">Yes, I’ll run it</button><button data-a="refuse">No thanks</button></div></div>
-<div id="join" hidden><h1 id="jt">Quiz</h1><button id="in">Join the quiz</button><p>Turn your sound on. You’ll want it.</p></div>
+<div id="join" class="flow" hidden><ol class="steps ntv"></ol><h1 id="jt">Quiz</h1><p id="jb" hidden></p>
+<div id="team" hidden><div id="tlist"></div><form id="tform"><label for="tname" id="tnew">What’s your team called?</label><input id="tname" maxlength="40" autocomplete="off" enterkeyhint="go"></form><p id="tm" role="status"></p></div>
+<button id="in">Join the quiz</button><button id="watch" hidden>I’m not answering, just watching</button><button id="jc" hidden></button><p id="jn">Turn your sound on. You’ll want it.</p></div>
 <p id="opening" hidden>Opening the quiz…</p>
 <main id="front" hidden>
 <div class="gate"><h1>Got a quiz code?</h1>
 <form id="cf"><input id="code" aria-label="Quiz code" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCDE"><button class="solid">Go</button></form>
 <p id="cm" role="status"></p><a id="qms" href="quizmasters.html">Quizmasters: sign in</a></div>
 </main>
-<script src="screens.js?v=da5d39093e"></script>
-<script src="show.js?v=da5d39093e"></script>
-<script src="call.js?v=da5d39093e"></script>
-<script src="play.js?v=da5d39093e"></script>
-<script src="front.js?v=da5d39093e"></script>
+<script src="screens.js?v=5e9593bb18"></script>
+<script src="show.js?v=5e9593bb18"></script>
+<script src="call.js?v=5e9593bb18"></script>
+<script src="play.js?v=5e9593bb18"></script>
+<script src="front.js?v=5e9593bb18"></script>
 </body></html>

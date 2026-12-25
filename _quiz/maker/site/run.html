@@ -7,27 +7,28 @@
 <link rel="stylesheet" href="quiz.css?v=@VERSION@"><link rel="stylesheet" href="run.css?v=@VERSION@">
 </head><body>
 <div id="lock">Opening the quiz…</div>
-<div id="warn" hidden><span id="qname"></span><span id="st"></span><button id="fresh" hidden>The quiz has been changed: reload</button><button id="brk">Show holding page</button><details id="more"><summary>More</summary><div><button id="open">Copy players’ link</button><button id="tn">Team names</button><button id="pass" hidden>Pass this round to someone else</button><button id="jump">Go to any screen</button><a id="ed">Edit the quiz</a><button id="reset" class="del">Start quiz again</button></div></details></div>
-<div id="main" hidden>
-<nav id="path" aria-label="Running order"></nav>
-<main id="work">
-<div id="head"><h1 id="now"></h1><span id="turn" hidden></span><span id="phase"></span><nav id="pips" aria-label="Questions"></nav></div>
-<div id="desk"><div><h2 id="seen">Players see</h2><div id="pv"><iframe title="What players see" tabindex="-1" allow="autoplay"></iframe></div></div><div id="priv" aria-live="polite"></div></div>
+<div id="trial" hidden><b>Rehearsal</b><span id="tnote">Players see nothing. Nothing is kept.</span><button id="t-end">End rehearsal</button></div>
+<div id="warn" hidden><button id="jump">Running order</button><span id="qname"></span><span id="st" role="status"></span><button id="fresh" hidden>The quiz has been changed: reload</button><button id="brk">Show holding page</button><details id="more"><summary>More</summary><div><button id="open">Copy players’ link</button><button id="tn">Team names</button><button id="pass" hidden>Pass this round to someone else</button><button id="cover" aria-pressed="false">Cover the answers</button><button id="trybtn">Rehearse</button><button id="help">Help and keys</button><a id="ed">Edit the quiz</a><button id="reset" class="del">Start quiz again</button></div></details></div>
+<main id="main" hidden>
+<div id="head"><div><p id="part"></p><h1 id="now"></h1></div><span id="turn" hidden></span><span id="phase"></span><nav id="pips" aria-label="Questions"></nav></div>
+<div id="desk"><div id="priv"></div><div id="side"><div id="see"><h2 id="seen">Players see</h2><div id="pv"><iframe title="What players see" tabindex="-1" allow="autoplay"></iframe></div><div id="cheer" aria-hidden="true"></div></div><div id="who"></div></div></div>
 <div id="grid" hidden></div>
-<section id="talk" hidden><div id="tbar"><button id="tjoin" class="solid">Turn on your camera and microphone</button><button id="tmute" hidden></button><button id="tmic" hidden></button><button id="tcam" hidden></button><span id="tsay" role="status"></span></div><div id="faces" hidden></div></section>
-<div id="bar"><button id="prev">Back</button><button id="extra"></button><button id="less" hidden>Take off a minute</button><button id="prank" hidden></button><button id="undo" hidden>Undo remove</button><button id="peek" class="solid"></button><button id="next"></button></div>
-</main></div>
+<section id="talk" aria-label="Pictures and sound" hidden><div id="tbar"><button id="tjoin">Turn on your camera and microphone</button><button id="tmute" hidden></button><button id="tmic" hidden></button><button id="tcam" hidden></button><button id="tpics" hidden></button><span id="tsay" role="status"></span></div><div id="faces" hidden></div></section>
+<p id="hint" hidden></p>
+<div id="bar"><button id="prev">Back</button><button id="extra"></button><button id="less" hidden>Take off a minute</button><button id="prank" hidden></button><button id="undo" hidden>Undo remove</button><div id="clock" role="group" aria-label="Countdown" hidden></div><div id="go"><button id="peek"></button><button id="next"></button></div></div>
+</main>
 <div id="names" hidden>
 <header><h1>Team names</h1><button id="n-back" class="solid">Done</button></header>
 <p>Players’ screens don’t change while you type.</p>
 <div id="nlist"></div><button id="n-add" class="solid">Add a team</button>
 </div>
 <div id="goto" hidden>
-<header><h1>Go to any screen</h1><button id="g-back" class="solid">Close</button></header>
-<p>Answers stay hidden wherever you go. Scores are kept.</p>
+<header><h1>Running order</h1><button id="g-back" class="solid">Close</button></header>
+<p>Press any screen to show it to players. Its answers stay hidden and scores are kept.</p>
 <div id="glist"></div>
 </div>
 <dialog id="dlg"></dialog>
+<div id="heard" class="sr" role="status"></div>
 <script>/*DEV*/</script>
 <script src="screens.js?v=@VERSION@"></script><script src="order.js?v=@VERSION@"></script><script src="call.js?v=@VERSION@"></script><script src="run.js?v=@VERSION@"></script>
 </body></html>

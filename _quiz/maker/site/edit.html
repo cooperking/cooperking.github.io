@@ -7,13 +7,15 @@
 <link rel="stylesheet" href="edit.css?v=@VERSION@">
 </head><body>
 <p id="lock">Opening the quiz…</p>
-<header id="bar" hidden><a href="quizmasters.html" id="home">Quizzes</a><button id="all">All rounds</button><input id="title" aria-label="Name of the quiz" maxlength="60" autocomplete="off"><span id="saved" role="status"></span><button id="undo" hidden>Undo</button><button id="see">Preview</button><button id="codes">Codes</button><a id="run" class="solid">Run the quiz</a></header>
+<header id="bar" hidden><a href="quizmasters.html" id="home">Quizzes</a><button id="all">All rounds</button><input id="title" aria-label="Name of the quiz" maxlength="60" autocomplete="off"><span id="saved" role="status"></span><button id="undo" hidden>Undo</button><button id="redo" hidden>Redo</button><button id="see">Preview</button><button id="codes">Players’ code</button><a id="run">Run the quiz</a></header>
 <div id="app" hidden>
-<nav id="side"><div id="side2"><button id="run2" class="solid">Run the quiz</button><button id="codes2">Codes</button></div><h2 id="sidet">The quiz</h2><div id="sets"></div><h2>Rounds</h2><ol id="rounds"></ol><button id="addr">Add a round</button><div id="todo"></div></nav>
+<nav id="side" aria-label="Pages and rounds"><h1 id="sidet"></h1><div id="side2"><button id="run2">Run the quiz</button><button id="codes2">Players’ code</button></div><div id="sets"></div><h2>Rounds</h2><ol id="rounds"></ol><button id="addr">Add a round</button><p id="long"></p><div id="todo"></div></nav>
 <main id="main"></main>
-<aside id="look"><h2>What players see</h2><button id="unsee">Close</button><div id="pv"><iframe title="What players see" tabindex="-1" allow="autoplay"></iframe></div><div id="pvbar"></div></aside>
+<aside id="look" aria-label="Preview"><header><h2>What players see</h2><button id="unsee">Close</button></header><div id="pvbox"><div id="pv"><iframe title="What players see" tabindex="-1" allow="autoplay"></iframe></div></div><p id="pvsay"></p><div id="pvbar"></div></aside>
 </div>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+<div id="paper" aria-hidden="true"></div>
 <dialog id="dlg"></dialog>
 <script>/*DEV*/</script>
-<script src="screens.js?v=@VERSION@"></script><script src="order.js?v=@VERSION@"></script><script src="edit.js?v=@VERSION@"></script>
+<script src="screens.js?v=@VERSION@"></script><script src="order.js?v=@VERSION@"></script><script src="making.js?v=@VERSION@"></script><script src="edit.js?v=@VERSION@"></script>
 </body></html>
