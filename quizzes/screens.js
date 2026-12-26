@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='6dc299d4eb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='38d013bd5e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('6dc299d4eb'));
+if(q===l.search)l.replace(to('38d013bd5e'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Themes, pictures and the players' screens. Screens are drawn here from plain data, with every word escaped
@@ -560,6 +560,8 @@ function roomy(q,tv){
   const snug=()=>{if(fig||aside)return;const r=document.createRange();r.selectNodeContents(h);const w=r.getBoundingClientRect().width;if(w)h.style.width=Math.ceil(w+2)+'px'};
   // A narrow list grows into the height there is
   const list=!fig&&!aside&&$1('.y-ord,.y-pairs',kf);if(list&&k===1&&!over()&&!phone){let z=1;while(z<1.7){sizes(z+.1);if(over()||tight()||kf.scrollHeight>R*.96||list.offsetWidth>W*.9)break;z+=.1}sizes(z)}
+  // In a game with friends friends-play.js finds the size of what people wrote
+  if(document.body.matches('.friends:not(.unfolding)')&&$1('.y-lies',kf))return snug();
   if(!over()){
     // A line or two belongs with the question, and the two sit in the middle together
     if(!fig&&!grid&&!aside&&kf.offsetHeight<R*.86)q.classList.add('near');

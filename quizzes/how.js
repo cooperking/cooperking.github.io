@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='6dc299d4eb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='38d013bd5e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('6dc299d4eb'));
+if(q===l.search)l.replace(to('38d013bd5e'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // How to play, in one line each: for every kind of question, every rule of a round and each way of answering.
@@ -68,7 +68,7 @@ const SAY={
   likely:s=>s.win==='none'?{do:'Choose whoever you like.',tip:'No points. It’s just for fun.',host:'Read it out. Nobody is right or wrong.'}:{do:'Choose the person most people will choose.',tip:'You score if most people choose the same.',host:'Read it out. Nobody is right or wrong.'},
   would:(s,o)=>({do:o.role==='up'?'Wait while the others write.':'Write an answer for that person.',tip:'It can be true, or funny. That person chooses the best one.',host:'This one is only in games with friends.'}),
   poll:s=>({...(s.win==='none'?{do:'Type the first thing you think of.',tip:'No points. It’s just for fun.'}:s.win==='only'?{do:'Type an answer nobody else will give.',tip:'If someone else says it too, neither of you scores.'}:{do:'Type the answer most people will give.',tip:'The most popular answer scores.'}),host:'Read it out. There’s no right answer.'}),
-  rather:s=>({do:'Choose one of the two.',tip:s.win==='none'?'No points. It’s just for fun.':'The most popular choice scores.',host:'Read both out. There’s no right answer.'}),
+  rather:s=>({do:s.win==='none'?'Choose one of the two.':'Choose one. You score if most people choose the same.',tip:s.win==='none'?'No points. It’s just for fun.':'The most popular choice scores.',host:'Read both out. There’s no right answer.'}),
   knows:(s,o)=>({do:o.role==='up'?'This one’s about you. Be honest.':o.role==='rest'?'Guess what they’ll say.':`One ${o.one} answers. Everyone else guesses what they said.`,tip:'Guess it and you both score.',host:'Choose who it’s about, then wait for the guesses.'}),
   fib:(s,o)=>({do:o.role==='up'?'Write two true things and one fib. Then press the fib.':o.role==='rest'?'Get ready to spot the fib.':`One ${o.one} says two true things and one fib. Spot the fib.`,tip:'Spot it and you score. Miss it and they do.',host:'Choose who’s up. When theirs is in, press Start the vote.'}),
   show:s=>({do:'Find it, and take a photo.',tip:BY[s.by]||'No camera? Say it in words.',host:upTo[s.by]||upTo.vote}),

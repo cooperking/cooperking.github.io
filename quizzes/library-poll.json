@@ -14,7 +14,7 @@
 {"lv":1,"t":"Name something you’d find down the back of a sofa.","y":"poll","x":{"win":"same"}},
 {"lv":1,"t":"Name a biscuit to dunk in tea.","y":"poll","x":{"win":"same"}},
 {"lv":1,"t":"Name a job in the house that nobody wants to do.","y":"poll","x":{"win":"same"}},
-{"lv":1,"t":"Name a flavour of crisps.","y":"poll","x":{"win":"same"}},
+{"lv":1,"t":"Name a flavour of crisps.","y":"poll","x":{"win":"same"},"n":"Crisps are thin slices of fried potato. In America they’re called chips."},
 {"lv":1,"t":"Name something people keep in the loft.","y":"poll","x":{"win":"same"}},
 {"lv":1,"t":"Name something to do when you can’t sleep.","y":"poll","x":{"win":"same"}},
 {"lv":1,"t":"Name a good job for someone who likes to be alone.","y":"poll","x":{"win":"same"}},

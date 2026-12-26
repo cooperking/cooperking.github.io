@@ -131,7 +131,7 @@ export class Purse extends DurableObject {
 }
 
 // ---- The questions of a game
-let kinds; const load = () => kinds ||= Promise.all([import('./kinds.js'), import('./packs.js'), import('./would.js')]).then(([k, p, w]) => ({ QZ: k.default, packs: { ...p.default, would: w.default } })).catch(e => { kinds = null; throw e; });
+let kinds; const load = () => kinds ||= Promise.all([import('./kinds.js'), import('./packs.js'), import('./would.js'), import('./young.js'), import('../site/words.js')]).then(([k, p, w, y]) => ({ QZ: k.default, packs: { ...p.default, would: w.default, young: y.default } })).catch(e => { kinds = null; throw e; });
 const KINDS = new Set(['text', 'choice', 'pics', 'number', 'truth', 'odd', 'order', 'pairs', 'sort', 'list', 'jumble', 'vowels', 'first', 'clues', 'likely', 'poll', 'rather', 'bluff', 'would']);
 const kindId = q => q.y || (q.o ? 'choice' : 'text'), J = JSON.stringify, safe = (f, no) => { try { return f() ?? no; } catch { return no; } };
 const mix = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; };
@@ -141,10 +141,12 @@ export const fits = (QZ, q) => KINDS.has(kindId(q)) && drawn(q.m) && drawn(q.am)
 // Which levels come first
 const RANK = { easy: [0, 0, 1, 2], mix: [0, 0, 0, 0], hard: [0, 2, 1, 0] };
 // The questions a game can have, pack by pack: [{pack, id, q}]. A pack has the hardest level taken from it, or the easiest and the hardest. Someone who asks for harder ones gets them whatever that is, unless the game has one level of its own
-const pools = new Map();
-export function pool(QZ, packs, g, lv = 'mix') {
-  const key = g.id + (lv === 'hard' && !g.set ? '/hard' : ''); let l = pools.get(key); if (l) return l;
-  l = g.packs.map(([id, most]) => { const [from, to] = [most].flat().length > 1 ? most : [1, lv === 'hard' && !g.set ? 3 : most]; return (packs[id]?.q || []).filter(q => (q.lv || 2) >= from && (q.lv || 2) <= to && !(g.age && q.age > g.age) && fits(QZ, q)).map(q => ({ pack: id, id: QZ.qid(q), q })); });
+// kids: a child is playing. Nothing of the hardest level then, nor what is marked for older people, and some questions that children know best
+const pools = new Map(), YOUNG = ['young', 3], AGE = 12;
+export function pool(QZ, packs, g, lv = 'mix', kids = false) {
+  const hard = lv === 'hard' && !g.set && !kids, asks = kids && !g.packs.every(([id]) => ['bluff', 'would', 'wyr', 'likely', 'poll'].includes(id)), key = g.id + (hard ? '/hard' : kids ? '/kids' : ''); let l = pools.get(key); if (l) return l;
+  l = [...g.packs.map(([id, most]) => [id, ...([most].flat().length > 1 ? most : [1, hard ? 3 : most]).map(n => kids && id !== 'bluff' ? Math.min(2, n) : n)]), ...(asks && !g.packs.some(p => p[0] === 'young') ? [[YOUNG[0], 1, YOUNG[1]]] : [])].map(([id, from, to]) => {
+    const most = g.age || (kids ? AGE : 0); return (packs[id]?.q || []).filter(q => (q.lv || 2) >= from && (q.lv || 2) <= to && !(most && q.age > most) && fits(QZ, q)).map(q => ({ pack: id, id: QZ.qid(q), q })); });
   pools.set(key, l); return l;
 }
 // Questions that ask the same fact, or give each other away, have a word in common in `f`. {id: the ids of the others}
@@ -155,19 +157,31 @@ const known = (QZ, packs, had) => {
   const s = new Set(typeof had === 'function' ? [] : had || []), is = typeof had === 'function' ? had : id => s.has(id) ? { at: 0, n: 1 } : null, k = kin(QZ, packs);
   return id => { let o = is(id); for (const x of k.get(id) || []) { const p = is(x); if (p) o = o ? { at: Math.max(o.at, p.at), n: Math.max(o.n, p.n) } : p; } return o; };
 };
-export const unseen = (QZ, packs, g, had, lv) => { const f = known(QZ, packs, had); return pool(QZ, packs, g, lv).flat().filter(e => !f(e.id)).length; };
+export const unseen = (QZ, packs, g, had, lv, kids) => { const f = known(QZ, packs, had); return pool(QZ, packs, g, lv, kids).flat().filter(e => !f(e.id)).length; };
+// Packs that ask one thing over and over. Such a question is never the last, which is worth waiting for
+const DRILL = new Set(['hello', 'capitals', 'vowels', 'initials', 'jumble', 'odd', 'match', 'sort']);
 // Questions where what counts is what the others say
 const TASTE = new Set(['likely', 'poll', 'rather', 'would']);
-// First whatever nobody there has had, from each pack in turn and with the wanted levels first. When that runs out, what anybody had longest ago, and of those what the fewest have had
-export function choose(QZ, packs, g, n, had = [], lv = 'mix') {
-  const f = known(QZ, packs, had), asked = new Set(), rank = RANK[g.set ? 'mix' : lv] || RANK.mix, piles = mix(pool(QZ, packs, g, lv)).map(l => mix(l)), out = [], in_ = new Set(), take = e => { if (e && !in_.has(e.id) && !facts(e.q).some(x => asked.has(x)) && out.length < n) { in_.add(e.id); for (const x of facts(e.q)) asked.add(x); out.push(e); } };
-  for (const r of [...new Set(rank)].sort()) { const l = piles.map(p => p.filter(e => !f(e.id) && rank[e.q.lv || 2] === r)); while (out.length < n && l.some(p => p.length)) for (const p of l) take(p.shift()); }
+// What a question asks in the same words as others: 'Which language is that hello from?'. Kinds that always begin alike count as one thing each
+const asks = q => kindId(q) !== 'text' && kindId(q) !== 'choice' ? kindId(q) : String(q.t || '').trim().split(/(?<=[.!?…])\s+/).pop().replace(/[“”"]/g, '').replace(/(?!^)\b[A-Z][\p{L}’'-]*/gu, '_').toLowerCase().replace(/[^\p{L}_ ]/gu, '').split(/\s+/).slice(0, 4).join(' ');
+// How many times one game may ask in the same words, and how many questions of one such kind it may have, until there is nothing else left
+const ALIKE = 1, KIND = 2, CHILD = .3;
+export function choose(QZ, packs, g, n, had = [], lv = 'mix', kids = false) {
+  const f = known(QZ, packs, had), asked = new Set(), rank = RANK[kids ? 'easy' : g.set ? 'mix' : lv] || RANK.mix, piles = mix(pool(QZ, packs, g, lv, kids)).map(l => mix(l)), out = [], in_ = new Set(), like = {}; let more = 0;
+  const may = e => !in_.has(e.id) && !facts(e.q).some(x => asked.has(x)) && (like[asks(e.q)] || 0) < (['text', 'choice'].includes(kindId(e.q)) ? ALIKE : KIND) + more;
+  const take = e => { if (!e || out.length >= n || !may(e)) return false; in_.add(e.id); for (const x of facts(e.q)) asked.add(x); const k = asks(e.q); like[k] = (like[k] || 0) + 1; out.push(e); return true; };
+  if (kids) for (const e of piles.flat().filter(e => e.pack === 'young' && !f(e.id))) if (out.filter(e => e.pack === 'young').length < Math.round(n * CHILD)) take(e);
+  // What nobody has had, from each pack in turn and the wanted levels first; when that runs out, more in the same words; and then what was had longest ago
+  for (; more < 20 && out.length < n; more++) for (const r of [...new Set(rank)].sort()) {
+    const l = piles.map(p => p.filter(e => (e.pack !== 'young' || more) && !f(e.id) && rank[e.q.lv || 2] === r && may(e)));
+    while (out.length < n && l.some(p => p.length)) for (const p of l) while (p.length && !take(p.shift()));
+  }
   if (out.length < n) for (const [, e] of piles.flat().filter(e => f(e.id)).map(e => [f(e.id), e]).sort(([a], [b]) => a.at - b.at || a.n - b.n)) take(e);
   return rising(out).map(({ id, q: { lv, in: _, age, f, ...q } }) => ({ id, q: { ...QZ.typed.oneAnswer(q), ...(q.y ? { a: safe(() => QZ.kindOf(q).words(q), '') || q.a || '' } : {}) } }));
 }
 // Easy ones first and harder ones later, with no two of a pack together where it can be helped. The last is worth the most, so it's one that anybody can win: never the hardest
 function rising(out) {
-  const hard = new Map(out.map((e, i) => [e, (TASTE.has(kindId(e.q)) ? 1 + Math.random() * 1.5 : e.q.lv || 2) + i * 1e-3])), top = Math.max(...out.map(e => e.q.lv || 2)), l = [], fair = e => TASTE.has(kindId(e.q)) ? 0 : kindId(e.q) === 'number' ? 1 : PRESS.has(kindId(e.q)) ? 2 : 3;
+  const hard = new Map(out.map((e, i) => [e, (TASTE.has(kindId(e.q)) ? 1 + Math.random() * 1.5 : e.q.lv || 2) + i * 1e-3])), top = Math.max(...out.map(e => e.q.lv || 2)), l = [], fair = e => (TASTE.has(kindId(e.q)) ? 0 : kindId(e.q) === 'number' ? 1 : PRESS.has(kindId(e.q)) ? 2 : 3) + (DRILL.has(e.pack) ? 5 : 0) + (e.q.n ? 0 : .5);
   const last = out.length > 2 ? [...out].filter(e => (e.q.lv || 2) < top || TASTE.has(kindId(e.q))).sort((a, b) => fair(a) - fair(b) || (b.q.lv || 2) - (a.q.lv || 2))[0] : null, rest = out.filter(e => e !== last).sort((a, b) => hard.get(a) - hard.get(b));
   while (rest.length) { const lv = Math.floor(hard.get(rest[0])), i = rest.findIndex(e => e.pack !== l.at(-1)?.pack && hard.get(e) < lv + 2); l.push(rest.splice(Math.max(0, i), 1)[0]); }
   return last ? [...l, last] : l;
@@ -189,9 +203,30 @@ const telling = (q, said = 0, last, talk, slow, room) => {
   return last ? Math.min(y === 'bluff' || y === 'would' ? 7800 : 6200, ms) * (slow ? 1.4 : 1) : more(!talk ? ms : y === 'bluff' ? 18000 + Math.min(8, said) * 600 : y === 'poll' || y === 'would' ? 13000 + Math.min(8, said) * 500 : CROWD.has(y) ? 11000 : said ? Math.max(11000 + said * 1000, ms) : ms + 2500);
 };
 // How long an answer takes to come up a piece at a time, in ms, and the most that can be
+const unfoldsMost = q => ['bluff'].includes(kindId(q)) ? LONGEST : 0;
 const unfolds = (QZ, q, r) => safe(() => QZ.kindOf(q).unfold?.(r)?.at(-1)?.[0], 0) || 0, LONGEST = 20000;
 // The moment before an answer that comes up at once, in ms: the pages wait as long. Whoever has the say has DECIDE to say whether something counts, and nobody goes on meanwhile
 const BEAT = 1300, DECIDE = 20000;
+// ---- Spelling. Words that are known: the ones a television offers, and those of all the questions. name: only ever seen with a capital, so that it is never offered
+const EVERYDAY = `scary soggy wibbly wobbly leaky smelly stinky slimy sticky squeaky creaky crunchy crispy fluffy furry hairy bald grumpy grubby muddy dusty rusty rotten mouldy lumpy bumpy bouncy jumpy sleepy lazy crazy silly daft cheeky naughty noisy nosy posh fancy plain simple stupid clever wise foolish brave shy angry cross furious jealous lonely happy sad glad cheerful gloomy miserable worried frightened scared terrified nervous excited bored tired exhausted hungry thirsty drunk sober ill sick poorly itchy scratchy sore painful tickly wriggly giggly jiggly squishy squashed squashy flat floppy droopy saggy baggy tight loose stretchy stripy spotty checked tartan sparkly shiny glittery gold golden silver invisible imaginary haunted magic magical mysterious secret hidden stolen lost missing broken cracked burnt burned toasted fried boiled roasted baked raw frozen melted mashed grated sliced chopped pickled stuffed smoked tinned mushy chewy greasy oily spicy cheesy fruity nutty minty gigantic enormous massive huge tiny teeny miniature giant ginormous pants knickers underpants underwear bra vest trousers shorts skirt dress jumper cardigan coat jacket scarf glove mitten sock shoe boot slipper welly wellies sandal trainer hat cap bonnet helmet wig moustache beard eyebrow nostril bogey bogeys snot burp fart wee poo toenail elbow armpit bum bottom belly tummy knee ankle dentures pajamas dungarees onesie tutu cloak cape grandma grandad granny nan nana gran grandpa auntie uncle cousin nephew niece brother sister mum dad mummy daddy baby toddler teenager neighbour postman milkman plumber dentist vicar butcher baker clown wizard witch ghost zombie vampire monster dragon goblin troll gnome fairy elf pirate ninja robot alien spy burglar thief frogspawn slug snail worm maggot beetle earwig woodlouse centipede wasp hornet moth gnat midge flea tick louse lice newt toad tadpole ferret weasel stoat badger hedgehog mole vole shrew hamster gerbil guinea poodle spaniel terrier corgi kitten puppy piglet calf duckling gosling chick cockerel turkey goose geese parrot budgie canary pigeon seagull vulture ostrich emu llama alpaca camel donkey mule pony moose reindeer yak walrus otter beaver squid octopus lobster crab prawn shrimp jellyfish haddock kipper sardine custard jelly blancmange trifle crumble gravy ketchup mustard mayonnaise marmalade jam honey syrup treacle porridge cornflakes toast crumpet scone teacake doughnut donut flapjack brownie muffin cupcake waffle pancake sausage bacon burger kebab pasty pie pizza noodles spaghetti lasagne curry stew soup broth dumpling sprout sprouts cabbage turnip swede parsnip beetroot marrow leek radish lettuce cucumber gherkin onion garlic peas beans lentils spinach broccoli cauliflower crisps chips popcorn toffee fudge lolly lollipop liquorice sherbet marshmallow bubblegum bucket spade shovel mop broom hoover vacuum duster sponge cloth towel flannel soap shampoo toothbrush toothpaste toilet bidet bathtub shower tap plug sink drain hose sprinkler wheelbarrow lawnmower ladder hammer nail screw screwdriver spanner drill saw glue sellotape string rope elastic balloon whistle kazoo bagpipes trombone tuba trumpet ukulele banjo accordion tambourine maracas triangle drum gong bell trampoline pogo skateboard scooter unicycle tricycle bicycle hovercraft caravan tractor bulldozer digger submarine helicopter parachute umbrella deckchair hammock sofa cushion pillow blanket duvet mattress wardrobe cupboard drawer shelf bin rubbish litter cardboard paper envelope stamp postcard sticker pencil crayon biro paint paintbrush clay mud sand gravel puddle swamp bog marsh ditch hedge shed greenhouse garage attic cellar basement dungeon castle palace igloo tent wigwam dancing singing shouting screaming crying laughing giggling snoring sneezing coughing hiccups burping yawning sleeping dreaming running jumping hopping skipping crawling climbing falling swimming diving flying floating sinking juggling knitting sewing painting drawing baking cooking eating drinking chewing licking biting kissing hugging tickling wrestling fighting boxing fishing camping cycling riding driving parking queueing waiting hiding seeking stealing lying cheating winning losing teaching learning reading writing whispering whistling humming burning melting freezing exploding somebody nobody everybody something nothing everything somewhere anywhere because although without inside outside upside backwards forwards sideways underneath behind between beside under over around across through quickly slowly loudly quietly really very quite rather almost nearly only just also too again always sometimes often usually probably maybe perhaps please sorry thank thanks yes yeah okay hello goodbye wear wearing wore eat ate drink drank throw threw catch caught bring brought buy bought sell sold think thought know knew find found lose make made take took give gave get got go went come came see saw hear heard say said tell told ask asked want wanted need needed like liked love loved hate hated`;
+let voc_ = null; const FIRST = [/^(?:c|k|qu?|s(?=[ceiy]))/, /^(?:f|ph)/, /^(?:j|g(?=[eiy]))/, /^(?:n|kn|gn)/, /^(?:r|wr)/, /^(?:z|x|s)/], start_ = w => [w[0], ...FIRST.map((r, i) => r.test(w) ? '#' + i : '').filter(Boolean)];
+function voc(QZ, packs) {
+  if (voc_) return voc_; const n = new Map(), add = (w, k) => { const o = n.get(w) || { n: 0, low: 0 }; o.n += k; o.low += k; n.set(w, o); }; for (const w of EVERYDAY.split(' ')) add(w, 1); for (const l of QZ.words || []) for (const [i, t] of l.entries()) for (const w of t.split(/[ ’'-]/)) if (w) add(w.toLowerCase(), 6 - Math.min(5, i / 12));
+  const read = v => { if (typeof v === 'string') for (const m of v.matchAll(/(^|[.!?…:“]\s*|\s|[-(])([\p{L}]+)/gu)) { const w = m[2], low = w.toLowerCase(), o = n.get(low) || { n: 0, low: 0 }; o.n++; if (w === low) o.low++; n.set(low, o); } else if (v && typeof v === 'object') Object.values(v).forEach(read); };
+  for (const [id, p] of Object.entries(packs)) for (const q of p.q || []) { read(q.t); read(q.n); if (id !== 'jumble' && id !== 'vowels') { read(q.a); read(q.o); read(q.x); } } const by = new Map(); for (const [w, o] of n) if (o.low && w.length > 2) for (const k of start_(w)) (by.get(k) || by.set(k, []).get(k)).push([w, o.n]);
+  return voc_ = { n, by };
+}
+// Ways of misspelling that some questions take as an answer
+const MISSPELT = new Set(['parashoot', 'parashute']);
+const edits = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c.push(Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1]))); p = c; } return p[b.length]; };
+// The same line with words that are almost surely misspelt as they are spelt. What is known, short, or has a capital in the middle stays
+export function better(QZ, packs, text) {
+  const { n, by } = voc(QZ, packs), known = w => n.has(w) && !MISSPELT.has(w) || !/[^aeiou]os$/.test(w) && [/s$/, /es$/, /ed$/, /d$/, /ing$/, /ly$/, /er$/, /r$/, /y$/, /ish$/, /ness$/].some(r => r.test(w) && (n.has(w.replace(r, '')) || n.has(w.replace(r, '') + 'e') || n.has(w.replace(r, '').replace(/(.)\1$/, '$1'))));
+  let first = true; return text.replace(/[\p{L}’']+/gu, w => {
+    const at = first; first = false; const low = w.toLowerCase(); if (low.length < 3 || /[’']/.test(w) || !at && w !== low && w !== w.toUpperCase() || known(low)) return w; const l = []; for (const k of start_(low)) for (const [c, m] of by.get(k) || []) if (c !== low && !MISSPELT.has(c) && Math.abs(c.length - low.length) < 3 && !l.some(x => x[0] === c)) { const d = edits(low, c); if (d <= (low.length < 5 ? 2 : low.length < 8 ? 3 : 4) && (QZ.typed.near(low, c) || low.length > 4 && d === 1 && c.length !== low.length)) l.push([c, d - Math.min(1.4, Math.log10(1 + m) * .8) + (/s$/.test(c) === /s$/.test(low) ? 0 : 1.2)]); }
+    const to = l.sort((a, b) => a[1] - b[1])[0]?.[0]; return !to ? w : /^\p{Lu}/u.test(w) ? to.charAt(0).toUpperCase() + to.slice(1) : to;
+  });
+}
 // How many have to be playing for the most laughs to earn a point
 const LAUGHS = 3;
 const WORTH = { 2: 'double points', 3: 'triple points' };
@@ -207,20 +242,20 @@ const GRACE = 20000, HUSH = 75000;
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); this.pace = new WeakMap(); this.gone = new WeakSet(); this.saying = new WeakMap(); this.new_ = new Set(); this.lists = this.fresh_ = null;
-    ctx.blockConcurrencyWhile(async () => { const m = await ctx.storage.get(['g', 'z', 'a', 'u', 'h']); this.g = m.get('g') || null; this.z = m.get('z') || []; this.a = m.get('a') || {}; this.u = m.get('u') || null; this.h = m.get('h') || {}; if (this.g) { for (const k of ['quiet', 'came', 'likes', 'also', 'turns', 'away', 'reads']) this.g[k] ||= {}; this.g.best ||= []; Object.assign(this, await load()); } });
+    ctx.blockConcurrencyWhile(async () => { const m = await ctx.storage.get(['g', 'z', 'a', 'u', 'h']); this.g = m.get('g') || null; this.z = m.get('z') || []; this.a = m.get('a') || {}; this.u = m.get('u') || null; this.h = m.get('h') || {}; if (this.g) { for (const k of ['quiet', 'came', 'likes', 'also', 'turns', 'away', 'reads', 'did', 'asked']) this.g[k] ||= {}; this.g.best ||= []; Object.assign(this, await load()); } });
   }
   get purse() { return this.env.PURSE.get(this.env.PURSE.idFromName('purse')); }
   used() { const u = this.u; return cost(Math.max(Date.now(), u.last) - u.from, u.joins, u.messages, u.steps, u.rows); }
   // Every event ends by writing down what it changed, and what it cost
   save(...keys) { for (const k of keys) this.new_.add(k); const l = ['u', ...this.new_]; this.new_.clear(); this.u.last = Math.max(this.u.last, Date.now()); this.u.rows += l.length * ROW; this.ctx.storage.put(Object.fromEntries(l.map(k => [k, this[k]]))); }
-  wake() { const g = this.g; this.u.rows += ROW; this.ctx.storage.setAlarm(Math.max(Date.now() + 20, Math.min(g.next || Infinity, this.look || Infinity, g.until, g.empty || Infinity, this.passing(), ...this.outside().map(w => this.who(w).since + WAIT)))); }
+  wake() { const g = this.g; this.u.rows += ROW; this.ctx.storage.setAlarm(Math.max(Date.now() + 20, Math.min(g.paused ? g.paused.until : g.next || Infinity, this.look || Infinity, g.until, g.empty || Infinity, this.passing(), ...this.outside().map(w => this.who(w).since + WAIT)))); }
   // Whether this game has had all it may
   spent() { const u = this.u; return u.joins > MOST.joins || u.messages > MOST.messages || u.steps > MOST.steps || u.rows > MOST.rows; }
   // until: when the allowance that was taken for it runs out
   async begin({ code, until, by, want, left }) {
     if (this.g) return null; const now = Date.now(), key = pick(LETTERS, 24); Object.assign(this, await load()); this.a = {}; this.h = {}; this.z = [];
     this.u = { from: until - MOST.life, last: now, joins: 0, messages: 0, steps: 0, rows: 0 };
-    this.g = { code, key, by, want, k: 0, phase: 'wait', until: Math.min(until, now + MOST.wait), end: until, teams: [], out: [], seen: [], wins: {}, pts: {}, was: {}, next: 0, empty: 0, no: '', quiet: {}, came: {}, likes: {}, best: [], also: {}, turns: {}, away: {}, reads: {}, ...(left === undefined ? {} : { left }), lost: now, d: Door.fresh(pick(LETTERS, 32), KNOCKS) };
+    this.g = { code, key, by, want, k: 0, phase: 'wait', until: Math.min(until, now + MOST.wait), end: until, teams: [], out: [], seen: [], wins: {}, pts: {}, was: {}, next: 0, empty: 0, no: '', quiet: {}, came: {}, likes: {}, best: [], also: {}, turns: {}, away: {}, reads: {}, did: {}, asked: {}, ...(left === undefined ? {} : { left }), lost: now, d: Door.fresh(pick(LETTERS, 32), KNOCKS) };
     this.g.frame = { ...this.top(), k: 'hold', join: true }; this.wake(); this.save('g', 'a', 'h', 'z'); return key;
   }
   // ---- What the people here have had. Each team's devices say which questions, as QZ.seen.pack() writes them, and this link's own games are added to that
@@ -233,12 +268,16 @@ export class Room extends DurableObject {
   }
   // How many questions each game still has that nobody here has had, where that is fewer than twenty
   new_ones() {
-    if (this.fresh_) return this.fresh_; const f = this.had(), o = {}; for (const g of [...quizzes, ...subjects]) { const n = unseen(this.QZ, this.packs, g, f, g.id === this.g.want.quiz ? this.g.want.lv : 'mix'); if (n < 20) o[g.id] = n; } return this.fresh_ = o;
+    if (this.fresh_) return this.fresh_; const f = this.had(), o = {}; for (const g of [...quizzes, ...subjects]) { const n = unseen(this.QZ, this.packs, g, f, g.id === this.g.want.quiz ? this.g.want.lv : 'mix', this.young(g)); if (n < 20) o[g.id] = n; } return this.fresh_ = o;
   }
   // How many questions there will be: as many as were asked for, or in a game about the players themselves so many turns for each of them
   many() { const g = gameOf(this.g.want.quiz), n = this.g.want.n, t = Math.max(g.needs || 1, this.here().length); return g.turns ? t * (n > 5 && t < 7 ? 2 : 1) : Math.min(n, pool(this.QZ, this.packs, g, this.g.want.lv).flat().length); }
+  // Whether the questions are for a child as well: one is playing, or it's the quiz for all ages
+  young(game = gameOf(this.g.want.quiz)) { return game.id === 'family' || this.g.teams.some(t => t.y); }
+  // A head start in points, for each of the two sizes there are: about what one or two good questions bring
+  ahead(u) { const n = this.z.length || this.many(), a = gameOf(this.g.want.quiz).id === 'bluff' ? .5 : .3; return u * Math.max(1, Math.round(n * a)); }
   deal() {
-    const g = this.g, l = choose(this.QZ, this.packs, gameOf(g.want.quiz), this.many(), this.had(), g.want.lv); this.z = l.map(e => ({ ...e.q, id: e.id, ...(TASTE.has(kindId(e.q)) ? { x: { ...e.q.x, coin: 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 997) } } : {}) })); this.new_.add('z');
+    const g = this.g, l = choose(this.QZ, this.packs, gameOf(g.want.quiz), this.many(), this.had(), g.want.lv, this.young()); this.z = l.map(e => ({ ...e.q, id: e.id, ...(TASTE.has(kindId(e.q)) ? { x: { ...e.q.x, coin: 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 997) } } : {}) })); this.new_.add('z');
   }
 
   // ---- Coming in
@@ -258,7 +297,7 @@ export class Room extends DurableObject {
   }
   welcome(w) {
     const g = this.g, a = this.who(w); if (g.empty) { g.empty = 0; this.wake(); this.new_.add('g'); }
-    w.send(J({ frame: g.frame, teams: g.teams, call: false, typed: false, sides: 'people', now: Date.now(), place: a.dev + '.' + a.key, friends: this.about(w), ...(g.phase === 'play' ? { pace: this.pacing(), ...(Object.keys(g.fun || {}).length ? { fun: this.laughs() } : {}) } : {}) }));
+    w.send(J({ frame: g.frame, teams: this.folk(), call: false, typed: false, sides: 'people', now: Date.now(), place: a.dev + '.' + a.key, friends: this.about(w), ...(g.phase === 'play' ? { pace: this.pacing(), ...(Object.keys(g.fun || {}).length ? { fun: this.laughs() } : {}) } : {}) }));
   }
   who(w) { return w.deserializeAttachment() || {}; }
   patch(w, o) { w.serializeAttachment({ ...this.who(w), ...o }); }
@@ -278,11 +317,13 @@ export class Room extends DurableObject {
   heir() { const g = this.g; if (!this.gone_()) return ''; const on = new Set(this.all().filter(w => !this.who(w).host).map(w => this.who(w).team)); return g.teams.find(t => on.has(t.id))?.id || ''; }
   // The name of whoever has the say
   boss() { const g = this.g, heir = this.heir(); return heir ? this.team(heir)?.n : g.teams.find(t => this.hosts().some(w => this.who(w).team === t.id))?.n || g.by; }
+  // Everybody in the game, as every page has them. Who is a child is told only to themselves and to whoever has the say, in about
+  folk() { return this.g.teams.map(({ y, ...t }) => t); }
   says(a) { return !!a.host || !!a.team && a.team === this.heir(); }
   // What a page is told about the game beside its screens. host: this one began it. stand: it has passed to this one. boss: who has the say
   about(w) {
     const g = this.g, a = this.who(w), game = gameOf(g.want.quiz), idle = g.phase !== 'play', many = idle ? this.many() : this.z.length, heir = this.heir(), acts = a.host || !!a.team && a.team === heir, boss = this.boss();
-    return { by: g.by, boss, t: game.name, quiz: g.want.quiz, lv: g.want.lv, n: many, mins: minutes(game, game.turns ? many : g.want.n, g.want.slow), had: 1, ...(g.want.slow ? { slow: true } : {}), ...(acts && g.teams.length > 1 ? { room: this.together() } : {}), ...(idle && g.left !== undefined ? { left: g.left } : {}), ...(idle && acts ? { fresh: this.new_ones() } : {}), phase: g.phase, k: g.k, ...(g.phase === 'wait' ? { until: g.until } : {}), ...(a.host ? { host: true } : acts ? { stand: true } : {}), ...(acts ? { door: this.view(), ...(g.free ? { free: true } : {}) } : {}), ...(game.least ? { least: game.least } : {}), ...(game.needs ? { needs: game.needs } : {}), ...(g.no && acts ? { no: g.no } : {}), ...(Object.keys(g.likes).length ? { likes: g.teams.filter(t => g.likes[t.id]).map(t => [t.n, g.likes[t.id], t.id]) } : {}) };
+    return { by: g.by, boss, t: game.name, quiz: g.want.quiz, lv: g.want.lv, n: many, mins: minutes(game, game.turns ? many : g.want.n, g.want.slow), had: 1, ...(g.want.slow ? { slow: true } : {}), ...(idle ? { up: [this.ahead(1), this.ahead(2)], kids: g.teams.filter(t => t.y && (acts || t.id === a.team)).map(t => t.id) } : {}), more: 2, ...(acts && g.teams.length > 1 ? { room: this.together() } : {}), ...(idle && g.left !== undefined ? { left: g.left } : {}), ...(idle && acts ? { fresh: this.new_ones() } : {}), phase: g.phase, k: g.k, ...(g.phase === 'wait' ? { until: g.until } : {}), ...(a.host ? { host: true } : acts ? { stand: true } : {}), ...(acts ? { door: this.view(), ...(g.free ? { free: true } : {}) } : {}), ...(game.least ? { least: game.least } : {}), ...(game.needs ? { needs: game.needs } : {}), ...(g.no && acts ? { no: g.no } : {}), ...(Object.keys(g.likes).length ? { likes: g.teams.filter(t => g.likes[t.id]).map(t => [t.n, g.likes[t.id], t.id]) } : {}) };
   }
   // Whether they are in one room: what whoever has the say has told, or whether most of them come from one address
   together() { const g = this.g; if (typeof g.want.room === 'boolean') return g.want.room; const l = this.all().map(w => this.who(w)).filter(a => a.team), n = {}; for (const a of l) n[a.home] = (n[a.home] || 0) + 1; return l.length > 1 && Math.max(...Object.values(n)) > l.length / 2; }
@@ -318,11 +359,17 @@ export class Room extends DurableObject {
     if (typeof f.out === 'string') return void (a.host && this.out([f.out], a));
     // at: whether what was pressed is on the screen that is showing now
     const id = a.team, mine = !!this.team(id), at = p => Number.isInteger(p) && g.phase === 'play' && p === g.p; if (f.bye) return void this.bye(ws, a);
-    if (mine && at(f.done)) { const x = this.asking(); if (x && this.has(id, x)) { this.a[id][x.from + x.i].d = 1; this.new_.add('a'); this.stirred(id); this.hurry(); } return; }
+    if (mine && at(f.done)) { const x = this.asking(); if (x && this.has(id, x)) { const e = this.a[id][x.from + x.i]; if (e.sp) return void this.spell(id, x.i); e.d = 1; this.new_.add('a'); this.stirred(id); this.hurry(); } return; }
     if (mine && at(f.next) && this.resting()) { this.stirred(id); (g.pressed ||= {})[id] = 1; this.new_.add('g'); return void (this.enough() ? this.on() : this.stir()); }
     // Somebody who wasn't being waited for is there after all
     if (mine && f.here && g.quiet[id]) { this.stirred(id); return void (this.asking() ? this.hurry() : this.stir()); }
     if (mine && at(f.nudge)) return void this.nudge(id);
+    // How a word is spelt, a lie from the question's own, and an answer that its writer would like to be counted
+    if (mine && at(f.spell)) return void this.spelt(id, !!f.yes); if (mine && at(f.lie)) return void this.lend(ws, id); if (mine && at(f.mine)) return void this.claim(ws, a, id);
+    // Anybody can stop the clock for everybody, and anybody can start it again
+    if (mine && f.pause && g.phase === 'play') return void this.pause(id); if (mine && f.go && g.paused) return void this.resume(this.team(id).n);
+    // A head start, and whether somebody is a child: each says it for themselves, and whoever has the say for anybody
+    if (f.self && typeof f.self === 'object' && g.phase !== 'play') { const t = this.team(typeof f.self.id === 'string' && this.says(a) ? f.self.id : id); return void (t && this.is(t, f.self)); }
     if (mine && Number.isInteger(f.ha) && at(f.p)) return void this.laugh(id, f.ha);
     if (mine && 'like' in f && g.phase !== 'play') { const x = typeof f.like === 'string' && gameOf(f.like); if (x) g.likes[id] = x.id; else delete g.likes[id]; this.new_.add('g'); return void this.news(); }
     // Somebody would like more time to answer. Whoever has the say is asked, and can give it in the middle of a game
@@ -335,14 +382,25 @@ export class Room extends DurableObject {
     if (f.again && g.phase === 'end') { const w = wanted(f.again) || g.want; return this.few(w) ? void this.news() : w; }
     if (f.swap && g.phase === 'wait') return wanted(f.swap);
     if (g.phase !== 'play') return; const by = this.team(id)?.n || g.by; if (Array.isArray(f.join) && at(f.p)) return void this.pair(f.join); if (Number.isInteger(f.right) && at(f.p)) return void this.right(f.right);
-    if (at(f.skip)) { const x = this.asking(); if (!x && !this.out_()) return; if (x) { while (g.plan[g.p][0] !== 'told') g.p++; this.tell({ game: { say: `${by} skipped that one` } }); } return void this.on(); }
+    if (at(f.skip)) { const x = this.asking(); if (!x && !this.out_()) return; if (x) { this.met(this.z[x.i]); while (g.plan[g.p][0] !== 'told') g.p++; this.tell({ game: { say: `${by} skipped that one` } }); } return void this.on(); }
     if (f.stop) { this.keep(); while (g.plan[g.p + 1][0] !== 'win') g.p++; this.tell({ game: { say: `${by} has stopped the game` } }); this.on(); }
   }
-  enough() { const { need, n } = this.pressing(); return n >= need && this.out_() && !this.held_(); }
+  enough() { const { need, n } = this.pressing(); return n >= need && this.out_() && !this.held_() && !this.g.paused; }
+  is(t, o) { const g = this.g; if (Number.isInteger(o.u) && o.u >= 0 && o.u < 3) o.u ? t.u = o.u : delete t.u; if (typeof o.y === 'boolean') { o.y ? t.y = 1 : delete t.y; this.fresh_ = null; } this.new_.add('g'); this.tell({ teams: this.folk() }); this.news(); }
+  // ---- A pause for everybody. It can be as long as leaves time for the rest of the game, and then it goes on by itself
+  rest() { const g = this.g, slow = g.want.slow; let ms = 0; for (let p = g.p; p < g.plan.length; p++) { const [k, i, s] = g.plan[p], q = this.z[i]; ms += k === 'q' ? s === 1 || p === g.p ? long(q, slow) * 1000 + 900 : 0 : k === 'vote' ? VOTE[+!!slow] * 1000 + 900 : k === 'told' ? BEAT + unfoldsMost(q) + telling(q, 8, false, true, slow, this.together()) : 8200; } return ms; }
+  pause(id) {
+    const g = this.g, now = Date.now(); if (g.paused) return; const until = g.end - MIN - this.rest(); if (until - now < 30000) return void this.tell({ game: { say: 'There isn’t time for a pause in this game' } }, a => a.team === id);
+    g.paused = { n: this.team(id).n, at: now, until: Math.round(until) }; g.empty = 0; this.new_.add('g'); this.stir(); this.wake();
+  }
+  resume(n) {
+    const g = this.g, now = Date.now(), p = g.paused, ms = now - p.at; g.paused = null; for (const k of ['open', 'from', 'due', 'next', 'rev', 'hold']) if (g[k]) g[k] += ms; if (g.t) { g.t = { ...g.t, end: g.t.end + ms }; if (g.frame.timer) g.frame.timer = g.t; }
+    this.tell({ game: { say: n ? `${n} says carry on` : 'The pause is over' } }); this.new_.add('g'); this.said_ = ''; if (this.asking()) this.hurry(); this.stir(); this.wake(); if (!this.all().length) this.left();
+  }
   // Whoever has the say is deciding whether something counts. on: they begin, or have done
   held_() { return (this.g.hold || 0) > Date.now(); }
   deciding(on) {
-    const g = this.g, now = Date.now(); if (g.plan[g.p][0] !== 'told' || !this.out_() || on && g.holds >= 6) return; g.hold = on ? now + DECIDE : 0; if (on) g.holds = (g.holds || 0) + 1; g.due = g.next = Math.max(g.due, now + (on ? DECIDE : 4000)); this.new_.add('g'); if (!on && this.enough()) return void this.on(); this.stir(); this.wake();
+    const g = this.g, now = Date.now(); if (g.plan[g.p][0] !== 'told' || !this.out_() || on && g.holds >= 6) return; g.hold = on ? now + DECIDE : 0; if (!on && g.asker) { const n = this.boss(); this.tell({ game: { say: `${n || 'The answer'} ${n ? 'says ' : 'is '}not this time` } }, a => a.team === g.asker); } if (!on) g.asker = ''; if (on) g.holds = (g.holds || 0) + 1; g.due = g.next = Math.max(g.due, now + (on ? DECIDE : 4000)); this.new_.add('g'); if (!on && this.enough()) return void this.on(); this.stir(); this.wake();
   }
   // Whether there are too few people for a game that needs some to write and one to choose
   few(want) { const g = this.g, need = gameOf(want.quiz).needs || 0, no = this.here().length < need; g.no = no ? 'few' : g.no === 'few' ? '' : g.no; this.new_.add('g'); return no; }
@@ -356,12 +414,12 @@ export class Room extends DurableObject {
   // Someone who presses Leave. Their points stay, in case they come back
   bye(ws, a) {
     const g = this.g, t = this.team(a.team); this.drop(ws, 1000, 'bye'); if (a.host && !this.hosts().length) g.lost = 1;
-    if (t && !this.all().some(w => this.who(w).team === t.id)) { if (!g.pts[t.id] && !g.wins[t.id]) this.remove(t.id); delete g.likes[t.id]; this.tell({ game: { say: `${t.n} has left` }, teams: g.teams }); }
+    if (t && !this.all().some(w => this.who(w).team === t.id)) { if (!g.pts[t.id] && !g.wins[t.id]) this.remove(t.id); delete g.likes[t.id]; this.tell({ game: { say: `${t.n} has left` }, teams: this.folk() }); }
     this.new_.add('g'); this.left(); this.wake();
   }
   join(ws, a, j) {
     const g = this.g, n = named(j.n), on = id => this.all().some(w => w !== ws && this.who(w).team === id), no = why => ws.send(J({ team: null, friends: { ...this.about(ws), why } }));
-    let t = typeof j.id === 'string' && this.team(j.id); const back = (id, x) => { if (!x || g.teams.length >= MOST.screens) return; delete g.away[id]; t = { id, n: x.n, c: this.colour() }; g.teams.push(t); if (x.w) g.wins[id] = x.w; if (x.h) this.h[id] = x.h; this.lists = this.fresh_ = null; this.new_.add('h'); if (g.phase === 'play') g.came[id] = g.p; this.tell({ game: { came: t.n, id } }, (b, w) => w !== ws); };
+    let t = typeof j.id === 'string' && this.team(j.id); const back = (id, x) => { if (!x || g.teams.length >= MOST.screens) return; delete g.away[id]; t = { id, n: x.n, c: this.colour(), ...(x.u ? { u: x.u } : {}), ...(x.y ? { y: 1 } : {}) }; g.teams.push(t); if (x.w) g.wins[id] = x.w; if (x.h) this.h[id] = x.h; this.lists = this.fresh_ = null; this.new_.add('h'); if (g.phase === 'play') g.came[id] = g.p; this.tell({ game: { came: t.n, id } }, (b, w) => w !== ws); };
     // Somebody who had left between two games comes back as who they were
     if (!t && typeof j.id === 'string') back(j.id, g.away[j.id]); if (!t && n) { const [id, x] = Object.entries(g.away).find(([, x]) => this.QZ.typed.plain(x.n) === this.QZ.typed.plain(n)) || []; back(id, x); }
     // The same name, or one spelt much like it: the same person on another device, or somebody else, which only they can say. Nobody is asked whose own page has gone, or whose device has that name already
@@ -375,7 +433,7 @@ export class Room extends DurableObject {
         t = { id: pick('abcdefghijkmnpqrstuvwxyz23456789', 8), n, c: this.colour() }; g.teams.push(t); this.lists = this.fresh_ = null; if (g.phase === 'play') { g.came[t.id] = g.p; } this.tell({ game: { came: n, id: t.id } }, (b, w) => w !== ws);
       }
     }
-    this.new_.add('g'); this.patch(ws, { team: t.id }); this.noted(ws); ws.send(J({ team: { id: t.id, n: t.n }, mine: this.said(t.id), res: { [this.rid()]: g.res?.[t.id] || {} } })); this.tell({ teams: g.teams }); this.news(); this.stir(); this.wake();
+    this.new_.add('g'); if (j.self && typeof j.self === 'object' && g.phase !== 'play' && !('u' in t) && !('y' in t)) { if ([1, 2].includes(j.self.u)) t.u = j.self.u; if (j.self.y === true) { t.y = 1; this.fresh_ = null; } } this.patch(ws, { team: t.id }); this.noted(ws); ws.send(J({ team: { id: t.id, n: t.n }, mine: this.said(t.id), res: { [this.rid()]: g.res?.[t.id] || {} } })); this.tell({ teams: this.folk() }); this.news(); this.stir(); this.wake();
   }
   // The first of the twelve colours that nobody has
   colour() { const l = this.g.teams.map(t => t.c); let c = 0; while (l.includes(c)) c++; return c; }
@@ -390,7 +448,7 @@ export class Room extends DurableObject {
       const had = { id, n: t.n, pts: g.pts[id] || 0, wins: g.wins[id] || 0 }; for (const [k, h] of devs) Door.remove(d, k, { n: '', t: id, tn: t.n, all: 1, g: now + id, h, had });
       for (const w of this.every()) if (devs.has(this.who(w).dev)) this.drop(w, 4003, 'out'); this.remove(id);
     }
-    this.new_.add('g'); this.tell({ teams: g.teams }); this.news(); this.hurry();
+    this.new_.add('g'); this.tell({ teams: this.folk() }); this.news(); this.hurry();
   }
 
   // ---- Locking the game. The rules are in door.js. Outside, a link has 'door': 'wait' until its page has said which device it is, then 'new'
@@ -422,26 +480,26 @@ export class Room extends DurableObject {
     if (a.host && Array.isArray(m.out)) this.out(m.out.map(String), a); if (typeof m.lock === 'boolean') this.lock(m.lock); if (typeof m.free === 'boolean') { g.free = m.free; if (g.phase !== 'wait') this.lock(!m.free); }
     if (typeof m.let === 'string' && d.asks[m.let] && this.all().length < MOST.screens) { Door.admit(d, m.let, m.let); for (const w of at(m.let)) { this.letIn(w, true); this.patch(w, { on: 1 }); } }
     if (typeof m.no === 'string' && Door.refuse(d, m.no)) for (const w of at(m.no)) { this.patch(w, { since: Date.now() }); this.told(w); }
-    if (a.host && typeof m.back === 'string') for (const k of Door.together(d, m.back)) { const { had: t, h } = d.out[k]; Door.admit(d, k, k, t?.id); g.out = g.out.filter(x => x !== h); if (t && !this.team(t.id) && g.teams.length < MOST.screens) { g.teams.push({ id: t.id, n: t.n, c: this.colour() }); if (t.pts) g.pts[t.id] = t.pts; if (t.wins) g.wins[t.id] = t.wins; this.tell({ teams: g.teams }); } }
+    if (a.host && typeof m.back === 'string') for (const k of Door.together(d, m.back)) { const { had: t, h } = d.out[k]; Door.admit(d, k, k, t?.id); g.out = g.out.filter(x => x !== h); if (t && !this.team(t.id) && g.teams.length < MOST.screens) { g.teams.push({ id: t.id, n: t.n, c: this.colour() }); if (t.pts) g.pts[t.id] = t.pts; if (t.wins) g.wins[t.id] = t.wins; this.tell({ teams: this.folk() }); } }
     this.new_.add('g'); this.wake(); this.news();
   }
   webSocketClose(ws) { this.gone.add(ws); try { ws.close(1000); } catch {} const a = this.who(ws), d = this.g?.d; if (a.door && d?.asks[a.dev] && !this.outside().some(w => this.who(w).dev === a.dev)) delete d.asks[a.dev]; if (this.g) { this.left(); this.save('g'); } }
   webSocketError(ws) { return this.webSocketClose(ws); }
   // With nobody here a game that has begun soon closes. One that hasn't waits for its people
-  left() { const g = this.g; if (!this.hosts().length) { if (!g.lost) { g.lost = Date.now(); this.new_.add('g'); this.wake(); } } if (!this.all().length && g.phase !== 'wait' && !g.empty) { g.empty = Date.now() + MOST.empty; this.new_.add('g'); this.wake(); } else { this.news(); this.hurry(); } }
+  left() { const g = this.g; if (!this.hosts().length) { if (!g.lost) { g.lost = Date.now(); this.new_.add('g'); this.wake(); } } if (!this.all().length && g.phase !== 'wait' && !g.empty) { g.empty = Math.max(Date.now(), g.paused?.until || 0) + MOST.empty; this.new_.add('g'); this.wake(); } else { this.news(); this.hurry(); } }
 
   // ---- The running of it. g.plan: what comes, one screen after another. g.p: where it is. g.due: when that screen has had its time. g.next: when it goes
   start() {
     const g = this.g, now = Date.now(), slow = g.want.slow, on = new Set(this.all().map(w => this.who(w).team));
     // Whoever has gone isn't in the next game until they come back
-    for (const t of g.k ? g.teams.filter(t => !on.has(t.id)) : []) { g.away[t.id] = { n: t.n, w: g.wins[t.id] || 0, h: this.h[t.id] || '' }; this.remove(t.id); } if (g.k) this.tell({ teams: g.teams }); this.deal(); const l = this.z, lasts = () => 60000 + l.reduce((n, q) => n + long(q, slow) * 1000 + 900 + BEAT + telling(q, 8, false, true, slow, this.together()) + (['bluff', 'would'].includes(q.y) ? VOTE[+!!slow] * 1000 + 900 + LONGEST : 0), 0);
+    for (const t of g.k ? g.teams.filter(t => !on.has(t.id)) : []) { g.away[t.id] = { n: t.n, w: g.wins[t.id] || 0, h: this.h[t.id] || '', ...(t.u ? { u: t.u } : {}), ...(t.y ? { y: 1 } : {}) }; this.remove(t.id); } if (g.k) this.tell({ teams: this.folk() }); this.deal(); const l = this.z, lasts = () => 60000 + l.reduce((n, q) => n + long(q, slow) * 1000 + 900 + BEAT + telling(q, 8, false, true, slow, this.together()) + (['bluff', 'would'].includes(q.y) ? VOTE[+!!slow] * 1000 + 900 + LONGEST : 0), 0);
     // It has to be over before its time is up, however slowly it goes
     while (l.length > 1 && now + lasts() > g.end - MIN) l.pop();
     g.res = {}; g.plan = [['title']]; l.forEach((q, i) => {
       for (let k = 1; k <= this.QZ.stages(q); k++) g.plan.push(['q', i, k]); if (safe(() => this.QZ.phases(q), ['ask']).includes('vote')) g.plan.push(['vote', i]);
       g.plan.push(['told', i]);
     }); g.plan.push(['win'], ['end']);
-    this.a = {}; Object.assign(g, { k: g.k + 1, phase: 'play', until: g.end, p: -1, pts: {}, was: {}, no: '', fast: 0, quiet: {}, came: {}, likes: {}, best: [], also: {}, turns: {}, reads: {}, hold: 0, lines: null }); this.new_.add('z').add('a'); this.on(); this.news();
+    this.a = {}; Object.assign(g, { k: g.k + 1, phase: 'play', until: g.end, p: -1, pts: {}, was: {}, no: '', fast: 0, quiet: {}, came: {}, likes: {}, best: [], also: {}, turns: {}, reads: {}, did: {}, asked: {}, hold: 0, paused: null, lines: null }); for (const t of g.teams) if (t.u) g.pts[t.id] = this.ahead(t.u); this.new_.add('z').add('a'); this.on(); this.news();
     if (g.left === 0) this.tell({ game: { say: 'This is probably the last game today. There are more tomorrow' } });
   }
   rid() { return 'g' + this.g.k; }
@@ -452,12 +510,12 @@ export class Room extends DurableObject {
   // The last moment of a question or a vote: who has let it go by, and who has typed the truth and not been told yet
   close(x, at) {
     if (!x.from && at[2] < this.QZ.stages(this.z[x.i])) return; this.silent(x); if (x.from || this.z[x.i].y !== 'bluff') return;
-    for (const l of Object.values(this.a)) if (l[x.i]?.t) delete l[x.i].w; const k = this.QZ.kindOf(this.z[x.i]);
+    for (const l of Object.values(this.a)) if (l[x.i]?.t) { delete l[x.i].w; delete l[x.i].sp; } const k = this.QZ.kindOf(this.z[x.i]);
     for (const t of this.g.teams) { this.honest(t.id, x.i); const e = this.a[t.id]?.[x.i]; if (e?.tr) { e.t = k.knew(e.t, k.lie(e.t)) || e.t; delete e.tr; } }
   }
   // Puts up the next screen
   on() {
-    const g = this.g, now = Date.now(), at = g.plan[g.p]; this.keep(); const x = this.asking(); if (x) this.close(x, at); g.p++; g.pressed = {}; g.fun = {}; g.from = g.rev = g.hold = g.holds = 0; this.poked = new Set();
+    const g = this.g, now = Date.now(), at = g.plan[g.p]; g.paused = null; this.keep(); const x = this.asking(); if (x) this.close(x, at); g.p++; g.pressed = {}; g.fun = {}; g.from = g.rev = g.hold = g.holds = g.late = 0; this.poked = new Set();
     // When everyone has answered, the clues that are left are passed over
     if (g.fast && at?.[0] === 'q') while (g.plan[g.p]?.[0] === 'q' && g.plan[g.p][1] === at[1]) g.p++; g.fast = 0;
     if (['card', 'win'].includes(g.plan[g.p][0]) && (g.teams.length < 2 || !this.ranks().length)) while (g.plan[g.p][0] !== 'end') g.p++;
@@ -465,33 +523,39 @@ export class Room extends DurableObject {
     if (k === 'q' && s === 1) { if (q.y === 'would') this.turn(q); if (q.y === 'likely') this.people(q); const len = long(q, g.want.slow); g.open = now; g.t = { end: now + len * 1000, len }; }
     if (k === 'q' && s > 1) this.held(i, s - 1);
     if (k === 'vote') { const len = VOTE[+!!g.want.slow]; g.t = { end: now + len * 1000, len }; }
-    if (k === 'told') { this.count(i, q); g.rev = now; if (q.id !== undefined) { g.seen = [...g.seen.filter(x => x !== q.id), q.id].slice(-400); this.fresh_ = null; } }
+    if (k === 'told') { this.count(i, q); g.rev = now; this.met(q); }
     if (k === 'end') { g.phase = 'end'; g.until = Math.min(g.end, now + MOST.after); g.passed = 0; const l = this.table(), top = l[0]?.s || 0; if (top > 0 && l.length > 1) for (const t of l) if (t.s === top) g.wins[t.id] = (g.wins[t.id] || 0) + 1; }
     g.frame = this.frame(k, i, s);
     // from: when the answer is out, and pressing Next counts
     const last = k === 'told' && !g.plan.slice(g.p).some(x => x[0] === 'q'), shows = k === 'told' ? Math.min(LONGEST, unfolds(this.QZ, q, g.frame.r)) : 0, slow = shows || (k === 'told' ? BEAT : 0), ms = k === 'q' ? s < stages ? (g.t.end - g.open) / (stages + .6) : g.t.end - now + 900 : { title: g.k > 1 ? 3600 : 5200, vote: (g.t?.len || 0) * 1000 + 900, told: q && slow + telling(q, g.lines?.length || 0, last, this.here().length > 1, g.want.slow, this.together()), board: 5000, card: 1500, win: 8200, end: 0 }[k];
     g.from = k === 'told' ? now + slow : 0; g.due = g.next = ms ? Math.round(now + ms) : 0; this.new_.add('g'); this.tell({ frame: g.frame }); if (k === 'end') this.news(); this.said_ = ''; k === 'vote' ? this.hurry() : this.stir(); this.wake();
   }
+  // A question that was asked, answered or skipped, doesn't come again while there are others
+  met(q) { if (q.id !== undefined) { const g = this.g; g.seen = [...g.seen.filter(x => x !== q.id), q.id].slice(-400); this.fresh_ = null; } }
   async alarm() {
     const g = this.g, now = Date.now(); if (!g) return; this.u.steps++; if (this.look && now >= this.look - 40) { this.look = 0; if (g.phase === 'play' && !(g.next && now >= g.next - 40)) this.hurry(); }
     if (now >= g.until || (g.empty && now >= g.empty) || this.spent()) return this.shut(g.phase === 'wait' ? 'late' : g.phase === 'play' && now >= g.until ? 'time' : 'over');
     // The ones outside who have waited long enough
     for (const w of this.outside()) { const a = this.who(w); if (now >= a.since + WAIT - 40) { delete g.d.asks[a.dev]; this.new_.add('g'); this.drop(w, 4003, 'outside'); this.news(); } }
     if (!g.passed && this.passing() < Infinity && this.gone_()) { g.passed = 1; this.new_.add('g'); this.news(); }
+    if (g.paused) { if (now >= g.paused.until - 40) this.resume(''); else this.wake(); return this.save('g'); }
     // Nobody is stopped in the middle of a word when the time is up
-    if (g.phase === 'play' && g.next && now >= g.next - 40 && this.writing(now)) { g.next = now + 1200; this.wake(); return this.save('g'); }
+    if (g.phase === 'play' && g.next && now >= g.next - 40 && this.writing(now)) { if (!g.late) this.late(now); g.next = now + 1200; this.wake(); return this.save('g'); }
     if (g.phase === 'play' && g.next && now >= g.next - 40) this.on(); else { if (g.phase === 'play') this.stir(); this.wake(); } this.save();
   }
-  writing(now) { const g = this.g, x = this.asking(); return !!x && now < g.due + GRACE_ && this.here(x).some(id => { const e = this.a[id]?.[x.from + x.i]; return e?.w && now - g.open - e.at < 2500; }); }
+  writing(now) { const x = this.asking(); return !!x && now < this.g.due + GRACE_ && this.here(x).some(id => this.types(id, x, now)); }
+  types(id, x, now) { const e = this.a[id]?.[x.from + x.i]; return !!e?.w && now - this.g.open - e.at < 2500; }
+  // The ones who are still typing when the time is up are told how long they have
+  late(now) { const g = this.g, x = this.asking(); g.late = 1; this.tell({ frame: { ...g.frame, closing: { end: g.due + GRACE_, len: GRACE_ / 1000, l: [x.from + this.rid() + '/' + x.i] } } }, a => !!a.team && this.types(a.team, x, now)); }
   top() { const g = this.g, game = gameOf(g.want.quiz); return { v: 1, title: game.name, theme: game.theme || 'party', phones: true, cams: false, chat: false, sides: 'people', open: [], names: g.k ? [{ id: this.rid(), n: game.name }] : [] }; }
   frame(k, i, s) {
     const g = this.g, game = gameOf(g.want.quiz), top = this.top(), n = this.z.length, rid = this.rid(), QZ = this.QZ;
-    if (k === 'title') return { next: g.p, ...top, k: 'title', c: 0, p: `${{ 5: 'Five', 10: 'Ten', 20: 'Twenty' }[n] || n} ${n === 1 ? 'question' : 'questions'}, about ${minutes(game, game.turns ? n : g.want.n, g.want.slow)} minutes`, h: game.name, art: game.art, rules: [...({ bluff: ['Make up an answer that sounds true', 'Then find the real one', 'A point for that, and one for everyone you fool'], would: ['Each question is about one of you. The others write an answer for that person', 'That person chooses the truest, or the funniest. The others guess which', 'A point for the writer, and for every right guess'] }[game.id] || ['Answer on your own screen', game.rules?.speed ? 'The quicker you’re right, the more you get. The quickest gets one more' : game.id === 'crowd' ? 'You score when most people say the same as you' : 'It moves on when everyone has answered']), ...(n > 2 && !game.turns ? ['Later questions are worth more'] : [])] };
+    if (k === 'title') return { next: g.p, ...top, k: 'title', c: 0, p: `${{ 5: 'Five', 10: 'Ten', 20: 'Twenty' }[n] || n} ${n === 1 ? 'question' : 'questions'}, about ${minutes(game, game.turns ? n : g.want.n, g.want.slow)} minutes`, h: game.name, art: game.art, rules: [...({ bluff: ['Make up an answer that sounds true', 'Then find the real one', 'A point for that, and one for everyone you fool'], would: ['Each question is about one of you. The others write an answer for that person', 'That person chooses the truest, or the funniest. The others guess which', 'A point for the writer, and for every right guess'] }[game.id] || ['Answer on your own screen', game.rules?.speed ? 'The quicker you’re right, the more you get. The quickest gets one more' : game.id === 'crowd' ? 'You score when most people say the same as you' : 'It moves on when everyone has answered']), ...(n > 2 && !game.turns ? ['Later questions are worth more'] : []), ...(g.teams.some(t => t.u) ? [`A head start: ${g.teams.filter(t => t.u).map(t => `${t.n} begins with ${this.ahead(t.u)}`).join(', ')}`] : [])] };
     if (k === 'card') return { ...top, k: 'card', p: 'That’s all of them', h: 'Final scores coming up', art: 8 };
     if (k === 'win') return { ...top, k: 'win', at: Date.now(), win: this.ranks(), cfg: { sides: 'people', rounds: [], questions: n, brief: g.teams.filter(t => g.pts[t.id] || !g.quiet[t.id]).map(t => t.n).slice(0, 12) }, next: g.p };
-    if (k === 'board' || k === 'end') return { ...top, k: 'board', h: k !== 'end' ? 'Scores so far' : this.ranks().length ? 'Final scores' : 'Nobody scored', ...(k === 'end' ? { last: true, best: this.funniest() } : {}), rows: this.rows(k === 'end') };
+    if (k === 'board' || k === 'end') return { ...top, k: 'board', h: k !== 'end' ? 'Scores so far' : this.ranks().length ? 'Final scores' : 'Nobody scored', ...(k === 'end' ? { last: true, best: this.funniest(), each: this.each() } : {}), rows: this.rows(k === 'end') };
     const q = this.z[i], on = k === 'told', vote = k === 'vote', many = QZ.stages(q), seed = `${g.code}/${rid}/${i}`, y = q.y ? safe(() => QZ.ask(q, on || vote ? many : s, seed), {}) : {}, l = on || vote ? this.entries(i) : [], votes = on ? this.entries(i, 'v-') : [];
-    const f = { ...top, k: 'q', c: i % 10, rid, i, top: `${this.ends(i) ? '' : game.name + (/[?!.]$/.test(game.name) ? ' ' : ': ')}${i + 1} of ${n}${this.times(i) > 1 ? `${this.ends(i) ? ': the last one' : ''}, ${WORTH[this.times(i)]}` : ''}`, ...(this.times(i) > 1 ? { times: this.times(i) } : {}), t: q.t || '', ...(q.m ? { m: q.m } : {}), ...(on && q.am ? { am: q.am } : {}), ...(this.ends(i) ? { fin: 1 } : {}), ...(q.y === 'would' ? { act: { team: q.x.who, n: q.x.n } } : {}), ...(on && this.ends(i) ? {} : { score: this.table().map(t => [t.id, t.n, t.s, on ? Math.round((t.s - (g.had[t.id] || 0)) * 100) / 100 : 0]) }), ...(q.o ? { o: q.o } : {}), ...y, ...(q.y ? { v: null } : {}), ...(many > 1 ? { stage: on || vote ? many : s } : {}) };
+    const f = { ...top, k: 'q', c: i % 10, rid, i, top: `${this.ends(i) ? '' : game.name + (/[?!.]$/.test(game.name) ? ' ' : ': ')}${i + 1} of ${n}${this.times(i) > 1 ? `${this.ends(i) ? ': the last one' : ''}, ${WORTH[this.times(i)]}` : ''}`, ...(this.times(i) > 1 ? { times: this.times(i) } : {}), t: q.t || '', ...(q.m ? { m: q.m } : {}), ...(on && q.am ? { am: q.am } : {}), ...(this.ends(i) ? { fin: 1 } : {}), ...(q.y === 'would' ? { act: { team: q.x.who, n: q.x.n } } : {}), ...(on && this.ends(i) ? { won: Object.fromEntries(g.teams.map(t => [t.id, Math.round(((g.pts[t.id] || 0) - (g.had[t.id] || 0)) * 100) / 100])) } : { score: this.table().map(t => [t.id, t.n, t.s, on ? Math.round((t.s - (g.had[t.id] || 0)) * 100) / 100 : 0]) }), ...(q.o ? { o: q.o } : {}), ...y, ...(q.y ? { v: null } : {}), ...(many > 1 ? { stage: on || vote ? many : s } : {}) };
     if (on) {
       const m = g.marks; Object.assign(f, { ans: { a: q.a, ...(q.id === undefined ? {} : { had: q.id }), ...(q.or ? { or: q.or } : {}), ...(q.n ? { n: q.n } : {}) } }, q.y ? safe(() => QZ.tell(q, l, votes), {}) : {});
       if (f.r) { const said = new Set([...l, ...votes].map(e => e.id)); f.r.s = g.teams.filter(t => said.has(t.id)).map(t => [t.n, Math.round((m[t.id] || 0) * 1000) / 1000]); delete f.r.wait; }
@@ -515,9 +579,28 @@ export class Room extends DurableObject {
     if (!x || r !== x.from + this.rid() || m.q !== x.i) return ws.send(J({ shut: { r, q: Number.isInteger(m.q) ? m.q : 0 } }));
     const l = this.a[id] ||= {}, k = x.from + x.i, was = l[k];
     // w: its page says that somebody is still typing
-    if (was?.t !== t) { if (J(this.a).length + t.length > MOST.stored) return; l[k] = { t, at: Date.now() - this.g.open, ...(m.w ? { w: 1 } : {}), ...(was?.h ? { h: was.h } : {}) }; this.new_.add('a'); if (!x.from && this.QZ.stages(this.z[x.i]) > 1) l[k].s = this.g.plan[this.g.p][2]; } else if (was?.w && !m.w) { delete was.w; this.new_.add('a'); }
-    if (!x.from && !m.w) this.honest(id, x.i);
+    if (was?.t !== t) { if (J(this.a).length + t.length > MOST.stored) return; l[k] = { t, at: Date.now() - this.g.open, ...(m.w ? { w: 1 } : {}), ...(was?.h ? { h: was.h } : {}), ...(was?.g ? { g: was.g } : {}), ...(was?.ok ? { ok: was.ok } : {}) }; this.new_.add('a'); if (!x.from && this.QZ.stages(this.z[x.i]) > 1) l[k].s = this.g.plan[this.g.p][2]; } else if (was?.w && !m.w) { delete was.w; this.new_.add('a'); }
+    if (!x.from && !m.w) { this.honest(id, x.i); this.spell(id, x.i); }
     ws.send(J({ kept: { r, q: x.i, t } })); this.tell({ ans: { r, q: x.i, t } }, (b, w) => w !== ws && b.team === id); this.stirred(id); this.hurry();
+  }
+  // ---- A lie is tidied before anybody sees it, as its spelling would say who wrote it. Its writer is asked, and nothing is changed without their yes. sp: how it would be spelt. ok: what they have said is right as it is
+  wrote_(i, e) { const q = this.z[i]; return q.y === 'bluff' ? this.QZ.kindOf(q).lie(e.t) : e.t; }
+  spell(id, i) {
+    const q = this.z[i], e = this.a[id]?.[i]; if (!['bluff', 'would'].includes(q?.y) || !e?.t || e.tr) return; const t = this.wrote_(i, e).trim(); if (!t || e.ok === t) { delete e.sp; return; }
+    const to = safe(() => better(this.QZ, this.packs, t), t); if (to === t) { delete e.sp; return; } e.sp = to; this.new_.add('a'); this.tell({ spell: { r: this.rid(), q: i, t, to } }, b => b.team === id);
+  }
+  // t: what they have now
+  put(id, i, t, o) { const e = this.a[id][i], was = this.wrote_(i, e); e.t = e.t.slice(0, e.t.length - was.length) + t; Object.assign(e, o); this.new_.add('a'); this.tell({ ans: { r: this.rid(), q: i, t: e.t } }, b => b.team === id); }
+  spelt(id, yes) { const x = this.asking(), e = x && !x.from && this.a[id]?.[x.i]; if (!e?.sp) return; const to = e.sp; delete e.sp; if (yes) this.put(id, x.i, to, { ok: to, d: 1 }); else Object.assign(e, { ok: this.wrote_(x.i, e).trim(), d: 1 }); this.new_.add('a'); this.honest(id, x.i); this.stirred(id); this.hurry(); }
+  // Somebody who can't think of a lie gets one of the question's own that nobody has. Everybody it fools brings half
+  lend(ws, id) {
+    const x = this.asking(), q = x && !x.from && this.z[x.i]; if (q?.y !== 'bluff') return; const P = this.QZ.typed.plain, had = new Set(Object.values(this.a).map(l => l[x.i]).filter(e => e?.t).map(e => P(this.wrote_(x.i, e)))), l = [q.x.more || []].flat().map(t => String(t).trim()).filter(t => t && !had.has(P(t)));
+    if (!l.length) return void ws.send(J({ game: { say: 'There are none left to give. Try an animal, a food or a place' } })); const t = mix(l)[0], T = t.charAt(0).toUpperCase() + t.slice(1), all = this.a[id] ||= {}; all[x.i] ||= { t: '', at: Date.now() - this.g.open }; delete all[x.i].sp; this.put(id, x.i, T, { ok: T, g: P(t) }); this.stirred(id); this.hurry();
+  }
+  // Somebody asks for their own answer to be counted, once in each question. Whoever has the say decides, and the game waits
+  claim(ws, a, id) {
+    const g = this.g, [k, i] = g.plan[g.p], x = g.lines?.find(x => x.ids.includes(id)); if (k !== 'told' || !this.out_() || !x || !MENDED.has(kindId(this.z[i])) || g.asked[id] === i || this.says(a)) return; g.asked[id] = i; g.asker = id; this.deciding(true);
+    this.tell({ game: { count: { k: x.k, n: this.team(id).n, t: x.t } } }, a => this.says(a)); ws.send(J({ game: { say: `${this.boss() || 'Somebody'} has been asked` } }));
   }
   // What every team had said when the next clue came is kept, so that an answer can't claim to have been sooner
   held(i, s) { for (const l of Object.values(this.a)) if (l[i]) { l[i].h = { ...l[i].h, [s]: l[i].t }; this.new_.add('a'); } }
@@ -539,12 +622,12 @@ export class Room extends DurableObject {
   here(x) { const g = this.g, on = new Set(this.all().map(w => this.who(w).team)); return g.teams.map(t => t.id).filter(id => on.has(id) && (x && this.has(id, x) || !g.quiet[id] && !(x && g.came[id] === g.p))); }
   // When a team has finished with its answer, in ms, or 0 when it has none and Infinity when only Done will say
   finished(id, x) {
-    if (!this.has(id, x)) return 0; const e = this.a[id]?.[x.from + x.i]; if (!e) return this.g.open; const at = this.g.open + e.at, y = kindId(this.z[x.i]); if (e.d || x.from || PRESS.has(y)) return at;
+    if (!this.has(id, x)) return 0; const e = this.a[id]?.[x.from + x.i]; if (!e) return this.g.open; if (e.sp) return Infinity; const at = this.g.open + e.at, y = kindId(this.z[x.i]); if (e.d || x.from || PRESS.has(y)) return at;
     return TYPED.has(y) && !e.w ? at : SETTLE[y] === 0 ? Infinity : at + (SETTLE[y] || 4000);
   }
   // Goes on as soon as everyone has finished. Whoever is still thinking has all the time there is
   hurry() {
-    const g = this.g, x = this.asking(); if (!x) return; const stay = x.from || PRESS.has(kindId(this.z[x.i])) ? STAY[+!!gameOf(g.want.quiz).rules?.speed] : SOON, now = Date.now(), l = this.here(x), at = l.map(id => this.finished(id, x)); let next = g.due, fast = 0;
+    const g = this.g, x = this.asking(); if (!x || g.paused) return; const stay = x.from || PRESS.has(kindId(this.z[x.i])) ? STAY[+!!gameOf(g.want.quiz).rules?.speed] : SOON, now = Date.now(), l = this.here(x), at = l.map(id => this.finished(id, x)); let next = g.due, fast = 0;
     if (l.length && at.every(t => t && t < Infinity)) { const all = Math.max(now, Math.max(...at) + stay); if (all < next) { next = all; fast = 1; } }
     // The strip says who has finished as they do
     const soon = at.filter(t => t > now && t < next); const look = soon.length ? Math.min(...soon) : 0, moved = look !== this.look; this.look = look;
@@ -565,7 +648,7 @@ export class Room extends DurableObject {
   }
   // The question on the screen is marked again, and everyone's laughs stay with what they laughed at. least: what each has at least, so that counting something as right costs nobody a point
   recount(i, q, least = {}) {
-    const g = this.g, was = g.lines || [], fun = Object.entries(g.fun || {}).map(([k, l]) => [was.find(x => x.k === +k)?.ids[0], l]); g.pts = { ...g.had }; this.count(i, q); for (const [id, n] of Object.entries(least)) if (this.team(id)) g.pts[id] = Math.max(g.pts[id] || 0, n); g.hold = 0; g.frame = this.frame('told', i); g.fun = {};
+    const g = this.g, was = g.lines || [], fun = Object.entries(g.fun || {}).map(([k, l]) => [was.find(x => x.k === +k)?.ids[0], l]); g.pts = { ...g.had }; this.count(i, q); for (const [id, n] of Object.entries(least)) if (this.team(id)) g.pts[id] = Math.max(g.pts[id] || 0, n); g.hold = 0; g.asker = ''; g.frame = this.frame('told', i); g.fun = {};
     for (const [id, l] of fun) { const x = g.lines.find(x => x.ids.includes(id)); if (x) g.fun[x.k] = [...new Set([...(g.fun[x.k] || []), ...l])]; }
     g.due = g.next = Math.max(g.due, Date.now() + 6000); this.new_.add('z').add('g'); this.tell({ frame: g.frame, fun: this.laughs() }); this.said_ = ''; this.stir(); this.wake();
   }
@@ -579,6 +662,7 @@ export class Room extends DurableObject {
     const g = this.g, x = this.asking(), now = Date.now(), o = { p: g.p };
     if (x) { const l = this.here(x), done = l.filter(id => { const t = this.finished(id, x); return t && t <= now; }); Object.assign(o, { in: done, wait: l.filter(id => !done.includes(id)), end: g.t.end, len: g.t.len, ...(g.fast ? { on: g.next } : {}) }); }
     else if (this.resting()) Object.assign(o, this.pressing(), g.plan[g.p][0] === 'told' ? { from: g.from, end: g.due, ...(this.held_() ? { hold: this.boss() } : {}) } : {}); else return null;
+    if (g.paused) o.paused = { n: g.paused.n, until: g.paused.until };
     o.off = g.teams.map(t => t.id).filter(id => !this.here(x).includes(id)); return o;
   }
   // Someone who has finished gives the ones who haven't a nudge, once in each question
@@ -596,7 +680,7 @@ export class Room extends DurableObject {
     if (!TYPED.has(y) || y === 'number') return; const by = new Map(), kind = q.y ? this.QZ.kindOf(q) : null;
     for (const e of l) { if (g.marks[e.id] > 0) continue; const t = String((kind ? safe(() => kind.text(f.d, e.v), '') : e.v) || '').replace(/\s+/g, ' ').replace(/ \((clue|step) \d+\)$/, '').trim().slice(0, 60); if (!t) continue; const k = t.toLowerCase(), o = by.get(k); if (o) { o.n.push(e.n); o.ids.push(e.id); } else by.set(k, { t, n: [e.n], ids: [e.id], f: 0 }); }
     // Those that fewer people said come first, and the longer ones, which are more likely to be somebody's own idea
-    g.lines = [...by.values()].sort((a, b) => a.n.length - b.n.length || Math.min(30, b.t.length) - Math.min(30, a.t.length)).slice(0, 4).map((o, k) => ({ k, ...o }));
+    g.lines = [...by.values()].sort((a, b) => a.n.length - b.n.length || Math.min(30, b.t.length) - Math.min(30, a.t.length)).map((o, k) => ({ k, ...o }));
   }
   // Who reads aloud what people wrote, when they are in one room: whoever is here and has read the fewest times
   reader() { const g = this.g, l = this.here(); g.reader = ''; if (g.lines.length < 2 || l.length < 3 || !this.together()) return ''; const i = g.plan[g.p][1]; if (g.reads.at === i) return g.reader = g.reads.who; const n = id => g.reads[id] || 0, who = [...l].sort((a, b) => n(a) - n(b) || l.indexOf(a) - l.indexOf(b))[0]; Object.assign(g.reads, { [who]: n(who) + 1, at: i, who }); return g.reader = who; }
@@ -606,9 +690,30 @@ export class Room extends DurableObject {
   best() { const g = this.g, n = Object.fromEntries(Object.entries(g.fun || {}).map(([k, l]) => [k, l.length])), top = Math.max(0, ...Object.values(n)); return top && g.teams.length >= LAUGHS ? [...new Set((g.lines || []).filter(x => n[x.k] === top).flatMap(x => x.ids))] : []; }
   // The lines of the question that is going, kept for the end if anyone laughed. The one with the most laughs earns its point here
   keep() {
-    const g = this.g, at = g.plan?.[g.p]; if (at?.[0] !== 'told' || !g.lines?.length) return; const q = this.z[at[1]], pt = this.times(at[1]); for (const id of this.best()) g.pts[id] = (g.pts[id] || 0) + pt;
+    const g = this.g, at = g.plan?.[g.p]; if (at?.[0] === 'told') safe(() => this.note(at[1]), 0); if (at?.[0] !== 'told' || !g.lines?.length) return; const q = this.z[at[1]], pt = this.times(at[1]); for (const id of this.best()) g.pts[id] = (g.pts[id] || 0) + pt;
     for (const x of g.lines) { const h = (g.fun?.[x.k] || []).length; if (h) g.best.push({ q: String(q.t || '').slice(0, 160), a: String(q.a || '').slice(0, 60), t: x.t, n: x.n.slice(0, 3), h, f: x.f, s: h * 3 + x.f * 2 + Math.min(1, x.t.length / 40) }); }
     g.best = g.best.sort((a, b) => b.s - a.s).slice(0, 8); g.lines = null;
+  }
+  // What each did, for something true to say about everybody at the end
+  note(i) {
+    const g = this.g, q = this.z[i], y = kindId(q), l = this.entries(i), r = g.frame.r, a = String(q.a || '').split(' / ')[0].slice(0, 44), yes = l.filter(e => g.marks[e.id] >= 1 || y === 'clues' && g.marks[e.id] > 0), of = id => g.did[id] ||= { right: 0, run: 0, long: 0, agree: 0, gave: 0, quick: 0, found: 0, in: 0 }, one = a.length > 1 && !['number', 'truth', 'order', 'pairs', 'sort', 'list'].includes(y);
+    for (const t of g.teams) { const d = of(t.id), e = l.find(e => e.id === t.id), won = yes.some(e => e.id === t.id); if (e) d.in++; if (TASTE.has(y)) { if (won && y !== 'would') d.agree++; continue; } if (y === 'bluff') continue; if (won) { d.right++; d.long = Math.max(d.long, ++d.run); if (one) d.knew = a; } else if (e) d.run = 0; }
+    if (!TASTE.has(y) && y !== 'bluff') { if (yes.length === 1 && l.length > 2 && one) of(yes[0].id).only = a; const f = yes.length > 1 && yes.filter(e => e.at > 0).sort((a, b) => a.at - b.at)[0]; if (f) of(f.id).quick++; if (y === 'clues') for (const e of yes) if (/^1\|/.test(e.v)) of(e.id).clue = a; if (y === 'number' && r?.l) for (const e of l) { const v = r.l.find(x => x.n === e.n); if (v?.b) of(e.id).near = r.t; } }
+    if (y === 'bluff' && r?.l) { const t = r.l.find(o => o.yes); for (const x of g.teams) if (t && (t.f.includes(x.n) || t.n.includes(x.n))) { const d = of(x.id); d.found++; if (t.f.length + t.n.length === 1 && l.length > 2) d.alone = t.t; if (t.n.includes(x.n)) d.told = t.t; } }
+    if (y === 'would' && r?.l) { const t = r.l.find(o => o.top); if (t) for (const x of g.teams) { if (t.n.includes(x.n)) of(x.id).chosen = [r.n, t.t]; if (t.g?.includes(x.n)) of(x.id).guessed = r.n; } }
+    for (const x of g.lines || []) { const h = (g.fun?.[x.k] || []).length; for (const id of x.ids) { const d = of(id); if (h && h >= (d.laugh?.[0] || 0)) d.laugh = [h, x.t]; if (x.f && x.f >= (d.fool?.[0] || 0)) d.fool = [x.f, x.t]; } } for (const l of Object.values(g.fun || {})) for (const id of l) of(id).gave++;
+  }
+  // One of those for each person, the rarest first and not the same for two people where it can be helped. was: 'was', or 'were' on their own screen
+  each() {
+    const g = this.g, n = this.z.length, had = {}, on = new Set(this.all().map(w => this.who(w).team)), some = (n, w) => `${n} ${n === 1 ? w : w + 's'}`, cut = t => t.length > 44 ? t.slice(0, 43).trim() + '…' : t;
+    return this.table().map(t => {
+      const d = g.did[t.id] || {}, l = [
+        d.only && ['only', 9, `was the only one who knew “${cut(d.only)}”`], d.alone && ['alone', 9, `was the only one to find the truth about “${cut(d.alone)}”`], d.told && ['told', 8.5, `knew the truth already: “${cut(d.told)}”`], d.clue && ['clue', 8, `needed only one clue for “${cut(d.clue)}”`],
+        d.fool && [`fool`, 6 + d.fool[0], `fooled ${d.fool[0] === 1 ? 'one person' : `${d.fool[0]} people`} with “${cut(d.fool[1])}”`], d.laugh && ['laugh', 6.5 + d.laugh[0], `made ${d.laugh[0] === 1 ? 'somebody' : `${d.laugh[0]} people`} laugh with “${cut(d.laugh[1])}”`], d.chosen && ['chosen', 7, `wrote what ${d.chosen[0]} chose: “${cut(d.chosen[1])}”`],
+        d.near && ['near', 6.5, `had the closest guess: ${d.near}`], d.quick > 1 && ['quick', 6 + d.quick / 2, `was the quickest ${d.quick} times`], d.long > 2 && ['run', 5 + d.long / 2, `had ${d.long} right in a row`], d.quick === 1 && ['quick', 5, 'was the quickest once'], d.guessed && ['guessed', 6, `guessed what ${d.guessed} would choose`],
+        d.found > 1 && ['found', 5, `found the truth ${d.found} times`], d.agree > 1 && ['agree', 4.5, `said the same as most people ${d.agree} times`], d.gave > 2 && ['gave', 4.5, `laughed at ${d.gave} of the answers`], d.knew && ['knew', 4, `knew “${cut(d.knew)}”`], d.found === 1 && ['found', 3.5, 'found the truth once'], d.in >= n && n > 2 && ['in', 3, `answered every question`], d.gave && ['gave', 2.5, `laughed at ${some(d.gave, 'answer')}`], d.in && ['some', 1, `answered ${some(d.in, 'question')}`], on.has(t.id) && ['end', 2.7, 'stayed to the very end']
+      ].filter(Boolean).sort((a, b) => b[1] - (had[b[0]] || 0) * 2.5 - a[1] + (had[a[0]] || 0) * 2.5)[0]; if (!l) return null; had[l[0]] = (had[l[0]] || 0) + 1; return [t.n, l[2], t.id];
+    }).filter(Boolean);
   }
   funniest() { const out = [], had = {}; for (const { s, ...x } of this.g.best) { const n = x.n.join(); if (out.length < 3 && (had[n] || 0) < 2) { had[n] = (had[n] || 0) + 1; out.push(x); } } return out; }
   entries(i, from = '') {
@@ -626,22 +731,26 @@ export class Room extends DurableObject {
   // The marks for one question, and the points they earn
   count(i, q) {
     const g = this.g; g.had = { ...g.pts };
-    const l = this.entries(i), m = safe(() => { const m = this.QZ.marks(q, l, this.entries(i, 'v-')); return even(q, m, Math.max(0, ...Object.values(m))); }, {}), u = gameOf(g.want.quiz).rules || {}, k = this.times(i), r = { rules: k > 1 ? { ...u, pts: k * (+u.pts || 1) } : u }, own = { rules: u }, first = u.speed ? this.quickest(l, m) : ''; g.marks = {};
+    const l = this.entries(i), m = safe(() => { const m = this.QZ.marks(q, l, this.entries(i, 'v-')); return this.lent(i, q, l, even(q, m, Math.max(0, ...Object.values(m)))); }, {}), u = gameOf(g.want.quiz).rules || {}, k = this.times(i), r = { rules: k > 1 ? { ...u, pts: k * (+u.pts || 1) } : u }, own = { rules: u }, first = u.speed ? this.quickest(l, m) : ''; g.marks = {};
     for (const t of g.teams) { const e = l.find(e => e.id === t.id); g.marks[t.id] = m[t.id] || 0; g.pts[t.id] = (g.pts[t.id] || 0) + safe(() => this.QZ.points(q.x?.who === t.id || q.y === 'would' && !this.wrote(i, t.id) ? own : r, q.p > 3 ? { ...q, p: 3 } : q, g.marks[t.id], { at: e?.at || 0, len: g.t.len * 1000, said: !!e }), 0) + (t.id === first ? k : 0); this.earned(i, q, t.id, e); }
   }
-  // An answer that is right clue by clue, or right in part: each team's own mark and points, as their page shows them. g.res[team][question]
+  // Each team's own mark and points for an answer that earned something, as their page shows them. An answer that is right at a later clue is right. g.res[team][question]
   earned(i, q, id, e) {
     const g = this.g, k = this.QZ.kindOf(q), m = g.marks[id], by = this.QZ.stages(q) > 1, o = (g.res ||= {})[id] ||= {}, had = o[i]; delete o[i];
-    if (e && m > 0 && (by || m < 1) && !k?.counts && !k?.mine) o[i] = [by ? 1 : m, Math.round((g.pts[id] - (g.had[id] || 0)) * 100) / 100];
+    if (e && m > 0 && !k?.counts && !k?.mine) o[i] = [by ? 1 : Math.min(1, m), Math.round((g.pts[id] - (g.had[id] || 0)) * 100) / 100];
     if (o[i] || had) this.tell({ res: { [this.rid()]: { [i]: o[i] || null } } }, b => b.team === id);
+  }
+  // A lie that was given to somebody brings half as much as one of their own
+  lent(i, q, l, m) {
+    if (q.y !== 'bluff') return m; const P = this.QZ.typed.plain; for (const t of this.g.teams) { const e = this.a[t.id]?.[i]; if (!e?.g || P(this.wrote_(i, e)) !== e.g) continue; const rest = l.map(x => x.id === t.id ? { ...x, v: x.v.startsWith('✓') ? x.v.split('\n')[0] + '\n' : '' } : x).filter(x => x.v), base = this.QZ.marks(q, rest, this.entries(i, 'v-'))[t.id] || 0; m[t.id] = base + ((m[t.id] || 0) - base) / 2; } return m;
   }
   // Whether somebody wrote what was chosen in What would they say?
   wrote(i, id) { const v = this.a[this.z[i].x.who]?.['v-' + i]?.t, k = this.QZ.kindOf(this.z[i]).gallery(this.z[i], this.entries(i).filter(e => e.id === id), '').l[0]?.k; return !!v && v === k; }
   // In a game of speed the quickest right answer earns one more
   quickest(l, m) { const yes = l.filter(e => m[e.id] >= 1 && e.at > 0).sort((a, b) => a.at - b.at); return yes.length > 1 ? yes[0].id : ''; }
   table() { const g = this.g, l = g.teams.map(t => ({ id: t.id, n: t.n, s: g.pts[t.id] || 0 })).sort((a, b) => b.s - a.s); l.forEach((t, i) => { t.at = i && l[i - 1].s === t.s ? l[i - 1].at : i + 1; }); return l.map(t => ({ ...t, p: t.at + (l.filter(x => x.s === t.s).length > 1 ? '=' : '') })); }
-  ranks() { const l = this.table().filter(t => t.s > 0); return [...new Set(l.map(t => t.at))].slice(0, 3).map(n => l.filter(t => t.at === n).map(t => t.n)); }
-  rows(last) { const g = this.g, l = this.table(), was = g.was; g.was = Object.fromEntries(l.map(t => [t.id, [t.s, t.p]])); return l.map(t => ({ n: t.n, s: t.s, p: t.p, ...(was[t.id] ? { was: was[t.id][0], wp: was[t.id][1] } : {}), ...(last && g.k > 1 && g.wins[t.id] ? { x: `${g.wins[t.id]} ${g.wins[t.id] === 1 ? 'win' : 'wins'} so far` } : {}) })); }
+  ranks() { const g = this.g; if (!g.teams.some(t => (g.pts[t.id] || 0) > (t.u ? this.ahead(t.u) : 0))) return []; const l = this.table().filter(t => t.s > 0); return [...new Set(l.map(t => t.at))].slice(0, 3).map(n => l.filter(t => t.at === n).map(t => t.n)); }
+  rows(last) { const g = this.g, l = this.table(), was = g.was; g.was = Object.fromEntries(l.map(t => [t.id, [t.s, t.p]])); return l.map(t => ({ n: t.n, s: t.s, p: t.p, ...(was[t.id] ? { was: was[t.id][0], wp: was[t.id][1] } : {}), ...(l_ => l_.length ? { x: l_.join(', ') } : {})([last && g.k > 1 && g.wins[t.id] ? `${g.wins[t.id]} ${g.wins[t.id] === 1 ? 'win' : 'wins'} so far` : '', this.team(t.id).u ? `head start of ${this.ahead(this.team(t.id).u)}` : ''].filter(Boolean)) })); }
 
   // ---- The next one, with the same people and the same link
   async again(want) {
@@ -652,7 +761,7 @@ export class Room extends DurableObject {
       // Whatever came in while the purse was asked belongs to the new allowance, and every link may say as much as in the first game
       this.u = { from, last: from, joins: u.joins - had.joins, messages: u.messages - had.messages, steps: u.steps - had.steps, rows: u.rows - had.rows };
       for (const w of this.all()) this.patch(w, { n: 0 });
-      Object.assign(this.g, { want, end: o.until, until: o.until, left: o.left === undefined ? undefined : Math.min(o.left, this.g.left ?? 9) }); this.start(); this.save();
+      Object.assign(this.g, { paused: null, want, end: o.until, until: o.until, left: o.left === undefined ? undefined : Math.min(o.left, this.g.left ?? 9) }); this.start(); this.save();
     } finally { this.busy = false; }
   }
   // Closes for good: everyone is told, everything stored goes, and what wasn't used is given back

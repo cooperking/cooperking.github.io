@@ -2,7 +2,9 @@
 # lies: three people at Strange but true, with the truth typed for a lie, the answer coming up a piece at a time, a reload in the middle of it, one who wants less movement, and somebody who goes quiet.
 # around: the same name on another device, plenty of time, locking, a late friend, who won last time, and a game that is used up.
 # typing: a television among two, four and eight people, at two sizes: while an answer is typed with the letters the question is whole and as large as there is room for.
-# One command: python3 maker/tests/friends.py [tabs, alone, guest, lies, around or typing]. QUIZ_KIT: the folder with kit.py (the one above maker/ if not given). SHOTS: where to put pictures of the screens, if anywhere
+# help: a head start, a child, a misspelt lie, one that is given, asking to be counted, larger letters and a pause, on three phones.
+# telly: one of them at a television with a remote, from joining to the next game, with a right answer at a later clue.
+# One command: python3 maker/tests/friends.py [tabs, alone, guest, lies, around, help, telly or typing]. QUIZ_KIT: the folder with kit.py (the one above maker/ if not given). SHOTS: where to put pictures of the screens, if anywhere
 import os,sys,json,time,random
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..'))
 from kit import *
@@ -103,7 +105,7 @@ def around(b):
     a.goto(B+'friends.html');a.wait_for_timeout(700);code=begin_(a,'bluff');s=come(code,'Siobhan',x=s);text(s,'.f-wait','Raj won last week','the same people again: who won last time');text(a,'.f-wait','had all of these','a game that is used up says so before it starts');shot(a,'around-used');text(a,'.f-wait','instead','with another to play');press(a,'[data-f=instead]');a.wait_for_timeout(700);ok('had all' not in a.inner_text('.f-wait') and 'Strange' not in a.inner_text('#hold .sub'),'which is new to both of them')
     for x in (a,s,t,u,p,late):x.context.close()
 MORE="""([api,code,l])=>{window.more=l.map(n=>{const w=new WebSocket(api.replace('http','ws')+'/live/'+code);w.onopen=()=>{w.send(JSON.stringify({in:{place:'',on:1}}));w.send(JSON.stringify({join:{n,other:true}}))};setInterval(()=>w.readyState===1&&w.send('ping'),8000);return w})}"""
-PLACE="""()=>{const h=document.querySelector('#root .q h2'),t=document.createRange();t.selectNodeContents(h);const r=t.getBoundingClientRect(),p=document.getElementById('pad')?.getBoundingClientRect(),q=h.closest('.q').getBoundingClientRect();const size=parseFloat(getComputedStyle(h).fontSize);return{up:!!p,size,top:r.top+size*.1,bottom:r.bottom-size*.1,left:r.left,right:r.right,pad:p?.top,box:[q.top,q.bottom],wide:r.width/innerWidth,t:h.innerText,w:innerWidth}}"""
+PLACE="""()=>{const h=document.querySelector('#root .q h2'),t=document.createRange();t.selectNodeContents(h);const r=t.getBoundingClientRect(),p=document.getElementById('pad')?.getBoundingClientRect(),q=h.closest('.q').getBoundingClientRect();const size=parseFloat(getComputedStyle(h).fontSize);return{up:!!p,size,top:r.top+size*.1,bottom:r.bottom-size*.1,left:r.left,right:r.right,pad:p?.top,box:[q.top,q.bottom],wide:q.width/innerWidth,t:h.innerText,w:innerWidth}}"""
 def typing(b):
     for n in (2,4,8):
         sizes=((1280,720),(960,540)) if n==4 else ((960,540),(1280,720))
@@ -111,14 +113,59 @@ def typing(b):
         t=page(b,'#'+code,*sizes[0],tv=True,signed=False);t.wait_for_timeout(700);t.click('[data-w=here]',force=True);t.wait_for_timeout(400);t.evaluate("()=>{const i=document.querySelector('#tname');i.value='Edna';i.dispatchEvent(new Event('input',{bubbles:true}))}");t.evaluate("document.querySelector('#tkeys [data-k=done]').click()");t.wait_for_timeout(900)
         a.evaluate(MORE,[API,code,['Sue','Alfie','Christopher','Bronwen','Uncle Gwilym','Zoe'][:n-2]]);a.wait_for_timeout(900);press(a,'[data-f=start]');t.wait_for_selector('#pad',timeout=40000);t.wait_for_timeout(1200)
         for w,h in sizes:
-            t.set_viewport_size({'width':w,'height':h});t.wait_for_timeout(900);o=t.evaluate(PLACE);shot(t,f'typing-{n}-{w}');ok(o['up'] and o['top']>=0 and o['bottom']<=o['pad']+1 and o['bottom']<=o['box'][1]+1 and o['left']>=0 and o['right']<=o['w'] and o['size']>=36*w/960 and o['wide']>.5,f"{n} people at {w}x{h}: the question is whole, {o['size']:.0f} px: {o['t'][:50]!r} {[round(o[k]) for k in ('top','bottom','pad')]} in {[round(k) for k in o['box']]}, {o['wide']:.0%} of the width")
+            t.set_viewport_size({'width':w,'height':h});t.wait_for_timeout(900);o=t.evaluate(PLACE);shot(t,f'typing-{n}-{w}');ok(o['up'] and o['top']>=0 and o['bottom']<=o['pad']+1 and o['bottom']<=o['box'][1]+1 and o['left']>=0 and o['right']<=o['w'] and o['size']>=36*w/960 and o['wide']>.9,f"{n} people at {w}x{h}: the question is whole, {o['size']:.0f} px: {o['t'][:50]!r} {[round(o[k]) for k in ('top','bottom','pad')]} in {[round(k) for k in o['box']]}, {o['wide']:.0%} of the width")
         t.bring_to_front();t.keyboard.press('Enter');t.wait_for_timeout(300);t.keyboard.press('Escape');t.wait_for_timeout(700);o=t.evaluate(PLACE);shot(t,f'typing-{n}-away');ok(not o['up'] and o['bottom']<=o['box'][1]+1 and o['top']>=0,f"{n} people: and whole when the letters are put away, {o['size']:.0f} px")
         t.context.close();c.close()
+def start_(c,n,quiz,w=390,h=844):
+    x=tab(c,'friends.html');x.fill('#name',n);press(x,f'.fp-q label:has(input[value={quiz}])');press(x,'.fp-n label');press(x,'#get');x.wait_for_selector('#hold [data-f=send]',timeout=20000);return x,x.url.split('#')[1]
+def joins(c,code,n):x=tab(c,'#'+code);x.wait_for_selector('#tname',state='visible');x.fill('#tname',n);x.keyboard.press('Enter');x.wait_for_selector('.f-wait');return x
+def help_(b):
+    a,code=start_(browser(b,390,844,False),'Paul','bluff');c=joins(browser(b,360,640,False),code,'Alfie');e=joins(browser(b,820,1180,False),code,'Edna')
+    press(c,'[data-f=self]');c.wait_for_timeout(300);bad_=c.evaluate("()=>{const l=[...document.querySelectorAll('#f-self button')].map(e=>[e.textContent,e.getBoundingClientRect()]);return l.flatMap(([a,r],i)=>l.slice(i+1).filter(([,s])=>r.left<s.right-1&&s.left<r.right-1&&r.top<s.bottom-1&&s.top<r.bottom-1).map(([b])=>a+' over '+b))}");ok(not bad_,f'every button has its place {bad_}');ok(c.locator('#f-self li').count()==1,'he can say it for himself');shot(c,'help-self');press(c,'#f-self [data-u="2"]');press(c,'#f-self [data-kid]');press(c,'#f-self [data-close]');text(e,'.f-wait','+','everybody sees the head start');ok('nder 13' not in e.inner_text('body'),'and not that he is a child')
+    press(a,'[data-f=self]');ok(a.locator('#f-self li').count()==3 and a.locator('#f-self [data-kid][aria-pressed=true]').count()==1,'whoever began it sees it, and can say it for all');shot(a,'help-self-all');press(a,'#f-self [data-close]')
+    press(e,'#tools');press(e,'#f-big');ok(e.evaluate("document.body.classList.contains('f-big')"),'larger letters');e.reload();e.wait_for_timeout(1200);e.locator('#in').is_visible() and press(e,'#in');e.wait_for_timeout(500);ok(e.evaluate("document.body.classList.contains('f-big')"),'and still after a reload')
+    press(a,'[data-f=start]');a.wait_for_selector('#f-bar.ask',timeout=30000)
+    c.bring_to_front();c.locator('#sheet .yin input').fill('chese');press(c,'[data-f=done]');text(c,'#f-bar','cheese','a likely misspelling is offered to its writer');shot(c,'help-spell');ok('cheese' not in a.inner_text('body') and 'cheese' not in e.inner_text('body'),'and to nobody else');press(c,'[data-f=spell][data-k="1"]');c.wait_for_timeout(400);ok(c.input_value('#sheet .yin input')=='cheese','one press puts it right')
+    text(e,'#f-bar','Give me one','one of the game’s own is offered');shot(e,'help-lend');press(e,'[data-f=lend]');e.wait_for_timeout(500);ok(len(e.input_value('#sheet .yin input'))>1,'and is there to change')
+    e.locator('[data-f=done]').count() and press(e,'[data-f=done]');press(c,'#tools');press(c,'#f-pause');text(a,'#f-halt','Alfie','a pause, and who');shot(a,'help-pause');a.wait_for_timeout(3000);press(e,'#f-halt button');a.wait_for_function("!document.querySelector('#f-halt')");ok(True,'anybody ends it')
+    press(a,'#tools');press(a,'#f-stop');press(a,'#f-sure [data-y]')
+    for x in (a,c,e):x.wait_for_function("document.body.classList.contains('f-end')",timeout=40000)
+    for x in (a,c,e):x.context.close()
+    # A typed question, and an answer that somebody asks to have counted
+    a,code=start_(browser(b,390,844,False),'Paul','hard');c=joins(browser(b,375,553,False),code,'Alfie');press(a,'[data-f=start]');end=time.time()+150;had=''
+    while time.time()<end:
+        f=c.evaluate("()=>[document.querySelector('#f-bar')?.className||'',!!document.querySelector('#sheet .af input'),!!document.querySelector('[data-f=mine]')]")
+        if f[2]:break
+        if 'ask' in f[0] and f[1]:
+            for x,t in ((a,'no idea'),(c,'something near it')):x.bring_to_front();x.locator('#sheet .af input').first.fill(t);x.evaluate("document.querySelector('[data-f=done]')?.click()")
+        elif 'ask' in f[0]:press(a,'#tools');a.evaluate("document.querySelector('#f-skip').click()");a.evaluate("document.querySelector('#tray').hidden||document.querySelector('#tools').click()")
+        elif 'told' in f[0]:
+            for x in (a,c):x.evaluate("document.querySelector('[data-f=next]')?.click()")
+        c.wait_for_timeout(400)
+    ok(f[2],'a wrong answer can be asked about');shot(c,'help-mine');press(c,'[data-f=mine]');text(a,'body','Alfie','whoever has the say hears of it');shot(a,'help-count');ok(c.locator('[data-f=mine]').count()==0,'once')
+    for x in (a,c):x.context.close()
+def telly(b):
+    a,code=start_(browser(b,390,844,False),'Paul','hard');t=page(b,'#'+code,960,540,tv=True,signed=False);t.wait_for_timeout(600);t.click('[data-w=here]',force=True);t.wait_for_timeout(400);t.evaluate("()=>{const i=document.querySelector('#tname');i.value='Edna';i.dispatchEvent(new Event('input',{bubbles:true}))}");t.evaluate("document.querySelector('#tkeys [data-k=done]').click()");t.wait_for_timeout(900);text(a,'.meet','Edna','she is in, from a television')
+    L=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../site/library-clues.json')))['q'];know={re.sub(r'\W+',' ',q['x']['l'][0]['t'] if isinstance(q['x']['l'][0],dict) else q['x']['l'][0]).strip():q['x']['a'] for q in L};press(a,'[data-f=start]');end=time.time()+220;done=False
+    while time.time()<end and not done:
+        s=a.evaluate("()=>{const l=[...document.querySelectorAll('#root .y-clues li:not(.y-yet) span,#sheet .y-clues li span')].map(e=>e.textContent);return[document.querySelector('#f-bar')?.className||'',l,!!document.querySelector('#sheet .af input,#sheet .yin input')]}")
+        if 'ask' in s[0] and s[1]:
+            w=know.get(re.sub(r'\W+',' ',s[1][0]).strip())
+            if w and len(s[1])>2:
+                a.bring_to_front();a.locator('#sheet .yin input').first.fill(w.split('/')[0].strip());a.evaluate("document.querySelector('[data-f=done]')?.click()");a.wait_for_selector('#stage>.mine.yes',timeout=60000);m=a.inner_text('#stage>.mine');ok('Right' in m and 'point' in m and 'clue' in m,'a right answer at a later clue is right: '+m.replace('\n',' ')+('' if 'clue' in m else ' '+a.evaluate("document.querySelector('#stage>.mine').outerHTML.slice(0,160)+Object.keys(localStorage).filter(k=>k.startsWith('quiz-answers')).map(k=>localStorage[k]).join()")));shot(a,'telly-clue');done=True
+        elif 'ask' in s[0]:press(a,'#tools');a.evaluate("document.querySelector('#f-skip').click()");a.evaluate("document.querySelector('#tray').hidden||document.querySelector('#tools').click()")
+        elif 'told' in s[0]:a.evaluate("document.querySelector('[data-f=next]')?.click()")
+        elif a.evaluate("document.body.classList.contains('f-end')"):press(a,'[data-f=again]');a.wait_for_timeout(1500)
+        a.wait_for_timeout(400)
+    ok(done,'clues were seen');press(a,'#tools');press(a,'#f-stop');press(a,'#f-sure [data-y]');t.wait_for_function("document.body.classList.contains('f-end')",timeout=60000);t.wait_for_timeout(1500);shot(t,'telly-end')
+    if t.evaluate("document.body.classList.contains('calm')"):t.keyboard.press('ArrowDown');t.wait_for_timeout(400)
+    ok(t.evaluate("document.activeElement?.dataset.f")=='stay','the ring starts on staying');ok(not t.locator('#own').is_visible(),'and nothing there leads out by one press');t.keyboard.press('Enter');text(t,'#f-after','You’re staying','it says that she stays');press(a,'[data-f=again]');t.wait_for_selector('#f-bar.go',timeout=30000);ok(True,'and the next game begins there')
+    for x in (a,t):x.context.close()
 call('POST','/api/owner/friends',{'on':True},OWN);time.sleep(1)
 with sync_playwright() as pw:
-    for w in sys.argv[1:] or ['tabs','alone','guest','lies','around','typing']:
+    for w in sys.argv[1:] or ['tabs','alone','guest','lies','around','help','telly','typing']:
         b=pw.chromium.launch(args=CAMS);print(w,flush=True)
-        try:{'tabs':tabs,'alone':alone,'guest':guest,'lies':lies,'around':around,'typing':typing}[w](b)
+        try:{'tabs':tabs,'alone':alone,'guest':guest,'lies':lies,'around':around,'help':help_,'telly':telly,'typing':typing}[w](b)
         except Exception as e:ok(False,f'{w}: {str(e)[:900]}')
         finally:b.close()
 print(f'{len(bad)} FAILED' if bad else 'All right');sys.exit(1 if bad else 0)

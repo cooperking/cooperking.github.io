@@ -186,7 +186,7 @@
 {"lv":1,"u":2,"t":"Does it need electricity?","p":2,"y":"sort","x":{"g":[{"n":"Yes","l":"Fridge\nTelevision\nToaster"},{"n":"No","l":"Candle\nBook\nSwing"}],"part":""}},
 {"lv":1,"u":2,"t":"How do you wash your hands?","p":2,"y":"order","x":{"l":[{"t":"Wet them"},{"t":"Rub on the soap"},{"t":"Rinse it off"},{"t":"Dry them"}],"top":"First","end":"Last","part":""}},
 {"lv":1,"u":2,"t":"How does a letter get to Grandma?","p":2,"y":"order","x":{"l":[{"t":"You write it"},{"t":"You put it in an envelope"},{"t":"You post it"},{"t":"The postman brings it"}],"top":"First","end":"Last","part":""}},
-{"lv":1,"u":2,"t":"Which is loudest? Put them in order.","p":2,"y":"order","x":{"l":[{"t":"A whisper"},{"t":"Somebody talking"},{"t":"A shout"},{"t":"A rocket taking off"}],"top":"Quietest","end":"Loudest","part":""}},
+{"f":"howloud","lv":1,"u":2,"t":"Which is loudest? Put them in order.","p":2,"y":"order","x":{"l":[{"t":"A whisper"},{"t":"Somebody talking"},{"t":"A shout"},{"t":"A rocket taking off"}],"top":"Quietest","end":"Loudest","part":""}},
 {"lv":1,"u":2,"t":"Make a sentence out of these.","p":2,"y":"order","x":{"l":[{"t":"The big dog"},{"t":"has eaten"},{"t":"all of my"},{"t":"homework."}],"top":"First","end":"Last","part":""}},
 {"lv":1,"u":2,"t":"If today is Saturday, tomorrow is Sunday.","y":"truth","x":{"r":0,"w":["True","False"]}},
 {"lv":1,"u":3,"t":"The day after tomorrow is Friday. What is today?","a":"Wednesday","o":["Thursday","Wednesday","Tuesday","Sunday"],"n":"Then comes Thursday, and then Friday."},
@@ -245,12 +245,12 @@
 {"lv":1,"u":3,"t":"A frigatebird can stay up over the sea for weeks. When does it sleep?","a":"While it’s flying","o":["Never","On a boat","While it’s flying","On a whale"],"n":"It has a very short nap, and then another."},
 {"lv":1,"u":3,"t":"A squirrel buries a nut and never comes back for it. What can happen to the nut?","a":"It grows into a tree","o":["It grows into a tree","It turns to gold","It hatches","It goes bang"],"n":"So squirrels plant trees by accident."},
 {"lv":1,"u":2,"t":"What do many cows have?","a":"A best friend","o":["A best friend","A bicycle","A bedtime story","A birthday cake"],"n":"They get upset when they’re kept apart."},
-{"lv":1,"u":3,"t":"How does an archerfish catch a fly that’s sitting on a leaf?","a":"It spits water at it","o":["It jumps out and barks","It spits water at it","It throws a stone","It climbs the tree"],"n":"It hardly ever misses."},
+{"f":"archerfish","lv":1,"u":3,"t":"How does an archerfish catch a fly that’s sitting on a leaf?","a":"It spits water at it","o":["It jumps out and barks","It spits water at it","It throws a stone","It climbs the tree"],"n":"It hardly ever misses."},
 {"lv":1,"u":3,"t":"Hermit crabs live in old shells. What do they sometimes do when they need bigger ones?","a":"Queue up and swap","o":["Knit a new one","Queue up and swap","Go to the shops","Stop eating"],"n":"They line up in order of size, and everybody moves up one."},
-{"lv":1,"u":3,"t":"A lyrebird at a zoo in Australia learnt to copy a noise that visitors made. What was it?","a":"A baby crying","o":["A sneeze","A song","A baby crying","A snore"],"n":"Lyrebirds copy other birds as well, and even saws."},
-{"lv":1,"u":3,"t":"In a very cold winter, what happens to a wood frog in Alaska?","a":"It freezes, and thaws in spring","o":["It flies south","It freezes, and thaws in spring","It grows fur","It moves indoors"],"n":"Then it hops away."},
+{"f":"lyrebird","lv":1,"u":3,"t":"A lyrebird at a zoo in Australia learnt to copy a noise that visitors made. What was it?","a":"A baby crying","o":["A sneeze","A song","A baby crying","A snore"],"n":"Lyrebirds copy other birds as well, and even saws."},
+{"f":"woodfrog","lv":1,"u":3,"t":"In a very cold winter, what happens to a wood frog in Alaska?","a":"It freezes, and thaws in spring","o":["It flies south","It freezes, and thaws in spring","It grows fur","It moves indoors"],"n":"Then it hops away."},
 {"lv":1,"u":2,"t":"Some babies suck their thumbs. What does a baby elephant suck?","a":"Its trunk","o":["Its tail","Its trunk","Its toes","Its ears"],"n":"It feels nice, just as a thumb does."},
-{"lv":1,"u":3,"t":"Where does a cuckoo lay her eggs?","a":"In another bird’s nest","o":["In another bird’s nest","In a clock","In a rabbit hole","In the sea"],"n":"The other bird does all the work."},
+{"f":"cuckooegg","lv":1,"u":3,"t":"Where does a cuckoo lay her eggs?","a":"In another bird’s nest","o":["In another bird’s nest","In a clock","In a rabbit hole","In the sea"],"n":"The other bird does all the work."},
 {"lv":1,"u":2,"t":"A horse can sleep standing up.","y":"truth","x":{"r":0,"w":["True","False"]},"n":"It lies down as well, for its deepest sleep."},
-{"lv":1,"u":3,"t":"A sloth hardly ever comes down from its tree. What does it come down for?","a":"A poo","o":["A swim","A race","A poo","A new hat"],"n":"About once a week."}
+{"f":"slothtree","lv":1,"u":3,"t":"A sloth hardly ever comes down from its tree. What does it come down for?","a":"A poo","o":["A swim","A race","A poo","A new hat"],"n":"About once a week."}
 ]}

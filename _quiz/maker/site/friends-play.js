@@ -30,7 +30,7 @@ window.quizFriends=p=>{
     return o;
   };
   const dot=t=>{const l=people(),[c,light]=COLOURS[(t.c??Math.max(0,l.findIndex(x=>x.id===t.id)))%12],m=marks(l)[t.id]||'?';return`<b aria-hidden="true" class="${[...m].length>1?'two':''}" style="--c:${c};--i:${light?'#fff':'#1c1420'}">${esc(m)}</b>`};
-  const chip=t=>`<li class="${champ?.win.includes(t.n)?'champ':''}">${dot(t)}<span>${esc(t.n)}${t.id===me()?' (you)':''}</span>${x.host&&t.id!==me()&&!p.tv?`<button type="button" data-f="out" data-id="${esc(t.id)}" aria-label="Remove ${esc(t.n)}">×</button>`:''}</li>`;
+  const chip=t=>`<li class="${champ?.win.includes(t.n)?'champ':''}">${dot(t)}<span>${esc(t.n)}${t.id===me()?' (you)':''}${t.u&&x?.up?` <small>+${x.up[t.u-1]}<i class="vh"> to begin with</i></small>`:''}</span>${x.host&&t.id!==me()&&!p.tv?`<button type="button" data-f="out" data-id="${esc(t.id)}" aria-label="Remove ${esc(t.n)}">×</button>`:''}</li>`;
 
   // ---- A line at the top for a few seconds, with one button or none
   function toast(t,b,ms=5000){
@@ -42,7 +42,7 @@ window.quizFriends=p=>{
   function remove(t){p.send({door:{out:[t.id],lock:true}});undo=t.n;setTimeout(()=>{if(undo===t.n)undo=null},4000)}
   function undone(){const o=undo&&x.door?.out?.find(o=>o.n===undo);if(!o)return;const n=undo;undo=null;toast(`${n} is out, and the game is locked`,{t:'Undo',go:()=>p.send({door:{back:o.id}})})}
   function news(g){
-    if(g.say)toast(g.say);if(g.more)toast(`${g.more} wants more time to answer`,{t:'Give plenty',go:()=>slow(true)});if(!g.came)return;QZ.fx?.('pop');if(!x||x.phase==='wait'||p.frame()?.k==='hold')return p.tell(`${g.came} is in`);
+    if(g.say)toast(g.say);if(g.count){const p_=pace?.p,no=()=>p.send({friends:{hold:p_,no:1}});$('f-toast')?.replaceChildren();toast(`${g.count.n} asks: does “${g.count.t}” count?`,{t:'Yes, count it',go:()=>p.send({friends:{right:g.count.k,p:p_}}),no:'No',not:no,ms:19000})}if(g.more)toast(`${g.more} wants more time to answer`,{t:'Give plenty',go:()=>slow(true)});if(!g.came)return;QZ.fx?.('pop');if(!x||x.phase==='wait'||p.frame()?.k==='hold')return p.tell(`${g.came} is in`);
     const t={id:g.id,n:g.came};toast(`${g.came} has joined`,x.host&&!p.tv?{t:'Remove',go:()=>remove(t)}:null);
   }
 
@@ -78,7 +78,7 @@ window.quizFriends=p=>{
   function draw(){
     const s=document.querySelector('#root #hold .say');if(!s||!x||!p.joined()&&!p.tv)return;const l=people(),alone=l.filter(t=>t.id!==me()).length<1,can=acts(),few=x.least&&l.length<x.least,short=x.needs&&l.length<x.needs?x.needs-l.length:0,h1=s.querySelector('h1'),sub=s.querySelector('.sub');
     champ=reigning();$('hold').classList.toggle('f-can',can);h1.textContent=p.tv?x.t:can?alone?'Now send the link':'They’re coming in':'You’re in!';sub.textContent=p.tv?`${many(x.n)[0].toUpperCase()+many(x.n).slice(1)}${long()}. ${boss()} starts it.`:`${title()}${many(x.n)}${long()}.${can?'':` ${boss()} starts it.`}`;
-    const h=`${can?`<div class="f-do"><button type="button" class="${alone?'solid':'f-lite'}" data-f="send">${alone&&!sent?'Send this to your friends':'Send the link again'}</button>${l.length&&!short?`<button type="button" class="${alone?'f-lite':'solid'}" data-f="start" ${going?'disabled':''}>${going?'Starting…':alone?'Start on your own':'Start'}</button>`:''}</div><p id="f-say" role="status"></p>${x.stand?`<p class="f-note">${esc(by())} isn’t here, so you can start it.</p>`:short?`<p class="f-note">This one needs three of you. ${short===1?'One more':'Two more'}, and you can start.</p>`:few&&!alone?`<p class="f-note">This one is best with ${x.least===3?'three':x.least} or more.</p>`:''}${spent(x.quiz,x.n,'instead')}`:''}${crown()}${l.length?`<div class="meet">${can?'':`<h2>${l.length} here</h2>`}<ul>${l.map(chip).join('')}</ul></div>`:''}${p.tv||!p.joined()?'':time(can)}${can&&x.room!==undefined&&l.length>2?`<div class="f-time" role="group" aria-label="Where you all are"><button type="button" data-f="near" aria-pressed="${x.room}">All in one room</button><button type="button" data-f="far" aria-pressed="${!x.room}">In different places</button></div>`:''}${can&&room()?`<p class="f-note">${room()}</p>`:''}<p class="f-code">${p.tv?'On a phone, open':can?'Or they open':'Anybody else opens'} <b>${esc(site())}</b> and ${p.tv||!can?'types':'type'} the code <b class="f-word">${code}</b></p>${can?'<button type="button" class="f-text" data-f="swap">Play a different game</button>':''}`;
+    const h=`${can?`<div class="f-do"><button type="button" class="${alone?'solid':'f-lite'}" data-f="send">${alone&&!sent?'Send this to your friends':'Send the link again'}</button>${l.length&&!short?`<button type="button" class="${alone?'f-lite':'solid'}" data-f="start" ${going?'disabled':''}>${going?'Starting…':alone?'Start on your own':'Start'}</button>`:''}</div><p id="f-say" role="status"></p>${x.stand?`<p class="f-note">${esc(by())} isn’t here, so you can start it.</p>`:short?`<p class="f-note">This one needs three of you. ${short===1?'One more':'Two more'}, and you can start.</p>`:few&&!alone?`<p class="f-note">This one is best with ${x.least===3?'three':x.least} or more.</p>`:''}${spent(x.quiz,x.n,'instead')}`:''}${crown()}${l.length?`<div class="meet">${can?'':`<h2>${l.length} here</h2>`}<ul>${l.map(chip).join('')}</ul></div>`:''}${p.tv||!p.joined()?'':time(can)}${p.joined()&&x.up&&!p.only()?`<button type="button" class="f-text" data-f="self">${can?'A head start, or a child playing?':'I’d like a head start, or I’m a child'}</button>`:''}${can&&x.room!==undefined&&l.length>2?`<div class="f-time" role="group" aria-label="Where you all are"><button type="button" data-f="near" aria-pressed="${x.room}">All in one room</button><button type="button" data-f="far" aria-pressed="${!x.room}">In different places</button></div>`:''}${can&&room()?`<p class="f-note">${room()}</p>`:''}<p class="f-code">${p.tv?'On a phone, open':can?'Or they open':'Anybody else opens'} <b>${esc(site())}</b> and ${p.tv||!can?'types':'type'} the code <b class="f-word">${code}</b></p>${can?'<button type="button" class="f-text" data-f="swap">Play a different game</button>':''}`;
     let d=s.querySelector('.f-wait');if(!d){d=document.createElement('div');d.className='f-wait';s.append(d)}
     if(d.dataset.h!==h){const at=d.contains(document.activeElement)?document.activeElement.dataset.f:'',said=$('f-say')?.textContent||'';d.dataset.h=h;d.innerHTML=h;if($('f-say'))$('f-say').textContent=said;if(at)d.querySelector(`[data-f="${at}"]`)?.focus()}
     // Who may come in later is there once somebody else has come
@@ -112,33 +112,68 @@ window.quizFriends=p=>{
     document.body.classList.toggle('f-busy',m==='ask'&&own&&!inn.includes(mine));if(m==='told')document.querySelector('#play .q')?.classList.add('f-out');let line='',b='';
     if(m==='ask'){
       const others=wait.filter(id=>id!==mine),has=own&&!!p.said();
-      if(own&&off.includes(mine)&&!has)line='The game goes on while you’re away. Press anything, and it waits for you again.';
-      else if(own&&!inn.includes(mine)){if(has)b=`<button type="button" class="solid" data-f="done">Done</button>`;line=!others.length&&inn.length?has?'Press Done when you’ve finished.':`The others have finished.${x.slow&&stands()>2?' Take your time.':stands()>1?' There’s still time.':''}`:''}
+      if(spell&&spell.q===f.i&&own&&f.phase!=='vote'){line=`Shall we spell it “${spell.to}”?`;b='<button type="button" class="solid" data-f="spell" data-k="1">Yes</button><button type="button" class="f-lite" data-f="spell" data-k="0">No, leave it</button>'}
+      else if(own&&off.includes(mine)&&!has)line='The game goes on while you’re away. Press anything, and it waits for you again.';
+      else if(own&&!inn.includes(mine)){if(has)b=`<button type="button" class="solid" data-f="done">Done</button>`;line=!others.length&&inn.length?has?'Press Done when you’ve finished.':`The others have finished.${x.slow&&stands()>2?' Take your time.':stands()>1?' There’s still time.':''}`:'';if(!has&&f.y==='bluff'&&f.phase!=='vote'&&x.more){b='<button type="button" class="f-lite" data-f="lend">Give me one</button>';line=line||'Nothing comes to mind? One of ours earns half.'}}
       else if(others.length&&inn.length){line=`Waiting for ${and(others.map(nameOf))}`;if(own&&inn.includes(mine)&&others.length<4&&!x.slow&&half())b=`<button type="button" class="f-lite" data-f="nudge" ${nudged===now.p?'disabled':''}>${nudged===now.p?'Asked':'Ask if they’re there'}</button>`}
-      else if(inn.length&&!wait.length)line=`Everyone’s in.${now.on&&own&&['choice','truth','odd','pics','likely','rather','bluff','would'].includes(f.y||(f.o?'choice':''))&&(f.phase==='vote'||!['bluff','would'].includes(f.y))?' You can still change yours.':''}`;
+      else if(inn.length&&!wait.length)line=now.on?`Everyone’s in.${own&&['choice','truth','odd','pics','likely','rather','bluff','would'].includes(f.y||'choice')?' You can still change yours.':''}`:'Everyone’s in';
     }else{
       const need=Math.max(0,(now.need||1)-(now.n||0)),mineNext=pressed===at;if(own)b=`<button type="button" class="solid" data-f="next" ${mineNext?'disabled':''}>${m==='go'?mineNext?'Ready':'I’m ready':mineNext&&need?`${need} more to go`:f.fin?'Who won?':'Next'}</button>`;
       if(now.hold)line=acts()?'The game waits while you decide.':`${now.hold} is deciding whether an answer counts.`;else if(now.n&&!mineNext)line=`${now.n} ${m==='go'?now.n===1?'is ready':'are ready':now.n===1?'has pressed Next':'have pressed Next'}`;
     }
     // What can be done with what people wrote, until it has been done once
-    const lines=m==='told'&&own&&(f.y==='bluff'?(f.r?.l||[]).filter(o=>!o.yes&&o.n.length):f.y==='poll'||f.y==='would'?f.r?.l||[]:f.said?.map(([,n,t])=>({n,t}))||[]),star=(m==='told'&&fun.best?(f.r?.l&&['bluff','poll','would'].includes(f.y)?f.r.l.filter(o=>!o.yes):(f.said||[]).map(([,n,t])=>({n,t}))).filter(tops):[]),reads=f.read&&m==='told'&&!f.fin&&(star.length||f.r?.l&&['bluff','poll','would'].includes(f.y))?f.read===p.me()?.n?star.length?'Read the best one out loud':'Read them out loud to everybody':star.length?`${esc(f.read)} reads the best one out loud`:`${esc(f.read)} reads them out loud`:'',tip=!lines?'':joining>=0?`Now press the one that means the same as “${esc(f.r.l[joining]?.t)}”.`:joins(f)&&lines.length>1?'Two that mean the same? Press one, then the other.':!laughed&&people().length>2&&lines.some(o=>!o.n.includes(p.me()?.n))?`Funny? Press ${FACE} Most laughs: ${f.times||1} ${f.times>1?'points':'point'}.`:mends(f)&&lines.length&&!mended?'Does one of them count as right? Press it.':'',best_=star.length?`${reads?`<b>${reads}:</b> `:'<b>Funniest so far:</b> '}${esc(and(star.slice(0,2).map(o=>`“${o.t}”`)))}`:reads?`<b>${reads}.</b>`:'';
-    const said=m==='told'&&f.said?.length?`<div class="f-said"><h3>Also said</h3><ul>${f.said.map(([k,n,t])=>`<li ${mends(f)?`data-f="right" data-k="${k}" tabindex="0" role="button" aria-label="${esc(t)}, ${esc(and(n))}: count it as right too"`:''}><q>${esc(t)}</q><span>${esc(and(n))}</span>${ha(k,n,t)}${tops({n})?'<b class="f-pt"><span class="vh">Best line</span></b>':''}</li>`).join('')}</ul></div>`:'';
+    const lines=m==='told'&&own&&(f.y==='bluff'?(f.r?.l||[]).filter(o=>!o.yes&&o.n.length):f.y==='poll'||f.y==='would'?f.r?.l||[]:f.said?.map(([,n,t])=>({n,t}))||[]),star=(m==='told'&&fun.best?(f.r?.l&&['bluff','poll','would'].includes(f.y)?f.r.l.filter(o=>!o.yes):(f.said||[]).map(([,n,t])=>({n,t}))).filter(tops):[]),reads=f.read&&m==='told'&&!f.fin&&(star.length||f.r?.l&&['bluff','poll','would'].includes(f.y))?f.read===p.me()?.n?star.length?'Read the best one out loud':'Read them out loud to everybody':star.length?`${esc(f.read)} reads the best one out loud`:`${esc(f.read)} reads them out loud`:'',tip=!lines?'':joining>=0?`Now press the one that means the same as “${esc(f.r.l[joining]?.t)}”.`:joins(f)&&lines.length>1?'Two that mean the same? Press one, then the other.':!laughed&&people().length>2&&lines.some(o=>!o.n.includes(p.me()?.n))?`Funny? Press ${FACE} Most laughs: ${f.times||1} ${f.times>1?'points':'point'}.`:mends(f)&&lines.length&&!mended?'Does one of them count as right? Press it.':'',best_=star.length&&reads&&(p.tv||innerWidth<=700)?`<b>${f.read===p.me()?.n?'Read out':`${esc(f.read)} reads out`}:</b> “${esc(star[0].t)}”`:star.length?`${reads?`<b>${reads}:</b> `:'<b>Funniest so far:</b> '}${esc(and(star.slice(0,star.length>1&&star[0].t.length+star[1].t.length<36?2:1).map(o=>`“${o.t}”`)))}`:reads?`<b>${reads}.</b>`:'';
+    const isMe=n=>n.includes(p.me()?.n),claims=(k,n)=>own&&!acts()&&x.more&&isMe(n)&&claimed!==f.rid+f.i&&['','clues','vowels','first','jumble'].includes(f.y||'');
+    const said=m==='told'&&f.said?.length?`<div class="f-said"><h3>Also said</h3><ul>${[...f.said].sort((a,b)=>isMe(b[1])-isMe(a[1])).map(([k,n,t])=>`<li class="${isMe(n)?'f-me':''} ${claims(k,n)?'f-ask':''}" ${mends(f)?`data-f="right" data-k="${k}" tabindex="0" role="button" aria-label="${esc(t)}, ${esc(and(n))}: count it as right too"`:''}><q>${esc(t)}</q><span>${esc(and(n))}</span>${claims(k,n)?'<button type="button" class="f-lite" data-f="mine">Count mine?</button>':''}<div class="f-hold">${ha(k,n,t)}${tops({n})?'<b class="f-pt"><span class="vh">Best line</span></b>':''}</div></li>`).join('')}</ul></div>`:'';
     const h=`${best_?`<p class="f-star ${star.length?'has':''}" role="status">${best_}</p>`:''}${tip?`<p class="f-tip" role="status">${tip}</p>`:''}${said}${table}${line||b||m==='ask'?`<div class="f-row"><p role="status">${esc(line)}</p>${m==='told'&&now.end?`<em class="f-left" aria-hidden="true">${leftSay(f)}</em>`:''}${b}</div>`:''}`;e.className=m+(f.phase==='vote'&&!f.ans?' vote':'')+(m==='ask'&&(['order','pairs','sort','list','jumble'].includes(f.y)||f.m&&!f.y&&!f.o)?' slim':'')+(m==='ask'&&(f.m||f.y==='pics')?f.m&&f.y==='pics'?' seen four':' seen':'')+(line||b?'':' idle');document.body.classList.toggle('f-mine',m==='told'&&(f.said||[]).some(s=>s[1].includes(p.me()?.n)));
     if(e.dataset.h!==h){const a=e.contains(document.activeElement)?document.activeElement.dataset.f+'|'+(document.activeElement.dataset.k||''):'',was=e.dataset.h;e.dataset.h=h;e.innerHTML=h;if(a){const [k,n]=a.split('|');(e.querySelector(`[data-f="${k}"]${n?`[data-k="${n}"]`:''}:not(:disabled)`)||(p.tv?e.querySelector('button:not(:disabled)'):null))?.focus({preventScroll:true})}if(!was)e.classList.add('fresh')}
-    if(m==='told'&&['bluff','poll','would'].includes(f.y))faces(f);
+    if(m==='told'&&['bluff','poll','would'].includes(f.y)){faces(f);fit()}if(m==='told')tight();
   }
   // Where everything that was said is on the screen itself, so are the buttons to laugh at it
   function faces(f){
     // On a phone what there is to know about the answer stands with the truth, or after everything that was said
     const l=document.querySelector('#root :is(.y-lies,.y-bars)'),yes=l?.querySelector('.y-yes');if(l&&f.ans.n&&!l.querySelector('.f-n')){const e=document.createElement(yes?'p':'li');e.className='f-n';e.textContent=f.ans.n;(yes||l).append(e)}
     document.querySelectorAll('#root :is(.y-lies,.y-bars)>li').forEach((li,j)=>{const k=li.dataset.u===undefined?j:+li.dataset.u,o=li.matches('.y-hush')?null:f.r?.l?.[k];if(!o||o.yes||!o.n.length)return;const h=ha(k,o.n,o.t)+(tops(o)?`<b class="f-pt"><span class="vh">Best line</span></b>`:'');let e=li.querySelector('.f-hold');if(!e){e=document.createElement('div');e.className='f-hold';li.append(e)}if(e.dataset.h!==h){const at=e.contains(document.activeElement);e.dataset.h=h;e.innerHTML=h;if(at)e.querySelector('button')?.focus({preventScroll:true})}
-    li.classList.toggle('f-top',tops(o));
+    li.classList.toggle('f-top',tops(o));li.classList.toggle('f-me',o.n.includes(p.me()?.n));
     if(mends(f)&&f.y==='bluff'&&li.dataset.f!=='right'){li.dataset.f='right';li.dataset.k=k;li.tabIndex=0;li.setAttribute('role','button');li.setAttribute('aria-label',`${o.t}: count it as right too`)}
     if(joins(f)){li.classList.toggle('f-on',joining===k);if(li.dataset.f!=='join'){li.dataset.f='join';li.dataset.k=k;li.tabIndex=0;li.setAttribute('role','button');li.setAttribute('aria-label',`${o.t}: count it with another`)}}
   })}
+  // The largest letters that show all that was written, in one to four columns, and never smaller than can be read from where people sit. When that isn't enough the words run on in one line each,
+  // then a television leaves out the ones that fooled nobody and says how many, and any other screen scrolls. The truth, one's own and the ones that fooled somebody come first
+  let fitted='',watched=null;const sizes=window.ResizeObserver?new ResizeObserver(()=>{fit();tight()}):null,watch=q=>{if(watched!==q&&sizes){sizes.disconnect();sizes.observe(watched=q)}};
+  function fit(){
+    const l=document.querySelector('#root .y-lies'),kb=l?.closest('.kb');if(!kb||hush())return;const q=kb.closest('.q'),li=[...l.children].filter(e=>!e.matches('.y-hush,.f-n,.f-rest')),B=document.body.classList.contains('f-big'),id=[q.clientWidth,q.clientHeight,innerWidth,li.map(e=>e.textContent).join().length,B].join();if(id===fitted&&l.style.getPropertyValue('--fs'))return;fitted=id;watch(q);
+    const tv=p.tv,phone=innerWidth<=700,least=(tv?28:phone?17:20)*(B?1.2:1),low=least,most=Math.max(least,Math.min(tv?44:34,innerWidth*.045)),put=(c,s)=>{l.style.setProperty('--fc',c);l.style.setProperty('--fs',Math.round(s)+'px')},in_=()=>kb.scrollHeight<=kb.clientHeight+2;
+    q.classList.add('f-lies');q.classList.remove('f-dense','f-more');l.querySelector('.f-rest')?.remove();
+    for(const e of li){e.classList.remove('f-gone');e.classList.toggle('f-did',!!e.querySelector('em'));e.classList.toggle('f-wide',phone&&(!!e.querySelector('em')||e.querySelector('b').textContent.length>15))}
+    const find=least=>{const W=kb.clientWidth,wide=tv?210:230;let best=null;for(const c of phone?[2]:[1,2,3,4].filter(c=>W/c>=wide))for(let s=most;s>=least;s-=Math.max(1,(most-least)/9)){put(c,s);if(in_()){if(!best||s>best[1]+1.5)best=[c,s];break}}if(best)put(...best);return!!best};
+    if(tv)q.classList.add('f-dense');if(find(least))return void(kb.scrollTop=0);
+    if(phone){
+      // What there is to know goes under the lines when one's own would be out of sight below it
+      put(2,least);q.classList.add('f-more');kb.scrollTop=0;const own=l.querySelector('.f-me:not(.y-yes)'),n=l.querySelector('.y-yes>.f-n');if(own&&n&&own.getBoundingClientRect().bottom>kb.getBoundingClientRect().bottom-4){const e=document.createElement('li');e.className='f-n';e.textContent=n.textContent;n.remove();l.append(e)}return;
+    }
+    q.classList.add('f-dense');if(!find(low)){
+      if(!tv){put(Math.max(1,Math.min(4,Math.floor(kb.clientWidth/250))),low);q.classList.add('f-more')}
+      else{
+        const n=[...li].reverse(),can=[...n.filter(e=>!e.matches('.f-did,.f-me,.f-top,.y-yes')),...n.filter(e=>e.matches('.f-did')&&!e.matches('.f-top,.f-me,.y-yes')),...n.filter(e=>e.matches('.f-top:not(.f-me)'))],r=document.createElement('li');r.className='f-rest';
+        const cut=c=>{put(c,low);r.remove();for(const e of can)e.classList.remove('f-gone');let k=0;for(const e of can){if(in_())break;e.classList.add('f-gone');r.innerHTML=`<b>And ${++k} more</b>`;l.append(r)}
+          for(const e of [...can].reverse().filter(e=>e.matches('.f-gone'))){e.classList.remove('f-gone');if(in_())r.innerHTML=`<b>And ${--k} more</b>`;else e.classList.add('f-gone')}if(!k)r.remove();return k},best=[2,3].map(c=>[cut(c),c]).sort((a,b)=>a[0]-b[0])[0];cut(best[1]);
+      }
+    }
+    kb.scrollTop=0;
+  }
+  // What was said takes the room there is, and the scores and Next stay in sight under it
+  function tight(){
+    const l=document.querySelector('#f-bar .f-said ul'),s=$('sheet'),q=document.querySelector('#root .q');if(!l)return;if(q)watch(q);l.style.maxHeight='';const least=Math.max(48,(l.querySelector('.f-me')?.offsetHeight||0)+(l.children.length>1?20:2)),low=over=>{if(over>1)l.style.maxHeight=Math.max(least,l.offsetHeight-over)+'px'};
+    low(s.scrollHeight-s.clientHeight);if(q&&innerWidth<=700)low(Math.max(q.scrollHeight-q.clientHeight,q.querySelector('.kb')?q.querySelector('.kb').scrollHeight-q.querySelector('.kb').clientHeight:0));
+  }
+  addEventListener('resize',()=>{for(const t of [80,350])setTimeout(()=>{fit();tight()},t)});
   // Whether a line has the most laughs, which earns its writer a point
   const tops=o=>!!fun.best&&o.n.some(n=>fun.best.includes(people().find(t=>t.n===n)?.id));
   // Whoever has the say can count two answers as one
+  let spell=null,claimed='',lending=false;
+  // Asks for one of the game's own. A box that has the highlight gives it up for a moment, so that the words can come into it
+  const lend=()=>{lending=true;p.send({friends:{lie:pace.p}})},lent=()=>{lending=false;const i=document.activeElement;if(i?.closest?.('#sheet .yin')){i.blur();setTimeout(()=>i.isConnected&&i.focus({preventScroll:true}))}};
   const joins=f=>acts()&&f?.k==='q'&&f.y==='poll'&&!!f.ans&&(f.r?.l||[]).length>1;
   // Whoever has the say can count a wrong answer as right, where answers are typed
   const mends=f=>acts()&&!!x.had&&f?.k==='q'&&!!f.ans&&(!f.y&&!f.o||['clues','vowels','first','jumble','bluff'].includes(f.y));let mended=false;
@@ -148,19 +183,27 @@ window.quizFriends=p=>{
   function poked(m){toast(`Are you there? ${m.n} is asking`,{t:'I’m here',go:()=>p.send({friends:{here:1}})});try{navigator.vibrate?.(60)}catch{}}
 
   // ---- Once the scores are up: the best of what was said, and another game. One person chooses it. The others see that, and say what they fancy
-  // staying: somebody at a television has said that they are there for the next game
+  // Something true about everybody, one's own first
   let staying=false;
+  const own_e=e=>e[2]===me()&&!p.only(),about=f=>(f.each||[]).filter(e=>e&&e[1]),ownLine=f=>{const e=about(f).find(own_e);return e?`<p class="f-own"><b>You</b> ${esc(e[1].replace(/^was /,'were '))}.</p>`:''},each=f=>{const l=about(f).filter(e=>!own_e(e));return l.length?`<section class="f-each"><h2>One thing about ${l.length===about(f).length?'each of you':'each of the others'}</h2><ul>${l.map(e=>`<li><b>${esc(e[0])}</b> ${esc(e[1])}</li>`).join('')}</ul></section>`:''};
+  const stay=()=>`<p>${esc(boss())} is choosing the next game, on a phone.${staying?' It begins here by itself.':''}</p><div class="f-next"><button type="button" class="solid" data-f="stay">${staying?'You’re staying':'Stay for the next game'}</button><button type="button" class="f-lite" data-f="bye">Leave</button></div>`;
   function after(){
     const f=p.frame(),last=f?.k==='board'&&!!f.last&&p.joined()&&!!x,box=$('after');let e=$('f-after');document.body.classList.toggle('f-end',last);if(!last){e?.remove();return}$('own').hidden=$('gohome').hidden=$('save').hidden=true;box.hidden=false;
     if(!e){e=document.createElement('div');e.id='f-after';box.prepend(e);if(!p.tv)record(f);else setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('f-after')?.querySelector('[data-f=stay]')?.focus({preventScroll:true})})}
     const best=(f.best||[]),likes=(x.likes||[]).filter(l=>game(l[1])),want=[...new Set(likes.map(l=>l[1]))].map(id=>[id,likes.filter(l=>l[1]===id).map(l=>l[2]===me()?'you':l[0])]).sort((a,b)=>b[1].length-a[1].length),fancy=([id,n])=>{const only=n.length===1&&n[0]==='you';return`${esc(and([...n].sort(a=>a==='you'?-1:0)).replace(/^you/,'You'))} would like to play ${esc(game(id))}`};
-    const mineLike=likes.find(l=>l[2]===me())?.[1],h=`${best.length?`<section class="f-best"><h2>${best.length>1?'The funniest answers':'The funniest answer'}</h2><ul>${best.map(b=>`<li><small>${esc(b.q)}</small><q>${esc(b.t)}</q><p><b>${esc(and(b.n))}</b>${b.f?`, who fooled ${b.f===1?'one of you':`${b.f} of you`}`:''}${b.h?` <span class="f-ha">${FACE}<i>${b.h}</i></span>`:''}</p></li>`).join('')}</ul></section>`:''}${p.tv?`<p>${esc(boss())} is choosing the next game, on a phone.${staying?' It begins here by itself.':''}</p><div class="f-next"><button type="button" class="solid" data-f="stay">${staying?'You’re staying':'Stay for the next game'}</button><button type="button" class="f-lite" data-f="bye">Leave</button></div>`:`<div class="f-next ${acts()?'':'f-guest'}">${acts()?`${x.no&&!going?`<p role="status">${esc(NO[x.no]||NO.busy)} You can still <a href="solo.html">play on your own</a>.</p>`:x.stand?`<p>${esc(by())} has gone, so the next one is yours to choose.</p>`:''}${want.slice(0,2).map(w=>`<div class="f-like"><p>${fancy(w)}${/[?!]$/.test(game(w[0]))?'':'.'} Play that:</p><span>${[5,10].map(n=>`<button type="button" class="solid" data-f="again" data-q="${esc(w[0])}" data-n="${n}" aria-label="Play ${esc(game(w[0]))}, ${QZ.gameOf(w[0]).turns?n>5?'two turns each':'one turn each':many(n)}" ${going?'disabled':''}><b>${QZ.gameOf(w[0]).turns?n>5?'Two turns':'One turn':`${n} questions`}</b><small>about ${QZ.GAMES.minutes(QZ.gameOf(w[0]),n,x.slow)} minutes</small></button>`).join('')}</span></div>`).join('')}<button type="button" class="${want.length?'f-lite':'solid'}" data-f="pick" ${going?'disabled':''}>${going?'Getting it ready…':'Choose the next game'}</button><button type="button" class="f-lite" data-f="again" ${going?'disabled':''}><b>Play this again</b><small>${x.mins?`about ${x.mins} minutes`:`${x.n} questions`}</small></button>${spent(x.quiz,x.n,'again')}${room()?`<p class="f-note">${room()}</p>`:''}`
-      :`<p role="status"><b>${esc(boss())} is choosing the next game.</b> Stay on this page.${want.slice(0,3).map(w=>` ${fancy(w)}${/[?!]$/.test(game(w[0]))?'':'.'}`).join('')}</p><button type="button" class="${mineLike?'f-lite':'solid'}" data-f="like">${mineLike?'Choose something else':'Say what you’d like to play'}</button>`}<button type="button" class="f-lite" data-f="card">${best.length?'Send the best bits':'Send the results'}</button><button type="button" class="f-lite" data-f="bye">Leave</button></div><p id="f-sent" role="status"></p>`}`;
+    const mineLike=likes.find(l=>l[2]===me())?.[1],h=`${ownLine(f)}${p.tv?stay():''}${best.length?`<section class="f-best"><h2>${best.length>1?'The funniest answers':'The funniest answer'}</h2><ul>${best.map(b=>`<li><small>${esc(b.q)}</small><q>${esc(b.t)}</q><p><b>${esc(and(b.n))}</b>${b.f?`, who fooled ${b.f===1?'one of you':`${b.f} of you`}`:''}${b.h?` <span class="f-ha">${FACE}<i>${b.h}</i></span>`:''}</p></li>`).join('')}</ul></section>`:''}${p.tv?'':`<div class="f-next ${acts()?'':'f-guest'}">${acts()?`${x.no&&!going?`<p role="status">${esc(NO[x.no]||NO.busy)} You can still <a href="solo.html">play on your own</a>.</p>`:x.stand?`<p>${esc(by())} has gone, so the next one is yours to choose.</p>`:''}${want.slice(0,2).map(w=>`<div class="f-like"><p>${fancy(w)}${/[?!]$/.test(game(w[0]))?'':'.'} Play that:</p><span>${[5,10].map(n=>`<button type="button" class="solid" data-f="again" data-q="${esc(w[0])}" data-n="${n}" aria-label="Play ${esc(game(w[0]))}, ${QZ.gameOf(w[0]).turns?n>5?'two turns each':'one turn each':many(n)}" ${going?'disabled':''}><b>${QZ.gameOf(w[0]).turns?n>5?'Two turns':'One turn':`${n} questions`}</b><small>about ${QZ.GAMES.minutes(QZ.gameOf(w[0]),n,x.slow)} minutes</small></button>`).join('')}</span></div>`).join('')}<button type="button" class="${want.length?'f-lite':'solid'}" data-f="pick" ${going?'disabled':''}>${going?'Getting it ready…':'Choose the next game'}</button><button type="button" class="f-lite" data-f="again" ${going?'disabled':''}><b>Play this again</b><small>${x.mins?`about ${x.mins} minutes`:`${x.n} questions`}</small></button>${spent(x.quiz,x.n,'again')}${room()?`<p class="f-note">${room()}</p>`:''}`
+      :`<p role="status"><b>${esc(boss())} is choosing the next game.</b> Stay on this page.${want.slice(0,3).map(w=>` ${fancy(w)}${/[?!]$/.test(game(w[0]))?'':'.'}`).join('')}</p><button type="button" class="${mineLike?'f-lite':'solid'}" data-f="like">${mineLike?'Choose something else':'Say what you’d like to play'}</button>`}<button type="button" class="f-lite" data-f="card">${best.length?'Send the best bits':'Send the results'}</button>${x.up&&!p.only()?`<button type="button" class="f-text" data-f="self">${acts()?'A head start, or a child playing?':'A head start for me'}</button>`:''}<button type="button" class="f-lite" data-f="bye">Leave</button></div><p id="f-sent" role="status"></p>`}${each(f)}`;
     if(e.dataset.h!==h){const at=e.contains(document.activeElement)?document.activeElement.dataset.f:'';e.dataset.h=h;e.innerHTML=h;if(at)e.querySelector(`[data-f="${at}"]:not(:disabled)`)?.focus({preventScroll:true})}rows();
   }
   // Every row of the final scores has a place on the screen, in two columns when there isn't the height for one
+  let led=null;const leads=window.ResizeObserver?new ResizeObserver(()=>rows()):null;
   function rows(){
-    const l=$('lead');if(!l||!document.body.classList.contains('f-end'))return;const n=l.children.length,h=l.clientHeight-6,two=n>4&&h/n<27,k=two?Math.ceil(n/2):n;
+    const l=$('lead');if(!l||!document.body.classList.contains('f-end'))return;const n=l.children.length;if(led!==l&&leads){leads.disconnect();leads.observe(led=l)}
+    // On a television, which nobody scrolls, what doesn't fit with the scores isn't shown
+    if(p.tv){const o=['.f-each','.f-best'].map(s=>$('f-after')?.querySelector(s)).filter(Boolean),need=(n>4?Math.ceil(n/2):n)*42+10;for(const e of o)e.hidden=false;for(const e of o)if(l.clientHeight<need||$('after').scrollHeight>$('after').clientHeight+2)e.hidden=true}
+    // On any other screen the scores have the height they need, and what is under them scrolls
+    else{const a=$('after'),s=l.closest('#root').getBoundingClientRect(),free=innerHeight-($('strip').offsetHeight||0),k=n>4?Math.ceil(n/2):n;a.style.maxHeight=Math.max(150,Math.min(free*.66,free-(l.getBoundingClientRect().top-s.top)-k*27-14))+'px'}
+    const h=l.clientHeight-6,low=p.tv?40:27,two=n>(p.tv?3:4)&&h/n<low,k=two?Math.ceil(n/2):n;
     l.classList.toggle('f-two',two);l.style.setProperty('--k',k);const rh=Math.max(22,Math.min(innerHeight*.09,h/k));l.style.setProperty('--rh',rh.toFixed(1)+'px');l.classList.toggle('f-tight',rh<46);
   }
   addEventListener('resize',()=>setTimeout(rows,60));
@@ -179,11 +222,14 @@ window.quizFriends=p=>{
   function sure(h,t,yes,go){const d=box('f-sure',`<h2>${esc(h)}</h2><p>${esc(t)}</p><div><button type="button" class="solid" data-y>${esc(yes)}</button><button type="button" class="f-lite" data-close>Go on playing</button></div>`);d.querySelector('[data-y]').onclick=()=>{d.close();go()}}
   // Leaving tells the others, and takes this page home
   function bye(){p.send({friends:{bye:1}});p.store.set('quiz-team-'+code,null);setTimeout(()=>{location.href='./'},150)}
-  {const m=[['f-men',`Who’s in, and the code: ${code}`,who],['f-skip','Skip this question',()=>pace&&p.send({friends:{skip:pace.p}})],['f-more','Ask for more time',()=>{if(acts())slow(true);else{asked=true;p.send({friends:{more:1}})}}],['f-stop','Stop the game',()=>sure('Stop the game?','Everyone goes straight to the scores.','Stop it',()=>p.send({friends:{stop:1}}))],['f-bye','Leave the game',()=>x?.phase==='play'?sure('Leave the game?','The others carry on. The link brings you back.','Leave',bye):bye()]];
+  {const m=[['f-men',`Who’s in, and the code: ${code}`,who],['f-skip','Skip this question',()=>pace&&p.send({friends:{skip:pace.p}})],['f-more','Ask for more time',()=>{if(acts())slow(true);else{asked=true;p.send({friends:{more:1}})}}],['f-pause','Pause for everybody',()=>p.send({friends:{pause:1}})],['f-big','Larger letters',()=>big(!document.body.classList.contains('f-big'))],['f-stop','Stop the game',()=>sure('Stop the game?','Everyone goes straight to the scores.','Stop it',()=>p.send({friends:{stop:1}}))],['f-bye','Leave the game',()=>x?.phase==='play'?sure('Leave the game?','The others carry on. The link brings you back.','Leave',bye):bye()]];
     for(const [id,t,go] of m.reverse()){const b=document.createElement('button');b.id=id;b.type='button';b.textContent=t;b.hidden=true;$('menu').prepend(b);b.onclick=()=>{$('menu').hidden=true;go()}}}
   document.addEventListener('click',e=>{
     const b=e.target.closest?.('[data-f]');if(!b||b.disabled)return;const k=b.dataset.f;
-    if(k==='stay'){staying=true;after();p.tell('You’re staying. The next game begins here by itself.')}else if(k==='near'||k==='far'){if(!x)return;x={...x,room:k==='near'};p.send({friends:{room:k==='near'}});draw()}else if(k==='usual'||k==='slow'){if(!x)return;x={...x,slow:k==='slow'};slow(k==='slow');draw()}else if(k==='more'){asked=true;p.send({friends:{more:1}});draw()}else if(k==='instead'){const w={...last(),quiz:b.dataset.q};p.send({friends:{swap:w}})}
+    if(k==='spell'&&pace){spell=null;p.send({friends:{spell:pace.p,...(b.dataset.k==='1'?{yes:1}:{})}});bar()}
+    else if(k==='lend'&&pace)lend();else if(k==='mine'&&pace){claimed=p.frame().rid+p.frame().i;p.send({friends:{mine:pace.p}});bar()}
+    else if(k==='go'){p.send({friends:{go:1}})}else if(k==='stay'){staying=true;after();p.tell('You’re staying. The next game begins here by itself.')}else if(k==='self')self();
+    else if(k==='near'||k==='far'){if(!x)return;x={...x,room:k==='near'};p.send({friends:{room:k==='near'}});draw()}else if(k==='usual'||k==='slow'){if(!x)return;x={...x,slow:k==='slow'};slow(k==='slow');draw()}else if(k==='more'){asked=true;p.send({friends:{more:1}});draw()}else if(k==='instead'){const w={...last(),quiz:b.dataset.q};p.send({friends:{swap:w}})}
     else if(k==='right'&&pace){const i=+b.dataset.k,o=p.frame().y==='bluff'?p.frame().r?.l?.[i]?.t:p.frame().said?.find(s=>s[0]===i)?.[2],at=pace.p;if(o){$('f-toast')?.replaceChildren();p.send({friends:{hold:at}});toast(`Does “${o}” count as right?`,{t:'Yes, count it',go:()=>{mended=true;p.send({friends:{right:i,p:at}})},no:'No',not:()=>{mended=true;p.send({friends:{hold:at,no:1}});bar()},ms:19000})}}
     else if(k==='send')share(b);else if(k==='start'){going=true;p.send({friends:{start:1}});draw();setTimeout(()=>{if(going){going=false;draw()}},4000)}
     else if(k==='again')next(b.dataset.q?{...last(),quiz:b.dataset.q,n:+b.dataset.n||last().n}:0);else if(k==='pick'||k==='like'||k==='swap')pick(k);
@@ -196,8 +242,8 @@ window.quizFriends=p=>{
     else if(k==='lock')p.send({door:{lock:!x?.door?.on}});else if(k==='free')p.send({door:{free:!x?.free}});else if(['let','no','back'].includes(k))p.send({door:{[k]:b.dataset.id}});
   });
   function all(){
-    const play=x?.phase==='play',on=!!x&&p.joined()&&!p.tv;draw();after();bar();$('f-men').hidden=!on||x.phase==='wait';$('f-bye').hidden=!on;for(const i of ['f-skip','f-stop'])$(i).hidden=!on||!play||!acts();$('f-more').hidden=!on||!play||x.slow||!x.had||asked&&!acts();$('f-more').textContent=acts()?'Give more time to answer':'Ask for more time';
-    if(play)for(const i of ['f-pick'])if($(i)?.open)$(i).close();if(!play&&$('f-sure')?.open)$('f-sure').close();if(list?.open)who();knock();undone();if($('f-pick')?.open)picking?.likes(likes_());
+    const play=x?.phase==='play',on=!!x&&p.joined()&&!p.tv;draw();after();bar();$('f-men').hidden=!on||x.phase==='wait';$('f-bye').hidden=!on;for(const i of ['f-skip','f-stop'])$(i).hidden=!on||!play||!acts();{const some=!!x&&p.joined();$('f-pause').hidden=!some||!play||!x.more||p.only();$('f-big').hidden=!some;$('f-big').textContent=document.body.classList.contains('f-big')?'Ordinary letters':'Larger letters';if(p.tv)$('f-bye').hidden=!some}$('f-more').hidden=!on||!play||x.slow||!x.had||asked&&!acts();$('f-more').textContent=acts()?'Give more time to answer':'Ask for more time';
+    if(play)for(const i of ['f-pick','f-self'])if($(i)?.open)$(i).close();if(!play&&$('f-sure')?.open)$('f-sure').close();if(list?.open)who();knock();undone();if($('f-pick')?.open)picking?.likes(likes_());
   }
 
   // ---- A picture of the best bits, to send. It can go anywhere, so it names nobody who played, and has the site's address and not the game's
@@ -222,6 +268,31 @@ window.quizFriends=p=>{
     return new Promise((y,n)=>c.toBlob(b=>b?y(b):n(new Error('blob')),'image/png'));
   }
 
+  // ---- A pause for everybody, which anybody can end
+  function halt(){
+    const o=pace?.paused;let e=$('f-halt');if(!o){if(e){e.remove();clearInterval(halts)}return}if(e&&e.dataset.at===String(o.until))return;if(!e){e=document.createElement('div');e.id='f-halt';e.className='flow';e.setAttribute('role','dialog');e.setAttribute('aria-labelledby','f-hh');document.body.append(e)}
+    e.dataset.at=o.until;const own=o.n===p.me()?.n;e.innerHTML=`<h1 id="f-hh">Paused</h1><p>${own?'You':esc(o.n)} pressed Pause. Nothing is lost, and nobody loses time.</p><p class="f-hl"></p>${p.only()?'':'<button type="button" class="solid" data-f="go">Carry on</button>'}`;$('menu').hidden=true;
+    const say=()=>{const n=Math.max(1,Math.round((o.until-Date.now()-(QZ.skew||0))/60000)),l=e.querySelector('.f-hl'),t=`It carries on by itself in ${n} ${n===1?'minute':'minutes'}.`;if(l&&l.textContent!==t)l.textContent=t};say();clearInterval(halts);halts=setInterval(say,5000);p.tell(`${o.n} has paused the game`);e.querySelector('button')?.focus({preventScroll:true});
+  }
+  let halts=0;
+  // ---- A head start, and a child who is playing
+  const SELF='quiz-friends-self',self_=()=>{const o=guest?null:p.store.get(SELF);return{...([1,2].includes(o?.u)?{u:o.u}:{}),...(o?.y===true?{y:true}:{})}};
+  function self(){
+    const all=acts(),l=all?people():people().filter(t=>t.id===me()),up=x.up||[3,6],d=box('f-self',`<h2>A head start</h2><p>Points to begin with, so that everybody has a chance. All of you see it.</p><ul>${l.map(t=>`<li data-id="${esc(t.id)}">${dot(t)}<span>${esc(t.id===me()?'You':t.n)}</span><div class="f-pts" role="group" aria-label="Points for ${esc(t.n)}">${[0,1,2].map(u=>`<button type="button" data-u="${u}" aria-pressed="${(t.u||0)===u}">${u?`+${up[u-1]}`:'None'}</button>`).join('')}</div><button type="button" class="f-kid" data-kid aria-pressed="${!!x.kids?.includes(t.id)}">${t.id===me()?'I’m under 13':'Under 13'}</button></li>`).join('')}</ul><p>When somebody under 13 is playing, some questions are ones that children know best, and none are the hardest.</p><button type="button" class="solid" data-close>Done</button>`);
+    d.onclick=e=>{const b=e.target.closest('[data-u],[data-kid]'),li=b?.closest('li');if(!li)return;const id=li.dataset.id,o={};if(b.dataset.u!==undefined){o.u=+b.dataset.u;for(const c of li.querySelectorAll('[data-u]'))c.setAttribute('aria-pressed',c===b)}else{o.y=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',o.y)}
+      p.send({friends:{self:{id,...o}}});if(id===me()&&!guest)p.store.set(SELF,{...self_(),...o})};
+  }
+  // ---- Larger letters, which this device remembers
+  const large=()=>{try{return+(localStorage.getItem('quiz-size')||1)>1}catch{return false}};
+  function big(on){document.body.classList.toggle('f-big',on);try{localStorage.setItem('quiz-size',on?'1.25':'')}catch{}$('f-big').textContent=on?'Ordinary letters':'Larger letters';dispatchEvent(new Event('resize'));setTimeout(()=>{bar();after()},60)}
+  // ---- How this device did with the question on the screen: what it earned, and what is kept of it for My answers
+  function verdict(){
+    const f=p.frame(),id=me();if(f?.k!=='q'||!f.ans||!id)return null;const s=(f.score||[]).find(s=>s[0]===id),n=s?s[3]:f.won?.[id];if(n===undefined)return null;const mark=f.r?.s?.find(s=>s[0]===p.me().n)?.[1],pts=`${num(n)} ${n===1||n===.5?'point':'points'}`;
+    return n>0?mark!==undefined&&mark<1&&!(f.stage>0)?{k:'some',n,w:`Partly right: ${pts}`}:{k:'yes',n,w:`Right: ${pts}`}:{k:'no',n:0,w:'Not this time'};
+  }
+  const mineKey='quiz-friends-mine-'+code;
+  function record_(t){const f=p.frame(),v=verdict();if(!v||!t)return;const o=p.store.get(mineKey)||{},id=f.rid+'/'+f.i,a=String(f.ans.a||'').split(' / ')[0],own=f.y==='bluff'||f.y==='would'||['likely','poll','rather'].includes(f.y),e=[String(t).slice(0,80),v.k,own?v.n?`${num(v.n)} ${v.n===1?'point':'points'}`:'No points':v.k==='no'?`Not this time. It was ${a}`:v.w];if(JSON.stringify(o[id])!==JSON.stringify(e)){o[id]=e;p.store.set(mineKey,o)}}
+
   // ---- The same name on another device: the same person, or somebody else with it
   let able=false;
   function twin(){
@@ -235,7 +306,7 @@ window.quizFriends=p=>{
   const SHUT={out:()=>[`${by()} has taken you out of this game`,'You can start one of your own.'],late:()=>['Nobody started it in time','Links close after twenty-five minutes of waiting. A new one takes a moment.'],over:()=>['This game has finished','Its link closes ten minutes after the last scores.'],time:()=>['This game ran out of time','One game can last forty-five minutes at most.'],none:()=>['There’s no game at this link','It may have finished a while ago.'],busy:()=>['This game has closed','It had more going on than one game can carry.']};
   function gone(k){
     const [h,t]=(SHUT[k]||SHUT.over)();let e=$('f-over');if(!e){e=document.createElement('div');e.id='f-over';e.className='flow';document.body.append(e)}
-    for(const i of ['f-pick','f-who','f-sure','f-twin'])$(i)?.close?.();for(const i of ['join','lost'])$(i).hidden=true;e.innerHTML=`<h1 tabindex="-1">${esc(h)}</h1>${t?`<p>${esc(t)}</p>`:''}${p.tv?'':'<div class="row"><a class="solid" href="friends.html">Start another game</a><a class="f-lite" href="solo.html">Play on your own</a></div>'}`;e.querySelector('h1').focus();
+    $('f-halt')?.remove();for(const i of ['f-pick','f-who','f-sure','f-twin','f-self'])$(i)?.close?.();for(const i of ['join','lost'])$(i).hidden=true;e.innerHTML=`<h1 tabindex="-1">${esc(h)}</h1>${t?`<p>${esc(t)}</p>`:''}${p.tv?'':'<div class="row"><a class="solid" href="friends.html">Start another game</a><a class="f-lite" href="solo.html">Play on your own</a></div>'}`;e.querySelector('h1').focus();
   }
   // What to do now in this game, for How do I…?, and how somebody else comes in
   function help(){
@@ -243,8 +314,9 @@ window.quizFriends=p=>{
     return{code,site:site(),up:f?.act?.n||'',now:x.phase==='wait'?can?l.length<2?'Press Send this to your friends. When they’re here, press Start.':short?'Wait for one more person. Then press Start.':'When everybody is here, press Start.':`Wait. ${boss()} presses Start when everybody is here.`
       :m==='go'?'Read how the game works. Then press I’m ready.':m==='told'?f.read===p.me()?.n?'Read the answers out loud. Then press Next.':'Look at the answers. Press Next when you’ve finished, or wait.':f?.k==='board'&&f.last?can?'Press Choose the next game, or Leave.':`Wait. ${boss()} is choosing the next game.`:m==='ask'&&pace?.in?.includes(me())&&p.said()?'Your answer is in. Wait for the others.':''};
   }
-  document.body.classList.add('friends');
+  document.body.classList.add('friends');document.body.classList.toggle('f-big',large());
   return{
+    verdict,record:record_,self:self_,lends:()=>{const f=p.frame();return!!pace&&!!x?.more&&f?.k==='q'&&f.y==='bluff'&&f.phase!=='vote'&&!f.ans},lend,kept:(r,q)=>(p.store.get(mineKey)||{})[r+'/'+q]||null,
     help,
     draw:all,after,bar,
     // What stands under the question on this page: a place for the people and the buttons, filled in by bar()
@@ -261,7 +333,8 @@ window.quizFriends=p=>{
       // What this device has had goes with its first word in a game, and again whenever the link does
       if(m.friends)able=!!m.friends.had;if(m.team&&able&&!guest)p.send({had:QZ.seen?.pack()||''});if(m.team)$('f-twin')?.close();
       if(m.friends){const was=x?.phase;x=m.friends;if(x.phase!==was||x.no)going=false;if(x.phase!==was)$('f-toast')?.replaceChildren();if(!was)p.back?.();if(x.phase==='wait'&&was&&was!=='wait')asked=false;if(x.why==='twin'||x.why==='same')twin();else if(x.why){$('tm').textContent=x.why==='full'?'This game has all the people it can take.':'That name won’t do. Try another.'}}
-      if(m.frame)staying=false;if(m.pace){pace=m.pace;if(pace.end)p.clock({end:pace.end,len:pace.len});setTimeout(bar)}
+      if(m.ans&&lending)lent();if(m.spell){spell=m.spell;QZ.fx?.('pop')}if(m.ans&&spell&&m.ans.q===spell.q)spell=null;if(m.frame){spell=null;staying=false}
+      if(m.pace){pace=m.pace;halt();if(pace.end)p.clock({end:pace.end,len:pace.len});setTimeout(bar)}
       if(m.fun&&m.fun.p===pace?.p){fun=m.fun;bar()}if(m.game)news(m.game);if(m.poke)poked(m.poke);
       if(m.friends||m.teams)setTimeout(all);
     },

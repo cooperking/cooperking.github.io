@@ -90,7 +90,12 @@ with sync_playwright() as pw:
         p=back_in('The Herons',390,844);forward(lambda:'odd one out' in p.inner_text('#root'));p.wait_for_timeout(9000);p.evaluate(mine);p.wait_for_timeout(600);shot(p,'back');p.click('.bk-x')
         forward(lambda:'Shortest first' in p.inner_text('body') and p.locator('#sheet .y-in, #sheet .yin').count()>0)
         shot(p,'order');p.context.close();h.context.close()
-        e=open_(f'edit.html?at=which002#{code}-{key}',1280,800);until(e,"()=>document.querySelectorAll('#main .q').length>2");e.locator('#main .q textarea').first.focus();shot(e,'edit',1280,78);e.click('#sets [data-at=order]');shot(e,'order-page',1280,78)
+        e=open_(f'edit.html?at=which002#{code}-{key}',1280,800);until(e,"()=>document.querySelectorAll('#main .q').length>2");e.locator('#main .q textarea').first.focus();shot(e,'edit',1280,78);e.context.close()
+        # The first page on a phone: ready, with every extra on, and with two things left
+        R=[RD(f'whole{n:03}',t,n,a,'each',[Q(f'{t}, question {i}?','Yes') for i in range(1,9)]) for n,(t,a) in enumerate((('Around the house',14),('Which is it?',8),('In the right order',5),('Music from films',3)))];on={'on':True};L=json.loads(json.dumps(R));L[1]['q'][2]['a']='';L[3]['q']=[]
+        for name,rs,extra in (('whole',R,dict(intro={**QUIZ['intro'],**on},prank={**on,'name':'Robin','want':'More quiz'},when=int(time.mktime((2026,12,31,19,30,0,0,0,-1))*1000))),('left',L,{})):
+            c,k=newquiz(**{**QUIZ,'rounds':rs,**extra});e=open_(f'edit.html#{c}-{k}',390,844);e.wait_for_selector('#stand h2');e.wait_for_timeout(700);shot(e,name);e.context.close()
+            if name=='whole':e=open_(f'edit.html#{c}-{k}',1280,800);e.wait_for_selector('#stand h2');e.wait_for_timeout(900);shot(e,'order-page',1280,78);e.context.close()
         b.close()
 for d in did:print(*d)
 print(sum(d[2] for d in did),'bytes')

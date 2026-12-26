@@ -35,7 +35,7 @@ function words(v,names=[],n=3,only=false){
   if(all.includes(' '))for(const x of ranked(all).slice(0,n))add(titled(x.t),0);for(const x of ranked(last).slice(0,n+1))add(titled(x.t),v.length-last.length);
   return out;
 }
-// ---- The keys. set: 'code' for the letters of a code, 'words', or one of FIGURES. o: {done words on the last button, back whether letters can be gone back to, own whether the TV's own keyboard has a key}
+// ---- The keys. set: 'code' for the letters of a code, 'words', or one of FIGURES. o: {done words on the last button, back whether letters can be gone back to, own whether the TV's own keyboard has a key, skip words on a button that goes on to the next question}
 function board(set,o={}){
   const fig=!!FIGURES[set],e=make('div',`pad pad-${set==='code'?'code':fig?'figures':'words'}`);e.setAttribute('role','group');e.setAttribute('aria-label',fig?'Figures':'Letters');
   const put=(b,r,c,w=1)=>{b.style.gridArea=`${r}/${c}/auto/span ${w}`;e.append(b);return b};
@@ -44,10 +44,10 @@ function board(set,o={}){
     const f=FIGURES[set],m=f.more||[],x=f.ages?5:4;[...'123456789'].forEach((k,i)=>put(key(k,k),(i/3|0)+1,i%3+1));put(key('0','0'),4,2);const last=(b,n)=>{b.style.gridArea=`1/${n}/span 4/auto`;e.append(b)};if(m[0])put(key(m[0],m[0]),4,1);if(m[1])put(key(m[1],m[1]),4,3);
     if(f.ages){e.classList.add('pad-year');f.ages.forEach((k,i)=>put(key(k+'_',k+'__'),i+1,4))}
     if(f.pick){const g=make('div','pad-pick');g.setAttribute('role','group');g.setAttribute('aria-label',set==='year'?'Before or after the year 1':'Morning or afternoon');g.append(...f.pick.map(k=>key(k,k,'side')));put(g,1,x+1)}
-    if(o.back)put(key('abc','A B C','side'),1,x+1);put(key('back','Delete','side'),2,x+1);if(o.done)last(key('done',o.done,'go side'),x);return e;
+    if(o.back)put(key('abc','A B C','side'),1,x+1);put(key('back','Delete','side'),2,x+1);if(o.skip)put(key('skip',o.skip,'side'),3,x+1);if(o.done)last(key('done',o.done,'go side'),x);return e;
   }
   [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].forEach((k,i)=>put(key(k,k),(i>>3)+1,i%8+1));put(key(' ','Space','mid'),4,3,2);put(key('back','Delete','mid'),4,5,2);put(key('123','1 2 3','mid'),4,7,2);
-  if(o.done){const b=key('done',o.done,'go side');b.style.gridArea=`1/9/span ${o.own?3:4}/auto`;e.append(b)}return e;
+  if(o.done){const b=key('done',o.done,'go side');b.style.gridArea=`1/9/span ${4-!!o.own-!!o.skip}/auto`;e.append(b)}if(o.skip)put(key('skip',o.skip,'side'),o.own?3:4,9);return e;
 }
 // Three buttons for whole words
 const offers=()=>{const e=make('div','pad-offer');e.append(...[0,1,2].map(()=>key('word','','word')));for(const b of e.children)b.hidden=true;return e};
@@ -65,7 +65,18 @@ function keys(i,done,press){
 }
 // ---- One box at a time, in the quiz. now: {find() the box on the page, name() words above it, done() the last button, finish(box, whether there is anything in it), over whether a page covers the quiz, before what they go in front of, names(), offer, figures}
 let now=null,box=null,ours=false,fresh=false,hold=0,last=0,typedBy='';
-const own=()=>{try{window.QUIZTV?.keyboard?.()}catch{}},native=()=>!!window.QUIZTV?.keyboard||/Tizen|Web0S|BRAVIA|Android TV|Google ?TV/i.test(navigator.userAgent);
+const native=()=>!!window.QUIZTV?.keyboard||/Tizen|Web0S|BRAVIA|Android TV|Google ?TV|\bAFT[A-Z0-9]/i.test(navigator.userAgent);
+// A television brings up its own keyboard over the page as soon as a box that can be typed in has the highlight, and keeps the press of OK for itself. So there a box is only to be read, until the TV's keyboard is asked for or somebody types on a real one. own() asks for it, for the box that has the highlight
+let given=null;
+const give=i=>{if(i&&'held'in i.dataset){i.readOnly=false;delete i.dataset.held}given=i};
+const own=()=>{const i=document.activeElement;if(takes(i)&&'held'in i.dataset){i.blur();give(i);i.focus({preventScroll:true})}try{window.QUIZTV?.keyboard?.()}catch{}};
+if(document.body.classList.contains('tv')){
+  document.addEventListener('focusin',e=>{const i=e.target;if(i===given||!takes(i))return;given=null;if(!i.readOnly){i.readOnly=true;i.dataset.held=''}},true);
+  document.addEventListener('focusout',e=>{if(e.target===given)given=null},true);
+  addEventListener('keydown',e=>{const i=e.target;if(i?.dataset&&'held'in i.dataset&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key.length===1||e.key==='Backspace'))give(i)},true);
+  // OK on a box that nothing on the page has letters for
+  addEventListener('keydown',e=>{const i=e.target;if(!e.defaultPrevented&&(e.key==='Enter'||e.keyCode===23)&&!e.repeat&&i?.dataset&&'held'in i.dataset){e.preventDefault();own()}});
+}
 const at=()=>{const i=now?.find();return i?.isConnected?i:null},$q=s=>box?.querySelector(s);
 function open(o,wait=0){
   shut();now=o;const i=at();if(!i){now=null;return false}const k=kindOf(i);now.set=k!=='words'?k:o.figures&&/^[\d.:]*$/.test(i.value)?'text':'words';
@@ -77,12 +88,12 @@ function open(o,wait=0){
 // For a moment after they come up by themselves the letters take no presses, so that one meant for something else isn't typed
 function still(ms){hold=Date.now()+ms;box?.classList.add('wait');setTimeout(()=>{if(Date.now()>=hold-20)box?.classList.remove('wait')},ms)}
 function draw(k){
-  const e=board(now.set,{done:'Done',back:kindOf(at())==='words',own:native()});if(native()){const b=key('own','TV keyboard','side pad-own');b.style.gridArea=FIGURES[now.set]?`4/${now.set==='year'?6:5}`:'4/9';e.append(b)}box.lastElementChild.replaceWith(e);show();if(k)$q(`[data-k="${k}"]`)?.focus();
+  const e=board(now.set,{done:'Done',back:kindOf(at())==='words',own:native(),skip:now.skip});if(native()){const b=key('own','TV keyboard','side pad-own');b.style.gridArea=FIGURES[now.set]?`4/${now.set==='year'?6:5}`:'4/9';e.append(b)}box.lastElementChild.replaceWith(e);show();if(k)$q(`[data-k="${k}"]`)?.focus();
 }
 // The highlight starts on Done when there is an answer already, so that a press too many changes nothing. An answer that was left half typed is gone on with
 function start(){(at()?.value.trim()&&!now.unfinished?$q('[data-k=done]'):$q(FIGURES[now.set]?FIGURES[now.set].ages?'[data-k="19_"]':'[data-k="5"]':'[data-k=L]'))?.focus({preventScroll:true})}
 function show(){
-  const i=at();if(!box||!i)return;const v=i.value,k=now.set,p=FIGURES[k]?.pick,c=p&&parts(v,k).p,b=$q('.pad-box b'),n=now.name?.()||'',d=$q('[data-k=done]'),t=now.done?.(v.trim())||(v.trim()?'Done':'Skip it');
+  const i=at();if(!box||!i)return;const v=i.value,k=now.set,p=FIGURES[k]?.pick,c=p&&parts(v,k).p,b=$q('.pad-box b'),n=now.name?.()||'',d=$q('[data-k=done]'),t=now.done?.(v.trim())||(v.trim()?'Done':'Skip');
   if(b.textContent!==v){b.textContent=v;$q('.pad-text').scrollLeft=1e6}if($q('input')!==document.activeElement||$q('input').value!==v)$q('input').value=v;
   const [pre,,,post]=$q('.pad-text').children;pre.textContent=i.dataset.pre||'';post.textContent=i.dataset.post||'';const of=$q('.pad-of');if(of.textContent!==n)of.textContent=n;of.hidden=!n;
   if(p)for(const x of $q('.pad-pick').children)x.setAttribute('aria-pressed',c?x.dataset.k===c:k==='year'&&x.dataset.k==='AD');if(d.textContent!==t)d.textContent=t;d.classList.toggle('none',!v.trim());
@@ -95,7 +106,7 @@ function press(x){
   const b=x.target.closest('[data-k]'),k=b?.dataset.k;if(!k)return;x.stopPropagation();type(k,b);
 }
 function type(k,b){
-  const i=at();if(!i)return shut();if(k==='done')return finish();if(k==='own'){$q('input').focus({preventScroll:true});return own()}
+  const i=at();if(!i)return shut();if(k==='done')return finish();if(k==='skip'){const o=shut();return o?.now.skipped?.()}if(k==='own'){$q('input').focus({preventScroll:true});return own()}
   if(k==='123'||k==='abc'){now.set=k==='abc'?'words':'text';return draw(k==='abc'?'L':'5')}
   if(k==='word'){write(i.value.slice(0,+b.dataset.from)+b.textContent,'word');fresh=true;return $q('[data-k=done]').focus({preventScroll:true})}
   const f=fresh&&k!==' '&&k!=='back';write(after_(i.value,k,now.set,i.maxLength>0?i.maxLength:12000,f),'key');fresh=false;
@@ -113,16 +124,21 @@ function shut(){
 function finish(){const o=shut();if(o?.i)o.now.finish?.(o.i,!!o.i.value.trim())}
 // Whether the box they are for is still there to be typed in
 function check(){if(!box)return false;if(!at())return false;show();return true}
-// For a page with one question and no quiz round it: OK in a box brings the letters up over the page, and the arrows keep to them. then: what has the highlight afterwards
-let wired=false;
+// For a page with one question and no quiz round it: OK in a box brings the letters up over the page, and the arrows keep to them. o: then() what has the highlight afterwards, last(box, what is in it) the last button's words, ended(box, whether there is anything in it) true when it has seen to what comes next, skip() the words on the button for the next question and skipped() what that does
+let wired=false,bring_=null;
 function lone(boxes,o={}){
-  if(wired)return;wired=true;document.addEventListener('keydown',e=>{
+  if(wired)return;wired=true;
+  bring_=(i,wait)=>{
+    const n=[...document.querySelectorAll(boxes)].indexOf(i),find=()=>document.querySelectorAll(boxes)[n],adds=/^(enter|go)$/.test(i.enterKeyHint);if(n<0)return false;i.classList.toggle('pad-src',kindOf(i)==='words'&&document.querySelectorAll(boxes).length===1);
+    // A box that takes one thing after another keeps its letters until nothing more is typed
+    const up=w=>{open({find,over:true,offer:o.offer?.()!==false,figures:o.figures?.(),name:()=>'',done:v=>adds?v?'Add it':'Done':o.last?.(find(),v)||'Done',skip:o.skip?.(),skipped:o.skipped,finish(i,has){if(has&&adds){i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));const b=find();if(b&&!b.value&&!b.disabled)return up()}if(!adds&&o.ended?.(i,has))return;(o.then?.(i)||i).focus()}},w);document.documentElement.style.setProperty('--padh',box.offsetHeight+'px')};up(wait);return true;
+  };
+  document.addEventListener('keydown',e=>{
     const stop=()=>{e.preventDefault();e.stopImmediatePropagation()};if(!document.body.classList.contains('tv'))return;
     if(box){const a=document.activeElement;if(/^Arrow/.test(e.key)){stop();(box.contains(a)&&a.tagName!=='INPUT'?move(a,e.key):null)?.focus({preventScroll:true});if(!box.contains(document.activeElement)||a.tagName==='INPUT')start()}else if(e.key==='Escape'){stop();shut()?.i?.focus()}return}
-    if(e.key!=='Enter'||!e.isTrusted||!takes(e.target)||!e.target.matches(boxes))return;stop();const n=[...document.querySelectorAll(boxes)].indexOf(e.target),find=()=>document.querySelectorAll(boxes)[n],adds=/^(enter|go)$/.test(e.target.enterKeyHint);
-    // A box that takes one thing after another keeps its letters until nothing more is typed
-    const up=()=>{open({find,over:true,offer:o.offer?.()!==false,figures:o.figures?.(),name:()=>'',done:v=>!v?adds?'Done':'Skip it':adds?'Add it':'Done',finish(i,has){if(has&&adds){i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));const b=find();if(b&&!b.value&&!b.disabled)return up()}(o.then?.(i)||i).focus()}});document.documentElement.style.setProperty('--padh',box.offsetHeight+'px')};up();
+    if(e.key!=='Enter'||!e.isTrusted||!takes(e.target)||!e.target.matches(boxes)||e.target===given&&e.target.value)return;stop();bring_(e.target);
   },true);
+  document.addEventListener('click',e=>{if(!box&&document.body.classList.contains('tv')&&takes(e.target)&&e.target.matches(boxes)&&e.target!==given)bring_(e.target)});
 }
 // Whether a box takes words
 const takes=i=>!!i&&(i.tagName==='TEXTAREA'||i.tagName==='INPUT'&&!['range','checkbox','radio','file','button','submit','hidden'].includes(i.type));
@@ -189,5 +205,5 @@ function sofa(main,leave){
   addEventListener('scroll',end);main.addEventListener('toggle',()=>setTimeout(end),true);out.focus({preventScroll:true});scrollTo(0,0);setTimeout(end,300);
 }
 if(document.body.classList.contains('tv'))document.addEventListener('focusin',e=>{const t=e.target;sight(t);requestAnimationFrame(()=>{if(document.activeElement===t)sight(t)})});
-Object.assign(QZ,{pad:{keys,open,shut,finish,takes,own,check,state,still,move,words,start,lone,isOpen:()=>!!box,box:()=>box,at:()=>at(),key:()=>now?.key,since:()=>Date.now()-last},towards,sight,sofa});
+Object.assign(QZ,{pad:{keys,open,shut,finish,takes,own,check,state,still,move,words,start,lone,bring:(i,wait)=>!!bring_?.(i,wait),given:i=>i===given,isOpen:()=>!!box,box:()=>box,at:()=>at(),key:()=>now?.key,since:()=>Date.now()-last},towards,sight,sofa});
 }

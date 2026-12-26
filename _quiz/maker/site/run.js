@@ -250,8 +250,9 @@ function connect(){
       merge(m.teams);call.up(true);talkBar();status(true);show.last='';if(m.frame&&(!mine()||follows()))see(m.frame);draw();
       if(unseen)U?.latecomers(true);for(const t of early_.splice(0))w.onmessage({data:t});
       if(waitsFor){const w=waitsFor;waitsFor='';setTimeout(()=>pressed[w]?.())}
-      // One that is running while its maker plays here carries on in the players' page
-      if(playsHere()&&!inside&&S.auto.on&&S.p>0&&!['win','board'].includes(P[S.p].t)&&!asked.has('results'))return goPlay();
+      listed();
+      // One that is running while its maker plays here carries on in the players' page. While it is paused these controls stay, with Carry on, and so they do for somebody who hasn't joined on this device
+      if(playsHere()&&!inside&&S.auto.on&&S.p>0&&!S.auto.paused&&plays_()&&!['win','board'].includes(P[S.p].t)&&!asked.has('results'))return goPlay();
       // Come for the results of a quiz that has finished
       if(asked.has('results')&&boss&&!shown_&&(S.done.at||P[S.p].t==='board')){shown_=true;history.replaceState(null,'',location.pathname+location.hash);if(P[S.p].t!=='board')go(P.findIndex(g=>g.t==='board'));U?.open()}
       if(canCall&&z.cams&&!inside&&!call.state.on&&sessionStorage.getItem('quiz-call')===CODE)$('tjoin').click();
@@ -696,7 +697,7 @@ function opening(r,i){
 }
 const U=quizTogether?.({z,CODE,KEY,API,boss,trial,phones,R,S:()=>S,answers:()=>answers,named,tell,together:oneTeam,markOf,QS,given,total:t=>total(t),cell:(t,k)=>cell(t,k),most:k=>most(k),worth:q=>worth(q),ranked:()=>[...standing().map(e=>e.t),...live().filter(forFun)],at:(t,r)=>at(t,r),decides:r=>decides(r),times:()=>times,sure:(...a)=>sure(...a),COLS,rows:()=>rows(here()[0].id),kindOf,save,ready:()=>ready,out:(t,rid,i)=>outs(rid,i).includes(t.id),oops:(...a)=>oops(...a),copy,redraw:()=>redrawAll(),draw:()=>{save();draw()},
   wrote:(rid,i)=>{const t=named().find(t=>hers(t,rid,i));return t?t.n:''},typed:q=>!!wordsOf(q,'',0,'x')&&!listOf(q),seen:(q,rid,i,v)=>inside_(q,rid,i,v)});
-const K=quizKeeper({$,code:CODE,role,boss,phones,TM,trial,S:()=>S,may:()=>boss||mine(),called,tell,fill:(i,h)=>fill(i,h),draw:only_=>only_?notesOnly():draw(),oops:(...a)=>oops(...a),settle:e=>settle(e),players:()=>players,names:()=>names(),NAMES});
+const K=quizKeeper({$,code:CODE,role,boss,phones,TM,trial,S:()=>S,may:()=>boss||mine(),called,tell,fill:(i,h)=>fill(i,h),draw:only_=>only_?notesOnly():draw(),oops:(...a)=>oops(...a),settle:e=>settle(e),players:()=>players,names:()=>names(),NAMES,tips:()=>{tipAt='';notesOnly()}});
 function notes(g,x){
   const r=R[g.r];
   if(many&&!mine())return waitFor(g);
@@ -873,8 +874,8 @@ function table(g){$('grid').classList.toggle('wide',wide);
 // ---- Tips, the list to go through before the start, and the practice
 const stepNow=(g,x)=>{const r=R[g.r],rid=r?ridOf(g):'',q=asked_(g,x);return{t:g.t,k:x.k,i:x.i||0,q,phones,last:!!g.last,paper:z.answers==='paper',aloud:z.answers==='aloud',tm:TM,cams:!!z.cams,lead,shown:!!shown,phase:S.phase,act:!!S.act.id||!!S.buzz.id,owed,boxes:!!r&&!solo(r)&&!r.late,unmarked:r&&phones?unchecked(rid):0,brk:S.brk,time:S.tend>tnow(),all:allIn(),marked:Object.keys(S.marks).length>0,went:wentTo}};
 let wentTo=false;
-const tipFor=(g,x)=>practising?QZ.coach.lesson(stepNow(g,x)):hand||S.brk||S.auto.on||(many&&!mine())?'':QZ.coach.tip(stepNow(g,x));
-// A tip stays for as long as the quizmaster is at its step, whatever they have done there
+const tipFor=(g,x)=>practising?QZ.coach.lesson(stepNow(g,x)):hand||S.brk||S.auto.on||K.offering||(many&&!mine())?'':QZ.coach.tip(stepNow(g,x));
+// A tip stays for as long as the quizmaster is at its step, whatever they have done there. A step reached while the lock is offered has none, until the offer is answered
 let tipAt='',tipIs='';
 function tipHere(g,x){
   if(practising)return tipFor(g,x);const at=JSON.stringify([P[S.p].id,S.i,S.how,shown,list,lead,S.phase,S.stage,S.brk,hand,!!S.auto.on,!!S.act.id,!!S.buzz.id,mine()]);
@@ -1346,8 +1347,12 @@ let along=boss&&!trial&&flag(ALONG),spoken='',spokeAt=0,voice=flag(ALOUD);
 let apart=flag(ALONG+'-apart');const playsHere=()=>along&&phones&&!apart&&boss&&!trial;
 const plays_=()=>{try{const o=JSON.parse(localStorage.getItem('quiz-team-'+CODE));return!!(o?.id||o?.wait)}catch{return false}};
 addEventListener('storage',e=>{if(e.key==='quiz-team-'+CODE&&S.p===0)draw()});
+// This quiz goes in this browser's list with its key, however these controls were opened, so that the players' page here has Pause, Carry on and the controls as well
+const listed=()=>{if(unseen||trial||practising)return;try{const l=JSON.parse(localStorage.getItem('quiz-maker-mine')||'[]');if(l.some(q=>q.code===CODE&&q.key===KEY))return;localStorage.setItem('quiz-maker-mine',JSON.stringify([{code:CODE,key:KEY,title:z.title,...(boss?{}:{n:called(role)})},...l]))}catch{}};
+// Carry on was pressed here by somebody who plays on this device: their own screen comes back once the quiz goes on
+let goback=false;
 const canSpeak='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window,hidden_=()=>along&&!!S.auto.on;
-const ways=()=>`<div class="ways" role="group" aria-label="Who runs the quiz">${[['me','I do'],['self','It runs itself'],['play','It runs itself and I play']].map(([k,t])=>`<button data-way="${k}" aria-pressed="${k===(S.auto.on?along?'play':'self':'me')}">${t}</button>`).join('')}</div>${S.auto.on?`<p>${along?playsHere()?`You play on this ${slimPage.matches?'phone':'page'}, like everybody else, with Pause and Skip at the foot.</p><p>${serves?`<b>The quiz goes on by itself</b>, even if ${slimPage.matches?'your phone goes to sleep':'you close the page'}.`:'<b>The quiz runs from here.</b> If you close the page or the screen goes off, it stops for everyone, and carries on where it was when you come back.'}`:'This device shows only what players see, with Pause and Skip.'+(phones?' Play on another one.':' Type in the points at each Scores screen.'):phones?`It asks, waits, gives the answers and adds up. Go on early or pause whenever you like${serves?', or close this page: it goes on without you':''}.`:'It asks, waits and gives the answers. At each Scores screen you have two minutes to type in the points.'}${along&&!playsHere()&&!serves?' <b>The quiz runs from here</b>, so leave this page open.':''}</p>${along&&phones&&!inside?`<label class="r-tick"><input type="checkbox" id="apart" ${apart?'checked':''}> I’ll play on another device, and leave this one showing the quiz</label>`:''}`:''}${canSpeak&&(S.auto.on||voice||$('dlg').open)?`<label class="r-tick"><input type="checkbox" id="speak" ${voice?'checked':''}> Read the questions aloud on this device</label>`:''}`;
+const ways=()=>`<div class="ways" role="group" aria-label="Who runs the quiz">${[['me','I do'],['self','It runs itself'],['play','It runs itself and I play']].map(([k,t])=>`<button data-way="${k}" aria-pressed="${k===(S.auto.on?along?'play':'self':'me')}">${t}</button>`).join('')}</div>${S.auto.on?`<p>${along?playsHere()?`You play on this ${slimPage.matches?'phone':'page'}, like everybody else, with Pause and Skip at the foot.</p><p>${serves?`<b>The quiz goes on by itself</b>, even if ${slimPage.matches?'your phone goes to sleep':'you close the page'}.`:'<b>The quiz runs from here.</b> If you close the page or the screen goes off, it stops for everyone, and carries on where it was when you come back.'}`:'This device shows only what players see, with Pause and Skip.'+(phones?' Play on another one.':' Type in the points at each Scores screen.'):phones?`It asks, waits, gives the answers and adds up. Go on early or pause whenever you like${serves?', or close this page: it goes on without you':''}.`:'It asks, waits and gives the answers. At each Scores screen you have two minutes to type in the points.'}${along&&!playsHere()&&!serves?' <b>The quiz runs from here</b>, so leave this page open.':''}</p>${along&&phones&&!inside?`<label class="r-tick"><input type="checkbox" id="apart" ${apart?'checked':''}> I’ll play on another device, such as the television. This one keeps Pause and Skip</label>`:''}`:''}${canSpeak&&(S.auto.on||voice||$('dlg').open)?`<label class="r-tick"><input type="checkbox" id="speak" ${voice?'checked':''}> Read the questions aloud on this device</label>`:''}`;
 const chooser=()=>boss&&!inside&&!practising?sec('Who runs the quiz?',ways()):'';
 function chooseWay(k){
   along=k==='play';if(!trial){setFlag(ALONG,along);setFlag(ALONG+'-chosen',true)}S.auto=k==='me'?{on:false}:own_({key:''});if(k==='me')S.tend=S.tlen=0;
@@ -1429,10 +1434,10 @@ function undecided(){
   return l.reduce((n,x)=>n+(x.n&&x.s+x.most_>=third?x.n:0),0);
 }
 // Why a team has no answer yet, for the quizmaster. most: at least half of the others have one. dead: the teams whose phones the service hears nothing from
-let dead=[];const stands=(t,rid,i,most)=>hers(t,rid.replace(/^[vs]-/,''),i)?'wrote it':writes(t,rid,i)?'writing':dead.includes(t.id)||hereNow&&!hereNow.has(t.id)?'away':said(t,'f-'+rid,i)==='1'?'coming back to it':most?'not begun':'';
+let dead=[];const stands=(t,rid,i,most)=>hers(t,rid.replace(/^[vs]-/,''),i)?'wrote it':writes(t,rid,i)?'writing':dead.includes(t.id)||hereNow&&!hereNow.has(t.id)?'away':said(t,'f-'+rid,i)==='1'?straight(R.find(r=>r.id===rid)||{})?'skipped it':'coming back to it':most?'not begun':'';
 // Whether everyone who can has answered, voted or chosen
 // but: the ids of teams not to count. left: a list that takes the ids of the teams still to answer. One that wants to come back to a question has finished with it for now
-const later_=(t,rid,i)=>said(t,'f-'+rid,i)==='1'&&!straight(R.find(r=>r.id===rid)||{});
+const later_=(t,rid,i)=>said(t,'f-'+rid,i)==='1';
 function allIn(but=[],left){
   if(S.last.ids)return lastRounds().every(r=>(l=>!!l?.length&&l.every(t=>!t.n||but.includes(t.id)))(blanks(r.id,S.reach[r.id])));
   const [g,x]=here(),r=R[g.r];if(!r||!phones)return false;const rid=ridOf(g),own=awaited(named().filter(t=>!isOwn(t,r)&&!but.includes(t.id))),all=(l,f)=>{const no=l.filter(t=>!f(t));left?.push(...no.map(t=>t.id));return!!l.length&&!no.length};
@@ -1504,6 +1509,7 @@ function pause(who_){
   hush();draw();
 }
 function selfBar(){
+  if(goback&&S.auto.on&&!S.auto.paused){goback=false;return goPlay()}
   const [g]=here(),on_=!!S.auto.on&&mine()&&!S.brk&&g.t!=='hold'&&g.t!=='board';document.body.classList.toggle('along',on_&&along);document.body.classList.toggle('selfrun',on_);
   $('self').hidden=!on_;$('selfrun').hidden=!boss;$('pause').textContent=S.auto.paused?'Carry on':'Pause';$('pause').classList.toggle('on',!!S.auto.paused);$('hop').hidden=!along;$('hop').textContent=!phones&&g.t==='scores'&&!lead?$('next').textContent:'Skip';selfTime();tellUp();
 }
@@ -1513,7 +1519,7 @@ function selfTime(){if(unseen)return;
 }
 $('pause').onclick=()=>pausing();$('hop').onclick=()=>{if(!ask_('skip'))steers.skip()};
 // ---- Steering. Where the service runs the quiz a page only asks, and the service's own controls do it, so two presses at once can't move the quiz twice
-const ask_=(k,v)=>follows()&&(moved=tnow(),tell({steer:{do:k,...(v===undefined?{}:{v})}}),true),pausing=()=>{if(!ask_('pause',!S.auto.paused))pause()};
+const ask_=(k,v)=>follows()&&(moved=tnow(),tell({steer:{do:k,...(v===undefined?{}:{v})}}),true),pausing=()=>{goback=!!S.auto.paused&&playsHere()&&!inside&&plays_();if(!ask_('pause',!S.auto.paused))pause()};
 const steers={
   pause(on,who_){if(!!S.auto.paused!==!!on&&!S.brk)pause(who_)},skip(){if(S.auto.paused)S.auto=own_({key:''});press_()},next(){if(!adding)next_()},prev,reveal,peek:()=>peek_(),right,wrong,
   // A page that reads aloud has said all of it
@@ -1550,7 +1556,7 @@ function beat(){try{const w=new Worker(URL.createObjectURL(new Blob(['setInterva
 // What this page says while its quizmaster is playing too: nothing that players can't see
 function alongNotes(g,x){
   const r=R[g.r],q=asked_(g,x),[rid,i]=r?spotOf(g,x):['',0],open_=q&&shown;
-  return sec('Running itself',`<p class="ask">${x.k==='q'&&r?`Question ${x.i+1} of ${r.q.length}`:S.auto.paused?'Paused':'Sit back and play'}</p><p>${S.auto.paused?'Press Carry on when everyone is ready.':'Answers and marks appear here when players see them.'}</p>`,'say')+(open_&&x.k!=='eg'&&phones&&S.buzz.who?sec('Were they right?',`<p class="ask">${esc(nameById(S.buzz.who))}</p><p>It counts as right unless you press Wrong.</p><div class="acts"><button data-judge="1">Right</button><button data-judge="0">Wrong</button></div>`):'')+(open_&&phones&&S.act.id?panels(g,x,q,rid,i):'')+(open_&&phones&&x.k!=='eg'&&!S.buzz.who?marking(rid,i):'')+(x.k==='list'&&shown?marking(rid,shown-1):'');
+  return sec('Running itself',`<p class="ask">${x.k==='q'&&r?`Question ${x.i+1} of ${r.q.length}`:S.auto.paused?'Paused':'Sit back and play'}</p><p>${S.auto.paused?'Press Carry on when everyone is ready.':'Answers and marks appear here when players see them.'}</p>${playsHere()&&!inside?`<div class="acts"><button data-playhere>${plays_()?'Back to your answers':`Play on this ${slimPage.matches?'phone':'page'}`}</button></div>`:''}`,'say')+(open_&&x.k!=='eg'&&phones&&S.buzz.who?sec('Were they right?',`<p class="ask">${esc(nameById(S.buzz.who))}</p><p>It counts as right unless you press Wrong.</p><div class="acts"><button data-judge="1">Right</button><button data-judge="0">Wrong</button></div>`):'')+(open_&&phones&&S.act.id?panels(g,x,q,rid,i):'')+(open_&&phones&&x.k!=='eg'&&!S.buzz.who?marking(rid,i):'')+(x.k==='list'&&shown?marking(rid,shown-1):'');
 }
 
 // ---- Team talk and messages
@@ -1807,6 +1813,7 @@ $('priv').onclick=$('who').onclick=$('klist').onclick=e=>{
     save();notesOnly();return oops(`${l.length} marked wrong.`,()=>{undos=undos.filter(x=>x!==u);unmark(u)});
   }
   if(panelClick(e)||changeClick(e))return;
+  if('playhere'in e.target.dataset)return goPlay();
   if(e.target.dataset.judge)return e.target.dataset.judge==='1'?right():wrong();
   if(e.target.id==='unmark'){const u=undos.pop();if(u)unmark(u);return}
   if(e.target.closest('[data-hush]')){deaf={};return notesOnly()}

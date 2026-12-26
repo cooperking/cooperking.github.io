@@ -552,6 +552,8 @@ function roomy(q,tv){
   const snug=()=>{if(fig||aside)return;const r=document.createRange();r.selectNodeContents(h);const w=r.getBoundingClientRect().width;if(w)h.style.width=Math.ceil(w+2)+'px'};
   // A narrow list grows into the height there is
   const list=!fig&&!aside&&$1('.y-ord,.y-pairs',kf);if(list&&k===1&&!over()&&!phone){let z=1;while(z<1.7){sizes(z+.1);if(over()||tight()||kf.scrollHeight>R*.96||list.offsetWidth>W*.9)break;z+=.1}sizes(z)}
+  // In a game with friends friends-play.js finds the size of what people wrote
+  if(document.body.matches('.friends:not(.unfolding)')&&$1('.y-lies',kf))return snug();
   if(!over()){
     // A line or two belongs with the question, and the two sit in the middle together
     if(!fig&&!grid&&!aside&&kf.offsetHeight<R*.86)q.classList.add('near');

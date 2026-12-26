@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='6dc299d4eb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='38d013bd5e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('6dc299d4eb'));
+if(q===l.search)l.replace(to('38d013bd5e'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Shared by the editor and the quizmasters' page: starting a quiz, kinds of round, the running order as a list, multiple choice, how long a quiz takes, dates and places, sheets to print and copying a quiz
@@ -273,6 +273,40 @@ function calendar(z,link,code){
 }
 // A sheet to put on a wall or a table
 const poster=(z,link,code)=>`<section class="a4 poster"><h1>${esc(z.title||'Quiz')}</h1>${+z.when>Date.now()?`<p class="pw">${esc(when(z.when))}</p>`:''}${QZ.qr(link)}<p>Point a phone’s camera at this to join</p><p class="pl">or go to ${esc(link.split('#')[0].replace(/^https?:\/\//,'').replace(/\/$/,''))} and put in</p><p class="pc">${esc(code)}</p></section>`;
-QZ.make={length,roundLength,spell,secs,when,away,clock,sameAgain,choices,choose,shuffle,LET,teamSheet,ownSheet,poster,fill,fileIds,again,send,phone,inviteText,nudgeText,
+// ---- Where a quiz stands: what is left to do before it can be run. The editor's first page and the home page both say it from here
+const same=(a,b)=>{if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return a==null&&b==null;return[...new Set([...Object.keys(a),...Object.keys(b)])].every(k=>same(a[k],b[k]))};
+const typeOf=q=>q?.y?safe(()=>QZ.kinds().find(k=>k.id===q.y),null):null,isTF=l=>l.length===2&&/^true$/i.test(l[0])&&/^false$/i.test(l[1]);
+// Whether anything has been put in a question. A newer kind holds what is its own in `x`: untouched, it is as its kind first makes it
+const untouched=q=>{const k=typeOf(q);return!k||same(q.x,safe(()=>copy(k.make?.()||{}),{}).x)};
+const begun=q=>!!q?.gap||(q?.y?!!(q.t?.trim()||media(q)||!untouched(q)):filled(q)||!!q?.mc?.l.some(x=>x.trim()&&!/^(true|false)$/i.test(x.trim())));
+// What one question lacks, or nothing
+function lack(q,bonus){
+  if(!q||!begun(q))return'';const t=(q.t||'').trim(),a=(q.a||'').trim(),m=media(q),k=typeOf(q),c=k?null:choices(q);
+  if(q.gap&&!t&&!a&&!m)return'A new question of your own goes here.';
+  if(k){const l=safe(()=>k.check?.(q),[]);if(l?.length)return/[.?]$/.test(l[0])?l[0]:l[0]+'.';if(!t&&!m&&!k.secret)return'There’s no question yet.'}
+  if(c&&!q.o){
+    const l=c.l.map(x=>x.trim().toLowerCase()).filter(Boolean);
+    return new Set(l).size<l.length?'Two of the options are the same.':l.length<2?'Add at least two options.':isTF(c.l)?'Choose true or false.':'Choose the right answer: tap its letter.';
+  }
+  if(c&&c.i<0)return'The answer isn’t one of the options. Tap the letter of the right one.';
+  if(!k&&!a)return bonus?'The bonus question has no answer.':'No answer yet.';
+  return!t&&!m?'There’s an answer but no question.':'';
+}
+// Everything left, in the order of the quiz: t the words, at the round, q the place in it. role: whose rounds are looked into. people: the other quizmasters
+function left(z,role='main',people=[]){
+  const l=[],low=t=>t[0].toLowerCase()+t.slice(1);
+  if(!z.rounds.length)l.push({t:'There are no rounds yet',at:''});
+  z.rounds.forEach((r,i)=>{
+    const n=`Round ${i+1}`,any=r.q.some(filled)||filled(r.bonus);
+    if((r.by||'main')!==role){if(role==='main'&&!any)l.push({t:`${people.find(p=>p.id===r.by)?.n||'Someone else'} hasn’t written round ${i+1} yet`,at:r.id,by:r.by});return}
+    if(!r.q.some(begun)&&!any){l.push({t:`${n}${r.name?`, ${r.name},`:''} has no questions yet`,at:r.id,none:1});return}
+    let k=0;const all=[...r.eg.map((q,j)=>[`eg/${j}`,'the example',q]),...r.q.map((q,j)=>[`q/${j}`,`question ${begun(q)?++k:k+1}`,q]),...(r.bonus?[['bonus/0','the bonus question',r.bonus]]:[])];
+    for(const [q,w,x] of all){const m=lack(x,q[0]==='b');if(m)l.push({t:/no answer/i.test(m)?`${n}, ${w} has no answer`:`${n}, ${w}: ${low(m).replace(/\.$/,'')}`,at:r.id,q})}
+  });
+  return l;
+}
+// When a quiz got to its end, who won and the first three. An older one only has the place it was left at
+const ended=y=>y?.done?.at?{w:[],l:[],...y.done}:y?.pos==='board'?{at:y.on||0,w:[],l:[]}:null;
+QZ.make={ended,same,untouched,begun,lack,left,length,roundLength,spell,secs,when,away,clock,sameAgain,choices,choose,shuffle,LET,teamSheet,ownSheet,poster,fill,fileIds,again,send,phone,inviteText,nudgeText,
   ICON,icon,asks,byHand,runsItself,rounds,kinds,roundKind,startAs,playing,playToo,picker,lately,PLANS,begin,settle,adopt,running,after,places,place,there,elsewhere,invite,calendar,zoneName};
 }

@@ -138,12 +138,14 @@ dialog dl{margin:8px 0 12px}dialog dl div{display:flex;gap:14px;padding:4px 0}di
   .ways{grid-template-columns:1fr}.ways button{min-height:46px}#self{order:2;flex:1 0 100%;padding-right:10px}#self:not([hidden]){margin:0}.along #desk{display:block}.along #bar #hop{min-width:96px}.along #when{font-size:18px}.r-ents{grid-template-columns:repeat(2,minmax(0,1fr))}#m-use{margin-left:0;flex:1 0 100%}
   #jump{margin-right:auto}#trial{flex-wrap:wrap;gap:2px 10px}#tnote{order:2;flex-basis:100%;font-size:16px;line-height:1.15}#head #pips:not(:has([aria-current])){display:none}#tbar{flex-wrap:nowrap;overflow-x:auto}#tbar button{flex:none}#tbar:has(#tjoin:not([hidden])){flex-wrap:wrap}#tbar:has(#tmic:not([hidden]),#tcam:not([hidden])) #tsay{display:none}#more div{position:fixed;left:12px;right:12px;top:58px;width:auto}
 }
+@media(max-width:700px) and (max-height:700px){.ask{font-size:24px}}
 /* A phone on its side */
 @media(max-height:500px){
   #warn{padding:3px 10px}.trial #trial{padding:10px 16px 2px}#head{padding:4px 0}#part{display:none}#head h1{font-size:20px}
   #desk{grid-template-columns:minmax(0,1.9fr) minmax(190px,1fr);gap:10px}#desk section{padding:9px 14px}.ask,.roomy .ask{font-size:24px}.roomy #desk{grid-template-columns:minmax(0,1.5fr) minmax(190px,1fr)}.key,.roomy .key{margin-top:8px;padding-top:6px}.key b,.roomy .key b{font-size:22px}.roomy .key small{font-size:16px}.picks,.roomy .picks{margin-top:4px;font-size:18px;gap:0 14px}.qa{font-size:18px}
   #main>#bar{padding:5px 0 6px;flex-wrap:nowrap}#main>#bar::after{content:none}#bar #prev{order:0}#bar button{min-height:46px;padding:0 10px;font-size:16px;white-space:nowrap}#bar #next{min-width:190px;font-size:18px;white-space:normal}#clock{padding:0 0 0 8px;margin-left:0}#clock span{display:none}#clock button{min-height:46px}
   #talk{padding-top:8px}#tbar button{width:100%}#desk #talk{background:none;padding:8px 0 0;border-radius:0}#hint{font-size:16px;padding-top:2px}
+  @media(max-width:700px){.ask{font-size:22px}#bar>button,#clock{flex:none}#go{flex:1 1 0;min-width:0}#bar #next{min-width:150px}}
 }
 @media(prefers-reduced-motion:no-preference){#who li.in{animation:pop .25s ease-out}.waiting #desk,.hand #desk{animation:none}}
 .r-how{list-style:none;padding:0;margin:0;display:grid;gap:14px;font-size:clamp(24px,2.5vw,40px);font-weight:800;line-height:1.15}.r-how li{border-left:5px solid var(--key);padding-left:16px}

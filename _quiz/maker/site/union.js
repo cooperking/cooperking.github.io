@@ -112,6 +112,9 @@ window.quizUnion=p=>{
   let lone=false,mates=null,toast=0;
   // A line that comes and goes by itself, with a button when there is something to do about it
   function say(t,b,go){let e=$('u-say');if(!e){e=document.createElement('p');e.id='u-say';e.setAttribute('role','status');document.body.append(e)}e.textContent=t;if(b){const x=document.createElement('button');x.type='button';x.textContent=b;x.onclick=()=>{e.hidden=true;go()};e.append(x)}e.hidden=false;clearTimeout(toast);toast=setTimeout(()=>{e.hidden=true},b?14000:7000)}
+  // One with a button closes when anything is opened over the page
+  const opened=new MutationObserver(l=>{const e=$('u-say');if(e&&!e.hidden&&e.querySelector('button')&&l.some(m=>!m.target.hidden))e.hidden=true});
+  for(const i of ['ms','menu','tray','chat','howdo','sc','cs','call'])if($(i))opened.observe($(i),{attributes:true,attributeFilter:['hidden']});
 
   // Somebody has pressed Leave
   function left(b){const n=String(b?.n||'');if(n&&p.joined()&&!['intro','win','hal'].includes(p.frame()?.k)){folk?.delete(n);say(`${n} ${/ (and|&) /i.test(n)?'have':'has'} gone. Goodbye!`)}}

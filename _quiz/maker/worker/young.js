@@ -1,0 +1,42 @@
+// Questions that children know best: from school, and from what they play, read and watch. They are asked only when a child is playing, or in the quiz for all ages, a few in a game
+// o: the choices, with the right one anywhere. They are turned round by a number made from the question, so that its place says nothing
+const turn = (t, o) => { const k = [...t].reduce((n, c) => n + c.charCodeAt(0), 0) % o.length; return [...o.slice(k), ...o.slice(0, k)]; };
+const q = (lv, t, a, o, n) => ({ lv, t, a, o: turn(t, o), ...(n ? { n } : {}) });
+export default { q: [
+  q(1, 'At school, what is a fronted adverbial?', 'Words that begin a sentence', ['Words that begin a sentence', 'A sum with brackets', 'A chair by the board', 'A kind of poem'], 'It says when, where or how, as in: Before breakfast, we played outside.'),
+  q(1, 'What do teachers call two letters that make one sound, like sh?', 'A digraph', ['A digraph', 'A digit', 'A dialogue', 'A diagram'], 'Three letters that make one sound, like igh in night, are a trigraph.'),
+  q(1, 'In the game Minecraft, what does a creeper do when it reaches you?', 'It explodes', ['It explodes', 'It sings', 'It hugs you', 'It steals your hat'], 'Minecraft is a computer game in which people build with blocks. Creepers are afraid of cats.'),
+  q(2, 'In the game Minecraft, what do you need to build a doorway to the Nether?', 'Obsidian', ['Obsidian', 'Sand', 'Wool', 'Gold'], 'Minecraft is a computer game in which people build with blocks. Obsidian is made when water meets lava.'),
+  q(1, 'What kind of Pokémon is Pikachu?', 'Electric', ['Electric', 'Water', 'Fire', 'Grass'], 'Pokémon are creatures that people collect in games and on cards. Pikachu is the yellow one.'),
+  q(1, 'Which Pokémon does Charmander grow into first?', 'Charmeleon', ['Charmeleon', 'Squirtle', 'Bulbasaur', 'Snorlax'], 'Pokémon are creatures that people collect in games and on cards. After that it becomes Charizard.'),
+  q(1, 'What is the money called in the games on Roblox?', 'Robux', ['Robux', 'Rubles', 'Blocks', 'Gems'], 'Roblox is a place on computers where people make games and play each other’s.'),
+  q(1, 'In the game Among Us, what is the player called who secretly tries to stop everybody else?', 'The impostor', ['The impostor', 'The captain', 'The ghost', 'The robot'], 'Everybody is on a spaceship, and has to work out who it is.'),
+  q(2, 'What does NPC stand for in a computer game?', 'Non-player character', ['Non-player character', 'New prize coming', 'Next puzzle, champion', 'No points counted'], 'It’s a person in the game that the computer moves.'),
+  q(1, 'Somebody types GG at the end of a computer game. What do they mean?', 'Good game', ['Good game', 'Go, go', 'Great grandma', 'Give gold'], 'It’s good manners, even when you’ve lost.'),
+  q(2, 'Somebody in a computer game types AFK. Where are they?', 'Away from the keyboard', ['Away from the keyboard', 'At the front of the queue', 'In a fast kart', 'Asleep'], 'They’ll be back in a minute.'),
+  q(2, 'What does XP stand for in a computer game?', 'Experience points', ['Experience points', 'Extra players', 'Exit, please', 'Expert prize'], 'Get enough of them and you go up a level.'),
+  q(1, 'In Mario Kart, what does the blue shell do?', 'It chases whoever is first', ['It chases whoever is first', 'It makes you invisible', 'It gives you a coin', 'It stops the race'], 'Mario Kart is a racing game. The green shells only go straight.'),
+  q(1, 'In the cartoon Bluey, what is Bluey’s little sister called?', 'Bingo', ['Bingo', 'Muffin', 'Chilli', 'Honey'], 'They’re a family of dogs in Australia. Muffin is their cousin.'),
+  q(1, 'In the cartoon Bluey, what is Bluey’s dad called?', 'Bandit', ['Bandit', 'Rusty', 'Biscuit', 'Stripe'], 'They’re a family of dogs in Australia. Stripe is his brother.'),
+  q(1, 'In Paw Patrol, which puppy is the firefighter?', 'Marshall', ['Marshall', 'Chase', 'Rubble', 'Skye'], 'Paw Patrol is a cartoon about puppies who help people. Marshall is the spotty one.'),
+  q(1, 'Which book is about a boy called Greg Heffley?', 'Diary of a Wimpy Kid', ['Diary of a Wimpy Kid', 'Gangsta Granny', 'Stig of the Dump', 'The Twits'], 'It’s American, and there are more than fifteen of them.'),
+  q(2, 'In the Captain Underpants books, what are the two boys called?', 'George and Harold', ['George and Harold', 'Tom and Huck', 'Bill and Ben', 'Fred and George'], 'They turn their head teacher into a superhero by hypnotising him.'),
+  q(1, 'Dog Man, in the books, has a dog’s head. Whose body has he got?', 'A policeman’s', ['A policeman’s', 'A teacher’s', 'A clown’s', 'An astronaut’s'], 'Dav Pilkey, who writes them, wrote Captain Underpants too.'),
+  q(2, 'Who is Percy Jackson’s father, in the books?', 'Poseidon', ['Poseidon', 'Zeus', 'Hades', 'Apollo'], 'Poseidon is the Greek god of the sea, and Percy is good with water.'),
+  q(1, 'What is Matilda’s kind teacher called, in the book by Roald Dahl?', 'Miss Honey', ['Miss Honey', 'Miss Trunchbull', 'Miss Spider', 'Miss Jam'], 'Miss Trunchbull is the head teacher, and isn’t kind at all.'),
+  q(1, 'In a fraction, what is the number at the bottom called?', 'The denominator', ['The denominator', 'The numerator', 'The terminator', 'The remainder'], 'The one at the top is the numerator.'),
+  q(2, 'In sums with brackets, the B in BODMAS is for brackets. What is the D for?', 'Division', ['Division', 'Doubling', 'Digits', 'Decimals'], 'It’s the order in which to work out a long sum.'),
+  q(1, 'What do you call a word that sounds like what it means, such as buzz or splash?', 'Onomatopoeia', ['Onomatopoeia', 'Alliteration', 'A metaphor', 'A noun'], 'It comes from Greek, and is much harder to spell than buzz.'),
+  q(1, 'What are quickly, slowly and loudly?', 'Adverbs', ['Adverbs', 'Nouns', 'Vowels', 'Commas'], 'They say how somebody does something.'),
+  q(1, 'Solids, liquids and what else?', 'Gases', ['Gases', 'Ices', 'Metals', 'Magnets'], 'Water can be all three: ice, water and steam.'),
+  q(1, 'What do you call an animal that eats only plants?', 'A herbivore', ['A herbivore', 'A carnivore', 'An omnivore', 'A dinosaur'], 'An omnivore, like us, eats plants and meat.'),
+  q(2, 'What is the word for how plants make their food from sunlight?', 'Photosynthesis', ['Photosynthesis', 'Photography', 'Pollination', 'Evaporation'], 'They take in carbon dioxide and give out oxygen.'),
+  q(1, 'What comes after the Stone Age?', 'The Bronze Age', ['The Bronze Age', 'The Iron Age', 'The Ice Age', 'The Middle Ages'], 'Then comes the Iron Age.'),
+  q(1, 'Which dinosaur had three horns on its head?', 'Triceratops', ['Triceratops', 'Stegosaurus', 'Diplodocus', 'Velociraptor'], 'Its name means a face with three horns.'),
+  q(2, 'About how big was a real Velociraptor?', 'As big as a turkey', ['As big as a turkey', 'As big as a horse', 'As big as a bus', 'As big as a mouse'], 'It had feathers as well. The ones in the films are much too big.'),
+  q(1, 'How many sides has a heptagon?', 'Seven', ['Five', 'Six', 'Seven', 'Nine'], 'British 50p and 20p coins are heptagons with curved sides.'),
+  q(1, 'What do you call a triangle with three equal sides?', 'Equilateral', ['Equilateral', 'Isosceles', 'Scalene', 'Right-angled'], 'An isosceles triangle has two equal sides.'),
+  q(1, 'What colour do you see if you look at a red traffic light upside down?', 'Red', ['Red', 'Green', 'Blue', 'Amber'], 'It’s still red. Only the lamps have changed places.'),
+  q(1, 'Which planet is no longer called a planet?', 'Pluto', ['Pluto', 'Mercury', 'Neptune', 'Uranus'], 'Since 2006 it has been a dwarf planet.'),
+  q(2, 'What do you call the shape of a dice?', 'A cube', ['A cube', 'A cuboid', 'A prism', 'A square'], 'It has six faces, twelve edges and eight corners.')
+] };

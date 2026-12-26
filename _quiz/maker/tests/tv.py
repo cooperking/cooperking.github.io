@@ -141,7 +141,7 @@ def george(b,W,H):
     # Read out: only the box that is asked for has the letters
     to('How it works');ok(not x.evaluate(LINES),f"rules cut in half{at}: {x.evaluate(LINES)}");to('All questions');m.go('#root .af input');m.ok(300);ok(x.locator('#pad').is_visible(),'letters for the first clue'+at)
     ok(x.evaluate("[...document.querySelectorAll('input')].filter(i=>i.offsetParent&&!i.closest('#pad')).length")==0 and x.locator('#root .recap li:visible').count()==1,'one question and one box on the screen while the letters are up'+at)
-    m.go('#pad [data-k=done]');m.ok(300);ok('Flower of London' in x.inner_text('#root'),'Skip it goes on to the next clue'+at);m.type('Thames');ok(m.at('#pad [data-k=done]'),'a whole word takes the highlight to Done'+at);m.ok(300);ok(said(x,'rnd00001',1)=='Thames','the second clue has Thames'+at);m.press('Escape')
+    m.go('#pad [data-k=done]');m.ok(300);ok('Flower of London' in x.inner_text('#root'),'Skip goes on to the next clue'+at);m.type('Thames');ok(m.at('#pad [data-k=done]'),'a whole word takes the highlight to Done'+at);m.ok(300);ok(said(x,'rnd00001',1)=='Thames','the second clue has Thames'+at);m.press('Escape')
     # The letters go with the question
     to('Whitby');ok(x.locator('#pad').is_visible(),'letters come up with a question that has to be typed'+at);m.type('Bis');mid=said(x,'rnd00002',0);nxt(run,250);x.keyboard.press('Enter');x.wait_for_timeout(700)
     ok('driving test' in x.inner_text('#root') and mid=='Bis' and said(x,'rnd00002',0)=='Bis' and said(x,'rnd00002',1)=='' and x.inner_text('#pad .pad-box b')=='',f"what was typed stays with its own question when the quiz moves on, and a press at that moment types nothing{at}: {said(x,'rnd00002',0)!r} {said(x,'rnd00002',1)!r}")
@@ -206,7 +206,8 @@ def alone(b,W,H):
     for n in range(18):
         x.wait_for_timeout(500);walk(x,f'playing alone, question {n+1}',W,H,False)
         if not x.locator('[data-a=back],[data-a=later]').count():pass
-        x.evaluate("()=>{const l=[...document.querySelectorAll('.s-a button,.s-a input,.s-foot button')].filter(e=>!e.disabled&&e.offsetParent);l[0]?.focus()}");keys(x,'Enter');x.wait_for_timeout(200)
+        # The letters are up already for a question with one box and nothing to look at
+        if not x.evaluate("QZ.pad.isOpen()"):x.evaluate("()=>{const l=[...document.querySelectorAll('.s-a button,.s-a input,.s-foot button')].filter(e=>!e.disabled&&e.offsetParent);l[0]?.focus()}");keys(x,'Enter');x.wait_for_timeout(200)
         if x.evaluate("QZ.pad.isOpen()"):ok(x.evaluate("grifflixTV.back()")=='done' and not x.evaluate("QZ.pad.isOpen()") and x.evaluate("!!document.activeElement.closest('.s-a')"),f'Back takes the letters away and nothing else, at question {n+1} at {W}x{H}')
         for _ in range(12):
             b_=x.locator('.s-foot .solid:visible,.s-foot [data-a=check]:visible,.s-foot [data-a=tell]:visible,.s-foot [data-a=skip]:visible,[data-a=yes]:visible,[data-a=next]:visible').first

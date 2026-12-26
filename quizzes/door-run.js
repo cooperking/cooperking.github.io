@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='6dc299d4eb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='38d013bd5e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('6dc299d4eb'));
+if(q===l.search)l.replace(to('38d013bd5e'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // On the controls: locking the quiz, letting people in, and removing someone. The service keeps to it; this shows how things are and passes on what is pressed
@@ -25,10 +25,11 @@ window.quizKeeper=c=>{
   }
 
   // ---- The line above the buttons: people asking to come in, or the offer to lock the quiz once it has started
+  const offers=()=>offer>0&&able()&&c.may()&&!st.on&&!rows.size;
   function line(){
-    const b=$('knock');if(!b)return;if(!able()||!c.may()){c.fill('knock','');b.hidden=true;return}
-    const h=rows.size?`${rows.size>1?`<h2>${st.asks.length||'No'} ${st.asks.length===1?'person':'people'} ${st.asks.length?st.asks.some(x=>x.to)?'asking':'would like to come in':'waiting'}</h2>`:''}<ul>${asks()}</ul>`:offer&&!st.on?`<p>${LOCK(false)}<span>${esc(count())} in. Is that everyone? Lock the quiz and nobody new can come in unless you let them.</span></p><div><button data-door="lock" class="solid">Lock the quiz</button><button data-door="leave">Leave it open</button></div>`:'';
-    b.classList.toggle('asks',rows.size>0);c.fill('knock',h);if(b.hidden&&h||st.asks.some(x=>!went.split(',').includes(x.id)))c.settle(b);b.hidden=!h;
+    const b=$('knock');if(!b)return;if(!able()||!c.may()){c.fill('knock','');b.hidden=true;document.body.classList.remove('offers');return}
+    const h=rows.size?`${rows.size>1?`<h2>${st.asks.length||'No'} ${st.asks.length===1?'person':'people'} ${st.asks.length?st.asks.some(x=>x.to)?'asking':'would like to come in':'waiting'}</h2>`:''}<ul>${asks()}</ul>`:offer&&!st.on?`<p>${LOCK(false)}<span>${esc(count())} in. Is that everyone?<i> Lock the quiz and nobody new can come in unless you let them.</i></span></p><div><button data-door="lock" class="solid">Lock the quiz</button><button data-door="leave">Leave it open</button></div>`:'';
+    b.classList.toggle('asks',rows.size>0);document.body.classList.toggle('offers',offers());c.fill('knock',h);if(b.hidden&&h||st.asks.some(x=>!went.split(',').includes(x.id)))c.settle(b);b.hidden=!h;
     const s=st.asks.map(x=>x.id).join();if(s!==went){const new_=st.asks.filter(x=>!went.split(',').includes(x.id));went=s;if(new_.length){$('heard').textContent=`${some(new_.map(x=>x.n))} would like to come in`;QZ.fx?.('pop')}}
   }
   // ---- The switch, beside who is in
@@ -69,15 +70,15 @@ window.quizKeeper=c=>{
   // ---- What is pressed
   function press(e){
     const b=e.target.closest?.('button');if(!b)return false;const d=b.dataset;
-    if(d.door==='lock'||d.door==='unlock'){tell({lock:d.door==='lock'});if(offer){offer=0;line()}return true}
-    if(d.door==='leave'){offer=0;line();return true}if(d.door==='who'){open();return true}if(d.door==='names'){close();c.names();return true}
+    if(d.door==='lock'||d.door==='unlock'){tell({lock:d.door==='lock'});if(offer){offer=0;line();c.tips()}return true}
+    if(d.door==='leave'){offer=0;line();c.tips();return true}if(d.door==='who'){open();return true}if(d.door==='names'){close();c.names();return true}
     if(d.let||d.no){const r=rows.get(d.let||d.no);if(r)r.said=d.let?'in':'no';tell(d.let?{let:d.let}:{no:d.no});line();page();return true}if(d.back){tell({back:d.back});return true}
     if(d.out){remove(d.out);return true}return false;
   }
   $('knock').onclick=press;$('i-body').onclick=press;$('who').addEventListener('click',e=>{if(e.target.closest('.k-door')&&press(e))e.stopImmediatePropagation()},true);$('i-back').onclick=()=>{close();c.draw()};
   const again=()=>{if($('inside').hidden)return;clearTimeout(waiting);waiting=setTimeout(()=>{if(!then)ask()},350)};
   return{
-    section,remove,team:(id,other)=>remove('t:'+id,'',other),open,line,get on(){return able()&&!!st.on},get able(){return able()},get isOpen(){return!$('inside').hidden},
+    section,remove,team:(id,other)=>remove('t:'+id,'',other),open,line,get on(){return able()&&!!st.on},get able(){return able()},get offering(){return offers()},get isOpen(){return!$('inside').hidden},
     // Offers the lock once, when the quiz starts, for a minute and a half or until the third screen after it
     started(){if(!able()||st.on||!c.may()||c.players()<(c.phones?1:2))return;try{if(sessionStorage.getItem(ONCE))return;sessionStorage.setItem(ONCE,'1')}catch{}offer=3;setTimeout(()=>{offer=0;line()},90000);line()},
     moved(){if(offer&&!--offer)line()},

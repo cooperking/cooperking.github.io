@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='6dc299d4eb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='38d013bd5e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('6dc299d4eb'));
+if(q===l.search)l.replace(to('38d013bd5e'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The home page, for everyone: playing on your own, joining with a code, and making a quiz. For someone signed in it has their quizzes too
@@ -127,29 +127,32 @@ const tell=t=>dialog(`<p class="lead">${esc(t)}</p><div class="row"><button clas
 const page=(n,q,x='')=>`${n}.html${x}#${esc(q.code)}-${esc(q.key)}`,here=new URL('./',location.href).href.split(/[?#]/)[0];
 const roundsOf=q=>q.rounds.map(r=>`round ${r.i}${r.name?`, ${r.name}`:''}`),listed=l=>l.length>1?l.slice(0,-1).join('; ')+' and '+l.at(-1):l[0]||'',cap=t=>t[0].toUpperCase()+t.slice(1);
 // When a quiz got to its end, who won and the first three. An older one only has the place it was left at
-const ended=y=>y?.done?.at?{w:[],l:[],...y.done}:y?.pos==='board'?{at:y.on||0,w:[],l:[]}:null;
+const ended=M.ended;
 // Everything the service lets this person see of a quiz: their own rounds, and names and numbers for the rest
 async function detail(q){
   if(q.d!==undefined)return q.d;
   try{const o=await(await fetch(`${API}/api/quiz?code=${q.code}`,{headers:{authorization:'Bearer '+q.key}})).json();if(!o.quiz)throw 0;QZ.pass(q.code,o.files);q.d={z:{...o.quiz,rounds:o.quiz.rounds||[]},role:o.role||'main',people:o.masters||[],done:ended(o.sync),live:!!(o.sync?.pos&&o.sync.pos!=='hold')&&!ended(o.sync),pos:o.sync?.pos||'',on:o.sync?.on||0,page:o.page||null,coming:o.coming||[],group:o.group||''}}catch{q.d=null}
   return q.d;
 }
+const TICK='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L19 7"/></svg>';
 const lacks=x=>filled(x)&&!x.a.trim()||!filled(x)&&x?.mc?.l.some(t=>t.trim()&&!/^(true|false)$/i.test(t.trim()));
 // The one next thing to do for a quiz: [what the button says, where it goes or who to remind, why]
 function next(q){
   const run=page('run',q),{z,role,people}=q.d,own=z.rounds.map((r,i)=>({r,i})).filter(({r})=>(r.by||'main')===role),w=+z.when||0,left=w-Date.now(),soon=w&&left<4*36e5&&left>-12*36e5;
   const at=x=>page('edit',q,`?at=${x.r.id}`),label=x=>`round ${x.i+1}`,none=own.find(({r})=>!r.q.some(filled)&&!filled(r.bonus)),part=own.find(({r})=>[...r.q,r.bonus].some(lacks));
+  // What keeps the main quizmaster's quiz from being ready is the same as in the editor
+  const gaps=q.n?[]:M.left(z,role,people),g=gaps[0],had=!z.rounds.some(r=>r.q.some(filled))?'Nothing written yet':gaps.length===1?'One thing left':`${gaps.length} things left`;
   if(q.d.live&&(!w||left<4*36e5||Date.now()-q.d.on<12*36e5))return q.n?['Join the quiz',`./?join#${q.code}`,'It has started.']:['Carry on',run,`It has started, and got as far as ${(r=>r?r.name||`round ${z.rounds.indexOf(r)+1}`:'the scores')(z.rounds.find(r=>q.d.pos.slice(1)===r.id))}.`];
-  if(soon&&(q.n||!none))return q.n?['Join the quiz',`./?join#${q.code}`,'When it’s your turn, your controls open by themselves.']:['Run the quiz',run,'It’s nearly time.'];
+  if(soon&&(q.n||!none&&z.rounds.length))return q.n?['Join the quiz',`./?join#${q.code}`,'When it’s your turn, your controls open by themselves.']:['Run the quiz',run,'It’s nearly time.'];
+  if(g&&g.by)return[`Remind ${people.find(p=>p.id===g.by)?.n||'them'}`,{p:people.find(p=>p.id===g.by)||{id:g.by}},had];
+  if(g)return[g.none?`Write ${label({i:z.rounds.findIndex(r=>r.id===g.at)})}`:g.at?`Finish ${label({i:z.rounds.findIndex(r=>r.id===g.at)})}`:'Add a round',page('edit',q,g.at?`?at=${g.at}${g.q?`&go=${g.q}`:''}`:''),had];
   if(none)return[`Write ${q.n&&own.length===1?'your round':label(none)}`,at(none),none.r.name?`${none.r.name} has no questions yet.`:`${cap(label(none))} has no questions yet.`];
   if(part)return[`Finish ${q.n&&own.length===1?'your round':label(part)}`,at(part),'A question is missing its answer.'];
   const few=own.find(({r})=>r.q.filter(filled).length<5);
   if(q.n&&few){const n=few.r.q.filter(filled).length;return[`Carry on with ${own.length===1?'your round':label(few)}`,at(few),`It has ${n} ${n===1?'question':'questions'} so far.`]}
   if(q.n)return own.length?['Look over your round'+(own.length>1?'s':''),at(own[0]),'It’s ready.']:['Add a round of your own',page('edit',q),'You don’t have a round yet.'];
-  const wait=z.rounds.map((r,i)=>({r,i,p:people.find(p=>p.id===r.by)})).find(x=>x.p&&!x.r.q.length&&!x.r.bonus);
-  if(wait)return[`Remind ${wait.p.n}`,{p:wait.p},`${wait.p.n} hasn’t started round ${wait.i+1}.`];
-  if(!w)return['Say when it starts',page('edit',q,'?at=look'),'The questions are ready.'];
-  return left>4*36e5?['Rehearse',page('run',q,'?rehearse=1'),'Everything’s ready. Practise before the day.']:['Run the quiz',run,'Everything’s ready.'];
+  if(!w)return['Run the quiz',run,'Ready to run'];
+  return left>4*36e5?['Rehearse',page('run',q,'?rehearse=1'),'Ready to run']:['Run the quiz',run,'Ready to run'];
 }
 // A quiz that has been played: who won, and what can be done with it now
 const past_=ms=>ms?`${M.away(ms)}: ${new Date(ms).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',...(Date.now()-ms>150*864e5?{year:'numeric'}:{})}).replace(',','')}`:'Played';
@@ -166,7 +169,7 @@ function cardOf(q,i){
   if(d===null)body=`<p class="wait">Its details didn’t load. You can still open it.</p><div class="acts"><a class="go" href="${page('edit',q)}">${q.n?'Your rounds':'Edit the quiz'}</a></div>`;
   if(d){
     const [say,to,why]=next(q),name=r=>(r.by||'main')===d.role?'You':r.by?d.people.find(p=>p.id===r.by)?.n||'Someone else':z.me||'The main quizmaster',many=d.people.length>0;
-    body=`<ol>${z.rounds.map((r,k)=>{const c=T.pal[(r.c|0)%10],n=r.q.filter(filled).length;return `<li><i style="--c:${c[0]};--t:${c[1]}">${k+1}</i><span><b>${esc(r.name||`Round ${k+1}`)}</b>${many?`<small>${esc(name(r))}</small>`:''}</span><em>${n?`${n} ${n===1?'question':'questions'}`:'Not started'}</em></li>`}).join('')||'<li><span>No rounds yet</span></li>'}</ol>${d.coming.length?`<p class="why who"><b>${d.coming.length===1?'One person is':`${d.coming.length} people are`} coming:</b> ${esc(QZ.typed.some(d.coming,6))}</p>`:''}<p class="why">${esc(why)}</p><div class="acts">${typeof to==='string'?`<a class="go" href="${esc(to)}">${esc(say)}</a>`:`<button class="go" data-nudge="${i}" data-to="${esc(to.p.id)}">${esc(say)}</button>`}${q.n?`${say.startsWith('Join')?'':`<a href="./?join#${esc(q.code)}">Join the quiz</a>`}`:`<a href="${page('edit',q)}">Edit</a>${say==='Carry on'||say.startsWith('Run')?'':`<a href="${page('run',q)}">Run</a>`}`}<button data-xs aria-expanded="${opened.has(q.key)}">More</button><div class="xs" ${opened.has(q.key)?'':'hidden'}>${q.n?'':`<a href="./?join#${esc(q.code)}">Join as a player</a>`}<a href="${page('edit',q,'?at=share')}">Share</a><a href="${page('edit',q,'?at=print')}">Print</a>${d.group&&!q.n?`<a href="evenings.html#${esc(d.group)}">Results of earlier quizzes</a>`:''}${me.maker&&z.rounds.some(r=>(r.by||'main')===d.role&&r.q.some(filled))?`<button data-copy="${i}">Make a copy</button>`:''}</div></div>`;
+    body=`<ol>${z.rounds.map((r,k)=>{const c=T.pal[(r.c|0)%10],n=r.q.filter(filled).length;return `<li><i style="--c:${c[0]};--t:${c[1]}">${k+1}</i><span><b>${esc(r.name||`Round ${k+1}`)}</b>${many?`<small>${esc(name(r))}</small>`:''}</span><em>${n?`${n} ${n===1?'question':'questions'}`:'Not started'}</em></li>`}).join('')||'<li><span>No rounds yet</span></li>'}</ol>${d.coming.length?`<p class="why who"><b>${d.coming.length===1?'One person is':`${d.coming.length} people are`} coming:</b> ${esc(QZ.typed.some(d.coming,6))}</p>`:''}<p class="why ${why==='Ready to run'?'ok':''}">${why==='Ready to run'?TICK:''}${esc(why)}${!w&&!q.n&&!d.live?` <a href="${page('edit',q,'?at=look')}">Say when it starts</a>`:''}</p><div class="acts">${typeof to==='string'?`<a class="go" href="${esc(to)}">${esc(say)}</a>`:`<button class="go" data-nudge="${i}" data-to="${esc(to.p.id)}">${esc(say)}</button>`}${q.n?`${say.startsWith('Join')?'':`<a href="./?join#${esc(q.code)}">Join the quiz</a>`}`:`<a href="${page('edit',q)}">Edit</a>${say==='Carry on'||say.startsWith('Run')?'':`<a href="${page('run',q)}">Run</a>`}`}<button data-xs aria-expanded="${opened.has(q.key)}">More</button><div class="xs" ${opened.has(q.key)?'':'hidden'}>${q.n?'':`<a href="./?join#${esc(q.code)}">Join as a player</a>`}<a href="${page('edit',q,'?at=share')}">Share</a><a href="${page('edit',q,'?at=print')}">Print</a>${d.group&&!q.n?`<a href="evenings.html#${esc(d.group)}">Results of earlier quizzes</a>`:''}${me.maker&&z.rounds.some(r=>(r.by||'main')===d.role&&r.q.some(filled))?`<button data-copy="${i}">Make a copy</button>`:''}</div></div>`;
   }
   return `<article data-n="${i}" style="--a:${T.join[0]};--d:${T.join[1]}"><header><h2 style='font-family:${T.fam},var(--title);font-size:${29*T.fs}px'>${esc(q.title||'Untitled')}</h2><p>${w?`<b>${M.away(w)}</b>: ${esc(M.when(w))}`:d?'No date yet':''}</p><p>Players’ code <b class="pc">${esc(q.code)}</b>${m?`<span class="ln">About ${M.spell(m)}</span>`:''}</p></header>${body}</article>`;
 }
@@ -235,7 +238,7 @@ function copyOf(q,others){
         q.d=others?q.d:undefined;const now=others?await whole(q):await detail(q);if(!now)throw 0;
         const z=M.again(now.z,now.role,title);if(now.group&&!others)z.group=now.group;if(others){delete z.any;delete z.group}const b=await make(z);if(!b)throw 0;
         await M.fill(b,z,async id=>{const r=await fetch(QZ.src(q.code,{id}));if(r.status===404)return null;if(!r.ok)throw 0;return r.blob()},(n,all)=>{$('cps').textContent=`Copying pictures and clips: ${n} of ${all}`});
-        location.href=page('edit',b,'?at=look');
+        location.href=page('edit',b,'?new');
       }catch{busy=false;dlg.querySelectorAll('button').forEach(b=>{b.disabled=false});$('cps').textContent='That didn’t get through. Try again.'}
     };
   });
@@ -278,7 +281,7 @@ async function offerSame(){
   e.onclick=()=>{plan={id:'same',same:q,name:'The same again, with new questions.',hint:'The same rounds, look and settings',title:nextName||q.d.z.title,look:q.d.z.theme,set:{plays:M.playing(q.d.z)}};toForm()};
 }
 const quick=()=>dialog('<div id="libbox"></div><p id="lbs" role="status"></p><div class="row"><button data-close>Cancel</button></div>',()=>{dlg.classList.add('wide');QZ.library.pick($('libbox'),async(r,p)=>{
-  if(making)return;making=true;$('lbs').textContent='Making it…';try{const b=await make(M.begin('quick',p.name,plan.look,[r]));if(b)return void(location.href=page('edit',b,'?at=share'));$('lbs').textContent='That didn’t work. Try again.'}catch{$('lbs').textContent='That didn’t get through. Try again.'}making=false},
+  if(making)return;making=true;$('lbs').textContent='Making it…';try{const b=await make(M.begin('quick',p.name,plan.look,[r]));if(b)return void(location.href=page('edit',b,'?new'));$('lbs').textContent='That didn’t work. Try again.'}catch{$('lbs').textContent='That didn’t get through. Try again.'}making=false},
   {title:'Choose something to play',covers:true,only:M.runsItself,add:n=>`Play ${n===1?'this question':`these ${n} questions`}`})});
 $('mback').onclick=()=>{$('plan').hidden=false;$('mf').hidden=true;say('mm','');(plan.same?$('msame'):$('plans').querySelector(`[data-plan="${plan.id}"]`)).focus()};
 // Makes the quiz and puts it in the person's list
@@ -293,7 +296,7 @@ let making=false;
 $('mready').hidden=!QZ.library?.pickQuiz;
 $('mready').onclick=()=>dialog('<div id="libbox"></div><p id="lbs" role="status"></p><div class="row"><button data-close>Cancel</button></div>',()=>{dlg.classList.add('wide');QZ.library.pickQuiz($('libbox'),async z=>{
   for(const r of z.rounds)if(r.show==='theme')r.show='each';
-  if(making)return;making=true;try{const b=await make(z);if(b)return void(location.href=page('edit',b,'?at=share'));$('lbs').textContent='That didn’t work. Try again.'}catch{$('lbs').textContent='That didn’t get through. Try again.'}making=false})});
+  if(making)return;making=true;try{const b=await make(z);if(b)return void(location.href=page('edit',b,'?new'));$('lbs').textContent='That didn’t work. Try again.'}catch{$('lbs').textContent='That didn’t get through. Try again.'}making=false})});
 dlg.addEventListener('close',()=>dlg.classList.remove('wide'));
 $('mf').onsubmit=async e=>{
   e.preventDefault();if(making)return;const title=$('mt').value.trim();if(!title){say('mm','Give the quiz a name first.');return $('mt').focus()}
@@ -303,10 +306,10 @@ $('mf').onsubmit=async e=>{
     try{
       const q=plan.same,z=await M.sameAgain(q.d.z,title);if(look!==q.d.z.theme){z.theme=look;delete z.look}if(yes!==M.playing(z)||z.plays===undefined)M.playToo(z,yes);if(when>Date.now())z.when=when;const b=await make(z);if(!b)return void(making=false);
       await M.fill(b,z,async id=>{const r=await fetch(QZ.src(q.code,{id}));if(r.status===404)return null;if(!r.ok)throw 0;return r.blob()},(n,all)=>say('mm',`Copying pictures: ${n} of ${all}`));
-      const gap=z.rounds.find(r=>[...r.q,r.bonus].some(q=>q?.gap));return void(location.href=page('edit',b,gap?`?at=${gap.id}&new`:'?at=share'));
+      return void(location.href=page('edit',b,'?new'));
     }catch{making=false;return say('mm','That didn’t get through. Check your connection and try again.')}
   }
-  try{const z=M.begin(plan.id,title,look,null,noAsk()?undefined:yes);if(when>Date.now())z.when=when;const b=await make(z);if(b)location.href=page('edit',b,plan.go==='people'?'?at=people&new':`?at=${z.rounds[0].id}&new`)}catch{say('mm','That didn’t get through. Check your connection and try again.')}
+  try{const z=M.begin(plan.id,title,look,null,noAsk()?undefined:yes);if(when>Date.now())z.when=when;const b=await make(z);if(b)location.href=page('edit',b,plan.go==='people'?'?at=people&new':'?new')}catch{say('mm','That didn’t get through. Check your connection and try again.')}
   making=false;
 };
 // A saved quiz file holds the questions with their pictures, sounds and clips
@@ -320,7 +323,7 @@ $('ff').onchange=async()=>{
     if(!o?.quiz?.rounds){const l=file.size<3e6&&!/^image|^audio|^video/.test(file.type)?QZ.paste.rounds(await file.text().catch(()=>'')):[];if(!l.length||!l.some(p=>p.q.some(q=>q.a||q.mc)))return say('mm','There are no questions in that file. It can be a saved quiz, or a list or spreadsheet saved as text or CSV.');const z=M.begin('night',file.name.replace(/\.[^.]+$/,'').slice(0,60)||'Quiz','pub');z.rounds=l.map(QZ.paste.made);const b=await make(z);if(b)location.href=page('edit',b,`?at=${z.rounds[0].id}`);return}
     const b=await make(o.quiz);if(!b)return;
     await M.fill(b,o.quiz,async id=>o.files?.[id]?(await fetch(o.files[id])).blob():null,(n,all)=>say('mm',`Adding its pictures and clips: ${n} of ${all}`));
-    location.href=page('edit',b,'?at=look');
+    location.href=page('edit',b,'?new');
   }catch{say('mm','That file couldn’t be opened all the way. Check your connection and try again.')}
 };
 

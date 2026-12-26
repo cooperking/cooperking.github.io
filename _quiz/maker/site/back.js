@@ -17,6 +17,8 @@ window.QuizBack=o=>{
   }
   const waits=l=>o.able()?l.filter(x=>!shown(x.r,x.q)&&!(o.hers?.(x.r,x.q)&&!flagged(x.r,x.q))&&(!mine(x.r,x.q)||flagged(x.r,x.q)||o.half(x.r,x.q))):[];
   // Only a question with nothing in it is still to finish. One that is answered and marked to come back to is said apart
+  // With nothing waiting elsewhere, what is on the screen may still be blank
+  const done=()=>{const n=items().filter(x=>blank(x)&&!o.hers?.(x.r,x.q)).length;return n>1?'Only those on the screen are left':n?'Only the one on the screen is left':'All answered. You can still change them'};
   const blank=x=>!mine(x.r,x.q),count=()=>waits(items()).filter(blank).length,marked=()=>waits(items()).filter(x=>!blank(x)&&flagged(x.r,x.q)).length,any=()=>items().some(x=>!shown(x.r,x.q)),says=(n,m=marked())=>n?`${n} to finish`:m?`${m} to revisit`:'My answers';
   const isOpen=()=>!box.hidden,nameOf=r=>o.roundName(r)||'Questions',elsewhere=()=>items().filter(x=>!shown(x.r,x.q));
 
@@ -36,7 +38,7 @@ window.QuizBack=o=>{
   function refresh(){
     if(!isOpen())return;const l=items(),w=waits(l),on=o.able(),rounds=[...new Set(l.map(x=>x.r))],list=box.querySelector('.bk-l');if(!list)return;
     set(box.querySelector('h2'),on?'My answers':'Look back');
-    const n=box.querySelector('.bk-n');if(!n.classList.contains('shut'))set(n,!l.length?'Nothing can be answered now':!on?'These questions are still open':w.length?[w.filter(blank).length?`${w.filter(blank).length} to finish`:'',marked()?`${marked()} to revisit`:''].filter(Boolean).join(', ')||'All answered. You can still change them':'All answered. You can still change them');
+    const n=box.querySelector('.bk-n');if(!n.classList.contains('shut'))set(n,!l.length?'Nothing can be answered now':!on?'These questions are still open':w.length?[w.filter(blank).length?`${w.filter(blank).length} to finish`:'',marked()?`${marked()} to revisit`:''].filter(Boolean).join(', ')||done():done());
     const spot=place();if(spot!==where_){where_=spot;newly=Date.now();const t=`The quiz has moved on: ${spot}`;if(heard!==t){heard=t;o.say(t)}setTimeout(refresh,7000)}
     const fresh=Date.now()-newly<6500,now=box.querySelector('.bk-now');now.classList.toggle('new',fresh);set(now,where_?`<b>${fresh?'The quiz has moved on':'On the screen now'}</b> <span>${esc(where_)}</span><em></em>`:'');tick();
     // The open question has just closed

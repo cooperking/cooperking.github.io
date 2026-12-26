@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='6dc299d4eb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='38d013bd5e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('6dc299d4eb'));
+if(q===l.search)l.replace(to('38d013bd5e'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // On a player's page: one line that says what to do now, and "How do I…?", which answers for the moment the player is in.
@@ -52,7 +52,7 @@ function list(s){
   else if(!s.able)add('answer?','Join first, and the boxes and buttons appear here.',s.free?[s.alone?'Join in':'Join a team','mya']:null);
   else add('answer?',w&&!s.ans&&!s.eg?[w.do,s.tv&&w.keys||w.tip].join(' ').trim():'When a question comes, its boxes or buttons appear on this screen. Nothing needs sending.',s.tv?['Answer on our phones instead','away']:null);
   if(s.able&&!s.buzz)add('change an answer?','Answer again. The last one counts.');
-  if(owes)add('finish the ones I left?',`You have ${s.owed} still to answer. ${s.tv?'Your letters go in the box under each question, and Skip it goes on to the next.':'They wait in the list until the round closes.'}`,[`${s.owed} to finish`,'mya']);else if(s.able)add('go back to an earlier question?',s.rounds?'Open My answers. Everything you can still change is there.':'You can’t just now. The earlier ones are closed.',s.rounds||s.any?['My answers','mya']:null);
+  if(owes)add('finish the ones I left?',`You have ${s.owed} still to answer. ${s.tv?'Your letters go in the box under each question, and Skip goes on to the next.':'They wait in the list until the round closes.'}`,[`${s.owed} to finish`,'mya']);else if(s.able)add('go back to an earlier question?',s.rounds?'Open My answers. Everything you can still change is there.':'You can’t just now. The earlier ones are closed.',s.rounds||s.any?['My answers','mya']:null);
   if(s.tv)add('use the remote?',`Arrows move and OK chooses. Back closes things. Press it twice to leave the quiz.${s.able?' TV keyboard, beside the letters, brings up the television’s own. On many remotes its microphone button takes words there.':''}`);
   if(s.call)add('see and hear everyone?',s.live?s.has?`Your microphone is ${s.mic?'on':'off'} and your camera is ${s.cam?'on':'off'}.`:'You can see and hear them. They can’t see or hear you.':'Join the call. You choose whether your camera and microphone are on.',...(s.live?s.tv?[]:s.has?[[s.mic?'Turn microphone off':'Turn microphone on','mic'],[s.cam?'Turn camera off':'Turn camera on','cam']]:[['Turn on your camera and microphone','talk']]:[[s.tv?'Show everyone on this TV':'Join the call','talk']]));
   add(s.muted?'turn the sound on?':'fix the sound?',s.muted?'It’s off on this screen.':'Test it. It says what to try if you hear nothing.',s.muted?['Turn sound on','mute']:['Test your sound','tsound']);

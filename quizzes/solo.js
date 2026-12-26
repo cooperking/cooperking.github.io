@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='6dc299d4eb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='38d013bd5e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('6dc299d4eb'));
+if(q===l.search)l.replace(to('38d013bd5e'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A quiz for one player. QZ.solo(box,src) draws it in a box and gives {stop(), back()}. It runs nothing by itself.
@@ -147,7 +147,8 @@ function step(k){
   if(best){best.focus();best.scrollIntoView({block:'nearest'})}
   if(v&&!best){const m=document.querySelector('.s-mid,.s-page');m?.scrollBy({top:s*m.clientHeight*.6,behavior:calm.matches?'auto':'smooth'})}
 }
-let wired=false;
+// What the letters on a television say and do for the question that is up: {last, ended, skip, skipped}, as lone() in tv.js has them
+let wired=false,LETTERS=null;
 function keys(){
   if(wired)return;wired=true;
   addEventListener('keydown',e=>{
@@ -156,7 +157,7 @@ function keys(){
     else if(tv()&&!typing&&(e.key==='Enter'||e.keyCode===23)&&!choices().includes(document.activeElement)){e.preventDefault();step('ArrowDown')}
   });
   // On a television OK in a box brings up the letters, and the button that checks the answer comes after them
-  QZ.pad?.lone?.('.s-a input:not([type=range]),.s-a textarea',{offer:()=>!/^(vowels|jumble|letters|clues|first|blanks|trail)$/.test(document.querySelector('.s-a')?.dataset.y),figures:()=>/^(in )?(about )?(how (many|much|old|long|far)|(what|which) year)\b/i.test(document.querySelector('.s-h h2')?.textContent||''),then:()=>document.querySelector('[data-main]:not([hidden])')});
+  QZ.pad?.lone?.('.s-a input:not([type=range]),.s-a textarea',{offer:()=>!/^(vowels|jumble|letters|clues|first|blanks|trail)$/.test(document.querySelector('.s-a')?.dataset.y),figures:()=>/^(in )?(about )?(how (many|much|old|long|far)|(what|which) year)\b/i.test(document.querySelector('.s-h h2')?.textContent||''),then:()=>document.querySelector('[data-main]:not([hidden])'),last:(i,v)=>LETTERS?.last(i,v),ended:(i,has)=>LETTERS?.ended(i,has),skip:()=>LETTERS?.skip(),skipped:()=>LETTERS?.skipped()});
 }
 
 // ---- The player
@@ -188,7 +189,17 @@ function solo(box,src){
   }
   const again=()=>!flat.some((_,i)=>!S.done[i]&&!S.skip.includes(i));
   function on(){clear();const i=following();if(i<0)return finish();const back=again()&&!S.back;if(back)S.back=1;S.at=i;S.stage=1;S.v=S.drafts?.[i]||'';save(true);show(back)}
-  // A television's letters belong to one question, and go with it
+  // A television's letters belong to one question, and go with it. They come up by themselves for a question that has one box and nothing to look at first, and their last button checks what was typed, or gives the next clue or the answer when nothing was
+  const boxes=()=>[...root.querySelectorAll('.s-a input:not([type=range]),.s-a textarea')].filter(i=>QZ.pad?.takes(i)),lone=()=>boxes().length===1&&!root.querySelector('.s-a button');
+  const next_=()=>kind()?.more&&steps()&&S.stage<G.stages;
+  const letters={
+    last:(i,v)=>lone()?v?held?'Lock it in':'Check':next_()?kind().more:outLoud()?ALOUD:main()[1]:boxes().slice(boxes().indexOf(i)+1).some(x=>!x.value.trim())?'Next':'Done',
+    ended(i,has){
+      if(lone()){if(has)check();else if(next_())more();else if(outLoud())check(false,true);else check(true);return true}
+      const l=boxes(),n=l.slice(l.indexOf(i)+1).find(x=>!x.value.trim());return n?QZ.pad.bring(n):false;
+    },
+    skip:()=>root.querySelector('.s-foot [data-a=skip]')?'Skip':'',skipped:()=>skip()};
+  const lettersOn=()=>{if(!tv()||shut||!lone()||root.querySelector('.s-m *,.s-kf :is(img,svg,canvas,video)'))return false;LETTERS=letters;return QZ.pad?.bring(boxes()[0],700)};
   const lettersOff=()=>{QZ.pad?.shut?.()};
   function clear(){hush();lettersOff();clearInterval(timer);timer=0;clearTimeout(clear.t);ctl?.stop?.();ctl=null;player?.();player=pause=null;safe(()=>QZ.effects?.stop())}
 
@@ -237,7 +248,7 @@ function solo(box,src){
     const k=kind(),n=S.at+1,h=k&&!k.whole?safe(()=>k.html(G.d,undefined,ctx()),''):'',how=!G.y||G.y==='truth'||G.y==='wall'?'':steps()&&G.y==='clues'&&src.whole?`${src.whole>1?`With one clue or ${FEW[src.whole].toLowerCase()}`:'With one clue'}, and no wrong guess, it’s worth the whole point. After that, half. A wrong guess brings the next clue.`:steps()?`Type the answer as soon as you know it. A wrong guess brings the next ${G.y==='clues'?'clue':'letters'}, and ${src.dear||'it’s worth less'}.`:safe(()=>QZ.how?.(G,{solo:true,tv:tv()})?.do,'');
     root.innerHTML=`<main class="s-play in ${hunting()?'s-hunt':''} ${G.o?'s-pick':''} ${G.m?'s-has':''}">${w}${QZ.scene(look)}${head()}<div class="s-mid"><section class="s-q">${back?'<p class="s-back">Back to the ones you skipped</p>':hello?`<p class="s-back">${esc(hello)}</p>`:''}${G.m?'<div class="s-m"></div>':''}<div class="s-h"><p class="n ${n>9?'two':''}" aria-hidden="true">${QZ.badge(look)}<b>${n}</b></p><div class="s-tx"><h2 tabindex="-1" class="${String(G.t||'').length>90||hunting()?'s-long':''}">${esc(G.t||'')}</h2>${how||G.close||G.sum?`<p class="s-how">${esc(G.close?'You don’t have to be exact. Close counts.':G.sum?'One number is right, and near isn’t near enough.':how)}</p>`:''}</div></div>${h?`<div class="s-kf">${h}</div>`:''}</section><section class="s-a" aria-label="Your answer"></section></div><div class="s-time" hidden><i></i><b></b></div><footer class="s-foot"></footer></main>`;
     if(G.m)media($('.s-m'),G.m);controls();foot();fit();voice();
-    const i=$('.s-a input:not([type=range]),.s-a textarea');hello='';if(tv())($('.s-a button:not(:disabled),.s-a input')||$('.s-foot button'))?.focus();else if(i&&matchMedia('(pointer:fine)').matches)i.focus();else $('h2').focus({preventScroll:true});
+    const i=$('.s-a input:not([type=range]),.s-a textarea');hello='';LETTERS=letters;if(lettersOn())return;if(tv())($('.s-a button:not(:disabled),.s-a input')||$('.s-foot button'))?.focus();else if(i&&matchMedia('(pointer:fine)').matches)i.focus();else $('h2').focus({preventScroll:true});
   }
   function controls(){
     const a=$('.s-a'),k=kind();ctl?.stop?.();ctl=null;a.dataset.y=G.y||'';
@@ -246,7 +257,7 @@ function solo(box,src){
       a.innerHTML=`<div class="opts ${wide?'wide':short?'short':''}">${l.map((x,i)=>`<button type="button" data-v="${esc(x)}"><b aria-hidden="true">${'ABCDEF'[i]}</b><span>${esc(x)}</span></button>`).join('')}</div>`;return;
     }
     if(!k){a.innerHTML='<input class="s-type" type="text" maxlength="200" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Type your answer">';const i=a.firstChild;i.setAttribute('aria-label',G.t||'Your answer');i.value=S.v;i.oninput=()=>set(i.value);return}
-    try{ctl=k.input(a,G.d,S.v,v=>set(String(v??'')),ctx())}catch{a.innerHTML='<p>This one can’t be shown here. Skip it, or see the answer.</p>'}
+    try{ctl=k.input(a,G.d,S.v,v=>set(String(v??'')),ctx())}catch{a.innerHTML='<p>This one can’t be shown here. Skip this one, or see the answer.</p>'}
   }
   function set(v){
     if(phase!=='ask')return;if(S.sure===S.at&&v!==S.v){S.sure=-1;$('.s-foot>p:not(.s-four)')?.remove()}S.v=v;(S.drafts=S.drafts||{})[S.at]=v;save();const b=$('[data-main]'),[a,t]=main();if(b)b.hidden=a==='show'&&outLoud();if(b&&b.dataset.a!==a){b.dataset.a=a;b.textContent=t;b.classList.toggle('solid',a==='check')}
@@ -258,7 +269,7 @@ function solo(box,src){
     const mine=run,b=$('[data-a=more]');if(b)b.disabled=true;let x;
     try{x=await go('more',at().r,at().q,S.stage+1,S.v)}catch{if(mine===run){say('That didn’t get through. Try again.');if(b){b.disabled=false;b.focus()}else{foot('That didn’t get through.')}}return}
     if(mine!==run||phase!=='ask')return;S.stage++;Object.assign(G,x);save(true);const i=document.activeElement?.dataset?.f;fx('pop');controls();foot();fit();
-    if(G.y==='higher'){$(`.s-a [data-f="${i}"]`)?.focus()}else($('.s-a input')&&!tv()&&matchMedia('(pointer:fine)').matches?$('.s-a input'):$('[data-a=more]')||$('[data-a=check]'))?.focus();
+    if(G.y==='higher'){$(`.s-a [data-f="${i}"]`)?.focus()}else if(!lettersOn())($('.s-a input')&&!tv()&&matchMedia('(pointer:fine)').matches?$('.s-a input'):$('[data-a=more]')||$('[data-a=check]'))?.focus();
     const l=G.d?.c;if(l)say(l[l.length-1]);
   }
   // How much of an answer with several parts isn't there yet: [how many are missing, what they are, their first control]
@@ -267,11 +278,11 @@ function solo(box,src){
   const FEW=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'];
   // What the main button does: see the answer while there's nothing there, and check what is
   const main=()=>S.v&&!hunting()||G.y==='order'?['check',held?'Lock it in':'Check']:['show',held?'Leave it out':'I don’t know'];
-  const outLoud=()=>tv()&&(typed()||G.y==='list')&&!!src.judge;
+  const ALOUD='Say it, then see the answer',outLoud=()=>tv()&&(typed()||G.y==='list')&&!!src.judge;
   function foot(note=''){
     const k=kind(),last=again()||N-Object.keys(S.done).length<2,auto=G.o||NOW.has(G.y)||G.y==='higher'||hunting(),aloud=outLoud();
     const was_=document.activeElement?.closest?.('.s-foot')?document.activeElement.dataset.a:'';
-    $('.s-foot').innerHTML=`${note?`<p>${esc(note)}</p>`:hunting()&&four?`<p class="s-four"><span>${esc(four.tip)}</span><span class="s-lives" role="img" aria-label="${four.left} wrong ${four.left===1?'go':'goes'} left">${four.left===G.d.tries?'':'Wrong goes left'} ${Array.from({length:G.d.tries},(_,i)=>`<i class="${i<four.left?'':'gone'}"></i>`).join('')}</span></p>`:''}${last?auto||G.y==='order'?`<button type="button" data-a="show">${held?'Leave it out':hunting()?'Give up':'I don’t know'}</button>`:'':'<button type="button" data-a="skip">Come back to this</button>'}${k?.more&&G.y!=='higher'&&S.stage<G.stages?`<button type="button" data-a="more">${esc(k.more)}</button>`:''}${note&&G.y==='higher'?'<button type="button" class="solid" data-a="more">Try again</button>':''}${aloud?'<button type="button" data-a="aloud" class="solid">Say it, then see the answer</button>':''}${auto?'':`<button type="button" class="${main()[0]==='check'?'solid':''}" data-main ${aloud&&main()[0]==='show'?'hidden':''} data-a="${main()[0]}">${main()[1]}</button>`}${hunting()&&four?`<button type="button" class="solid" data-a="four" ${four.ready?'':'disabled'}>Check</button>`:''}`;if(was_)($(`.s-foot [data-a="${was_}"]:not(:disabled)`)||hunting()&&$('.s-a button'))?.focus?.();below();
+    $('.s-foot').innerHTML=`${note?`<p>${esc(note)}</p>`:hunting()&&four?`<p class="s-four"><span>${esc(four.tip)}</span><span class="s-lives" role="img" aria-label="${four.left} wrong ${four.left===1?'go':'goes'} left">${four.left===G.d.tries?'':'Wrong goes left'} ${Array.from({length:G.d.tries},(_,i)=>`<i class="${i<four.left?'':'gone'}"></i>`).join('')}</span></p>`:''}${last?auto||G.y==='order'?`<button type="button" data-a="show">${held?'Leave it out':hunting()?'Give up':'I don’t know'}</button>`:'':'<button type="button" data-a="skip">Skip</button>'}${k?.more&&G.y!=='higher'&&S.stage<G.stages?`<button type="button" data-a="more">${esc(k.more)}</button>`:''}${note&&G.y==='higher'?'<button type="button" class="solid" data-a="more">Try again</button>':''}${aloud?'<button type="button" data-a="aloud" class="solid">'+ALOUD+'</button>':''}${auto?'':`<button type="button" class="${main()[0]==='check'?'solid':''}" data-main ${aloud&&main()[0]==='show'?'hidden':''} data-a="${main()[0]}">${main()[1]}</button>`}${hunting()&&four?`<button type="button" class="solid" data-a="four" ${four.ready?'':'disabled'}>Check</button>`:''}`;if(was_)($(`.s-foot [data-a="${was_}"]:not(:disabled)`)||hunting()&&$('.s-a button'))?.focus?.();below();
   }
   function skip(){if(!S.skip.includes(S.at))S.skip.push(S.at);else{S.skip=S.skip.filter(i=>i!==S.at);S.skip.push(S.at)}fx('swap');on()}
 

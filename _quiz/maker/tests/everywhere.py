@@ -54,7 +54,7 @@ with sync_playwright() as pw:
                 e=x.locator('#pad')
                 if tv and e.count():x.keyboard.press('Escape');x.wait_for_timeout(500)
                 shot(x,f'{n}-{r+1}-all');measure(x,f'{n}, {t}: all questions','#root .recap',21 if tv else 16);have=re.sub(r'\s+',' ',x.inner_text('#root .recap'));miss=[w for w in want if w not in have];ok(not miss,f'{n}, {t}: every question has its words',miss)
-                x.evaluate("()=>document.querySelector('#mya').click()");x.wait_for_timeout(700);shot(x,f'{n}-{r+1}-mine');measure(x,f'{n}, {t}: my answers','#ms',21 if tv else 16)
+                x.evaluate("()=>document.querySelector('#mya').click()");x.wait_for_timeout(700);shot(x,f'{n}-{r+1}-mine');ok(x.evaluate("()=>{const b=document.querySelector('#ms .bk-x'),r=b.getBoundingClientRect();return[[.1,.5],[.5,.5],[.9,.5],[.5,.1]].every(([i,j])=>b.contains(document.elementFromPoint(r.left+r.width*i,r.top+r.height*j)))}"),f'{n}, {t}: nothing lies over Back to the quiz');measure(x,f'{n}, {t}: my answers','#ms',21 if tv else 16)
                 x.evaluate("()=>document.querySelector('#ms .bk-done, #ms header button')?.click()");x.wait_for_timeout(300)
         if P[0][1].evaluate("()=>!document.querySelector('#sheet').hidden&&!!document.querySelector('#sheet .many')") and k[1] not in boxed:
             boxed.add(k[1])

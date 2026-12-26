@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='6dc299d4eb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='38d013bd5e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('6dc299d4eb'));
+if(q===l.search)l.replace(to('38d013bd5e'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Coming back to questions: the button that says how many are left, and the list of every question that can still be answered
@@ -25,6 +25,8 @@ window.QuizBack=o=>{
   }
   const waits=l=>o.able()?l.filter(x=>!shown(x.r,x.q)&&!(o.hers?.(x.r,x.q)&&!flagged(x.r,x.q))&&(!mine(x.r,x.q)||flagged(x.r,x.q)||o.half(x.r,x.q))):[];
   // Only a question with nothing in it is still to finish. One that is answered and marked to come back to is said apart
+  // With nothing waiting elsewhere, what is on the screen may still be blank
+  const done=()=>{const n=items().filter(x=>blank(x)&&!o.hers?.(x.r,x.q)).length;return n>1?'Only those on the screen are left':n?'Only the one on the screen is left':'All answered. You can still change them'};
   const blank=x=>!mine(x.r,x.q),count=()=>waits(items()).filter(blank).length,marked=()=>waits(items()).filter(x=>!blank(x)&&flagged(x.r,x.q)).length,any=()=>items().some(x=>!shown(x.r,x.q)),says=(n,m=marked())=>n?`${n} to finish`:m?`${m} to revisit`:'My answers';
   const isOpen=()=>!box.hidden,nameOf=r=>o.roundName(r)||'Questions',elsewhere=()=>items().filter(x=>!shown(x.r,x.q));
 
@@ -44,7 +46,7 @@ window.QuizBack=o=>{
   function refresh(){
     if(!isOpen())return;const l=items(),w=waits(l),on=o.able(),rounds=[...new Set(l.map(x=>x.r))],list=box.querySelector('.bk-l');if(!list)return;
     set(box.querySelector('h2'),on?'My answers':'Look back');
-    const n=box.querySelector('.bk-n');if(!n.classList.contains('shut'))set(n,!l.length?'Nothing can be answered now':!on?'These questions are still open':w.length?[w.filter(blank).length?`${w.filter(blank).length} to finish`:'',marked()?`${marked()} to revisit`:''].filter(Boolean).join(', ')||'All answered. You can still change them':'All answered. You can still change them');
+    const n=box.querySelector('.bk-n');if(!n.classList.contains('shut'))set(n,!l.length?'Nothing can be answered now':!on?'These questions are still open':w.length?[w.filter(blank).length?`${w.filter(blank).length} to finish`:'',marked()?`${marked()} to revisit`:''].filter(Boolean).join(', ')||done():done());
     const spot=place();if(spot!==where_){where_=spot;newly=Date.now();const t=`The quiz has moved on: ${spot}`;if(heard!==t){heard=t;o.say(t)}setTimeout(refresh,7000)}
     const fresh=Date.now()-newly<6500,now=box.querySelector('.bk-now');now.classList.toggle('new',fresh);set(now,where_?`<b>${fresh?'The quiz has moved on':'On the screen now'}</b> <span>${esc(where_)}</span><em></em>`:'');tick();
     // The open question has just closed
