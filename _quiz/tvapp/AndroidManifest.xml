@@ -13,7 +13,7 @@
 
     <!-- The icon is in drawable-*: some Fire TVs show one from mipmap-* as a grey square -->
     <application
-        android:label="Quizzes"
+        android:label="Griffquiz"
         android:icon="@drawable/ic_launcher"
         android:banner="@drawable/banner"
         android:allowBackup="true"
@@ -25,7 +25,7 @@
             android:name=".MainActivity"
             android:icon="@drawable/ic_launcher"
             android:banner="@drawable/banner"
-            android:label="Quizzes"
+            android:label="Griffquiz"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="landscape"

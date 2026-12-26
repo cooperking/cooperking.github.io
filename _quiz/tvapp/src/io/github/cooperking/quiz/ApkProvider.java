@@ -35,7 +35,7 @@ public class ApkProvider extends ContentProvider {
     public Cursor query(Uri uri, String[] projection, String selection, String[] args, String sort) {
         MatrixCursor c = new MatrixCursor(new String[] { OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE });
         File f = file();
-        c.addRow(new Object[] { "Quizzes.apk", f.length() });
+        c.addRow(new Object[] { "Griffquiz.apk", f.length() });
         return c;
     }
 

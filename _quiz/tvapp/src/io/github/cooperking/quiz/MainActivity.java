@@ -273,7 +273,7 @@ public class MainActivity extends Activity {
         final boolean tex = prefs.getBoolean("texture", false);
         String[] items = { "Put in another code", "Reload", "Check for a new version", tex ? "Clips: the usual way" : "Clips show no picture: try the other way" };
         new AlertDialog.Builder(this)
-            .setTitle("Quizzes · build " + myBuild())
+            .setTitle("Griffquiz · build " + myBuild())
             .setItems(items, new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface d, int which) {
                     if (which == 0) leave();
@@ -331,7 +331,7 @@ public class MainActivity extends Activity {
         offering = true;
         new AlertDialog.Builder(this)
             .setOnDismissListener(new DialogInterface.OnDismissListener() { public void onDismiss(DialogInterface d) { offering = false; } })
-            .setTitle("A new version of Quizzes")
+            .setTitle("A new version of Griffquiz")
             .setMessage("Build " + latest + " is ready (this is build " + myBuild() + "). Install it now?")
             .setPositiveButton("Install", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { startUpdate(apk); } })
             .setNegativeButton("Later", new DialogInterface.OnClickListener() {
@@ -348,11 +348,11 @@ public class MainActivity extends Activity {
             prefs.edit().putString("pendingApk", apk).putLong("pendingUntil", System.currentTimeMillis() + 30L * 60 * 1000).apply();
             try {
                 startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
-                Toast.makeText(this, "Turn Quizzes on, then open Quizzes again", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Turn Griffquiz on, then open Griffquiz again", Toast.LENGTH_LONG).show();
             } catch (ActivityNotFoundException e) {
                 new AlertDialog.Builder(this)
                     .setTitle("Let the app install its update")
-                    .setMessage("In Settings, go to My Fire TV → Developer options → Install unknown apps, and turn on Quizzes. Then open Quizzes again.")
+                    .setMessage("In Settings, go to My Fire TV → Developer options → Install unknown apps, and turn on Griffquiz. Then open Griffquiz again.")
                     .setPositiveButton("OK", null)
                     .show();
             }
