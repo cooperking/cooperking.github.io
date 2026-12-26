@@ -1,0 +1,93 @@
+(()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
+const end=()=>{throw new Error('A page from before is being opened again')};
+if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
+if(v==='8c0a91b1b5'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+window.quizKept=to;let more='';
+if(q===l.search)l.replace(to('8c0a91b1b5'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+document.write(more+'<plaintext style="display:none">');end()})();
+// On the controls: locking the quiz, letting people in, and removing someone. The service keeps to it; this shows how things are and passes on what is pressed
+// c, what the controls lend: {$, code, role, boss, phones, TM, trial, S(), may(), called(role), tell(o), fill(id,html), draw(), oops(words,undo), players(), names(), NAMES}. may: this page may change it now. names: opens the page of team names, NAMES: what it is called
+window.quizKeeper=c=>{
+  const {esc}=QZ,{$}=c,LOCK=on=>`<svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="${on?'M8 10.500V8a4 4 0 0 1 8 0v2.500':'M8 10.500V7a4 4 0 0 1 7.700-1.500'}"/></svg>`;
+  let st=null,list=null,then=null,offer=0,waiting,went='',rows=new Map(),clearing,seats=[],known=new Map(),called_={};
+  const able=()=>!!st&&!c.trial,tell=o=>c.tell({door:o}),some=l=>l.length>1?`${l.slice(0,-1).join(', ')} and ${l[l.length-1]}`:l[0]||'',ONCE='quiz-lock-offer-'+c.code;
+  const teamName=id=>c.S().teams.find(t=>t.id===id)?.n.trim()||'',nameOf=x=>x.n||(x.tv?'A television':x.team&&c.phones?teamName(x.team):'')||'A screen with no name';
+  // How many are in, to say beside the switch
+  const count=()=>{const l=c.phones?c.S().teams.filter(t=>t.n.trim()):[],n=c.players();return l.length?`${l.length} ${l.length===1?c.TM:c.TM+'s'}`:`${n} ${n===1?'screen':'screens'}`};
+  const near=x=>x.near?`<small>On the same internet connection as ${esc(x.near.startsWith('q-')?x.near.slice(2)===c.role?'you':c.called(x.near.slice(2)):x.near)}</small>`:x.out?'<small>You ended their visit earlier</small>':'';
+  // rows: everyone who has asked, in the order they did. One that has been answered keeps its line and says so until all of them have been
+  const asks=()=>[...rows.values()].map(({x,said})=>said==='gone'?`<li class="gone"><p><b>${esc(x.n)}</b> has gone.</p>${GAP}</li>`:said==='in'?`<li class="gone"><p><b>${esc(x.n)}</b> can ${x.to?'join':'come in'}.</p>${GAP}</li>`:x.to?`<li><p><b>${esc(x.n)}</b> ${said?'has been told no.':`would like to join <b>${esc(x.to)}</b>.`}${said?'':'<small>They’d see that team’s answers. Somebody there can say yes too.</small>'}</p><button data-let="${esc(x.id)}" class="solid" aria-label="Let ${esc(x.n)} join ${esc(x.to)}">Let them</button><button data-no="${esc(x.id)}" ${said?'class="gone" disabled':''} aria-label="Say no to ${esc(x.n)}">No</button></li>`:`<li><p><b>${esc(x.n)}</b> ${said?'has been told no.':`would like to come ${x.out?'back':'in'}.`}${near(x)}</p><button data-let="${esc(x.id)}" class="solid" aria-label="Let ${esc(x.n)} in">Let in</button><button data-no="${esc(x.id)}" ${said?'class="gone" disabled':''} aria-label="Say no to ${esc(x.n)}">No</button></li>`).join(''),GAP='<button class="solid gone" disabled>Let in</button><button class="gone" disabled>No</button>';
+  function gather(){
+    for(const x of st.asks)if(!rows.get(x.id)||rows.get(x.id).said)rows.set(x.id,{x,said:''});else rows.get(x.id).x=x;
+    for(const r of rows.values())if(!r.said&&!st.asks.some(x=>x.id===r.x.id))r.said='gone';
+    clearTimeout(clearing);if(rows.size&&!st.asks.length)clearing=setTimeout(()=>{rows.clear();if(st){line();page()}},5000);
+  }
+
+  // ---- The line above the buttons: people asking to come in, or the offer to lock the quiz once it has started
+  function line(){
+    const b=$('knock');if(!b)return;if(!able()||!c.may()){c.fill('knock','');b.hidden=true;return}
+    const h=rows.size?`${rows.size>1?`<h2>${st.asks.length||'No'} ${st.asks.length===1?'person':'people'} ${st.asks.length?st.asks.some(x=>x.to)?'asking':'would like to come in':'waiting'}</h2>`:''}<ul>${asks()}</ul>`:offer&&!st.on?`<p>${LOCK(false)}<span>${esc(count())} in. Is that everyone? Lock the quiz and nobody new can come in unless you let them.</span></p><div><button data-door="lock" class="solid">Lock the quiz</button><button data-door="leave">Leave it open</button></div>`:'';
+    b.classList.toggle('asks',rows.size>0);c.fill('knock',h);if(b.hidden&&h||st.asks.some(x=>!went.split(',').includes(x.id)))c.settle(b);b.hidden=!h;
+    const s=st.asks.map(x=>x.id).join();if(s!==went){const new_=st.asks.filter(x=>!went.split(',').includes(x.id));went=s;if(new_.length){$('heard').textContent=`${some(new_.map(x=>x.n))} would like to come in`;QZ.fx?.('pop')}}
+  }
+  // ---- The switch, beside who is in
+  function section(){
+    if(!able()||!c.may()||(!c.phones&&!st.on&&c.players()<2))return'';
+    return `<section class="k-door ${st.on?'on':''}">${st.on?`<p>${LOCK(true)}<b>The quiz is locked</b></p>`:''}<button data-door="${st.on?'unlock':'lock'}">${st.on?'Unlock':`${LOCK(false)}Lock the quiz`}</button><button data-door="who">Who’s in</button></section>`;
+  }
+
+  // ---- Everyone who is in, by team
+  const ask=f=>{then=f||null;tell({who:1});if(f)setTimeout(()=>{if(then===f){then=null;f(list||[])}},2500)};
+  function open(){seats=[];list=null;known.clear();$('inside').hidden=false;page();ask();$('i-back').focus()}
+  const close=()=>{$('inside').hidden=true};
+  function page(){
+    if($('inside').hidden||!st)return;const now_=list||[],may=c.may(),groups=new Map();
+    // Everyone keeps the place they were first listed in, and somebody who has gone says so there
+    for(const x of [...now_].sort((a,b)=>!teamName(a.team)-!teamName(b.team))){const k=x.team&&teamName(x.team)?x.team:'',s=seats.find(s=>s.id===x.id);if(s){if(s.k!==k&&known.get(x.id)?.team!==x.team)s.k=k}else seats.push({id:x.id,k});known.set(x.id,x)}
+    const l=seats.map(s=>now_.find(x=>x.id===s.id)||{...known.get(s.id),left:true});seats.forEach((s,i)=>(groups.get(s.k)||groups.set(s.k,[]).get(s.k)).push(l[i]));
+    const row=(x,_,l)=>`<li><span><b>${esc(x.n||l.length<2?nameOf(x):x.tv?'A television':'A phone or laptop')}</b>${x.tv&&x.n?'<small>A television</small>':''}${x.left?'<small>Not here any more</small>':x.away?'<small>Away just now</small>':''}${x.as?'<small>Quizmaster</small>':''}</span>${x.as||!may?'':`<button data-out="${esc(x.id)}" ${x.left?'class="gone" disabled':''} aria-label="Remove ${esc(nameOf(x))}">Remove</button>`}</li>`;
+    const team=([id,l])=>{if(teamName(id))called_[id]=teamName(id);const n=id?called_[id]||'':c.phones?'Watching':'';return `<section>${l.length===1&&id&&!l[0].n&&!l[0].tv?'':n?`<header><h2>${esc(n)}</h2>${id&&l.length>1&&may&&l.some(x=>!x.as)?`<button data-out="t:${esc(id)}" ${l.some(x=>!x.as&&!x.left)?'':'class="gone" disabled'} aria-label="Remove ${esc(n)}">Remove the ${c.TM}</button>`:''}</header>`:''}<ul>${l.map(row).join('')}</ul></section>`};
+    const h=`<div class="k-top ${st.on?'on':''}"><p>${LOCK(st.on)}<span>${st.on?'<b>The quiz is locked.</b> Everyone here stays in, and gets back in if their connection drops. Anyone new has to ask you.':'<b>The quiz is open.</b> Anyone with the code can come in. Lock it once everyone’s here.'}</span></p>${may?`<button data-door="${st.on?'unlock':'lock'}" class="solid">${st.on?'Unlock':'Lock the quiz'}</button>`:''}</div>`
+      +(list===null?'<p>Looking for who’s here…</p>':l.length?`<div class="k-in">${[...groups].map(team).join('')}</div>`:'<p>Nobody is in yet.</p>')
+      +(st.out.length?`<section class="k-gone"><h2>Removed</h2><ul>${st.out.map(x=>`<li><span><b>${esc(x.n||nameOf(x))}</b>${x.k>1?`<small>${x.k} screens</small>`:''}</span>${may?`<button data-back="${esc(x.id)}" aria-label="Let ${esc(x.n||'them')} back">Let them back</button>`:''}</li>`).join('')}</ul></section>`:'')
+      +(c.boss&&c.phones?`<div class="acts"><button data-door="names">${c.NAMES}</button></div>`:'')+(rows.size&&may?`<section class="k-asks"><h2>Asking to come in</h2><ul>${asks()}</ul></section>`:'');
+    c.fill('i-body',h);
+  }
+
+  // ---- Removing someone. who: a device's id, 't:' and a team, or 'c:' and a place on the call. other: what to do instead when nobody is in that team
+  function remove(who,n,other){
+    ask(l=>{
+      const hit=x=>x.id===who||who==='t:'+x.team||who==='c:'+x.call,go=l.filter(x=>hit(x)&&!x.as),stay=l.filter(x=>hit(x)&&x.as);
+      if(!go.length){if(stay.length)return c.oops(`${nameOf(stay[0])} is a quizmaster, so can’t be removed here.`);return other?other():c.oops('They’ve already gone.')}
+      const teams=[...new Set(go.map(x=>x.team).filter(t=>t&&teamName(t)))],id=teams.length===1&&c.phones?teams[0]:'',left=id&&l.some(x=>x.team===id&&!go.includes(x)),whole=who.startsWith('t:'),name=n||(whole?teamName(who.slice(2)):nameOf(go[0])),many=go.length>1,d=$('dlg'),own=id&&teamName(id)===name;
+      d.innerHTML=`<h2>Remove ${esc(name)}?</h2><p>${many?'Their screens say':'Their screen says'} you’ve ended their visit. They can’t see, hear or say anything more, and their messages go.</p>${stay.length?`<p>${esc(nameOf(stay[0]))} is a quizmaster, so stays.</p>`:''}${id&&!left?`<label class="k-tick"><input type="checkbox" id="k-keep" checked><span>Keep ${own?'their':`${esc(teamName(id))}’s`} points and answers</span></label>`:id&&!whole?`<p>${esc(teamName(id))} ${/s$/i.test(teamName(id))?'carry':'carries'} on without them.</p>`:''}${st.on?'':'<label class="k-tick"><input type="checkbox" id="k-lock" checked><span>Lock the quiz too, so they can’t come in again as somebody new</span></label>'}<div class="acts"><button id="yes" class="del">Remove</button><button id="no">Cancel</button></div>`;
+      $('no').onclick=()=>d.close();$('yes').onclick=()=>{const keep=$('k-keep')?$('k-keep').checked:true,lock=$('k-lock')?.checked;d.close();offer=0;tell({out:[who],keep,...(lock?{lock:true}:{})})};if(!d.open)d.showModal();$('no').focus();
+    });
+  }
+
+  // ---- What is pressed
+  function press(e){
+    const b=e.target.closest?.('button');if(!b)return false;const d=b.dataset;
+    if(d.door==='lock'||d.door==='unlock'){tell({lock:d.door==='lock'});if(offer){offer=0;line()}return true}
+    if(d.door==='leave'){offer=0;line();return true}if(d.door==='who'){open();return true}if(d.door==='names'){close();c.names();return true}
+    if(d.let||d.no){const r=rows.get(d.let||d.no);if(r)r.said=d.let?'in':'no';tell(d.let?{let:d.let}:{no:d.no});line();page();return true}if(d.back){tell({back:d.back});return true}
+    if(d.out){remove(d.out);return true}return false;
+  }
+  $('knock').onclick=press;$('i-body').onclick=press;$('who').addEventListener('click',e=>{if(e.target.closest('.k-door')&&press(e))e.stopImmediatePropagation()},true);$('i-back').onclick=()=>{close();c.draw()};
+  const again=()=>{if($('inside').hidden)return;clearTimeout(waiting);waiting=setTimeout(()=>{if(!then)ask()},350)};
+  return{
+    section,remove,team:(id,other)=>remove('t:'+id,'',other),open,line,get on(){return able()&&!!st.on},get able(){return able()},get isOpen(){return!$('inside').hidden},
+    // Offers the lock once, when the quiz starts, for a minute and a half or until the third screen after it
+    started(){if(!able()||st.on||!c.may()||c.players()<(c.phones?1:2))return;try{if(sessionStorage.getItem(ONCE))return;sessionStorage.setItem(ONCE,'1')}catch{}offer=3;setTimeout(()=>{offer=0;line()},90000);line()},
+    moved(){if(offer&&!--offer)line()},
+    // True when the message was only about this
+    hear(m){
+      if(m.host&&!m.door)st=null;if(m.host)rows.clear();if(m.cleared)try{sessionStorage.removeItem(ONCE)}catch{}
+      if(m.inside){list=m.inside;const f=then;then=null;page();f?.(list);return true}
+      if(m.removed){const {id,n,stay}=m.removed;if(id)c.oops(`Removed${n.length?` ${some(n)}`:''}.${stay?` ${stay[0]} is a quizmaster, so stays.`:''}`,()=>tell({back:id}));again();return true}
+      if(m.door){const was=st;st={asks:[],out:[],...m.door};if(st.on)offer=0;gather();if(was&&!!was.on!==!!st.on)$('heard').textContent=st.on?'The quiz is locked':'The quiz is open';line();page();again();if(!m.host){c.draw(true);return true}}
+      if(m.people||'players'in m)again();return false;
+    }
+  };
+};

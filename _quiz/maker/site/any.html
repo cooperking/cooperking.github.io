@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Play any time</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="quiz.css?v=@VERSION@"><link rel="stylesheet" href="types.css?v=@VERSION@"><link rel="stylesheet" href="types-party.css?v=@VERSION@"><link rel="stylesheet" href="solo.css?v=@VERSION@"><link rel="stylesheet" href="any.css?v=@VERSION@"><link rel="stylesheet" href="tv.css?v=@VERSION@">
+</head><body>
+<script>
+// Televisions, told by their browser's name: the page is laid out 1280 wide
+const TV=/GRIFFLIXTV|QUIZTV|\bAFT[A-Z0-9]|Android TV|Google ?TV|BRAVIA|SMART-TV|Tizen|Web0S/i.test(navigator.userAgent)||/[?&]tv=1/.test(location.search);
+if(TV){document.body.classList.add('tv');document.querySelector('meta[name=viewport]').content='width=1280'}
+</script>
+<div id="solo"><p class="n-wait" role="status">Opening the quiz…</p></div>
+<script>/*DEV*/</script>
+<script src="screens.js?v=@VERSION@"></script><script src="sounds.js?v=@VERSION@"></script><script src="effects.js?v=@VERSION@"></script><script src="types.js?v=@VERSION@"></script><script src="types-think.js?v=@VERSION@"></script><script src="types-party.js?v=@VERSION@"></script><script src="how.js?v=@VERSION@"></script><script src="tv.js?v=@VERSION@"></script>
+<script src="seen.js?v=@VERSION@"></script><script src="solo.js?v=@VERSION@"></script><script src="any.js?v=@VERSION@"></script>
+</body></html>

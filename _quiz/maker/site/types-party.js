@@ -1,7 +1,7 @@
 // Kinds of question that people do together: drawing, bluffing, acting, voting, finding things and telling each other about themselves.
 // Shared parts come first (choosing, typing, drawing, photos, galleries, votes, counting the crowd), then the kinds.
 {
-const {kind,esc,typed:{plain,matches,shuffled,across,some}}=QZ;
+const {kind,esc,typed:{plain,matches,near,sense,ways,shuffled,across,some}}=QZ;
 const X=q=>q?.x||{},say=t=>`<p class="y-say">${t}</p>`,fx=n=>{try{QZ.fx?.(n)}catch{}};
 const list=t=>(Array.isArray(t)?t:String(t||'').split('\n')).map(s=>String(s).trim()).filter(Boolean);
 const hash=t=>{let h=2166136261;for(const c of String(t))h=Math.imul(h^c.codePointAt(0),16777619);return(h>>>0).toString(36)};
@@ -16,14 +16,21 @@ function slip(a,b){
   let i=0;while(i<a.length&&a[i]===b[i])i++;const x=a.slice(i),y=b.slice(i);
   return x.slice(1)===y.slice(1)||x.slice(1)===y||x===y.slice(1)||x[0]===y[1]&&x[1]===y[0]&&x.slice(2)===y.slice(2);
 }
-const same=(a,b)=>{a=core(a);b=core(b);return!!a&&!!b&&(a===b||slip(a,b))};
+const same=(a,b)=>{a=core(a);b=core(b);return!!a&&!!b&&(a===b||slip(a,b)&&!QZ.typed?.unlike(a,b))};
 const truth=(t,a)=>[a,...String(a||'').split(/\s*\/\s*|\s+or\s+/i)].some(x=>same(t,x));
+// The same as the marking would have it: near misses, the words in another order, and whatever people put in front of what they mean
+const LEAD=/^(?:(?:oh|well|er|um|because|just|probably|i (?:ve|m|d|am|have|had)|got|have|having|that s|that is|it s|it is|he s|she s|they re|they are|my|your|his|her|our|some)\s+)+/,bald=t=>plain(t).replace(LEAD,'');
+// Words that say how much or what sort of the same thing: an old tissue and some tissues are both a tissue. Not where they are part of a name, or make it something else
+const SORT=/^(?:(?:old|big|little|small|tiny|huge|large|great big|massive|some|few|lots?|loads?|loads of|lots of|lot of|bits?|bit of|bits of|pieces?|piece of|pieces of|couple of|pairs? of|pack of|packet of|bunch of|pile of|nice|lovely|horrible|smelly|used|dirty|mucky|spare|empty|broken|random|odd|single|very|really|more|another|one|two|several|many|any|all the|your own|my own)\s+)+/,
+  FIXED=/^(?:big (?:ben|mac|toes?|wheel|bang|brother|issue|dipper|top|apple|bird|game|cats?|sisters?|boys?|girls?)|little (?:fingers?|toes?|mermaid|red|women|chef|owls?|brothers?|sisters?|ones?|terns?)|small (?:talk|print|hours)|old (?:man|men|woman|women|lady|ladies|people|person|age|spice|trafford|bill|english|friends?|boys?|girls?|kent road|testament|school|fashioned)|great (?:big )?(?:aunts?|uncles?|dane|wall)|odd (?:jobs?|ones?)|two (?:left feet|pence|faced|tone)|one (?:direction|way|day|another)|all the (?:time|best)|single (?:malt|bed|people)|spare (?:rooms?|time|ribs?|tyres?|parts?)|dirty (?:dancing|harry|dishes|washing|laundry|plates)|dead|empty nest|broken (?:heart|leg|arm)|some(?:one|body|thing)|used cars?|another (?:time|day))(?:\s|$)/;
+const kernel=t=>{const b=bald(t),k=FIXED.test(b)?b:b.replace(SORT,'');return core((k.trim()||b).replace(/([a-z]{2})ies\b/g,'$1y').replace(/(x|ch|sh|ss)es\b/g,'$1'))};
+const alike=(a,b)=>{if(same(a,b))return true;const m=kernel(a);if(m.length>2&&m===kernel(b))return true;const x=bald(a),y=bald(b);return!!x&&!!y&&(x===y||near(x,y)||near(y,x)||sense(x,y))};
 
 // ---- One team up, the others guessing. What the team that is up sends begins with this mark
 const UP='▸',up=e=>String(e?.v||'').startsWith(UP),guess=v=>String(v||'').replace(/^▸+/,'');
 // 'up', 'rest', or 'all' when the page hasn't said who is up
 const part=ctx=>ctx.acting===true||ctx.secret?'up':ctx.act?ctx.act.n&&ctx.act.n===ctx.me?'up':'rest':ctx.acting===false?'rest':'all';
-const upNow=(ctx,does)=>ctx?.act?.n?`<p class="y-up">Up now <b>${esc(ctx.act.n)}</b></p>${does?say(does):''}`:say(does);
+const upNow=(ctx,does)=>ctx?.act?.n&&part(ctx)!=='up'?`<p class="y-up">Up now <b>${esc(ctx.act.n)}</b></p>${does?say(does):''}`:say(does);
 // How good a guess is: right, worth the quizmaster's look, or wrong
 function grade(v,a){
   v=guess(v);if(!v.trim())return 0;if(matches(v,a)||truth(v,a))return 1;
@@ -37,9 +44,11 @@ function guessed(entries,votes,a){
   return o;
 }
 // The answer to something performed or drawn, and who guessed it. said: what the answer says of the team that was up
+// The first of several ways to say an answer
+const main_=t=>tidy(t).split(' / ')[0];
 const revealed=(r,said,also='')=>{
   const l=(r.s||[]).filter(x=>x[0]!==r.n),w=l.filter(x=>x[1]>=1).map(x=>x[0]);
-  return`<p class="y-num y-pop"><b>${esc(r.a)}</b></p>${also}${w.length?say(`Guessed by ${esc(some(w))}`):l.length&&!r.wait?say('Nobody got it'):''}${r.n?`<p class="y-help">${said} by ${esc(r.n)}</p>`:''}`;
+  return`<p class="y-num y-pop"><b>${esc(main_(r.a))}</b></p>${also}${w.length?say(`Guessed by ${esc(some(w))}`):l.length&&!r.wait?say('Nobody got it'):''}${r.n?`<p class="y-help">${said} by ${esc(r.n)}</p>`:''}`;
 };
 // Whether any guess waits for the quizmaster
 const waiting=(l,v,a)=>[...l.filter(e=>!up(e)),...v].some(e=>grade(e.v,a)===null)?{wait:1}:{};
@@ -196,7 +205,7 @@ function snap(box,value,set,ctx){
   const can=typeof ctx.upload==='function'&&!ctx.tv;let v=value||'',words=!can||!!v&&!shot(v),n=0,off=false,url='';
   const draw=(msg='',busy)=>{
     box.innerHTML=words?`<label class="y-t"><span>${can?'Tell us about it':'Hold it up to the camera, and say what it is'}</span><input type="text" maxlength="120" autocomplete="off" enterkeyhint="done"></label>${can?'<button type="button" class="y-link" data-g="pic">Take a photo instead</button>':''}`
-      :`<div class="y-snap">${shot(v)||url?`<img class="y-photo" alt="Your photo" src="${esc(url||QZ.src(ctx.code,{k:'pic',id:shot(v)}))}">`:''}<div class="y-row"><label class="y-go ${busy?'y-busy':''}"><input type="file" accept="image/*" capture="environment" ${busy?'disabled':''}>${busy?'Sending your photo':shot(v)?'Take another':'Take a photo'}</label>${busy?'':'<label class="y-alt"><input type="file" accept="image/*">Choose one you have</label>'}</div><p class="y-tip" role="status">${esc(msg)}</p>${busy||shot(v)?'':'<button type="button" class="y-link" data-g="words">No camera? Say it in words</button>'}</div>`;
+      :`<div class="y-snap">${shot(v)||url?`<img class="y-photo" alt="Your photo" src="${esc(url||QZ.src(ctx.code,{k:'pic',id:shot(v)}))}">`:''}<div class="y-row"><label class="y-go ${busy?'y-busy':''}"><input type="file" accept="image/*" capture="environment" ${busy?'disabled':''}>${busy?'Sending your photo':shot(v)?'Take another':'Take a photo'}</label>${busy?'':'<label class="y-alt"><input type="file" accept="image/*">Choose a photo</label>'}</div><p class="y-tip" role="status">${esc(msg)}</p>${busy||shot(v)?'':'<button type="button" class="y-link" data-g="words">No camera? Say it in words</button>'}</div>`;
     const i=box.querySelector('input[type=text]');if(i){i.value=shot(v)?'':v;i.oninput=()=>{v=i.value.replace(/^p:/,'');set(v)};i.onkeydown=e=>{if(e.key==='Enter')i.blur()}}
     for(const f of box.querySelectorAll('input[type=file]'))f.onchange=()=>f.files[0]&&send(f.files[0]);
     const b=box.querySelector('[data-g]');if(b)b.onclick=()=>{words=b.dataset.g==='words';draw();box.querySelector('input')?.focus()};
@@ -210,6 +219,7 @@ function snap(box,value,set,ctx){
   return{update(t){t=t||'';if(t===v||document.activeElement===box.querySelector('input[type=text]'))return;v=t;if(url)URL.revokeObjectURL(url);url='';n++;if(can)words=!!t&&!shot(t);draw()},stop(){off=true;if(url)URL.revokeObjectURL(url)}};
 }
 
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
 // ---- What everyone made, drawing, photo or words, without names. The key of each comes from what it is, never from who made it
 const tidy=t=>String(t||'').replace(/\s+/g,' ').trim();
 const isArt=v=>/^D1\./.test(v||'');
@@ -266,16 +276,22 @@ const together=o=>kind({group:'Everyone together',phases:q=>['ask',voted(q)?'vot
 function crowd(entries,match=(a,b)=>plain(a)===plain(b)){
   const l=[];for(const e of entries){const v=tidy(e.v);if(!v)continue;const o=l.find(i=>core(i.t)===core(v)&&match(i.t,v));o?(o.ids.push(e.id),o.n.push(e.n),o.all.push(v)):l.push({t:v,ids:[e.id],n:[e.n],all:[v]})}
   const order=()=>l.sort((a,b)=>b.ids.length-a.ids.length||(a.t.toLowerCase()<b.t.toLowerCase()?-1:1));order();
-  for(let i=0;i<l.length;i++)for(let j=l.length-1;j>i;j--)if(match(l[i].t,l[j].t)){for(const k of ['ids','n','all'])l[i][k].push(...l[j][k]);l.splice(j,1)}
+  // Two that are each the same as a third are the same as one another
+  const one=(a,b)=>[...new Set(a.all)].some(x=>[...new Set(b.all)].some(y=>match(x,y)));
+  for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++)if(one(l[i],l[j])){for(const k of ['ids','n','all'])l[i][k].push(...l[j][k]);l.splice(j,1);j=i}
   return order();
 }
 // Agreeing with the most others scores. An answer nobody shares isn't agreement
-function agreed(entries,l,win){
+function agreed(entries,l,win,coin){
   const o=Object.fromEntries(entries.map(e=>[e.id,0])),most=l[0]?.ids.length||0;
-  for(const g of l)if(win==='only'?g.ids.length===1:win!=='none'&&most>1&&g.ids.length===most)for(const i of g.ids)o[i]=1;return o;
+  const toss=coin&&win==='same'?tossed(l,coin):-1;for(const [n,g] of l.entries())if(win==='only'?g.ids.length===1:win!=='none'&&most>1&&g.ids.length===most&&(toss<0||n===toss))for(const i of g.ids)o[i]=1;return o;
 }
-const counted=l=>({l:l.slice(0,8).map(g=>({t:g.t.charAt(0).toUpperCase()+g.t.slice(1),c:g.ids.length,n:g.n.filter(Boolean)})),more:sum(l.slice(8).map(g=>g.ids.length))});
-const bars=(r,ctx,right=()=>false)=>r.l?.length?`<ol class="y-bars ${ctx?.small?'y-small':r.l.length>5?'y-half':''}" style="--rows:${r.l.length>5?Math.ceil(r.l.length/2):r.l.length}">${r.l.map((g,i)=>`<li class="${right(g.t)?'y-yes':''}" style="--i:${r.l.length-1-i}"><i style="--w:${g.c/r.l[0].c}"></i><b>${esc(g.t)}</b><em>${g.c}</em><span>${esc(g.n.join(', '))}</span></li>`).join('')}</ol>${r.more?`<p class="y-help">and ${r.more} more</p>`:''}`:say('Nobody answered this time');
+// Where the most is shared, a coin settles it in games that have one, x.coin: which of the first ones it falls for, or -1 when there is nothing to settle
+const tossed=(l,coin)=>{const most=l[0]?.ids.length||0,n=l.filter(g=>g.ids.length===most).length;return most>1&&n>1&&coin?coin%n:-1};
+const COIN=['The coin says','The coin was asked, and says','The coin fell, and it says','One throw of the coin, and it says'];
+const toss=(r,ctx)=>r.toss?`<p class="y-toss y-pop"><i aria-hidden="true"></i><span>${r.toss.n===2?'A draw.':`A draw between ${r.toss.n}.`} ${COIN[r.toss.c%COIN.length]}: <b>${esc(r.toss.t)}</b></span></p>`:'';
+const counted=(l,coin)=>({...(t=>t<0?{}:{toss:{t:l[t].t.charAt(0).toUpperCase()+l[t].t.slice(1),n:l.filter(g=>g.ids.length===l[0].ids.length).length,c:coin,i:t}})(tossed(l,coin)),l:l.slice(0,8).map(g=>({t:g.t.charAt(0).toUpperCase()+g.t.slice(1),c:g.ids.length,n:g.n.filter(Boolean)})),more:sum(l.slice(8).map(g=>g.ids.length))});
+const bars=(r,ctx,right=()=>false)=>r.l?.length?`<ol class="y-bars ${ctx?.small?'y-small':r.l.length>5?'y-half':''}" style="--rows:${r.l.length>5?Math.ceil(r.l.length/2):r.l.length}">${r.l.map((g,i)=>`<li class="${right(g.t)?'y-yes':r.toss?.i===i?'y-won':''}" style="--i:${r.l.length-1-i}"><i style="--w:${g.c/r.l[0].c}"></i><b>${esc(g.t)}</b><em>${g.c}</em><span>${esc(g.n.join(', '))}</span></li>`).join('')}</ol>${r.more?`<p class="y-help">and ${r.more} more</p>`:''}`:say('Nobody answered this time');
 const WIN=[['same','The most popular answer'],['only','Answers nobody else gave'],['none','Nobody. It’s just for fun']];
 const winWords={same:'Match the most popular answer',only:'Think of one nobody else will',none:'Just for fun'};
 
@@ -328,39 +344,64 @@ function pad2(box,value,set,ctx){const p=pad(box,guess(value),v=>set(UP+v),{labe
 // The secret, covered until it is pressed
 function card(box,ctx,rule){
   const t=tidy(ctx.secret?.t??(typeof ctx.secret==='string'?ctx.secret:''));if(!t){box.innerHTML=`<p class="y-note">You’re up. ${esc(rule)}.</p>`;return}
-  let on=false;const draw=()=>{box.innerHTML=`<button type="button" class="y-secret" aria-expanded="${on}">${on?`<b>${esc(t)}</b><span>${esc(rule)}. Press to hide</span>`:'<b>You’re up</b><span>Press to see your secret. Keep it off the camera</span>'}</button>`;box.firstChild.onclick=()=>{on=!on;draw();box.firstChild.focus()}};draw();
+  let on=false;const draw=()=>{box.innerHTML=`<button type="button" class="y-secret" aria-expanded="${on}">${on?`<b>${esc(main_(t))}</b><span>${esc(rule)}. Press to hide</span>`:'<b>You’re up</b><span>Press to see your secret. Keep it off the camera</span>'}</button>`;box.firstChild.onclick=()=>{on=!on;draw();box.firstChild.focus()}};draw();
 }
 // Everyone invents a false answer to a strange but true question, then looks for the true one
 const invent=t=>{t=tidy(t).replace(/^["'“‘]+|["'”’]+$/g,'').replace(/[.!,;:\s]+$/,'');return t.charAt(0).toUpperCase()+t.slice(1)};
+// Whether something typed is the true answer, or near enough. `or` has other ways of putting it, and the question's words may stand round it
+const known=(q,t)=>{const a=[X(q).a,q?.or].filter(Boolean).join(' / ');return!!tidy(t)&&!!a&&(truth(t,a)||matches(t,a,q.t)||ways(a).some(w=>sense(t,w)))};
+// Somebody who typed the truth is told, and makes up a lie as well. Their answer is then this mark, what they typed first, and their lie on a line of its own
+const KNEW='✓',spoke=v=>{v=String(v||'');if(v[0]!==KNEW)return{t:v,k:''};const i=v.indexOf('\n');return i<0?{t:'',k:v.slice(1)}:{t:v.slice(i+1),k:v.slice(1,i)}};
 function lies(q,entries){
-  const x=X(q),a=invent(String(x.a||'').split(/\s*\/\s*/)[0]),l=[{k:hash(a),t:a,true:1,ids:[],n:[]}];
-  const add=(t,id,n)=>{t=invent(t);if(!t)return;const o=truth(t,x.a)?l[0]:l.find(i=>!i.true&&same(i.t,t));if(o){if(id!==undefined){o.ids.push(id);o.n.push(n)}}else l.push({k:hash(t),t,ids:id===undefined?[]:[id],n:id===undefined?[]:[n],...(id===undefined&&{ours:1})})};
-  for(const e of [...entries].sort((a,b)=>tidy(a.v)<tidy(b.v)?-1:tidy(a.v)>tidy(b.v)?1:0))add(e.v,e.id,e.n);
+  const x=X(q),a=invent(String(x.a||'').split(/\s*\/\s*/)[0]),l=[{k:hash(a),t:a,true:1,ids:[],n:[]}],one=e=>({...e,...spoke(e.v)});
+  const has=(o,id,n)=>{if(id!==undefined&&!o.ids.includes(id)){o.ids.push(id);o.n.push(n)}},add=(t,id,n)=>{t=invent(t);if(!t)return;const o=known(q,t)?l[0]:l.find(i=>!i.true&&same(i.t,t));if(o)has(o,id,n);else l.push({k:hash(t),t,ids:id===undefined?[]:[id],n:id===undefined?[]:[n],...(id===undefined&&{ours:1})})};
+  for(const e of entries.map(one).sort((a,b)=>tidy(a.t)<tidy(b.t)?-1:tidy(a.t)>tidy(b.t)?1:0)){if(e.k&&known(q,e.k))has(l[0],e.id,e.n);add(e.t,e.id,e.n)}
   for(const m of list(x.more))if(l.length<4)add(m);
   return l;
 }
-const myLie=(o,m)=>!!tidy(m)&&same(o.t,invent(m));
+const myLie=(o,m)=>!!tidy(spoke(m).t)&&same(o.t,invent(spoke(m).t));
+// How the answer comes up, a piece at a time: [ms, what, which of r.l]. 'votes' says that they are in, 'lie' shows one, 'fell' who chose it, 'by' who wrote it, 'wait' the breath before the truth, and 'end' everything.
+// Lies that nobody chose go by quickly, the least believed first
+function unfold(r){
+  if(!r?.l)return[];const l=r.l.map((o,i)=>[o,i]).filter(([o])=>!o.yes).sort((a,b)=>a[0].f.length-b[0].f.length),quiet=l.filter(([o])=>!o.f.length).length,slow=l.length-quiet,out=[[0,'votes']];
+  const q=quiet?Math.min(1100,3600/quiet):0,s=slow?Math.min(1,13000/(slow*3300)):1;let t=1300;
+  for(const [o,i] of l){out.push([t,'lie',i]);if(o.f.length){out.push([t+1100*s,'fell',i],[t+2200*s,'by',i]);t+=3300*s}else{out.push([t+q*.4,'by',i]);t+=q}}
+  out.push([t,'wait'],[t+1500,'end']);return out.map(([t,...x])=>[Math.round(t),...x]);
+}
 kind({id:'bluff',name:'Bluff',hint:'Invent a false answer, then find the true one',group:'Everyone together',icon:pics.bluff,phases:['ask','vote'],make:()=>({x:{a:'',more:[]}}),
   edit(box,q,change){fields(box,q,change,x=>field('The true answer','a',x.a,'maxlength="80"')+lines('Spare false answers, one on each line','more',x.more,'placeholder="Used when only a few teams are playing"',3)+help('Best with something strange but true. A point for finding the truth, and one for each team you fool.'))},
-  check(q){const x=X(q),o=[];if(!tidy(x.a))o.push('There’s no true answer yet');if(tidy(x.a).length>80)o.push('The true answer is long enough to stand out');if(list(x.more).some(m=>truth(m,x.a)))o.push('A spare false answer is the same as the true one');return o},
+  check(q){const x=X(q),o=[];if(!tidy(x.a))o.push('There’s no true answer yet');if(tidy(x.a).length>80)o.push('The true answer is long enough to stand out');if(list(x.more).some(m=>known(q,m)))o.push('A spare false answer is the same as the true one');return o},
   words:q=>tidy(X(q).a),ask:()=>({}),
   gallery:(q,l,seed)=>({l:shuffled(lies(q,l).filter(o=>o.t).map(bare).sort((a,b)=>a.k<b.k?-1:1),'bluff'+seed+(q.t||''))}),
   tell(q,l,votes=[]){const g=lies(q,l),name=Object.fromEntries([...l,...votes].filter(e=>e.n).map(e=>[e.id,e.n])),knew=g[0].ids;
-    return{l:g.filter(o=>o.t).map(o=>({t:o.t,n:o.n.filter(Boolean),f:votes.filter(v=>v.v===o.k&&!o.ids.includes(v.id)&&!knew.includes(v.id)).map(v=>name[v.id]).filter(Boolean),...(o.true&&{yes:1}),...(o.ours&&{ours:1})})).sort((a,b)=>(a.yes||0)-(b.yes||0)||a.f.length-b.f.length)}},
-  html(d,r,ctx){if(r)return `<ol class="y-lies ${ctx?.small?'y-small':r.l.length>5?'y-half':''}" style="--rows:${r.l.length>5?Math.ceil(r.l.length/2)+1:r.l.length}">${r.l.map((o,i)=>`<li class="${o.yes?'y-yes':''}" style="--i:${i}"><b>${esc(o.t)}</b><span>${o.yes?`True.${o.f.length?` Found by ${esc(o.f.join(', '))}.`:' Nobody found it.'}${o.n.length?` ${esc(o.n.join(', '))} wrote it.`:''}`:`${o.ours?'The quizmaster’s':o.n.length?`By ${esc(o.n.join(', '))}`:'Made up'}.${o.f.length?` Fooled ${esc(o.f.join(', '))}.`:''}`}</span></li>`).join('')}</ol>`;
+    return{l:g.filter(o=>o.t).map(o=>({k:o.k,t:o.t,n:o.n.filter(Boolean),f:votes.filter(v=>v.v===o.k&&!o.ids.includes(v.id)&&!knew.includes(v.id)).map(v=>name[v.id]).filter(Boolean),...(o.true&&{yes:1}),...(o.ours&&{ours:1})})).sort((a,b)=>(a.yes||0)-(b.yes||0)||a.f.length-b.f.length)}},
+  // The truth first, then the lies, the most believed first. While it is coming up, one at a time in the same place
+  html(d,r,ctx){if(r){const l=r.l.map((o,i)=>({...o,i})).sort((a,b)=>(b.yes||0)-(a.yes||0)||b.f.length-a.f.length);return `<ol class="y-lies ${ctx?.small?'y-small':r.l.length>4?'y-half':''}" style="--rows:${r.l.length>4?Math.ceil(r.l.length/2)+1:r.l.length}">${l.map((o,j)=>`<li class="${o.yes?'y-yes':''}" data-u="${o.i}" style="--i:${(j*Math.min(1,5/r.l.length)).toFixed(2)}"><b>${esc(o.t)}</b><span>${o.yes?`The truth${o.n.length?`. ${esc(some(o.n))} knew it`:''}`:o.ours?'Nobody here wrote this one':o.n.length?`By ${esc(some(o.n))}`:'Made up'}</span>${o.f.length||o.yes&&!o.n.length?`<em class="${o.f.length?'':'y-no1'}">${o.yes?o.f.length?`Found by ${esc(some(o.f))}`:'Nobody found it':`Fooled ${esc(some(o.f))}`}</em>`:''}</li>`).join('')}<li class="y-hush" aria-hidden="true"><b>And the truth is…</b></li></ol>`}
     if(ctx?.v)return ctx.voting&&ctx.small?'':wall(ctx.v.l||[],ctx);return say('Make up an answer that sounds true')},
-  input:(box,d,value,set,ctx)=>typing(box,value,set,{head:'Your made-up answer',max:80,ph:'Fool the others'}),
-  voteInput(box,v,value,set,ctx){const l=(v?.l||[]).map((o,i)=>({...o,no:i+1})).filter(o=>!myLie(o,ctx.mine));if(!l.length)return note(box,'There’s nothing to choose from yet.');
-    return chooser(box,l.map(o=>({v:o.k,h:`<b class="y-no">${o.no}</b><span class="y-w">${esc(o.t)}</span>`,l:`Number ${o.no}: ${o.t}`})),value,set,{label:ctx.label,cls:'y-lines',top:tidy(ctx.mine)?'<p class="y-note">Yours is left out</p>':''})},
+  unfold,
+  // Whether somebody has nothing to choose afterwards, as they knew it
+  sits:(q,v)=>!!spoke(v).k||known(q,spoke(v).t),
+  // t: what somebody typed that turned out to be true. Gives the answer that says so, with room for a lie, or nothing when they have typed something else since
+  knew:(v,t)=>{const o=spoke(v);return tidy(o.t)===tidy(t)?`${KNEW}${o.k||tidy(t)}\n`:''},known,lie:v=>spoke(v).t,
+  input(box,d,value,set,ctx){
+    let k=spoke(value).k;box.innerHTML='<p class="y-knew" role="status" hidden><b>That’s the truth!</b> Now make one up. You score for knowing.</p><div></div>';const p=box.firstChild,h=typing(box.lastChild,spoke(value).t,t=>set(k?`${KNEW}${k}\n${t}`:t),{label:ctx.label,max:80,ph:'Your made-up answer'}),i=box.querySelector('input'),show=()=>{p.hidden=!k;i.placeholder=k?'A lie this time':'Your made-up answer'};show();
+    return{update(v){const o=spoke(v);if(o.k!==k||!o.t&&o.k){const new_=o.k&&!o.t&&!!i.value;k=o.k;if(new_)i.value='';show();if(new_)QZ.pad?.check?.()}h.update(o.t)},stop(){}};
+  },
+  voteInput(box,v,value,set,ctx){if(spoke(ctx.mine).k)return note(box,'You know the truth, so there’s nothing for you to choose. Don’t tell the others.');const l=(v?.l||[]).map((o,i)=>({...o,no:i+1})).filter(o=>!myLie(o,ctx.mine));if(!l.length)return note(box,'There’s nothing to choose from yet.');
+    return chooser(box,l.map(o=>({v:o.k,h:`<b class="y-no">${o.no}</b><span class="y-w">${esc(o.t)}</span>`,l:`Number ${o.no}: ${o.t}`})),value,set,{label:ctx.label,cls:l.length>4?'y-lines y-many':'y-lines'})},
   marks(q,l,votes=[]){const g=lies(q,l),o=Object.fromEntries([...l,...votes].map(e=>[e.id,0])),knew=g[0].ids;for(const i of knew)o[i]=1;
     for(const v of votes){if(knew.includes(v.id))continue;const i=g.find(i=>i.k===v.v);if(!i||i.ids.includes(v.id))continue;if(i.true)o[v.id]+=1;else for(const w of i.ids)o[w]+=1}return o},
-  text:(d,v)=>v,pretend:(q,right)=>right?tidy(X(q).a).split('/')[0].trim():'A very small trombone',pretendVote:v=>v?.l?.length?v.l[Math.floor(Math.random()*v.l.length)].k:'',auto:true,sheet:()=>'line',
+  // How it went for one player, in words. A lie that nobody chose isn't mentioned
+  mine(d,r,me){const who=l=>l.length>2?`${l.length} of them`:some(l),l=r?.l||[],a=l.find(o=>o.yes)||{n:[],f:[]},own=l.filter(o=>!o.yes&&o.n.includes(me)),got=[...new Set(own.flatMap(o=>o.f))],by=l.find(o=>!o.yes&&o.f.includes(me)),also=got.length?`fooled ${who(got)}`:'';
+    if(a.n.includes(me))return{t:`You knew the truth${also?`, and ${also}`:''}`,yes:1};if(a.f.includes(me))return{t:`You found the truth${also?` and ${also}`:''}`,yes:1};
+    const fell=by?by.n.length?`${who(by.n)} fooled you`:'You fell for a lie':'';return also?{t:`You ${also}${fell?`, but ${by.n.length?fell:'fell for a lie'}`:''}`,yes:1}:{t:fell}},
+  text:(d,v)=>{const o=spoke(v);return o.t||o.k},pretend:(q,right)=>right?tidy(X(q).a).split('/')[0].trim():'A very small trombone',pretendVote:v=>v?.l?.length?v.l[Math.floor(Math.random()*v.l.length)].k:'',auto:true,sheet:()=>'line',
   ideas:['Wombats are the only animals known to make droppings in what shape?','In 1932, the Australian army went out to fight which birds?','Which fruit was once so costly in Britain that people hired one for a party?']});
 
 const HOW={caption:['Caption the picture','Write a caption','Your caption'],finish:['Finish the sentence','Finish the sentence','How does it end?'],any:['Anything funny','Make everyone laugh','Your line']};
 together({id:'line',name:'Funniest line',hint:'Caption a picture or finish a sentence, then vote',icon:pics.line,make:()=>({x:{by:'vote',how:'finish'}}),ask:q=>({how:HOW[X(q).how]?X(q).how:'any'}),say:d=>HOW[d?.how]?.[1]||HOW.any[1],
   edit(box,q,change){fields(box,q,change,x=>choice('Teams','how',x.how,Object.entries(HOW).map(([k,v])=>[k,v[0]]))+choice('Points go to','by',x.by,BY))},
-  input:(box,d,value,set,ctx)=>typing(box,value,set,{head:HOW[d?.how]?.[2]||'Your line',max:140}),pretend:()=>['and that’s why we can’t go back to the garden centre','It was like that when I got here','He says he’s from the council'][Math.floor(Math.random()*3)],sheet:()=>'line',
+  input:(box,d,value,set,ctx)=>typing(box,value,set,{label:HOW[d?.how]?.[2]||'Your line',max:140}),pretend:()=>['and that’s why we can’t go back to the garden centre','It was like that when I got here','He says he’s from the council'][Math.floor(Math.random()*3)],sheet:()=>'line',
   ideas:['The worst thing to say at a wedding is…','I knew it was going to be a long flight when…','The museum’s least popular exhibit is…','You can tell a lot about someone from their…','Nobody at the zoo will talk about…']});
 
 // ---- One team performs, the others type what it is
@@ -382,7 +423,7 @@ kind({id:'describe',name:'Describe it',hint:'Get through a list of words without
   edit(box,q,change){fields(box,q,change,x=>lines('Words, one on each line','secret',x.secret,'placeholder="Lighthouse&#10;Umbrella: rain, wet"',6)+help('Put a colon after a word to add ones they can’t say. Everyone shouts out guesses, and each word is a point for the team that’s up. Make one of these for each team.'))},
   check:q=>deck(X(q).secret).length?[]:['There are no words yet'],words:q=>deck(X(q).secret).map(o=>o.w).join(', '),ask:()=>({}),
   tell(q,l){const e=l.find(up),v=guess(e?.v);return{n:e?.n||'',l:deck(X(q).secret).map((o,i)=>[o.w,v[i]==='y'?1:0])}},
-  html:(d,r,ctx)=>r?`<p class="y-up"><b>${sum((r.l||[]).map(o=>o[1]))}</b> of ${(r.l||[]).length}${r.n?` for ${esc(r.n)}`:''}</p><ul class="y-deck">${(r.l||[]).map(([w,y])=>`<li class="${y?'y-yes':''}">${esc(w)}${y?'<span class="y-vh"> guessed</span>':''}</li>`).join('')}</ul>`:upNow(ctx,'Shout out what you think it is'),
+  html:(d,r,ctx)=>r?`<p class="y-up"><b>${sum((r.l||[]).map(o=>o[1]?1:0))}</b> of ${(r.l||[]).length}${r.n?` for ${esc(r.n)}`:''}</p><ul class="y-deck">${(r.l||[]).map(([w,y])=>`<li class="${y?'y-yes':''}">${esc(w)}${y?'<span class="y-vh"> guessed</span>':''}</li>`).join('')}</ul>`:upNow(ctx,part(ctx)==='up'?'Everyone else shouts out guesses':'Shout out what you think it is'),
   input(box,d,value,set,ctx){
     if(part(ctx)!=='up')return note(box,'Nothing to type for this one');
     const l=deck(ctx.secret?.t??ctx.secret);if(!l.length)return note(box,'You’re up. Describe each word without saying it.');
@@ -410,14 +451,23 @@ kind({id:'who',name:'Who is it?',hint:'Who’s in the picture, or who said it',g
 kind({id:'likely',name:'Most likely to',hint:'Everyone picks a person. Agree with the crowd',group:'Everyone together',icon:pics.likely,counts:true,single:false,auto:true,make:()=>({x:{from:'teams',names:[],win:'same'}}),
   edit(box,q,change){fields(box,q,change,x=>choice('Choose from','from',x.from,FROM)+(x.from==='teams'?'':lines('Names, one on each line','names',x.names))+choice('Points go to','win',x.win,[WIN[0],WIN[2]])+help('Nobody is right or wrong. Keep it to things people would be glad to be picked for.'),['from'])},
   check:q=>X(q).from==='names'&&list(X(q).names).length<2?['There aren’t two names to choose from yet']:[],words:q=>X(q).win==='none'?winWords.none:'Whoever most people pick',ask:q=>({win:X(q).win,...(X(q).from==='names'&&{l:list(X(q).names).map(tidy)})}),
-  tell:(q,l)=>counted(crowd(l)),html:(d,r,ctx)=>r?bars(r,ctx):say(d?.win==='none'?winWords.none:'Pick who you think most people will pick'),input:pickPerson,text:(d,v)=>v,marks:(q,l)=>agreed(l,crowd(l),X(q).win||'same'),
+  tell:(q,l)=>counted(crowd(l),X(q).coin),html:(d,r,ctx)=>r?toss(r)+bars(r,ctx):say(d?.win==='none'?winWords.none:'Pick who you think most people will pick'),input:pickPerson,text:(d,v)=>v,
+  // Agreeing with the most others scores, and so does being the one they all chose
+  marks(q,l){const g=crowd(l),w=X(q).win||'same',o=agreed(l,g,w,X(q).coin),most=g[0]?.ids.length||0,one=w==='same'?tossed(g,X(q).coin):-1;if(w!=='none'&&most>1)for(const [n,i] of g.entries())if(i.ids.length===most&&(one<0||n===one))for(const e of l)if(e.n&&plain(e.n)===plain(i.t))o[e.id]=1;return o},
+  mine(d,r,me){const l=r?.l||[],top=l[0]?.c||0,own=l.find(g=>g.t.toLowerCase()===String(me||'').toLowerCase()),pick=l.find(g=>g.n.includes(me)),of=own?own.n.filter(n=>n!==me):[];if(d?.win==='none'||!me)return{t:pick?`You said ${pick.t}`:''};
+    const won=g=>g&&g.c===top&&top>1&&(!r?.toss||l.indexOf(g)===r.toss.i);
+    if(won(own)&&of.length)return{t:of.length>2?'Most of them chose you':`${some(of)} chose you`,yes:1};return won(pick)?{t:`You said ${pick.t}. ${r?.toss?'The coin chose yours':'Most of you said that'}`}:{t:pick?`You said ${pick.t}`:''}},
+ 
   pretend(q){const l=list(X(q).names);return l.length?l[Math.floor(Math.random()*l.length)]:'The quizmaster'},sheet:()=>'line',ideas:['Who’s most likely to talk their way into a palace?','Who’s most likely to befriend a llama?','Who’s most likely to have a spare one in the car?','Who’d last longest on a desert island?']});
 
 // ---- What the crowd says
+const agree=q=>{const l=Array.isArray(X(q).same)?X(q).same:[],is=(a,b)=>core(a)===core(b);return(a,b)=>alike(a,b)||l.some(([x,y])=>is(a,x)&&is(b,y)||is(a,y)&&is(b,x))};
 kind({id:'poll',name:'Match the crowd',hint:'Name something. The most popular answer scores',group:'Everyone together',icon:pics.poll,counts:true,single:false,auto:true,make:()=>({x:{win:'same'}}),
   edit(box,q,change){fields(box,q,change,x=>choice('Points go to','win',x.win,WIN))},check:()=>[],words:q=>X(q).win==='only'?'An answer nobody else gave':X(q).win==='none'?winWords.none:'The most popular answer',ask:q=>({win:X(q).win}),
-  tell:(q,l)=>counted(crowd(l,same)),html:(d,r,ctx)=>r?bars(r,ctx):say(winWords[d?.win]||winWords.same),
-  input:(box,d,value,set,ctx)=>typing(box,value,set,{label:ctx.label,ph:'Your answer',max:40}),text:(d,v)=>v,marks:(q,l)=>agreed(l,crowd(l,same),X(q).win||'same'),pretend:()=>['Tea','Cheese','A dog','Rain'][Math.floor(Math.random()*4)],sheet:()=>'line',
+  tell:(q,l)=>counted(crowd(l,agree(q)),X(q).coin),html:(d,r,ctx)=>r?toss(r)+bars(r,ctx):say(winWords[d?.win]||winWords.same),
+  // Pairs of answers that somebody has said are the same, in x.same
+  joins:true,
+  input:(box,d,value,set,ctx)=>typing(box,value,set,{label:ctx.label,ph:'Your answer',max:40}),text:(d,v)=>v,marks:(q,l)=>agreed(l,crowd(l,agree(q)),X(q).win||'same',X(q).coin),pretend:()=>['Tea','Cheese','A dog','Rain'][Math.floor(Math.random()*4)],sheet:()=>'line',
   ideas:['Name something people always lose','Name a food that’s better cold the next day','Name something you’d find in a kitchen drawer','Name a reason to be late']});
 
 kind({id:'rather',name:'Would you rather?',hint:'Two choices, no right answer',group:'Everyone together',icon:pics.rather,counts:true,single:false,auto:true,make:()=>({x:{o:['',''],win:'same'}}),
@@ -425,17 +475,33 @@ kind({id:'rather',name:'Would you rather?',hint:'Two choices, no right answer',g
     fields(box,q,change,x=>`<label class="y-f">This <input data-s="0" maxlength="80" value="${esc(x.o?.[0]||'')}"></label><label class="y-f">Or this <input data-s="1" maxlength="80" value="${esc(x.o?.[1]||'')}"></label>`+choice('Points go to','win',x.win,[['same','Whichever most people choose'],WIN[2]]));
     const f=box.oninput;box.oninput=e=>{const s=e.target.dataset?.s;if(s===undefined)return f(e);q.x.o=[q.x.o?.[0]||'',q.x.o?.[1]||''];q.x.o[s]=e.target.value;change()}},
   check(q){const l=(X(q).o||[]).map(tidy).filter(Boolean);return l.length<2?['It needs two things to choose between']:plain(l[0])===plain(l[1])&&l[0]===l[1]?['Both choices are the same']:[]},words:q=>(X(q).o||[]).map(tidy).filter(Boolean).join(' or '),
-  ask:q=>({o:(X(q).o||[]).slice(0,2).map(tidy),win:X(q).win}),tell:(q,l)=>({l:(X(q).o||[]).slice(0,2).map(tidy).map(t=>l.filter(e=>e.v===t).map(e=>e.n||''))}),
-  html:(d,r,ctx)=>ctx?.small&&!r?'':`<div class="y-two ${ctx?.small?'y-small':''}">${(d?.o||[]).map((t,i)=>`<div class="${r&&r.l[i]?.length>(r.l[1-i]?.length||0)?'y-most':''}"><b>${esc(t)}</b>${r?`<em>${r.l[i]?.length||0}</em><span>${esc((r.l[i]||[]).filter(Boolean).join(', '))}</span>`:''}</div>`).join('<i>or</i>')}</div>`,
+  ask:q=>({o:(X(q).o||[]).slice(0,2).map(tidy),win:X(q).win}),tell:(q,l)=>({...counted(crowd(l,(a,b)=>a===b),X(q).coin).toss&&{toss:counted(crowd(l,(a,b)=>a===b),X(q).coin).toss},l:(X(q).o||[]).slice(0,2).map(tidy).map(t=>l.filter(e=>e.v===t).map(e=>e.n||''))}),
+  html:(d,r,ctx)=>ctx?.small&&!r?'':`${r?toss(r):''}<div class="y-two ${ctx?.small?'y-small':''}">${(d?.o||[]).map((t,i)=>`<div class="${r&&(r.toss?cap(t)===r.toss.t:r.l[i]?.length>(r.l[1-i]?.length||0))?'y-most':''}"><b>${esc(t)}</b>${r?`<em>${r.l[i]?.length||0}</em><span>${esc((r.l[i]||[]).filter(Boolean).join(', '))}</span>`:''}</div>`).join('<i>or</i>')}</div>`,
   input:(box,d,value,set,ctx)=>chooser(box,(d?.o||[]).map(t=>({v:t,h:`<span class="y-w">${esc(t)}</span>`})),value,set,{label:ctx.label,cls:'y-either'}),text:(d,v)=>v,
-  marks:(q,l)=>agreed(l,crowd(l,(a,b)=>a===b),X(q).win||'same'),pretend:q=>tidy(X(q).o?.[Math.random()<.5?0:1]),sheet:()=>'line',ideas:['Would you rather be able to fly, or be invisible?','Would you rather give up cheese or chocolate?','Would you rather meet your great-grandparents or your great-grandchildren?']});
+  marks:(q,l)=>agreed(l,crowd(l,(a,b)=>a===b),X(q).win||'same',X(q).coin),pretend:q=>tidy(X(q).o?.[Math.random()<.5?0:1]),sheet:()=>'line',ideas:['Would you rather be able to fly, or be invisible?','Would you rather give up cheese or chocolate?','Would you rather meet your great-grandparents or your great-grandchildren?']});
+
+// Only in games with friends. One player is the subject, x.who and x.n. The others write what they think the subject would answer, and the subject chooses the truest or the funniest. Meanwhile the others guess which one that will be, never their own.
+// Whoever wrote it scores, so does everybody who guessed it, and the subject for choosing
+const subject=(q,l)=>l.filter(e=>e.id!==X(q).who),chosen=(q,votes)=>votes.find(v=>v.id===X(q).who)?.v;
+kind({id:'would',name:'What would they say?',hint:'Answer for somebody else. They choose the best',group:'Everyone together',icon:pics.knows,secret:true,apart:true,counts:true,phases:['ask','vote'],make:()=>({x:{}}),edit(){},check:()=>[],words:()=>'Whatever they choose',ask:()=>({}),
+  gallery:(q,l,seed)=>({l:shuffled(made(subject(q,l)).map(bare),'would'+seed+(q.t||''))}),
+  tell(q,l,votes=[]){const v=chosen(q,votes),g=made(subject(q,l)).map(o=>({k:o.k,t:o.t,n:o.n.filter(Boolean),...(o.k===v&&{top:1,g:votes.filter(e=>e.id!==X(q).who&&e.v===v&&!o.ids.includes(e.id)).map(e=>e.n||'').filter(Boolean)})}));return{n:X(q).n||'',...(!g.some(o=>o.top)&&{none:1}),l:g.sort((a,b)=>(b.top||0)-(a.top||0))}},
+  html(d,r,ctx){
+    if(r)return r.l?.length?`<ol class="y-lies ${ctx?.small?'y-small':r.l.length>4?'y-half':''}" style="--rows:${r.l.length>4?Math.ceil(r.l.length/2)+1:r.l.length}">${r.l.map((o,i)=>`<li class="${o.top?'y-yes':''}" data-u="${i}" style="--i:${i}"><b>${esc(o.t)}</b><span>By ${esc(some(o.n))}</span>${o.top?`<em>${esc(r.n)} chose this${o.g?.length?`. Guessed by ${esc(some(o.g))}`:''}</em>`:''}</li>`).join('')}</ol>`:say('Nobody wrote anything this time');
+    if(ctx?.v)return part(ctx)==='up'&&ctx.small||ctx.voting&&ctx.small?'':ctx.v.l?.length?wall(ctx.v.l,ctx):say('Nobody wrote anything this time');return''},
+  input:(box,d,value,set,ctx)=>part(ctx)==='up'?note(box,'This question is about you. The others are writing answers for you. You choose the best.'):typing(box,value,set,{label:ctx.label,max:80,ph:`${ctx.act?.n||'Their'}${ctx.act?.n?'’s':''} answer`}),
+  voteInput(box,v,value,set,ctx){const l=v?.l||[],up=part(ctx)==='up',o=up?l:l.filter(o=>!isMine(o,ctx.mine));if(!o.length||!up&&o.length<2)return note(box,up?'Nobody wrote anything this time.':`${esc(ctx.act?.n||'Somebody')} is choosing.`);
+    return chooser(box,o.map(o=>({v:o.k,h:`<b class="y-no">${l.indexOf(o)+1}</b><span class="y-w">${esc(o.t)}</span>`,l:`Number ${l.indexOf(o)+1}: ${o.t}`})),value,set,{label:ctx.label,cls:o.length>4?'y-lines y-many':'y-lines'})},
+  marks(q,l,votes=[]){const o=Object.fromEntries([...l,...votes].map(e=>[e.id,0])),v=chosen(q,votes),g=made(subject(q,l)).find(o=>o.k===v);if(g){for(const i of g.ids)o[i]=1;for(const e of votes)if(e.v===v&&e.id!==X(q).who&&!g.ids.includes(e.id))o[e.id]=1;o[X(q).who]=1}return o},
+  mine(d,r,me){const top=(r?.l||[]).find(o=>o.top),own=(r?.l||[]).find(o=>o.n.includes(me));if(!me)return{t:''};if(r.n===me)return top?{t:`You chose ${some(top.n)}’s answer`,yes:1}:{t:''};return own?.top?{t:`${r.n} chose yours`,yes:1}:top?.g?.includes(me)?{t:`You guessed what ${r.n} would choose`,yes:1}:{t:''}},
+  text:(d,v)=>tidy(v),pretend:()=>'I’d have to check with my cat',pretendVote:v=>v?.l?.[0]?.k||'',sheet:()=>'none'});
 
 // One team answers about itself, the others guess what it said
 kind({id:'knows',name:'How well do you know them?',hint:'One team answers about itself, the others guess what it said',group:'Everyone together',icon:pics.knows,secret:true,phases:['ask'],make:()=>({x:{secret:'This one’s about you. Give the honest answer',o:[]}}),
   edit(box,q,change){fields(box,q,change,x=>lines('Answers to choose from, one on each line','o',x.o,'placeholder="Leave this empty and everyone types"',3)+help('The quizmaster picks who it’s about. Everyone who guesses their answer scores, and so do they. Ask it of the whole group: “What’s their favourite biscuit?”'))},
   check:q=>list(X(q).o).length===1?['There’s only one answer to choose from']:[],words:()=>'Whatever they say',ask:q=>({o:list(X(q).o).map(tidy)}),
   tell(q,l){const e=l.find(up);return{a:tidy(guess(e?.v)),n:e?.n||'',r:l.filter(i=>!up(i)&&e&&know(i.v,e.v)===1).map(i=>i.n).filter(Boolean),...(e&&l.some(i=>!up(i)&&know(i.v,e.v)===null)&&{wait:1})}},
-  html:(d,r,ctx)=>r?r.a?`<p class="y-up">${r.n?`${esc(r.n)} said`:'They said'} <b>${esc(r.a)}</b></p>${r.r?.length?say(`Guessed by ${esc(r.r.join(', '))}`):r.wait?'':say('Nobody saw that coming')}`:say('No answer this time'):upNow(ctx,'What will they say?'),
+  html:(d,r,ctx)=>r?r.a?`<p class="y-up">${r.n?`${esc(r.n)} said`:'They said'} <b>${esc(r.a)}</b></p>${r.r?.length?say(`Guessed by ${esc(r.r.join(', '))}`):r.wait?'':say('Nobody saw that coming')}`:say('No answer this time'):upNow(ctx,part(ctx)==='up'?'Everyone else guesses what you’ll say':'What will they say?'),
   input(box,d,value,set,ctx){const me=part(ctx)==='up',put=v=>set((me?UP:'')+guess(v)),was=guess(value),r=d?.o?.length?chooser(box,d.o.map(t=>({v:t,h:`<span class="y-w">${esc(t)}</span>`})),was,put,{label:ctx.label,cls:'y-names',top:me?'<p class="y-note">This one’s about you. What’s the honest answer?</p>':''})
       :typing(box,was,put,{label:ctx.label,head:me?'This one’s about you. What’s the honest answer?':'',ph:me?'':'What will they say?',max:60});return{update:v=>r.update(guess(v)),stop:r.stop}},
   marks(q,l){const e=l.find(i=>up(i)&&tidy(guess(i.v))),o={};for(const i of l)if(!up(i))o[i.id]=!tidy(i.v)?0:e?know(i.v,e.v):null;if(!e)for(const i of l)if(up(i))o[i.id]=0;return o},
@@ -445,7 +511,10 @@ function know(v,a){v=guess(v);a=guess(a);if(!tidy(v))return 0;return same(v,a)||
 // Three things about one team, one of them made up
 const three=v=>{const [n,...l]=guess(v).split('\n');return{n:/^[012]$/.test(n)?+n:-1,l:[0,1,2].map(i=>tidy(l[i]))}},fibbed=v=>{const o=three(v);return o.n>=0&&o.l.every(Boolean)&&new Set(o.l.map(hash)).size===3?o:null};
 const teller=(q,l)=>l.filter(e=>up(e)&&fibbed(e.v)).sort((a,b)=>hash(a.v+(q.t||''))<hash(b.v+(q.t||''))?-1:1)[0];
-kind({id:'fib',name:'Two truths and a fib',hint:'One team tells three things, the others spot the fib',group:'Everyone together',icon:pics.fib,secret:true,auto:true,phases:['ask','vote'],make:()=>({x:{secret:'Write two true things about you, and one that isn’t'}}),
+kind({id:'fib',name:'Two truths and a fib',hint:'One team tells three things, the others spot the fib',group:'Everyone together',icon:pics.fib,secret:true,
+  // lacks: what an entry still needs before it counts. choose: its three lines when only the fib hasn't been named. fix: the entry with that one named
+  lacks:v=>{const o=three(v);return!o.l.every(Boolean)?'Write all three things.':new Set(o.l.map(hash)).size<3?'Two of those are the same.':o.n<0?'Which one is the fib? Press Fib beside it.':''},
+  choose:v=>{const o=three(v);return o.n<0&&o.l.every(Boolean)&&new Set(o.l.map(hash)).size===3?o.l:null},fix:(v,n)=>`${UP}${n}\n${three(v).l.join('\n')}`,auto:true,phases:['ask','vote'],make:()=>({x:{secret:'Write two true things about you, and one that isn’t'}}),
   edit(box,q,change){fields(box,q,change,()=>help('The quizmaster picks a team. They write two true things about themselves and one fib. A point for spotting the fib, and one to them for each team they fool.'))},check:()=>[],words:()=>'Two truths and a fib',ask:()=>({}),
   gallery(q,l,seed){const e=teller(q,l);return{l:e?shuffled(fibbed(e.v).l.map(t=>({k:hash(t),t})).sort((a,b)=>a.k<b.k?-1:1),'fib'+seed+(q.t||'')):[],n:e?.n||''}},
   tell(q,l,votes=[]){const e=teller(q,l);if(!e)return{l:[]};const o=fibbed(e.v),name=Object.fromEntries([...l,...votes].filter(i=>i.n).map(i=>[i.id,i.n]));return{n:e.n||'',l:o.l.map((t,i)=>({t,...(i===o.n&&{fib:1}),f:votes.filter(v=>v.id!==e.id&&v.v===hash(t)).map(v=>name[v.id]).filter(Boolean)})).sort((a,b)=>(a.fib||0)-(b.fib||0))}},
@@ -455,7 +524,7 @@ kind({id:'fib',name:'Two truths and a fib',hint:'One team tells three things, th
     if(part(ctx)==='rest')return note(box,'Get ready to spot the fib');
     let o=three(value);box.innerHTML=`<p class="y-note">Write two true things about you and one that isn’t. Then press the fib.</p><div class="y-three" role="group" aria-label="${esc(ctx.label||'Two truths and a fib')}">${[0,1,2].map(i=>`<div><input type="text" maxlength="90" autocomplete="off" enterkeyhint="${i<2?'next':'done'}" aria-label="Thing ${i+1}"><button type="button" aria-label="Thing ${i+1} is the fib">Fib</button></div>`).join('')}</div><p class="y-tip" role="status"></p>`;
     const is=[...box.querySelectorAll('input')],bs=[...box.querySelectorAll('button')],tip=box.querySelector('.y-tip');across(box.querySelector('.y-three'),ctx);
-    const show=()=>{is.forEach((i,n)=>{if(document.activeElement!==i)i.value=o.l[n]});bs.forEach((b,n)=>b.setAttribute('aria-pressed',o.n===n));const full=o.l.every(Boolean);tip.textContent=full&&o.n<0?'Now press the one that’s the fib.':full&&!fibbed(value_())?'Two of those are the same.':fibbed(value_())?'That’s ready. Keep a straight face.':''},value_=()=>`${UP}${o.n<0?'-':o.n}\n${o.l.join('\n')}`,put=()=>{set(value_());show()};show();
+    const show=()=>{is.forEach((i,n)=>{if(document.activeElement!==i)i.value=o.l[n]});bs.forEach((b,n)=>b.setAttribute('aria-pressed',o.n===n));const full=o.l.every(Boolean);const ask=full&&o.n<0&&new Set(o.l.map(hash)).size===3;box.querySelector('.y-note').textContent=ask?'Which one is the fib? Press Fib beside it.':'Write two true things about you and one that isn’t. Then press the fib.';box.querySelector('.y-three').classList.toggle('y-asks',ask);tip.textContent=ask?'Nobody can guess until you’ve said.':full&&!fibbed(value_())?'Two of those are the same.':fibbed(value_())?'That’s ready. Keep a straight face.':''},value_=()=>`${UP}${o.n<0?'-':o.n}\n${o.l.join('\n')}`,put=()=>{set(value_());show()};show();
     is.forEach((i,n)=>{i.oninput=()=>{o.l[n]=tidy(i.value);put()};i.onkeydown=e=>{if(e.key==='Enter')(is[n+1]||i)[is[n+1]?'focus':'blur']()}});bs.forEach((b,n)=>{b.onclick=()=>{o.n=n;put()}});
     return{update(v){o=three(v);show()},stop(){}}},
   voteInput(box,v,value,set,ctx){if(up({v:ctx.mine})&&fibbed(ctx.mine)&&fibbed(ctx.mine).l.every(t=>v?.l?.some(o=>o.k===hash(t))))return note(box,'These are yours. Keep a straight face.');if(!v?.l?.length)return note(box,'There’s nothing to choose from this time.');

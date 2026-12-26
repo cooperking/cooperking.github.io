@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>How to join</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="quiz.css?v=@VERSION@"><link rel="stylesheet" href="join.css?v=@VERSION@">
+</head><body class="j-page">
+<main id="join-page"></main>
+<button id="j-print" class="solid">Print</button>
+<script>/*DEV*/</script>
+<script src="screens.js?v=@VERSION@"></script><script src="join.js?v=@VERSION@"></script>
+<script>
+{
+const h=location.hash.slice(1),code=h.slice(0,5).toUpperCase(),print_=/[?&]print/.test(location.search),b=document.getElementById('j-print');let o={};
+try{o=JSON.parse(decodeURIComponent(h.slice(5)))||{}}catch{}
+if(!/^[A-Z]{5}$/.test(code))location.replace('./');
+else{
+  QZ.wear(o.theme);document.title=`How to join ${o.title||'the quiz'}`;document.body.classList.toggle('j-paper',print_);
+  document.getElementById('join-page').innerHTML=QZ.join.screen(code,{title:String(o.title||''),when:o.when,sides:o.sides,print:print_});
+  b.onclick=()=>print();
+}
+}
+</script>
+</body></html>

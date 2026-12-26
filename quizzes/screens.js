@@ -1,3 +1,11 @@
+(()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
+const end=()=>{throw new Error('A page from before is being opened again')};
+if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
+if(v==='8c0a91b1b5'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+window.quizKept=to;let more='';
+if(q===l.search)l.replace(to('8c0a91b1b5'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+document.write(more+'<plaintext style="display:none">');end()})();
 // Themes, pictures and the players' screens. Screens are drawn here from plain data, with every word escaped
 {
 const l='fill="#fff" fill-opacity=".9"',d='fill="#1c1420"',s='fill="#1c1420" fill-opacity=".28"',k='fill="none" stroke="#1c1420" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
@@ -230,6 +238,15 @@ Object.assign(OWNJOKES,{
   elegant:[['Why was the bow tie arrested?','It was a suspected knot.'],['What did the hat say to the scarf?','You hang around, I’ll go on ahead.'],['Why did the butler sit down?','He couldn’t stand the job.'],['What’s an oyster’s best quality?','It keeps its mouth shut.']]
 });
 // The two tones of a round's colour. Its lettering stays easy to read on both
+// Bold shapes: circles, arches and stripes laid out on a grid
+Object.assign(THEMES,{bright:{n:'Bold shapes',font:'Archivo:wght@500;700;800',fam:'Archivo',q:1,fs:.94,base:'#101a3c',acc:'#ffc93c',on:'#101a3c',join:['#1f3fd0',W],pal:[['#1f3fd0',W],['#ff7a59','#101a3c'],['#0b6358',W],['#ffc93c','#101a3c'],['#5b2bc4',W],['#8fe3d0','#101a3c'],['#b3154f',W],['#ffb3c7','#101a3c'],['#22315f',W],['#cfee5a','#101a3c']],sky:['#101a3c','#1f3fd0','#3f6bff'],ground:'#ffc93c',hill:['#1a2c7a','#14225a'],bits:'none',lights:[],cur:['#101a3c','#1f3fd0','#3f6bff'],rays:['#1f3fd0','#ff7a59']}});
+{const T={q:(c,x,y)=>way(c,`M${x} ${y+100}V${y}a100 100 0 0 1 100 100z`),r:(c,x,y)=>way(c,`M${x+100} ${y+100}V${y}a100 100 0 0 0-100 100z`),s:(c,x,y)=>way(c,`M${x} ${y+100}V${y+50}a50 50 0 0 1 100 0v50z`),o:(c,x,y)=>dot(c,x+50,y+50,50)+dot(c==='a'?'b':'a',x+50,y+50,22),t:(c,x,y)=>way(c,`M${x} ${y+100}L${x+50} ${y}l50 100z`),b:(c,x,y)=>rep(4,i=>box(c,x+i*26,y+[60,30,0,45][i],18,100-[60,30,0,45][i],3)),h:(c,x,y)=>rep(4,i=>box(c,x,y+i*26,100,16)),m:(c,x,y)=>box(c,x,y,100,100)},lay=(t,c,y,x0)=>[...t].map((k,i)=>k===' '?'':T[k](c[i%c.length],x0+i*100,y)).join('');
+SCENE.bright=lay('qsbmothrqsbtmohr','abbaabab',200,0)+lay('ho q         sr t','babaab',100,0)+[[350,250],[950,250],[1450,250],[150,150]].map(([x,y])=>dot('g',x,y,13)).join('');}
+BADGE.bright='<path d="M4 4h46a46 46 0 1 1-46 46z"/>';
+EDGE.bright=`<path d="M0 21${rep(20,()=>'V20a20 18 0 0 1 40 0V2h20v18l20-18v18')}V21z"/>`;
+BIT.bright='<path d="M12 88V12a76 76 0 0 1 76 76z"/>';
+TOYS.bright=['<circle cx="50" cy="50" r="44" fill="#ff7a59"/><circle cx="50" cy="50" r="20" fill="#101a3c"/>','<path fill="#ffc93c" d="M6 94V50a44 44 0 0 1 88 0v44z"/><path fill="#1f3fd0" d="M30 94V54a20 20 0 0 1 40 0v40z"/>','<path fill="#8fe3d0" d="M8 92V8a84 84 0 0 1 84 84z"/><circle cx="36" cy="64" r="13" fill="#101a3c"/>'];
+OWNJOKES.bright=[['Why was the circle so good at parties?','It got on with everyone in the round.'],['What did the triangle say to the circle?','You’re pointless.'],['Why did the square leave early?','It couldn’t get round to anything.'],['Why was the angle so pleased with itself?','It was always right.']];
 const rgb=h=>{h=h.slice(1);if(h.length<5)h=[...h].map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)||0)};
 const lum=c=>rgb(c).reduce((s,v,i)=>{v/=255;return s+(v<=.03928?v/12.92:((v+.055)/1.055)**2.4)*[.2126,.7152,.0722][i]},0);
 const contrast=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
@@ -264,7 +281,7 @@ const id=n=>[...crypto.getRandomValues(new Uint8Array(n||8))].map(x=>'abcdefghij
 const blankQ=()=>({t:'',a:'',n:''});
 const blankR=(i)=>({id:id(),name:'',c:i%10,art:[14,10,4,11,2,5,7,0,12,15][i%10],show:'theme',ask:'',eg:[],q:Array.from({length:10},blankQ),bonus:null});
 function blank(title,look){
-  return{v:1,title,theme:look,answers:'paper',after:2,
+  return{v:1,title,theme:look,answers:'paper',after:2,how:true,
     intro:{on:true,quiet:[],names:[],late:'',top:title.replace(/\b(quiz|20\d\d)\b/ig,'').replace(/\s+/g,' ').trim(),word:'QUIZ',year:(title.match(/20\d\d/)||[''])[0],n:'0',what:'Googling',end:'Good luck!'},
     interval:{on:true,after:0,title:'Interval',mins:5,pic:'tea',lines:['Come on, where is everyone?','{Time} means {time}!','Is anyone looking up the answers?']},
     prank:{on:false,name:'everyone',want:'I need a biscuit too.'},win:{on:true},rounds:[blankR(0),blankR(1)]};
@@ -276,8 +293,19 @@ const each=r=>r.show==='each'||r.q.some(media)||!!QZ.alone?.(r);
 // The quiz without its empty questions and rounds
 // The answer in words of a kind that keeps its answer elsewhere
 const worded=q=>{if(!q?.y||q.a)return q;try{return{...q,a:QZ.kindOf(q).words(q)||''}}catch{return q}};
+// A round with the rules of the whole quiz under its own. Out loud, each answer is given straight after its question. Rules that need each question on its own screen give it one
+function ruled(z,r){
+  // Where people answer on phones, a question with choices goes on the screen as it is asked. Quizzes from before `how` keep the way they were made
+  if(z?.how!==undefined&&z.answers==='phones'&&r.show==='theme'&&(r.q||[]).some(q=>Array.isArray(q.o)&&q.o.length))r={...r,show:'each'};
+  const loud=z?.answers==='aloud';if(!loud&&(!z?.rules||!Object.keys(z.rules).length))return r;const rules={...z.rules,...r.rules,...(loud?{now:true}:{})};for(const k in rules)if(!rules[k]||(k==='minus'&&rules.stake))delete rules[k];
+  return{...r,rules:Object.keys(rules).length?rules:undefined,...(rules.secs||rules.speed||rules.stake||rules.out||rules.now?{show:'each'}:{})};
+}
 function ready(z){
-  const rounds=(z.rounds||[]).map(r=>({...r,eg:(r.eg||[]).map(worded).filter(filled),q:(r.q||[]).map(worded).filter(filled),bonus:filled(r.bonus)?worded(r.bonus):null})).filter(r=>r.q.length||r.bonus);
+  const rounds=(z.rounds||[]).map(r=>ruled(z,r)).map(r=>({...r,eg:(r.eg||[]).map(worded).filter(filled),q:(r.q||[]).map(worded).filter(filled),bonus:filled(r.bonus)?worded(r.bonus):null})).filter(r=>r.q.length||r.bonus);
+  // A setting for the whole quiz goes to every round without one of its own
+  if(z.open)for(const r of rounds)if(!r.open&&!r.late)r.open=z.open;
+  // The pages that only have the round go by its own setting
+  for(const r of rounds)if(!r.open&&!r.late&&QZ.alone?.(r)&&QZ.closes?.(r,z)==='answers')r.open='answers';
   return{...z,rounds};
 }
 
@@ -286,8 +314,9 @@ const O='https://quiz-maker.cooperking.workers.dev';
 const API=window.QUIZ_API||O;
 const FILM='https://quiz-live.cooperking.workers.dev/c/';
 const HOME='https://cooperking.github.io/quizzes/';
-// The address of a picture, sound or clip
-const src=(code,m)=>m.k==='film'?(/^\d\d$/.test(m.id)?FILM+m.id+'.mp4':''):/^[A-Z]{5}$/.test(code)&&/^[a-z0-9]{20}$/.test(m.id)?`${API}/m/${code}/${m.id}`:'';
+// The address of a picture, sound or clip. pass: what the service gave this page to open those of a quiz with
+const passes={},pass=(code,t)=>{if(t)passes[code]=t;return passes[code]};
+const src=(code,m)=>m.k==='film'?(/^\d\d$/.test(m.id)?FILM+m.id+'.mp4':''):/^[A-Z]{5}$/.test(code)&&/^[a-z0-9]{20}$/.test(m.id)?`${API}/m/${code}/${m.id}${passes[code]?'?t='+passes[code]:''}`:'';
 // beside: sizes are measured against the space the screen has, not the whole window
 const CQ=!!window.CSS?.supports?.('width','1cqw');
 let beside=false,look='christmas';const fit=t=>beside&&CQ?t.replace(/(\d)v(w|h|min)\b/g,'$1cq$2'):t;
@@ -297,7 +326,7 @@ const scene=()=>`<svg class="scene" viewBox="0 0 1600 300" preserveAspectRatio="
 // Pieces that fly once from the middle of a box
 const fly=n=>`<div class="fly" aria-hidden="true">${rep(n,i=>{const g=(i+.5)/n*Math.PI,far=.72+i*7%5*.11;return `<i style="--x:${(Math.cos(g)*far*100).toFixed(0)};--y:${(-Math.sin(g)*far*100).toFixed(0)};--r:${i*83%360-180}deg;--w:${i*37%90}ms"><svg viewBox="0 0 100 100" fill="currentColor">${BIT[look]}</svg></i>`})}</div>`;
 const band=(a,land,slim,g='',burst=true)=>{const t=a&&!slim?String(a.a??''):'',n=a?.n;return `<div class="ans ${a&&(t||n||g)?'on':''} ${g?'tally':''} ${g&&!t&&!n?'alone':''} ${land?'land':''} ${slim?'slim':''}" style="--g:${fit(`clamp(28px,min(${t.length>60?2.9:t.length>34?3.7:t.length>24?4.6:6.4}vw,${n?8.5:11}vh),110px)`)}">${a&&(t||n||g)?`${edge(look)}${land&&burst?fly(12):''}${t?`<b>${esc(t)}</b>`:''}${n?`<span>${esc(n)}</span>`:''}${g}`:''}</div>`};
-const page=(top,h,o={})=>`<main id="play" class="${o.cls||''} ${h.includes('class="recap')?'dense':''} ${o.beat?'beat':''}" ${o.beat?`style="--beat:${o.beat}s"`:''}>${o.beat?`<p class="drums" aria-hidden="true">${badge(look)}<b>The votes are in</b></p>`:''}${o.wipe||''}<div id="top"><span id="rn">${esc(top)}</span></div><div id="stage">${scene()}${h}</div></main>`;
+const page=(top,h,o={})=>`<main id="play" class="${o.cls||''} ${h.includes('class="recap')?'dense':''} ${o.beat?'beat':''}" ${o.beat?`style="--beat:${o.beat}s"`:''}>${o.beat||/\bunfolds\b/.test(o.cls)?`<p class="drums" aria-hidden="true">${badge(look)}<b>${esc(o.drum||'The votes are in')}</b></p>`:''}${o.wipe||''}<div id="top"><span id="rn">${esc(top)}</span></div><div id="stage">${scene()}${h}</div></main>`;
 const lines=l=>(Array.isArray(l)?l:[]).map(t=>String(t??'').trim()).filter(Boolean).slice(0,6);
 const title=(top,h,a,o,l=[])=>page('',`<div class="title ${l.length?'ruled':''}"><div><p class="r">${esc(top)}</p><h2 class="${String(h).length>26?'long':''}">${esc(h)}</h2>${l.length?`<ul class="rules">${l.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}</div><div class="disc">${badge(look,'back')}${art(a)}</div></div>`,o);
 const pic=(u,t)=>`<figure><img decoding="sync" src="${u}" alt="${esc(t)}"></figure>`;
@@ -317,7 +346,7 @@ const CROWN='<svg class="crown" viewBox="0 0 100 80" aria-hidden="true"><path fi
 
 // ---- Questions of the newer kinds. A kind draws its own part, and everything here says who does what
 const attempt=(f,x='')=>{try{return f()??x}catch{return x}};
-const kindAt=y=>y&&QZ.kinds?QZ.kinds().find(k=>k.id===y):null;
+const kindAt=y=>{const k=y&&QZ.kindOf?QZ.kindOf({y}):null;return k?.id===y?k:null};
 const many=(n,one,more)=>`${n} ${n===1?one:more}`;
 // Everyone's answers on cards. v: the gallery, or its list of items. r: may have n, the votes of each, who, the team of each, and win, the places of the best
 function cards(k,v,r,ctx,d){
@@ -330,6 +359,8 @@ function cards(k,v,r,ctx,d){
 // What the kind puts under the question. told: its picture shows the answer, so the words needn't
 function insides(f,code){
   const k=kindAt(f.y);if(!k||k.buzz&&f.ctx&&f.buzz&&!f.ans)return{h:'',told:false};
+  // A page with the controls says what to do beside them
+  if(f.both&&!f.ans&&(f.phase||'ask')==='ask'&&QZ.guide&&['draw','line','show','bluff','likely','poll','rather','would'].includes(f.y))return{h:'',told:false};
   // f.ctx is what the page knows of its own team: whether its controls are on this screen, whether it is up, and the words it was sent
   const phase=f.phase||'ask',base={tv:document.body.classList.contains('tv'),small:innerWidth<=700,code,phase,open:+f.at||undefined,teams:f.teams||[],act:f.act,buzzed:f.buzz?.who||'',v:own(f.v)||Array.isArray(f.v)?f.v:undefined,seed:f.rid,...(own(f.ctx)?f.ctx:{}),...(f.both?{both:true}:{}),...(f.voting?{voting:true}:{})};const d=f.d??{},v=base.v,/* A drawing doesn't say what it is */bare_=f.y==='sketch',r=f.ans?f.r??{}:undefined;
   const draw=(r,x)=>attempt(()=>k.html?.(d,r,{...base,...x}));
@@ -346,7 +377,7 @@ function calling(f,own){
   if(f.ans||f.voting||f.ctx&&f.buzz)return'';const b=f.buzz,a=f.act,say=(c,big,small,i='')=>`<div class="call ${c}" role="status">${i}<div><b>${esc(big)}</b>${small?`<span>${esc(small)}</span>`:''}</div></div>`;
   if(b?.who)return say('who',b.who,'buzzed first',HAND);
   if(f.stake)return say('stake','Choose your stake','Get it right and it’s worth 1, 2 or 3 times the points. Get it wrong at 2 or 3 and you lose some.');
-  if(a?.n&&!own)return say('act',`${a.n}, you’re up`,'The words are on your screens. Everyone else, guess.');
+  if(a?.n&&f.y==='would')return'';if(a?.n&&!own)return say('act',`${a.n}, you’re up`,'The words are on your screens. Everyone else, guess.');
   if(b?.on&&(!own||b.out?.length))return say('ready','Buzz when you know',b.out?.length?`${many(b.out.length,'team is','teams are')} out of this one`:'',HAND);
   return f.phase==='vote'&&!f.quiet&&VOTE[f.y]!==''?say('vote',VOTE[f.y]||'Vote for your favourite',VOTE[f.y]?'':'Not your own'):'';
 }
@@ -375,6 +406,7 @@ let jokes=null;
 const pairs=l=>(Array.isArray(l)?l:[]).map(j=>Array.isArray(j)?j:[j?.q,j?.a]).filter(([q,a])=>q&&a).map(j=>j.map(String));
 function joke(){const all=jokes||JOKES.flatMap((j,i)=>OWNJOKES[look]?.[i]?[OWNJOKES[look][i],j]:[j]),n=Math.floor(Date.now()/18000),[q,a]=all[n%all.length];return{q,a:Date.now()%18000>7000?a:'',n}}
 function hold(f,code,o){
+  if(f.join==='big'&&QZ.join&&innerWidth>700&&/^[A-Z]{5}$/.test(code||''))return`<main id="hold" class="joining ${o.cls||''}">${o.wipe||''}${scene()}${QZ.join.screen(code,{title:f.title,when:f.when,sides:f.sides})}</main>`;
   // A quiz with jokes of its own tells those
   {const l=pairs(f.jokes);jokes=l.length?l:null}
   const t=theme(f.theme),back=f.back,when=!back&&+f.when>0?+f.when:0,j=joke(),link=f.join&&/^[A-Z]{5}$/.test(code||''),c3=mix(t.sky[2],t.sky[0],.62);
@@ -390,18 +422,37 @@ ${link?`<aside class="scanme">${qr(HOME+'#'+code)}<p>Scan to join on a phone</p>
 // The leaderboard. Rows carry where they were, so they can move from there
 function board(f,o){
   const l=(f.rows||[]).slice(0,60),m=Math.max(0,...l.map(x=>+x.s||0)),n=l.length;
-  return `<main id="scores" class="${f.last?'last':''} ${o.cls||''}">${o.wipe||''}${scene()}<header><h1>${esc(f.h)}</h1></header><div id="lead" style="--rows:${Math.max(4,n)}">${m?l.map((x,i)=>{const top=+x.s===m,up=o.moves?(parseInt(x.wp)||0)-(parseInt(x.p)||0):0;return `<div class="${top?'top':''}" data-s="${+x.s}" ${x.was!==undefined&&x.was!==null?`data-was="${+x.was}" data-wp="${parseInt(x.wp)||0}"`:''}><span class="pl">${top?CROWN:''}<u>${esc(x.p)}</u></span><span>${esc(x.n)}</span><i style="width:${Math.max(0,Math.min(100,x.s/m*100))}%">${up>0&&x.s/m>.4?`<small class="up">Up ${up} ${up===1?'place':'places'}</small>`:''}</i><b>${+x.s}</b></div>`}).join(''):'<p>No points yet</p>'}</div></main>`;
+  return `<main id="scores" class="${f.last?'last':''} ${o.cls||''}">${o.wipe||''}${scene()}<header><h1>${esc(f.h)}</h1></header><div id="lead" style="--rows:${Math.max(4,n)}">${m?l.map((x,i)=>{const top=parseInt(x.p)===1||x.p===undefined&&+x.s===m,up=o.moves?(parseInt(x.wp)||0)-(parseInt(x.p)||0):0;return `<div class="${top?'top':''}" data-s="${+x.s}" ${x.was!==undefined&&x.was!==null?`data-was="${+x.was}" data-wp="${parseInt(x.wp)||0}"`:''}><span class="pl">${top?CROWN:''}<u>${esc(x.p)}</u></span><span>${esc(x.n)}${x.x?`<small class="why">${esc(x.x)}</small>`:''}</span><i style="width:${Math.max(0,Math.min(100,x.s/m*100))}%">${up>0&&x.s/m>.4?`<small class="up">Up ${up} ${up===1?'place':'places'}</small>`:''}</i><b>${+x.s}</b></div>`}).join(''):'<p>No points yet</p>'}</div>${f.all&&+f.all.of||+f.guess>0?`<div class="between">${f.all&&+f.all.of?`<p><b>Between you: ${+f.all.n} of ${+f.all.of} right</b></p>`:''}${(Array.isArray(f.all?.only)?f.all.only:[]).slice(0,1).map(x=>`<p>Only ${esc(x.n)} knew: ${esc(x.q)}</p>`).join('')}${+f.guess>0?`<p>${+f.guess===1?'One answer has':`${+f.guess} answers have`} the fairest guess for a mark, until the quizmaster looks</p>`:''}</div>`:''}</main>`;
 }
 
+// ---- An answer that comes up a piece at a time. Its kind lists the pieces (unfold), and here each has its moment. un: the one on this screen, its pieces, and when it began.
+// Someone who opens the page in the middle of it joins in where the others are. Every piece says so with 'quiz-unfold', for the page around the screen
+let un=null,unT=[];
+function unfolds(f,seen){
+  const k=f.k==='q'&&f.y&&f.ans&&f.r?kindAt(f.y):null;if(!k?.unfold){un=null;return false}const id=[f.rid,f.i,f.rev||0].join('/');
+  if(un?.id!==id){const past=seen?0:f.rev?Math.max(0,Date.now()+(QZ.skew||0)-f.rev):Infinity,l=attempt(()=>k.unfold(f.r),[]);un={id,l,at:Date.now()-past,end:l.length?l[l.length-1][0]:0}}
+  return Date.now()-un.at<un.end;
+}
+function piece(main,[,what,i],live){
+  const li=i===undefined?null:$1(`[data-u="${i}"]`,main);main.dataset.step=what;if(what==='lie'){for(const e of main.querySelectorAll('.now'))e.classList.remove('now');li?.classList.add('now')}else if(li)li.classList.add(what);
+  if(what==='end'){main.classList.remove('unfolds');document.body.classList.remove('unfolding')}
+  if(live)QZ.fx?.({votes:'drum',lie:'pop',fell:'swap',wait:'drum',end:'tada'}[what]||'');
+  document.dispatchEvent(new CustomEvent('quiz-unfold',{detail:{what,live,t:what==='lie'?$1('b',li)?.textContent:what==='fell'?$1('em',li)?.textContent:what==='by'?$1('span',li)?.textContent:''}}));
+  if(what==='end'||what==='lie')fitting();
+}
+function unfold(main){
+  unT.forEach(clearTimeout);unT=[];const on=main.classList.contains('unfolds');document.body.classList.toggle('unfolding',on);if(!on||!un)return;const id=un.id,past=Date.now()-un.at;
+  for(const s of un.l){if(s[0]<=past)piece(main,s,past-s[0]<250);else unT.push(setTimeout(()=>{if(un?.id===id&&main.isConnected)piece(main,s,true)},s[0]-past))}
+}
 // What was drawn last, so that drawing the same screen again moves nothing
 const BEAT=1300;let was={key:'',ans:'',items:0,css:'',look:''},after=null,effect=null,noise='';
 const wipe=c=>`<div class="wipe" style="--o:${c}" aria-hidden="true"><i></i><i></i><i></i>${edge(look)}</div>`;
 // Turns one message from the quizmaster into a page: its HTML and its two colours
 function render(f,code,by){
   beside=!!by;if(own(f.look)){f={...f,theme:f.look};wear(f.look)}look=sceneOf(f.theme);
-  const t=theme(f.theme),c=Array.isArray(f.c)?f.c.map(hue):[t.base,'#ffffff'],css=tones(c[0],c[1]||'#ffffff'),dark=tones(t.base,'#ffffff');
+  const t=theme(f.theme),c=Array.isArray(f.c)?f.c.map(hue):Number.isInteger(f.c)?t.pal[f.c%10]:[t.base,'#ffffff'],css=tones(c[0],c[1]||'#ffffff'),dark=tones(t.base,'#ffffff');
   const U=m=>m?src(code,m):'',items=Array.isArray(f.items)?f.items:[];
-  const key=JSON.stringify([f.k,f.theme,f.title,f.rid,f.top,f.p,f.h,f.k==='q'?[f.i,f.t,f.eg,f.m?.id]:0,f.k==='board'?f.rows:0,f.back,f.end,...(f.k==='note'?[f.words,f.m?.id]:[])]);
+  const key=JSON.stringify([f.k,f.join==='big',f.theme,f.title,f.rid,f.top,f.p,f.h,f.k==='q'?[f.i,f.t,f.eg,f.m?.id]:0,f.k==='board'?f.rows:0,f.how?1:0,f.back,f.end,...(f.k==='note'?[f.words,f.m?.id]:[])]);
   const fresh=key!==was.key,old=was,ans=f.k==='q'&&f.ans?'y':'',land=!!ans&&(fresh||!old.ans),shown=f.k==='list'?items.filter(x=>x.a!==undefined).length:0;
   const o={cls:fresh?'in':''},ground=f.k==='interval'?t.cur[0]:['q','title','list','all'].includes(f.k)?c[0]:f.k==='hold'?t.sky[1]:f.k==='note'?(Array.isArray(f.c)?c[0]:t.join[0]):t.base;
   if(fresh&&!calm.matches&&old.css&&old.css!==ground&&old.look===look)o.wipe=wipe(old.css);
@@ -418,7 +469,7 @@ function render(f,code,by){
       return{h:board(f,o),css:dark};
     }
     case'card':return{h:title(f.p,f.h,+f.art,o),css:dark};
-    case'title':return{h:title(f.p,f.h,+f.art,o,lines(f.rules)),css};
+    case'title':if(f.how&&QZ.how?.screen)return{h:QZ.how.screen(f,page,o),css};return{h:title(f.p,f.h,+f.art,o,lines(f.rules)),css};
     case'note':return{h:remark(f,U,o),css:Array.isArray(f.c)?css:tones(t.join[0],t.join[1])};
     case'list':return{h:page(f.top,`<div class="recap qa ${items.length<5?'few':items.length<8?'mid':''}"><ol style="--n:${Math.ceil(items.length/2)}">${items.map((x,i)=>`<li class="${x.a!==undefined&&(fresh?0:old.items)<=i?'new':''}"><b>${i+1}</b><span>${esc(x.t)}${x.a!==undefined?`<br><strong>${esc(x.a)}</strong>${mine(f.rid,i)}`:'<br class="hush"><u class="hush">–</u>'}</span></li>`).join('')}</ol></div>`,o),css};
     case'all':{const p=items.some(x=>x.m);return{h:page(f.top,`<div class="recap ${p?'pics':items.length<5?'few':items.length<8?'mid':''}"><h2>All ${items.length===10?'ten ':''}questions</h2><ol style="--n:${Math.ceil(items.length/2)}">${items.map((x,i)=>{const c=choice(x.o);return `<li><b>${i+1}</b>${x.m?pic(U(x.m),'Picture '+(i+1)):`<span>${esc(x.t)}${c?`<small class="ch">${c.map((y,k)=>`<span><b>${'ABCDEF'[k]}</b> ${esc(y)}</span>`).join(' ')}</small>`:''}</span>`}</li>`}).join('')}</ol></div>`,o),css}}
@@ -431,7 +482,7 @@ function render(f,code,by){
       if(slow)effect={u:U(show),fx:m.fx,at:+f.at||0,id:`${f.rid}/${f.i}/${m.id}`,hold:!!f.buzz?.who};
       const words=!!on&&(!ch||!hit)&&!kind?.told,stage=+f.stage||1,more=kh&&!fresh&&!land&&stage>(old.stage||1),turned=!fresh&&(f.phase||'')!==(old.phase||'');
       // Between the last vote and the answer there is a moment's drum roll
-      const until=land&&!fresh&&old.phase==='vote'&&!calm.matches?Date.now()+BEAT:on&&!fresh?old.until||0:0,rest=until-Date.now();if(rest>60){o.beat=(rest/1000).toFixed(2);if(land){noise='drum';setTimeout(()=>{if(was.until===until)QZ.fx?.('tada')},BEAT)}}
+      const slow_=unfolds(f,land&&!fresh&&old.phase==='vote');if(slow_){o.cls+=' unfolds';noise=''}const until=slow_?0:land&&!fresh&&(old.phase==='vote'||f.beat)&&!un&&!calm.matches?Date.now()+BEAT:on&&!fresh?old.until||0:0,rest=until-Date.now();if(rest>60){o.beat=(rest/1000).toFixed(2);if(f.y==='would'&&f.r?.n)o.drum=f.r.none?`Over to ${f.r.n}`:`${f.r.n} has chosen`;else if(f.beat&&old.phase!=='vote')o.drum=['likely','poll','rather'].includes(f.y)?'Most of you said…':'The\u00a0answer is…';if(land){noise='drum';setTimeout(()=>{if(was.until===until)QZ.fx?.('tada')},BEAT)}}
       Object.assign(was,{until,stage,phase:f.phase,who:f.buzz?.who,call});if(more)noise='pop';else if(turned)noise='swap';if(f.buzz?.who&&f.buzz.who!==old.who)noise='buzz';
       return{h:page(f.top,`<div class="q ${show?'pic':''} ${clip?'bonus':''} ${ch?'pick':''} ${land?'told':''} ${kh?'kind':''}" style="--f:${size(text.length+(ch?12:0),!!show||!!kh)};--fl:${size(text.length*1.15,false)};--fp:${kh?24:show?26:ch?(text.length<60?32:26):text.length<30?46:text.length<90?36:text.length<150?30:25}px">${box?shot:clip?spot(show):''}<div class="qt">${head}<div class="tx"><h2>${esc(text)}</h2>${ch?opts(ch,on,land):''}</div></div>${kh?`<div class="kb"><div data-y="${esc(f.y)}" class="kf ${land?'land':fresh||turned?'come':more?'more':''}" data-stage="${stage}">${kh}</div>${land&&kind.told?fly(12):''}</div>`:''}</div>${call&&call===old.call&&!fresh?call.replace('class="call','class="call still'):call||band(on,land,on?!words:!!ch||!!kh,g,!kind?.told)}${on&&f.rid?mine(f.rid,f.i):''}`,o),css};
     }
@@ -439,8 +490,8 @@ function render(f,code,by){
   return{h:'',css:''};
 }
 
-// ---- QR codes: bytes, error level M, versions 1 to 6
-const QRV=[[26,10,1],[44,16,1],[70,26,1],[100,18,2],[134,24,2],[172,16,4]];
+// ---- QR codes: bytes, error level M, versions 1 to 9
+const QRV=[[26,10,1],[44,16,1],[70,26,1],[100,18,2],[134,24,2],[172,16,4],[196,18,4],[242,22,4],[292,22,5]];
 function qr(text){
   const bytes=[...new TextEncoder().encode(String(text))],v=QRV.findIndex(([all,ec,n])=>all-ec*n-2>=bytes.length);if(v<0)return'';
   const [all,ec,blocks]=QRV[v],room=all-ec*blocks,N=21+v*4,bits=[],put=(x,n)=>{while(n--)bits.push(x>>n&1)};
@@ -451,13 +502,15 @@ function qr(text){
   const mul=(a,b)=>a&&b?E[(L[a]+L[b])%255]:0;
   let gen=[1];for(let i=0;i<ec;i++){const g=[...gen,0];gen.forEach((c,j)=>{g[j+1]^=mul(c,E[i])});gen=g}
   const check=d=>{const r=[...d,...Array(ec).fill(0)];for(let i=0;i<d.length;i++){const f=r[i];if(f)gen.forEach((c,j)=>{r[i+j]^=mul(c,f)})}return r.slice(d.length)};
-  const each=room/blocks,D=Array.from({length:blocks},(_,i)=>data.slice(i*each,(i+1)*each)),C=D.map(check),out=[];
-  for(let i=0;i<each;i++)D.forEach(d=>out.push(d[i]));for(let i=0;i<ec;i++)C.forEach(d=>out.push(d[i]));
+  const each=Math.floor(room/blocks),less=blocks-room%blocks;let from=0;const D=Array.from({length:blocks},(_,i)=>data.slice(from,from+=each+(i>=less?1:0))),C=D.map(check),out=[];
+  for(let i=0;i<=each;i++)D.forEach(d=>{if(i<d.length)out.push(d[i])});for(let i=0;i<ec;i++)C.forEach(d=>out.push(d[i]));
   // The fixed marks: corners, the small square, the dotted lines and the places for the format
   const m=Array.from({length:N},()=>Array(N).fill(0)),fixed=Array.from({length:N},()=>Array(N).fill(false)),set=(r,c,x)=>{if(r>=0&&c>=0&&r<N&&c<N){m[r][c]=x?1:0;fixed[r][c]=true}};
   for(let i=0;i<N;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
   for(const [r,c] of [[0,0],[0,N-7],[N-7,0]])for(let y=-1;y<8;y++)for(let x=-1;x<8;x++){const d=Math.max(Math.abs(y-3),Math.abs(x-3));set(r+y,c+x,d<2||d===3)}
-  if(v){const p=N-7;for(let y=-2;y<3;y++)for(let x=-2;x<3;x++)set(p+y,p+x,Math.max(Math.abs(y),Math.abs(x))!==1)}
+  const mids=v<1?[]:v<6?[N-7]:[6,(N-1)/2,N-7],square=(r,c)=>{for(let y=-2;y<3;y++)for(let x=-2;x<3;x++)set(r+y,c+x,Math.max(Math.abs(y),Math.abs(x))!==1)};for(const r of mids)for(const c of mids)if(!(r===6&&c!==mids[1]||c===6&&r!==mids[1]))square(r,c);
+  // The larger ones say which version they are
+  if(v>5){let f=(v+1)<<12;for(let i=17;i>11;i--)if(f>>i&1)f^=7973<<(i-12);f|=(v+1)<<12;for(let i=0;i<18;i++){const b=f>>i&1;set(Math.floor(i/3),N-11+i%3,b);set(N-11+i%3,Math.floor(i/3),b)}}
   const format=k=>{
     let f=k,r=f<<10;for(let i=14;i>9;i--)if(r>>i&1)r^=1335<<(i-10);f=(f<<10|r)^21522;
     for(let i=0;i<15;i++){const b=f>>i&1;
@@ -493,7 +546,7 @@ function shrink(e,over,min){
 function roomy(q,tv){
   const h=$1('h2',q),qt=$1('.qt',q),kb=$1('.kb',q),kf=$1('.kf',q),phone=!tv&&innerWidth<=700,set=(e,n,v)=>e.style.setProperty(n,v),wide=()=>h.scrollWidth>h.clientWidth+1;
   q.classList.remove('spill','rolls','light','near','aside');kf.classList.remove('scaled');kf.style.transform=kf.style.width=h.style.width='';set(q,'--k',1);
-  const H=q.clientHeight,fig=$1('figure,#spot',q),aside=!fig&&H<340&&q.clientWidth>H*2.2;q.classList.toggle('aside',aside);const stacked=fig&&qt.offsetTop>fig.offsetTop+20,part=H*(stacked?.3:aside?1:.42),px=parseFloat(getComputedStyle(h).fontSize)||30,least=Math.min(1,(tv?24:18)/px);
+  const H=q.clientHeight,fig=$1('figure,#spot',q),aside=!fig&&H<340&&q.clientWidth>H*2.2;q.classList.toggle('aside',aside);const stacked=fig&&qt.offsetTop>fig.offsetTop+20,part=H*(stacked?.3:aside?1:$1('.y-lies',kf)&&!q.closest('.unfolds')?phone?.2:.27:.42),px=parseFloat(getComputedStyle(h).fontSize)||30,least=Math.min(1,(tv?24:18)/px);
   for(let k=1;k>least&&(qt.offsetHeight>part||wide());){k=Math.max(least,k*.93);set(q,'--k',k.toFixed(3))}
   const W=kb.clientWidth,R=kb.clientHeight;if(!W||R<20){q.classList.add('spill');return}
   const u=Math.min(W*(fig&&!stacked?.16:.1),R*.3,150),low=tv?22:16,over=()=>kf.scrollHeight>R+1||kf.scrollWidth>W+1;
@@ -534,7 +587,7 @@ function dealt(g,W,R,tv,phone){
 function fitting(){
   const main=$1('#root>main');if(!main||!main.clientWidth)return;
   const tv=document.body.classList.contains('tv'),low=tv?22:17,narrow=innerWidth<=700,H=document.body.classList.contains('gal')?main.clientHeight:0;
-  main.querySelectorAll('figure img').forEach(shape);main.classList.add('fitting');
+  main.querySelectorAll('figure img').forEach(shape);main.classList.add('fitting');QZ.how?.fit?.(main);
   const q=$1('.q',main);
   if(q?.classList.contains('kind'))roomy(q,tv);
   else if(q){
@@ -589,14 +642,15 @@ const ro=window.ResizeObserver?new ResizeObserver(()=>{cancelAnimationFrame(agai
 function settle(){
   const main=$1('#root>main');if(!main)return;
   if(main!==watched){ro?.disconnect();watched=main;ro?.observe(main);fitting()}
-  const slow=$1('figure.slow',main);QZ.effects?.picture?.(slow,slow&&effect);
-  // What an answer has below the edge of a small screen comes into view by itself
-  const kb=$1('.q.kind.told.rolls>.kb',main);if(kb&&!kb.dataset.seen){kb.dataset.seen=1;setTimeout(()=>{if(kb.isConnected)kb.scrollTo({top:kb.scrollHeight,behavior:calm.matches?'auto':'smooth'})},(parseFloat(main.style.getPropertyValue('--beat'))||0)*1000+1400)}
+  unfold(main);const slow=$1('figure.slow',main);QZ.effects?.picture?.(slow,slow&&effect);
+  // What an answer has below the edge of a small screen comes into view by itself, unless what matters is at the top
+  const kb=$1('.q.kind.told.rolls>.kb',main);if(kb&&!$1('.y-lies,.y-clues,.y-toss',kb)&&!kb.dataset.seen){kb.dataset.seen=1;setTimeout(()=>{if(kb.isConnected)kb.scrollTo({top:kb.scrollHeight,behavior:calm.matches?'auto':'smooth'})},(parseFloat(main.style.getPropertyValue('--beat'))||0)*1000+1400)}
+  QZ.how?.play?.(main);
   const go=after,s=noise;after=null;noise='';go?.();if(s)QZ.fx?.(s);
 }
 document.fonts?.addEventListener?.('loadingdone',()=>{if(watched?.isConnected)fitting()});
-// The holding page's clock and jokes
-setInterval(()=>{
+// The holding page's clock and jokes, where there is a page
+if(document.head)setInterval(()=>{
   const m=document.getElementById('hold');if(!m)return;
   const u=$1('.until',m);if(u){const t=left(+u.dataset.when)||'Any moment now';if(u.textContent!==t)u.textContent=t;u.classList.toggle('wordy',!/^[\d:]+$/.test(t))}
   const j=joke(),q=$1('.jq',m),a=$1('.ja',m);
@@ -636,5 +690,18 @@ const looks={
     w.lastElementChild.onclick=()=>{delete z.look;change?.();looks.edit(box,z,change);box.querySelector('button')?.focus()};draw();
   }
 };
-window.QZ={looks,THEMES,theme,wear,art,ART,ART_NAMES,esc,hue,id,blank,blankR,blankQ,media,filled,each,ready,src,render,API,PLATE,REACT,qr,tones,shrink,contrast,mix,clear,cards,lookOf:sceneOf,LETTERS,scene:drawing,badge:(k,c)=>badge(sceneOf(k),c),toys:k=>TOYS[sceneOf(k)]};
+window.QZ=Object.assign(window.QZ||{},{looks,THEMES,theme,wear,art,ART,ART_NAMES,esc,hue,id,blank,blankR,blankQ,media,filled,each,ruled,ready,src,pass,render,API,PLATE,REACT,qr,tones,shrink,contrast,mix,clear,cards,lookOf:sceneOf,LETTERS,scene:drawing,badge:(k,c)=>badge(sceneOf(k),c),toys:k=>TOYS[sceneOf(k)]});
+// The opening show's clock, in seconds: PRE of quiet for words before the music, SHORT where the short one begins in it, END where the dancing does
+{const PRE=25.8,END=PRE+33.6,SHORT=17.6;
+// How long the opening words last: each line has time to be read, up to the music's own quiet start
+const lead=cfg=>{
+  if(cfg.short)return{w:[],q:0};
+  const w=(cfg.quiet||[]).map(t=>String(t).trim()).filter(Boolean).slice(0,6);if(!w.length)return{w:[],q:0};
+  const need=w.map(t=>Math.max(2.6,1.8+t.length*.075)),all=need.reduce((a,b)=>a+b,0),k=Math.min(1,(PRE-1)/all);
+  return{w:w.map((t,i)=>({t,d:need[i]*k})),q:Math.min(PRE,all*k+1)};
+};
+// How many seconds the opening show lasts, with its opening words. The short one starts later in the same music
+const length=cfg=>cfg.short?END-PRE-SHORT:END-PRE+lead(cfg).q;
+QZ.opening={PRE,END,SHORT,lead,length}}
+QZ.edge=k=>edge(sceneOf(k));QZ.fly=(k,n)=>{look=sceneOf(k);return fly(n)};
 }

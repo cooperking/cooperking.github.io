@@ -13,7 +13,7 @@ const wake=()=>{touched=true;const c=context();if(c&&c.state!=='running')c.resum
 for(const e of ['pointerdown','touchend','keydown'])addEventListener(e,wake,{capture:true,passive:true});
 // Whether music, a sound or a clip is playing, or sound is off on this page
 const busy=()=>{const p=window.quizIntro?.player,v=document.getElementById('keep'),on=e=>!!e&&!e.paused&&!e.ended;
-  return!!p?.muted||!!window.quizIntro?.active?.()||on(p)||on(v)||!!QZ.effects?.sounding?.()||document.documentElement.classList.contains('nvon')};
+  return!!p?.muted||!!window.quizIntro?.active?.()||on(p)||on(v)||on(document.querySelector('.s-m video'))||!!QZ.effects?.sounding?.()||document.documentElement.classList.contains('nvon')};
 // One note: f its pitch, at when, len how long, v how loud, type its shape, to the pitch it slides to, rise how long it takes to arrive
 function note(f,at,len,v,{type='sine',to=0,rise=.008}={}){
   const t=ctx.currentTime+.01+at,o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);

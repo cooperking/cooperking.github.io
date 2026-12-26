@@ -1,3 +1,11 @@
+(()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
+const end=()=>{throw new Error('A page from before is being opened again')};
+if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
+if(v==='8c0a91b1b5'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+window.quizKept=to;let more='';
+if(q===l.search)l.replace(to('8c0a91b1b5'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+document.write(more+'<plaintext style="display:none">');end()})();
 // Pictures that come clear slowly, and sounds played faster, slower or backwards
 {
 const {esc}=QZ,calm=matchMedia('(prefers-reduced-motion:reduce)'),between=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -72,8 +80,8 @@ const changed=m=>!!(m?.fx&&(m.fx.back||+m.fx.rate&&+m.fx.rate!==1));
 async function play(player,src,m){
   const fx=m?.fx||{},rate=between(+fx.rate||1,.25,4),from=Math.max(0,+m?.from||0),len=Math.max(0,+m?.len||0);
   if(fx.back)try{return await backwards(src,rate,from,len,!!player?.muted)}catch(e){if(e?.name==='NotAllowedError')throw e}
-  player.src=src;for(const k of PITCH)if(k in player)player[k]=rate===1;player.defaultPlaybackRate=player.playbackRate=rate;player.currentTime=from;await player.play();player.playbackRate=rate;
-  let end,timer,over=false;const done=new Promise(r=>{end=r}),finish=()=>{if(over)return;over=true;clearTimeout(timer);player.removeEventListener('ended',finish);player.pause();player.defaultPlaybackRate=player.playbackRate=1;for(const k of PITCH)if(k in player)player[k]=true;end()};
+  player.src=src;for(const k of PITCH)if(k in player)player[k]=rate===1;player.defaultPlaybackRate=player.playbackRate=rate;player.currentTime=from;await player.play();player.playbackRate=rate;running++;
+  let end,timer,over=false;const done=new Promise(r=>{end=r}),finish=()=>{if(over)return;over=true;running--;clearTimeout(timer);player.removeEventListener('ended',finish);player.pause();player.defaultPlaybackRate=player.playbackRate=1;for(const k of PITCH)if(k in player)player[k]=true;end()};
   player.addEventListener('ended',finish);if(len)timer=setTimeout(finish,len/rate*1000);
   return{stop:finish,mute:on=>{player.muted=on},done};
 }

@@ -1,15 +1,15 @@
 // Cameras and microphones for one quiz. send: puts a message on the quiz's live link. box: where the pictures go.
 // call.talk({team:true}) starts team talk, talk({visit:team id}) takes the quizmaster to one team and talk({visit:''}) back.
 // loud: whether this page is playing music or a clip. boss: tells whether this page is always heard, whatever is muted
-window.QuizCall=function({code,send,box,loud,boss,changed,buttons}){
+window.QuizCall=function({code,send,box,loud,boss,changed,buttons,only}){
   const esc=QZ.esc,ICE={iceServers:[{urls:'stun:stun.cloudflare.com:3478'}],bundlePolicy:'max-bundle'};
   const mark='quiz-token-'+code;let on=false,linked=false,name='',token='';try{token=sessionStorage.getItem(mark)||''}catch{}
   let id='',people=[],talk={quiet:false,held:[],hidden:[]},tvs={},mic=true,cam=true,pics=true,downAt=0;
-  // tv: a television, which only watches. silent: its voices come from another device in the room. resting: nothing is received while a clip plays
-  let tv=false,silent=false,resting=false,muffled=false,n=0;
+  // dry: the month's pictures are nearly used up, so there are voices only. tv: a television, which only watches. silent: its voices come from another device in the room. resting: nothing is received while a clip plays
+  let dry=false,tv=false,silent=false,resting=false,muffled=false,n=0;
   const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
   const waiting=new Map();
-  const ask=(op,o={})=>new Promise((yes,no)=>{const k=++n,t=setTimeout(()=>{waiting.delete(k);no(new Error('slow'))},16000);waiting.set(k,m=>{clearTimeout(t);m.error?no(new Error(m.error)):yes(m)});send({rtc:{n:k,op,...o}})});
+  const ask=(op,o={})=>new Promise((yes,no)=>{const k=++n,t=setTimeout(()=>{waiting.delete(k);no(new Error('slow'))},16000);waiting.set(k,m=>{clearTimeout(t);m.error?no(Object.assign(new Error(m.error),{why:m.why})):yes(m)});send({rtc:{n:k,op,...o}})});
   const alive=pc=>!!pc&&pc.connectionState==='connected';
   const settle=pc=>new Promise((yes,no)=>{
     const end=(f,e)=>{clearTimeout(t);pc.removeEventListener('connectionstatechange',look);f(e)},t=setTimeout(()=>end(no,new Error('connect')),15000);
@@ -168,7 +168,7 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons}){
       if(!j.pub)publish();if(!j.sub)dropSub();sync();
     }catch(e){
       if(me!==run||!on)return;
-      if(['off','full'].includes(e.message)){on=false;drop();letGo();window.quizCalling=false;draw();changed?.(e.message);return}
+      if(['off','full'].includes(e.message)){on=false;drop();letGo();window.quizCalling=false;draw();changed?.(e.why==='month'?'month':e.message);return}
       if(linked)again=setTimeout(link,Math.min(20000,1500*2**tries++));
     }
     draw();
@@ -318,7 +318,7 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons}){
   function draw(){
     if(!box)return;
     if(front&&!people.some(p=>p.id===front))front='';sharpen();
-    const list=on?[...people].sort((a,b)=>b.host-a.host||(b.id===id)-(a.id===id)||a.n.localeCompare(b.n)):[],key=list.map(p=>p.id).join();
+    const list=on?people.filter(p=>!only||only(p)||p.id===front).sort((a,b)=>b.host-a.host||(b.id===id)-(a.id===id)||a.n.localeCompare(b.n)):[],key=list.map(p=>p.id).join();
     box.hidden=!list.length;
     if(key!==drawn){
       drawn=key;const keep=new Map([...box.querySelectorAll('.face')].map(f=>[f.dataset.id,f]));
@@ -341,15 +341,17 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons}){
   const forward=i=>{front=front===i?'':i;draw();sync()};
   box?.addEventListener('click',e=>{const f=e.target.closest('.big')?.parentNode;if(f)forward(f.dataset.id)});
   let own=null;const mineStream=()=>{if(!own||own.getVideoTracks()[0]!==camTrack)own=new MediaStream([camTrack]);return own};
+  // speaking: whose voices can be heard now
+  let speaking=new Set();
   // Lights up whoever is speaking, and follows clips starting and stopping
   setInterval(()=>{
     apply();if(!on||!box)return;const ears_=sub?.getReceivers()||[];
-    for(const f of box.children){const g=got.get(f.dataset.id),loud=(t,a)=>{const r=t&&a&&!a.muted&&ears_.find(r=>r.track===t);return(r&&r.getSynchronizationSources?.()[0]?.audioLevel||0)>.02};f.classList.toggle('talks',!!g&&(loud(g.track,g.audio)||loud(g.near,g.ear)))}
+    const heard=g=>!!g&&(loud(g.track,g.audio)||loud(g.near,g.ear));function loud(t,a){const r=t&&a&&!a.muted&&ears_.find(r=>r.track===t);return(r&&r.getSynchronizationSources?.()[0]?.audioLevel||0)>.02}
+    speaking=new Set([...got].filter(([,g])=>heard(g)).map(([i])=>i));for(const f of box.children)f.classList.toggle('talks',speaking.has(f.dataset.id));
   },250);
-
   // ---- How well it's going, looked at every four seconds
   // tally: what each arriving track had received last time, and since when it has stood still
-  const tally=new Map();let last=null,bad=0,good=0,patience=1,quality='good',upBad=0,upGood=0,looked=0;
+  const tally=new Map();let last=null,bad=0,good=0,patience=1,quality='good',upBad=0,upGood=0,upWait=1,upDown=false,looked=0;
   async function look(){
     if(!on||document.hidden&&ios)return;const now=Date.now(),asleep=now-looked>15000;looked=now;let rtt=0,loss=0;
     if(alive(sub)){
@@ -368,16 +370,18 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons}){
     }else last=null;
     let up=0;
     if(alive(pub)){
-      const me=pubRun,st=await pub.getStats();if(me!==pubRun)return;let room=0;const sent={};
+      const me=pubRun,st=await pub.getStats();if(me!==pubRun)return;let room=0,given=-1;const sent={};
       st.forEach(s=>{
         if(s.type==='remote-inbound-rtp'&&s.kind==='audio'){up=s.fractionLost||0;rtt=Math.max(rtt,s.roundTripTime||0)}
-        if(s.type==='outbound-rtp')sent[s.kind]=(sent[s.kind]||0)+(s.packetsSent||0);
+        if(s.type==='outbound-rtp'){sent[s.kind]=(sent[s.kind]||0)+(s.packetsSent||0);if(s.kind==='video'&&s.targetBitrate>=0)given=Math.max(given,0)+s.targetBitrate}
         if(s.type==='candidate-pair'&&s.nominated)room=s.availableOutgoingBitrate||0;
       });
       // The service forgets a sound or picture that has sent nothing for half a minute, so it is sent afresh when it starts again
       for(const k in sent){const m=moved[k]||(moved[k]={n:-1,at:now});if(sent[k]!==m.n){if(m.n>=0&&now-m.at>25000){moved={};publish();break}m.n=sent[k];m.at=now}}
-      const poor=up>.1||(room>0&&room<110000);upBad=poor?upBad+1:0;upGood=poor?0:upGood+1;
-      if(upBad>=2&&upLow<2){upLow++;upBad=0}else if(upGood>=8&&upLow){upLow--;upGood=0}
+      // A browser never finds much more room than it uses. So a small picture that is given all it may have (given: bits a second), or none at all, says nothing about the line. Each time the picture has to give way again, it waits twice as long before it comes back
+      const most=(sender?.getParameters?.().encodings||[]).reduce((n,x)=>n+(x.active===false?0:x.maxBitrate||0),0),enough=!seen()||upLow>0&&most>0&&given>=.9*most;
+      const poor=up>.1||(room>0&&room<110000&&!enough);upBad=poor?upBad+1:0;upGood=poor?0:upGood+1;
+      if(upBad>=2&&upLow<2){if(!upDown)upWait=Math.min(8,upWait*2);upDown=true;upLow++;upBad=0}else if(upGood>=4*upWait&&upLow){upLow--;upGood=0;upDown=false}else if(upGood>75&&!upLow)upWait=1;
       sharpen();
     }
     const q=!linked||(sub&&!alive(sub))||(pub&&!alive(pub))?'lost':low>1||upLow>1||loss>.08||up>.1?'poor':low||upLow||loss>.03||rtt>.4?'fair':'good';
@@ -429,7 +433,7 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons}){
       if(m.re){const f=waiting.get(m.re);if(f){waiting.delete(m.re);f(m)}return}
       // This place was opened again on another page, so this one takes a place of its own
       if(m.moved){token='';try{sessionStorage.removeItem(mark)}catch{}if(on){dropPub();dropSub();link()}return}
-      if(m.people){people=m.people;talk=m.talk;tvs=m.tvs||{};apply();if(on){widen();sync()}draw()}
+      if(m.people){const was=dry;dry=!!m.dry;if(on&&dry&&!was)setTimeout(()=>changed?.('dry'));people=m.people;talk=m.talk;tvs=m.tvs||{};apply();if(on){widen();sync()}draw()}
     },
     // Lets go of everything being received, and asks for it again afterwards
     rest(v){if(resting===v)return;resting=v;if(v){dropSub();draw()}else if(on)sync()},
@@ -438,7 +442,9 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons}){
     talk:o=>ask('talk',o),draw,
     // Trying devices, choosing them, and bringing someone forward
     preview,unpreview(){if(!on)letGo()},level,devices,use,forward,wake:wakeUp,
-    get state(){const slow=low>1;return{on,mic,cam:seen(),held:held(),quiet:talk.quiet,team:!!talk.team,visit:talk.visit||'',mine:self().t||'',visited:!!talk.team&&!!talk.visit&&self().t===talk.visit&&!self().q,heard:heard()&&!!stream,has:!!stream||lost.mic,pics:pics&&!slow,slow,people,talk,id,quality,simple:low===1,lost:{...lost},deaf,front,previewing:trying}},
+    get state(){const slow=low>1;return{on,mic,cam:seen(),held:held(),quiet:talk.quiet,team:!!talk.team,visit:talk.visit||'',mine:self().t||'',visited:!!talk.team&&!!talk.visit&&self().t===talk.visit&&!self().q,heard:heard()&&!!stream,has:!!stream||lost.mic,pics:pics&&!slow,slow,people,talk,id,quality,simple:low===1,lost:{...lost},deaf,front,speaking,previewing:trying}},
     get debug(){return{got,pub,sub,stream,low,upLow,layered,twin:twin?.t,teamLive}}
   };
 };
+// What is said when the month's share of what the call can send is used up, or nearly
+QuizCall.why={month:'Cameras are off for now: this month’s allowance is used up. The quiz carries on without them.',dry:'Pictures are off for now: this month’s allowance is nearly used up. You can still hear each other.'};

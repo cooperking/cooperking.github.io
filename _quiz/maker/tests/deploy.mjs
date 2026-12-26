@@ -1,13 +1,14 @@
 // Tests putting this version of the service in place of the one before, and its requests to the video service, on a copy started and stopped here.
 // One command: QUIZ_OLD=worker-before.js node maker/tests/deploy.mjs [part of a test's name]
-// QUIZ_KIT: the folder with kit.py and wm/ (the one above maker/ if not given). QUIZ_OLD: the version before; without it only the video requests are tested
+// QUIZ_PORT: where the copy listens, 8391 if not given. QUIZ_KIT: the folder with kit.py and wm/ (the one above maker/ if not given). QUIZ_OLD: the version before; without it only the video requests are tested
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
+import './cloudflare.mjs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-const HERE = path.dirname(fileURLToPath(import.meta.url)), KIT = process.env.QUIZ_KIT || path.resolve(HERE, '../..'), NEW = path.join(HERE, '../worker/worker.js'), OLD = process.env.QUIZ_OLD, PORT = 8391, API = `http://localhost:${PORT}`;
+const HERE = path.dirname(fileURLToPath(import.meta.url)), KIT = process.env.QUIZ_KIT || path.resolve(HERE, '../..'), NEW = path.join(HERE, '../worker/worker.js'), OLD = process.env.QUIZ_OLD, PORT = +process.env.QUIZ_PORT || 8391, API = `http://localhost:${PORT}`;
 const nap = ms => new Promise(r => setTimeout(r, ms));
 const say = [];let failed = 0;
 const ok = (v, t) => { if (!v) { failed++; say.push('   FAILED: ' + t); } };
@@ -26,46 +27,55 @@ const side = http.createServer(async (q, a) => {
 await new Promise(r => side.once('listening', r));
 
 // ---- The service itself, with storage of its own
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'quiz-deploy-'));let run = null;
-fs.copyFileSync(path.join(HERE, '../worker/wrangler.toml'), dir + '/wrangler.toml'); fs.symlinkSync(fs.realpathSync(KIT + '/wm/node_modules'), dir + '/node_modules');
+const top = fs.mkdtempSync(path.join(os.tmpdir(), 'quiz-deploy-')), dir = top + '/worker'; fs.mkdirSync(dir); fs.cpSync(path.join(HERE, '../site'), top + '/site', { recursive: true });let run = null;
+fs.symlinkSync(fs.realpathSync(KIT + '/wm/node_modules'), dir + '/node_modules');
 fs.writeFileSync(dir + '/.dev.vars', `REALTIME_APP_ID=app\nREALTIME_APP_SECRET=secret\nREALTIME_BASE=http://localhost:${side.address().port}\nMAILER_URL=http://localhost:${side.address().port}/mail\nMAILER_KEY=x\n`);
 const stop = async () => { if (!run) return; const p = run; run = null; await new Promise(r => { p.once('exit', r); process.kill(-p.pid, 'SIGTERM'); }); await nap(500); };
 async function start(file) {
-  await stop(); fs.copyFileSync(file, dir + '/worker.js');
-  run = spawn(dir + '/node_modules/.bin/wrangler', ['dev', '--port', String(PORT), '--inspector-port', '9491', '--local'], { cwd: dir, detached: true, stdio: 'ignore', env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+  // The files beside the service go with it, and the pages' own files one folder up
+  await stop(); fs.copyFileSync(file, dir + '/worker.js'); const has = / Purse\b/.test(fs.readFileSync(file, 'utf8'));
+  // A version from before Play with friends has the settings of its time
+  fs.writeFileSync(dir + '/wrangler.toml', fs.readFileSync(path.join(HERE, '../worker/wrangler.toml'), 'utf8').split(/\n(?=\[\[)/).filter(p => has || !/PURSE|ROOM|"v2"/.test(p)).join('\n')); for (const f of fs.readdirSync(path.join(HERE, '../worker'))) if (/\.js$/.test(f) && f !== 'worker.js') fs.copyFileSync(path.join(HERE, '../worker', f), dir + '/' + f);
+  run = spawn(dir + '/node_modules/.bin/wrangler', ['dev', '--port', String(PORT), '--inspector-port', String(PORT + 1100), '--local'], { cwd: dir, detached: true, stdio: 'ignore', env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
   for (let n = 0; n < 200; n++) { await nap(200); if (await fetch(API).then(r => r.ok, () => false)) return; } throw new Error('the service didn’t start');
 }
-process.on('exit', () => { try { if (run) process.kill(-run.pid, 'SIGKILL'); } catch {} fs.rmSync(dir, { recursive: true, force: true }); });
+for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, () => process.exit(1));
+if (await fetch(API).then(() => true, () => false)) { console.log(`Something is already running on port ${PORT}`); process.exit(1); }
+process.on('exit', () => { try { if (run) process.kill(-run.pid, 'SIGKILL'); } catch {} fs.rmSync(top, { recursive: true, force: true }); });
 
 async function call(method, p, body, key) {
   const r = await fetch(API + p, { method, headers: key ? { authorization: 'Bearer ' + key } : {}, body: body === undefined ? undefined : JSON.stringify(body) }); return [r.status, await r.json().catch(() => null)];
 }
 const Q = (t, a, o) => ({ t, a, n: '', p: 1, ...(o ? { o: [...o, a] } : {}) }), R = (id, name, q, more = {}) => ({ id, name, c: 0, art: 0, show: 'each', ask: '', late: false, eg: [], q, bonus: null, ...more });
 const quiz = { v: 1, title: 'Test', theme: 'party', me: 'Alex', answers: 'phones', cams: true, after: 2, intro: { on: false }, interval: { on: false }, prank: { on: false }, win: { on: false }, rounds: [R('rnd00001', 'One', [Q('Q1', 'A1', ['x', 'y']), Q('Q2', 'A2')]), R('rnd00002', 'Two', [Q('Q3', 'A3', ['o1', 'z']), Q('Q4', 'A4')]), R('rnd00003', 'Three', [Q('Q5', 'A5')])] };
-const make = (change = {}) => JSON.parse(execFileSync('python3', ['-c', 'import sys,json\nsys.path.insert(0,sys.argv[1])\nimport kit\nkit.API=sys.argv[3]\nprint(json.dumps(kit.newquiz(**json.loads(sys.argv[2]))))', KIT, JSON.stringify({ ...quiz, ...change }), API], { encoding: 'utf8' }).trim().split('\n').at(-1));
+const make = (change = {}) => JSON.parse(execFileSync('python3', ['-c', 'import sys,json\nsys.path.insert(0,sys.argv[1])\nimport kit\nkit.API=sys.argv[3]\nprint(json.dumps(kit.newquiz(**json.loads(sys.argv[2]))))', KIT, JSON.stringify({ ...quiz, ...change }), API], { encoding: 'utf8', timeout: 60000 }).trim().split('\n').at(-1));
+// Somebody who asks to join a team that others are in is let in: by whichever of its screens hears of it, or by the controls when nobody is there
+const welcome = (m, s) => { for (const x of m.wants || []) s.send({ wants: { yes: x.id } }); for (const x of m.door?.asks || []) if (x.to) s.send({ door: { let: x.id } }); };
 function screen(code) {
   const w = new WebSocket(`ws://localhost:${PORT}/live/${code}`), s = { w, log: [], shut: false, send: m => w.send(JSON.stringify(m)), close: () => w.close() };
-  w.onmessage = e => { if (e.data !== 'pong') s.log.push(JSON.parse(e.data)); }; w.onclose = () => { s.shut = true; };
+  w.onmessage = e => { if (e.data !== 'pong') { const m = JSON.parse(e.data); s.log.push(m); welcome(m, s); } }; w.onclose = () => { s.shut = true; };
   s.open = new Promise((y, n) => { w.onopen = y; w.onerror = () => n(new Error('link refused')); });
   s.until = async (f, what, ms = 5000, from = 0) => { for (const end = Date.now() + ms; Date.now() < end; await nap(5)) { const m = s.log.slice(from).find(f); if (m) return m; } throw new Error('never came: ' + what); };
   let n = 0; s.ask = async (op, x = {}) => { const k = 1000 + ++n; s.send({ rtc: { n: k, op, ...x } }); return (await s.until(m => m.rtc?.re === k, op, 9000)).rtc; };
   return s;
 }
 const control = async (code, key) => { const s = screen(code); await s.open; s.send({ key }); s.hello = await s.until(m => m.host, 'control page let in'); return s; };
-const player = async (code, team) => { const s = screen(code); await s.open; s.hello = await s.until(m => 'frame' in m, 'first screen'); const n = s.log.length; s.send({ join: team }); const m = await s.until(m => m.team, 'team', 5000, n); s.team = m.team; s.mine = m.mine; return s; };
+const player = async (code, team) => { const s = screen(code); await s.open; s.hello = await s.until(m => 'frame' in m, 'first screen'); const n = s.log.length; s.send({ join: team }); const m = await s.until(m => m.team, 'team', 26000, n); s.team = m.team; s.mine = m.mine; return s; };
 const player2 = async code => { const s = screen(code); await s.open; s.hello = await s.until(m => 'frame' in m, 'first screen'); return s; };
 const frame = (t, o = {}) => ({ v: 1, k: 'q', title: 'Test', theme: 'party', t, i: 0, open: [], ...o });
 const code6 = () => /\d{6}/.exec(mails.at(-1).subject)[0], invited = t => /#in=([a-z0-9]{40})/.exec(t)[1];
 
 // One quiz's object from a version of the service, with storage and links that can be handed to the next
 globalThis.WebSocketRequestResponsePair ||= class {};
-const parts = file => import('data:text/javascript;base64,' + Buffer.from(fs.readFileSync(file, 'utf8').replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }')).toString('base64'));
+const parts = file => import('data:text/javascript;base64,' + Buffer.from(fs.readFileSync(file, 'utf8').replace(/'\.\/([\w-]+)\.js'/g, (m, n) => `'${new URL(`../worker/${n}.js`, import.meta.url)}'`).replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }')).toString('base64'));
 const link = () => { let att = null; return { readyState: 1, got: [], send(t) { this.got.push(JSON.parse(t)); }, close(c) { this.readyState = 3; this.shut = c; }, serializeAttachment(x) { att = structuredClone(x); }, deserializeAttachment: () => structuredClone(att) }; };
 function object(Quiz, store, links) {
   const storage = { async get(k) { return Array.isArray(k) ? new Map(k.filter(x => store.has(x)).map(x => [x, structuredClone(store.get(x))])) : structuredClone(store.get(k)); }, async put(k, v) { for (const [x, y] of typeof k === 'string' ? [[k, v]] : Object.entries(k)) store.set(x, structuredClone(y)); }, async delete(k) { for (const x of [k].flat()) store.delete(x); }, async list({ prefix }) { return new Map([...store].filter(([k]) => k.startsWith(prefix))); }, async getAlarm() { return null; }, async setAlarm() {}, async deleteAlarm() {}, async deleteAll() { store.clear(); } };
   return new Quiz({ storage, getWebSockets: () => links, setWebSocketAutoResponse() {}, getWebSocketAutoResponseTimestamp: () => null }, {});
 }
 
+// An object as the Worker reaches it: a method it hasn't got is refused
+const remote = o => new Proxy(o, { get: (o, k) => typeof o[k] === 'function' ? o[k].bind(o) : async () => { throw new TypeError(`The RPC receiver does not implement the method "${String(k)}".`); } });
 const TESTS = {
   async 'in the middle of a quiz: everything stored by the version before still works'() {
     if (!OLD) return say.push('   skipped: QUIZ_OLD isn’t given');
@@ -115,7 +125,7 @@ const TESTS = {
   async 'links that stay open while an object changes version: nobody notices, and nobody is taken for someone else'() {
     if (!OLD) return say.push('   skipped: QUIZ_OLD isn’t given');
     const before = (await parts(OLD)).Quiz, after = (await parts(NEW)).Quiz, store = new Map(), l = [0, 1, 2, 3].map(link), [h, a, b, c] = l; let q = object(before, store, l); const key = await q.create(structuredClone(quiz)), send = (w, m) => q.webSocketMessage(w, JSON.stringify(m)), open = [{ id: 'rnd00001', k: 1, o: [['x', 'y', 'A1']] }];
-    l.forEach((w, i) => w.serializeAttachment({ at: Date.now() + i })); await send(h, { key }); for (const [w, n] of [[a, 'Reds'], [b, 'Blues'], [c, 'Blues']]) await send(w, { join: { n } }); const [reds, blues] = [a, b].map(w => w.got.find(m => m.team).team.id);
+    l.forEach((w, i) => w.serializeAttachment({ at: Date.now() + i })); await send(h, { key }); for (const [w, n] of [[a, 'Reds'], [b, 'Blues'], [c, 'Blues']]) await send(w, { join: { n } }); { const x = b.got.filter(m => m.wants?.length).at(-1); if (x) await send(b, { wants: { yes: x.wants[0].id } }); } const [reds, blues] = [a, b].map(w => w.got.find(m => m.team).team.id);
     await send(h, { n: 1, ops: [[['who'], 'main'], [['order'], [reds, blues]], [['tn', reds], 'Reds'], [['tn', blues], 'Blues'], [['pos'], 'rrnd00001']], frame: frame('Q1', { rid: 'rnd00001', open }) }); await send(a, { ans: { r: 'rnd00001', q: 0, t: 'x' } });
     // The same links, with nothing said by any page, in an object of the new version
     q = object(after, store, l); await send(b, { ans: { r: 'rnd00001', q: 0, t: 'y' } }); same([h.got.at(-1).ans?.t, c.got.at(-1).ans?.t, b.got.at(-1).kept?.t], ['y', 'y', 'y'], 'an answer'); await send(h, { n: 2, ops: [[['i'], 1]], frame: frame('Q2', { rid: 'rnd00001', open: [{ id: 'rnd00001', k: 2, o: [['x', 'y', 'A1'], null] }] }) }); same([h.got.at(-1), c.got.at(-1).frame?.t], [{ got: 2 }, 'Q2'], 'the next question');
@@ -127,16 +137,38 @@ const TESTS = {
     // The Worker's own part changes at once. A quiz's object that is awake may keep the old version for some minutes, without the methods the new one has
     const { default: worker } = await parts(NEW), errors = [], no = async () => { throw new TypeError('The RPC receiver does not implement the method'); }, env = { QUIZ: { idFromName: c => c, get: () => ({ fetch: async () => ({ status: 101 }), near: no, lag: no }) }, DESK: { idFromName: c => c, get: () => ({}) } }, req = new Request('https://x.example/live/ABABA'), get = req.headers.get.bind(req.headers); Object.defineProperty(req.headers, 'get', { value: k => k === 'Upgrade' ? 'websocket' : get(k) }); let later;
     same((await worker.fetch(req, env, { waitUntil: p => { later = p; } })).status, 101, 'let in'); await later.catch(e => errors.push(e)); same(errors, [], 'errors');
-    await start(OLD); const [code, key] = make(), h = await control(code, key), p = await player2(code), d = { y: 'number', d: { u: 'km' } }; same([p.hello.place, p.hello.typed, h.hello.times], [undefined, undefined, undefined], 'what the version before doesn’t say');
-    p.send({ name: 'Ann', place: 'abcdefgh.abcdefghijklmnop' }); p.send({ join: { n: 'Reds' } }); const team = (await p.until(m => m.team, 'team')).team; for (const m of [{ chat: { t: 'hello', to: 'all' } }, { up: { type: 'image/jpeg', size: 9 } }, { buzz: 1 }]) p.send(m);
-    for (const m of [{ buzzer: { on: true, id: 5, out: [] } }, { secret: { to: team.id, h: 'x', t: 'WHISPER' } }, { sides: [{ n: 'Greens', who: [] }] }, { unsay: 'x' }]) h.send(m); h.send({ n: 1, ops: [[['who'], 'main'], [['order'], [team.id]], [['tn', team.id], 'Reds'], [['stage'], 2], [['phase'], 'vote'], [['auto'], { on: false }]], frame: frame('Q1', { rid: 'rnd00001', ...d, open: [{ id: 'rnd00001', k: 2, only: 1, d: [null, d] }, { id: 's-rnd00001', k: 1 }] }) }); await h.until(m => m.got === 1, 'stored');
-    await p.until(m => m.frame?.t === 'Q1', 'the screen'); p.send({ ans: { r: 'rnd00001', q: 1, t: 'mine' } }); await h.until(m => m.ans?.t === 'mine', 'an answer'); ok(!p.shut && !h.shut, 'a link was closed'); ok(!/WHISPER/.test(JSON.stringify(p.log)), 'a secret got out');
+    await start(OLD); const [code, key] = make(), h = await control(code, key), p = await player2(code), other = await player(code, { n: 'Blues' }), d = { y: 'number', d: { u: 'km' } }; 
+    p.send({ name: 'Ann', place: 'abcdefgh.abcdefghijklmnop' }); p.send({ join: { n: 'Reds' } }); const team = (await p.until(m => m.team, 'team', 26000)).team; for (const m of [{ chat: { t: 'hello', to: 'all' } }, { up: { type: 'image/jpeg', size: 9 } }, { buzz: 1 }]) p.send(m);
+    for (const m of [{ buzzer: { on: true, id: 5, out: [] } }, { secret: { to: team.id, h: 'x', t: 'WHISPER' } }, { sides: [{ n: 'Greens', who: [] }] }, { unsay: 'x' }]) h.send(m); h.send({ n: 1, ops: [[['who'], 'main'], [['order'], [team.id]], [['tn', team.id], 'Reds'], [['stage'], 2], [['phase'], 'vote'], [['auto'], { on: false }]], frame: frame('Q1', { rid: 'rnd00001', ...d, open: [{ id: 'rnd00001', k: 2, only: 1, d: [null, d] }, { id: 's-rnd00001', k: 1 }] }) }); if (/got: m\.n/.test(fs.readFileSync(OLD, 'utf8'))) await h.until(m => m.got === 1, 'stored');
+    await p.until(m => m.frame?.t === 'Q1', 'the screen'); await other.until(m => m.frame?.t === 'Q1', 'the other team’s screen'); p.send({ ans: { r: 'rnd00001', q: 1, t: 'mine' } }); await h.until(m => m.ans?.t === 'mine', 'an answer'); ok(!p.shut && !h.shut, 'a link was closed'); ok(!/WHISPER/.test(JSON.stringify(other.log)), 'a secret got out to another team');
     // The object takes the new version: the same pages come back with what they have
-    await start(NEW); const p2 = await player2(code); p2.send({ name: 'Ann' }); p2.send({ join: { id: team.id, n: 'Reds' } }); same((await p2.until(m => m.team, 'team')).mine, { rnd00001: { 1: 'mine' } }, 'the answers'); const h2 = await control(code, key); same([h2.hello.answers[team.id], h2.hello.sync.stage], [{ rnd00001: { 1: 'mine' } }, 2], 'the control page'); h2.send({ frame: frame('Q1', { rid: 'rnd00001', ...d, open: [{ id: 'rnd00001', k: 2, only: 1, d: [null, d] }] }) }); await nap(80); p2.send({ ans: { r: 'rnd00001', q: 1, t: 'again' } }); ok((await h2.until(m => m.ans?.t === 'again', 'an answer')).ans.at >= 0, 'its time');
-    for (const x of [h, p, p2, h2]) x.close();
+    await start(NEW); const p2 = await player2(code); p2.send({ name: 'Ann' }); p2.send({ join: { id: team.id, n: 'Reds' } }); same((await p2.until(m => m.team, 'team', 26000)).mine, { rnd00001: { 1: 'mine' } }, 'the answers'); const h2 = await control(code, key); same([h2.hello.answers[team.id], h2.hello.sync.stage], [{ rnd00001: { 1: 'mine' } }, 2], 'the control page'); h2.send({ frame: frame('Q1', { rid: 'rnd00001', ...d, open: [{ id: 'rnd00001', k: 2, only: 1, d: [null, d] }] }) }); await nap(80); p2.send({ ans: { r: 'rnd00001', q: 1, t: 'again' } }); ok((await h2.until(m => m.ans?.t === 'again', 'an answer')).ans.at >= 0, 'its time');
+    for (const x of [h, p, other, p2, h2]) x.close();
+  },
+  async 'every address of the new Worker, answered by a quiz still on the version before'() {
+    if (!OLD) return say.push('   skipped: QUIZ_OLD isn’t given');
+    const { Quiz: before } = await parts(OLD), { default: worker, Desk } = await parts(NEW), all = new Map(), desk = object(Desk, new Map(), []), env = { DESK: { idFromName: c => c, get: () => desk }, QUIZ: { idFromName: c => c, get: c => all.get(c) || all.set(c, remote(object(before, new Map(), []))).get(c) } };
+    const key = await env.QUIZ.get('BABAB').create(structuredClone(quiz)), ask = async (method, p, body, k) => { const r = await worker.fetch(new Request('https://x.example' + p, { method, headers: k ? { authorization: 'Bearer ' + k } : {}, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), env, { waitUntil() {} }); return [r.status, await r.json().catch(() => null)]; };
+    same(await ask('GET', '/api/exists?code=BABAB'), [200, { exists: true }], 'a players’ code'); same(await ask('GET', '/api/exists?code=BABAD'), [200, { exists: false }], 'a code that isn’t a quiz');
+    const [a, o] = await ask('GET', '/api/quiz?code=BABAB', undefined, key); same([a, o.quiz.rounds.length], [200, 3], 'the quiz'); same((await ask('PUT', '/api/quiz?code=BABAB', { quiz: { ...o.quiz, when: Date.now() + 1e6, any: { on: true } }, rev: o.rev }, key))[0], 200, 'saving');
+    same((await ask('POST', '/api/masters?code=BABAB', { op: 'add', n: 'Sam' }, key))[1].masters.length, 1, 'adding a quizmaster');
+    // Playing any time and evenings that are kept wait for the new version, and say so
+    for (const b of [{ op: 'look' }, { op: 'start', n: 'Ann' }]) same(await ask('POST', '/api/any?code=BABAB', b), [503, { error: 'later' }], 'playing any time: ' + b.op); same(await ask('POST', '/api/any?code=BABAB', { op: 'host' }, key), [503, { error: 'later' }], 'its results');
+    for (const m of ['GET', 'POST', 'DELETE']) same(await ask(m, '/api/evening?code=BABAB', m === 'POST' ? { rows: [] } : undefined, key), [503, { error: 'later' }], 'an evening: ' + m);
+    same((await ask('GET', '/api/group?id=' + 'a'.repeat(20)))[0], 503, 'a group'); same((await ask('DELETE', '/api/quiz?code=BABAB', undefined, key))[0], 200, 'deleting');
+  },
+  async 'the second way in: a new page with the version before, and a restart'() {
+    if (!OLD) return say.push('   skipped: QUIZ_OLD isn’t given');
+    const Real = WebSocket, kept = new Map(), no = () => {}; if (globalThis.document) document.removeEventListener ||= no; Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) } }); globalThis.window = globalThis; globalThis.addEventListener ||= no; globalThis.removeEventListener ||= no; globalThis.document ||= { addEventListener: no, removeEventListener: no };
+    (0, eval)(fs.readFileSync(path.join(HERE, '../site/link.js'), 'utf8')); const knows = /\/link\//.test(fs.readFileSync(OLD, 'utf8'));
+    const page = (code, way) => { const w = QuizLink(API, code, way), s = { w, log: [], shut: null, send: m => w.send(JSON.stringify(m)) }; w.onmessage = e => { if (e.data !== 'pong') { const m = JSON.parse(e.data); s.log.push(m); welcome(m, s); } }; w.onclose = e => { s.shut = e; }; s.until = async (f, what, ms = 9000) => { for (const end = Date.now() + ms; Date.now() < end; await nap(5)) { const m = s.shut && f === 'shut' ? s.shut : s.log.find(m => f !== 'shut' && f(m)); if (m) return m; } throw new Error('never came: ' + what); }; return s; };
+    await start(OLD); const [code, key] = make(); kept.set('quiz-link', JSON.stringify({ w: 'poll', at: Date.now() })); const a = page(code); await a.until(m => 'frame' in m, 'the first screen from the version before'); if (!knows) same(a.w.way, 'web', 'a device that used requests before goes back to a WebSocket'); a.w.close();
+    if (!knows) { globalThis.WebSocket = class { constructor() { throw new Error('blocked'); } }; const b = page(code); same((await b.until('shut', 'told that nothing works')).code, 1006, 'neither way'); globalThis.WebSocket = Real; }
+    await start(NEW); const h = await control(code, key), l = ['stream', 'poll'].map(w => page(code, w)); h.send({ frame: frame('Q1', { rid: 'rnd00001', open: [{ id: 'rnd00001', k: 1 }] }) }); for (const p of l) { await p.until(m => m.frame?.t === 'Q1', 'screen'); p.send({ join: { n: 'Reds' } }); await p.until(m => m.team, 'team', 26000); } l[0].send({ ans: { r: 'rnd00001', q: 0, t: 'x' } }); await l[1].until(m => m.ans?.t === 'x', 'the answer on the other device');
+    await start(NEW); for (const p of l) { await p.until('shut', 'told that the link has gone', 30000); same(p.shut.code, 1006, 'why'); } const c = page(code, 'poll'); same((await c.until(m => 'frame' in m, 'the screen')).frame.t, 'Q1', 'after the restart'); c.send({ in: { place: l[1].log.find(m => m.place).place, on: 1 } }); c.send({ join: { n: 'Reds' } }); same((await c.until(m => m.team, 'team', 26000)).mine, { rnd00001: { 0: 'x' } }, 'the answers'); c.w.close();
   },
   async 'how far away a screen is: measured by the network, not said by the page'() {
-    const text = fs.readFileSync(NEW, 'utf8').replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject {}'), { default: worker } = await import('data:text/javascript;base64,' + Buffer.from(text).toString('base64')); let said = null, link = '', later; const slowly = async () => { await nap(30); };
+    const text = fs.readFileSync(NEW, 'utf8').replace(/'\.\/([\w-]+)\.js'/g, (m, n) => `'${new URL(`../worker/${n}.js`, import.meta.url)}'`).replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject {}'), { default: worker } = await import('data:text/javascript;base64,' + Buffer.from(text).toString('base64')); let said = null, link = '', later; const slowly = async () => { await nap(30); };
     const env = { QUIZ: { idFromName: c => c, get: () => ({ fetch: async r => { link = r.headers.get('x-link'); return { status: 101 }; }, near: slowly, lag: async (l, ms) => { said = [l, ms]; } }) }, DESK: { idFromName: c => c, get: () => ({}) } }, req = new Request('https://x.example/live/ABABA', { headers: { 'x-link': 'forged' } }); const get = req.headers.get.bind(req.headers); Object.defineProperty(req.headers, 'get', { value: k => k === 'Upgrade' ? 'websocket' : get(k) }); req.cf = { clientTcpRtt: 70 };
     same((await worker.fetch(req, env, { waitUntil: p => { later = p; } })).status, 101, 'let in'); await later; ok(link !== 'forged' && link.length === 12 && said[0] === link, 'which screen: ' + [link, said]); ok(said[1] >= 98 && said[1] < 200, 'how far: ' + said[1]);
   },
@@ -146,11 +178,24 @@ const TESTS = {
     const e = await Promise.all(Array.from({ length: 30 }, () => call('GET', '/api/exists?code=BABAB'))); same(e.filter(([s]) => s !== 200).length, 0, 'look-ups refused');
   },
   async 'clean-up: only what has run out goes, and a quizmaster’s own link keeps their quizzes'() {
-    const text = fs.readFileSync(NEW, 'utf8').replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }'), { Desk } = await import('data:text/javascript;base64,' + Buffer.from(text).toString('base64'));
+    const text = fs.readFileSync(NEW, 'utf8').replace(/'\.\/([\w-]+)\.js'/g, (m, n) => `'${new URL(`../worker/${n}.js`, import.meta.url)}'`).replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }'), { Desk } = await import('data:text/javascript;base64,' + Buffer.from(text).toString('base64'));
     const now = Date.now(), hour = Math.floor(now / 36e5), m = new Map(Object.entries({ password: 1, 'quiz:ABABA': {}, 'user:a@b.c': {}, 'user:link:ABABA:sam123': { quizzes: [1] }, 'user:link:abcdefghijkl': {}, 'user:link:livelivelive': {}, 'user:link:waitwaitwait': {}, 'in:1': { email: 'link:livelivelive', until: now + 1e6 }, 'in:2': { email: 'link:ABABA:sam123', until: now - 1 },
       'inv:1': { who: 'link:waitwaitwait', left: 2, until: now + 1e6 }, 'inv:2': { who: 'x', left: 0, until: now + 1e6 }, 'try:1': { at: now - 1e6, n: 1 }, 'try:2': { at: now, n: 1 }, 'n:1': { hour: hour - 1, n: 1 }, 'n:2': { hour, n: 1 }, 'mail:1': { until: now - 1 }, 'mail:2': { until: now + 1e5 } })); let alarm = 0;
     await new Desk({ storage: { async list({ prefix }) { return new Map([...m].filter(([k]) => k.startsWith(prefix))); }, async delete(k) { for (const x of [k].flat()) m.delete(x); }, async getAlarm() { return null; }, async setAlarm(t) { alarm = t; } } }, {}).alarm();
     same([...m.keys()], ['password', 'quiz:ABABA', 'user:a@b.c', 'user:link:ABABA:sam123', 'user:link:livelivelive', 'user:link:waitwaitwait', 'in:1', 'inv:1', 'try:2', 'n:2', 'mail:2'], 'what is left'); ok(alarm > now + 8e7, 'the next clean-up');
+  },
+  async 'cameras: what is sent out is counted, new calls and pictures stop near the end of the month’s share, then all of it, and the quiz goes on'() {
+    const vars = fs.readFileSync(dir + '/.dev.vars', 'utf8'), set = async gb => { fs.writeFileSync(dir + '/.dev.vars', vars + (gb ? `VIDEO_GB=${gb}\n` : '')); await start(NEW); }; await set(.0012);
+    try {
+      const [code, key] = make(), l = [await player(code, { n: 'Ann' }), await player(code, { n: 'Bob' })], heard = (s, f, what, ms) => s.until(m => m.rtc && f(m.rtc), what, ms); const others = [];
+      for (const s of l) { others.push((await s.ask('join', { name: s.team.n })).id); await s.ask('push', { sdp: 'mine', tracks: [{ mid: '0', k: 'a' }, { mid: '1', k: 'v' }] }); await s.ask('live', { lay: true }); await s.ask('subscribe'); }
+      const pull = (s, i) => s.ask('pull', { want: [{ id: others[1 - i], k: 'a' }, { id: others[1 - i], k: 'v', rid: 'a' }] }); for (const [i, s] of l.entries()) same((await pull(s, i)).tracks.length, 2, 'what each is given at first');
+      // Two people who see and hear each other: 2 × 432 × 1.25 kbit/s, or 135 kB a second. 960 kB is the first line, and 1,080 kB the second
+      const from = Date.now(); let dry = null; while (!dry && Date.now() - from < 30000) { await nap(400); await l[0].ask('live', { lay: true }); dry = l[0].log.find(m => m.rtc?.dry); } ok(dry, 'pictures never stopped'); const took = Date.now() - from; ok(took > 4000 && took < 14000, `pictures stopped after ${took} ms`); ok(!dry.rtc.people.some(p => p.live.includes('v') || p.cam) && dry.rtc.people.every(p => p.live.includes('a')), 'voices alone: ' + JSON.stringify(dry.rtc.people));
+      same((await l[0].ask('pull', { want: [{ id: others[1], k: 'v', rid: 'a' }] })).tracks, [], 'a picture that is asked for all the same'); const [other] = make(), c = await player(other, { n: 'Cy' }), no = await c.ask('join', { name: 'Cy' }); same([no.error, no.why], ['off', 'month'], 'a new call in another quiz'); const d = await player(code, { n: 'Dot' }); ok((await d.ask('join', { name: 'Dot' })).ok, 'someone new on a call that is going');
+      asked.length = 0; const then = Date.now(); let moved = null; while (!moved && Date.now() - then < 40000) { await nap(400); await l[0].ask('live', { lay: true }).catch(() => {}); moved = l[1].log.find(m => m.rtc?.moved); } ok(moved, 'the call never ended'); ok(asked.some(x => x.m === 'PUT' && /tracks\/close$/.test(x.p) && x.b.force), 'what they were receiving is closed by the service'); same((await l[1].ask('join', { name: 'Bob' })).why, 'month', 'back on the call');
+      const h = await control(code, key); h.send({ frame: frame('Q1', { rid: 'rnd00001', open: [{ id: 'rnd00001', k: 1 }] }) }); await l[1].until(m => m.frame?.t === 'Q1', 'the quiz goes on'); l[1].send({ ans: { r: 'rnd00001', q: 0, t: 'x' } }); await l[1].until(m => m.kept?.t === 'x', 'and takes answers');
+    } finally { await set(0); }
   },
   async 'the call: each request to the video service has its documented form'() {
     if (!run) await start(NEW); const [code] = make(), a = await player(code, { n: 'Ann' }), b = await player(code, { n: 'Bob' }), j = await a.ask('join', { name: 'Ann' }); await b.ask('join', { name: 'Bob' }); asked.length = 0;

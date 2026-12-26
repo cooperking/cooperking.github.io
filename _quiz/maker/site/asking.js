@@ -1,0 +1,33 @@
+// Joining a team that somebody is in: the line on the page of whoever has asked, and the question on the screens of the people in that team
+// p, what the players' page lends: {$, esc, send(o), me(), teams(), alone(), keys(), tell(words), changed(), other() for choosing something else}
+window.quizAsking=p=>{
+  const {$,esc}=p;let wait=null,wants=[],told=new Set(),e=null;
+  const nameOf=id=>p.teams().find(t=>t.id===id)?.n||'',their=t=>`${t}’${/s$/i.test(t)?'':'s'} team`;
+  const who=x=>esc(x.n||nameOf(x.from)||(x.tv?'A television':'Somebody'));
+  function line(x){
+    const from=x.n&&nameOf(x.from)&&nameOf(x.from)!==x.n?`, from ${esc(nameOf(x.from))}`:'',me=p.me()?.n||'your team';
+    return p.alone()?`<b>${who(x)}</b> would like to play as ${esc(me)} too, on another device.`:`<b>${who(x)}</b>${from} would like to join your team. They’d see your answers and could change them.`;
+  }
+  function draw(){
+    if(!e){e=document.createElement('div');e.id='wants';$('strip').before(e);e.onclick=press}
+    const h=wants.length&&p.me()?wants.slice(0,3).map(x=>`<div role="group" aria-label="Someone would like to join your team"><p>${line(x)}</p><span><button type="button" class="yes" data-yes="${esc(x.id)}">Yes</button><button type="button" data-no="${esc(x.id)}">No</button></span></div>`).join('')
+      :wait?`<div><p role="status">${wait.no?`<b>${esc(wait.n)}</b> said no.`:`<b>${esc(wait.n)}</b> has been asked. You’re in as soon as somebody there says yes.`}${p.me()?` You’re still ${p.alone()?'':'with '}${esc(p.me().n)}.`:''}</p><span>${wait.no&&!wait.over?'<button type="button" data-again>Ask again</button>':''}<button type="button" ${p.me()?'data-off':'data-other'}>${p.me()?wait.no?'Close':'Never mind':p.alone()?'Use another name':'Use another team or name'}</button></span></div>`:'';
+    if(e.h!==h){const on=e.contains(document.activeElement);e.h=h;e.innerHTML=h;if(on)e.querySelector('button')?.focus();e.hidden=!h;document.body.classList.toggle('wanted',!!h);p.changed()}
+  }
+  function press(x){
+    const b=x.target.closest('button'),d=b?.dataset;if(!b)return;
+    if(d.yes||d.no){p.send({wants:d.yes?{yes:d.yes}:{no:d.no}});wants=wants.filter(w=>w.id!==(d.yes||d.no))}
+    else if('again'in d){const w=wait;wait=null;p.send({join:{id:w.id,n:w.n}})}
+    else{p.send({wants:{off:1}});wait=null;if('other'in d)p.other()}
+    draw();
+  }
+  return{
+    waiting:()=>wait&&!wait.no?wait:null,draw,drop(){wait=null;draw()},
+    // True when the message was only about this
+    hear(m){
+      if('wants'in m){wants=Array.isArray(m.wants)?m.wants:[];const l=wants.filter(x=>!told.has(x.id));for(const x of l){told.add(x.id);p.tell(`${x.n||nameOf(x.from)||'Somebody'} would like to join your team`)}if(l.length)QZ.fx?.('pop');draw();return true}
+      if('wait'in m){wait=m.wait&&m.wait.id?m.wait:null;if(wait)p.tell(wait.no?`${wait.n} said no`:`${wait.n} has been asked`);draw();return true}
+      if(m.team){wait=null;draw()}return false;
+    }
+  };
+};

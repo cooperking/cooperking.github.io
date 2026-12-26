@@ -72,8 +72,8 @@ const changed=m=>!!(m?.fx&&(m.fx.back||+m.fx.rate&&+m.fx.rate!==1));
 async function play(player,src,m){
   const fx=m?.fx||{},rate=between(+fx.rate||1,.25,4),from=Math.max(0,+m?.from||0),len=Math.max(0,+m?.len||0);
   if(fx.back)try{return await backwards(src,rate,from,len,!!player?.muted)}catch(e){if(e?.name==='NotAllowedError')throw e}
-  player.src=src;for(const k of PITCH)if(k in player)player[k]=rate===1;player.defaultPlaybackRate=player.playbackRate=rate;player.currentTime=from;await player.play();player.playbackRate=rate;
-  let end,timer,over=false;const done=new Promise(r=>{end=r}),finish=()=>{if(over)return;over=true;clearTimeout(timer);player.removeEventListener('ended',finish);player.pause();player.defaultPlaybackRate=player.playbackRate=1;for(const k of PITCH)if(k in player)player[k]=true;end()};
+  player.src=src;for(const k of PITCH)if(k in player)player[k]=rate===1;player.defaultPlaybackRate=player.playbackRate=rate;player.currentTime=from;await player.play();player.playbackRate=rate;running++;
+  let end,timer,over=false;const done=new Promise(r=>{end=r}),finish=()=>{if(over)return;over=true;running--;clearTimeout(timer);player.removeEventListener('ended',finish);player.pause();player.defaultPlaybackRate=player.playbackRate=1;for(const k of PITCH)if(k in player)player[k]=true;end()};
   player.addEventListener('ended',finish);if(len)timer=setTimeout(finish,len/rate*1000);
   return{stop:finish,mute:on=>{player.muted=on},done};
 }

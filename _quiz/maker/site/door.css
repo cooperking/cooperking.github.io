@@ -1,0 +1,27 @@
+/* What somebody sees while a quiz is locked, and the quizmaster's part of it */
+body.shut>:not(#door,script,style){display:none!important}
+#door{z-index:60;gap:16px;font-size:20px;overflow-wrap:anywhere}#door p{margin:0;max-width:30em;text-wrap:balance}#door .d-t{font-size:22px;font-weight:700}
+#door h1{font-family:var(--fam),Gabarito,sans-serif;font-size:calc(clamp(34px,min(8vw,10vh),72px)*var(--fs,1));line-height:1.05;text-wrap:balance;max-width:14em;margin:0;outline:none}
+#door form{display:grid;gap:10px;width:min(420px,100%);margin-top:8px}#door label{font-weight:700}#door input{height:60px;border:2px solid #1c142066;border-radius:12px;padding:0 16px;font:700 22px Gabarito,sans-serif;text-align:center;background:#fff;color:#1c1420;box-sizing:border-box;width:100%}
+#door .solid{min-height:60px;padding:0 26px;font-size:22px;border-radius:12px;background:var(--acc);color:var(--on);border:0}#door .d-w{font-size:18px;font-weight:700}#door .d-w:empty{display:none}
+.tv #door{font-size:26px}.tv #door p{font-size:26px}.tv #door .solid{font-size:28px;min-height:72px}
+@media(max-height:480px){#door{gap:9px;padding:10px 20px;font-size:18px}#door h1{font-size:32px}#door form{grid-template-columns:auto 1fr auto;align-items:center;width:min(640px,100%)}#door input{height:50px}#door .solid{min-height:50px;font-size:19px}#door .d-w{grid-column:1/-1}}
+
+/* On the controls: the switch beside who is in, the line of people asking, and everyone who is in */
+.k-ic{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round}
+#knock>p,.k-top p{display:flex;align-items:center;gap:10px;margin:0!important;line-height:1.25}
+#desk .k-door{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:none;padding:0}#desk .k-door.on{background:var(--panel);padding:8px 8px 8px 16px;box-shadow:inset 0 0 0 2px #f6b91c}.k-door p{display:flex;align-items:center;gap:10px;flex:1 1 auto;margin:0!important}.k-door button{display:flex;align-items:center;gap:8px}#who section+.k-door,#who .k-door+section{margin-top:12px}
+/* On a wide screen the same button is beside the teams */
+@media(min-width:701px){.ready .more_{display:none}}
+#knock{flex:none;margin-top:8px;padding:10px 14px;border-radius:12px;background:#fff;color:#1c1420;font-weight:700;font-size:18px;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}#knock[hidden]{display:none}#knock.asks{display:block;max-height:34vh;overflow:auto}
+#knock>p{flex:1 1 320px}#knock>div{display:flex;gap:8px;flex-wrap:wrap}#knock button,.k-asks button:not(.solid){background:#1c142014;color:#1c1420}#knock .solid,.k-asks .solid{background:#f6b91c;color:#1c1420}#knock h2{font-size:18px;margin:0 0 4px}
+#knock ul,.k-asks ul,.k-in ul,.k-gone ul{list-style:none;margin:0;padding:0}#knock li,.k-asks li{display:flex;align-items:center;gap:8px;padding:4px 0}#knock li p,.k-asks li p{flex:1;margin:0;min-width:0;overflow-wrap:anywhere;line-height:1.2}#knock small,.k-asks small{display:block;font-size:16px;font-weight:500}
+#inside{position:fixed;inset:0;z-index:20;overflow:auto;background:#1c1420;padding:0 max(16px,2.5vw) 24px}#inside[hidden]{display:none}#inside>header{display:flex;align-items:center;gap:8px;padding:14px 0 10px;position:sticky;top:0;background:#1c1420;z-index:1}#inside h1{font-size:clamp(23px,3.4vw,44px);margin-right:auto}
+#i-body{display:grid;gap:14px;max-width:1100px}.k-top{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;padding:14px 18px;border-radius:12px;background:#2c2132;font-size:19px}.k-top p{flex:1 1 340px}.k-top.on{box-shadow:inset 0 0 0 2px #f6b91c}.k-top button{min-height:52px;padding:0 20px;font-size:19px}
+.k-asks{padding:12px 18px;border-radius:12px;background:#fff;color:#1c1420;font-size:18px;font-weight:700}.k-asks h2{font-size:18px}#inside .k-asks{position:sticky;bottom:10px;margin-top:14px;box-shadow:0 0 0 10px #1c1420}
+.k-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start;gap:14px;margin-bottom:14px}.k-in section{padding:10px 12px 10px 18px;border-radius:12px;background:#2c2132}.k-in header{display:flex;align-items:center;gap:12px;justify-content:space-between;min-height:44px}.k-in h2,.k-gone h2{font-size:22px;overflow-wrap:anywhere;margin:0}.k-gone{padding:10px 12px 10px 18px;border-radius:12px;border:2px solid #43374a}.k-gone h2{font-size:18px;color:var(--soft)}
+.k-in li,.k-gone li{display:flex;align-items:center;gap:12px;min-height:50px}.k-in li>span,.k-gone li>span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.15;font-size:19px}.k-in small,.k-gone small{display:block;font-size:16px;color:var(--soft)}
+dialog .k-tick{display:flex;align-items:center;gap:12px;min-height:48px;margin-top:10px;font-weight:700;font-size:18px;line-height:1.2;cursor:pointer}dialog .k-tick input{flex:none;width:26px;height:26px;accent-color:#1c1420}
+.face p{flex-wrap:wrap}.face p button[data-out]{flex:1 0 100%;min-height:44px;background:#5b1a10}.face.front p button[data-out]{flex:1}
+@media(max-width:700px){#knock{padding:8px 12px;font-size:17px}#knock.asks{max-height:28vh}#knock>div button{flex:1}.k-top button{width:100%}}
+@media(max-height:500px){#knock{padding:4px 10px;font-size:16px}}

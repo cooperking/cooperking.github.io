@@ -4,15 +4,19 @@
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="edit.css?v=ca1d55cb36">
-<style>body{display:block;padding:28px max(20px,5vw)}section{max-width:760px;margin-top:30px}td:last-child{text-align:right}</style>
+<link rel="stylesheet" href="edit.css?v=8c0a91b1b5">
+<style>body{display:block;padding:28px max(20px,5vw)}section{max-width:760px;margin-top:30px}td:last-child{text-align:right}progress{width:100%;max-width:420px;height:18px;accent-color:#1b7a43}#fr h2+p{margin-top:4px}#fr .use+h2{margin-top:26px}#fs{font-weight:700}</style>
 </head><body>
 <h1>All quizzes</h1><p id="m" role="status">Opening…</p>
 <div id="own" hidden>
+<section id="fr"><h2>Play with friends, and leagues</h2><p class="hint">Lets anyone start a small game of ready-made questions with a link, or play today’s quiz with somebody every day, without an invitation. No cameras.</p>
+<p id="fs" role="status"></p><p><button class="solid" id="ft" hidden></button></p>
+<div class="use" id="fu" hidden><p id="fl"></p><p id="fg"></p><progress id="fp" max="100"></progress><p class="hint" id="fh"></p></div>
+<h2>Cameras</h2><p id="vg"></p><progress id="vp" max="100"></progress><p class="hint" id="vh"></p></section>
 <section><h2>Password for making quizzes</h2><p class="hint">Changing it doesn’t affect quizzes already made. At least eight characters.</p><form id="pf" class="row"><input id="p" type="text" aria-label="New password" autocomplete="off" style="flex:1 1 260px"><button class="solid">Change it</button></form><p id="pm" class="say" role="status"></p></section>
 <section><h2>Quizzes</h2><table id="t"></table></section>
 </div>
-<script src="screens.js?v=ca1d55cb36"></script>
+<script src="screens.js?v=8c0a91b1b5"></script>
 <script>
 {
 const $=i=>document.getElementById(i),{esc,API}=QZ,auth={authorization:'Bearer '+location.hash.slice(1)};
@@ -25,6 +29,18 @@ async function list(){
 // First press asks, second press deletes
 $('t').onclick=async e=>{const b=e.target.closest('[data-c]');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Press again to delete for good';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete'},4000);return}const r=await call('quiz?code='+b.dataset.c,{method:'DELETE'});if(r.ok)list();else b.textContent='That didn’t work'};
 $('pf').onsubmit=async e=>{e.preventDefault();const r=await call('password',{method:'POST',body:JSON.stringify({password:$('p').value})}).catch(()=>null);$('pm').textContent=r?.ok?'Changed. Use the new one from now on.':r?.status===400?'That’s too short.':'That didn’t work. Try again.'};
+// Games with friends: on or off, and how much of the month they have used
+let on=false;
+function games(o){
+  on=o.on;const p=n=>Math.min(100,Math.round(n*100)),v=o.video,pct=p(o.part);$('ft').hidden=false;$('ft').textContent=on?'Turn off':'Turn on';try{localStorage.setItem('quiz-friends',JSON.stringify({on,at:Date.now()}))}catch{}
+  $('fs').textContent=on?'On. The home page offers it to everyone.':'Off. The home page doesn’t offer it.';
+  $('fu').hidden=!on&&!o.games&&!o.leagues?.n;$('fg').textContent=`${o.games} ${o.games===1?'game':'games'} this month, ${o.today} today${o.open?`, ${o.open} going on now`:''}. ${pct}% of their allowance used.`;$('fp').value=pct;$('fl').textContent=o.leagues?`${o.leagues.n} ${o.leagues.n===1?'league':'leagues'}. ${o.leagues.today} of today’s ${o.leagues.most.toLocaleString('en-GB')} requests used.`:'';
+  $('fh').textContent=`Their allowance is a tenth of what your Cloudflare plan already includes each month. When it’s used up no more can start, and your own quizzes carry on as usual.${{month:' It’s used up until next month.',today:' Today’s part is used up until tomorrow.',busy:' As many are going on as can at once.'}[o.why]||''}`;
+  $('vg').textContent=`${v.gb} GB sent in the last ${v.days} days.`;$('vp').value=p(v.gb/v.end);$('vh').textContent=`Cloudflare gives 1,000 GB a month free. At ${v.stop} GB no new call starts and pictures stop, leaving voices. At ${v.end} GB calls end. Quizzes carry on.`;
+}
+const games_=async b=>{const r=await call('friends',b===undefined?{}:{method:'POST',body:JSON.stringify({on:b})});if(!r.ok)throw 0;games(await r.json())};
+$('ft').onclick=()=>{$('ft').disabled=true;games_(!on).catch(()=>{$('fs').textContent='That didn’t get through. Try again.'}).finally(()=>{$('ft').disabled=false})};
+games_().catch(()=>{$('fs').textContent='The service didn’t answer about this. Reload the page to try again.'});
 list().catch(()=>{$('m').textContent='That didn’t get through. Check your connection and reload the page.'});
 }
 </script>

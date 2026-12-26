@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Play with friends</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="friends-pick.css?v=8c0a91b1b5"><link rel="stylesheet" href="friends.css?v=8c0a91b1b5">
+</head><body class="fr">
+<header><a href="./">Quizzes</a></header>
+<main id="pick">
+<h1>Play with friends</h1>
+<p class="lead" id="lead">You get a link to send. Nobody signs in.</p>
+<form id="f">
+<div id="games" class="fp"></div>
+<div class="go"><label id="who" for="name">Your name, or your team’s<input id="name" maxlength="24" autocomplete="nickname" enterkeyhint="go" placeholder="Sam, or The Smiths"></label><button class="big" id="get">Get the link</button><p id="say" role="status"></p></div>
+</form>
+</main>
+<main id="none" hidden><h1 tabindex="-1"></h1><p class="lead"></p><p>Or play ten questions on your own now. Then send the same ten to a friend, and see who does better.</p><div class="acts"><a class="big" href="solo.html#play=today">Play today’s quiz</a><a class="less" href="solo.html">Pick a subject</a></div></main>
+<script src="screens.js?v=8c0a91b1b5"></script><script src="games.js?v=8c0a91b1b5"></script><script src="friends-pick.js?v=8c0a91b1b5"></script><script src="friends.js?v=8c0a91b1b5"></script>
+</body></html>

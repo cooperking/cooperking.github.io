@@ -5,36 +5,58 @@
 <title>Check your connection</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="edit.css?v=@VERSION@">
-<style>body{display:block}main{max-width:640px;margin:0 auto;padding:32px 20px}ol{list-style:none;padding:0;display:grid;gap:10px;margin:20px 0}li{background:#fff;border:2px solid #1c142022;border-radius:12px;padding:14px 16px;font-size:18px;display:grid;grid-template-columns:auto 1fr;gap:2px 12px}li b{grid-row:1/3}li small{font-size:16px}li.yes b{color:#1b7a43}li.no b{color:#b3261e}</style>
+<style>body{display:block}main{max-width:640px;margin:0 auto;padding:32px 20px}#say{font-size:22px;font-weight:700;line-height:1.3;margin:12px 0 6px}#do{font-size:18px;line-height:1.45;margin:0 0 20px}ol{list-style:none;padding:0;display:grid;gap:10px;margin:20px 0}li{background:#fff;border:2px solid #1c142022;border-radius:12px;padding:14px 16px;font-size:18px}li b,li small{display:block}li small{font-size:16px}li.yes b{color:#1b7a43}li.no b{color:#b3261e}li.off b{color:#5b5060}.go{display:flex;flex-wrap:wrap;gap:10px}.go button{min-height:44px}#said{margin:12px 0}details{margin:20px 0;font-size:16px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.5 ui-monospace,monospace;background:#fff;border-radius:12px;padding:14px 16px;user-select:all;-webkit-user-select:all}</style>
 </head>
 <body>
-<main><h1>Check your connection</h1><p id="say" role="status">Checking…</p><ol id="l"></ol><button id="again" class="solid" hidden>Check again</button></main>
+<main><h1>Check your connection</h1><p id="say" role="status">Checking. This takes a few seconds.</p><p id="do"></p><ol id="l"></ol>
+<div class="go"><button id="copy" class="solid" hidden>Copy the result</button><button id="again" hidden>Check again</button></div><p id="said" role="status"></p>
+<details id="more" hidden><summary>Details, for whoever is helping you</summary><pre id="t" tabindex="0"></pre></details></main>
 <script>/*DEV*/</script>
+<script src="link.js?v=@VERSION@"></script>
 <script src="screens.js?v=@VERSION@"></script>
 <script>
-// Tries each thing a quiz needs, one after another, and says which of them work
+// Tries each thing a quiz needs and says which of them work, and what to do about it
 {
-const $=i=>document.getElementById(i),API=QZ.API,LIVE=API.replace(/^http/,'ws');
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const $=i=>document.getElementById(i),API=QZ.API;
+const nap=ms=>new Promise(r=>setTimeout(r,ms)),race=(p,ms)=>Promise.race([p,nap(ms).then(()=>[false,'no answer'])]),since=t=>`${Math.round(performance.now()-t)} ms`;
 // A live link to a quiz that doesn't exist: the service answers by closing it with a reason
 const link=path=>new Promise(done=>{
-  const t=performance.now(),w=new WebSocket(LIVE+path);let open=false;const end=(ok,why)=>{clearTimeout(late);done([ok,`${why}, ${Math.round(performance.now()-t)} ms`]);try{w.close()}catch{}},late=setTimeout(()=>end(false,'no answer'),10000);
-  w.onopen=()=>{open=true};w.onclose=e=>end(open||e.code===4000,`${open?'opened':'did not open'}, code ${e.code}${e.reason?' '+e.reason:''}`);
+  const t=performance.now();let w,open=false;const end=(ok,why)=>{clearTimeout(late);done([ok,`${why}, ${since(t)}`,performance.now()-t]);try{w.close()}catch{}},late=setTimeout(()=>end(false,'no answer'),8000);
+  try{w=new WebSocket(API.replace(/^http/,'ws')+path)}catch(e){return end(false,String(e.message||e))}
+  w.onopen=()=>{open=true};w.onclose=e=>end(open||e.code===4000,e.code===4000?`${/^404/.test(e.reason)?'opened, and answered as expected':'opened'} (${e.code} ${e.reason})`:`${open?'opened, then closed':'did not open'}, code ${e.code}${e.reason?' '+e.reason:''}`);
 });
-const get=async()=>{const t=performance.now();try{const r=await fetch(`${API}/api/exists?code=AAAAA`,{cache:'no-store'});return[r.ok,`answer ${r.status}, ${Math.round(performance.now()-t)} ms`]}catch(e){return[false,String(e.message||e)]}};
+const reach=async()=>{const t=performance.now();try{const r=await fetch(`${API}/api/exists?code=AAAAA`,{cache:'no-store'});await r.text();return[r.ok,`answer ${r.status}, ${since(t)}`,performance.now()-t]}catch(e){return[false,`${e.message||e}, ${since(t)}`]}};
+// The way by ordinary requests: whether the service knows it, then whether an answer that is left open comes through as it is written
+const second=async()=>{const t=performance.now();try{const r=await fetch(`${API}/link/AAAAA`,{method:'POST',body:'{"open":1}',cache:'no-store'}),x=await r.text();const ok=/No quiz/.test(x);return[ok,`${ok?'answered as expected':'not the expected answer'} (${r.status}), ${since(t)}`,performance.now()-t]}catch(e){return[false,`${e.message||e}, ${since(t)}`]}};
+const flow=async()=>{const t=performance.now(),c=new AbortController();try{const r=await fetch(`${API}/link`,{method:'POST',body:'{"try":1}',signal:c.signal,cache:'no-store'});if(!r.ok||!r.body?.getReader)return[false,`answer ${r.status}`];await r.body.getReader().read();const ms=performance.now()-t;c.abort();return[ms<2200,`first words after ${Math.round(ms)} ms`]}catch(e){return[false,String(e.message||e)]}};
 const video=()=>new Promise(done=>{
   if(!window.RTCPeerConnection)return done([false,'this browser can’t do video calls']);
-  const p=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]}),kinds=new Set();let over=false;const end=()=>{if(over)return;over=true;p.close();done([kinds.has('srflx'),kinds.has('srflx')?'a way out was found':'no way out was found, so pictures and voices may not work'])};
-  p.onicecandidate=e=>{if(!e.candidate)return end();kinds.add(e.candidate.type||'');if(e.candidate.type==='srflx')end()};p.createDataChannel('x');p.createOffer().then(o=>p.setLocalDescription(o));setTimeout(end,6000);
+  const p=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]});let over=false;const end=ok=>{if(over)return;over=true;p.close();done([ok,ok?'a way out was found':'no way out was found'])};
+  p.onicecandidate=e=>{if(!e.candidate)return end(false);if((e.candidate.type||/ typ (\w+)/.exec(e.candidate.candidate)?.[1])==='srflx')end(true)};p.createDataChannel('x');p.createOffer().then(o=>p.setLocalDescription(o)).catch(()=>end(false));setTimeout(()=>end(false),6000);
 });
-const TESTS=[['The live link to the quiz',()=>link('/live/AAAAA')],['The quiz service',get],['The live link again',()=>link('/live/AAAAA')],['The live link by its other address',()=>link('/?live=AAAAA')],['Pictures and voices',video]];
+// A time in words
+const long=ms=>ms<350?'in a moment':ms<750?'in half a second':ms<1500?'in about a second':`in ${Math.round(ms/1000)} seconds`;
+const line=(ok,n,small='',off='Not needed')=>{const li=document.createElement('li');li.className=ok===null?'off':ok?'yes':'no';li.innerHTML='<b></b><span></span><small></small>';li.children[0].textContent=ok===null?off:ok?'Works':'Doesn’t work';li.children[1].textContent=n;li.children[2].textContent=small;$('l').append(li)};
 async function run(){
-  $('again').hidden=true;$('l').innerHTML='';$('say').textContent='Checking…';const all=[];
-  for(const [n,f] of TESTS){const [ok,why]=await f(),li=document.createElement('li');li.className=ok?'yes':'no';li.innerHTML='<b></b><span></span><small></small>';li.children[0].textContent=ok?'Works':'Doesn’t work';li.children[1].textContent=n;li.children[2].textContent=why;$('l').append(li);all.push(ok);await wait(150)}
-  $('say').textContent=all.every(Boolean)?'Everything works. You’re ready to play.':(all[0]||all[2]||all[3])&&all[1]?(all[4]?'You can play. One way in didn’t work, and the quiz uses another by itself.':'You can play, but pictures and voices may not work on this network.'):all[1]?'The quiz service answers, but its live link won’t open from here. Try another network, such as your phone’s own signal, then check again.':'The quiz service can’t be reached from here. Check your internet, or try another network, then check again.';
-  $('again').hidden=false;
+  for(const i of ['again','copy','more'])$(i).hidden=true;$('l').innerHTML='';$('do').textContent=$('said').textContent='';$('say').textContent='Checking. This takes a few seconds.';
+  const R={service:await reach()};
+  // The first link after a while can be the odd one out, so each address is tried twice
+  R.live=await link('/live/AAAAA');R.other=await link('/?live=AAAAA');await nap(300);R.live2=await link('/live/AAAAA');R.other2=await link('/?live=AAAAA');
+  R.requests=await race(second(),9000);R.open=R.requests[0]?await race(flow(),6000):[false,'not tried'];R.video=await video();
+  const web=R.live[0]||R.other[0]||R.live2[0]||R.other2[0],by=R.requests[0],play=web||by,cam=R.video[0];
+  const first=[R.live,R.other,R.live2,R.other2].find(x=>x[0]),bad=x=>x[1][0].toUpperCase()+x[1].slice(1);
+  line(R.service[0]||play,'Reaching the quiz service',R.service[0]?`Answered ${long(R.service[2])}`:play?'':bad(R.service));line(web||(by?null:false),'The live link',web?`Opened ${long(first[2])}`:by?'':bad(R.live),'Blocked here');
+  line(by?true:web?null:false,'The second way in, for places that block the live link',by?`Answered ${long(R.requests[2])}`:web?'':bad(R.requests));line(cam,'Pictures and voices',cam?'A way through was found':'No way through was found');
+  $('say').textContent=!play?navigator.onLine===false?'This device is offline.':R.service[0]?'You can’t join a quiz from here just now.':'The quiz service can’t be reached from here.':cam?'You’re ready to play.':'You can play, but pictures and voices may not work here.';
+  $('do').textContent=!play?navigator.onLine===false?'Turn on Wi-Fi or mobile data, then check again.':'Try another network, such as your phone’s own signal, then check again. At work or school, something may be blocking it.':
+    [web?'':'The live link is blocked here, so the quiz uses its second way in by itself. There’s nothing to change.',cam?'':'This network may be blocking calls. For pictures and voices, try another network, such as your phone’s own signal.'].filter(Boolean).join(' ')||'Close this page and go back to your quiz.';
+  const say=x=>`${x[0]?'yes':'no'} (${x[1]})`,c=navigator.connection;
+  $('t').textContent=[`Quizzes: connection check, ${new Date().toLocaleString('en-GB')}`,$('say').textContent,`Quiz service: ${say(R.service)}`,`Live link: ${say(R.live)}; again: ${say(R.live2)}`,`Live link, other address: ${say(R.other)}; again: ${say(R.other2)}`,`Second way in: ${say(R.requests)}`,`Answers left open: ${say(R.open)}`,`Pictures and voices: ${say(R.video)}`,...(c?.effectiveType?[`Speed: ${c.effectiveType}, ${c.downlink} Mbps, ${c.rtt} ms`]:[]),`Browser: ${navigator.userAgent}`].join('\n');
+  for(const i of ['again','copy','more'])$(i).hidden=false;
 }
-$('again').onclick=run;run();
+$('again').onclick=run;
+$('copy').onclick=async()=>{const t=$('t').textContent;try{await navigator.clipboard.writeText(t);$('said').textContent='Copied. Paste it into a message to whoever is helping you.'}catch{$('more').open=true;const r=document.createRange();r.selectNodeContents($('t'));const s=getSelection();s.removeAllRanges();s.addRange(r);let ok=false;try{ok=document.execCommand('copy')}catch{}$('said').textContent=ok?'Copied. Paste it into a message to whoever is helping you.':'Press and hold the words below to copy them.'}};
+run();
 }
 </script>
 </body>

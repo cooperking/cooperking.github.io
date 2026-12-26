@@ -56,7 +56,8 @@ dd{margin:0 0 14px;font-size:24px;font-weight:800;overflow-wrap:anywhere}
 /* A kind of question's own boxes, drawn by the kind and dressed here */
 .q .t button.kd{background:#17213b12;color:var(--ink);gap:8px;margin-right:6px}.kd .ic{width:22px;height:22px;flex:none}.ic{display:block}
 .q .in .kx{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px 12px;align-items:end;background:#e9edf6;border-radius:12px;padding:12px 14px}.q.now .kx{background:#eef1f8}.kx:empty{display:none!important}.kx>:not(label){grid-column:1/-1}.kx label{display:grid;gap:4px;font-weight:700;font-size:16px;align-content:start}.kx label:has(>[type=checkbox],>[type=radio]){display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}.kx :is(p,small){font-size:16px;font-weight:500;color:var(--soft)}.kx button{background:#17213b17}.kx button:hover{background:#17213b26}.kx :is(ul,ol){list-style:none;margin:0;padding:0;display:grid;gap:8px}.kx fieldset{margin:0}.kx img{max-width:100%;border-radius:8px}
-.kx .y-wide{width:auto;height:auto;max-width:none;max-height:none;padding:0;background:none;overflow:visible}#main #pick{background:var(--paper)}
+.kx .y-wide{width:auto;height:auto;max-width:none;max-height:none;padding:0;background:none;overflow:visible}#main #pick{background:var(--paper)}.pkall{background:inherit}@media(min-width:761px) and (min-height:481px){#main .pkf{top:-22px;margin-top:-22px;padding-top:24px}}
+.runs{border:0}.runs .tabs{margin:0;gap:0;background:#17213b17;border-radius:10px;padding:3px;width:max-content;max-width:100%}.runs .tabs button{background:none;border-radius:8px;overflow-wrap:anywhere}.runs .tabs button[aria-pressed=true]{background:var(--ink);color:#fff}#wadd b{font-size:18px}#wadd .row{margin:4px 0}.eve{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;background:#dff3e6;color:#123a24;border-radius:12px;padding:10px 16px;margin-bottom:18px}.eve p{flex:1 1 280px}.eve button{background:#0c5a2e;color:#fff}.shut .row{margin-bottom:0}
 .good.line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.good.line i{flex:none;width:44px;height:44px;background:#fff;border-radius:10px;padding:9px}.good.line p{flex:1 1 200px}
 .fxe{background:#eef1f8;border-radius:12px;padding:12px 14px;margin-bottom:14px}.fxe label{font-weight:700}
 /* Trying a question out */
@@ -88,4 +89,22 @@ dd{margin:0 0 14px;font-size:24px;font-weight:800;overflow-wrap:anywhere}
 #main .two:has(.f){grid-template-columns:minmax(0,1fr);gap:0}dialog .two{grid-template-columns:1fr 1fr!important;gap:12px!important}dialog{padding:18px 16px}dialog h2{font-size:25px}
 #thumb{display:flex;gap:8px;position:sticky;bottom:0;z-index:5;margin:26px -16px -40px!important;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line)}#thumb button{flex:1;justify-content:center;min-height:48px}#toast{bottom:84px;width:max-content}#pv.phone{height:min(66vh,640px)}}
 /* On a phone a kind's own boxes take the whole width of the question */
+@media(max-width:480px){.q .t{gap:0}.q .t button{padding:0 7px}.q .t button.kd{margin-right:0;padding:0 8px;gap:5px}.q .t{margin-right:-12px}}
+details.sec+details.sec{margin-top:12px}
 @media(max-width:760px){.kx .y-rows li{gap:5px}.kx .y-rows li>input.y-brief{flex:0 1 5.500em}.kx .y-rows li>input{padding:9px 9px}@supports selector(:has(*)){.q .in .kx{margin-left:-38px;padding:12px 10px}.q:has(.kx)>button.grip::after{display:none}.q .in:has(.kx)~.t{margin-left:-40px}}}
+
+/* Inside the controls, while the quiz runs */
+.inrun :is(#home,#run,#codes,#side2,#rehearse){display:none!important}
+
+/* Rules, setting up, and choosing from other quizzes */
+.mr_{margin-top:12px}.mr_>summary{cursor:pointer;min-height:44px;padding:8px 0}.mr_>summary .hint{display:block}.mr_>summary b{font-size:18px}
+.lead_{margin:0 0 14px;align-items:center}.lk{background:none!important;color:#1747c4;padding:0 6px;text-decoration:underline}
+.plans_{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:8px;margin:12px 0}.plans_ button{height:auto;min-height:68px;display:flex;align-items:center;gap:12px;padding:10px 12px;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px}.plans_ button:hover{border-color:var(--ink)}.plans_ svg{flex:none;width:34px;height:34px}.plans_ small{display:block;font-weight:500}
+.pka{margin:4px 0 14px}.tk{border-top:1px solid var(--line)}.tk>summary{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer}.tk>summary input{width:24px;height:24px;flex:none}.tk .tick{margin-left:34px}
+#hrul{margin-bottom:18px}.plans_ small{font-size:16px;line-height:1.2}
+
+#main h1 .gd{margin-left:auto;font-size:17px;font-weight:700;color:#1747c4;min-height:44px;display:inline-flex;align-items:center;padding:0 8px}
+dialog .tick{margin-top:14px}
+
+/* Other answers to add with a press */
+.also{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:16px;color:var(--soft)}.also button{min-height:44px;padding:0 14px;border-radius:22px;background:#fff;border:2px solid #17213b40;color:var(--ink);font-weight:700;font-size:16px}.also button::before{content:'+';margin-right:7px;font-weight:800}

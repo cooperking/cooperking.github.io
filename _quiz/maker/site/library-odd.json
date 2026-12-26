@@ -1,14 +1,18 @@
 {"q":[
-{"lv":1,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Cod"},{"t":"Salmon"},{"t":"Shark"},{"t":"Dolphin","r":true}],"why":"The dolphin is a mammal. The others are fish."}},
 {"lv":1,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Tuba"},{"t":"Trumpet"},{"t":"Trombone"},{"t":"Clarinet","r":true}],"why":"The clarinet is a woodwind instrument. The others are brass."}},
-{"lv":1,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Mars"},{"t":"Mercury"},{"t":"The Moon","r":true},{"t":"Venus"}],"why":"The others are planets."}},
-{"lv":2,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Penguin"},{"t":"Emu"},{"t":"Swan","r":true},{"t":"Ostrich"}],"why":"Swans can fly. The others can’t."}},
+{"lv":2,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Kiwi"},{"t":"Kakapo"},{"t":"Puffin","r":true},{"t":"Takahe"}],"why":"Puffins can fly. The others can’t."}},
 {"lv":3,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Beetroot"},{"t":"Radish"},{"t":"Carrot"},{"t":"Potato","r":true}],"why":"The others are swollen roots. A potato is a swollen piece of underground stem."}},
-{"lv":2,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Madrid"},{"t":"Paris"},{"t":"Barcelona","r":true},{"t":"Rome"}],"why":"The others are capital cities."}},
-{"lv":2,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Nine","r":true},{"t":"Seven"},{"t":"Three"},{"t":"Five"}],"why":"The others are prime numbers. Nine is three threes."}},
-{"lv":1,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Picasso","r":true},{"t":"Beethoven"},{"t":"Bach"},{"t":"Mozart"}],"why":"Picasso was a painter. The others were composers."}},
-{"lv":2,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Great Expectations"},{"t":"Oliver Twist"},{"t":"Bleak House"},{"t":"Emma","r":true}],"why":"Emma is by Jane Austen. The others are by Charles Dickens."}},
+{"lv":1,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"15","r":true},{"t":"13"},{"t":"17"},{"t":"19"}],"why":"The others are prime numbers. 15 is three fives."}},
+{"lv":1,"age":13,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Great Expectations"},{"t":"Oliver Twist"},{"t":"Bleak House"},{"t":"Emma","r":true}],"why":"Emma is by Jane Austen. The others are by Charles Dickens."}},
 {"lv":1,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Tennis"},{"t":"Chess","r":true},{"t":"Golf"},{"t":"Snooker"}],"why":"There’s no ball in chess."}},
-{"lv":1,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Peru","r":true},{"t":"Ghana"},{"t":"Kenya"},{"t":"Egypt"}],"why":"Peru is in South America. The others are in Africa."}},
-{"lv":3,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Lead"},{"t":"Tin"},{"t":"Copper"},{"t":"Bronze","r":true}],"why":"Bronze is a mixture, mostly copper and tin. The others are elements."}}
+{"lv":2,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Lead"},{"t":"Tin"},{"t":"Copper"},{"t":"Bronze","r":true}],"why":"Bronze is a mixture, mostly copper and tin. The others are elements."}},
+{"lv":2,"in":"office 3.2","t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Rio de Janeiro"},{"t":"Cairo","r":true},{"t":"Sydney"},{"t":"Istanbul"}],"why":"Cairo is a capital city. People often think the others are."}},
+{"f":"palindrome","lv":2,"in":"office 3.3","t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Kayak"},{"t":"Canoe","r":true},{"t":"Radar"},{"t":"Level"}],"why":"The others are the same backwards."}},
+{"lv":1,"age":13,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Stratus"},{"t":"Cirrus"},{"t":"Cumulus"},{"t":"Citrus","r":true}],"why":"The others are kinds of cloud."}},
+{"lv":2,"in":"office 3.4","t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Krona","r":true},{"t":"Drachma"},{"t":"Peseta"},{"t":"Deutschmark"}],"why":"The others were swapped for the euro. Sweden still has its krona."}},
+{"lv":2,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Kilimanjaro","r":true},{"t":"Everest"},{"t":"K2"},{"t":"Kangchenjunga"}],"why":"Kilimanjaro is in Africa. The others are in Asia, and are the three highest in the world."}},
+{"f":"liquidmetal","lv":2,"in":"office 3.5","t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Copper"},{"t":"Gold"},{"t":"Mercury","r":true},{"t":"Silver"}],"why":"Mercury is a liquid at room temperature. The other metals are solid."}},
+{"lv":1,"in":"office 3.1","t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Ireland"},{"t":"Portugal","r":true},{"t":"Malta"},{"t":"Cyprus"}],"why":"The others are islands."}},
+{"lv":3,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Baltic"},{"t":"Caspian","r":true},{"t":"Adriatic"},{"t":"Caribbean"}],"why":"The Caspian Sea has land all the way round. The others are joined to the ocean."}},
+{"lv":3,"t":"Which one doesn’t belong?","y":"odd","x":{"l":[{"t":"Bach"},{"t":"Beethoven"},{"t":"Chopin","r":true},{"t":"Brahms"}],"why":"Chopin was Polish. The others were German."}}
 ]}

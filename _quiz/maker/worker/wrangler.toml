@@ -13,6 +13,18 @@ class_name = "Quiz"
 name = "DESK"
 class_name = "Desk"
 
+[[durable_objects.bindings]]
+name = "PURSE"
+class_name = "Purse"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Quiz", "Desk"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Purse", "Room"]

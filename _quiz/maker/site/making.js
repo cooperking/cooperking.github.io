@@ -19,7 +19,7 @@ function roundLength(r){const l=r.q.filter(filled),e=each(r);return 40+l.reduce(
 const spell=m=>{const h=m/60|0,n=m%60;return[h?`${h} ${h===1?'hour':'hours'}`:'',n?`${n} ${n===1?'minute':'minutes'}`:''].filter(Boolean).join(' ')||'less than a minute'};
 
 // ---- Dates, in the person's own time zone
-const clock=d=>{const h=d.getHours(),m=d.getMinutes();return `${h%12||12}${m?'.'+String(m).padStart(2,'0'):''} ${h<12?'am':'pm'}`};
+const clock=d=>{const h=d.getHours(),m=d.getMinutes();return `${h%12||12}${m?'.'+String(m).padStart(2,'0'):''}${h<12?'am':'pm'}`};
 const day=d=>{const n=new Date();return d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==n.getFullYear()&&Math.abs(d-n)>150*864e5?{year:'numeric'}:{})}).replace(',','')};
 const when=ms=>{const d=new Date(+ms);return `${day(d)} at ${clock(d)}`};
 // How far off a time is, in whole days
@@ -69,8 +69,8 @@ async function fill(to,quiz,get,say){
 }
 // A quiz with only the person's own rounds, ready to use again
 function again(quiz,role,title){
-  const rounds=quiz.rounds.filter(r=>(r.by||'main')===role&&!r.hid).map(r=>({...r,by:undefined,was:undefined})),b=QZ.blank(title,quiz.theme),z=JSON.parse(JSON.stringify({...(role==='main'?quiz:b),title,theme:quiz.theme,rounds}));
-  delete z.when;if(role==='main'){z.intro={...z.intro,top:b.intro.top,year:b.intro.year};if(z.interval&&+z.interval.after>=rounds.length)z.interval.after=0}
+  const rounds=quiz.rounds.filter(r=>(r.by||'main')===role&&!r.hid&&!r.spot).map(r=>({...r,by:undefined,was:undefined})),b=QZ.blank(title,quiz.theme),z=JSON.parse(JSON.stringify({...(role==='main'?quiz:b),title,theme:quiz.theme,rounds}));
+  delete z.when;if(z.order)z.order=z.order.filter(e=>!e.spot);if(role==='main'){z.intro={...z.intro,top:b.intro.top,year:b.intro.year};if(z.interval&&+z.interval.after>=rounds.length)z.interval.after=0}
   if(!rounds.length)z.rounds=[QZ.blankR(0)];
   if(z.order)z.order=running(z);if(role!=='main'&&quiz.look)z.look=quiz.look;
   return z;
@@ -89,6 +89,7 @@ const ROUNDS=[
   {id:'read',group:'Answer',name:'Questions read out',hint:'You read, players write or type',art:14,set:{show:'theme'},eg:['Which planet is closest to the Sun?','Mercury'],tip:'Keep them short enough to say in one breath. Mix easy ones with one or two that start an argument.'},
   {id:'screen',group:'Answer',name:'One question at a time',hint:'Each on a screen of its own',art:12,set:{show:'each'},eg:['How many sides does a hexagon have?','Six'],tip:'Good for all ages, as everyone can read along. Fifteen words or fewer is easiest to read from the sofa.'},
   {id:'quote',group:'Answer',name:'Who said it?',hint:'Famous people, or people you know',art:3,set:{show:'each'},eg:['“I’m not asleep, I’m resting my eyes”','Grandad'],tip:'Something said at your own table works very well. So does anything said by a politician.',as:'Who said it?',ph:['The words they said, in quotation marks','Who said it']},
+  {id:'cryptic',group:'Answer',name:'Cryptic clues',hint:'Puzzles that stay open all evening',art:19,set:{show:'theme'},open:'end',find:'crossword puzzles riddles brain teasers anagrams come back later stays until the end of the quiz any time',eg:['Transport found in orchestra in Naples (5)','Train'],tip:'Give the number of letters, as in (5). Five or six are plenty. If people are new to them, add an example under Round settings.',as:'Cryptic clues',ph:['Clue, with the number of letters','Answer']},
   {id:'link',group:'Answer',name:'Connections',hint:'What do these have in common?',art:5,set:{show:'each'},eg:['What do a comb, a saw and a zip have in common?','They all have teeth'],tip:'Three things are enough. Check there isn’t a second link that also fits.',as:'Connections',ph:['The things that go together','What links them']},
   {id:'mc',group:'Choose',name:'Multiple choice',hint:'One right answer out of two to six',art:8,set:{show:'each'},eg:['What is the capital of Peru?','Lima',['Quito','Lima','Bogotá','La Paz']],tip:'Make the wrong ones believable, and let one of them be funny.',as:'Multiple choice'},
   {id:'tf',group:'Choose',name:'True or false',hint:'Quick, and anyone can win it',art:15,set:{show:'each'},eg:['The Moon is bigger than the Earth.','False',['True','False']],tip:'The best ones sound wrong but are true. Say why in the note.',as:'True or false',ph:['Something that is true, or isn’t','Answer']},
@@ -96,7 +97,7 @@ const ROUNDS=[
   {id:'music',group:'Look and listen',name:'Music and sounds',hint:'Play a few seconds of each',art:10,set:{show:'each',ask:'Name this song'},eg:[10,'The name of the song, with who sings it in the note'],tip:'Start at the bit people know, or just before it. Ten to twenty seconds is plenty.',as:'Music round',ph:['Question, if it isn’t the one at the top','Answer']}
 ];
 const ICON={
-  read:'<path d="M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5"/>',screen:'<path d="M3 4h18v12H3zM8 20h8M12 16v4M8 10h8"/>',text:'<path d="M4 7h16v10H4zM8 10v4M11 14h6"/>',quote:'<path d="M9 7q-5 2-5 7v3h6v-6H7q0-2 3-3M20 7q-5 2-5 7v3h6v-6h-3q0-2 3-3"/>',
+  cryptic:'<path d="M4 4h16v16H4zM4 9.500h16M4 15h16M9.500 4v16M15 4v16"/>',read:'<path d="M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5"/>',screen:'<path d="M3 4h18v12H3zM8 20h8M12 16v4M8 10h8"/>',text:'<path d="M4 7h16v10H4zM8 10v4M11 14h6"/>',quote:'<path d="M9 7q-5 2-5 7v3h6v-6H7q0-2 3-3M20 7q-5 2-5 7v3h6v-6h-3q0-2 3-3"/>',
   link:'<path d="M10 14l4-4M8 11l-3 3a3.500 3.500 0 0 0 5 5l3-3M16 13l3-3a3.500 3.500 0 0 0-5-5l-3 3"/>',mc:'<circle cx="6" cy="7" r="2.500"/><circle cx="6" cy="17" r="2.500"/><path d="M12 7h8M12 17h8M5 17l1 1 2-2"/>',tf:'<path d="M3 12l3.500 4L11 8M15 8l6 8M21 8l-6 8"/>',
   pic:'<path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5"/><circle cx="16" cy="9" r="1.500"/>',music:'<circle cx="7" cy="17" r="3"/><circle cx="17" cy="15" r="3"/><path d="M10 17V6l10-2v11"/>',other:'<path d="M9 9q0-4 3.500-4T16 9q0 2-4 4.500V15M12 19v.5"/>'};
 const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k?.id]||k?.icon||ICON.other}</svg>`;
@@ -124,20 +125,24 @@ const byHand=k=>!!k&&!k.auto&&!k.pointless&&(!!k.buzz||k.id==='free'||(['Everyon
 const runsItself=p=>p.kinds.every(y=>{if(y==='choice')return true;const k=safe(()=>QZ.kinds().find(k=>k.id===y),null);return!!k&&y!=='text'&&!byHand(k)&&(!k.secret||!!k.auto)});
 // The kinds chosen lately on this device, latest first
 const lately=()=>{try{return JSON.parse(localStorage.getItem('quiz-kinds'))||[]}catch{return[]}},usedKind=id=>{try{localStorage.setItem('quiz-kinds',JSON.stringify([id,...lately().filter(x=>x!==id)].slice(0,8)))}catch{}};
+const USUAL=['text','screen','read','cryptic','mc','y:truth','tf','pic','music','y:number','y:buzzer'];
 // A chooser of kinds: the latest ones first, then group by group, with a box to search in when there are many
 function picker(box,list,done,now){
   list=once(list,now);
   const card=k=>`<button type="button" data-pk="${esc(k.id)}" ${k.id===now?'aria-current="true"':''}>${icon(k)}<span><b>${esc(k.name)}</b><small>${k.id===now?'What it is now':esc(k.hint||'')}</small></span></button>`,many=list.length>12;
+  // The kinds most people use come first, and the rest are behind a button until something is looked for
+  const usual=many?USUAL.map(i=>list.find(k=>k.id===i)).filter(Boolean):[];
   const recent=many?lately().map(i=>list.find(k=>k.id===i)).filter(Boolean).slice(0,3):[],groups=GROUPS().filter(g=>list.some(k=>k.group===g));for(const k of list)if(!groups.includes(k.group))groups.push(k.group);
-  box.innerHTML=`${many?`<div class="pkf"><input type="search" placeholder="Find a kind: drawing, order, music" aria-label="Find a kind of question"><div class="pkg" role="group" aria-label="Show">${['All',...groups].map((g,i)=>`<button type="button" data-g="${i?esc(g):''}" aria-pressed="${!i}">${esc(g)}</button>`).join('')}</div></div>`:''}<div class="pkl">${recent.length?`<section data-r><h3>Used lately</h3><div class="kinds">${recent.map(card).join('')}</div></section>`:''}${groups.map(g=>`<section data-s="${esc(g)}">${many?`<h3>${esc(g)}</h3>`:''}<div class="kinds">${list.filter(k=>k.group===g).map(card).join('')}</div></section>`).join('')}</div><p class="pkn" role="status" hidden>Nothing like that. Try another word, or “Type the answer” does for most things.</p>`;
-  let g='';const inp=box.querySelector('input'),words=k=>`${k.name} ${k.hint} ${k.group}`.toLowerCase();
+  box.innerHTML=`${many?`<div class="kinds usual">${[...new Set([...lately().map(i=>list.find(k=>k.id===i)).filter(Boolean).slice(0,3),...usual,...list.filter(k=>k.id===now)])].map(card).join('')}</div><button type="button" class="pka">All ${list.length} kinds</button><div class="pkall" hidden>`:''}${many?`<div class="pkf"><input type="search" placeholder="Find a kind: drawing, order, music" aria-label="Find a kind of question"><div class="pkg" role="group" aria-label="Show">${['All',...groups].map((g,i)=>`<button type="button" data-g="${i?esc(g):''}" aria-pressed="${!i}">${esc(g)}</button>`).join('')}</div></div>`:''}<div class="pkl">${recent.length?`<section data-r><h3>Used lately</h3><div class="kinds">${recent.map(card).join('')}</div></section>`:''}${groups.map(g=>`<section data-s="${esc(g)}">${many?`<h3>${esc(g)}</h3>`:''}<div class="kinds">${list.filter(k=>k.group===g).map(card).join('')}</div></section>`).join('')}</div><p class="pkn" role="status" hidden></p>${many?'</div>':''}`;
+  let g='';const inp=box.querySelector('input'),words=k=>`${k.name} ${k.hint} ${k.group} ${k.find||''}`.toLowerCase();
   const sift=()=>{
     const t=(inp?.value||'').toLowerCase().trim().split(/\s+/).filter(Boolean);let n=0;
     box.querySelectorAll('section').forEach(s=>{const r='r'in s.dataset;let any=0;s.querySelectorAll('[data-pk]').forEach(b=>{const k=list.find(k=>k.id===b.dataset.pk),on=t.every(w=>words(k).includes(w));b.hidden=!on;any+=on});s.hidden=!any||(r?!!(t.length||g):!!g&&!t.length&&s.dataset.s!==g);if(!s.hidden&&!r)n+=any});
-    box.querySelector('.pkn').hidden=n>0;box.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',!t.length&&b.dataset.g===g));
+    box.querySelector('.pkn').hidden=n>0;if(!n)box.querySelector('.pkn').textContent=t.some(w=>/^(open|evening|later|back|cryptic|stays?)$/.test(w))?'Any round can stay open all evening. Choose it on the round’s page, under When answering closes.':'Nothing like that. Try another word, or “Type the answer” does for most things.';box.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',!t.length&&b.dataset.g===g));
   };
   if(inp){inp.oninput=sift;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();[...box.querySelectorAll('[data-pk]')].find(b=>b.offsetParent)?.click()}}}
-  box.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.dataset.g!==undefined){g=b.dataset.g;if(inp)inp.value='';sift();const f=box.querySelector('.pkf');if(f.getBoundingClientRect().top>box.getBoundingClientRect().top+4)box.scrollIntoView({block:'start'})}else if(b.dataset.pk){usedKind(b.dataset.pk);done(b.dataset.pk)}};
+  box.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.matches('.pka')){box.querySelector('.pkall').hidden=false;b.hidden=box.querySelector('.usual').hidden=true;(matchMedia('(pointer:coarse)').matches?box.querySelector('[data-g]'):inp)?.focus();return}
+    if(b.dataset.g!==undefined){g=b.dataset.g;if(inp)inp.value='';sift();const f=box.querySelector('.pkf');if(f.getBoundingClientRect().top>box.getBoundingClientRect().top+4)box.scrollIntoView({block:'start'})}else if(b.dataset.pk){usedKind(b.dataset.pk);done(b.dataset.pk)}};
 }
 
 // ---- What a new quiz can be. Each is a set of settings, and every one of them can be changed later. go: the page the maker sees first
@@ -148,17 +153,31 @@ const PLANS=[
   {id:'quick',name:'A quick game now',hint:'It runs itself, so you can play too',title:'Quick quiz',look:'space',icon:'<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>',rounds:()=>['mc'],set:{sides:'people',auto:{on:true,read:5,think:20,tell:7},interval:0,intro:0},rules:{now:true},go:'play'},
   {id:'party',name:'A party',hint:'Drawing, guessing and dares',title:'Party games',look:'party',icon:'<path d="M4 21L9 8l7 7zM14 4q2 2 0 4M20 10q-2-2-4 0M18 3l1 1M21 6l.5.5"/>',rounds:()=>{const l=like(/draw/,/\b(act|mime|charade)|describe/,/dare|photo|show/,/vote|bluff|likely|caption/);return l.length?l:['quote','mc']},set:{sides:'mix'},rules:{now:true}},
   {id:'kids',name:'Something for children',hint:'Pictures and choices, no typing and no rush',title:'Children’s quiz',look:'summer',icon:'<circle cx="12" cy="12" r="9"/><path d="M8.500 14.500q3.500 3.500 7 0M9 9.500v.5M15 9.500v.5"/>',rounds:()=>['mc',newer().some(k=>k.id==='truth')?'y:truth':'tf',...(like(/match|pair|memory/).slice(0,1))],set:{chat:false,interval:0,intro:1},rules:{now:true}},
-  {id:'work',name:'An office or a class',hint:'Everyone for themselves, against the clock',title:'Quiz',look:'classic',icon:'<path d="M3 5h18v11H3zM8 20h8M12 16v4M7 12l3-3 3 2 4-4"/>',rounds:()=>['mc'],set:{sides:'people',cams:false,interval:0,intro:0},rules:{secs:30,speed:true,now:true}}
+  {id:'work',name:'An office',hint:'Everyone for themselves, against the clock',title:'Quiz',look:'classic',icon:'<path d="M3 5h18v11H3zM8 20h8M12 16v4M7 12l3-3 3 2 4-4"/>',rounds:()=>['mc'],set:{sides:'people',cams:false,interval:0,intro:0},rules:{secs:30,speed:true,now:true}},
+  {id:'class',more:1,name:'A class on one screen',hint:'They answer out loud, and you press the names',title:'Class quiz',look:'classic',icon:'<path d="M3 4h18v11H3zM7 20q0-3 2-3t2 3M13 20q0-3 2-3t2 3"/>',rounds:()=>['read'],set:{sides:'people',answers:'aloud',cams:false,chat:false,interval:0,intro:0}},
+  {id:'learn',more:1,name:'Revision or a language',hint:'The ones people miss come round again',title:'Revision',look:'classic',icon:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/>',rounds:()=>['screen'],set:{sides:'people',cams:false,chat:false,interval:0,intro:0},rules:{now:true,again:true}},
+  {id:'about',more:1,name:'A wedding or a birthday',hint:'A quiz about the people it’s for',title:'The big day',look:'party',icon:'<path d="M12 20s-8-5-8-11a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z"/>',rounds:()=>[{k:'screen',name:'How well do you know them?'},{k:'pic',name:'Then and now'},'quote'],set:{cams:false}},
+  {id:'tv',more:1,name:'A game show',hint:'Buzzers, a race, and a final for the top two',title:'The game show',look:'seventies',icon:'<path d="M4 20h16M7 20v-4a5 5 0 0 1 10 0v4M12 4v3M5 6l2 2M19 6l-2 2"/>',rounds:()=>[...like(/buzzer/),{k:'mc',name:'Against the clock',rules:{now:true,secs:15,speed:true}},...like(/buzzer/).map(k=>({k,name:'The final',rules:{now:true,top:2}}))],set:{interval:0}},
+  {id:'trail',more:1,name:'A treasure trail',hint:'Each right answer opens the next clue',title:'Treasure trail',look:'summer',icon:'<path d="M4 18q4-8 8-4t8-8M17 4l4 4M21 4l-4 4"/>',rounds:()=>like(/trail/),set:{cams:false,interval:0,intro:0}},
+  {id:'media',more:1,name:'Music or pictures',hint:'Every question is something to hear or see',title:'Name that tune',look:'seventies',icon:'<circle cx="7" cy="17" r="3"/><circle cx="17" cy="15" r="3"/><path d="M10 17V6l10-2v11"/>',rounds:()=>['music','pic'],set:{}},
+  {id:'chat',more:1,name:'Just for talking',hint:'Questions with no scores and no winner',title:'Tell us',look:'pub',icon:'<path d="M4 5h12v8H9l-4 3v-3H4zM10 16h6l4 3v-9h-2"/>',rounds:()=>like(/all about us|share/,/rather/),set:{scores:'never',interval:0,intro:0},rules:{now:true}}
 ];
 // A new quiz for a plan, with nothing in it that belongs to any other
 function begin(id,title,look,rounds){
   const p=PLANS.find(p=>p.id===id)||PLANS[0],[,top='',rest='']=/^(.*?)\bquiz\b(.*)$/i.exec(title)||[,title],year=rest.trim().slice(0,12),z=QZ.blank(title,look||p.look),{interval=1,intro=1,...set}=p.set;
-  Object.assign(z,{answers:'phones',cams:true,after:1},copy(set));
+  Object.assign(z,{answers:'phones',cams:true,after:1,wait:true,between:true,latecomers:'avg'},copy(set));if(p.rules)z.rules={...p.rules};
   Object.assign(z.intro,{on:!!intro,names:[],quiet:[],late:'',n:'',what:'',top:top.trim(),year:year&&year[0].toUpperCase()+year.slice(1),end:'Good luck!'});
   Object.assign(z.interval,{on:!!interval,title:'Interval',mins:10,pic:'tea',lines:['Time’s up.','Is everyone back?']});z.prank.on=false;z.win.on=true;
-  z.rounds=rounds?.length?adopt(rounds,[]):p.rounds().map((k,i)=>{const r={...QZ.blankR(i),q:[]};return k?startAs(r,k):r});
-  if(p.rules)for(const r of z.rounds)r.rules={...p.rules,...r.rules};
+  z.rounds=rounds?.length?adopt(rounds,[]):planned(p);
   return z;
+}
+// The empty rounds a plan starts with. One can be a kind, or {k, name, rules}
+const planned=p=>p.rounds().map((x,i)=>{const o=typeof x==='string'?{k:x}:x,r={...QZ.blankR(i),q:[]};if(o.k){startAs(r,o.k);const k=roundKind(r);if(k?.open){r.open=k.open;r.late=k.open==='end'}}if(o.name)r.name=o.name;if(o.rules)r.rules={...o.rules};return r});
+// Puts a plan's settings on a quiz there is already. fresh: none of its rounds has been started, so they can be the plan's as well
+function settle(z,p,fresh){
+  const {interval=1,intro=1,...set}=p.set;for(const k of ['sides','auto','chat','talk','scores','rules','joker'])delete z[k];
+  Object.assign(z,{answers:'phones',cams:true},copy(set));if(p.rules)z.rules={...p.rules};if(!z.order){z.intro={...z.intro,on:!!intro};z.interval={...z.interval,on:!!interval}}
+  if(fresh){const l=planned(p);if(l.length){z.rounds=l;delete z.order}}return z;
 }
 const copy=o=>JSON.parse(JSON.stringify(o));
 // Rounds from somewhere else, with ids of their own and a colour that isn't next to it already
@@ -167,7 +186,7 @@ const adopt=(l,have)=>l.map((r,i)=>({...QZ.blankR(have.length+i),...copy(r),id:Q
 // ---- The running order as a list. A quiz has one of its own in `order` once someone has arranged it
 function listOf(z){
   // Rounds nobody has written yet have their places as well
-  const R=z.rounds.map(r=>r.q?.some(filled)||filled(r.bonus)?r:{...r,q:[{t:'?',a:'?',n:''}]}),y={...z,order:undefined,rounds:R};
+  const R=z.rounds.map(r=>r.q?.some(filled)||filled(r.bonus)?r:{...r,q:[{t:'?',a:'?',n:''}]}).map(r=>QZ.ruled(z,r)),y={...z,order:undefined,rounds:R};
   if(QZ.order?.list)return copy(QZ.order.list(y));
   const n=R.length,iv=z.interval||{},l=[],P=safe(()=>QZ.order.plan(y),[]);
   for(const g of P){
@@ -215,7 +234,7 @@ const place=t=>{const w=word(t),l=places();if(!w)return null;const p=l.find(p=>w
 // A time as the clock on the wall says it somewhere else, with the day when it's another one
 function there(ms,z){
   const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:z,weekday:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(+ms)).map(x=>[x.type,x.value])),h=+p.hour%24,m=p.minute;
-  return{t:`${h%12||12}${m==='00'?'':'.'+m} ${h<12?'am':'pm'}`,day:+p.day===new Date(+ms).getDate()?'':p.weekday};
+  return{t:`${h%12||12}${m==='00'?'':'.'+m}${h<12?'am':'pm'}`,day:+p.day===new Date(+ms).getDate()?'':p.weekday};
 }
 const elsewhere=(z,p)=>{const x=there(z.when,p.z);return `${x.t}${x.day?` on ${x.day}`:''} in ${p.n}`};
 // The message that brings people in
@@ -226,12 +245,12 @@ function invite(z,link,code){
 const zoneName=()=>safe(()=>Intl.DateTimeFormat().resolvedOptions().timeZone.split('/').pop().replace(/_/g,' '),'');
 // A calendar file. Its times are given in universal time, so every calendar shows its own
 function calendar(z,link,code){
-  const t=ms=>new Date(ms).toISOString().replace(/[-:]|\.\d+/g,''),x=s=>String(s).replace(/([\\;,])/g,'\\$1').replace(/\r?\n/g,'\\n'),mins=Math.max(60,length(z)||0);
+  const t=ms=>new Date(ms).toISOString().replace(/[-:]|\.\d+/g,''),x=s=>String(s).replace(/([\\;,])/g,'\\$1').replace(/\r\n?|\n/g,'\\n'),mins=Math.max(60,length(z)||0);
   const fold=l=>{const e=new TextEncoder();let out='',n=0;for(const c of l){const b=e.encode(c).length;if(n+b>73){out+='\r\n ';n=1}out+=c;n+=b}return out};
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Quizzes//EN','METHOD:PUBLISH','BEGIN:VEVENT',`UID:${code}@quizzes`,`DTSTAMP:${t(Date.now())}`,`DTSTART:${t(+z.when)}`,`DTEND:${t(+z.when+mins*60000)}`,`SUMMARY:${x(z.title||'Quiz')}`,`DESCRIPTION:${x(`Open this to join: ${link}\nThe code is ${code}.`)}`,`LOCATION:${x(link)}`,`URL:${link}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${x(z.title||'Quiz')}`,'TRIGGER:-PT15M','END:VALARM','END:VEVENT','END:VCALENDAR',''].map(fold).join('\r\n');
 }
 // A sheet to put on a wall or a table
 const poster=(z,link,code)=>`<section class="a4 poster"><h1>${esc(z.title||'Quiz')}</h1>${+z.when>Date.now()?`<p class="pw">${esc(when(z.when))}</p>`:''}${QZ.qr(link)}<p>Point a phone’s camera at this to join</p><p class="pl">or go to ${esc(link.split('#')[0].replace(/^https?:\/\//,'').replace(/\/$/,''))} and put in</p><p class="pc">${esc(code)}</p></section>`;
 QZ.make={length,roundLength,spell,secs,when,away,clock,choices,choose,shuffle,LET,teamSheet,ownSheet,poster,fill,fileIds,again,send,phone,inviteText,nudgeText,
-  ICON,icon,asks,byHand,runsItself,rounds,kinds,roundKind,startAs,picker,lately,PLANS,begin,adopt,running,after,places,place,there,elsewhere,invite,calendar,zoneName};
+  ICON,icon,asks,byHand,runsItself,rounds,kinds,roundKind,startAs,picker,lately,PLANS,begin,settle,adopt,running,after,places,place,there,elsewhere,invite,calendar,zoneName};
 }

@@ -1,10 +1,12 @@
 // Tests the quiz service against a local copy. One command: node maker/tests/run.mjs [part of a test's name]
+// QUIZ_WAY: how screens join, 'stream' or 'poll' for the second way in, 'mix' for every other one, WebSockets if not given
 // QUIZ_API: the service's address (http://localhost:8251 if not given)
 // A quiz is made with QUIZ_PASSWORD if it is set, or else by the newquiz of the kit.py in the folder QUIZ_KIT (the one above maker/ if not given)
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
+import './cloudflare.mjs';
 import os from 'node:os';
 const API = process.env.QUIZ_API || 'http://localhost:8251', KIT = process.env.QUIZ_KIT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 if (!/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(API + '/')) { console.error('These tests are only for a local copy.'); process.exit(2); }
@@ -33,9 +35,16 @@ async function second(code, key, round = 'rnd00002') {
   await call('POST', '/api/masters?code=' + code, { op: 'give', round, to: m.id }, key);
   return m;
 }
+// The pages' own link, with as much of a browser as it needs
+const kept = new Map(), here = { addEventListener() {}, removeEventListener() {} };
+globalThis.window = globalThis; globalThis.addEventListener ||= here.addEventListener; globalThis.removeEventListener ||= here.removeEventListener; globalThis.document ||= here;
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) } });
+(0, eval)(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../site/link.js'), 'utf8'));
+const WAY = process.env.QUIZ_WAY || ''; let turn_ = 0;
+const joinBy = way => { if (way === 'any') return code => QuizLink(API, code); const w = way === 'mix' ? ['', 'stream', 'poll'][turn_++ % 3] : way; return code => w ? QuizLink(API, code, w) : new WebSocket(`${API.replace(/^http/, 'ws')}/live/${code}`); };
 const all = new Set();
 function screen(code, o = {}) {
-  const w = new WebSocket(`${API.replace(/^http/, 'ws')}/live/${code}`), s = { w, log: [], at: [], shut: null, send: m => w.send(JSON.stringify(m)) };
+  const w = joinBy(o.way ?? WAY)(code), s = { w, code, log: [], at: [], shut: null, send: m => w.send(JSON.stringify(m)) };
   all.add(s);
   w.onmessage = e => { if (e.data === 'pong') return s.pong = true; const m = JSON.parse(e.data); s.log.push(m); s.at.push(performance.now()); o.on?.(m, s); };
   w.onclose = e => { s.shut = e; };
@@ -46,7 +55,15 @@ function screen(code, o = {}) {
   return s;
 }
 const control = async (code, key) => { const s = screen(code); await s.open; s.send({ key }); s.hello = await s.until(m => m.host, 'control page let in'); return s; };
-const player = async (code, team, o) => { const s = screen(code, o); await s.open; s.hello = await s.until(m => 'frame' in m, 'first screen'); if (team) { const n = s.log.length; s.send({ join: typeof team === 'string' ? { n: team } : team }); s.team = (await s.until(m => m.team, 'team', 5000, n)).team; } return s; };
+// Somebody who asks to join a team that others are in is let in by one of them, on a screen of theirs that is open here, or else by the quizmaster
+async function letIn(s, n) {
+  const w = (await s.until(m => m.wait || m.team, 'team', 5000, n)).wait; if (!w) return;
+  for (const end = Date.now() + 25000; Date.now() < end; await nap(20)) {
+    if (s.log.slice(n).some(m => m.team)) return;
+    for (const x of all) if (x !== s && x.code === s.code && !x.shut) { const a = x.team?.id === w.id && x.log.filter(m => m.wants).at(-1)?.wants[0], b = x.log.filter(m => m.door?.asks).at(-1)?.door.asks.find(a => a.to); if (a) { x.send({ wants: { yes: a.id } }); break; } if (b && x.hello?.host) { x.send({ door: { let: b.id } }); break; } }
+  }
+}
+const player = async (code, team, o) => { const s = screen(code, o); await s.open; s.hello = await s.until(m => 'frame' in m, 'first screen'); if (o?.place) s.send({ in: { place: o.place, on: 1 } }); if (team) { const n = s.log.length; s.send({ join: typeof team === 'string' ? { n: team } : team }); await letIn(s, n); s.team = (await s.until(m => m.team, 'team', 5000, n)).team; } return s; };
 const frame = (t, o = {}) => ({ v: 1, k: 'q', title: 'Test', theme: 'party', t, i: 0, open: [], ...o });
 const middle = (l, p) => [...l].sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * p))];
 
@@ -57,7 +74,7 @@ function jpeg(w, h, turn = 1) {
   return Buffer.concat([Buffer.from([255, 216]), seg(0xe0, Buffer.from('JFIF\0')), seg(0xe1, note), seg(0xc0, Buffer.from([8, h >> 8, h & 255, w >> 8, w & 255, 3, 0, 0])), seg(0xda, Buffer.from([1, 2, 3])), Buffer.alloc(500, 7), Buffer.from([255, 217])]);
 }
 // The service's own parts, to test on their own, and one quiz's object with storage and screens that are only here
-const inside = async () => { const t = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../worker/worker.js'), 'utf8').replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }') + '\nexport { photo, quickest };'; return import('data:text/javascript;base64,' + Buffer.from(t).toString('base64')); };
+const inside = async () => { const t = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../worker/worker.js'), 'utf8').replace(/'\.\/([\w-]+)\.js'/g, (m, n) => `'${new URL(`../worker/${n}.js`, import.meta.url)}'`).replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }') + '\nexport { photo, quickest };'; return import('data:text/javascript;base64,' + Buffer.from(t).toString('base64')); };
 globalThis.WebSocketRequestResponsePair ||= class {};
 function object(Quiz, start, sockets = []) {
   const store = new Map(Object.entries(start)); store.alarm = 0;
@@ -112,7 +129,16 @@ const TESTS = {
     const b = await player(code, id); b.send({ ans: { r: 'rnd00001', q: 0, t: two } }); await b.until(m => m.kept?.t === two, 'the change'); const c = await player(code, id); c.send({ ans: { r: 'rnd00001', q: 0, t: one } }); same((await c.until(m => m.ans, 'the newer answer')).ans.t, two, 'an old drawing sent again');
     b.send({ ans: { r: 'rnd00001', q: 0, t: 'short' } }); await b.until(m => m.kept?.t === 'short', 'a short one'); same((await control(code, key)).hello.answers[a.team.id].rnd00001, { 0: 'short' }, 'what is stored'); b.send({ ans: { r: 'rnd00001', q: 0, t: '' } }); await b.until(m => m.kept?.t === '', 'emptied');
     const acting = '▸' + JSON.stringify({ a: ' 1  2 ', b: ['é', '\\n'] }); b.send({ ans: { r: 'rnd00001', q: 1, t: acting } }); same((await h.until(m => m.ans?.q === 1, 'an acting team’s answer')).ans.t, acting, 'an acting team’s answer is kept as it is');
-    b.send({ ans: { r: 'rnd00001', q: 0, t: two } }); await b.until(m => m.kept?.t === two && b.log.filter(m => m.kept).length > 3, 'kept'); h.send({ clear: true }); await h.until(m => m.cleared, 'cleared'); same((await control(code, key)).hello.answers, {}, 'after clearing');
+    const n = b.log.length; b.send({ ans: { r: 'rnd00001', q: 0, t: two } }); await b.until(m => m.kept?.t === two, 'kept', 5000, n); h.send({ clear: true }); await h.until(m => m.cleared, 'cleared'); same((await control(code, key)).hello.answers, {}, 'after clearing');
+  },
+  async 'answers: sixteen words four at a time, the same for the whole team, with four wrong goes'() {
+    const G4 = [['Birds', ['Robin', 'Swift', 'Kite', 'Crane']], ['Fish', ['Cod', 'Perch', 'Bass', 'Ray']], ['Tools', ['Saw', 'File', 'Plane', 'Level']], ['Hats', ['Bowler', 'Fez', 'Beret', 'Boater']]], sixteen = (tries, more = {}) => ({ t: 'Four fours', a: 'x', n: '', p: 4, y: 'wall', x: { g: G4.map(([n, l]) => ({ n, l })), ...(tries ? { tries } : {}) }, ...more }), w4 = i => G4[i][1], mixed = (a, b) => [...w4(a).slice(0, 3), w4(b)[0]];
+    const [code, key] = await make({ rounds: [R('rnd00001', 'Walls', [sixteen(4), sixteen(0)], { show: 'each' })] }), h = await control(code, key), a = await player(code, 'Reds'), b = await player(code, { id: a.team.id, n: 'Reds' }), c = await player(code, 'Blues'), at = { r: 'rnd00001', q: 0 }, go = async (s, g) => { const n = s.log.length; s.send({ try: { ...at, g } }); return (await s.until(m => m.tried || m.shut, 'what is said of it', 5000, n)); };
+    ok((await go(a, w4(0))).shut, 'before it is open'); h.send({ frame: frame('wall', { open: [{ id: 'rnd00001', k: 1, only: 0 }] }) }); await a.until(m => m.frame?.t === 'wall', 'open'); let x = (await go(a, mixed(0, 1))).tried; same([x.ok, x.near, x.s.n, x.s.g.length], [undefined, 1, 1, 0], 'one away'); same((await b.until(m => m.tried, 'the other phone')).tried.s.n, 1, 'the team’s other phone is told'); same((await go(b, mixed(0, 1))).tried.s.n, 1, 'the same four cost nothing');
+    x = (await go(b, w4(3))).tried; same([x.ok, x.s.m], [1, ['Hats']], 'a group, and what links it'); const t = JSON.stringify([w4(3)]); same((await a.until(m => m.ans, 'the answer')).ans.t, t, 'it is the team’s answer'); same((await h.until(m => m.ans, 'the quizmaster')).ans.t, t, 'and the quizmaster has it'); ok(!c.log.some(m => m.tried) && !/Hats|Birds/.test(JSON.stringify(c.log)), 'nobody else hears anything');
+    a.send({ ans: { ...at, t: JSON.stringify(G4.map(g => g[1])) } }); await nap(150); same((await control(code, key)).hello.answers[a.team.id].rnd00001[0], t, 'what hasn’t been found can’t be sent'); for (const [i, j] of [[0, 2], [1, 2], [1, 0]]) x = (await go(a, mixed(i, j))).tried; same(x.s.n, 4, 'four wrong goes'); x = (await go(a, w4(1))).tried; same([x.ok, x.s.g.length], [undefined, 1], 'and it is over');
+    a.close(); const d = await player(code, { id: a.team.id, n: 'Reds' }); x = (await go(d)).tried; same([x.s.n, x.s.g.length], [4, 1], 'somebody who comes back is told how far they got'); c.send({ ans: { ...at, t: JSON.stringify([w4(0), w4(1)]) } }); await c.until(m => m.kept, 'a page from before may still answer all at once');
+    h.send({ frame: frame('two', { open: [{ id: 'rnd00001', k: 2, only: 1 }] }) }); await c.until(m => m.frame?.t === 'two', 'the older one'); let n = c.log.length; c.send({ try: { r: 'rnd00001', q: 1, g: w4(0) } }); await nap(150); ok(!c.log.slice(n).some(m => m.tried), 'one from before says nothing'); c.send({ ans: { r: 'rnd00001', q: 1, t: JSON.stringify([w4(2)]) } }); await c.until(m => m.kept?.q === 1, 'and is answered as it was'); h.send({ clear: true }); await h.until(m => m.cleared, 'cleared'); h.send({ frame: frame('again', { open: [{ id: 'rnd00001', k: 1, only: 0 }] }) }); await c.until(m => m.frame?.t === 'again', 'again'); n = d.log.length; d.send({ try: at }); same((await d.until(m => m.tried, 'afterwards', 5000, n)).tried.s.n, 0, 'played again, it starts from nothing');
   },
   async 'answers: only the question that is open, timed from when it opened'() {
     const [code, key] = await make({ rounds: [R('rnd00001', 'One', [Q('Q1', 'A1'), Q('Q2', 'A2'), Q('Q3', 'A3')], { show: 'each' })] }), h = await control(code, key), p = await player(code, 'Reds'), open = (k, only) => [{ id: 'rnd00001', k, only }];
@@ -216,11 +242,11 @@ const TESTS = {
     const { photo, Quiz } = await inside(), webp = Buffer.alloc(40); webp.write('RIFF'); webp.write('WEBPVP8X', 8); webp.writeUIntLE(799, 24, 3); webp.writeUIntLE(599, 27, 3); const png = Buffer.alloc(40); Buffer.from([0x89, 80, 78, 71, 13, 10, 26, 10]).copy(png); png.write('IHDR', 12); png.writeUInt32BE(800, 16); png.writeUInt32BE(600, 20);
     same([webp, png, Buffer.from('GIF89a............')].map(b => photo(new Uint8Array(b))?.type), ['image/webp', 'image/png', undefined], 'types'); const o = photo(new Uint8Array(jpeg(640, 480, 6))); ok(photo(o.bytes) && Buffer.from(o.bytes).includes('Exif'), 'the way up is kept'); same([...o.bytes.slice(2, 6)], [255, 225, 0, 34], 'and nothing else'); png.writeUInt32BE(50000, 16); same(photo(new Uint8Array(png)), null, 'a size that would stop a phone');
     const one = Buffer.from(jpeg(640, 480)), two = photo(new Uint8Array(Buffer.concat([one, one]))); same([Buffer.from(two.bytes).includes('GPSPLACE'), two.bytes.length < one.length], [false, true], 'a second picture after the end, with the place in it'); const parts = Buffer.concat([one.subarray(0, -2), Buffer.from([255, 0, 9, 255, 0xd3, 9, 255, 0xda, 0, 5, 1, 2, 3, 8, 8, 8, 255, 217])]); ok(Buffer.from(photo(new Uint8Array(parts)).bytes).subarray(-12).equals(parts.subarray(-12)), 'one sent in several passes is whole'); same(photo(new Uint8Array(one.subarray(0, one.length - 511))), null, 'one with nothing in it');
-    const old = Date.now() - 45 * 36e5, now = Date.now(), { q, store } = object(Quiz, { quiz: { rounds: [] }, 'u:old': { at: old, size: 5 }, 'ub:old': 1, 'u:new': { at: now, size: 5 }, 'ub:new': 1, 'chat:all': [{ id: 'a', at: old }, { id: 'b', at: now }], 'chat:t': [{ id: 'c', at: old }], folk: [{ id: 'x', at: old }], 'a:t': { r: { 0: 'x' } } }); await q.alarm();
+    const old = Date.now() - 45 * 36e5, now = Date.now(), { q, store } = object(Quiz, { quiz: { rounds: [] }, 'u:old': { at: old, size: 5 }, 'ub:old': 1, 'u:new': { at: now, size: 5 }, 'ub:new': 1, 'chat:all': [{ id: 'a', at: old }, { id: 'b', at: now }], 'chat:t': [{ id: 'c', at: old }], folk: [{ id: 'x', at: old }], 'a:t': { r: { 0: 'x' } } }); await q.alarm(); ok(store.get('clean') === store.alarm, 'when is kept'); store.delete('clean');
     same([...store.keys()].sort(), ['a:t', 'chat:all', 'folk', 'quiz', 'u:new', 'ub:new'], 'what is left'); same([store.get('chat:all').length, store.get('folk').length], [1, 0], 'messages and names'); ok(store.alarm > now + 40 * 36e5 && store.alarm < now + 48 * 36e5, 'when it looks again');
   },
   async 'people: each address is a number, and the address goes nowhere'() {
-    const { Quiz } = await inside(), { q, store } = object(Quiz, { quiz: { rounds: [] } }), l = []; for (const x of ['81.2.3.4', '81.2.3.5', '81.2.3.4', '2a00:1:2:3']) l.push(await q.house(x)); same(l, ['1', '2', '1', '3'], 'numbers'); ok(!/81\.2|2a00/.test(JSON.stringify([...store])), 'an address was kept'); await q.alarm(); ok(!store.has('homes'), 'kept once everyone has gone');
+    const { Quiz } = await inside(), { q, store } = object(Quiz, { quiz: { rounds: [] } }), l = []; for (const x of ['81.2.3.4', '81.2.3.5', '81.2.3.4', '2a00:1:2:3']) l.push(await q.house(x)); same(l, ['1', '2', '1', '3'], 'numbers'); ok(!/81\.2|2a00/.test(JSON.stringify([...store])), 'an address was kept'); await q.tidy(); ok(!store.has('homes'), 'kept once everyone has gone');
   },
   async 'people: links opened by the version before, a name kept while someone is about, and nobody without letters'() {
     const { Quiz } = await inside(), folk = [{ id: 'ann', key: 'k', n: 'Ann', team: 't1', at: Date.now() - 40 * 36e5 }], link = (a, got = []) => { let att = structuredClone(a); return { readyState: 1, got, send(t) { got.push(JSON.parse(t)); }, close(c) { this.shut = c; }, serializeAttachment(x) { att = structuredClone(x); }, deserializeAttachment: () => structuredClone(att) }; };
@@ -244,13 +270,18 @@ const TESTS = {
     const [, z] = await call('GET', '/api/quiz?code=' + code, undefined, key); await call('PUT', '/api/quiz?code=' + code, { quiz: { ...z.quiz, chat: false }, rev: z.rev }, key); await a.until(m => m.typed === false, 'told that they are off'); a.send({ chat: { t: 'x', to: 'team' } }); await a.until(m => m.nochat === 'off', 'refused'); const q = await player(code); same([q.hello.typed, q.hello.chats], [false, undefined], 'someone new');
   },
   // ---- People and teams
+  async 'people: someone who comes late to a mixed quiz goes into the smallest team'() {
+    const [code, key] = await make({ sides: 'mix' }), h = await control(code, key), l = await Promise.all([0, 1, 2].map(() => player(code))); for (const [i, n] of ['Ann', 'Bob', 'Cat'].entries()) l[i].send({ name: n, seat: 1 }); await l[0].until(m => m.people?.length === 3, 'three people'); ok(!l.some(p => p.log.some(m => m.side)), 'in a team before the start');
+    h.send({ here: true }); const w = Object.fromEntries((await h.until(m => m.here, 'who is here')).people.map(x => [x.n, x.id])); h.send({ ops: [[['order'], []], [['who'], 'main'], [['on'], Date.now()]] }); h.send({ sides: [{ n: 'Holly', who: [w.Ann, w.Bob] }, { n: 'Ivy', who: [w.Cat] }] }); await l[2].until(m => m.side, 'mixed');
+    const quiet = await player(code); quiet.send({ name: 'Dan' }); const late = await player(code); late.send({ name: 'Eve', seat: 1 }); same((await late.until(m => m.wait, 'a team for Eve')).wait.n, 'Ivy', 'the smallest'); await letIn(late, 0); await late.until(m => m.team, 'and its answers'); await nap(80); ok(!quiet.log.some(m => m.side), 'someone watching was moved');
+  },
   async 'people: names beside teams, who is here, and mixing into teams that lasts'() {
     const [code, key] = await make({ sides: 'mix' }), h = await control(code, key), names = ['Ann', 'Bob', 'Cat', 'Dan'], l = await Promise.all(names.map(() => player(code))); l.forEach((p, i) => p.send({ name: names[i] })); const list = async () => { const n = h.log.length; h.send({ here: true }); return (await h.until(m => m.here, 'who is here', 5000, n)).people; };
     await l[0].until(m => m.people?.length === 4, 'the people list'); same(l[0].log.filter(m => m.people).at(-1).people.sort((a, b) => a.n < b.n ? -1 : 1), names.map(n => ({ n, team: '' })), 'names and teams only'); const p = await list(); same(p.map(x => x.n).sort(), names, 'names at the controls'); ok(p.every(x => /^[a-z0-9]{8}$/.test(x.id) && x.home === p[0].home && /^\d{1,3}$/.test(x.home)), 'places, all in one home'); same([l[0].hello.sides, (await player((await make())[0])).hello.sides], ['mix', undefined], 'how people play');
     h.send({ ops: [[['order'], []], [['who'], 'main']] }); const w = Object.fromEntries(p.map(x => [x.n, x.id])); h.send({ sides: [{ n: 'Holly', who: [w.Ann, w.Bob] }, { n: 'Ivy', who: [w.Cat, w.Dan] }] }); const side = (await l[0].until(m => m.side, 'being moved')).side; same(side.n, 'Holly', 'the team'); await l[0].until(m => m.team?.id === side.id, 'and its answers'); const ivy = (await l[3].until(m => m.side, 'being moved')).side;
     await nap(80); const sync = (await control(code, key)).hello.sync; same(sync.order.map(id => sync.tn[id]), ['Holly', 'Ivy'], 'teams in the scores'); h.send({ ops: [[['tp', side.id, 'x'], 5]], frame: frame('q', { open: [{ id: 'rnd00001', k: 1 }] }) }); await nap(50); l[0].send({ ans: { r: 'rnd00001', q: 0, t: 'ours' } }); await l[1].until(m => m.ans?.t === 'ours', 'the team’s answer');
     // Cat's screen drops, everyone is mixed again, and Cat comes back saying the old team. Dan's comes back with its place and no team
-    const cat = l[2], place = l[3].hello.place; cat.close(); l[3].close(); await nap(80); h.send({ sides: [{ n: 'Holly', who: [w.Ann, w.Cat] }, { n: 'Oak', who: [w.Bob, w.Dan] }] }); await l[1].until(m => m.side?.n === 'Oak', 'moved again'); const back = await player(code); back.send({ name: 'Cat' }); back.send({ join: { id: ivy.id, n: 'Ivy' } }); await back.until(m => m.side?.id === side.id, 'Cat in her new team'); same((await back.until(m => m.team?.id === side.id, 'the team')).mine.rnd00001, { 0: 'ours' }, 'its answers');
+    const cat = l[2], place = l[3].hello.place; cat.close(); l[3].close(); await nap(80); h.send({ sides: [{ n: 'Holly', who: [w.Ann, w.Cat] }, { n: 'Oak', who: [w.Bob, w.Dan] }] }); await l[1].until(m => m.side?.n === 'Oak', 'moved again'); const back = await player(code, null, { place: cat.hello.place }); back.send({ name: 'Cat', place: cat.hello.place }); back.send({ join: { id: ivy.id, n: 'Ivy' } }); await back.until(m => m.side?.id === side.id, 'Cat in her new team'); same((await back.until(m => m.team?.id === side.id, 'the team')).mine.rnd00001, { 0: 'ours' }, 'its answers');
     const dan = await player(code); dan.send({ name: 'Dan', place }); dan.send({ join: { id: ivy.id, n: 'Ivy' } }); await dan.until(m => m.side?.n === 'Oak', 'Dan in his'); await nap(80); const now = await list(), end = (await control(code, key)).hello.sync; same(now.map(x => [x.n, x.id === w[x.n], end.tn[x.team]]).sort(), [['Ann', true, 'Holly'], ['Bob', true, 'Oak'], ['Cat', true, 'Holly'], ['Dan', true, 'Oak']], 'everyone in their place'); same([end.order[0], end.tp[side.id].x], [side.id, 5], 'the team that carried on kept its points');
     dan.close(); back.close(); l[1].close(); await nap(700); same(l[0].log.filter(m => m.people).at(-1).people, [{ n: 'Ann', team: side.id }], 'the list once they have left');
   },
@@ -342,6 +373,25 @@ const TESTS = {
     h.send({ ops: [[['who'], 'main'], [['pos'], 'rrnd00001']], frame: frame('trick', { rid: 'rnd00002', clues: { ask: true, id: 'rnd00002', n: 'Two' }, open: [{ id: 'rnd00002', k: 2 }, { id: 'b-rnd00002', k: 1 }] }) }); await p.until(m => m.frame?.t === 'trick', 'screen');
     h.send({ frame: frame('again', { clues: { ask: true, id: 'rnd00002', n: 'Two' }, open: [{ id: 'rnd00002', k: 2 }] }) }); await p.until(m => m.frame?.t === 'again', 'screen'); await h2.until(m => m.frame?.t === 'again', 'screen'); ok(!/HIDDENOPTION|Q3|Q4|"b1"/.test(JSON.stringify([p.log, h2.log, h.log])), 'something of round two got out');
   },
+  // ---- Coming back to questions
+  async 'back: words and pictures of open rounds go as far as they have been asked, and another’s only once it has begun'() {
+    const pic = 'a'.repeat(20), [code, key] = await make({ rounds: [R('rnd00001', 'One', [Q('Q1', 'A1')]), R('rnd00002', 'Two', [{ ...Q('ASKEDTWO', 'A3'), m: { k: 'pic', id: pic, name: 'FILENAME' } }, Q('UNASKED', 'A4')], { show: 'each', open: 'end' })] }), sam = await second(code, key), h = await control(code, key), s = await control(code, sam.key), p = await player(code, 'Reds'), two = o => ({ id: 'rnd00002', k: 2, told: 1, till: 'end', ...o });
+    h.send({ frame: frame('early', { open: [two()] }) }); await p.until(m => m.frame?.t === 'early', 'screen'); ok(!/ASKEDTWO|UNASKED/.test(JSON.stringify([p.log, h.log])), 'a round that has not begun');
+    h.send({ ops: [[['who'], sam.id]] }); await nap(50); s.send({ frame: frame('two', { rid: 'rnd00002', open: [{ id: 'rnd00002', k: 1, t: ['ASKEDTWO'] }] }) }); await p.until(m => m.frame?.t === 'two', 'screen'); s.send({ ops: [[['who'], 'main']] }); await nap(50); h.send({ frame: frame('back', { open: [two()] }) });
+    const o = (await p.until(m => m.frame?.t === 'back', 'screen')).frame.open[0]; same([o.t, o.m, o.till], [['ASKEDTWO'], [{ k: 'pic', id: pic }], 'end'], 'what players get'); ok(!/UNASKED|SECRET|FILENAME/.test(JSON.stringify([p.log, h.log])), 'more than that'); ok((await call('GET', '/api/quiz?code=' + code, undefined, key))[1].quiz.rounds[1].open === 'end', 'when another’s round closes is known');
+  },
+  async 'back: a mark to come back is shared by the team alone, and what is left is counted without being shown'() {
+    const [code, key] = await make(), sam = await second(code, key), h = await control(code, key), s = await control(code, sam.key), a = await player(code, 'Reds'), b = await player(code, 'Reds'), c = await player(code, 'Blues'), open = [{ id: 'rnd00002', k: 2 }];
+    h.send({ ops: [[['who'], sam.id]] }); await nap(50); s.send({ frame: frame('two', { k: 'title', rid: 'rnd00002', open }) }); await a.until(m => m.frame?.t === 'two', 'screen'); a.send({ ans: { r: 'rnd00002', q: 1, t: 'PRIVATE' } }); a.send({ ans: { r: 'f-rnd00002', q: 1, t: '1' } }); await b.until(m => m.ans?.r === 'f-rnd00002', 'the mark on the other device');
+    a.send({ ans: { r: 'f-rnd00002', q: 0, t: 'rubbish' } }); await a.until(m => m.shut?.r === 'f-rnd00002', 'a mark that isn’t one'); a.send({ ans: { r: 'f-rnd00001', q: 0, t: '1' } }); await a.until(m => m.shut?.r === 'f-rnd00001', 'a mark on a closed round'); ok(!/f-rnd/.test(JSON.stringify([c.log, h.log, s.log])), 'a mark went further');
+    h.send({ still: true }); const n = (await h.until(m => m.still, 'the count')).still; same(n.rnd00002, { [a.team.id]: 1 }, 'the count'); ok(!JSON.stringify(h.log).includes('PRIVATE'), 'the main quizmaster saw an answer');
+    // The other quizmaster can open or close their round while the main one has the controls, and nothing else
+    h.send({ ops: [[['who'], 'main']] }); await nap(50); s.send({ ops: [[['keep', 'rnd00002'], 0], [['pos'], 'x']] }); await h.until(m => m.ops?.some(([p, v]) => p[0] === 'keep' && v === 0), 'closing it'); ok(!h.log.some(m => m.ops?.some(([p, v]) => p[0] === 'pos' && v === 'x')), 'the place moved');
+  },
+  async 'back: an answer to a question opened again after its time earns nothing for quickness'() {
+    const [code, key] = await make(), h = await control(code, key), a = await player(code, 'Reds'); h.send({ frame: frame('on', { rid: 'rnd00004', open: [{ id: 'rnd00004', k: 3, late: 2 }] }) }); await a.until(m => m.frame?.t === 'on', 'screen');
+    a.send({ ans: { r: 'rnd00004', q: 0, t: 'late' } }); a.send({ ans: { r: 'rnd00004', q: 2, t: 'prompt' } }); const x = (await h.until(m => m.ans?.t === 'late', 'answer')).ans.at, y = (await h.until(m => m.ans?.t === 'prompt', 'answer')).ans.at; ok(x > 1e9, 'the late one: ' + x); ok(y < 20000, 'the one on the screen: ' + y);
+  },
   async 'secrets: options of another’s round stop at the last question asked'() {
     const [code, key] = await make({ rounds: [R('rnd00001', 'One', [Q('Q1', 'A1')]), R('rnd00002', 'Two', [Q('Q3', 'A3', ['first', 'z']), Q('Q4', 'A4', ['UNASKED', 'z'])], { show: 'each' })] }), sam = await second(code, key), h = await control(code, key), s = await control(code, sam.key), p = await player(code, 'Reds');
     h.send({ ops: [[['who'], sam.id]] }); await nap(50); s.send({ frame: frame('Q3', { rid: 'rnd00002', open: [{ id: 'rnd00002', k: 1, o: [['first', 'z', 'x']] }] }) }); await p.until(m => m.frame?.t === 'Q3', 'screen');
@@ -378,6 +428,39 @@ const TESTS = {
     same(s.shut?.code, 4001, 'the open page'); same((await call('GET', '/api/quiz?code=' + code, undefined, sam.key))[0], 403, 'the old code'); same((await call('GET', '/api/quiz?code=' + code, undefined, o.masters[0].key))[0], 200, 'the new code');
     same((await call('GET', '/api/quiz?code=' + code, undefined, 'x'))[0], 403, 'no code'); same((await call('DELETE', '/api/quiz?code=' + code, undefined, o.masters[0].key))[0], 403, 'someone else deleting the quiz');
   },
+  // ---- The second way in
+  async 'second way: from requests to a WebSocket and back in the middle of everything, in order, and nobody notices'() {
+    const [code, key] = await make({ chat: true }), h = await control(code, key), Real = WebSocket, after = QuizLink.after, open = [{ id: 'rnd00004', k: 10 }]; let tries = 0, blocked = true;
+    globalThis.WebSocket = class extends Real { constructor(u) { tries++; if (blocked) throw new Error('blocked'); super(u); } }; QuizLink.after = [700, 100];
+    try {
+      const links = [], p = screen(code, { way: 'any' }); links.push(p.w); await p.open; p.hello = await p.until(m => 'frame' in m, 'first screen'); p.send({ name: 'Ann' }); p.send({ join: { n: 'Reds' } }); await letIn(p, 0); const team = (await p.until(m => m.team, 'team')).team; same(p.w.way, 'stream', 'the way in');
+      await h.until(m => m.players === 1, 'counted'); await nap(500); const from = h.log.length; let n = 0, k = 0; const id = setInterval(() => { h.send({ frame: frame('N' + n++, { open }) }); p.send({ ans: { r: 'rnd00004', q: k % 10, t: 'A' + k++ } }); if (n === 60) blocked = false; }, 15);
+      for (const end = Date.now() + 9000; Date.now() < end && p.w.way !== 'web'; await nap(20)); await nap(500); clearInterval(id); same(p.w.way, 'web', 'the way after'); await p.until(m => m.frame?.t === 'N' + (n - 1), 'the last screen'); await p.until(m => m.kept?.t === 'A' + (k - 1), 'the last answer'); await h.until(m => m.ans?.t === 'A' + (k - 1), 'the last answer at the control page'); ok(tries > 1 && n > 80, `moved in the middle (${tries} tries, ${n} screens)`);
+      same(p.log.filter(m => m.frame?.t).map(m => m.frame.t), Array.from({ length: n }, (_, i) => 'N' + i), 'every screen once, in order'); same(p.log.filter(m => m.kept).map(m => m.kept.t), Array.from({ length: k }, (_, i) => 'A' + i), 'every answer once, in order'); same(h.log.filter(m => m.ans).map(m => m.ans.t), Array.from({ length: k }, (_, i) => 'A' + i), 'answers at the control page');
+      ok(!h.log.slice(from).some(m => 'players' in m && m.players !== 1), 'the number of screens flickered'); ok(!p.shut, 'the page was told of a gap'); h.send({ here: true }); same((await h.until(m => m.here, 'who is here')).people.map(p => [p.n, p.team]), [['Ann', team.id]], 'the same person'); p.close();
+    } finally { globalThis.WebSocket = Real; QuizLink.after = after; kept.clear(); }
+  },
+  async 'second way: a quizmaster and players on every way in play together, and a buzzer is fair'() {
+    const [code, key] = await make(), h = screen(code, { way: 'poll' }); await h.open; h.send({ key }); await h.until(m => m.host, 'let in'); const l = []; for (const way of ['stream', 'poll', '']) l.push(await player(code, 'Team ' + (way || 'web'), { way }));
+    h.send({ ops: [[['who'], 'main']] }); await nap(300); const wins = {}; let slow = 0;
+    for (let i = 0; i < 12; i++) { h.send({ buzzer: { on: true, id: 'z' + i } }); await Promise.all(l.map(p => p.until(m => m.buzzer?.id === 'z' + i, 'open'))); await nap(30); const first = l[i % 3], t = performance.now(); first.send({ buzz: 'z' + i }); await nap(45); l.filter(p => p !== first).forEach(p => p.send({ buzz: 'z' + i })); const b = (await h.until(m => m.buzz?.race === 'z' + i, 'a winner')).buzz; slow = Math.max(slow, performance.now() - t); if (b.id === first.team.id) wins[i % 3] = (wins[i % 3] || 0) + 1; }
+    ok(Object.values(wins).reduce((a, b) => a + b, 0) >= 11, 'first to press, by 45 ms, wins on each way: ' + JSON.stringify(wins)); ok(slow < 900, 'the winner is known soon: ' + slow.toFixed(0));
+  },
+  async 'second way: a message sent twice counts once, a stranger’s token opens nothing, and one that stops asking has gone (takes a while)'() {
+    const [code, key] = await make(), h = await control(code, key), ask = async b => { const r = await fetch(`${API}/link/${code}`, { method: 'POST', body: JSON.stringify(b) }); return [r.status, (await r.text()).split('\n').filter(Boolean).map(x => JSON.parse(x))]; }, [, first] = await ask({ open: 1 }), s = first[0].s; ok(/^[a-z0-9]{32}$/.test(s), 'a token'); same(first[1][0], 1, 'the first message'); await h.until(m => m.players === 1, 'counted');
+    const m = [JSON.stringify({ name: 'Ann' }), JSON.stringify({ join: { n: 'Reds' } }), JSON.stringify({ chat: { t: 'hello', to: 'all' } })]; same(await Promise.all([ask({ s, n: 1, m }), ask({ s, n: 1, m })]).then(l => l.map(x => x[1][0].up)), [3, 3], 'the same twice at once'); await ask({ s, n: 1, m }); await nap(100); same(h.log.filter(m => m.chat).length, 1, 'one message');
+    same((await ask({ s: 'x'.repeat(32), got: 0 }))[0], 410, 'a token that isn’t one'); same((await ask({ s, now: JSON.stringify({ chat: { t: 'jump', to: 'all' } }) }))[0], 200, 'only a press may jump the queue'); same((await fetch(`${API}/link/${code}`, { method: 'POST', body: 'rubbish' })).status, 400, 'rubbish'); same((await ask({ s, got: 0 }))[1].slice(0, 1), first.slice(1, 2), 'nothing is dropped until it is known to have arrived'); same((await fetch(`${API}/link/ZZZZZ`, { method: 'POST', body: '{"open":1}' })).status, 404, 'no quiz');
+    await nap(700); const all = (await ask({ s, got: 0 }))[1], last = all.at(-1)[0], t = performance.now(), wait = ask({ s, got: last }); await nap(300); h.send({ frame: frame('now') }); const got = (await wait)[1]; ok(got.length === 1 && got[0][0] === last + 1 && JSON.parse(got[0][1]).frame.t === 'now' && performance.now() - t < 900, 'a request that waits is answered at once'); ok(!h.log.some(m => m.chat?.t === 'jump'), 'something jumped the queue');
+    const n = h.log.length; await h.until(m => m.players === 0, 'gone', 45000, n); same((await ask({ s, got: 0 }))[0], 410, 'what it is told if it comes back');
+  },
+  async 'second way: a quiz nobody has touched for hours lets these screens go, and one in use never does (takes a while)'() {
+    const { Quiz } = await inside(), z = quiz(), clock = Date.now; try {
+      const { q } = object(Quiz, { lock: 'x', quiz: z, rev: 1 }), ask = async b => (await (await q.fetch(new Request('https://quiz/link/ABABA', { method: 'POST', body: JSON.stringify(b) }))).text()).split('\n').filter(Boolean).map(x => JSON.parse(x)), s = (await ask({ open: 1 }))[0].s, last = (await ask({ s, got: 0 })).at(-1)[0];
+      let wait = ask({ s, got: last }); Date.now = () => clock() + 2.5 * 36e5; await ask({ s, n: 1, m: ['{"chat":{"t":"still here","to":"all"}}'] }); Date.now = () => clock() + 5 * 36e5; await nap(6000); same(q.all().length, 1, 'two and a half hours after a message'); await wait;
+      wait = ask({ s, got: 99 }); Date.now = () => clock() + 6 * 36e5; same((await wait).at(-1).shut, [4009, 'quiet'], 'after more than three'); same(q.all().length, 0, 'screens left');
+      const again = (await ask({ open: 'again' }))[0].s; await nap(600); const a = ask({ s: again, got: 99 }); Date.now = () => clock() + 6 * 36e5 + 25000; same((await a).at(-1)?.shut?.[0], 4009, 'one that looks in is let go again soon'); same(q.stands.size > 0, true, 'kept for a moment, to hear why');
+    } finally { Date.now = clock; }
+  },
   async 'secrets: a sign-in code can’t be guessed by trying many at once'() {
     const email = `t${Date.now()}@example.com`; const [s] = await call('POST', '/api/signin', { email }); if (![200, 502].includes(s)) return say.push(`   skipped: this copy gave ${s} for a code`);
     const l = await Promise.all(Array.from({ length: 30 }, (_, i) => call('POST', '/api/signin', { email, code: String(i).padStart(6, '0') }))); same(l.filter(([, o]) => o.error === 'code').length, 5, 'wrong codes looked at'); same(l.filter(([, o]) => o.token).length, 0, 'let in');
@@ -389,11 +472,11 @@ const TESTS = {
   },
   async 'handing over: someone asked while their phone was asleep is asked when it wakes'() {
     const [code, key] = await make(), h = await control(code, key), p = await player(code, 'Reds'); p.close(); await nap(80); h.send({ offer: { round: 'rnd00001', to: 't:' + p.team.id } }); await nap(80);
-    const q = await player(code, { id: p.team.id, n: 'Reds' }), o = await q.until(m => m.offer, 'the question'); q.send({ take: o.offer.id }); const as = await q.until(m => m.key, 'a code'); const g = await h.until(m => m.given, 'the round moving'); same(g.given.to, as.as, 'who has it');
+    const q = await player(code, { id: p.team.id, n: 'Reds' }, { place: p.hello.place }), o = await q.until(m => m.offer, 'the question'); q.send({ take: o.offer.id }); const as = await q.until(m => m.key, 'a code'); const g = await h.until(m => m.given, 'the round moving'); same(g.given.to, as.as, 'who has it');
   },
   async 'handing over: the question still says who is asking after the service has slept (takes a while)'() {
     const [code, key] = await make(), h = await control(code, key), p = await player(code, 'Reds'); p.close(); await nap(80); h.send({ offer: { round: 'rnd00001', to: 't:' + p.team.id } }); await nap(200); h.close(); await nap(13000);
-    const q = await player(code, { id: p.team.id, n: 'Reds' }), o = await q.until(m => m.offer, 'the question'); same([o.offer.n, o.offer.round], ['Alex', 'One'], 'who and what');
+    const q = await player(code, { id: p.team.id, n: 'Reds' }, { place: p.hello.place }), o = await q.until(m => m.offer, 'the question'); same([o.offer.n, o.offer.round], ['Alex', 'One'], 'who and what');
   },
   // ---- The call, without media
   async 'call: a place is held while a link drops, and a second page gets a place of its own'() {
@@ -404,6 +487,132 @@ const TESTS = {
     const d = await player(code, 'Reds'), taken = await d.ask('join', { name: 'Ann', token: j.token }); same(taken.id, j.id, 'the place on the newer page'); await c.until(m => m.rtc?.moved, 'the older page being told');
     await d.ask('leave'); await nap(200); ok(!b.log.filter(m => m.rtc?.people).at(-1).rtc.people.some(p => p.id === j.id), 'still there after leaving');
     await h.ask('talk', { held: k.id, on: true }); ok((await b.until(m => m.rtc?.talk?.held?.includes(k.id), 'mute')), 'mute');
+  }
+  ,
+  // ---- What brings people together
+  async 'second way: a link waiting to take over does nothing else, has a limit, and is closed (takes a while)'() {
+    const [code, key] = await make(), h = await control(code, key), l = [], late = () => new Promise(y => { const w = new WebSocket(`${API.replace(/^http/, 'ws')}/live/${code}?later=1`), s = { w, got: [], shut: 0 }; w.onmessage = e => s.got.push(e.data); w.onclose = e => { s.shut = e.code; y(s); }; w.onopen = () => y(s); });
+    const a = await late(); a.w.send(JSON.stringify({ join: { n: 'Hidden' } })); a.w.send(JSON.stringify({ key })); a.w.send(JSON.stringify({ chat: { t: 'x', to: 'all' } })); await nap(300); same([a.got, h.log.some(m => /Hidden/.test(JSON.stringify(m)))], [[], false], 'something said before taking over');
+    for (let i = 0; i < 300; i += 25) l.push(...await Promise.all(Array.from({ length: 25 }, late))); await nap(500); const open = l.filter(s => s.w.readyState === 1).length; ok(open > 200 && open <= 260, 'open at once: ' + open);
+    await nap(21000); same(l.filter(s => s.w.readyState === 1).length, 0, 'left after twenty seconds'); ok((await player(code, 'Reds')).team, 'a player afterwards');
+  },
+  async 'together: an invitation says when, takes names, and never says who a name belongs to'() {
+    const [code, key] = await make({ wait: true, group: 'x'.repeat(20) }), a = await player(code), b = await player(code), ID = 'a'.repeat(16);
+    same([a.hello.about.t, a.hello.about.me, a.hello.about.when, a.hello.about.wait, a.hello.about.on], ['Test', 'Alex', 1800000000000, true, false], 'about'); ok(!JSON.stringify(a.hello).includes('x'.repeat(20)), 'the group’s address got out');
+    a.send({ party: { id: ID, coming: ' Sam\u202e ' } }); await b.until(m => m.guests?.[0] === 'Sam', 'the name'); ok(!JSON.stringify(b.log).includes(ID), 'a device’s number got out');
+    b.send({ party: { id: 'b'.repeat(16), ice: [0, 1] } }); await nap(150); ok(!b.log.some(m => m.ice?.[0][1].length), 'an answer without a name counted');
+    a.send({ party: { id: ID, ice: [0, 1] } }); await b.until(m => m.ice?.[0][1][0] === 'Sam', 'who chose what'); a.send({ party: { id: ID, ice: [0, 0] } }); same((await b.until(m => m.ice?.[0][0][0] === 'Sam', 'changed')).ice[0], [['Sam'], []], 'one choice each');
+    const h = await control(code, key); same(h.hello.guests.map(g => g.n), ['Sam'], 'for the quizmaster'); h.send({ party: { off: h.hello.guests[0].id } }); same((await b.until(m => m.guests?.length === 0, 'taken off')).ice[0], [[], []], 'its choices went too');
+  },
+  async 'together: an old quiz takes no names'() {
+    const [code] = await make(), a = await player(code); ok(a.hello.about.wait === false, 'wait'); a.send({ party: { id: 'a'.repeat(16), coming: 'Sam' } }); await nap(200); ok(!a.log.some(m => m.guests?.length), 'a name was taken');
+  },
+  async 'together: someone alone is offered to the main quizmaster and moved'() {
+    const [code, key] = await make(), m = await second(code, key), h = await control(code, key), o = await control(code, m.key), a = await player(code, 'Kitchen'), b = await player(code, 'Sam');
+    b.send({ name: 'Sam' }); b.send({ party: { lone: true } }); const l = (await h.until(m => m.lone?.length, 'asked')).lone; same([l.length, l[0].n], [1, 'Sam'], 'who'); await nap(100); ok(!o.log.some(m => m.lone), 'another quizmaster was told'); ok(!a.log.some(m => m.lone), 'a player was told');
+    h.send({ sides: [{ id: a.team.team?.id || a.team.id, n: 'Kitchen', who: [l[0].id] }] }); ok((await b.until(m => m.side, 'moved')).side.n === 'Kitchen', 'team'); await h.until(m => m.lone?.length === 0, 'off the list');
+  },
+  async 'together: a page keeps only what a team agreed to, and gives it up again'() {
+    const [code, key] = await make(), h = await control(code, key), a = await player(code, 'Yes'), b = await player(code, 'No'), id = x => x.team.team?.id || x.team.id, m = await second(code, key);
+    a.send({ party: { may: true } }); await nap(100); ok(!h.log.some(m => m.may && Object.keys(m.may).length), 'a yes before anyone asked');
+    h.send({ party: { ask: 1 } }); await a.until(m => m.asking, 'asked'); a.send({ party: { may: true } }); b.send({ party: { may: false } }); await h.until(m => m.may && Object.keys(m.may).length === 2, 'both');
+    const body = { rows: [{ n: 'Yes', s: 3, p: '1' }], all: { n: 1, of: 2, only: [{ n: 'Yes', q: 'Q' }] }, best: [{ team: id(a), q: 'Q1', v: 'A herring' }, { team: id(b), q: 'Q1', v: 'NOTAGREED' }] };
+    same((await call('POST', '/api/evening?code=' + code, body, m.key))[0], 403, 'another quizmaster'); same((await call('POST', '/api/evening?code=' + code, body, 'aaaa-bbbb-cccc'))[0], 403, 'no key');
+    const [, p] = await call('POST', '/api/evening?code=' + code, body, key); await b.until(m => m.page?.group === p.group, 'told'); const page = async () => (await call('GET', '/api/group?id=' + p.group))[1];
+    let e = await page(); same(e.evenings[0].best.map(x => x.v), ['A herring'], 'kept'); ok(!JSON.stringify(e).includes(id(a)) && !JSON.stringify(e).includes('SECRET'), 'something private is on the page');
+    await call('POST', '/api/evening?code=' + code, body, key); same((await page()).evenings.length, 1, 'kept twice');
+    a.send({ party: { may: false } }); await nap(200); same((await page()).evenings[0].best, [], 'given up'); same((await call('DELETE', '/api/evening?code=' + code, undefined, key))[1], { ok: true }, 'taken down'); same((await page()).evenings, [], 'gone');
+    await call('POST', '/api/evening?code=' + code, body, key); h.send({ clear: true }); await a.until(m => m.cleared, 'cleared'); const [x] = (await page()).evenings, [c2, k2] = await make({ group: p.group }); same((await call('DELETE', `/api/evening?code=${c2}&id=${x.id}`, undefined, k2))[1], { ok: false }, 'someone else’s'); same((await call('DELETE', `/api/evening?code=${code}&id=${x.id}`, undefined, key))[1], { ok: true }, 'an older one'); same((await call('GET', '/api/group?id=' + 'q'.repeat(20)))[0], 404, 'a guess');
+    await call('POST', '/api/evening?code=' + code, body, key); same((await page()).evenings.length, 1, 'kept again'); await call('DELETE', '/api/quiz?code=' + code, undefined, key); same((await page()).evenings, [], 'gone with its quiz');
+    const [c3, k3] = await make({ group: p.group }); await call('POST', '/api/evening?code=' + c3, body, k3); same((await call('GET', '/api/evening?code=' + c3, undefined, k3))[1], { group: p.group, pages: 1 }, 'counted'); await call('DELETE', '/api/quiz?code=' + c3 + '&pages=keep', undefined, k3); same((await page()).evenings.length, 1, 'left up when asked');
+  },
+  async 'together: the results page has every round as it was played, and nothing of it while the quiz can be played any time'() {
+    const Q = (t, a, x) => ({ t, a, n: '', ...x }), [code, key] = await make({ rounds: [R('rnd00001', 'Mine', [Q('Q1', 'ANSWERONE'), { t: '', a: '', n: '' }, Q('Q2', 'ANSWERTWO')], { bonus: Q('Bonus', 'ANSWERBONUS') }), R('rnd00002', 'Hers', [Q('Q3', 'ANSWERTHREE'), Q('Q4', 'NEVERASKED')]), R('rnd00003', 'Later', [Q('Q5', 'NOTYET')])] }), m = await second(code, key, 'rnd00002'), h = await control(code, key), a = await player(code, 'Reds'), b = await player(code, 'Blues'), id = x => x.team.team?.id || x.team.id;
+    const body = { rows: [{ n: 'Reds', s: 4, p: '1' }, { n: 'Blues', s: 1, p: '2' }], rounds: [{ id: 'rnd00001', of: 2, p: [2, 1], q: [[0, 2, 2], [1, 1, 2, 'Reds']] }, { id: 'rnd00001', bonus: true, of: 1, p: [1, 0], q: [[0]] }, { id: 'rnd00002', of: 2, p: [1, 0], q: [[0, 1, 2], [1, 0, 2]] }, { id: 'nosuchrd', p: [1, 1], q: [[0]] }], best: [{ team: id(a), r: 'rnd00002', i: 0, v: 'A teapot' }], quick: { n: 'Reds', q: 'Q1', ms: 1500 } };
+    h.send({ ops: [[['reach', 'rnd00001'], 2], [['reach', 'rnd00002'], 1], [['pos'], 'board'], [['done'], { at: Date.now(), w: ['Reds'], l: [['Reds', 4, '1']], n: 2 }], [['order'], [id(a), id(b)]]], n: 1 }); await h.until(m => m.got === 1, 'the end');
+    h.send({ party: { ask: 1 } }); await a.until(m => m.asking, 'asked'); a.send({ party: { may: true } }); await h.until(m => m.may && Object.keys(m.may).length, 'a yes');
+    const [, p] = await call('POST', '/api/evening?code=' + code, body, key), at = async (more = '') => (await call('GET', `/api/group?id=${p.group}&ev=${p.id}${more}`))[1], e = (await at()).evenings[0];
+    same(e.rounds.map(r => [r.n, r.by, !!r.bonus, r.p, r.q.map(q => [q.t, q.a, q.got, q.only])]), [['Mine', 'Alex', false, [2, 1], [['Q1', 'ANSWERONE', 2, undefined], ['Q2', 'ANSWERTWO', 1, 'Reds']]], ['Mine', 'Alex', true, [1, 0], [['Bonus', 'ANSWERBONUS', undefined, undefined]]], ['Hers', m.n, false, [1, 0], [['Q3', 'ANSWERTHREE', 1, undefined]]]], 'the rounds, with who ran them'); same(e.best.map(x => [x.q, x.v]), [['Q3', 'A teapot']], 'the question somebody else asked'); ok(!/NEVERASKED|NOTYET/.test(JSON.stringify(e)), 'a question nobody was asked');
+    const c = await player(code); same([c.hello.about.done.w, c.hello.page], [['Reds'], p], 'someone who opens the link afterwards'); const mine = (await call('GET', '/api/quiz?code=' + code, undefined, key))[1]; same([mine.page, mine.sync.done.w], [p, ['Reds']], 'the list of quizzes'); ok(!/ANSWERTHREE/.test(JSON.stringify(mine)), 'another quizmaster’s answers');
+    const again = (await call('GET', '/api/quiz?played=1&code=' + code, undefined, key))[1].quiz.rounds; same([!!again[1].hid, !!again[2].hid], [true, false], 'a round that wasn’t finished stays hidden'); h.send({ ops: [[['reach', 'rnd00002'], 2]], n: 2 }); await h.until(m => m.got === 2, 'all of it'); ok(/NEVERASKED/.test(JSON.stringify((await call('GET', '/api/quiz?played=1&code=' + code, undefined, key))[1])), 'all of a round that was'); ok(!/ANSWERONE/.test(JSON.stringify((await call('GET', '/api/quiz?played=1&code=' + code, undefined, m.key))[1])), 'only for the main quizmaster');
+    // Open to people who missed it. The other quizmaster's round has been heard, so nobody has to be asked
+    const { quiz: z, rev } = mine; await call('PUT', '/api/quiz?code=' + code, { quiz: { ...z, any: { on: true, show: 'each' } }, rev }, key); await call('POST', '/api/any?code=' + code, { op: 'open' }, key);
+    const shut = await at(), one = await at('&one'); ok(shut.evenings[0].any && shut.evenings[0].rounds.length === 3, 'the story stays'); ok(![shut, one].some(x => /ANSWER|teapot|"Q\d/.test(JSON.stringify(x))), 'an answer was given away: ' + JSON.stringify(shut).match(/ANSWER\w+|teapot|"Q\d/)); ok((await player(code)).hello.about.done.any, 'and they are shown the way');
+    const o = (await call('GET', '/api/quiz?code=' + code, undefined, key))[1]; await call('PUT', '/api/quiz?code=' + code, { quiz: { ...o.quiz, any: { on: false } }, rev: o.rev }, key); ok(/ANSWERONE/.test(JSON.stringify(await at())), 'back when it closes');
+    // An earlier evening of the same people is only its scores until it is asked for
+    const [c2, k2] = await make({ group: p.group, title: 'Second' }); await nap(20); await call('POST', '/api/evening?code=' + c2, { rows: [{ n: 'Reds', s: 1, p: '1' }] }, k2); const l = (await call('GET', '/api/group?id=' + p.group))[1].evenings; same(l.map(e => [e.title, !!e.full, e.best.length]), [['Second', true, 0], ['Test', false, 0]], 'the others'); same((await at('&one')).evening.best.length, 1, 'opened');
+    same((await call('POST', '/api/evening?code=' + c2, { only: 'group' }, k2))[1], { group: p.group }, 'the people, without a page');
+  },
+  async 'together: names go 44 hours after the start, and an older object still saves'() {
+    const mod = await inside(), H = 36e5, g = { at: Date.now() - 60 * H, l: { a: { n: 'Sam' } }, ice: {} }, soon = object(mod.Quiz, { quiz: { rounds: [], when: Date.now() + 24 * H }, guests: g }), gone = object(mod.Quiz, { quiz: { rounds: [], when: Date.now() - 45 * H }, guests: g });
+    await soon.q.alarm(); await gone.q.alarm(); ok(soon.store.has('guests'), 'gone before the quiz'); ok(soon.store.alarm > Date.now(), 'nothing will take them away'); ok(!gone.store.has('guests'), 'still there');
+    const old = { opens: async () => 'main', write: async () => ({ rev: 2 }), wipe: async () => {}, grouped: async () => { throw new TypeError('The RPC receiver does not implement the method'); } }, env = { QUIZ: { idFromName: c => c, get: () => old }, DESK: { idFromName: c => c, get: () => ({ drop: async () => {}, note: async () => {} }) } }, ask = (method, body) => mod.default.fetch(new Request('https://x.example/api/quiz?code=ABABA', { method, body, headers: { authorization: 'Bearer k' } }), env, {});
+    same((await ask('PUT', JSON.stringify({ rev: 1, quiz: { rounds: [] } }))).status, 200, 'a save'); same((await ask('DELETE')).status, 200, 'a deletion');
+  },
+  async 'together: the next quiz is handed to someone who offered, and joins the group'() {
+    const [code, key] = await make(), h = await control(code, key), a = await player(code, 'Kitchen'), b = await player(code, 'Others');
+    h.send({ party: { hand: 'nobody' } }); a.send({ party: { next: true } }); const v = (await h.until(m => m.vol?.length, 'offered')).vol[0]; same(v.n, 'Kitchen', 'who'); b.send({ party: { hand: v.id } }); await nap(150); ok(![...a.log, ...b.log].some(m => m.make), 'a player handed it over');
+    h.send({ party: { hand: v.id } }); const { token, group } = (await a.until(m => m.make, 'the link')).make; await b.until(m => m.nextby === 'Kitchen', 'everyone told'); ok(!b.log.some(m => m.make) && !h.log.some(m => m.make), 'the link went to someone else');
+    const [, me] = await call('POST', '/api/signin', { invite: token }); ok(me.token, 'signed in'); same((await call('GET', '/api/group?id=' + group))[1].making, 'Kitchen', 'being made');
+    const z = { ...quiz(), title: 'Next one', group }, [, n] = await call('POST', '/api/new', { quiz: z }, me.token); ok(n.code, 'made'); const when = Date.now() + 864e5;
+    await call('PUT', '/api/quiz?code=' + n.code, { quiz: { ...z, when }, rev: 1 }, n.key); let g = (await call('GET', '/api/group?id=' + group))[1]; same([g.next[0].code, g.next[0].when, g.making], [n.code, when, undefined], 'on the page');
+    await call('DELETE', '/api/quiz?code=' + n.code, undefined, n.key); g = (await call('GET', '/api/group?id=' + group))[1]; same(g.next, [], 'deleted');
+  },
+  async 'how a team did goes to its own screens, once players have been shown the answer, from the quizmaster of the round alone'() {
+    const [code, key] = await make(), m = await second(code, key), h = await control(code, key), sam = await control(code, m.key), a = await player(code, 'Kitchen'), b = await player(code, 'Others'), A = a.team.id, B = b.team.id;
+    h.send({ res: { [A]: { rnd00001: { 0: [1, 2], 1: [null] }, rnd00002: { 0: [1, 1] } }, [B]: { rnd00001: { 0: [0, 0] } }, nobody: { rnd00001: { 0: [1, 1] } } } });
+    same((await a.until(m => m.res && !('team' in m), 'the marks')).res, { rnd00001: { 0: [1, 2], 1: [null] } }, 'its own, of rounds that quizmaster has'); same((await b.until(m => m.res && !('team' in m), 'the other team')).res, { rnd00001: { 0: [0, 0] } }, 'and theirs');
+    a.send({ res: { [B]: { rnd00001: { 0: [1, 9] } } } }); sam.send({ res: { [A]: { rnd00001: { 0: [0, 0] }, rnd00002: { 0: [.5, .5] } } } }); same((await a.until(m => m.res?.rnd00002, 'another quizmaster')).res, { rnd00002: { 0: [.5, .5] } }, 'each quizmaster for their own rounds');
+    h.send({ res: { [A]: { rnd00001: { 0: [1, 2], 1: [7, 'x'] } } } }); same((await a.until(m => m.res?.rnd00001?.[1]?.[0] === 1, 'marked')).res, { rnd00001: { 1: [1, 0] } }, 'only what has changed, within bounds');
+    const c = await player(code, { id: A }); same(c.log.find(m => m.team).res, { rnd00001: { 0: [1, 2], 1: [1, 0] }, rnd00002: { 0: [.5, .5] } }, 'all of it for a screen that joins'); same((await control(code, m.key)).hello.res, { [A]: { rnd00002: { 0: [.5, .5] } } }, 'a control page has its own back'); ok(!b.log.some(m => m.res?.rnd00001?.[1]), 'nobody sees another team’s');
+    h.send({ clear: true }); await a.until(m => m.cleared, 'cleared'); same((await player(code, { id: A })).log.find(m => m.team).res, {}, 'gone with the answers');
+  },
+  async 'leaving a team that was joined by mistake'() {
+    const [code, key] = await make(), h = await control(code, key), a = await player(code, 'George'), b = await player(code, { id: a.team.id }); b.send({ leave: 1 }); await nap(250); b.send({ ans: { r: 'rnd00001', q: 0, t: 'x' } }); await nap(150); ok(!h.log.some(m => m.ans), 'it still answered for them');
+    h.send({ here: true }); same((await h.until(m => m.here, 'who is here')).here.length, 1, 'one device in the team'); b.send({ join: { n: 'Tom' } }); const t = (await b.until(m => m.team?.n === 'Tom', 'a team of its own')).team; b.send({ leave: 1 }); await a.until(m => m.teams && !m.teams.some(x => x.id === t.id), 'an empty team goes');
+  },
+  async 'the next morning: what a device that played is told, and what one that didn’t isn’t'() {
+    const [code, key] = await make({ when: 0 }), h = await control(code, key), a = await player(code, 'Kitchen'), A = a.team.id, place = a.hello.place, ask = async l => (await call('POST', '/api/after', { l }))[1].l;
+    let [x] = await ask([{ code, place, team: A }]); ok(x.t === 'Test' && !x.at && !x.you, 'nothing yet'); h.send({ ops: [[['order'], [A]], [['tn'], { [A]: 'Kitchen' }], [['pos'], 'board'], [['on'], Date.now()], [['done'], { at: Date.now(), w: ['Kitchen'], n: 1, l: [['Kitchen', 4, '1']], all: { [A]: [4, '1'] } }]], n: 1 }); await h.until(m => m.got === 1, 'the end');
+    const row = (n, s, p) => ({ n, s, p }), [, page] = await call('POST', '/api/evening?code=' + code, { rows: [row('Kitchen', 4, '1'), row('Garden', 2, '2')], rounds: [], best: [] }, key); [x] = await ask([{ code, place, team: A }]);
+    same([x.w, x.you, x.page, x.next, x.table], [['Kitchen'], { n: 'Kitchen', s: 4, p: '1' }, page, undefined, undefined], 'who won, how this team did, and the page');
+    const when = Date.now() + 864e5, [c2, k2] = await make({ title: 'Test 2', group: page.group, when }); [x] = await ask([{ code, place, team: A }]); same(x.next, { t: 'Test 2', when, code: c2 }, 'the next one, as soon as it is made with a date');
+    await call('POST', '/api/evening?code=' + c2, { rows: [row('Garden', 9, '1'), row('The Kitchen!', 1, '2')], rounds: [], best: [] }, k2); [x] = await ask([{ code, place, team: A }]); same([x.of, x.table], [2, [['Garden', 2, 1, 11], ['Kitchen', 2, 1, 5]]].map((v, i) => i ? v.map(r => r[0] === 'Kitchen' ? [x.table.find(t => /Kitchen/.test(t[0]))[0], ...r.slice(1)] : r) : v), 'the table of both, whatever the signs in a name');
+    h.send({ door: { lock: true } }); await h.until(m => m.door?.on, 'locked'); const [y, z, n] = await ask([{ code, place, team: A }, { code, place: 'abcdefgh.0123456789abcdef', team: 'zzzzzzzz' }, { code: 'BABAB' }]); ok(y.you && !z.t && n.gone, 'a locked quiz tells those who were in, and nobody else');
+  },
+  async 'locking: letting somebody in after a no'() {
+    const [code, key] = await make(), h = await control(code, key), s = await control(code, key); h.send({ door: { lock: true } }); await h.until(m => m.door?.on, 'locked'); s.close(); const d = screen(code); await d.open; d.send({ in: {} }); await d.until(m => m.door?.ask, 'outside'); d.send({ ask: 'Dave' });
+    const id = (await h.until(m => m.door?.asks?.length, 'asked')).door.asks[0].id; h.send({ door: { no: id } }); await d.until(m => m.door?.no, 'no'); h.send({ door: { let: id } }); await d.until(m => m.door === null, 'in after all');
+  },
+  async 'itself: the service runs it with no page of a quizmaster open, and gives nothing away'() {
+    const [code, key] = await make({ how: false, auto: { on: true, read: 1, think: 5, tell: 1 }, rounds: [R('rnd00001', 'One', [Q('Q1', 'A1'), Q('Q2', 'A2')], { rules: { now: true } })] }), h = await control(code, key); same(h.hello.runs, 1, 'it says that it can');
+    h.send({ ops: [[['order'], []], [['pos'], 'hold'], [['who'], 'main']], n: 1 }); await h.until(m => m.got === 1, 'the place'); const a = await player(code, 'Reds'), b = await player(code, 'Blues');
+    const turn = a.until(m => m.self === 2, 'who runs it', 9000); h.send({ ops: [[['pos'], 'rrnd00001'], [['auto'], { on: true, self: 1 }]], n: 2 }); await h.until(m => m.got === 2, 'the start'); h.close(); await turn;
+    const q1 = await a.until(m => m.frame?.k === 'q' && m.frame.i === 0, 'the first question', 15000); ok(q1.frame.timer.end - Date.now() > 4000, 'with its countdown'); a.send({ steer: { do: 'skip' } }); a.send({ steer: { do: 'pause', v: true } }); await nap(700); ok(!a.log.some(m => m.frame?.paused || m.frame?.i === 1), 'a player can’t steer it'); ok(!/SECRET/.test(JSON.stringify([a.log, b.log])), 'an answer came out early');
+    b.send({ as: key }); await b.until(m => m.as, 'a quizmaster who plays'); b.send({ steer: { do: 'pause', v: true } }); same((await a.until(m => m.frame?.paused, 'the pause')).frame.paused.n, 'Alex', 'who paused it'); await nap(1500); let n = a.log.length; b.send({ steer: { do: 'pause', v: false } }); await a.until(m => m.frame && !m.frame.paused, 'going on', 5000, n);
+    n = a.log.length; const t = Date.now(); a.send({ ans: { r: 'rnd00001', q: 0, t: 'secret a1' } }); b.send({ ans: { r: 'rnd00001', q: 0, t: 'no' } }); const said = await a.until(m => m.frame?.ans, 'the answer', 6000, n); ok(Date.now() - t < 3500, 'soon after everybody has answered'); same(said.frame.ans.a, 'SECRET A1', 'it'); same((await a.until(m => m.res?.rnd00001?.[0], 'how they did', 5000, n)).res.rnd00001[0], [1, 1], 'right');
+    await a.until(m => m.frame?.k === 'q' && m.frame.i === 1 && !m.frame.ans, 'the next', 15000); a.send({ ans: { r: 'rnd00001', q: 1, t: 'nothing like it' } }); await a.until(m => m.kept?.q === 1, 'in'); const end = await a.until(m => m.frame?.k === 'board' && m.frame.last, 'the end', 60000); same(end.frame.rows.map(r => [r.n, r.s]), [['Reds', 1], ['Blues', 0]], 'the scores'); same((await a.until(m => m.self === 1, 'and it lets go', 5000, n)).self, 1, 'at the end');
+  },
+  async 'itself: one alarm for the next step, the call and tidying up'() {
+    const { Quiz } = await inside(), now = Date.now(), { q, store } = object(Quiz, { quiz: { rounds: [] } }); await q.later(); const clean = store.get('clean'); ok(clean === store.alarm && clean > now + 40 * 36e5, 'tidying up');
+    await q.wake('step', now + 20000); same(store.alarm, now + 20000, 'a step comes first'); await q.wake('step', now + 21000); same(store.alarm, now + 20000, 'a second later is near enough'); await q.wake('step', now + 60000); same(store.alarm, now + 60000, 'and later still'); await q.wake('flow', now + 30000); same(store.alarm, now + 30000, 'the call'); await q.wake('step', Infinity); await q.wake('flow', Infinity); await q.alarm(); same(store.alarm, clean, 'and tidying up is still to come');
+    same(execFileSync('node', ['--input-type=module', '-e', `let n=0;globalThis.setInterval=()=>{n++};await import(${JSON.stringify(new URL('../worker/kinds.js', import.meta.url).href)});for(const f of ['how','order','union-run','run'])await import(${JSON.stringify(new URL('../site/', import.meta.url).href)}+f+'.js');console.log(n,typeof quizControls)`], { encoding: 'utf8' }).trim(), '0 function', 'timers that the files of the controls start by themselves');
+    const was = object(Quiz, { quiz: { rounds: [] } }); was.store.alarm = now + 36e5; await was.q.wake('step', now + 20000); same([was.store.alarm, was.store.get('clean')], [now + 20000, now + 36e5], 'an alarm from before is remembered');
+  },
+  async 'answers: a control page that has missed some is given them all when it asks'() {
+    const [code, key] = await make(), h = await control(code, key), a = await player(code, 'Reds'); h.send({ ops: [[['order'], [a.team.id]], [['pos'], 'rrnd00001'], [['who'], 'main']], n: 1 }); h.send({ frame: frame('Q1', { rid: 'rnd00001', open: [{ id: 'rnd00001', k: 2 }] }) }); await a.until(m => m.frame?.open?.length, 'open'); a.send({ ans: { r: 'rnd00001', q: 0, t: 'one' } }); a.send({ ans: { r: 'rnd00001', q: 1, t: 'two' } }); await a.until(m => m.kept?.q === 1, 'both in');
+    h.send({ sure: { r: 'rnd00001', s: 'not it' } }); const x = (await h.until(m => m.sure, 'all of them')).sure; same(x.answers, { [a.team.id]: { rnd00001: { 0: 'one', 1: 'two' } } }, 'the answers'); const n = h.log.length, { default: QZ } = await import('../worker/kinds.js'); h.send({ sure: { r: 'rnd00001', s: QZ.sumOf(x.answers, 'rnd00001') } }); await nap(400); ok(!h.log.slice(n).some(m => m.sure), 'nothing when it has them'); a.send({ sure: { r: 'rnd00001', s: '' } }); await nap(200); ok(!a.log.some(m => m.sure), 'and never to a player');
+  },
+  'changing it live: questions already asked keep their places': async () => {
+    const T = (t, a) => ({ t, a, n: '' }), q = [T('Q1', 'A1'), T('Q2', 'A2'), T('Q3', 'A3'), T('Q4', 'A4')], [code, key] = await make({ rounds: [R('rnd00001', 'One', q)] }), h = await control(code, key);
+    h.send({ ops: [[['pos'], 'rrnd00001'], [['reach', 'rnd00001'], 2], [['on'], Date.now()], [['order'], []]], n: 1 }); await h.until(m => m.got === 1, 'the place');
+    const save = async f => { const [, o] = await call('GET', '/api/quiz?code=' + code, undefined, key), r = o.quiz.rounds[0]; r.q = f(r.q); const [, a] = await call('PUT', '/api/quiz?code=' + code, { quiz: o.quiz, rev: o.rev }, key); return [a.quiz.rounds[0].q.map(x => x.t + x.a).join(' '), a.kept || 0]; };
+    same(await save(l => [T('New', 'N'), ...l]), ['Q1A1 Q2A2 NewN Q3A3 Q4A4', 0], 'one put in at the top comes after them');
+    same(await save(l => l.map(x => x.t === 'Q2' ? { ...x, a: 'Right' } : x)), ['Q1A1 Q2Right NewN Q3A3 Q4A4', 0], 'an answer put right');
+    same(await save(l => l.slice(1)), ['Q1A1 Q2Right NewN Q3A3 Q4A4', 1], 'one taken out comes back');
+    same(await save(l => [...l].reverse()), ['Q1A1 Q2Right Q4A4 Q3A3 NewN', 0], 'only the rest are put in another order');
+    same(await save(l => l.filter(x => x.t !== 'New')), ['Q1A1 Q2Right Q4A4 Q3A3', 0], 'one not asked yet can go');
+    h.send({ ops: [[['pos'], 'board']], n: 2 }); await h.until(m => m.got === 2, 'the end'); same((await save(l => l.slice(1)))[1], 0, 'after the end anything can go');
   }
 };
 const only = process.argv[2] || ''; let count = 0;

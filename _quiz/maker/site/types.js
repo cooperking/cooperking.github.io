@@ -19,40 +19,169 @@ function plain(t){
 const NUMS='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' '),TENS='twenty thirty forty fifty sixty seventy eighty ninety'.split(' '),BIG={hundred:100,thousand:1e3,million:1e6,billion:1e9,trillion:1e12};
 const word=w=>NUMS.includes(w)?NUMS.indexOf(w):TENS.includes(w)?TENS.indexOf(w)*10+20:NaN;
 // The same words without spaces, "and", or a difference between 7 and seven
-const bare=t=>plain(digits(t).replace(/(\d),(?=\d{3}(?!\d))/g,'$1').replace(/(\d)[.,](?=\d)/g,'$1point')).split(' ').filter(w=>w!=='and').reduce((l,w)=>{const v=word(w),b=l[l.length-1];if(v>0&&v<10&&b>=20&&b<100&&b%10===0&&typeof b==='number')l[l.length-1]+=v;else l.push(Number.isNaN(v)?w:v);return l},[]).join('');
+const bared=l=>l.filter(w=>w!=='and').reduce((l,w)=>{const v=word(w),b=l[l.length-1];if(v>0&&v<10&&b>=20&&b<100&&b%10===0&&typeof b==='number')l[l.length-1]+=v;else l.push(Number.isNaN(v)?w:v);return l},[]);
+const bare=t=>bared(plain(digits(t).replace(/(\d),(?=\d{3}(?!\d))/g,'$1').replace(/(\d)[.,](?=\d)/g,'$1point')).split(' ')).join('');
 const roman=t=>t.split(' ').filter(w=>/^[ivxlc]+$/.test(w)).join(' ');
 // Doubled letters count as one, and two letters the wrong way round as one slip
 const single=t=>t.replace(/(.)\1+/gu,'$1');
+// Words that differ by a letter or two and mean different things, a group to a line. Neither passes for the other
+const TWINS=new Map();'north south|east west|left right|million billion trillion|monet manet|zambia gambia|granada grenada|stalactite stalagmite|niger nigeria|austria australia|slovakia slovenia|mauritius mauritania|paraguay uruguay|alexander alexandra|latitude altitude|dioxide monoxide|inhale exhale|convex concave|major minor|mother brother father|sulphate sulphite sulphide|sulfate sulfite sulfide|chlorine chloride|magnesium manganese|horse house mouse moose|green greek|crow crown|derby derry|leeds lewes|peach perch|snail snake|planet plane plant|stoat goat|trumpet crumpet|internal external|sunday monday|tuesday thursday|spring string|desert dessert|diner dinner|super supper|coma comma|later latter|holy holly|ton tonne|metal mettle|tin thin|mali malawi malta|paris pairs|rome room|venice venus|google googol|germany gemini|sauna sonar|punching pinching|hitting eating|swearing sweating|customs costumes custom costume'.split('|').forEach((l,i)=>l.split(' ').forEach(w=>TWINS.set(w,i)));
+const NTH='first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth'.split(' '),sort=w=>TWINS.has(w)?TWINS.get(w):NTH.includes(w)?'nth':Number.isNaN(word(w))?null:'n';
+const cut=t=>t.replace(/\b(north|south)(?=east|west)/g,'$1 ').split(' '),unlike=(a,b)=>{const x=cut(a),y=cut(b);return x.length===y.length&&x.some((w,i)=>w!==y[i]&&sort(w)!==null&&sort(w)===sort(y[i]))};
+// The consonants of a word as they sound: ph and f are one, so are k, q and a hard c
+const sound=t=>t.replace(/ph/g,'f').replace(/x/g,'ks').replace(/c(?=[eiy])|z/g,'s').replace(/[cq]/g,'k').replace(/[aeiouyhw]+/g,'').replace(/(.)\1+/g,'$1');
+// A word as other people and other languages spell it: doubled letters, ph and f, k and c, y and i, z and s
+const spelling=t=>single(t.replace(/ph/g,'f').replace(/x/g,'ks').replace(/ae|oe/g,'e').replace(/c(?=[eiy])|z/g,'s').replace(/c(?!h)|ck|q/g,'k').replace(/y/g,'i').replace(t.length>5?/th/g:/$^/,'t'));
+// A word as it sounds: a list of its sounds, each a consonant or the vowels that its letters may stand for. A vowel after the first one may be any, as nobody says it clearly
+const LONG={a:'A',e:'E',i:'I',o:'O',u:'U'},VOWEL=[[/^(eau)/,'OU'],[/^(eigh|aigh)/,'A'],[/^(igh)/,'I'],[/^(ough)/,'OUoQ'],[/^(augh)/,'Qa'],[/^(oar|oor|ore|our|or(?![aeiou])|aur)/,'QO'],[/^(aw|au)/,'Qo'],[/^(al(?=[kfm]))/,'Qa'],[/^(ear|eer|ier|ere)/,'E@'],[/^(air|are|eir)/,'eA'],[/^(ar(?![aeiou]))/,'aR'],[/^(er|ir|ur|yr)(?![aeiou])/,'@'],[/^(ee|ie|ei)/,'EIi'],[/^(ea)/,'Ee'],[/^(ai|ay|ey)/,'Ae'],[/^(oa|oe)/,'OU'],[/^(ow)/,'OW'],[/^(ou)/,'WUuO'],[/^(oo|ew|ue|ui|eu)/,'Uu'],[/^(oi|oy)/,'Y'],[/^(a)/,'a'],[/^(e)/,'e'],[/^(i|y)/,'i'],[/^(o)/,'o'],[/^(u)/,'uU']];
+const SAID=[[/^(tch)/,'C'],[/^(ch)/,'X'],[/^(sch)/,'sk'],[/^(sh)/,'S'],[/^(ph)/,'f'],[/^(th)/,'T'],[/^(ck|cc(?![eiy]))/,'k'],[/^(dge|dg|j|gi(?=[aou])|dj)/,'J'],[/^(ti|ci|ssi|si|ce|sh)(?=(on|an|ous|al))/,'S'],[/^(sc|c)(?=[eiy])/,'s'],[/^(qu)/,'kw'],[/^(q|c)/,'k'],[/^(x)/,'ks'],[/^(gn)$/,'n'],[/^(gh)(?=(t|$))/,''],[/^(gh)/,'g'],[/^(g)(?=[eiy])/,'G'],[/^(mb|mn)$/,'m'],[/^(st)(?=(el|en)$)/,'s'],[/^(lf)$/,'f'],[/^(wh)/,'w']];
+// Words that aren't said as they are written, and groups of everyday words that are said alike
+const SPOKEN={yacht:'yot',colonel:'kernel',wednesday:'wensday',leicester:'lester',worcester:'wuster',gloucester:'gloster',sandwich:'sanwich',raspberry:'rasbery',christmas:'krismas',soldier:'soljer',ostrich:'ostrij',guitar:'gitar',choir:'kwire',island:'iland',isle:'ile',aisle:'ile',biscuit:'biskit',muscle:'mussel',castle:'cassel',scissors:'sizzers',pharaoh:'fairow',edinburgh:'edinbura',autumn:'autum',february:'febuary',queue:'kew',ewe:'you',shoe:'shoo',canoe:'canoo',tomb:'toom',plait:'plat',mosquito:'moskeeto',lasagne:'lazanya',champagne:'shampane',ballet:'balay',bouquet:'bookay',cafe:'cafay',penguin:'pengwin',tortoise:'tortus',recipe:'resipy',cocoa:'coco',sword:'sord',salmon:'sammon',almond:'armond',iron:'iern',lettuce:'lettis',vegetable:'vejtable',chocolate:'choclit',different:'diffrent',business:'bizness',women:'wimin',busy:'bizzy',beauty:'buty',cupboard:'cubberd',handkerchief:'hankerchif',norwich:'norridge',greenwich:'grenitch',thames:'tems',tchaikovsky:'chaikofski'};
+const ALIKE=new Map();'knight night|write right rite|bear bare|muscle mussel|queue cue kew|desert dessert|pear pair pare|whale wale wail|horse hoarse|hare hair|deer dear|sea see|son sun|meat meet|steak stake|steel steal|tail tale|sail sale|male mail|plane plain|pain pane|rain reign rein|road rode rowed|rose rows|sew sow so|soul sole|flower flour|bean been|beach beech|beat beet|bee be|berry bury|blue blew|board bored|bow bough|brake break|buy by bye|ceiling sealing|cell sell|cent scent sent|cereal serial|cheep cheap|chilli chilly|cord chord|coarse course|creek creak|crews cruise|current currant|dye die|doe dough|draft draught|ewe yew you|eight ate|eye i|fair fare|feet feat|fir fur|flea flee|four for fore|gate gait|gone gon|genes jeans|great grate|groan grown|hall haul|heal heel|hear here|heard herd|hole whole|hour our|idle idol|key quay|knead need|knee nee|knew new gnu|knot not|leek leak|lead led|lessen lesson|loan lone|maize maze|mane main|mare mayor|medal meddle|missed mist|moose mousse|morning mourning|mussel muscle|nose knows|nun none|oar or ore|pause paws|peace piece|pedal peddle|peel peal|pie pi|place plaice|pole poll|pour poor paw pore|prints prince|prophet profit|read red|ring wring|role roll|root route|sauce source|saw sore soar|scene seen|sheer shear|sign sine|site sight|slay sleigh|some sum|stair stare|storey story|suite sweet|sword soared|tea tee|team teem|there their|throne thrown|tide tied|time thyme|toad towed|toe tow|vain vein|waist waste|wait weight|war wore|warn worn|way weigh whey|week weak|which witch|wine whine|wood would|yolk yoke|tyre tire|ant aunt|ball bawl|bald balled|tart tarte|ghost gost|nit knit|lynx links|mustard mustered|seal ceil|cat kat|mouse mice|goose geese|foot feet|tooth teeth|man men|woman women|child children|leaf leaves|wolf wolves|knife knives|wife wives|thief thieves|loaf loaves|shelf shelves|calf calves|half halves|ox oxen|penny pence'.split('|').forEach((l,i)=>l.split(' ').forEach(w=>ALIKE.set(w,[...(ALIKE.get(w)||[]),i])));
+const sameSaid=(a,b)=>a===b||(ALIKE.get(a)||[]).some(i=>ALIKE.get(b)?.includes(i));
+function sounds(w){
+  w=(SPOKEN[w]||w).replace(/^(kn|gn|pn)/,'n').replace(/^spha/,'spa').replace(/ture$/,'cher').replace(/ah$/,'a').replace(/([^aeiou])le$/,'$1el').replace(/^wr/,'r').replace(/^ps/,'s').replace(/^x/,'z').replace(/^gh/,'g').replace(/^rh/,'r').replace(/^y(?=[aeiou])/,'j_').replace(/que$/,'k').replace(/gue$/,'g').replace(/([aeiou].*[^aeiou])re$/,'$1er').replace(/([^aeiou])\1/g,'$1');
+  const out=[];let i=0,first=true;if(w.startsWith('j_')){out.push('y');i=2}
+  while(i<w.length){
+    const r=w.slice(i),v=/[aeiou]/.test(r[0])||r[0]==='y'&&i>0;
+    if(v){
+      if(/^e$/.test(r)&&out.length>1&&out.some(x=>x[0]==='v'))break;const [re,to]=VOWEL.find(([re])=>re.test(r)),n=re.exec(r)[1].length;let set=to;
+      if(n===1){const long=LONG[r[0]==='y'?'i':r[0]];if(/^.[^aeiouwxy]es?$/.test(r)&&first)set=long;else if(/^.[^aeiouwxy][aeiouy]/.test(r))set+=long;if(r.length===1&&'ieyo'.includes(r[0]))set+=r[0]==='o'?'OU':'IE';if(r[0]==='a'&&!first||r==='a')set+='@';if(r[0]==='o')set+='u'}
+      out.push('v'+set+(first?'':'*'));first=false;i+=n;
+    }else{const x=SAID.find(([re])=>re.test(r));if(x){out.push(...x[1]);i+=x[0].exec(r)[1].length;if(/^(ti|ci|ssi|si|ce)/.test(r)&&x[1]==='S')out.push('v@*'),i+=/^(on|an|al)/.test(w.slice(i))?1:0}else{out.push(r[0]);i++}}
+  }
+  return out.filter((c,i)=>c!==out[i-1]||c[0]==='v');
+}
+// How unlike two sounds are, from 0 to 1. Sounds that are made in the same way, and those that the same letters stand for, are nearly the same
+const NEARLY={XC:0,XS:.1,Xk:.1,XJ:.4,XT:.4,CG:.4,XG:.4,Xt:.5,SC:.4,kC:.4,sz:.1,GJ:0,Gg:0,CJ:.4,SJ:.5,TC:.4,Tt:.5,Tf:.4,fv:.6,mn:.5,dt:.7,JC:.4,SZ:.2,Ss:.5,dJ:.5,tC:.5};
+const differ=(x,y)=>{if(x===y)return 0;const v=x[0]==='v',w=y[0]==='v';if(v!==w)return 1.6;if(v)return x.endsWith('*')&&y.endsWith('*')?[...x.slice(1,-1)].some(c=>y.includes(c,1))?0:.14:[...x.slice(1)].some(c=>y.includes(c,1))?0:.55;return NEARLY[x+y]??NEARLY[y+x]??1};
+// Leaving a sound out: an r or an h that isn't said, a vowel nobody says clearly, a t or a d in the middle of others
+const lost=(l,i)=>{const c=l[i];return c[0]==='v'?c.endsWith('*')?i===l.length-1?.5:.35:.9:c==='r'?i&&l[i-1][0]==='v'?.29:.8:c==='h'?.5:c==='w'?.6:'tdn'.includes(c)&&i&&i<l.length-1&&l[i-1][0]!=='v'&&l[i+1][0]!=='v'?.35:1};
+const heard_=new Map(),heard=w=>{let l=heard_.get(w);if(!l){if(heard_.size>4000)heard_.clear();heard_.set(w,l=sounds(w.replace(/ /g,'')))}return l};
+// How far apart two words sound
+function off(a,b){
+  const x=heard(a),y=heard(b);let p=[0];for(let j=0;j<y.length;j++)p.push(p[j]+lost(y,j));
+  for(let i=0;i<x.length;i++){const c=[p[0]+lost(x,i)];for(let j=0;j<y.length;j++)c.push(Math.min(p[j]+differ(x[i],y[j]),p[j+1]+lost(x,i),c[j]+lost(y,j)));p=c}
+  return p[y.length];
+}
+// Whether one word is another spelt as somebody hears it. The first sound has to be right, and the longer the word the more may be a little off
+const alike_=(a,b)=>{if(sameSaid(a,b))return true;const y=heard(b),x=heard(a);return x.length>1&&y.length>1&&differ(x[0],y[0])<=.12&&off(a,b)<=(a.split(' ').length===b.split(' ').length?[0,0,-1,.13,.28,.42,.56,.72,.85][Math.min(8,y.length)]:.02)};
+// Everyday words. One of these is never a slip for another word, unless the two sound the same
+const DAILY=new Set('ale almond angle ankle ant ape app art aunt axe bach back bad ball bar basket bass bat batch bath batter bay beach beak bean bear bed bee beef beer beet bell below belt bench better bias big bike bill bird biscuit blizzard boat bolt bone book boot boss boulder bout brad brain bras brawn bread breed breeze bridge brine brisket broom brown brush built bull bun burn bus butter cake call camp can cap cape car carat card care carrot cart castle cat cattle cave chain chair chalk chase cheek cheery cheese cherry chess chest child chip church cider circle city claw clay clean clock cloth cloud clove clown coal coat coffee coin coke cold comb coo cook cool cooper copper core corn cot cough court cow crab crane cream crib cricket crow crown crumpet cube cup cut dance dare dark dart daughter deep deer desert deserve desk dickers dig dinner dish dock doctor dog doll donkey door dove drag dragon drain dram dread dream dress drill drink dross drum duck dust eager eagle ears earth east edge eel egg elbow elegant empire eyes face fall fan far farm fast feather fence field film finger fire fish flag flash flat flea fleece float flood floor flour flower flute fly fog fold food foot fork fort four fox frog frost fruit funnel fur game garden gate geese ghost giant girl glass globe gloss glove glue gnu goal goat goblin gold golf goose grain grape grass grave gravy green grey grin ground guard guest gulf hair hall ham hammer hand handel handle harbour hare harm harp harry hat head heart hedge heel hen hera herb hero hidden hill hoarse hole hone honey hook hope horn horse hose hot hotel house hum hungry hurry hurt hut ice ink ion iron irony island jacket jail jam jar jaw jelly jewel jolly judge juice jump kettle key kick king kiss kitchen kite kites kitten knee knife knight knot ladder lady lake lamb lamp land lane laugh lawn lead leaf leather leg lemon leopard let letter light lime line lion lip list lit lizard load loam loan lobster lock log lorry lot lunch magnet mail man map marble march market mars mask mass mast match meal mean meat melon metal meter mice mile milk mill mint mirror mist mitten mobster mole money monkey month moon moose mop moss mother mouse mouth mud mug mule nail name nap neat neck needle nest net new night north nose nurse nut oak oar oat oil onion orange oven owl oxen pack page pail paint pairs palm pan paper park parrot party pat path paw pay pea peach pear peel peg pen pencil pepper pet pie pier pig pigeon pillow pilot pin pink pipe pirate pit plain plan plane plate play plug plum plump pocket pole polo pond pony pool popcorn popper pot potato powder pram prince private prize pull pump puppet purse put queen queer quill quilt rabbit race rack racket raft rag rail rain rake ram ran rang rat rate reef ribbon rice ridge ring rise river road robin rock rocket rod roof room root rope rose rot row ruby rug ruin ruler run sack saddle sail sailor salad salt sand sang sauce saw scale scarf school sea seal seat seed sell send shade shadow shark sharp shed sheep sheet shelf shell shepherd sherry shield ship shirt shoe shop shore short shot shoulder show shower sick side sign silk silver sink sister skirt sky sleep sleeve slice slide slip sliver smile smoke snack snail snake snore snow soap sock socks soil son song sorry sound soup south sow space spade span spark spear spice spider spine spoon spot spring square stage stair stale stamp star steam steel stem step stick sting stir stomach stomp stone storm stove straw stream street string suck sugar suit summer sun sup swam swan sweet swim sword table tack tail tailor tan tang tank tap tape target tart taste tax taxi tea teacher team tear teeth ten tennis tents thief thread throne thumb tick ticket tide tie tier tiger tiles time tin tip toad toast tock toe toffee tomb tongs tongue took tooth top torch towel tower town toy track trail train tram trap tray tree treed trick truck trumpet trunk tube tunnel turkey turnip twig uncle valley van vanilla vase vest village vine vinegar viola violet voice wagon waiter wall wallet wand wane wasp watch water wave wax web west whale wheat wheel while whip whisk wind window wine wing winner winter wire wish witch wizard wolf wood wool word worm wrench wrist yard year yolk zeus zinc zoos'.split(' '));
+const other=(a,b)=>{const x=a.split(' '),y=b.split(' ');return x.length===y.length&&x.length<3&&x.some((w,i)=>w!==y[i]&&DAILY.has(w)&&w.replace(/s$/,'')!==y[i].replace(/s$/,'')&&!sameSaid(w,y[i]))};
 function near(a,b){
-  if(a===b)return true;const lim=b.length>9?2:b.length>4?1:0;if(!lim||Math.abs(a.length-b.length)>lim||/\d/.test(b)||roman(a)!==roman(b))return false;
-  if(single(a)===single(b))return true;
+  if(a===b)return true;if(unlike(a,b)||other(a,b))return false;if(b.length>2&&/^[a-z ]+$/.test(a+b)&&roman(a)===roman(b)&&Math.abs(a.length-b.length)<4&&alike_(a,b))return true;if(b.length>3&&/^[a-z ]+$/.test(a+b)&&roman(a)===roman(b)&&spelling(a)===spelling(b))return true;if(b.length>6&&/^[a-z ]+$/.test(a+b)&&a.split(' ').length===b.split(' ').length&&Math.abs(a.length-b.length)<3&&roman(a)===roman(b)&&sound(a)===sound(b)&&slips(a,b)<=3)return true;
+  // Another first letter makes another word
+  if(a.length===b.length&&a.slice(1)===b.slice(1)&&/[a-z]/.test(b[0])&&sound(a[0])!==sound(b[0]))return false;
+  const lim=b.length>9?2:b.length>4?1:0;if(!lim||Math.abs(a.length-b.length)>lim||/\d/.test(b)||roman(a)!==roman(b))return false;
+  return single(a)===single(b)||slips(a,b)<=lim;
+}
+// How many letters are wrong, missing or extra. Two the wrong way round count as one
+function slips(a,b){
   let o=null,p=Array.from({length:b.length+1},(_,i)=>i);
   for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],o[j-2]+1)}o=p;p=c}
-  return p[b.length]<=lim;
+  return p[b.length];
 }
 // Everything an answer accepts: the whole of it, each part between slashes or "or", and each without what is in brackets
 const ways=a=>[...new Set([a,...String(a||'').split(/\s*\/\s*|\s+or\s+/i)].flatMap(x=>[x,String(x||'').replace(/\s*\([^)]*\)/g,'')]).map(x=>String(x||'').trim()).filter(Boolean))];
 // Whether something typed matches an answer, which may give several with a slash or "or"
-const same=(s,x)=>{const n=plain(s),m=plain(x);return n&&m?n===m||bare(s)===bare(x):String(s).trim().toLowerCase()===x.toLowerCase()};
-const matches=(s,a)=>!!String(s||'').trim()&&ways(a).some(x=>same(s,x)||(!!plain(s)&&!!plain(x)&&near(plain(s),plain(x))));
-// A number out of something typed: '1,250 km' is 1250, '2.5 million' is 2500000, 'twelve' is 12
-function number(t){
-  const s=digits(t).toLowerCase(),m=/-?(?:\d{1,3}(?:[,\s'’]\d{3})+(?!\d)|\d{1,3}(?:\.\d{3}){2,}(?!\d)|\d+)(?:[.,]\d+)?|-?\.\d+/.exec(s);
-  if(m){
-    let x=m[0].replace(/[\s'’]/g,'');x=/^-?\d{1,3}(\.\d{3}){2,}/.test(x)?x.replace(/\./g,''):x.replace(/,(?=\d{3}(?!\d))/g,'');
-    const k=/^\s*(thousand|million|billion|trillion|k|bn)(?![a-z])/.exec(s.slice(m.index+m[0].length))?.[1];
-    return +x.replace(',','.')*(k?BIG[k]||(k==='k'?1e3:1e9):1);
-  }
-  let all=0,n=0,any=false;
-  for(const w of s.replace(/[^a-z ]/g,' ').split(/\s+/)){const v=word(w);if(!Number.isNaN(v)){n+=v;any=true}else if(BIG[w]&&(any||w!=='hundred')){if(w==='hundred')n*=100;else{all+=(n||1)*BIG[w];n=0}any=true}else if(any&&w&&w!=='and')break}
-  return any?(all+n)*(/^\s*minus\b/.test(s)?-1:1):NaN;
+// A figure with its thousands marked by a full stop, as in 90.000
+const dotted=/(\d)\.(?=\d{3}(?!\d))/g;
+const same=(s,x)=>{const n=plain(s),m=plain(x);return n&&m?n===m||bare(s)===bare(x)||/\d\.\d{3}(?!\d)/.test(s)&&bare(String(s).replace(dotted,'$1'))===bare(x):String(s).trim().toLowerCase()===x.toLowerCase()};
+// One of a thing or several of it
+const lone=w=>w.length<4?w:/ies$/.test(w)?w.slice(0,-3)+'y':/(o|ch|sh|x|ss)es$/.test(w)?w.slice(0,-2):/[^siu]s$/.test(w)?w.slice(0,-1):w;
+const parted=t=>plain(digits(t).replace(/(\d),(?=\d{3}(?!\d))/g,'$1')).split(' ').filter(Boolean).map(lone),SMALL='of in on it is its they are was by for at from called some'.split(' ');
+// The answer with words from the question around it: "80 days", "the River Seine", "six sides"
+function around(s,x,t){
+  const a=parted(x),q=new Set([...parted(t||''),...SMALL]);if(!a.length||a.every(w=>q.has(w)))return false;
+  const l=bared(parted(s).filter(w=>a.includes(w)||!q.has(w)||!Number.isNaN(+w)||!Number.isNaN(word(w)))),b=bared(a),m=l.join(' '),n=b.join(' ');return!!m&&(m===n||!!t&&([...l].sort().join(' ')===[...b].sort().join(' ')||near(m,n)));
 }
+// What people say round an answer: "I think it's Rome", "Rome maybe"
+const HEDGE=/^\s*(?:(?:i think|i guess|i believe|maybe|perhaps|probably|possibly|is it|it[’' ]?s|it is|could it be|that[’' ]?s|they[’' ]?re|they are|was it|it was)\s+)+|[\s,]+(?:i think|i guess|i believe|maybe|perhaps|probably)\s*$/gi,said=s=>{const t=String(s||'').replace(HEDGE,'');return t.trim()&&plain(t)?t:s};
+// What people shorten at the start of a name: N Ireland, S. Korea, L Erie, St Helena
+const SHORT={n:['north','northern'],nth:['north','northern'],s:['south','southern'],sth:['south','southern'],e:['east','eastern'],w:['west','western'],l:['lake'],st:['saint'],mt:['mount']},full=s=>{const m=/^\s*(nth|sth|st|mt|[nsewl])\.?\s+(\p{L}{3}.*)$/iu.exec(String(s||''));return m?SHORT[m[1].toLowerCase()].map(w=>`${w} ${m[2]}`):[]};
+// t: the question's words, which may stand round the answer
+const matches=(s,a,t)=>right_(s,a,t)||said(s)!==s&&right_(said(s),a,t);
+const right_=(s,a,t)=>!!String(s||'').trim()&&ways(a).some(x=>same(s,x)||full(s).some(y=>same(y,x)||near(plain(y),plain(x)))||!!plain(s)&&!!plain(x)&&(near(plain(s),plain(x))||around(s,x,t)));
+// Whether something that doesn't match is near enough for a person to look at: a word in common, or most of the letters
+function perhaps(s,a){
+  const p=t=>Array.from({length:Math.max(0,t.length-1)},(_,i)=>t.slice(i,i+2)),big=t=>t.split(' ').filter(w=>w.length>3),said=plain(String(s||'').replace(/ \((clue|step) \d+\)$/,''));
+  const alike=(a,b)=>{const x=p(a),y=p(b),all=x.length+y.length;let n=0;for(const c of x){const i=y.indexOf(c);if(i>=0){n++;y.splice(i,1)}}return all?2*n/all:0};
+  return ways(a).map(plain).some(a=>big(a).some(w=>big(said).includes(w))||alike(said,a)>=.6);
+}
+// The words of an answer that carry its meaning, each as one of its kind
+const LITTLE=new Set([...SMALL,'and','to','with','per','his','her','my','your','i','you','that','this','as']),gist=t=>parted(t).filter(w=>!LITTLE.has(w)),into=(a,b)=>a.length>0&&a.every(x=>b.some(y=>near(x,y)));
+// Whether something typed has the same words as an answer, in any order and with any small words round them
+const sense=(s,x)=>{const a=gist(s),b=gist(x);return a.length===b.length&&into(a,b)&&into(b,a)};
+// Whether something typed is enough of an answer to say which one it is: "Zeus" for the Statue of Zeus. A compass point, "new" and the like make another thing, and a first name alone says too little
+const TELLING=/^(north|south|east|west|new|old|great|little|upper|lower|high|long|red|black|white|blue|green|central|big|small|second|third)(ern)?$/;
+const enough=(s,a)=>{const x=gist(s);return x.some(w=>w.length>3)&&ways(a).some(w=>{const y=gist(w);return into(x,y)&&near(x[x.length-1],y[y.length-1])&&!y.some(w=>TELLING.test(w)&&!x.some(v=>near(v,w)))})};
+// Whether something typed has the whole answer in it and one word more: "avocado pear" for avocado. Two answers with "or" between them are not one
+const whole=(s,a)=>{const x=gist(s);return!/\bor\b|[,\/]/i.test(s)&&ways(a).some(w=>{const y=gist(w);return into(y,x)&&x.length<=y.length+1})};
+// Whether something typed that doesn't match may be the answer all the same: a part of it, more than it, its initials, or much the same letters or sound. Another number or a word that means something else can't be
+function close(s,a){
+  const n=plain(String(s||'').replace(/ \((clue|step) \d+\)$/,'')),p=t=>Array.from({length:Math.max(0,t.length-1)},(_,i)=>t.slice(i,i+2)),figures=t=>(t.match(/\d+/g)||[]).join(' ');if(n.length<2)return false;
+  const alike=(a,b)=>{const x=p(a),y=p(b),all=x.length+y.length;let k=0;for(const c of x){const i=y.indexOf(c);if(i>=0){k++;y.splice(i,1)}}return all?2*k/all:0};
+  return ways(a).some(w=>{
+    const m=plain(w),f=figures(n),g=figures(m),x=gist(n),y=gist(m);if(!m||unlike(n,m)||f&&g&&f!==g||roman(n)&&roman(m)&&roman(n)!==roman(m)||x.length===y.length&&x.some((w,i)=>unlike(w,y[i])))return false;
+    if((into(x,y)||into(y,x))&&(x.length!==y.length||into(x,y)&&into(y,x)))return true;
+    if(m.length>4&&alike(n,m)>=.6||sound(n).length>2&&sound(n)===sound(m)&&Math.abs(n.length-m.length)<4)return true;
+    return!/\s/.test(n)&&m.split(' ').length>1&&m.split(' ').map(x=>x[0]).join('')===n;
+  });
+}
+// Everything a question accepts. `or` has other ways of giving the answer, which mark it and are never shown to players
+const right=q=>q?.or?`${q.a} / ${q.or}`:q?.a||'';
+// A typed or buzzed question with several answers between slashes, with the first as its answer and the rest in `or`
+const oneAnswer=q=>{const b=q.y==='buzzer',[a,...l]=String((b?q.x?.a:q.a)||'').split(' / ');return q.o||q.y&&!b||!l.length?q:{...q,a,or:l.join(' / '),...(b?{x:{...q.x,a}}:{})}};
+// What a ready-made question is known by, wherever it is asked: a number of twenty bits made from its words, its answer and its x, as they are in its pack. What a quiz or a game adds to it changes nothing
+function qid(q){
+  const {tries,same,coin,who,...x}=q.x||{},a=q.y?'':right(q);if(q.y==='buzzer'&&q.or)x.a=`${x.a} / ${q.or}`;let h=2166136261;
+  for(const c of JSON.stringify([q.t,a,q.o||'',q.x?x:''])){h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13}h=Math.imul(h^h>>>16,2246822507);return((h^h>>>13)>>>0)&0xfffff;
+}
+// Shorter ways of giving an answer that the marking would leave for a person to decide, for its writer to add if they count: "grapes" for Twelve grapes, "Burns" for Robert Burns, "BBC" for its three words. Only what says which one it is (enough), and nothing that counts already
+const VAGUE=/^(major|minor|junior|senior|corporation|company|building|street|road|square|avenue|tower|palace|abbey|cathedral|union|kingdom|states|republic|nations|party|service|association|organisation|organization|islands?|mountains?|valley|national|museum|university|college|club|orchestra|awards?|games|cup|day|night|war|world|people|group|band|brothers|sisters|street|show|test|theory|law|effect|century)$/,BODY=/^(Corporation|Union|Nations|Organi[sz]ation|Association|Service|States|America|Kingdom|Agency|Party|Bank|Company|Society|Council|Fund|Club|Office|Administration|Institute|Federation|League)$/;
+function also(q){
+  const a=String(q?.a||'').split(' / ')[0].replace(/\s*\([^)]*\)/g,'').trim(),l=a.split(/\s+/).filter(Boolean),full=right(q),out=[];if(q?.y||q?.o?.length||l.length<2||l.length>6||a.length>60)return out;
+  const lower=t=>/^[A-Z][^A-Z]*$/.test(t)&&!/^[A-Z]/.test(l[1]||'')?t[0].toLowerCase()+t.slice(1):t,put=t=>{t=t.trim();if(plain(t).length>2&&!out.some(x=>plain(x)===plain(t))&&!matches(t,full,q.t)&&!/[,;:]$/.test(t))out.push(t)};
+  const bare_=l.filter(w=>Number.isNaN(word(plain(w)))&&!/^\d[\d.,]*$/.test(w)&&!BIG[plain(w)]);if(bare_.length&&bare_.length<l.length&&enough(bare_.join(' '),a))put(lower(bare_.join(' ')));
+  // The last word of a name, unless it is one that says too little by itself
+  const last=l[l.length-1],w=plain(last),from=/^(da|de|del|della|di|du|la|le|los|al|el)$/i.test(l[l.length-2])?l.slice(-2).join(' '):last;if(l.length<5&&!/^\d/.test(last)&&!roman(w)&&!/ and /i.test(a)&&!VAGUE.test(w)&&!DAILY.has(w)&&!(/^[a-z]/.test(last)&&DAILY.has(lone(w)))&&enough(last,a))put(from);
+  const big=l.filter(w=>/^[A-Z]/.test(w));if(big.length>2&&BODY.test(big[big.length-1])&&big.length===l.filter(w=>!LITTLE.has(plain(w))).length)put(big.map(w=>w[0]).join(''));
+  return out.slice(0,3);
+}
+// The same words with every letter and accent as they should be. Capitals, spaces and full stops may differ
+const strict=t=>String(t??'').normalize('NFC').toLowerCase().replace(/[’‘]/g,"'").replace(/[.,!?;:"“”¿¡]/g,' ').replace(/\s+/g,' ').trim();
+// Whether something typed is right by the rules of its round
+const typed=(u,s,a,t)=>u?.exact?!!strict(s)&&ways(a).some(x=>strict(x)===strict(s)):matches(s,a,t);
+// The words for thousands, millions and billions that people write after a figure. A lone m may also be metres or miles
+const AFTER=[[1e3,/^\s*(?:thousand|k|mila|mille|mil|tausend|duizend|tusen|tusind)(?![a-z])/],[1e6,/^\s*(?:millions?|mill?|mln|mio|milioni?|millones|millionen)(?![a-z])/],[1e9,/^\s*(?:billions?|bn|mrd|mld|miliardi?)(?![a-z])/],[1e12,/^\s*trillions?(?![a-z])/]];
+// The numbers that something typed may mean, the likeliest first. '1,250 km' is 1250, '2.5 million' is 2500000, 'twelve' is 12, '90 000' is 90000, and '90.000' is 90 or 90000
+function readings(t){
+  const s=digits(String(t??'').replace(/(\d)\s*½/g,'$1.5').replace(/½/g,'0.5')).toLowerCase(),m=/-?(?:\d{1,3}(?:\.\d{3})+,\d+|\d{1,3}(?:[,\s'’]\d{3})+(?!\d)(?:\.\d+)?|\d{1,3}(?:\.\d{3}){2,}(?!\d)|\d+(?:[.,]\d+)?)|-?[.,]\d+/.exec(s);
+  if(m){
+    const x=m[0].replace(/[\s'’]/g,''),rest=s.slice(m.index+m[0].length),k=AFTER.find(([,r])=>r.test(rest))?.[0]||1,out=[];
+    if(/^-?\d{1,3}(\.\d{3})+,\d+$|^-?\d{1,3}(\.\d{3}){2,}$/.test(x))out.push(+x.replace(/\./g,'').replace(',','.'));
+    else if(/^-?\d{1,3}\.\d{3}$/.test(x))out.push(+x,...(k===1&&!/^-?0/.test(x)?[+x.replace('.','')]:[]));
+    else if(/^-?\d{1,3},\d{3}$/.test(x))out.push(...(k===1&&!/^-?0/.test(x)?[+x.replace(',','')]:[]),+x.replace(',','.'));
+    else out.push(+x.replace(/,(?=\d{3}(?!\d))/g,'').replace(',','.'));
+    return[...out.map(n=>n*k),...(k===1&&/^\s*m\.?(?![a-z])/.test(rest)?[out[0]*1e6]:[])];
+  }
+  let all=0,n=0,any=false,part=0;
+  for(const w of s.replace(/[^a-z ]/g,' ').split(/\s+/)){
+    const v=w==='dozen'?12:w==='couple'?2:word(w);if(!Number.isNaN(v)){n=w==='dozen'&&n?n*12:n+v;any=true}
+    else if(w==='half'||w==='halves'){if(part)break;part=.5;n+=.5;any=true}
+    else if(BIG[w]){if(w==='hundred')n=(n||1)*100;else{all+=(n||1)*BIG[w];n=0}any=true}
+    else if(any&&w&&!['and','a','of'].includes(w))break;
+  }
+  return any?[(all+n)*(/^\s*minus\b/.test(s)?-1:1)]:[];
+}
+const number=t=>readings(t)[0]??NaN;
 // The same shuffle on every screen for the same words
 function shuffled(l,seed){let h=2166136261;for(const c of String(seed))h=Math.imul(h^c.charCodeAt(0),16777619);l=[...l];for(let i=l.length-1;i>0;i--){h=Math.imul(h^h>>>15,2246822519)>>>0;const j=h%(i+1);[l[i],l[j]]=[l[j],l[i]]}return l}
 
 // ---- The kinds every quiz has had from the start. Their screens are drawn by screens.js
 kind({id:'text',name:'Type the answer',hint:'Teams type a word or a name',group:'Answer',single:false,
-  words:q=>q.a||'',text:(d,v)=>v,mark:(q,v)=>!v.trim()?0:matches(v,q.a)?1:null});
+  words:q=>q.a||'',text:(d,v)=>v,mark:(q,v)=>!v.trim()?0:matches(v,right(q),q.t)?1:null});
 kind({id:'choice',name:'Multiple choice',hint:'One right answer out of two to six',group:'Choose',single:false,
   words:q=>q.a||'',text:(d,v)=>v,mark:(q,v)=>plain(v)===plain(q.a)?1:0});
 
@@ -69,6 +198,23 @@ function across(box,ctx){
   });
 }
 const two=n=>String(n).padStart(2,'0');
+// Units, by what they measure: how many of the first one each is, and the words people type for it. A temperature has where its nought is as well
+const UNITS=[
+  [[1,'km ?/ ?h(?:r|our)?|km ?p ?h|kmh|kph|k(?:ilo)?m(?:et(?:re|er)s?)? (?:an|a|per) h(?:ou)?r'],[1.609344,'mph|m\\.p\\.h\\.?|mi(?:les?)? ?/ ?h(?:r|our)?|mi(?:les?)? (?:an|a|per) h(?:ou)?r'],[3.6,'m ?/ ?s(?:ec)?|met(?:re|er)s? (?:a|per) sec(?:ond)?'],[1.852,'knots?|kts?']],
+  [[1,'met(?:re|er)s?|m'],[1000,'kilomet(?:re|er)s?|kms?'],[.01,'centimet(?:re|er)s?|cms?'],[.001,'millimet(?:re|er)s?|mms?'],[1609.344,'miles?|mi'],[.9144,'yards?|yds?'],[.3048,'foot|feet|ft'],[.0254,'inch(?:es)?']],
+  [[1,'kilogram(?:me)?s?|kilos?|kgs?'],[.001,'gram(?:me)?s?|g'],[1000,'tonnes?'],[1016.0469,'tons?'],[6.35029318,'stones?'],[.45359237,'pounds?|lbs?'],[.0283495,'ounces?|oz']],
+  [[1,'lit(?:re|er)s?|l'],[.001,'millilit(?:re|er)s?|mls?'],[.56826125,'pints?'],[4.54609,'gallons?']],
+  [[1,'seconds?|secs?'],[60,'minutes?|mins?'],[3600,'hours?|hrs?'],[86400,'days?'],[604800,'weeks?'],[2629800,'months?'],[31557600,'years?|yrs?']],
+  [[1,'(?:°|degrees?) ?c(?:elsius|entigrade)?|celsius|centigrade',0],[5/9,'(?:°|degrees?) ?f(?:ahrenheit)?|fahrenheit',32]]
+].map(l=>l.map(([k,w,o=0])=>({k,o,whole:new RegExp(`^(?:${w})$`),at:new RegExp(`(?:^|[^a-z])(?:${w})(?![a-z])`)})));
+// What was typed when it's in another unit than was asked for: {n the number in the unit that was asked for}, or {no:1} when it measures something else. Nothing when there is nothing to turn
+function turned(unit,t){
+  const u=String(unit||'').trim().toLowerCase(),s=digits(String(t??'')).toLowerCase().replace(/^[^\d]*[\d.,\s'’½-]*(?:thousand|million|billion)?/,m=>/\d/.test(m)?' ':m),i=UNITS.findIndex(l=>l.some(x=>x.whole.test(u)));if(!u||i<0)return null;
+  const j=UNITS.findIndex(l=>l.some(x=>x.at.test(s)));if(j<0)return null;const a=UNITS[i].find(x=>x.whole.test(u)),b=UNITS[j].find(x=>x.at.test(s)),n=number(t);if(i!==j)return/^\s*\S+$/.test(s)?{no:1}:null;
+  return b===a||Number.isNaN(n)?null:{n:(n-b.o)*b.k/a.k+a.o};
+}
+// A number that was turned from another unit, short enough to read
+const brief=n=>+n.toPrecision(Math.abs(n)>=100?Math.max(3,Math.ceil(Math.log10(Math.abs(n)))):3);
 function reading(as,unit,t){
   const s=digits(t).trim().toLowerCase();if(!s)return NaN;
   if(as==='year'){const n=number(s.replace(/[,\s](?=\d)/g,''));return/\bb\.?\s?c/.test(s)?-Math.abs(n):n}
@@ -83,7 +229,7 @@ function reading(as,unit,t){
     if(c)return(+c[1]||0)*3600+c[2]*60+ +c[3];
     const h=g('h'),m=g('m(?!s)'),z=g('s');return h||m||z?unit==='h'?h*60+m:h*3600+m*60+z:number(s)*60;
   }
-  return number(s);
+  return turned(unit,s)?.n??number(s);
 }
 function figure(as,unit,n){
   if(Number.isNaN(n)||n===null||n===undefined)return'';const abs=Math.abs(n);
@@ -94,7 +240,16 @@ function figure(as,unit,n){
   if(as==='money')return`${n<0?'−':''}${unit.length<3?unit:''}${abs%1?abs.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}):f}${unit.length<3?'':' '+unit}`;
   return`${n<0?'−':''}${f}${unit?(/^[%°]/.test(unit)?'':' ')+unit:''}`;
 }
-const read=(q,t)=>reading(q.x.as,q.x.unit,t),target=q=>read(q,q.x.n),show=(d,n)=>figure(d.as,d.unit,n);
+const target=q=>reading(q.x.as,q.x.unit,q.x.n),show=(d,n)=>figure(d.as,d.unit,n);
+// What was typed in another unit, in the one that was asked for and as it was typed
+const swapped=(d,t)=>{const c=['','slide'].includes(d.as||'')&&turned(d.unit,t);return c&&c.n!==undefined?`${show(d,brief(c.n))} (${String(t).trim()})`:''};
+// Whether a figure can be read two ways, as 90.000 can: 90 in some countries and 90,000 in others
+const unsure=(as,t)=>['','money','year'].includes(as||'')&&!/\bb\.?\s?c/i.test(t)&&readings(t).length>1;
+// What a team's figure means. One that can be read two ways is taken as whichever is nearer the answer
+function read(q,t){
+  const v=reading(q.x.as,q.x.unit,t),n=target(q);if(Number.isNaN(n)||!unsure(q.x.as,t)||!q.x.as&&turned(q.x.unit,t))return v;
+  const far=x=>x>0&&n>0?Math.abs(Math.log(x/n)):Math.abs(x-n);return readings(t).reduce((a,x)=>far(x)<far(a)-1e-12?x:a,v);
+}
 // How far apart two of them are. Times of day go round the clock
 const apart=(as,a,b)=>{const d=Math.abs(a-b);return as==='clock'?Math.min(d,1440-d):d};
 // How far one press moves a slider, from its two ends alone
@@ -139,7 +294,7 @@ ${as==='slide'?`<label>Slider goes from <input data-f="lo" inputmode="decimal" v
     if(x.win==='by'&&!(Math.abs(number(x.by))>0))l.push('Say how near is near enough');return l;
   },
   ask(q){const x=q.x,d={unit:x.unit||'',win:x.win};if(x.as)d.as=x.as;if(x.as==='slide'){d.lo=number(x.lo);d.hi=number(x.hi);if(!(d.hi>d.lo)){d.lo=0;d.hi=100}}if(x.win==='by')d.by=`${x.by}${x.as==='clock'||(x.as==='long'&&x.unit==='h')?' minutes':x.as==='long'?' seconds':x.as==='year'?' years':''}`;return d},
-  tell(q,l){const m=this.marks(q,l),n=target(q);return{n,t:figure(q.x.as,q.x.unit||'',n),l:l.map(e=>({n:e.n||'',v:read(q,e.v),t:figure(q.x.as,q.x.unit||'',read(q,e.v)),b:m[e.id]>0?1:0})).filter(e=>e.n&&!Number.isNaN(e.v)).slice(0,30)}},
+  tell(q,l){const m=this.marks(q,l),n=target(q),d={as:q.x.as,unit:q.x.unit||''};return{n,t:this.words(q),l:l.map(e=>({n:e.n||'',v:read(q,e.v),t:swapped(d,e.v)||figure(q.x.as,q.x.unit||'',read(q,e.v)),b:m[e.id]>0?1:0})).filter(e=>e.n&&!Number.isNaN(e.v)).slice(0,30)}},
   html(d,r,ctx={}){
     if(r)return`<p class="y-num y-pop"><b>${esc(r.t??Number(r.n).toLocaleString('en-GB'))}</b></p>${nearest(d,r)}${r.l?.length?axis({n:r.n,t:r.t},r.l,d.lo,d.hi,ctx):''}`;
     if(ctx.both)return'';
@@ -156,19 +311,21 @@ ${as==='slide'?`<label>Slider goes from <input data-f="lo" inputmode="decimal" v
       box.querySelector('.y-steps').onclick=e=>{const s=e.target.closest('[data-s]');if(s)go((Number.isNaN(v)?snap((d.lo+d.hi)/2):v)+ +s.dataset.s)};
       return{update(t){if(document.activeElement!==i||String(v)!==t){v=reading('slide',d.unit,t);paint()}}};
     }
-    if(as==='long'){
+    if(as==='long'&&!ctx.tv){
       const u=d.unit==='h'?['hours','minutes']:['minutes','seconds'],put=t=>{const n=reading('long',d.unit,t);[...box.querySelectorAll('input')].forEach((i,k)=>{if(document.activeElement!==i)i.value=Number.isNaN(n)?'':k?Math.round(n%60):Math.floor(n/60)})};
       box.innerHTML=`<div class="y-in ${tv}" role="group" aria-label="${L}"><div class="y-n">${u.map(n=>`<label><input inputmode="numeric" autocomplete="off" maxlength="4" class="y-brief"><span>${n}</span></label>`).join('')}</div>${rule}</div>`;put(value);across(box.firstChild,ctx);
       box.oninput=()=>{const [a,b]=[...box.querySelectorAll('input')].map(i=>i.value.replace(/\D/g,''));set(a||b?d.unit==='h'?`${a||0} h ${b||0} min`:`${a||0} min ${b||0} sec`:'')};return{update:put};
     }
-    const clock=as==='clock'&&!ctx.tv,bc=as==='year',pre=as==='money'&&d.unit.length<3?d.unit:'',post=as==='money'&&!pre?d.unit:['','slide'].includes(as)?d.unit:'';
-    box.innerHTML=`<div class="y-in ${tv}"><div class="y-n">${pre?`<span>${esc(pre)}</span>`:''}<input ${clock?'type="time"':`inputmode="${as==='year'?'numeric':as==='clock'?'text':'decimal'}" maxlength="24" ${as==='clock'?'placeholder="7:45pm"':''}`} autocomplete="off" enterkeyhint="done" aria-label="${L}${post?', in '+esc(post):''}">${post?`<span>${esc(post)}</span>`:''}${bc?'<button type="button" class="y-b y-bc" aria-pressed="false">BC</button>':''}</div>${rule}</div>`;
-    across(box.firstChild,ctx);const i=box.querySelector('input'),t=box.querySelector('.y-bc'),send=()=>set(i.value.trim()?i.value.trim()+(t?.getAttribute('aria-pressed')==='true'?' BC':''):'');
-    const put=v=>{if(t){t.setAttribute('aria-pressed',/bc/i.test(v));v=v.replace(/\s*bc/i,'')}if(pre)v=v.replace(pre,'').trim();if(clock){const n=reading('clock','',v);v=Number.isNaN(n)?'':`${two(Math.floor(n/60))}:${two(n%60)}`}if(document.activeElement!==i)i.value=v};
+    const clock=as==='clock'&&!ctx.tv,bc=as==='year'&&!ctx.tv,pre=as==='money'&&d.unit.length<3?d.unit:'',post=as==='money'&&!pre?d.unit:['','slide'].includes(as)?d.unit:as==='long'?d.unit==='h'?'hours and minutes':'minutes and seconds':'';
+    box.innerHTML=`<div class="y-in ${tv}"><div class="y-n">${pre?`<span>${esc(pre)}</span>`:''}<input ${clock?'type="time"':`inputmode="${as==='year'?'numeric':as==='clock'?'text':'decimal'}" maxlength="24" ${as==='clock'?'placeholder="7:45pm"':''}`} autocomplete="off" enterkeyhint="done" ${ctx.tv?`data-pad="${as||'number'}" data-pre="${esc(pre)}" data-post="${esc(post)}"`:''} aria-label="${L}${post?', in '+esc(post):''}">${post?`<span>${esc(post)}</span>`:''}${bc?'<button type="button" class="y-b y-bc" aria-pressed="false">BC</button>':''}</div>${rule}<p class="y-ktip y-unit" role="status"></p></div>`;
+    across(box.firstChild,ctx);const i=box.querySelector('input'),t=box.querySelector('.y-bc'),told=()=>{const c=['','slide'].includes(as)&&turned(d.unit,i.value),w=!c?'':c.no?`This one is in ${d.unit}`:`That’s ${show(d,brief(c.n))}`,e=box.querySelector('.y-unit');if(e.textContent!==w)e.textContent=w},send=()=>{told();set(i.value.trim()?i.value.trim()+(t?.getAttribute('aria-pressed')==='true'?' BC':''):'')};
+    const put=v=>{if(t){t.setAttribute('aria-pressed',/bc/i.test(v));v=v.replace(/\s*bc/i,'')}if(pre)v=v.replace(pre,'').trim();if(as==='long'){const n=reading('long',d.unit,v);v=Number.isNaN(n)?'':`${Math.floor(n/60)}:${two(Math.round(n%60))}`}if(clock){const n=reading('clock','',v);v=Number.isNaN(n)?'':`${two(Math.floor(n/60))}:${two(n%60)}`}if(document.activeElement!==i)i.value=v;told()};
     put(String(value||''));i.oninput=send;if(t)t.onclick=()=>{t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');send()};return{update:put};
   },
-  text(d,v){const s=String(v||'').trim();if(!s)return'';const n=reading(d.as,d.unit,s);return Number.isNaN(n)?s:show(d,n)},
-  words:q=>{const n=target(q);return Number.isNaN(n)?String(q.x.n||'').trim():figure(q.x.as,q.x.unit||'',n)},
+  text(d,v){const s=String(v||'').trim(),w=swapped(d,s);if(!s||w)return w;const n=reading(d.as,d.unit,s);return Number.isNaN(n)?s:unsure(d.as,s)&&!/^[^\d-]*\d{1,3},\d{3}\D*$/.test(s)?/[a-z]/i.test(s)||!d.unit?s:d.as==='money'&&d.unit.length<3?s.startsWith(d.unit)?s:d.unit+s:`${s} ${d.unit}`:show(d,n)},
+  // x.show: the answer as it is shown, where that is rounder than the one that is marked by
+  words:q=>{const n=target(q);return Number.isNaN(n)?String(q.x.n||'').trim():figure(q.x.as,q.x.unit||'',q.x.show?reading(q.x.as,q.x.unit,q.x.show):n)},
+  mine(d,r,me){const e=(r?.l||[]).find(e=>e.n===me);if(!me||!e||!e.b&&d?.as==='year'&&e.v===-r.n)return null;return e.b?{t:`${e.t===r.t||Math.abs(e.v-r.n)<1e-9?'Right':['by'].includes(d?.win)?'Near enough':'Closest'}. You said ${e.t}`,yes:1}:{t:`Not this time. You said ${e.t}`}},
   marks(q,l){
     const x=q.x,n=target(q),over=x.win==='under',fits=o=>eq(o,0)||(x.win==='by'&&o<=Math.abs(number(x.by))+1e-9),off=l.map(e=>{const v=read(q,e.v);return over&&v>n?NaN:apart(x.as,v,n)}),best=Math.min(...off.filter(x=>!Number.isNaN(x))),eq=(a,b)=>Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(n));
     return Object.fromEntries(l.map((e,i)=>[e.id,Number.isNaN(off[i])?0:eq(off[i],0)||((x.win==='close'||over)&&eq(off[i],best))||fits(off[i])?1:x.as==='year'&&['by','exact'].includes(x.win)&&fits(Math.abs(read(q,e.v)+n))?null:0]));
@@ -221,5 +378,16 @@ function points(r,q,m,o={}){
 }
 // Rounds with a kind that needs the screen to itself go one question at a time
 const alone=r=>(r?.q||[]).some(q=>q.y&&kindOf(q).single);
-Object.assign(QZ,{kind,kinds:()=>[...KINDS.values()],kindOf,GROUPS,ask,tell,stages,phases,marks,points,alone,won,typed:{plain,near,matches,same,ways,number,shuffled,digits,some,across,best}});
+// Whether one person can answer a question by themselves, whenever they like: '' they can, 'crowd' it is scored against what others say, 'together' it needs people at the same moment
+function lonely(q){
+  if(old(q))return'';const k=kindOf(q),x=q.x||{};if(k.id==='free')return'';
+  if(k.id==='share')return(x.as||'words')==='words'?'crowd':'together';
+  if(k.buzz||k.secret||k.photo||['hunt','dare'].includes(k.id)||(phases(q)||[]).some(p=>p!=='ask')||(x.from==='teams'&&['who','likely'].includes(k.id)))return'together';
+  return['poll','likely','rather'].includes(k.id)?'crowd':'';
+}
+// A short sum of a text, to tell whether two are the same. sumOf: of every answer to a round, {team:{round:{question:text}}}
+const sum=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}return(a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)};
+const sumOf=(l,rid)=>{const o=[];for(const t in l)for(const r in l[t])if(!r.startsWith('f-')&&r.replace(/^[vs]-/,'').replace(/^b-/,'')===rid)for(const q in l[t][r])if(l[t][r][q])o.push(`${t}/${r}/${q}=${l[t][r][q]}`);return sum(o.sort().join('\n'))};
+// apart: a kind that only the games with friends have, which nobody chooses for a quiz
+Object.assign(QZ,{qid,sum,sumOf,kind,kinds:()=>[...KINDS.values()].filter(k=>!k.apart),kindOf,GROUPS,ask,tell,stages,phases,marks,points,alone,lonely,won,typed:{right,oneAnswer,plain,near,unlike,matches,perhaps,close,sense,enough,also,whole,typed,same,ways,number,readings,shuffled,digits,some,across,best}});
 }

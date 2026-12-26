@@ -1,6 +1,14 @@
+(()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
+const end=()=>{throw new Error('A page from before is being opened again')};
+if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
+if(v==='8c0a91b1b5'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+window.quizKept=to;let more='';
+if(q===l.search)l.replace(to('8c0a91b1b5'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+document.write(more+'<plaintext style="display:none">');end()})();
 // Opening words in silence, then the opening show: scenes and music run from one clock
 {
-const BEAT=.4,BAR=1.6,PRE=25.8,FIN=20.8,WIN=9.6,END=PRE+33.6,SHORT=17.6;
+const BRIEF=1.4,BEAT=.4,BAR=1.6,{PRE,END,SHORT}=window.QZ.opening,FIN=20.8,WIN=9.6;
 let run=null;
 
 // Music comes from audio files on one player, which the tap on Join unlocks and silent mode doesn't mute
@@ -54,15 +62,7 @@ function stop(){if(!run)return;run.quiet?.();run.dead=true;run.hush?.();run.el.r
 
 const MEDAL=(n,c,d)=>`<svg class="medal" viewBox="0 0 100 120" aria-hidden="true"><path fill="#cf3219" d="M22 2h24l12 44H36z"/><path fill="#fff" d="M78 2H54L42 46h22z"/><circle cx="50" cy="78" r="38" fill="${c}"/><circle cx="50" cy="78" r="29" fill="none" stroke="${d}" stroke-width="4"/><text x="50" y="93" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="42" fill="#1c1420">${n}</text></svg>`;
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),QZ=window.QZ;
-// How long the opening words last: each line has time to be read, up to the music's own quiet start
-function lead(cfg){
-  if(cfg.short)return{w:[],q:0};
-  const w=(cfg.quiet||[]).map(t=>String(t).trim()).filter(Boolean).slice(0,6);if(!w.length)return{w:[],q:0};
-  const need=w.map(t=>Math.max(2.6,1.8+t.length*.075)),all=need.reduce((a,b)=>a+b,0),k=Math.min(1,(PRE-1)/all);
-  return{w:w.map((t,i)=>({t,d:need[i]*k})),q:Math.min(PRE,all*k+1)};
-}
-// How many seconds the opening show lasts, with its opening words. The short one starts later in the same music
-const length=cfg=>cfg.short?END-PRE-SHORT:END-PRE+lead(cfg).q;
+const {lead,length}=QZ.opening;
 // The quiz this page is showing, from its address
 const room=()=>((/[?&]preview=([A-Z]{5})/i.exec(location.search)||/^#([A-Z]{5})/i.exec(location.hash)||[])[1]||'').toUpperCase();
 // cfg: the quizmaster's words. rounds: name, colours and picture of each. win: the winning teams, for the winners' show
@@ -71,6 +71,8 @@ function start(cfg,from,win){
   const rounds=(cfg.rounds||[]).slice(0,40).map(r=>({n:esc(r.n),c:QZ.hue(r.c?.[0]),t:QZ.hue(r.c?.[1]),art:QZ.art(+r.a)})),talkFirst=lead(cfg);
   // The clock starts part of the way through the quiet when there are few opening words
   const short=!win&&!!cfg.short,opens=short?PRE+SHORT:PRE;
+  // brief: a small game's winner is named within two seconds, and its people dance
+  if(win&&cfg.brief)from+=WIN-BRIEF;
   if(!win)from=Math.min(END+1,from+(short?opens:PRE-talkFirst.q));
   const el=document.createElement('div'),me=run={el};
   let t0=performance.now()-from*1000;
@@ -106,13 +108,13 @@ function start(cfg,from,win){
   const toys=()=>`<div class="side">${[0,1,2,1,2,0].map((k,i)=>`<i style="--i:${i}"><svg viewBox="0 0 100 100" aria-hidden="true">${QZ.toys(look)[k]}</svg></i>`).join('')}</div>`;
   const names=a=>a.map(esc).join(' and ');
   const winCues=()=>{
-    const [first,second,third]=win,c=[[0,()=>say('The scores are in…')]];
-    if(third)c.push([2.4,()=>say(`${MEDAL(3,'#d98a4a','#9c5a26')}<small>In third place</small>${names(third)}`,1)]);
+    const [first,second,third]=win,c=cfg.brief?[[WIN-BRIEF,()=>{say(first.length>1?'It’s a draw!':'And the winner is…');el.classList.add('hold')}]]:[[0,()=>say('The scores are in…')]];
+    if(!cfg.brief){if(third)c.push([2.4,()=>say(`${MEDAL(3,'#d98a4a','#9c5a26')}<small>In third place</small>${names(third)}`,1)]);
     if(second)c.push([4.8,()=>say(`${MEDAL(2,'#d5dbe8','#8d97ab')}<small>In second place</small>${names(second)}`,1)]);
-    c.push([7.2,()=>{say(first.length>1?'And it’s a draw!':'And the winner is…');el.classList.add('hold')}]);
+    c.push([7.2,()=>{say(first.length>1?'And it’s a draw!':'And the winner is…');el.classList.add('hold')}])}
     c.push([WIN,()=>{
       say('');el.classList.add('open');
-      const n=names(first),row=Array.from({length:Math.max(10,rounds.length)},(_,i)=>rounds[i%rounds.length]||{c:'#1261ad',art:QZ.art(14)}).map(r=>`<i style="--c:${r.c}">${r.art}</i>`).join('');
+      const n=names(first),row=cfg.brief?.length?Array.from({length:Math.ceil(10/cfg.brief.length)*cfg.brief.length},(_,i)=>{const w=String(cfg.brief[i%cfg.brief.length]),[c,t]=QZ.theme(cfg.theme).pal[(w.length*7+w.charCodeAt(0))%10];return`<i class="who" style="--c:${c};--i:${t}">${esc([...w.replace(/^the /i,'')][0]||'').toUpperCase()}</i>`}).join(''):Array.from({length:Math.max(10,rounds.length)},(_,i)=>rounds[i%rounds.length]||{c:'#1261ad',art:QZ.art(14)}).map(r=>`<i style="--c:${r.c}">${r.art}</i>`).join('');
       act.innerHTML=`<div class="fin champ" style="position:absolute"><div class="rays"></div><div class="cup">${CUP}</div>${toys()}<div class="mid"><h1><span>${n}</span></h1><h3>${esc(cfg.champs||(cfg.sides==='people'?first.length>1?'Winners of':'Winner of':'Champions of'))} ${esc(cfg.title)}</h3></div><div class="conga">${row+row}</div></div>`;
       me.refit=()=>{const m=act.querySelector('.mid');if(!m)return;const h=m.firstElementChild;fit(m.lastElementChild,()=>m.lastElementChild.offsetHeight>m.clientHeight*.36,16);fit(h,()=>m.scrollHeight>m.clientHeight+1||h.scrollWidth>h.clientWidth+1,22)};
       me.refit();

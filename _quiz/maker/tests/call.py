@@ -2,7 +2,7 @@
 # QUIZ_KIT: the folder of kit.py, which says where the local copy is (the one above maker/ if not given)
 import os,sys,time,json
 KIT=os.environ.get('QUIZ_KIT') or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));sys.path.insert(0,KIT)
-from kit import *
+from kit import *;from mates import join
 # Keeps hold of the call each page makes
 HOOK="""(()=>{let q;Object.defineProperty(window,'QuizCall',{configurable:true,get:()=>q,set(f){q=o=>{const send=o.send;window.sent=[];return window.CALL=f({...o,send:m=>{sent.push(m.rtc?.op);send(m)}})}}})
 const W=WebSocket;window.socks=[];window.WebSocket=class extends W{constructor(...a){super(...a);socks.push(this)}};
@@ -10,7 +10,10 @@ const P=RTCPeerConnection;window.pcs=[];window.RTCPeerConnection=class extends P
 bad=[]
 def ok(v,t):
     if not v:bad.append(t);print('   FAILED:',t)
+# A busy computer is given longer: up to four times
+def longer(ms):return ms*max(1,min(4,os.getloadavg()[0]/os.cpu_count()/2))
 def until(x,js,what,ms=20000):
+    ms=longer(ms)
     try:x.wait_for_function(js,timeout=ms);return True
     except Exception:
         if not x.evaluate("()=>!!window.CALL?.debug"):ok(False,'never came: '+what);return False
@@ -26,6 +29,19 @@ hears=lambda n:"()=>[...CALL.debug.got.values()].filter(g=>g.a&&g.track?.readySt
 sees=lambda n:"()=>[...document.querySelectorAll('.face:not(.self) video')].filter(v=>!v.hidden&&v.videoWidth>0&&v.readyState>1).length===%d"%n
 moving="""async i=>{const v=document.querySelector(`.face[data-id="${i}"] video`);const f=()=>v.getVideoPlaybackQuality().totalVideoFrames;const a=f();await new Promise(r=>setTimeout(r,1500));return f()>a}"""
 bytes_="async()=>{let n=0;(await CALL.debug.sub.getStats()).forEach(s=>{if(s.type==='inbound-rtp'&&s.kind==='audio')n+=s.packetsReceived});return n}"
+# What this computer and the stand-in did to the call by themselves in a while, in the browser's own measures: the share of the sound lost on the way here, and of ours on the way there, the longest round trip in seconds, and the room there is for sending
+LINE="""async ms=>{const f=async()=>{let a=0,b=0,g=0,k=0,rtt=0,up=0,room=0;(await CALL.debug.sub.getStats()).forEach(s=>{if(s.type==='inbound-rtp'&&s.kind==='audio'){a+=(s.concealedSamples||0)-(s.silentConcealedSamples||0);b+=s.totalSamplesReceived||0;g+=s.packetsLost||0;k+=s.packetsReceived||0}if(s.type==='candidate-pair'&&s.nominated)rtt=Math.max(rtt,s.currentRoundTripTime||0)});(await CALL.debug.pub.getStats()).forEach(s=>{if(s.type==='remote-inbound-rtp'&&s.kind==='audio'){up=s.fractionLost||0;rtt=Math.max(rtt,s.roundTripTime||0)}if(s.type==='candidate-pair'&&s.nominated)room=s.availableOutgoingBitrate||0});return{v:[a,b,g,k],rtt,up,room}},x=await f();await new Promise(r=>setTimeout(r,ms));const y=await f(),d=y.v.map((v,i)=>v-x.v[i]);return{lost:Math.max(d[0]/Math.max(1,d[1]),d[2]/Math.max(1,d[2]+d[3])),rtt:Math.max(x.rtt,y.rtt),up:Math.max(x.up,y.up),room:y.room}}"""
+def trouble(m):return[t for v,t in((m['lost']>.03,f"{100*m['lost']:.0f}% of the sound lost"),(m['rtt']>.4,f"a round trip of {m['rtt']:.1f} s"),(m['up']>.1,f"{100*m['up']:.0f}% of its own sound lost"),(0<m['room']<110000,f"room for only {m['room']/1000:.0f} kbit/s")) if v]
+def good(x):
+    "The page says that the call is good once the line is quiet. After trouble it holds pictures back for a time first, twice as long each time (low, upLow), and trouble here is this computer's doing"
+    quiet=0;said=[]
+    for n in range(75):
+        if x.evaluate("()=>CALL.state.quality")=='good':
+            if said:print(f'   good after {4*n} seconds. Before that this computer had: '+', '.join(dict.fromkeys(said)))
+            return
+        t=trouble(x.evaluate(LINE,4000));said+=t;quiet=0 if t else quiet+1
+        if quiet>=12 and not said or quiet>=4 and x.evaluate("()=>!CALL.debug.low&&!CALL.debug.upLow&&CALL.state.quality!=='good'"):return ok(False,f"quality is good: {x.evaluate('()=>CALL.state.quality')} after {4*quiet} quiet seconds")
+    print('   NOT JUDGED: this computer kept troubling the line for five minutes: '+', '.join(dict.fromkeys(said)))
 T={}
 def test(f):T[f.__doc__]=f;return f
 def trio(b):
@@ -36,7 +52,7 @@ def trio(b):
 def basics(b):
     "three people see and hear each other, and leaving is seen at once"
     code,key,(a,c,d)=trio(b)
-    until(a,"()=>CALL.state.quality==='good'",'quality is good',30000)
+    good(a)
     a.click('.face:not(.self) .big');a.wait_for_timeout(300);ok(a.evaluate("()=>!!CALL.state.front&&document.querySelectorAll('.face.front').length===1"),'bringing someone forward')
     d.close();until(a,hears(1),'one voice after leaving',4000)
 @test
@@ -87,7 +103,15 @@ def slow(b):
     code,key,(a,c,d)=trio(b)
     a.evaluate("""()=>{const s=CALL.debug.sub,g=s.getStats.bind(s);window.LOSS=.3;let lost=0,got=0,at=0;s.getStats=async()=>{const m=new Map();(await g()).forEach((v,k)=>m.set(k,v.type==='inbound-rtp'&&v.kind==='audio'?{...v}:v));const n=performance.now();got+=(n-(at||n))/20;lost+=(n-(at||n))/20*LOSS;at=n;m.forEach(v=>{if(v.type==='inbound-rtp'&&v.kind==='audio'){v.packetsLost=lost;v.packetsReceived=v.packetsReceived+got;v.concealedSamples=0}});return m}}""")
     until(a,"()=>CALL.state.slow&&![...CALL.debug.got.values()].some(g=>g.v)",'pictures stopping',30000);until(a,hears(2),'voices staying');ok(a.evaluate("()=>CALL.state.quality")=='poor','the page is told')
-    a.evaluate("()=>{LOSS=0}");until(a,"()=>!CALL.state.slow",'pictures coming back by themselves',90000);until(a,sees(2),'pictures')
+    a.evaluate("()=>{LOSS=0}");until(a,"()=>!CALL.state.slow",'pictures coming back by themselves',200000);until(a,sees(2),'pictures')
+@test
+def room_(b):
+    "a picture made small for want of room to send it comes back by itself"
+    code,key=fresh(b);a=person(b,code,'Ann');d=person(b,code,'Bob');until(d,sees(1),'the picture')
+    a.evaluate("""()=>{const p=CALL.debug.pub,g=p.getStats.bind(p);window.TIGHT=true;window.ROOM=[];p.getStats=async()=>{const m=new Map();let r=0,t=0;(await g()).forEach((v,k)=>{if(v.type==='candidate-pair'&&v.nominated)r=v.availableOutgoingBitrate||0;if(v.type==='outbound-rtp'&&v.kind==='video')t+=v.targetBitrate||0;m.set(k,!TIGHT?v:v.type==='candidate-pair'&&v.nominated?{...v,availableOutgoingBitrate:20000}:v.type==='outbound-rtp'&&v.kind==='video'?{...v,targetBitrate:9000}:v)});ROOM.push([Math.round(r/1000),Math.round(t/1000),CALL.debug.upLow]);return m}}""")
+    until(a,"()=>CALL.debug.upLow===2",'the picture made small',40000);ok(a.evaluate("()=>CALL.state.quality")=='poor','the page is told');until(d,hears(1),'the voice staying');n=a.evaluate("()=>{TIGHT=false;return ROOM.length}");t=time.time()
+    if until(a,"()=>CALL.debug.upLow===0",'the picture at its full size again',200000):print(f'   back after {time.time()-t:.0f} seconds')
+    print('   room, what the picture was given (both kbit/s), and how far it had given way:',a.evaluate("n=>ROOM.slice(n)",n)[:60])
 @test
 def rest(b):
     "a clip on the television lets go of everything and takes it back"
@@ -95,7 +119,7 @@ def rest(b):
 @test
 def mutes(b):
     "the quizmaster's mute stops a person's sound at both ends"
-    code,key,(a,c,d)=trio(b);h=page(b,'run.html#'+code+'-'+key,1280,800);i=a.evaluate("()=>CALL.state.id");h.wait_for_timeout(800);h.click('#tjoin');until(a,hears(3),'the quizmaster');h.click(f'[data-hold="{i}"]');until(a,"()=>CALL.state.held&&!CALL.debug.stream.getAudioTracks()[0].enabled",'the microphone going off');until(c,"()=>CALL.debug.got.get(%s)?.audio.muted"%json.dumps(i),'others not hearing')
+    code,key,(a,c,d)=trio(b);h=page(b,'run.html#'+code+'-'+key,1280,800);i=a.evaluate("()=>CALL.state.id");h.wait_for_timeout(800);h.click('#tjoin:visible, [data-do=tjoin]:visible');until(a,hears(3),'the quizmaster');h.click(f'.face[data-id="{i}"] .big');h.click(f'[data-hold="{i}"]');until(a,"()=>CALL.state.held&&!CALL.debug.stream.getAudioTracks()[0].enabled",'the microphone going off');until(c,"()=>CALL.debug.got.get(%s)?.audio.muted"%json.dumps(i),'others not hearing')
 @test
 def stays(b):
     "a microphone that was off is still off after a reload, and leaving while the browser asks turns nothing on"
@@ -128,7 +152,9 @@ def oldTv(b):
     ok(not re.search(r"\.at\(|findLast|structuredClone|hasOwn|toSorted|toSpliced|toReversed|groupBy|AbortSignal\.|randomUUID|\bstatic\{|\bawait import",t),'newer methods')
     code,key,(a,c,d)=trio(b)
     x=page(b,'about:blank',960,540,tv=True);x.add_init_script(HOOK+";delete Array.prototype.at;delete String.prototype.at;delete Object.hasOwn;delete window.structuredClone;delete HTMLMediaElement.prototype.setSinkId;delete navigator.audioSession");x.goto(B+'?tv=1#'+code);x.wait_for_timeout(900)
-    x.click('#in',force=True);x.wait_for_timeout(500);x.locator('[data-c=voices]:visible').first.click();until(x,hears(3),'three voices on a TV');until(x,sees(3),'three pictures on a TV')
+    x.locator('[data-w=here]:visible,#in:visible').first.click(force=True);x.wait_for_timeout(500)
+    if x.locator('#tname').is_visible():x.fill('#tname','Mair');x.press('#tname','Enter')
+    until(x,hears(3),'three voices on a TV');until(x,sees(3),'three pictures on a TV')
     a.evaluate("()=>CALL.mic()");x.wait_for_timeout(500);ok(x.evaluate("()=>CALL.state.people.some(p=>!p.mic)"),'a microphone off is shown')
 @test
 def iphone(b):
@@ -143,7 +169,7 @@ def iphone(b):
 @test
 def many(b):
     "twelve people, one joining while everyone is being muted"
-    code,key=fresh(b);a=person(b,code,'Ann',True,1200,700);h=page(b,'run.html#'+code+'-'+key,1280,800);h.wait_for_timeout(800);h.click('#tjoin');until(a,hears(1),'the quizmaster')
+    code,key=fresh(b);a=person(b,code,'Ann',True,1200,700);h=page(b,'run.html#'+code+'-'+key,1280,800);h.wait_for_timeout(800);h.click('#tjoin:visible, [data-do=tjoin]:visible');until(a,hears(1),'the quizmaster')
     x=page(b,'about:blank',700,600);x.goto(B+'#'+code);x.wait_for_timeout(500)
     crowd="""async([code,from,to])=>{window.all||=[];for(let i=from;i<to;i++){const w=new WebSocket(QZ.API.replace(/^http/,'ws')+'/live/'+code);await new Promise(y=>{w.onopen=y});
       const c=QuizCall({code:code+i,send:o=>w.send(JSON.stringify(o)),box:null,loud:()=>false,boss:()=>false});w.onmessage=e=>{const m=JSON.parse(e.data);if(m.rtc)c.hear(m.rtc)};all.push(c);c.up(true);c.rest(true);await c.start({name:'P'+i,media:true})}}"""

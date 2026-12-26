@@ -1,0 +1,32 @@
+// Who is here, in one slim row on a player's page: everybody without a picture of their own just now, televisions too, with this person first
+// p, what the players' page lends: {$, esc, me(), person(), teams(), call() the state of the call or null, pictures() whether pictures are showing, frame(), joined(), colour(name), alone()}
+window.quizWho=p=>{
+  const {$,esc}=p;let folk=[],e=null,was='',on=false;
+  const same=(a,b)=>!!a&&!!b&&a.trim().toLowerCase()===b.trim().toLowerCase(),teamOf=id=>p.teams().find(t=>t.id===id)?.n||'';
+  // Everyone the service names, one for each person and one for each team where nobody has given a name, and with them whoever is only on the call
+  function list(){
+    const s=p.call(),me=p.me(),own=p.person(),on_=(s?.people||[]).filter(x=>!x.tv),used=new Set(),l=folk.map(x=>{
+      const t=teamOf(x.team),n=x.n||t,c=on_.find(c=>!used.has(c.id)&&(same(c.n,n)||same(c.n,t)||x.n&&t&&same(c.n,`${x.n}, ${t}`)));if(c)used.add(c.id);
+      return n&&{n,t:x.n&&t&&!same(x.n,t)&&!p.alone()?t:'',c,me:c?c.id===s.id:!!me&&x.team===me.id&&(!x.n||same(x.n,own))||!x.team&&same(x.n,own)};
+    }).filter(Boolean);
+    for(const c of on_)if(!used.has(c.id)&&!c.away)l.push({n:c.n,t:'',c,me:c.id===s.id});
+    // Only one of them is this device
+    let mine=false;for(const x of l){if(x.me&&mine)x.me=false;mine||=x.me}
+    return l.filter(x=>!(p.pictures()&&x.c?.cam)).sort((a,b)=>b.me-a.me||a.n.localeCompare(b.n));
+  }
+  const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500a3 3 0 0 1 6 0V11a3 3 0 0 1-6 0zM5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21"/></svg>';
+  function draw(){
+    const f=p.frame(),l=p.joined()&&f&&!['hold','intro','win','hal'].includes(f.k)?list():[],all=folk.length+(p.call()?.people||[]).length>1;on=all&&l.length>0;
+    if(!e){e=document.createElement('div');e.id='herenow';e.innerHTML='<ul></ul>';e.setAttribute('role','group');e.setAttribute('aria-label','Who is here');document.body.prepend(e)}
+    const h=on?l.map(x=>`<li class="${x.me?'me':''}" ${x.c?`data-id="${esc(x.c.id)}"`:''}><b aria-hidden="true" style="${p.colour(x.n)}">${esc(x.n.replace(/^the /i,'').slice(0,1).toUpperCase())}</b><span>${esc(x.n)}${x.me?' <small>(you)</small>':x.t?` <small>${esc(x.t)}</small>`:''}</span>${x.c?.mic?`<i>${MIC}<span class="sr">, microphone on</span></i>`:''}</li>`).join('')+'<li class="rest" hidden></li>':'';
+    if(h!==was){was=h;e.firstChild.innerHTML=h}e.hidden=!on;document.body.classList.toggle('whos',on);if(on)fit();
+  }
+  // As many as there is room for, and how many more
+  function fit(){
+    const u=e.firstChild,l=[...u.children],rest=l.pop();if(!rest)return;for(const x of l)x.hidden=false;rest.hidden=true;let n=0;
+    while(u.scrollWidth>u.clientWidth+1&&n<l.length-1){n++;l[l.length-n].hidden=true;rest.hidden=false;rest.textContent=`and ${n} more`}
+  }
+  addEventListener('resize',()=>{if(on)fit()});
+  setInterval(()=>{if(!on)return;const s=p.call()?.speaking;for(const x of e.querySelectorAll('li[data-id]'))x.classList.toggle('talks',!!s?.has(x.dataset.id))},300);
+  return{draw,hear(m){if(Array.isArray(m.people)&&!m.here){folk=m.people.filter(x=>x&&typeof x==='object');setTimeout(draw)}else if(m.teams)setTimeout(draw)},of:id=>[...(e?.querySelectorAll('li[data-id]')||[])].find(x=>x.dataset.id===id&&!x.hidden)};
+};

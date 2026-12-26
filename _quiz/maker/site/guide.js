@@ -1,0 +1,70 @@
+// On a player's page: one line that says what to do now, and "How do I…?", which answers for the moment the player is in.
+// QZ.guide.line(s) and QZ.guide.list(s) work from what the page knows, s, made by moment() in play.js
+{
+const {esc}=QZ,$=i=>document.getElementById(i);
+const VOTE={would:'Choose the truest answer, or the funniest.',sketch:'What is it? Type your guess.',bluff:'Which one is true? Choose it.',fib:'Which one is the fib? Choose it.',dare:'Vote for the best one.'};
+const opts=s=>({tv:s.tv,paper:s.paper,aloud:s.aloud,alone:s.alone,role:s.role});
+// How this question is answered: {do, tip, keys}, or null when no question is on the screen
+const way=s=>s.k==='q'?QZ.how(s.y?{y:s.y,d:s.d}:s.o?'choice':'text',opts(s)):null;
+// What is left to answer from earlier, and how to get to it
+const left=s=>`You still have ${s.owed} ${s.owed===1?'question':'questions'} to finish.${s.k==='interval'?' There’s time now.':''} ${s.tv?`Go to “${s.owed} to finish” and press OK.`:`Press “${s.owed} to finish”.`}`;
+// What to do now. '' when the screen says it already
+function line(s){
+  if(!s.joined)return'';if(s.half&&s.able)return s.waited?'The others are waiting.':s.k==='q'?'You’re still writing.':'You’re still writing one.';
+  if(s.screen&&s.tv&&s.phones&&s.read)return`${s.read.i>=0?`Question ${s.read.i+1} is`:'The questions are'} being read out. Answer on your phones, or press OK to answer here.`;
+  // Nothing on a screen of answers, where there is nothing to answer
+  if(s.screen&&s.tv&&s.phones&&(s.k==='hold'||['title','all'].includes(s.k)&&(s.boxes||s.can)))return s.k==='hold'?'Answer on your phones: scan the square. Or press Answer here instead.':'Answer on your phones, or press OK to answer here.';
+  if(s.tv&&s.able&&s.k==='hold')return'You answer here, with the remote. Arrows move, OK chooses.';
+  if(s.k==='title'&&s.boxes&&s.read&&(s.able||s.paper))return`${s.read.i>=0?`Listen: the quizmaster is reading out question ${s.read.i+1}.`:'Listen: the quizmaster is reading out the questions.'} ${s.left===0?'All your answers are in.':`Type each answer beside its number.${s.tv?' OK brings up the letters.':''}`}`;
+  if(s.k==='title'&&s.boxes&&s.able)return s.left===0?'Your answers are all in. You can still change them.':`Type each answer beside its number.${s.tv?' OK brings up the letters.':''}`;
+  if(s.k==='all'&&s.able&&s.can)return s.left===0?'Your answers are all in. You can still change them.':`Answer under each question.${s.tv?' OK in a box brings up the letters.':''}`;
+  if(s.able&&s.owed&&!s.last&&s.k!=='q')return left(s);
+  if(s.k!=='q'||s.ans)return'';
+  if(s.eg)return'Just an example. Nothing to answer.';
+  if(s.paper||s.aloud)return way(s).do;
+  // A big screen: nothing once someone has buzzed or while a countdown needs the room, or for the kinds that are said out loud or that one team writes
+  if(s.screen)return s.buzz&&s.taken?'':s.tv&&s.phones?!s.can&&!s.buzz&&!s.voting?'':`${s.buzz?'Buzz':'Answer'} on your phones, or press OK to answer here.`:s.clock?'':s.buzz?'Buzz on your phone.':s.can&&!s.phase&&!['describe','fib'].includes(s.y)?'Answer on your phone or laptop.':'';
+  if(!s.able||s.buzz)return'';
+  if(s.phase==='vote')return s.role==='up'&&s.y!=='would'?'':s.voting?s.y==='would'&&s.role!=='up'&&!s.vote?`Guess: which answer will ${s.game?.up||'that person'} choose?`:s.vote?'You can still change your vote.':s.y==='bluff'&&s.val?'Which one is true? Yours is left out.':VOTE[s.y]||'Vote for your favourite.':'';
+  if(s.phase==='show')return'Have a look at everyone’s answers.';
+  // The card a team is given says what to do with it
+  if(s.role==='up'||s.y==='fib'||s.y==='would'&&s.val)return'';
+  if(!s.can)return s.sealed?'This one stays as it was. You answer again from the next question.':s.waits?'Wait to see who’s up.':s.val?'Your answer is in. Now wait and see.':s.closed?'This question is closed.':'';
+  if(s.y==='would')return`Write an answer for ${s.game?.up||'that person'}. It can be true, or funny.`;
+  const w=way(s);if(s.knew&&!s.val)return'';if(s.val&&['letters','clues','hunt','dare','trail'].includes(s.y))return'';return s.val&&s.y!=='describe'?'You can still change it.':[w.do,s.tv&&w.keys].filter(Boolean).join(' ');
+}
+const LULL={hold:'Nothing yet. The quiz starts when everyone’s here.',interval:'Nothing. We’re back when the clock runs out.',board:'Nothing. Have a look at the scores.',list:'Nothing. Watch the answers come up.',all:'Look over the questions again.',card:'Nothing. The next part is coming.',note:'Nothing. Just look.',intro:'Sit back and watch.',win:'Sit back and watch.',hal:'Sit back and watch.'};
+// Every question a player might have just now, each with its answer and a button that does it. b: [words, id of the button to press]
+function list(s){
+  const l=[],add=(q,a,...b)=>{if(a)l.push({q,a,b:b.filter(Boolean)})},w=way(s),now=line(s),owes=s.able&&s.owed>0;
+  add('What do I do now?',s.game?.now||now||(s.k==='q'?s.ans?'Nothing. The next question comes by itself.':s.buzz?w.do:s.role==='up'?w.do:s.screen||s.able?'Watch the screen.':'Watch, or join a team to answer.':s.how?'See how this part works. It starts in a moment.':LULL[s.k]||'Nothing yet. A question is coming.'),owes?[s.owed===1?'Finish it now':'Finish them now','mya']:null);
+  if(s.game)add('get somebody else in?',`They open ${s.game.site} and type the code ${s.game.code}. The same goes for you on another phone or tablet: type the same name.`);
+  if(s.paper||s.aloud)add('answer?',s.paper?'Write your answers on paper. The quizmaster adds up the points.':'Say your answer out loud. The quizmaster gives the points.');
+  else if(s.screen)add('answer?',s.tv?'Use your phone or laptop: go to the same address and put in the code. Or answer here with the remote.':'Join a team first.',s.tv&&s.phones?['Answer here instead','here']:null);
+  else if(!s.able)add('answer?','Join first, and the boxes and buttons appear here.',s.free?[s.alone?'Join in':'Join a team','mya']:null);
+  else add('answer?',w&&!s.ans&&!s.eg?[w.do,s.tv&&w.keys||w.tip].join(' ').trim():'When a question comes, its boxes or buttons appear on this screen. Nothing needs sending.',s.tv?['Answer on our phones instead','away']:null);
+  if(s.able&&!s.buzz)add('change an answer?','Answer again. The last one counts.');
+  if(owes)add('finish the ones I left?',`You have ${s.owed} still to answer. ${s.tv?'Your letters go in the box under each question, and Skip it goes on to the next.':'They wait in the list until the round closes.'}`,[`${s.owed} to finish`,'mya']);else if(s.able)add('go back to an earlier question?',s.rounds?'Open My answers. Everything you can still change is there.':'You can’t just now. The earlier ones are closed.',s.rounds||s.any?['My answers','mya']:null);
+  if(s.tv)add('use the remote?',`Arrows move and OK chooses. Back closes things. Press it twice to leave the quiz.${s.able?' TV keyboard, beside the letters, brings up the television’s own. On many remotes its microphone button takes words there.':''}`);
+  if(s.call)add('see and hear everyone?',s.live?s.has?`Your microphone is ${s.mic?'on':'off'} and your camera is ${s.cam?'on':'off'}.`:'You can see and hear them. They can’t see or hear you.':'Join the call. You choose whether your camera and microphone are on.',...(s.live?s.tv?[]:s.has?[[s.mic?'Turn microphone off':'Turn microphone on','mic'],[s.cam?'Turn camera off':'Turn camera on','cam']]:[['Turn on your camera and microphone','talk']]:[[s.tv?'Show everyone on this TV':'Join the call','talk']]));
+  add(s.muted?'turn the sound on?':'fix the sound?',s.muted?'It’s off on this screen.':'Test it. It says what to try if you hear nothing.',s.muted?['Turn sound on','mute']:['Test your sound','tsound']);
+  if(s.live&&!s.tv)add('know who can hear me?',!s.has||!s.mic?'Nobody can. Your microphone is off.':s.team?'Only your team and the quizmaster. Everyone can again after the question.':'Everyone on the call.');
+  if(s.chat&&!s.tv)add('send a message?',s.alone?'Everyone in the quiz sees it.':'Choose Everyone or My team first.',['Messages','say']);
+  add('get back in if the connection drops?',s.able?'Wait. It comes back by itself, and your answers are kept. If it doesn’t, open the link again.':'Wait. It comes back by itself. If it doesn’t, open the link again.');
+  if(s.able)add(s.alone?'change my name?':'play as a team on two screens?',s.alone?'Your points stay with you.':'Open the same link there and give the same team name. If the quiz is locked, it asks the quizmaster first.',[s.alone?'Change name':'Change team','tchange']);
+  return l;
+}
+// The line sits at the top of the answer sheet, or above the buttons when there is no sheet
+let e=null,said=null;
+function show(s){
+  if(!e){e=document.createElement('p');e.id='todo';e.innerHTML='<span></span><button type="button" id="fin" hidden>I’ve finished</button>'}const t=line(s),[words,fin]=e.children,sheet=$('sheet'),box=!sheet.hidden&&!sheet.querySelector('.buzz,.priv')?sheet:null;
+  const none=box?.querySelector('.yb>.y-note:only-child');e.hidden=!t||!!none&&s.phase==='vote';if(words.textContent!==t)words.textContent=t;fin.hidden=!(s.half&&s.able);e.classList.toggle('fins',!fin.hidden);e.classList.toggle('types',!!box&&s.k==='q'&&s.can&&!!box.querySelector('.af input,.yin :is(input:not([type=range]):not([type=file]),textarea)'));
+  if(box){if(box.firstElementChild!==e)box.prepend(e)}else if(e.nextElementSibling!==$('strip'))$('strip').before(e);
+  e.classList.toggle('in-sheet',!!box);if(said!==null&&!$('howdo').hidden)panel(s);
+}
+function panel(s){
+  const l=list(s),h=`<header><h2>How do I…?</h2><button type="button" data-x>Close</button></header><div class="hd"><section class="now"><h3>${esc(l[0].q)}</h3><p>${esc(l[0].a)}</p>${l[0].b.length?`<div>${l[0].b.map(([t,i])=>`<button type="button" data-go="${i}">${esc(t)}</button>`).join('')}</div>`:''}</section>${l.slice(1).map(x=>`<section><h3>…${esc(x.q)}</h3><p>${esc(x.a)}</p>${x.b.length?`<div>${x.b.map(([t,i])=>`<button type="button" data-go="${i}">${esc(t)}</button>`).join('')}</div>`:''}</section>`).join('')}${s.tv?'':`<p class="more"><a href="guide.html#${s.buzz||s.k==='q'?'p-answer':'players'}" target="_blank" rel="noopener">Read the guide for players</a></p>`}</div>`;
+  if(h===said)return;const at=$('howdo').querySelector('.hd')?.scrollTop||0,f=document.activeElement?.dataset?.go;said=h;$('howdo').innerHTML=h;$('howdo').querySelector('.hd').scrollTop=at;if(f)$('howdo').querySelector(`[data-go="${f}"]`)?.focus();
+}
+QZ.guide={line,list,show,open(s){said='';panel(s);$('howdo').hidden=false;($('howdo').querySelector('.now [data-go]')||$('howdo').querySelector('header button')).focus()},close(){$('howdo').hidden=true;said=null}};
+}

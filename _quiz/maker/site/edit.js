@@ -1,15 +1,20 @@
 // The editor: the quiz's settings, rounds and questions, saved as they're changed
 (async()=>{
-const $=i=>document.getElementById(i),{esc,API,THEMES,theme,media,each,filled,art,ART_NAMES}=QZ,{plan,partName,name}=QZ.order,M=QZ.make;
+const $=i=>document.getElementById(i),{esc,API,THEMES,theme,media,filled,art,ART_NAMES}=QZ,{plan,partName,name}=QZ.order,M=QZ.make;
 const [,CODE,KEY]=/^#([A-Z]{5})-([a-z0-9-]{14})$/.exec(location.hash)||[];
 const stop=t=>{$('lock').innerHTML=t},auth={authorization:'Bearer '+KEY};
-if(!CODE)return location.replace('quizmasters.html');
+if(!CODE)return location.replace('./');
 // Quizmasters sign in first
-if(!localStorage.getItem('quiz-who'))return location.replace(`quizmasters.html?to=edit#${CODE}-${KEY}`);
+const inside=new URLSearchParams(location.search).has('in');document.body.classList.toggle('inrun',inside);
+// A quiz whose key is on this device already opens without signing in
+const held=(()=>{try{return(JSON.parse(localStorage.getItem('quiz-maker-mine'))||[]).some(q=>q.code===CODE&&q.key===KEY)}catch{return false}})();
+if(!inside&&!held&&!localStorage.getItem('quiz-who'))return location.replace(`home.html?to=edit#${CODE}-${KEY}`);
 let gone=[],Z,rev,role='main',people=[],base;const safe=(f,no)=>{try{return f()??no}catch{return no}};
+// A round with the quiz's own rules under it
+const eff=r=>QZ.ruled(Z,r),each=r=>QZ.each(eff(r));
 const copy=o=>JSON.parse(JSON.stringify(o)),same=(a,b)=>{if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return a==null&&b==null;return[...new Set([...Object.keys(a),...Object.keys(b)])].every(k=>same(a[k],b[k]))};
 // A stored quiz with every setting filled in
-function whole(q){const d=QZ.blank(q.title||'Quiz',q.theme||'party'),z={...d,...q};for(const k of ['intro','interval','prank','win'])z[k]={...d[k],...q[k]};z.rounds=(q.rounds||[]).map(r=>({...QZ.blankR(0),...r}));return z}
+function whole(q){const {how,...d}=QZ.blank(q.title||'Quiz',q.theme||'party'),z={...d,...q};for(const k of ['intro','interval','prank','win'])z[k]={...d[k],...q[k]};z.rounds=(q.rounds||[]).map(r=>({...QZ.blankR(0),...r}));return z}
 // Puts what changed here since `was` on top of what the service has now
 function merge(was,here,now){
   // Takes changes from both sides, down to a single box. Where the same box changed twice, this page's stays
@@ -30,15 +35,15 @@ function merge(was,here,now){
   return out;
 }
 try{
-  const r=await fetch(`${API}/api/quiz?code=${CODE}`,{headers:auth});
-  if(r.status===403)return stop('This link doesn’t open a quiz any more. <a href="quizmasters.html">Go to your quizzes</a>');
-  const o=await r.json();rev=o.rev;
+  const r=await QuizLink.fetch(`${API}/api/quiz?code=${CODE}`,{headers:auth});
+  if(r.status===403)return stop('This link doesn’t open a quiz any more. <a href="./">Go to your quizzes</a>');
+  const o=await r.json();rev=o.rev;QZ.pass(CODE,o.files);
   role=o.role||'main';people=o.masters||[];gone=o.out||[];Z=whole(o.quiz);base=copy(Z);
-}catch{return stop('That didn’t get through. Check your connection and reload the page.')}
+}catch{addEventListener('online',()=>location.reload());return stop('That didn’t get through. Check your connection and reload the page.')}
 const main=role==='main',own=r=>(r.by||'main')===role,person=id=>!id||id==='main'?(main?'You':Z.me||'The main quizmaster'):people.find(p=>p.id===id)?.n||'Someone else';
 const asked=new URLSearchParams(location.search),small=()=>matchMedia('(max-width:760px),(max-height:480px)').matches,mineOnly=()=>Z.rounds.filter(own);
 let at=main?(Z.rounds.some(r=>r.q.some(filled)||filled(r.bonus))?'share':'look'):mineOnly()[0]?.id||'none',back=[],ahead=[],sel=null,withAnswer=false,showSet=false,filmList=null,openMore='',moving=false,openEntry=null;
-if((main&&['look','people','order','how'].includes(asked.get('at')))||['print','share'].includes(asked.get('at'))||Z.rounds.some(r=>r.id===asked.get('at')))at=asked.get('at');
+if((main&&['look','people','order','how','file'].includes(asked.get('at')))||['print','share'].includes(asked.get('at'))||Z.rounds.some(r=>r.id===asked.get('at')))at=asked.get('at');
 
 // ---- Saving, a moment after each change. What isn't saved yet is also kept on this device and goes in when the page next opens
 let timer,saving=false,again=false,titled=false,stuck=false,edits=0,kept=false;
@@ -53,7 +58,7 @@ async function push(){
     const sent=copy(Z),r=await fetch(`${API}/api/quiz?code=${CODE}`,{method:'PUT',headers:auth,body:JSON.stringify({quiz:main?sent:{rounds:sent.rounds.filter(own)},rev,titled})}),o=await r.json();
     if(r.status===409){await fetchNew();again=true}
     else if(r.status===403){stuck=true;status('Your link no longer opens this quiz. Copy anything you’ve just typed, then ask for a new link.',true)}
-    else if(o.rev){rev=o.rev;titled=false;settle(sent,o.quiz);if(n===edits){status('Saved');unkeep()}}
+    else if(o.rev){rev=o.rev;titled=false;settle(sent,o.quiz);if(o.kept)toast('That question has been asked already, so it’s back. In the controls you can leave it out of the scores.',true);if(n===edits){status('Saved');unkeep();if(at==='share')anyway.look()}}
     else throw 0;
   }catch{status(kept?`${navigator.onLine===false?'No connection':'Not sent yet'}. Your changes are safe on this device.`:'Not saved. Trying again…',true);clearTimeout(timer);timer=setTimeout(push,4000)}
   saving=false;if(again)push();
@@ -86,7 +91,8 @@ function restore(from,to){
 $('undo').onclick=()=>restore(back,ahead);$('redo').onclick=()=>restore(ahead,back);
 addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.target.closest('input:not([type=radio],[type=checkbox]),textarea,select')||dlg.open)return;const k=e.key.toLowerCase();if(k==='z'){e.preventDefault();(e.shiftKey?$('redo'):$('undo')).click()}else if(k==='y'){e.preventDefault();$('redo').click()}});
 let toasting;
-function toast(t){clearTimeout(toasting);$('toast').hidden=!t;$('toast').firstElementChild.textContent=t;if(t)toasting=setTimeout(()=>{$('toast').hidden=true},7000)}
+// alone: with nothing to undo
+function toast(t,alone){clearTimeout(toasting);$('toast').lastElementChild.hidden=!!alone;$('toast').hidden=!t;$('toast').firstElementChild.textContent=t;if(t)toasting=setTimeout(()=>{$('toast').hidden=true},7000)}
 $('toast').lastElementChild.onclick=()=>$('undo').click();
 
 // ---- The questions of a round. One empty question always waits at the end, and is added to the round once something is put in it
@@ -108,8 +114,8 @@ function need(r,p){const {g,i}=spot(p);if(g!=='q')return get(r,p);const q=get(r,
 // ---- Preview
 const ch=new BroadcastChannel(`quiz-maker-${CODE}/edit`);let frame=null,clipAt=0,onPhone=false;
 const slim=m=>m?{k:m.k,id:m.id,from:m.from,len:m.len,fx:m.fx,rate:m.rate,back:m.back}:undefined,isClip=m=>m&&m.k!=='pic';
-ch.onmessage=e=>{if(e.data.hello&&frame)ch.postMessage({frame})};
-function see(f){frame={v:1,title:Z.title,theme:wears(),...f};ch.postMessage({frame})}
+ch.onmessage=e=>{if(e.data.hello&&frame)ch.postMessage({frame,files:QZ.pass(CODE)})};
+function see(f){frame={v:1,title:Z.title,theme:wears(),...f};ch.postMessage({frame,files:QZ.pass(CODE)})}
 const roundOf=()=>Z.rounds.find(r=>r.id===at);
 // The quiz's own look when it has one, or the ready-made one
 const wears=()=>QZ.looks?.of?.(Z)??Z.theme;
@@ -268,7 +274,7 @@ const view=v=>{document.body.dataset.view=v};
 $('side').onclick=e=>{const b=e.target.closest('[data-at]');if(b){open(b.dataset.at);if(b.dataset.go)go(b.dataset.go)}};
 function go(p){const q=$('main').querySelector(`[data-q="${p}"]`);if(!q)return;q.scrollIntoView({block:'center'});const l=[...q.querySelectorAll('[data-k=t],[data-k=o]:not([type=hidden]),[data-k=a]')];(l.find(x=>!x.value.trim())||l[0])?.focus({preventScroll:true})}
 function open(k){
-  toast('');openEntry=null;stage=1;tried={};typing='';showSet=false;openMore='';at=k;sel=null;withAnswer=false;clipAt=0;showing='';draw();$('main').scrollTop=0;
+  giving=false;  toast('');openEntry=null;stage=1;tried={};typing='';showSet=false;openMore='';at=k;sel=null;withAnswer=false;clipAt=0;showing='';draw();$('main').scrollTop=0;if(k==='share')anyway.look();
   if(small()){if(document.body.dataset.view!=='page'){view('page');history.pushState({page:1},'')}scrollTo(0,0);fitSheet()}
 }
 $('all').onclick=()=>{if(history.state?.page&&!history.state.first)history.back();else{history.replaceState({},'');view('list');scrollTo(0,0)}};
@@ -282,21 +288,28 @@ $('rehearse').onclick=async()=>{await flush();location.href=`run.html?rehearse=1
 $('codes2').onclick=()=>$('codes').click();$('run2').onclick=()=>$('run').click();
 $('addr').onclick=async()=>{
   if(!main){const r=QZ.blankR(Z.rounds.length);r.q=[];try{await flush();await ask({op:'more',r});status('Saved');open(r.id)}catch{status('That didn’t get through. Try again.',true)}return}
-  step('adding a round');const r=QZ.blankR(Z.rounds.length),u=Z.rounds[0]?.rules;r.q=[];
+  step('adding a round');const r=QZ.blankR(Z.rounds.length),u=Z.rules?null:Z.rounds[0]?.rules;r.q=[];
   // Rules that every round has go to a new one as well
-  if(u&&Z.rounds.every(x=>!x.hid&&same(x.rules,u)))r.rules=copy(u);Z.rounds.push(r);changed();open(r.id)};
+  if(u&&!u.top&&Z.rounds.every(x=>!x.hid&&same(x.rules,u)))r.rules=copy(u);Z.rounds.push(r);changed();open(r.id)};
 
 // ---- Kinds of round to start from. Each sets how the round is asked and what its boxes say
 const kindOf=r=>M.roundKind(r);
 // What the round's kind brings: a chooser for an empty round, and an example for one that has been started
-const starter=()=>`<div class="sec first"><h2>What kind of round is it?</h2><p class="hint">This only sets things up. You can mix in any kind of question you like.</p><div class="row">${QZ.library?.pick?'<button id="lib">Choose a ready-made round</button>':''}<button id="paste">Paste in a list</button></div><div id="pick"></div></div>`;
+const starter=()=>`<div class="sec first"><h2>What kind of round is it?</h2><p class="hint">This only sets things up. You can mix in any kind of question you like.</p><div class="row">${QZ.library?.pick?'<button id="lib">Choose a ready-made round</button>':''}<button id="paste">Paste in a list</button>${mineList().length?'<button id="mine_">From another of your quizzes</button>':''}</div><div id="pick"></div></div>`;
 const example=r=>{
   const k=kindOf(r);if(!k||written(r).length>2)return'';const other=written(r).length?'':'<button data-kind="">Choose another kind of round</button>';
   if(!k.eg)return `<div class="good line"><i>${M.icon(k)}</i><p><b>${esc(k.name)}</b><br>${esc(k.hint||'')}</p>${other}</div>`;const [q,a,o]=k.eg;
   return `<div class="good"><b>A good one looks like this</b><p class="gq">${typeof q==='number'?`<i>${art(q)}</i>${esc(k.set.ask)}`:esc(q)}</p>${o?`<p class="go">${o.map((x,i)=>`<span class="${x===a?'yes':''}">${M.LET[i]}. ${esc(x)}</span>`).join('')}</p>`:`<p class="ga">${esc(a)}</p>`}<p>${esc(k.tip)}</p>${other}</div>`};
 function setKind(r,k){
-  step('choosing a kind of round');r.q=r.q.filter(has);M.startAs(r,k);changed();redraw();
-  if(k&&k!=='pic'&&k!=='music')$('qs').querySelector('textarea')?.focus({preventScroll:small()});
+  step('choosing a kind of round');const was=kindOf(r);r.q=r.q.filter(has);M.startAs(r,k);const open=kindOf(r)?.open;if(open)QZ.closing.put(r,open,Z);else if(was?.open&&r.open===was.open)QZ.closing.put(r,'',Z);changed();redraw();
+  if(k&&k!=='pic'&&k!=='music')go(`q/${last(r)}`);
+}
+// Rounds that people come back to all evening: what that means, and the offer of it for a round that looks like one
+const puzzling=r=>/\b(cryptic|crossword|puzzles?|riddles?|brain ?teasers?|anagrams?|conundrums?)\b/i.test(r.name||'');
+function evening(r){
+  if(Z.answers!=='phones'&&!QZ.staysOpen(r,Z))return'';const i=Z.rounds.indexOf(r);
+  if(QZ.staysOpen(r,Z))return`<div class="eve"><p><b>Open all evening.</b> People can come back to it until you give its answers, at the end.${i&&main?' It works best as the first round.':''}</p>${i&&main?'<button data-front>Make it the first round</button>':''}</div>`;
+  return puzzling(r)&&!QZ.whyShut(r)?'<div class="eve"><p>Puzzles like these can stay open all evening, so people come back to them.</p><button data-eve>Keep it open all evening</button></div>':'';
 }
 // ---- The kind of one question
 const isTF=l=>l.length===2&&l[0]==='True'&&l[1]==='False';
@@ -359,11 +372,13 @@ const radio=(path,v,l)=>`<div class="pick">${l.map(([k,b,s])=>`<label><input typ
 const runs=()=>M.running(Z),byId=id=>Z.rounds.find(r=>r.id===id),nameOf=r=>r.name||(own(r)?`Round ${Z.rounds.indexOf(r)+1}`:`${person(r.by)}’s round`);
 const SIGN={intro:'<path d="M4 4h16M5 4q0 10-1 16h4q3-8 3-16M19 4q0 10 1 16h-4q-3-8-3-16"/>',answers:'<path d="M4 12l5 5L20 6"/>',scores:'<path d="M5 20v-8M12 20V5M19 20v-5"/>',interval:'<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3"/>',note:'<path d="M4 5h16v11H11l-5 4v-4H4z"/>',win:'<path d="M7 4h10v7a5 5 0 0 1-10 0zM7 6H4q0 5 4 5M17 6h3q0 5-4 5M12 16v4M8 20h8"/>'};
 const sign=k=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${SIGN[k]}</svg>`,arrow=up=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="${up?'M6 14l6-6 6 6':'M6 10l6 6 6-6'}"/></svg>`;
-const listed=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0]||'',straight=r=>QZ.order.straight?.(r)??!!r.rules?.now;
+const listed=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0]||'',straight=r=>QZ.order.straight(eff(r,Z));
 // The name of one line of the running order, and what it does
 function lineOf(e,i,l){
-  if(e.k==='round'){const r=byId(e.id),n=r.q.filter(filled).length;return[nameOf(r),!n&&!filled(r.bonus)?'No questions yet, so it’s left out for now':`${howMany(n,filled(r.bonus))}${straight(r)?', with each answer as you go':l.some(x=>x.k==='answers'&&x.ids.includes(r.id))?'':', then its answers'}${people.length?`. ${person(r.by)}${own(r)&&main?' run it':' runs it'}`:''}`]}
+  if(e.k==='round'){const r=byId(e.id),n=r.q.filter(filled).length;return[nameOf(r),!n&&!filled(r.bonus)?'No questions yet, so it’s left out for now':`${howMany(n,filled(r.bonus))}${straight(r)?', with each answer as you go':QZ.staysOpen(r,Z)?', open to the end':l.some(x=>x.k==='answers'&&x.ids.includes(r.id))?'':', then its answers'}${people.length?`. ${person(r.by)}${own(r)&&main?' run it':' runs it'}`:''}`]}
   if(e.k==='answers'){const w=[...new Set(e.ids)].map(byId);return['Answers',`To ${listed(w.map(nameOf))}`]}
+  if(e.k==='scores'&&Z.scores==='never')return['Scores','Left out, as this quiz has no scores'];if(e.k==='win'&&Z.scores==='never')return['Winners’ show','Left out, as this quiz has no scores'];
+  if(e.k==='scores'&&Z.scores==='end'&&l.slice(i+1).some(x=>x.k==='scores'))return['Scores',Z.answers==='paper'?'Only you see them until the end':'Left out, as the scores are secret until the end'];
   if(e.k==='scores')return l.slice(i+1).some(x=>x.k==='scores')?['Scores','The leaderboard so far']:['Final scores','The leaderboard at the end'];
   if(e.k==='interval')return[e.title||'Interval',`${+e.mins||5} ${+e.mins===1?'minute':'minutes'}, counted down on every screen`];
   if(e.k==='note')return[e.h||e.p||'A message',e.m?`${{pic:'A picture',sound:'A sound',video:'A clip',film:'A film clip'}[e.m.k]}${e.h||e.p?' with a message':''}`:e.h||e.p?'A message on every screen':'Nothing in it yet'];
@@ -445,12 +460,14 @@ const firstEmpty=()=>mineOnly().find(r=>!written(r).length)||mineOnly()[0];
 let sheet='teams';
 const sheetHTML=()=>sheet==='teams'?M.teamSheet(Z,CODE):M.ownSheet(Z,own,CODE);
 let introMore=false,moreSet=false,message=null;
-const moreSays=()=>{const l=[Z.joker?'jokers':'',Z.cams&&Z.talk?.team&&Z.sides!=='people'?'team talk':'',Z.chat===false?'no typed messages':''].filter(Boolean);return l.length?listed(l).replace(/^./,c=>c.toUpperCase()):'Jokers, team talk and messages'};
+const moreSays=()=>{const l=[Z.joker?'jokers':'',Z.cams&&Z.talk?.team&&Z.sides!=='people'?'team talk':'',Z.chat===false?'no typed messages':''].filter(Boolean);return l.length?listed(l).replace(/^./,c=>c.toUpperCase()):Z.answers==='phones'&&Z.scores!=='never'?'Jokers, team talk and messages':'Team talk, messages and what players see'};
 // ---- Sharing: everything that brings people to the quiz
 const front=()=>new URL('./',location.href).href.split(/[?#]/)[0],players=()=>front()+'#'+CODE;
+const anyway=QZ.anyMake({code:CODE,key:KEY,main,Z:()=>Z,own,radio,theme:()=>theme(wears()).join,phone:()=>M.phone(),change:(what,f)=>{step(what);f();changed();redraw()},draw:()=>{if(at==='share')redraw()}});
 function sharePage(){
   const u=players(),on=+Z.when>Date.now()-36e5,ps=Z.places||[],say=message??M.invite(Z,u,CODE),any=QZ.ready(Z).rounds.length;
-  return `<h1>Share</h1><p class="hint lead">Anyone with the code can join, from anywhere, on a phone, a computer or a television. There’s nothing to install.${any?'':' You can send this now and write the questions later.'}</p>
+  if(!main||anyway.on()){const own_=anyway.mine();if(anyway.on())return`<h1>Share</h1>${anyway.choice()}${main?anyway.page():`<p class="hint lead">People play this quiz on their own, whenever they like.</p>${own_}<div class="row"><a class="btn" href="any.html#${CODE}-${KEY}">See the results</a></div>`}`}
+  return `<h1>Share</h1>${anyway.choice()}<p class="hint lead">Anyone with the code can join, from anywhere, on a phone, a computer or a television. There’s nothing to install.${any?'':' You can send this now and write the questions later.'}</p>
 <div class="ticket" style="--a:${theme(wears()).join[0]};--d:${theme(wears()).join[1]}"><div><p>Players’ code</p><p class="bigcode">${CODE}</p><p class="ta">${esc(u.split('#')[0].replace(/^https?:\/\//,'').replace(/\/$/,''))}</p><div class="row"><button id="cpl">Copy the link</button><button id="poster">Print a poster</button></div></div><div class="qr">${QZ.qr(u)}<span>Scan to join</span></div></div>
 <div class="f"><label for="inv">A message to send</label><textarea id="inv" rows="7">${esc(say)}</textarea></div><div class="row"><button class="solid" id="sendit">${M.phone()?'Send it':'Copy the message'}</button>${message===null?'':'<button id="invx">Start the message again</button>'}${main&&any?'<button id="runit">Run the quiz</button>':''}</div>
 <div class="sec"><h2>When it starts</h2>${on?`<p class="big_"><b>${esc(M.when(Z.when))}</b>${M.zoneName()?` ${esc(M.zoneName())} time`:''}. ${esc(M.away(Z.when))}.</p>
@@ -473,24 +490,37 @@ function addPlace(){
 }
 
 // ---- The rules of a round
-const RU=r=>r.rules||{};
-const ruleSays=r=>{const u=RU(r),l=[+u.pts>1?`${u.pts} points for each question`:'',u.secs?`${u.secs} seconds each`:'',u.speed?'quicker answers earn more':'',u.stake?'players bet 1, 2 or 3':'',u.minus&&!u.stake?`a wrong answer loses ${u.minus}`:'',u.out?'last one standing':'',u.now?'answers as you go':''].filter(Boolean),t=l.length?listed(l):'one point for each right answer';return t[0].toUpperCase()+t.slice(1)+'.'};
+const RU=r=>r.rules||{},cap_=t=>t[0].toUpperCase()+t.slice(1);
+const ruleList=u=>[+u.pts>1?`${u.pts} points for each question`:'',+u.secs?`${u.secs} seconds each`:'',u.speed?'quicker answers earn more':'',u.stake?'players bet 1, 2 or 3':'',+u.minus&&!u.stake?`a wrong answer loses ${u.minus}`:'',u.out?'last one standing':'',u.exact?'spelling counts':'',u.now?'answers as you go':'',u.again?'missed ones come round again':'',+u.top>0?`only the top ${u.top} play`:u.top?'only some play':''].filter(Boolean);
+const ruleSays=r=>{const l=ruleList(eff(r).rules||{}),t=l.length?listed(l):'one point for each right answer',q=Z.rules&&Object.keys(Z.rules).length;return t[0].toUpperCase()+t.slice(1)+'.'+(q&&r.rules?' Some of this is for this round only.':q?' The same as the rest of the quiz.':'')};
+// quiz: whether the boxes are for every round, and not for the one that is open
 const ruTick=(k,on,b,s)=>`<label class="tick"><input type="checkbox" data-ru="${k}" ${on?'checked':''}><span><b>${b}</b><span>${s}</span></span></label>`,ruPick=(k,v,t,l,s)=>`<div class="f"><label for="ru-${k}">${t}</label><select id="ru-${k}" data-ru="${k}">${l.map(([n,w])=>`<option value="${n}" ${+v===n?'selected':''}>${w}</option>`).join('')}</select>${s?`<small>${s}</small>`:''}</div>`;
-let showRules=false;
-const rules=r=>{const u=RU(r);return `<details class="sec" id="rrul" ${showRules?'open':''}><summary><h2>Rules</h2><span class="hint" id="rsay">${ruleSays(r)}</span></summary><div class="two">${ruPick('pts',u.pts||1,'A right answer is worth',[[1,'1 point'],[2,'2 points'],[3,'3 points'],[5,'5 points'],[10,'10 points']])}${ruPick('secs',u.secs||0,'Time for each question',[[0,'As long as you like'],...[10,15,20,30,45,60,90,120].map(n=>[n,n<60?`${n} seconds`:n===60?'1 minute':n===90?'A minute and a half':'2 minutes'])])}</div>
-${ruTick('now',u.now,'Give each answer straight after its question','Instead of all together later.')}${ruTick('speed',u.speed,'Quicker answers earn more','The fastest can get nearly double.')}${u.stake?'':ruPick('minus',u.minus||0,'A wrong answer',[[0,'Costs nothing'],[.5,'Loses half a point'],[1,'Loses 1 point'],[2,'Loses 2 points'],[3,'Loses 3 points']])}${ruTick('stake',u.stake,'Bet on yourself','Before each question, choose 1, 2 or 3. If you’re right, your points are multiplied by it. If you’re wrong, 2 and 3 lose points.')}${ruTick('out',u.out,'One wrong answer and you’re out','The last one standing wins the round.')}</details>`};
+const TIMES=[10,15,20,30,45,60,90,120].map(n=>[n,n<60?`${n} seconds`:n===60?'1 minute':n===90?'A minute and a half':'2 minutes']);
+let showRules=false,moreRules=false;
+function ruleBoxes(u,quiz){
+  const loud=Z.answers==='aloud',phone=Z.answers==='phones',rest=ruleList({speed:u.speed,minus:u.minus,stake:u.stake,out:u.out,exact:u.exact,again:u.again,top:u.top});
+  return `<div class="two">${ruPick('pts',u.pts||1,'A right answer is worth',[[1,'1 point'],[2,'2 points'],[3,'3 points'],[5,'5 points'],[10,'10 points']])}${ruPick('secs',u.secs||0,'Time for each question',[[0,'As long as you like'],...TIMES])}</div>
+${loud?'':ruTick('now',u.now,'Give each answer straight after its question','Instead of all together later.')}<details class="mr_" id="rmore" ${moreRules?'open':''}><summary><b>More rules</b><span class="hint">${rest.length?cap_(listed(rest)):phone?'Speed, bets, a final, asking missed ones again':'A final, and more'}</span></summary>
+${quiz?'':ruPick('top',u.top||0,'Who plays',[[0,'Everyone'],[2,'A final: only the top two'],[3,'Only the top three'],[4,'Only the top four'],[-1,'Only the ones you choose']],u.top?'It decides their places, and its points stay out of the totals.':'')}
+${!phone&&!u.speed?'':ruTick('speed',u.speed,'Quicker answers earn more','The fastest can get nearly double.')}${u.stake||!phone&&!u.minus?'':ruPick('minus',u.minus||0,'A wrong answer',[[0,'Costs nothing'],[.5,'Loses half a point'],[1,'Loses 1 point'],[2,'Loses 2 points'],[3,'Loses 3 points']])}${!phone&&!u.stake?'':ruTick('stake',u.stake,'Bet on yourself','Before each question, choose 1, 2 or 3. If you’re right, your points are multiplied by it. If you’re wrong, 2 and 3 lose points.')}${Z.answers==='paper'&&!u.out?'':ruTick('out',u.out,'One wrong answer and you’re out','The last one standing wins the round.')}${Z.answers==='paper'?'':ruTick('again',u.again,'Ask the missed ones again','At the end of the round, the questions people got wrong come round again, up to three times.')}${!phone&&!u.exact?'':ruTick('exact',u.exact,'Spelling and accents count','Without this, a small slip is still right.')}</details>`;
+}
+const rules=r=>`<details class="sec" id="rrul" ${showRules?'open':''}><summary><h2>Rules</h2><span class="hint" id="rsay">${ruleSays(r)}</span></summary>${Z.rules&&Object.keys(Z.rules).length?`<p class="hint">Anything you change here is for this round only.${main?' <button class="lk" data-to="how">Rules for every round</button>':''}</p>`:''}${ruleBoxes(eff(r).rules||{})}${r.rules&&Z.rules&&Object.keys(Z.rules).length?'<div class="row"><button id="rsame">Use the same rules as the rest of the quiz</button></div>':''}</details>`;
+// One rule of the round that is open, or of the whole quiz. Only what differs from the quiz's own is kept on a round
 function setRule(k,v){
-  const r=roundOf();step('changing the rules');const u={...RU(r)};if(v)u[k]=v===true?true:+v;else delete u[k];
-  if(k==='speed'&&v&&!u.secs)u.secs=30;if(k==='secs'&&!v)delete u.speed;if(u.stake)delete u.minus;if(u.pts===1)delete u.pts;
-  if(u.now||u.out)r.late=false;if(one(u)&&!each(r))r.show='each';
-  if(Object.keys(u).length)r.rules=u;else delete r.rules;changed();redraw();
+  const r=roundOf(),base=r?Z.rules||{}:{};step('changing the rules');const u={...(r?RU(r):Z.rules)},val=x=>x===true?1:+x||(k==='pts'?1:0);
+  const put=(k,v)=>{const w=base[k]||0;if((v||0)===w||(k==='pts'&&+v===1&&!w))delete u[k];else u[k]=v||0};
+  put(k,v===true?true:val(v));const now=()=>({...base,...u});
+  if(k==='speed'&&v&&!now().secs)put('secs',30);if(k==='secs'&&!+v&&now().speed)put('speed',0);if(k==='again'&&v&&!now().now)put('now',true);if(k==='now'&&!v&&now().again)put('again',0);if(k==='stake'&&v)delete u.minus;
+  if(r){if(now().now||now().out){r.late=false;if(r.open!=='q')delete r.open}if(one(u)&&!each(r))r.show='each';if(Object.keys(u).length)r.rules=u;else delete r.rules}
+  else if(Object.keys(u).length)Z.rules=u;else delete Z.rules;
+  changed();redraw();
 }
 // Rules that need each question to have its own screen
 const one=u=>!!(u?.secs||u?.speed||u?.stake||u?.out||u?.now);
 // Rounds from the library
 function fromLibrary(into){
   dialog('<div id="libbox"></div><div class="row"><button data-close>Cancel</button></div>',()=>{dlg.classList.add('wide');QZ.library.pick($('libbox'),x=>{
-    const l=[x].flat().filter(r=>r?.q?.length);dlg.close();if(!l.length)return;step('adding ready-made rounds');const i=into?Z.rounds.indexOf(into):-1,got=M.adopt(l,Z.rounds.filter(r=>r!==into));
+    const l=[x].flat().filter(r=>r?.q?.length);dlg.close();if(!l.length)return;step('adding ready-made rounds');const i=into?Z.rounds.indexOf(into):-1,got=M.adopt(l,Z.rounds.filter(r=>r!==into)),mine=Z.rounds.filter(r=>r!==into&&own(r)&&r.kind&&written(r).length&&!QZ.staysOpen(r,Z)),aloud=mine.length>0&&mine.every(r=>!each(r));for(const x of got)if(x.show==='theme'&&!aloud)x.show='each';
     if(i>=0){got[0]={...got[0],id:into.id,by:into.by,c:into.c,rules:got[0].rules||into.rules};Z.rounds.splice(i,1,...got)}else Z.rounds.push(...got);
     changed();if(at===got[0].id)redraw();else open(got[0].id);toast(got.length>1?`${got.length} rounds are added.`:'The round is added.')})});
 }
@@ -498,13 +528,16 @@ const PAGES={
   look:()=>{const n=firstEmpty();return `<h1>Name, date and look</h1>${F('Name of the quiz','title',{v:Z.title,max:60})}<fieldset class="f"><legend>When it starts</legend><div class="row when"><input type="date" id="wd" aria-label="Day" value="${Z.when?dateBox(Z.when):''}"><input type="time" id="wt" aria-label="Time" value="${Z.when?timeBox(Z.when):''}"><button id="wx" ${Z.when?'':'hidden'}>Clear</button></div><small id="ws" role="status">${esc(startSays())}</small></fieldset><fieldset><legend>Look</legend>${Z.look?'':`<div class="looks">${Object.entries(THEMES).map(([k,t])=>`<button data-theme-k="${k}" aria-pressed="${!Z.look&&Z.theme===k}" style="--a:${t.join[0]};--d:${t.join[1]}"><em style='font-family:${t.fam};font-size:${27*t.fs}px'>${t.n}</em><span>${t.pal.map(p=>`<i style="--c:${p[0]}"></i>`).join('')}</span></button>`).join('')}</div>`}<p class="hint" style="margin:10px 0">It sets the lettering and colours on every screen, the holding page and the opening show.</p>${QZ.looks?.edit?'<div id="lookbox"></div>':''}</fieldset>${n?`<div class="row"><button class="solid" data-to="${n.id}">${written(n).length?'Go to your rounds':`Write round ${Z.rounds.indexOf(n)+1}`}</button><button data-to="people">Invite a quizmaster</button><button data-to="share">Share the quiz</button></div>`:''}`},
   how:()=>{
     const a=Z.auto||{},ph=Z.answers==='phones',who=Z.sides||'teams',needs=[...new Set(mineOnly().flatMap(r=>r.q).filter(q=>M.byHand(newKind(q))).map(q=>newKind(q).name))],num=(k,t,d)=>`<div class="f"><label for="f-auto.${k}">${t}</label><input id="f-auto.${k}" data-f="auto.${k}" type="number" min="1" max="600" value="${+a[k]||d}"></div>`;
-    return `<h1>How it’s played</h1><fieldset><legend>Who plays</legend>${radio('sides',who,[['teams','Teams','Everyone sharing a screen is a team.'],['people','Everyone for themselves','Each person gives their own name.'],['mix','Mixed teams','People give their names, and you mix them into teams across homes.']])}</fieldset>
-<fieldset><legend>How ${who==='teams'?'teams':'people'} answer</legend>${radio('answers',Z.answers,[['phones','On their phones','They type, tap or draw. Matching answers are ticked for you, and you check the rest.'],['paper','On paper','You type in the points after marking.']])}</fieldset>
+    return `<h1>How it’s played</h1><div class="row lead_"><button id="idea">Set it up for…</button><span class="hint">A pub, a class, a wedding, a game show. You can undo it.</span></div><fieldset><legend>Who plays</legend>${radio('sides',who,[['teams','Teams','Everyone sharing a screen is a team.'],['people','Everyone for themselves','Each person gives their own name.'],['mix','Mixed teams','People give their names, and you mix them into teams across homes.']])}</fieldset>
+<fieldset><legend>How ${who==='teams'?'teams':'people'} answer</legend>${radio('answers',Z.answers,[['phones','On their phones','They type, tap or draw. Matching answers are ticked for you, and you check the rest.'],['paper','On paper','You type in the points after marking.'],['aloud','Out loud','Hands up, on one screen. You press the names of whoever got it.']])}</fieldset>
+${Z.answers!=='phones'?'':QZ.closing.ofQuiz(Z,own)}
+<div class="f"><label for="f-scores">Scores</label><select id="f-scores" data-f="scores">${[['','Shown as you go'],['end','Secret until the end'],['never','No scores']].map(([k,t])=>`<option value="${k}" ${(Z.scores||'')===k?'selected':''}>${t}</option>`).join('')}</select></div>
+<details class="sec" id="hrul" ${showRules?'open':''}><summary><h2>Rules for every round</h2><span class="hint">${esc(cap_(listed(ruleList(Z.rules||{}))||'one point for each right answer'))}</span></summary><p class="hint">A round can have rules of its own as well. You’ll find them at the end of the round.</p>${ruleBoxes(Z.rules||{},true)}</details>
 ${tick('cams',Z.cams,'See and hear each other on the quiz page','Everyone can join a call with cameras and talking, so you don’t need another app. Each person chooses whether to turn on their camera and microphone, and you can mute them.')}<p class="hint" id="vid" role="status">${Z.cams?'Checking the call…':''}</p>
-${tick('auto.on',!!a.on,'Let it run itself','Questions, countdowns and answers follow one another, so you can play too. You can pause it at any time.')}${a.on?`<div class="three">${num('read','Seconds to read',5)}${num('think','Seconds to answer',20)}${num('tell','Seconds on the answer',7)}</div>${needs.length?`<p class="hint warn">Someone has to mark these: ${esc(listed(needs))}.</p>`:''}`:''}
+${tick('auto.on',!!a.on,'Let it run itself','Questions, countdowns and answers follow one another, so you can play too. You can pause it at any time.'+(ph?'':' People answer on their phones.'))}${a.on?`<div class="three">${num('read','Seconds to read',5)}${num('think','Seconds to answer',20)}${num('tell','Seconds on the answer',7)}</div>${needs.length?`<p class="hint warn">Someone has to mark these: ${esc(listed(needs))}.</p>`:''}`:''}
 <details class="sec" id="more" ${moreSet?'open':''}><summary><h2>More settings</h2><span class="hint">${esc(moreSays())}</span></summary>
-${tick('joker',!!Z.joker,'Give everyone a joker','Played before a round starts, it doubles their points in that round. Each can be used once.')}${Z.cams&&who!=='people'?tick('talk.team',!!Z.talk?.team,'Team talk','While a round can be answered, each team hears only itself and the quizmaster.'):''}${tick('chat',Z.chat!==false,'Typed messages','Players can send messages to everyone, or to their own team.')}
-${people.length&&ph?`<fieldset><legend>When a team’s own quizmaster runs a round</legend>${radio('own',Z.own||'avg',[['avg','Give the team its average','The average of its other rounds, if nobody in the team answers.'],['none','No points','The team misses out on that round.']])}</fieldset>`:''}</details>`},
+${(!ph||Z.scores==='never')&&!Z.joker?'':tick('joker',!!Z.joker,'Give everyone a joker','Played before a round starts, it doubles their points in that round. Each can be used once.')}${Z.cams&&who!=='people'?tick('talk.team',!!Z.talk?.team,'Team talk','While a round can be answered, each team hears only itself and the quizmaster.'):''}${tick('chat',Z.chat!==false,'Typed messages','Players can send messages to everyone, or to their own team.')}${tick('how',!!Z.how,'Explain each new kind of round','Players see how it works, with an example, before the first one.')}${tick('wait',Z.wait===undefined?Z.how!==undefined:!!Z.wait,'An invitation, and something to do while waiting','Before the day, the players’ link says when the quiz is and who’s coming. Five quick questions, with no right answers, show who has what in common.')}${ph?tick('between',!!Z.between,'What everyone knew between them','Each Scores screen also counts the questions that anyone at all got right.'):''}
+${ph&&Z.scores!=='never'?`<fieldset><legend>When somebody joins late</legend>${radio('latecomers',Z.latecomers||'zero',[['avg','They start with the average','What the other teams have averaged in the rounds they missed.'],['zero','They start from nought','They score from the round they join in.']])}<p class="hint">This is for a quiz that runs itself. When you run it, you’re asked each time.</p></fieldset>`:''}${people.length&&ph?`<fieldset><legend>When a team’s own quizmaster runs a round</legend>${radio('own',Z.own||'avg',[['avg','Give the team its average','The average of its other rounds, if nobody in the team answers.'],['none','No points','The team misses out on that round.']])}</fieldset>`:''}</details>`},
   order:orderPage,
   share:sharePage,
   people:()=>`<h1>Quizmasters</h1><p class="hint lead">Give each person a round to write and run. Nobody else can see their questions or answers, and that includes you. Anyone can add more rounds of their own.</p>
@@ -523,38 +556,50 @@ ${full?`<details class="sec" id="imore" ${more?'open':''}><summary><h2>Add to it
 <div class="f"><b>A picture</b><small>Someone’s birthday, the pub, the cup. It comes after the rounds’ names.</small><div class="row">${i.pic?`<button class="nm" data-pic aria-label="Change the picture"><img src="${QZ.src(CODE,i.pic)}" alt=""></button>`:''}<button data-pic>${i.pic?'Change it':'Add a picture'}</button></div></div>${i.pic?F('Words with the picture','intro.picline',{v:i.picline||'',max:40}):''}
 ${F('Line after the names','intro.late',{v:i.late,max:60})}<div class="two">${F('A count of your own: how many','intro.n',{v:i.n,max:6,ph:'3'})}${F('Of what','intro.what',{v:i.what,max:26,ph:'biscuits left',hint:'It joins the count of rounds and questions.'})}</div></details>`:''}<div class="row"><button data-to="order">Back to the running order</button></div>`},
   print:()=>{const mineN=mineOnly().filter(r=>r.q.some(filled)||filled(r.bonus)).length,any=QZ.ready(Z).rounds.length,left=Z.rounds.length-any;if(!mineN&&sheet==='mine')sheet='teams';return `<h1>Printing</h1><div class="pick">${[['teams',`Answer sheet for ${Z.sides==='people'?'players':'teams'}`,`Room for every answer. Print one for each ${Z.sides==='people'?'person':'team'}.`],...(mineN?[['mine','Your questions and answers',people.length||!main?'Your own rounds only.':'To read from on the night.']]:[])].map(([k,b,s])=>`<label><input type="radio" name="sheet" value="${k}" ${sheet===k?'checked':''}><span><b>${b}</b><span>${s}</span></span></label>`).join('')}</div>${any?`<div class="row"><button class="solid" id="print">Print</button></div>${left?`<p class="hint">${left===1?'A round':`${left} rounds`} with no questions yet ${left===1?'is':'are'} left out.</p>`:''}<div id="sheet">${sheetHTML()}</div>`:'<p class="hint" style="margin-top:16px">Write some questions first, and the sheets appear here.</p>'}`},
-  file:()=>`<h1>Copies and deleting</h1><div class="f"><b>Use it again</b><small>To make a new quiz from ${people.length?'your own rounds':'this one'}, choose Make a copy on the quizmasters’ page.</small><div class="row"><a class="btn" href="quizmasters.html?copy=${CODE}">Make a copy</a></div></div><div class="f"><b>Save it as a file</b><small>Holds the questions with their pictures, sounds and clips. Open it from the quizmasters’ page.${Z.rounds.some(r=>r.hid)?' Rounds that belong to other quizmasters are left out.':''}</small><div class="row"><button id="copy">Save a file</button><span id="copym" role="status"></span></div></div><div class="f"><b>Delete this quiz</b><small>Its code stops working and its questions, pictures and scores are removed for good. Save it as a file first if you might want it again.</small><div class="row"><button id="kill" class="del">Delete the quiz</button></div></div>`
+  file:()=>`<h1>Copies and deleting</h1><div class="f"><b>Use it again</b><small>To make a new quiz from ${people.length?'your own rounds':'this one'}, choose Make a copy on the home page, under More beside the quiz.</small><div class="row"><a class="btn" href="home.html?copy=${CODE}">Make a copy</a></div></div><div class="f"><b>Save it as a file</b><small>Holds the questions with their pictures, sounds and clips. Open it from the quizmasters’ page.${Z.rounds.some(r=>r.hid)?' Rounds that belong to other quizmasters are left out.':''}</small><div class="row"><button id="copy">Save a file</button><span id="copym" role="status"></span></div></div><div class="f"><b>Take the questions somewhere else</b><small>As words, or as columns for a spreadsheet. Either can be pasted into another quiz.</small><div class="row"><button id="astext">Copy the questions as text</button><button id="ascsv">Save for a spreadsheet</button></div></div><div class="f"><b>Delete this quiz</b><small>Its code stops working and its questions, pictures and scores are removed for good. Save it as a file first if you might want it again.</small><div class="row"><button id="kill" class="del">Delete the quiz</button></div></div>`
 };
 const mediaBox=(q,p)=>{const m=media(q),s=m&&isClip(m)?m.secs||m.len:0;return m?`<button class="m has" data-m="${p}" aria-label="Change the ${({pic:'picture',sound:'sound',video:'clip',film:'film clip'})[m.k]}">${m.k==='pic'?`<img src="${QZ.src(CODE,m)}" alt="">`:`<span><b>${({sound:'Sound',video:'Clip',film:'Film clip'})[m.k]}</b>${m.name?`${esc(m.name).slice(0,28)}`:''}${s?` (${s} seconds)`:''}</span>`}</button>`:''};
 // The effect a picture or sound has now
 const fxSays=m=>{const f=m.fx,w=!f?'':m.k==='pic'?QZ.effects.WAYS.find(([k])=>k===f.k)?.[1]||'':[f.rate>1?'faster':f.rate?'slower':'',f.back?'backwards':''].filter(Boolean).join(', ');return w?`: ${w[0].toLowerCase()+w.slice(1)}`:''};
 const opts=(q,p)=>{const c=M.choices(q);if(isTF(c.l))return `<div class="tf" role="group" aria-label="The right answer">${c.l.map((x,i)=>`<label><input type="radio" name="o-${p}" data-k="r" data-i="${i}" ${c.i===i?'checked':''}><b>${x}</b><input type="hidden" data-k="o" value="${x}"></label>`).join('')}</div><p class="which" ${c.i<0?'':'hidden'}>Tap the right one.</p>`;return `<div class="opts" role="group" aria-label="Options">${c.l.map((x,i)=>`<div class="opt"><label title="The right answer"><input type="radio" name="o-${p}" data-k="r" data-i="${i}" ${c.i===i?'checked':''} aria-label="Option ${M.LET[i]} is the right answer"><b>${M.LET[i]}</b></label><input data-k="o" data-i="${i}" maxlength="60" autocomplete="off" enterkeyhint="next" placeholder="Option ${M.LET[i]}" aria-label="Option ${M.LET[i]}" value="${esc(x)}">${c.l.length>2?`<button data-ox="${p}/${i}" aria-label="Take out option ${M.LET[i]}">×</button>`:''}</div>`).join('')}</div><p class="which" ${c.i<0?'':'hidden'}>Tap the letter of the right answer.</p>`};
 const label=q=>M.kinds().find(k=>k.id===nowKind(q))?.name||'Type the answer';
+// Other answers that would need marking by hand, to add with a press. Only under an answer that is being written now
+const touched=new WeakSet();let alsoT=0;
+const alsoBox=(r,q,p)=>{const l=eff(r).rules?.exact?[]:QZ.typed.also(q);return l.length?`<div class="also" role="group" aria-label="Other answers that could count"><span>Count these too?</span>${l.map(t=>`<button type="button" data-also="${p}" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''};
+function alsoSoon(p){clearTimeout(alsoT);alsoT=setTimeout(()=>{const r=roundOf(),q=r&&get(r,p),el=q&&$('main').querySelector(`[data-q="${p}"]`),i=el?.querySelector('[data-k=a]');if(!i)return;touched.add(q);const h=alsoBox(r,q,p),was=el.querySelector('.also');if((was?.outerHTML||'')===h)return;was?.remove();i.insertAdjacentHTML('afterend',h)},500)}
 function card(r,p){
   const {g,i}=spot(p),q=get(r,p),empty=!has(q),h=kindOf(r)?.ph||['Question','Answer'],nk=newKind(q),c=nk?null:M.choices(q),n=g==='q'?(empty&&i<last(r)?'':num(r,i)):'',more=openMore===p,pts=+q.p||1,what=g==='q'?`question ${n||i+1}`:g==='eg'?'example':'bonus question',m=media(q),ph=g==='q'?h:['Question','Answer'],lead=g==='q'&&{pic:'Add a picture',music:'Add the music'}[r.kind];
-  return `<div class="q ${empty&&g==='q'?'ghost':''} ${sel&&path(sel)===p?'now':''} ${m?'med':''}" data-q="${p}" ${g==='q'&&!empty?'data-sort':''}>${g==='q'?`<button class="grip" data-grip tabindex="-1" title="Drag to move" aria-label="Move ${what}"><b>${n}</b></button>`:'<b class="grip"></b>'}<div class="in"><textarea rows="1" data-k="t" maxlength="400" enterkeyhint="next" placeholder="${esc(nk?M.asks(nk):ph[0])}" aria-label="${esc(what[0].toUpperCase()+what.slice(1))}">${esc(q.t)}</textarea>${nk?'<div class="kx"></div>':c?opts(q,p):`<input data-k="a" maxlength="160" autocomplete="off" enterkeyhint="next" placeholder="${esc(ph[1])}" aria-label="Answer" value="${esc(q.a)}">`}${q.n||more?`<input data-k="n" class="${c||nk?'wide':''}" maxlength="160" autocomplete="off" enterkeyhint="next" placeholder="Note shown with the answer" aria-label="Note shown with the answer" value="${esc(q.n||'')}">`:''}</div>${mediaBox(q,p)}
-<div class="t"><button data-pick="${p}" class="kd" aria-label="Kind of question: ${esc(label(q))}. Change it">${M.icon(M.kinds().find(k=>k.id===nowKind(q)))}${esc(label(q))}</button>${nk?.ideas?.length&&!q.t.trim()?`<button data-idea="${p}">Give me an idea</button>`:''}${!m?`<button data-m="${p}" ${lead?'class="solid"':''}>${lead||'Picture or clip'}</button>`:QZ.effects?.edit&&['pic','sound'].includes(m.k)?`<button data-m="${p}">Effects${fxSays(m)}</button>`:''}<button data-more="${p}" aria-expanded="${more}">${more?'Less':`More${pts!==1||q.am?': '+[pts!==1?`${pts===.5?'half a point':pts+' points'}`:'',q.am?'picture with the answer':''].filter(Boolean).join(', '):''}`}</button>${more&&c?`${c.l.length<6&&!isTF(c.l)?`<button data-oa="${p}">Add an option</button>`:''}`:''}${more&&!nk?.pointless?`<label>Points <select data-k="p" aria-label="Points">${[.5,1,2,3,4,5,10].map(p=>`<option ${pts===p?'selected':''}>${p}</option>`).join('')}</select></label>`:''}${more?`<button data-am="${p}">${q.am?'Change the picture with the answer':'Picture with the answer'}</button>${g==='q'&&!empty?`<button data-up="${i}" ${i?'':'disabled'}>Move up</button><button data-dn="${i}" ${i<last(r)-1?'':'disabled'}>Move down</button><button data-dup="${i}">Copy</button>`:''}${empty&&g==='q'?'':`<button data-x="${p}" class="del">Remove</button>`}`:''}</div><p class="note" role="note"></p></div>`;
+  return `<div class="q ${empty&&g==='q'?'ghost':''} ${sel&&path(sel)===p?'now':''} ${m?'med':''}" data-q="${p}" ${g==='q'&&!empty?'data-sort':''}>${g==='q'?`<button class="grip" data-grip tabindex="-1" title="Drag to move" aria-label="Move ${what}"><b>${n}</b></button>`:'<b class="grip"></b>'}<div class="in"><textarea rows="1" data-k="t" maxlength="400" enterkeyhint="next" placeholder="${esc(nk?M.asks(nk):ph[0])}" aria-label="${esc(what[0].toUpperCase()+what.slice(1))}">${esc(q.t)}</textarea>${nk?'<div class="kx"></div>':c?opts(q,p):`<input data-k="a" maxlength="160" autocomplete="off" enterkeyhint="next" placeholder="${esc(ph[1])}" aria-label="Answer" value="${esc(QZ.typed.right(q))}">${touched.has(q)?alsoBox(r,q,p):''}`}${q.n||more?`<input data-k="n" class="${c||nk?'wide':''}" maxlength="160" autocomplete="off" enterkeyhint="next" placeholder="Note shown with the answer" aria-label="Note shown with the answer" value="${esc(q.n||'')}">`:''}</div>${mediaBox(q,p)}
+<div class="t"><button data-pick="${p}" class="kd" aria-label="Kind of question: ${esc(label(q))}. Change it">${M.icon(M.kinds().find(k=>k.id===nowKind(q)))}${esc(label(q))}</button>${nk?.ideas?.length&&!q.t.trim()?`<button data-idea="${p}">Give me an idea</button>`:''}${!m?`<button data-m="${p}" ${lead?'class="solid"':''}>${lead||'Picture or clip'}</button>`:QZ.effects?.edit&&['pic','sound'].includes(m.k)?`<button data-m="${p}">Effects${fxSays(m)}</button>`:''}<button data-more="${p}" aria-expanded="${more}">${more?'Less':`More${pts!==1||q.am?': '+[pts!==1?`${pts===.5?'half a point':pts+' points'}`:'',q.am?'picture with the answer':''].filter(Boolean).join(', '):''}`}</button>${more&&c?`${c.l.length<6&&!isTF(c.l)?`<button data-oa="${p}">Add an option</button>`:''}`:''}${more&&!nk?.pointless?`<label>Points <select data-k="p" aria-label="Points">${[.5,1,2,3,4,5,10].map(p=>`<option ${pts===p?'selected':''}>${p}</option>`).join('')}</select></label>`:''}${more&&g==='q'&&each(r)&&!nk?.secret?`<label>Time <select data-k="s" aria-label="Time for this question">${[[0,eff(r).rules?.secs?`As the round: ${eff(r).rules.secs} seconds`:'As the round'],...TIMES].map(([n,t])=>`<option value="${n}" ${(+q.secs||0)===n?'selected':''}>${t}</option>`).join('')}</select></label>`:''}${more&&g==='q'&&!empty&&mineOnly().length>1?`<label>Round <select data-k="w" aria-label="Move to another round">${mineOnly().map(x=>`<option value="${x.id}" ${x===r?'selected':''}>${esc(nameOf(x))}</option>`).join('')}</select></label>`:''}${more?`<button data-am="${p}">${q.am?'Change the picture with the answer':'Picture with the answer'}</button>${g==='q'&&!empty?`<button data-up="${i}" ${i?'':'disabled'}>Move up</button><button data-dn="${i}" ${i<last(r)-1?'':'disabled'}>Move down</button><button data-dup="${i}">Copy</button>`:''}${empty&&g==='q'?'':`<button data-x="${p}" class="del">Remove</button>`}`:''}</div><p class="note" role="note"></p></div>`;
 }
 const cards=r=>Array.from({length:last(r)+1},(_,i)=>card(r,`q/${i}`)).join('');
-const chooser=r=>people.length&&main?`<div class="f"><label for="by">Who runs this round</label><select id="by">${[['main','You'],...people.map(p=>[p.id,p.n])].map(([k,n])=>`<option value="${k}" ${(r.by||'main')===k?'selected':''}>${esc(n)}</option>`).join('')}</select><small>${own(r)?'Give it to someone else and its questions are hidden from you.':'Choose You to take it over. You’ll see its questions and answers.'}</small></div>`:'';
+// Who runs a round: the main quizmaster, or somebody else, who can be asked there and then
+let giving=false;
+const chooser=r=>main?`<fieldset class="f runs"><legend>Who runs this round?</legend><div class="tabs"><button data-run="main" aria-pressed="${own(r)}">Me</button><button data-run="" aria-pressed="${!own(r)}" aria-expanded="${giving}">${own(r)?'Someone else':esc(person(r.by))}</button></div></fieldset>`:'';
+const giver=r=>{
+  if(!giving||!main)return'';const l=people.filter(p=>p.id!==r.by),n=own(r)&&written(r).length;
+  return`<form id="wadd" class="f add"><b>${own(r)?'Who writes it and runs it?':'Who runs it instead?'}</b>${l.length?`<div class="row">${l.map(p=>`<button type="button" data-run="${p.id}">${esc(p.n)}</button>`).join('')}</div>`:''}<div class="row"><input id="wn" maxlength="30" autocomplete="off" aria-label="Their name" placeholder="${l.length?'Or someone new: their name':'Their name'}"><input id="we" type="email" maxlength="190" autocomplete="off" aria-label="Their email address" placeholder="Their email address, if you have it"><button class="solid">Give them this round</button></div><small id="wm" role="status">${n?'Its questions go to them, and you won’t see them any more.':own(r)?'You won’t see its questions or answers.':`${esc(person(r.by))} won’t see it any more.`}</small></form>`;
+};
 const moves=(r,i)=>`<div class="row"><button data-rup ${i?'':'disabled'}>Move round up</button><button data-rdn ${i<Z.rounds.length-1?'':'disabled'}>Move round down</button>${own(r)?'<button id="dupr">Copy this round</button>':''}<button id="delr" class="del">Remove this round</button></div>`;
 const tally=r=>{const n=written(r).length;return n?`${n} ${n===1?'question':'questions'}. About ${M.spell(Math.max(1,Math.round(M.roundLength(r)/60)))} to ask.${n<5?' Eight to twelve makes a good round.':''}`:'Eight to twelve makes a good round.'};
 function roundPage(r){
   const i=Z.rounds.indexOf(r),T=theme(wears()),c=T.pal[(r.c|0)%10],pics=r.q.some(media),chip=`<i class="chip" style="--c:${c[0]}">${art(r.art)}</i>`;
-  if(!own(r)){const n=r.q.length;return `<h1>${chip}Round ${i+1}${r.name?`: ${esc(r.name)}`:''}</h1><div class="shut"><b>${esc(person(r.by))} is running this round</b><p>${n?`${n} ${n===1?'question':'questions'} written so far.`:'Nothing written yet.'} The questions and answers are hidden${main?' from you':''} until they’re asked.</p></div>${chooser(r)}${main?moves(r,i):''}`}
+  if(!own(r)){const n=r.q.length;return `<h1>${chip}Round ${i+1}${r.name?`: ${esc(r.name)}`:''}</h1><div class="shut"><b>${esc(person(r.by))} is running this round</b><p>${n?`${n} ${n===1?'question':'questions'} written so far.`:'Nothing written yet.'} The questions and answers are hidden${main?' from you':''} until they’re asked.</p>${main&&people.some(p=>p.id===r.by)?`<div class="row" data-p="${r.by}"><button data-w="link" ${n?'':'class="solid"'}>${M.phone()?'Send':'Copy'} ${esc(person(r.by))}’s invitation</button><span class="hint" id="wsent" role="status">${sentTo[r.by]||'It opens the round for them, with no password.'}</span></div>`:''}</div>${chooser(r)}${giver(r)}${main?moves(r,i):''}`}
   const start=!written(r).length&&!filled(r.bonus)&&!r.kind&&!r.eg.some(filled);
-  return `<h1>${chip}Round ${i+1}</h1>${people.length||!main?'<p class="only">Only you can see these questions and answers.</p>':''}<div class="${people.length&&main?'two':''}">${F('Name of the round','name',{v:r.name,max:60,ph:'Food and drink'})}${chooser(r)}</div>
-${start?starter():`<div class="sec first"><h2>Questions</h2><p class="hint" id="tally">${tally(r)}</p>${example(r)}<div class="row">${!written(r).length&&QZ.library?.pick?'<button id="lib">Choose a ready-made round</button>':''}<button id="many" class="${r.kind==='pic'&&!written(r).length?'solid':''}" ${r.kind&&r.kind!=='pic'?'hidden':''}>Add several pictures</button><button id="paste">Paste in a list</button><input id="manyf" type="file" accept="image/*" multiple hidden><span id="manym" role="status"></span></div>${pics||r.ask||r.kind==='pic'||r.kind==='music'?F('Question for pictures or clips that have none of their own','ask',{v:r.ask,max:120,ph:'Who is this?'}):''}<p class="note" id="whole"></p><div id="qs">${cards(r)}</div></div>`}
-${start?'':`<div class="sec"><h2>Bonus question after this round</h2><p class="hint">One extra question on its own screen, such as naming a film from a clip. Bonus points have their own column in the scores.</p>${r.bonus?card(r,'bonus/0'):'<div class="row"><button id="addb">Add a bonus question</button></div>'}</div>`}
+  return `<h1>${chip}Round ${i+1}</h1>${people.length||!main?'<p class="only">Only you can see these questions and answers.</p>':''}<div class="${main?'two':''}">${F('Name of the round','name',{v:r.name,max:60,ph:'Food and drink'})}${chooser(r)}</div>${giver(r)}
+${start?`<div id="eve">${evening(r)}</div>${starter()}`:`<div class="sec first"><h2>Questions</h2><p class="hint" id="tally">${tally(r)}</p>${example(r)}<div class="row">${!written(r).length&&QZ.library?.pick?'<button id="lib">Choose a ready-made round</button>':''}<button id="many" class="${r.kind==='pic'&&!written(r).length?'solid':''}" ${r.kind&&r.kind!=='pic'?'hidden':''}>Add several pictures</button><button id="paste">Paste in a list</button>${mineList().length?'<button id="mine_">From another quiz</button>':''}<input id="manyf" type="file" accept="image/*" multiple hidden><span id="manym" role="status"></span></div>${pics||r.ask||r.kind==='pic'||r.kind==='music'?F('Question for pictures or clips that have none of their own','ask',{v:r.ask,max:120,ph:'Who is this?'}):''}<div id="eve">${evening(r)}</div><p class="note" id="whole"></p><div id="qs">${cards(r)}</div></div>`}
+${start?'':`<div class="sec">${r.bonus?`<h2>Bonus question</h2><p class="hint">It’s asked after the round, on its own screen. Bonus points have their own column in the scores.</p>${card(r,'bonus/0')}`:'<button id="addb">Add a bonus question</button>'}</div>`}
+${start||Z.answers!=='phones'?'':QZ.closing.ofRound(r,Z)}
 ${start?'':rules(r)}
 <details class="sec" id="rset" ${showSet?'open':''}><summary><h2>Round settings</h2><span class="hint">How you ask it, colour, picture and examples</span></summary>
-<fieldset><legend>How you ask it</legend>${radio('show',each(r)?'each':r.show,[['theme','Read the questions out',pics?'Not available, because a question in this round has a picture, sound or clip.':each(r)&&r.show!=='each'?'Not available, because a question in this round needs a screen of its own.':one(r.rules)?'Not available with a countdown, bets or answers as you go.':'Players see only the name of the round, unless you choose to show the questions.'],['each','Show one question at a time','Each question has its own screen.']]).replace('value="theme"',`value="theme" ${pics||(each(r)&&r.show!=='each')||one(r.rules)?'disabled':''}`)}</fieldset>
-${r.rules?.now||r.rules?.out?'':tick('late',r.late,'Keep this round open to the end','Players can look back at its questions during the quiz, and you give the answers before the final scores.')}
+<fieldset><legend>How you ask it</legend>${radio('show',each(r)?'each':r.show,[['theme','Read the questions out',pics?'Not available, because a question in this round has a picture, sound or clip.':each(r)&&r.show!=='each'?'Not available, because a question in this round needs a screen of its own.':one(eff(r).rules)?'Not available with a countdown, bets or answers as you go.':'Players see only the name of the round, unless you choose to show the questions.'],['each','Show one question at a time','Each question has its own screen.']]).replace('value="theme"',`value="theme" ${pics||(each(r)&&r.show!=='each')||one(eff(r).rules)?'disabled':''}`)}</fieldset>
 <fieldset><legend>Colour</legend><div class="sw">${T.pal.map((p,k)=>`<button data-c="${k}" aria-label="Colour ${k+1}" aria-pressed="${k===(r.c|0)%10}" style="--c:${p[0]};--t:${p[1]}">Aa</button>`).join('')}</div></fieldset>
 <fieldset><legend>Picture for the round</legend><div class="sw icons" style="--c:${c[0]}">${ART_NAMES.map((n,k)=>`<button data-art="${k}" aria-label="${n}" title="${n}" aria-pressed="${k===r.art}">${art(k)}</button>`).join('')}</div></fieldset>
 <h3>Examples</h3><p class="hint">Shown before the questions, with a button to reveal the answer. Useful for puzzles.</p>${r.eg.map((q,k)=>card(r,`eg/${k}`)).join('')}<div class="row"><button id="addeg">Add an example</button></div></details>
 ${main?`<div class="sec">${moves(r,i)}</div>`:`<div class="row sec">${mineOnly().length>1?'<button id="delr" class="del">Remove this round</button>':''}<button id="another">Add another round</button></div>`}${start?'':`<div id="thumb"><button id="nextq" class="solid">Next question</button><button id="see2">Preview</button></div>`}`;
 }
+// The part of the guide for each page
+const GUIDE={share:'q-share',look:'s-look',how:'s-how',order:'q-order',intro:'q-order',people:'q-masters',print:'q-paper',file:'q-after'};
 // The boxes for a look of the quiz's own
 function ownLook(){
   const box=$('lookbox');if(!box)return;const held=()=>({look:undefined,...copy({look:Z.look})});let was=held();
@@ -568,10 +613,16 @@ function ownLook(){
 }
 function draw(){
   if(at==='extras')at='order';const r=roundOf();if(!r&&(!PAGES[at]||(!main&&!['none','print','share'].includes(at))))at=main?'look':mineOnly()[0]?.id||'none';
-  $('main').innerHTML=(r=>r?roundPage(r):PAGES[at]())(roundOf());if($('rset'))$('rset').ontoggle=()=>{showSet=$('rset').open};if($('rrul'))$('rrul').ontoggle=()=>{showRules=$('rrul').open};if($('imore'))$('imore').ontoggle=()=>{introMore=$('imore').open};if($('more'))$('more').ontoggle=()=>{moreSet=$('more').open};ownLook();mount();side();look();todo();remarks();video();fitSheet();
+  $('main').innerHTML=(r=>r?roundPage(r):PAGES[at]())(roundOf());const h_=$('main').querySelector('h1');if(h_)h_.insertAdjacentHTML('beforeend',`<a class="gd" href="guide.html#${r?'q-round':GUIDE[at]||'quizmasters'}" target="_blank" rel="noopener">Guide</a>`);if($('rclose'))$('rclose').ontoggle=()=>{QZ.closing.shown=$('rclose').open};if($('rset'))$('rset').ontoggle=()=>{showSet=$('rset').open};if($('rrul'))$('rrul').ontoggle=()=>{showRules=$('rrul').open};if($('rmore'))$('rmore').ontoggle=e=>{e.stopPropagation();moreRules=$('rmore').open};if($('hrul'))$('hrul').ontoggle=()=>{showRules=$('hrul').open};if($('imore'))$('imore').ontoggle=()=>{introMore=$('imore').open};if($('more'))$('more').ontoggle=()=>{moreSet=$('more').open};ownLook();mount();side();look();todo();remarks();video();fitSheet();
 }
 const fitSheet=()=>{const s=$('sheet');if(s)s.style.setProperty('--z',Math.min(1,s.clientWidth/794))};
 addEventListener('resize',fitSheet);
+function clearOf(e){
+  if(!small()||!e?.isConnected||!$('main').contains(e)||!e.matches('input,textarea,select'))return;const b=e.getBoundingClientRect(),v=window.visualViewport,end=v?v.offsetTop+v.height:innerHeight,bar=$('thumb')?.getBoundingClientRect().top??end,low=Math.min(end,bar)-14,top=$('bar').getBoundingClientRect().bottom+8;
+  if(b.bottom>low)scrollBy(0,Math.min(b.bottom-low,b.top-top));else if(b.top<top)scrollBy(0,b.top-top);
+}
+for(const k of ['focusin','input'])$('main').addEventListener(k,e=>{requestAnimationFrame(()=>clearOf(e.target));if(k==='focusin')setTimeout(()=>clearOf(e.target),350)});
+window.visualViewport?.addEventListener('resize',()=>clearOf(document.activeElement));
 let vidSays;
 async function video(){
   if(!$('vid'))return;
@@ -601,23 +652,26 @@ function grown(r,p){
 function readOptions(q,el){const l=[...el.querySelectorAll('[data-k=o]')].map(x=>x.value),i=[...el.querySelectorAll('[data-k=r]')].findIndex(x=>x.checked);M.choose(q,l,i);el.querySelector('.which').hidden=i>=0}
 
 $('main').addEventListener('input',e=>{
+  if(e.target.id==='anym')return void anyway.changed(e.target);if(e.target.dataset?.any)return;
   const t=e.target;if(t.closest('.kx,#pick,.fxe,#lookbox'))return;
   if(t.id==='inv'){message=t.value;return}
+  if(t.dataset.cl){step('changing when answering closes');if(t.dataset.cl==='quiz')QZ.closing.setAll(Z,t.value,own);else QZ.closing.put(roundOf(),t.value,Z);changed();return redraw()}
   if(t.dataset.ru)return setRule(t.dataset.ru,t.type==='checkbox'?t.checked:+t.value);
   if(t.dataset.oz){let v=t.value;const k=t.dataset.oz;if(k==='lines')v=v.split('\n');if(k==='mins'||k==='secs'){v=Math.round(+v);if(!(v>=1&&v<=(k==='mins'?99:600)))return}step('',`order/${t.dataset.i}/${k}`);setLine(+t.dataset.i,k,v);const l=runs(),i=+t.dataset.i,[a,b]=lineOf(l[i],i,l),x=$('main').querySelector(`[data-oe="${i}"] span`);if(x)x.innerHTML=`<b>${esc(a)}</b><small>${esc(b)}</small>`;side();look();return}const f=t.dataset.f,k=t.dataset.k,r=roundOf(),el=k&&t.closest('[data-q]'),p=el?.dataset.q;
   if(k||f)step('',`${at}/${k?p+'/'+(k==='r'||k==='o'?'o':k):f}`);
-  if(k){const q=need(r,p);if(k==='p')q.p=+t.value;else if(k==='o'||k==='r')readOptions(q,el);else q[k]=t.value;if(k==='t')el.querySelector('[data-idea]')?.toggleAttribute('hidden',!!t.value.trim());changed();grown(r,p);side();look();noteSoon();return}
+  if(k){const q=need(r,p);if(k==='w')return moveTo(p,t.value);if(k==='s'){if(+t.value)q.secs=+t.value;else delete q.secs}else if(k==='p')q.p=+t.value;else if(k==='o'||k==='r')readOptions(q,el);else if(k==='a'&&'or'in q){const [a,...l]=t.value.split(' / ');q.a=a;q.or=l.join(' / ')}else q[k]=t.value;if(k==='a'||k==='t')alsoSoon(p);if(k==='t')el.querySelector('[data-idea]')?.toggleAttribute('hidden',!!t.value.trim());changed();grown(r,p);side();look();noteSoon();return}
   if(!f)return;
   let v=t.type==='checkbox'?t.checked:t.value;
   if(f==='intro.quiet')v=v.split('\n');
   if(f==='intro.names')v=v.split(/\n|\|/).map(x=>x.trim()).filter(Boolean);
-    if(r)r[f]=v;else{const [a,b]=f.split('.');if(a==='auto'&&b!=='on'){v=Math.round(+v);if(!(v>=1&&v<=600))return}if(b)(Z[a]||={})[b]=v;else Z[a]=v;if(f==='auto.on'){if(v){Z.auto={read:5,think:20,tell:7,...Z.auto,on:true};Z.answers='phones'}}if(f==='answers'&&v==='paper'&&Z.auto?.on)Z.auto.on=false}
+    if(r){r[f]=v;if(f==='name'&&$('eve'))$('eve').innerHTML=evening(r)}else{const [a,b]=f.split('.');if(a==='auto'&&b!=='on'){v=Math.round(+v);if(!(v>=1&&v<=600))return}if(b)(Z[a]||={})[b]=v;else Z[a]=v;if(f==='auto.on'){if(v){Z.auto={read:5,think:20,tell:7,...Z.auto,on:true};Z.answers='phones'}}if(f==='answers'&&v!=='phones'&&Z.auto?.on)Z.auto.on=false;if(f==='scores'&&!v)delete Z.scores}
   if(f==='title'){$('title').value=v;titled=true}
   if(f==='intro.short')showing='';
-  changed();side();if(f!=='intro.quiet'||showing!=='intro')look();if(['auto.on','sides','answers','cams','joker','talk.team','chat','late','intro.short'].includes(f))redraw();
+  changed();side();if(f!=='intro.quiet'||showing!=='intro')look();if(['auto.on','sides','answers','scores','cams','joker','talk.team','chat','how','late','intro.short'].includes(f))redraw();
 });
 // The start time. A day on its own means half past seven in the evening
 $('main').addEventListener('change',e=>{
+  if(e.target.dataset?.any)return void anyway.changed(e.target);
   const i=e.target.id;
   if(i==='oafter'){if(e.target.value!=='')pace(+e.target.value);return}
   if(e.target.dataset.oa){const l=runs(),n=+e.target.dataset.i,id=e.target.dataset.oa,x=l[n];step('changing which answers are given');if(e.target.checked){for(const y of l)if(y!==x&&y.k==='answers'&&!byId(id).bonus)y.ids=y.ids.filter(k=>k!==id);x.ids=[...x.ids,id]}else x.ids=x.ids.filter(k=>k!==id);if(!x.ids.length)openEntry=null;const l2=l.filter(y=>y.k!=='answers'||y.ids.length);arrange(l2);if(openEntry!==null)openEntry=l2.indexOf(x);redraw();return}
@@ -638,6 +692,16 @@ $('main').addEventListener('keydown',e=>{
   if(n&&(n.dataset.k!=='n'||n.value))return n.focus();
   if(g==='q')$('main').querySelector(`[data-q="q/${i+1}"] [data-k=t]`)?.focus();
 });
+// Moves a question to the end of another round
+function moveTo(p,id){
+  const r=roundOf(),to=Z.rounds.find(x=>x.id===id),{i}=spot(p);if(!to||to===r)return;step('moving a question to another round');to.q=[...to.q.filter(has),...r.q.splice(i,1)];sel=null;openMore='';changed();redraw();toast(`It’s now at the end of ${nameOf(to)}.`);
+}
+// Puts the settings of one of the plans on this quiz. Its rounds stay, unless none has been started
+function setUp(){
+  dialog(`<h2>Set it up for…</h2><p class="hint">This changes how it’s played. Questions you’ve written stay as they are.</p><div class="plans_">${M.PLANS.map(p=>`<button data-plan="${p.id}">${M.icon(p)}<span><b>${p.name}</b><small>${p.hint}</small></span></button>`).join('')}</div><div class="row"><button data-close>Cancel</button></div>`,()=>{dlg.classList.add('wide');dlg.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{
+    step('setting it up');const p=M.PLANS.find(p=>p.id===b.dataset.plan);M.settle(Z,p,!Z.rounds.some(r=>!own(r)||has(r.bonus)||r.q.some(has)||r.name));changed();dlg.close();redraw();toast(`It’s set up for: ${p.name.toLowerCase()}.`);
+  })});
+}
 function shift(r,i,j){step('moving a question');r.q.splice(j,0,...r.q.splice(i,1));if(sel?.g==='q')sel={g:'q',i:sel.i===i?j:sel.i};openMore=openMore===`q/${i}`?`q/${j}`:'';changed();redraw()}
 
 // An arranged running order takes the rounds in their new order, each in a round's place
@@ -671,8 +735,12 @@ sortable($('main'),()=>small()?document.scrollingElement:$('main'),(el,from,to)=
 sortable($('rounds'),()=>small()?document.scrollingElement:$('side'),(el,from,to)=>{step('moving a round');Z.rounds.splice(to,0,...Z.rounds.splice(from,1));inStep();changed();redraw()});
 
 $('main').onclick=async e=>{
+  {const b=e.target.closest('[data-any]');if(b){if(b.tagName==='BUTTON')anyway.pressed(b);return}}
   const b=e.target.closest('button');if(!b||b.closest('.kx,.fxe,#lookbox'))return;const d=b.dataset,r=roundOf(),swap=(l,i,j)=>{[l[i],l[j]]=[l[j],l[i]]};
   if(d.w)return peopleClick(b.closest('[data-p]').dataset.p,d.w,b);
+  if(d.run!==undefined)return runBy(d.run);
+  if('eve'in d){step('keeping the round open');QZ.closing.put(r,'end',Z);changed();redraw();return}
+  if('front'in d){step('moving a round');Z.rounds.splice(0,0,...Z.rounds.splice(Z.rounds.indexOf(r),1));inStep();changed();redraw();return toast('It’s the first round now.')}
   if(d.themeK){step('changing the look');Z.theme=d.themeK;if(Z.look)delete Z.look;changed();redraw(`[data-theme-k="${d.themeK}"]`)}
   else if(d.to)open(d.to);
   else if(d.oe!==undefined){const i=+d.oe;openEntry=openEntry===i?null:i;showing='';redraw()}
@@ -689,6 +757,7 @@ $('main').onclick=async e=>{
   else if('mix'in d){step('mixing the options');for(const q of r.q)if(q.o&&q.o.length>2){const l=M.shuffle(q.o);M.choose(q,l,l.indexOf(q.a))}changed();redraw()}
   else if(d.pick)chooseKind(d.pick);
   else if(d.idea){step('using an idea');const q=need(r,d.idea),had=new Set(mineOnly().flatMap(r=>r.q).map(q=>q.t)),l=newKind(q).ideas,n=l.filter(t=>!had.has(t));q.t=(n.length?n:l)[Math.random()*(n.length||l.length)|0];changed();grown(r,d.idea);recard(d.idea,'[data-k=t]');side();look()}
+  else if(d.also){step('adding an answer that counts');const q=need(r,d.also),[a,...l]=QZ.typed.right(q).split(' / ');q.a=a;q.or=[...l,d.v].join(' / ');touched.add(q);changed();recard(d.also,'[data-k=a]')}
   else if(d.oa){step('adding an option');const q=need(r,d.oa),c=M.choices(q);M.choose(q,[...c.l,''],c.i);changed();recard(d.oa,`[data-k=o][data-i="${c.l.length}"]`)}
   else if(d.ox){const [g,i,k]=d.ox.split('/'),p=`${g}/${i}`,q=need(r,p),c=M.choices(q);step('taking out an option');M.choose(q,c.l.filter((_,j)=>j!==+k),+k===c.i?-1:c.i>+k?c.i-1:c.i);changed();recard(p,'[data-k=o]');look()}
   else if(d.more){const was=openMore;openMore=was===d.more?'':d.more;if(was&&was!==d.more)recard(was);recard(d.more,'[data-more]')}
@@ -708,6 +777,7 @@ $('main').onclick=async e=>{
   else if(b.id==='another'||b.id==='addmine')$('addr').click();
   else if(b.id==='addeg'){step('adding an example');r.eg.push(QZ.blankQ());changed();redraw(`[data-q="eg/${r.eg.length-1}"] textarea`)}
   else if(b.id==='addb'){step('adding a bonus question');r.bonus=QZ.blankQ();changed();redraw('[data-q="bonus/0"] textarea')}
+  else if(b.dataset.clfix){step('changing when answering closes');const made=QZ.closing.fix(r,b.dataset.clfix,Z);changed();redraw();toast(made?'They’re in the round after this one now.':'Done. Choose when answering closes.')}
   else if(b.id==='dupr'){step('copying a round');const c=copy(r);c.id=QZ.id();c.name=c.name?c.name+' (copy)':'';Z.rounds.splice(Z.rounds.indexOf(r)+1,0,c);changed();open(c.id);toast('This is the copy.')}
   else if(b.id==='delr'&&!main)dialog(`<h2>Remove ${esc(r.name||'this round')}?</h2><p>It’s left out of the quiz. ${esc(person('main'))} can put it back.</p><div class="row"><button id="yes" class="del">Remove it</button><button data-close>Keep it</button></div>`,()=>{$('yes').onclick=async()=>{try{await flush();await ask({op:'drop',round:r.id});status('Saved');dlg.close();open(mineOnly()[0]?.id||'none')}catch{$('yes').textContent='That didn’t work. Try again'}}});
   else if(b.id==='delr'){
@@ -715,10 +785,17 @@ $('main').onclick=async e=>{
     if(own(r))go();else dialog(`<h2>Remove ${esc(person(r.by))}’s round?</h2><p>It’s left out of the quiz. You can put it back from the Quizmasters page.</p><div class="row"><button id="yes" class="del">Remove it</button><button data-close>Keep it</button></div>`,()=>{$('yes').onclick=()=>{dlg.close();go()}});
   }
   else if(d.back){const x=out.find(x=>x.id===d.back);out=out.filter(y=>y!==x);if(x&&!Z.rounds.some(y=>y.id===x.id)){step('putting a round back');Z.rounds.push(x);changed();redraw()}}
-  else if(b.id==='paste')pasteList(r);
+  else if(b.id==='paste')pasteList(r);else if(b.id==='mine_')fromMine(r);
+  else if(b.id==='rsame'){step('using the rules of the quiz');delete r.rules;changed();redraw()}
+  else if(b.id==='idea')setUp();
+  else if(b.id==='astext'){const w=b.textContent;M.send(QZ.paste.text(Z,own)).then(o=>{if(o)b.textContent=o==='sent'?'Sent':'Copied';setTimeout(()=>{b.textContent=w},3000)})}
+  else if(b.id==='ascsv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([QZ.paste.csv(Z,own)],{type:'text/csv'}));a.download=(Z.title.replace(/[^\p{L}\d ._-]/gu,'').trim()||'Quiz')+'.csv';a.click()}
   else if(b.id==='many')$('manyf').click();
   else if(b.id==='copy')saveCopy();
-  else if(b.id==='kill')dialog(`<h2>Delete “${esc(Z.title)}”?</h2><p>This can’t be undone. The players’ code ${CODE} stops working.</p><div class="row"><button class="del" id="yes">Delete it for good</button><button data-close>Keep it</button></div>`,()=>{$('yes').onclick=async()=>{const o=await fetch(`${API}/api/quiz?code=${CODE}`,{method:'DELETE',headers:auth}).catch(()=>null);if(!o?.ok){$('yes').textContent='That didn’t work. Try again';return}stuck=true;status('');unkeep();try{localStorage.setItem('quiz-maker-mine',JSON.stringify(JSON.parse(localStorage.getItem('quiz-maker-mine')||'[]').filter(q=>q.code!==CODE)))}catch{}location.href='quizmasters.html'}});
+  else if(b.id==='kill'){
+    // A page kept from the quiz can go with it
+    const pages=(await fetch(`${API}/api/evening?code=${CODE}`,{headers:auth}).then(r=>r.ok?r.json():null).catch(()=>null))?.pages||0,it=pages>1?'them':'it';
+    dialog(`<h2>Delete “${esc(Z.title)}”?</h2><p>This can’t be undone. The players’ code ${CODE} stops working.</p>${pages?`<label class="tick"><input type="checkbox" id="pagetoo" checked><span><b>Take down its results ${pages>1?'pages':'page'} too</b><span>Untick this to leave the scores, drawings and photos up for everyone with the link. Nobody can take ${it} down after that.</span></span></label>`:''}<div class="row"><button class="del" id="yes">Delete it for good</button><button data-close>Keep it</button></div>`,()=>{$('yes').onclick=async()=>{const o=await fetch(`${API}/api/quiz?code=${CODE}${$('pagetoo')&&!$('pagetoo').checked?'&pages=keep':''}`,{method:'DELETE',headers:auth}).catch(()=>null);if(!o?.ok){$('yes').textContent='That didn’t work. Try again';return}stuck=true;status('');unkeep();try{localStorage.setItem('quiz-maker-mine',JSON.stringify(JSON.parse(localStorage.getItem('quiz-maker-mine')||'[]').filter(q=>q.code!==CODE)))}catch{}location.href='./'}})}
 };
 // Prints the sheet once its pictures have arrived
 const printSheet=()=>printThis(sheetHTML(),`${Z.title}: ${sheet==='teams'?'answer sheet':'questions and answers'}`);
@@ -741,16 +818,34 @@ async function clip(b,t,here){const was=b.textContent,o=here?await navigator.cli
 // ---- Other quizmasters
 const ask=async b=>{const r=await fetch(`${API}/api/masters?code=${CODE}`,{method:'POST',headers:auth,body:JSON.stringify(b)}),o=await r.json();if(!o.masters)throw 0;people=o.masters;rev=o.rev;settle(base,o.quiz);return o};
 const flush=async()=>{clearTimeout(timer);for(let i=0;i<40&&(saving||$('saved').textContent!=='Saved');i++){if(!saving)await push();else await new Promise(r=>setTimeout(r,150))}};
-const signIn=new URL('quizmasters.html',location.href).href.split('?')[0],linkOf=p=>`${signIn}#${CODE}-${p.key}`,mailbox=t=>/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(t);
+const signIn=new URL('./',location.href).href.split('?')[0],linkOf=p=>`${signIn}#${CODE}-${p.key}`,mailbox=t=>/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(t);
+// The controls ask for everything to be saved before they take the changes in
+window.finish=async()=>{document.activeElement?.blur();await flush();return $('saved').textContent==='Saved'};
+// What was said about each invitation, for the page of their round
+const sentTo={};
+// Adds a quizmaster and says how their invitation went: {p, sent}
+async function newMaster(n,email){
+  const had=new Set(people.map(p=>p.id));await flush();const o=await ask({op:'add',n,email,page:signIn}),p=people.find(p=>!had.has(p.id));
+  sentTo[p.id]=!email?'It opens the round for them, with no password.':o.sent?`An invitation is on its way to ${esc(email)}.`:`${esc(p.n)} can sign in with ${esc(email)}, but the invitation couldn’t be emailed. Send it yourself.`;return{p,sent:!!o.sent};
+}
+// Gives the round on the page to someone. With nothing written in it, it only changes hands
+async function give(r,to){
+  status('Saving…');try{await flush();await ask({op:'give',round:r.id,to});back=[];ahead=[];undoing();status('Saved');giving=false;if(dlg.open)dlg.close();draw()}catch{status('That didn’t get through. Try again.',true);draw()}
+}
 $('main').addEventListener('submit',async e=>{
-  e.preventDefault();if(e.target.id==='plf')return addPlace();if(e.target.id!=='padd')return;const n=$('pn').value.trim();if(!n)return $('pn').focus();
+  e.preventDefault();if(e.target.id==='plf')return addPlace();
+  if(e.target.id==='wadd'){
+    const n=$('wn').value.trim(),m=$('we').value.trim(),r=roundOf();if(!n)return $('wn').focus();if(m&&!mailbox(m)){$('wm').textContent='That email address doesn’t look right.';return}$('wm').textContent='Adding…';
+    try{const {p}=await newMaster(n,m);await give(Z.rounds.find(x=>x.id===r.id),p.id);$('main').querySelector('[data-w=link]')?.focus()}catch{if($('wm'))$('wm').textContent='That didn’t get through. Try again.'}return;
+  }
+  if(e.target.id!=='padd')return;const n=$('pn').value.trim();if(!n)return $('pn').focus();
   $('pm').textContent='Adding…';
   try{
-    const had=new Set(people.map(p=>p.id));const e=$('pe').value.trim();if(e&&!mailbox(e)){$('pm').textContent='That email address doesn’t look right.';return}
-    await flush();const o=await ask({op:'add',n,email:e,page:signIn});const p=people.find(p=>!had.has(p.id));
+    const e=$('pe').value.trim();if(e&&!mailbox(e)){$('pm').textContent='That email address doesn’t look right.';return}
+    const {p,sent}=await newMaster(n,e);
     // An empty round nobody has started is used first
     let r=Z.rounds.find(r=>own(r)&&!r.name&&!r.kind&&!r.q.some(has)&&!filled(r.bonus));if(!r){r=QZ.blankR(Z.rounds.length);r.q=[];Z.rounds.push(r)}
-    r.by=p.id;back=[];ahead=[];undoing();changed();await flush();draw();$('pm').textContent=!e?`${n} has round ${Z.rounds.findIndex(x=>x.id===r.id)+1}. Now send them their link.`:o.sent?`${n} has round ${Z.rounds.findIndex(x=>x.id===r.id)+1}, and an invitation is on its way to ${e}.`:`${n} is added and can sign in with ${e}, but the invitation couldn’t be emailed. Send them their link yourself.`;
+    r.by=p.id;back=[];ahead=[];undoing();changed();await flush();draw();const no=Z.rounds.findIndex(x=>x.id===r.id)+1;$('pm').textContent=!e?`${n} has round ${no}. Now send them their link.`:sent?`${n} has round ${no}, and an invitation is on its way to ${e}.`:`${n} is added and can sign in with ${e}, but the invitation couldn’t be emailed. Send them their link yourself.`;
     if(e)$('pn').focus();else $('main').querySelector(`[data-p="${p.id}"] [data-w=link]`)?.focus();
   }catch{$('pm').textContent='That didn’t get through. Try again.'}
 });
@@ -762,81 +857,69 @@ function peopleClick(id,what,b){
   const go=async()=>{try{await ask({op:what,id});dlg.close();draw()}catch{$('yes').textContent='That didn’t work. Try again'}};
   dialog(what==='key'?`<h2>Make a new link for ${esc(p.n)}?</h2><p>The link they have now stops working. Their questions are kept.</p><div class="row"><button id="yes" class="solid">Make a new link</button><button data-close>Cancel</button></div>`:`<h2>Remove ${esc(p.n)}?</h2><p>Their link stops working.</p><div class="row"><button id="yes" class="del">Remove</button><button data-close>Cancel</button></div>`,()=>{$('yes').onclick=go});
 }
-$('main').addEventListener('change',async e=>{
-  if(e.target.id!=='by')return;const r=roundOf(),to=e.target.value;
-  const go=async()=>{status('Saving…');try{await flush();await ask({op:'give',round:r.id,to});back=[];ahead=[];undoing();status('Saved');dlg.close();draw()}catch{status('That didn’t get through. Try again.',true);draw()}};
-  if(own(r)&&!written(r).length)return go();
-  const n=person(to);
-  if(own(r)){dialog(`<h2>Give this round to ${esc(n)}?</h2><p>Its questions move to ${esc(n)} and you won’t be able to see them any more.</p><div class="row"><button id="yes" class="solid">Give it to ${esc(n)}</button><button data-close>Keep it</button></div>`,()=>{$('yes').onclick=go});dlg.addEventListener('close',()=>draw(),{once:true});return}
-  if(to!=='main')return go();
-  dialog(`<h2>Take over this round?</h2><p>You’ll see its questions and answers, and ${esc(person(r.by))} won’t be able to change it any more.</p><div class="row"><button id="yes" class="solid">Take it over</button><button data-close>Leave it with ${esc(person(r.by))}</button></div>`,()=>{$('yes').onclick=go});dlg.addEventListener('close',()=>draw(),{once:true});
-});
+// Me, someone else, or one of the people who are quizmasters already
+function runBy(to){
+  const r=roundOf();if(to===''){giving=!giving;redraw();return $(giving?'wn':'')?.focus()}
+  if(to==='main'?own(r):to===r.by){giving=false;return redraw('[data-run=main]')}
+  if(to!=='main')return give(r,to);
+  dialog(`<h2>Take over this round?</h2><p>You’ll see its questions and answers, and ${esc(person(r.by))} won’t be able to change it any more.</p><div class="row"><button id="yes" class="solid">Take it over</button><button data-close>Leave it with ${esc(person(r.by))}</button></div>`,()=>{$('yes').onclick=()=>give(r,to)});
+}
 
 // ---- Questions pasted from a document or spreadsheet, with their options if they have any
-const OPT=/^[*✓✔]?\s*[([]?([a-f])[)\].:]\s*(\S.*)$/i,RIGHT=/\s*(?:\*+|[✓✔]|\((?:correct|right|answer)\))\s*$/i;
-// Options written one after another on a line, with whatever comes before them
-function inline(l){
-  const m=[...l.matchAll(/(^|\s)([*✓✔]?)[([]?([a-f])[)\].:]\s*(?=\S)/gi)],k=m.findIndex((x,i)=>x[3].toLowerCase()==='a'&&m[i+1]?.[3].toLowerCase()==='b');if(k<0)return null;
-  const s=[m[k]];for(const x of m.slice(k+1))if(x[3].toLowerCase()==='abcdef'[s.length])s.push(x);
-  return{before:l.slice(0,s[0].index).trim(),l:s.map((x,i)=>x[2]+l.slice(x.index+x[0].length,s[i+1]?.index??l.length).trim())};
+const {OPT,parse}=QZ.paste;
+// Rounds that have been read, in place of an empty one or after it. Someone who isn't the main quizmaster keeps to the round they are in
+function takeIn(r,l,said){
+  step('adding questions');const x=Z.rounds.find(x=>x.id===r.id)||r,all=n=>l.reduce((a,p)=>a+p.q.length,0);
+  if(l.length>1&&!main)l=[{name:l[0].name,q:l.flatMap(p=>p.q)}];
+  for(const p of l)if(x.kind?.startsWith('y:'))p.q=p.q.map(q=>asKind(q,x.kind.slice(2)));
+  const [p,...rest]=l,had=x.q.filter(has);if(!had.length&&p.name&&!x.name)x.name=p.name;x.q=[...had,...p.q];if(!x.kind){x.kind='screen';x.show='each'}
+  if(['read','screen'].includes(x.kind)&&x.q.every(q=>M.choices(q))){x.kind='mc';x.show='each'}
+  let i=Z.rounds.indexOf(x);for(const p of rest)Z.rounds.splice(++i,0,QZ.paste.made(p,Z.rounds.length));if(rest.length&&Z.order)inStep();
+  changed();dlg.close();redraw();toast(said||(rest.length?`${l.length} rounds are added.`:`${all()} ${all()===1?'question is':'questions are'} added.`));
 }
-function parse(text,kind){
-  const out=[],num=/^(?:q(?:uestion)?\s*)?(\d{1,3})\s*[.):\t-]\s*/i,L=text.replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean),head=/^answers?\s*:?$/i;
-  // Numbers at the start are taken off only when they count up from one
-  const ns=L.slice(0,(L.findIndex(l=>head.test(l))+1||L.length+1)-1).map(l=>num.exec(l)).filter(Boolean).map(m=>+m[1]),counted=ns.length>0&&ns.every((n,i)=>n===i+1);
-  if(/^(?:no\.?|number|#)?\s*\|?\s*questions?\s*(?:[\t|,]\s*(?:correct |right )?answers?|[\t|].*[\t|])/i.test(L[0]||''))L.shift();
-  // A list of answers underneath, in the same order
-  const cut=L.findIndex((l,i)=>i&&head.test(l)),tail=cut>0?L.splice(cut).slice(1):[];
-  let open=false;
-  const add=(q,x)=>{q.o||=[];if(RIGHT.test(x)||/^[*✓✔]/.test(x))q.right=q.o.length;q.o.push(x.replace(RIGHT,'').replace(/^[*✓✔]\s*/,'').trim())};
-  const pickOf=(q,a)=>{const t=String(a||'').trim(),m=/^[([]?([a-f])(?:[)\].:](.*))?$/i.exec(t),same=x=>plainText(x)&&plainText(x)===plainText(t),i=q.o.findIndex(same);if(i>=0)return i;const k=m?'abcdef'.indexOf(m[1].toLowerCase()):-1;return k<q.o.length?k:-1};
-  L.forEach((l,at)=>{
-    const was=out.at(-1),o1=OPT.exec(l),next=was?'abcdef'[was.o?.length||0]:'';
-    const row=inline(l);
-    if(row){const q=row.before?{t:row.before.replace(counted?num:/^$/,'').replace(/^q\s*[:.)]\s*/i,''),a:'',n:''}:was;if(q){if(row.before)out.push(q);if(!q.o){row.l.forEach(x=>add(q,x));open=true;return}}}
-    if(o1&&was&&!was.a&&o1[1].toLowerCase()===next&&(was.o||/^b$/i.test(OPT.exec(L[at+1]||'')?.[1]||''))){add(was,(/^[*✓✔]/.exec(l)?.[0]||'')+o1[2]);open=true;return}
-    const an=/^(?:(?:the )?(?:correct|right) answer|answer|ans|a)(?: is)?\s*[:.)-]\s*(.+)$/i.exec(l);if(an&&was&&!was.a){was.a=an[1].trim();open=false;return}
-    const numbered=counted&&num.test(l);
-    if(open&&was.o){if(!numbered&&pickOf(was,l)>=0){was.a=l;open=false;return}}
-    else if(open&&!numbered&&!l.includes('?')&&!/\t|\|/.test(l)){was.a=l;open=false;return}
-    if(numbered)l=l.replace(num,'');l=l.replace(/^q\s*[:.)]\s*/i,'');
-    let p=l.split(/\t+|\s*\|\s*/).map(x=>x.trim()).filter(Boolean);
-    // Columns: the question, its options, and the right one either again or by its letter
-    if(p.length>3){
-      const [t,...c]=p,q={t,a:'',n:''},z=c.at(-1),same=(a,b)=>plainText(a)===plainText(b);let o=null;
-      if(c.length>2&&c.slice(0,-1).some(x=>same(x,z)))[o,q.a]=[c.slice(0,-1),z];
-      else if(c.length>2&&/^[a-f]$/i.test(z)&&'abcdef'.indexOf(z.toLowerCase())<c.length-1)[o,q.a]=[c.slice(0,-1),z];
-      else if(c.slice(1).some(x=>same(x,c[0])))[o,q.a]=[c.slice(1),c[0]];
-      else if(c.length>3)o=c;
-      if(o){o.slice(0,6).forEach(x=>add(q,x));out.push(q);open=false;return}
-    }
-    if(p.length===1){const m=/^(.*\?["”’)]?)\s*(?:[-–—:=]\s*)?(\S.*)$/.exec(l)||(!l.includes('?')&&/^(.+)\s[-–—]\s+(\S.*)$/.exec(l));if(m)p=[m[1],m[2]]}
-    out.push({t:p[0]||'',a:p[1]||'',n:p[2]||''});open=!p[1]&&(numbered||/\?["”’)]?$/.test(l));
-  });
-  tail.forEach((l,i)=>{const m=num.exec(l),q=out[m?m[1]-1:i];if(q&&!q.a)q.a=m?l.replace(num,''):l});
-  for(const q of out){
-    q.a=q.a.replace(/^[,;:]\s*/,'').replace(/^\((.*)\)$/,'$1').trim();
-    if(q.o){
-      const o=q.o.filter(Boolean).slice(0,6).map(x=>x.slice(0,60));let i=q.right??(q.a?pickOf(q,q.a):-1);
-      // An answer that isn't among the options goes in as one of them
-      if(i<0&&q.a&&o.length<6){i=o.length;o.push(q.a.slice(0,60))}
-      delete q.o;delete q.right;M.choose(q,o,i);
-    }else if((kind==='tf'||/^true or false/i.test(q.t))&&/^(t|true|f|false)$/i.test(q.a))M.choose(q,['True','False'],/^t/i.test(q.a)?0:1);
-  }
-  return out;
+// A typed question and answer as the kind its round is made of, where that kind has a place for one answer
+function asKind(q,id){
+  const k=QZ.kinds().find(k=>k.id===id);if(!k||q.y||q.o||q.mc||!q.a)return q;const m=made(k),x={...m.x},n=QZ.typed.number(q.a);
+  if(x.n==='')x.n=q.a;else if(x.a==='')x.a=q.a;else return q;const y={...m,...q,y:id,x};if(x.n!==undefined&&Number.isNaN(n))return q;
+  if(safe(()=>k.check?.(y)||[],['']).length)return q;y.a=safe(()=>k.words(y),q.a);return y;
 }
 function pasteList(r,text=''){
-  dialog(`<h2>Paste in a list</h2><p class="hint">Put each question on its own line, with the answer after the question mark or on the line below. For multiple choice, put a), b) and c) in front of the options and a star after the right one. Columns from a spreadsheet work too.</p><div class="f" style="margin-top:10px"><textarea id="pt" rows="8" aria-label="Questions" placeholder="Where does halloumi come from? Cyprus&#10;What is the capital of Peru?&#10;a) Quito&#10;b) Lima *&#10;c) Bogotá"></textarea></div><div id="pr"></div><div class="row"><button id="pok" class="solid" disabled>Add them</button><button data-close>Cancel</button></div>`,()=>{
-    let l=[];$('pt').value=text;$('pt').focus();
+  dialog(`<h2>Paste in a list</h2><p class="hint">Put each question on its own line, with its answer after it or on the line below. Lists from a message, a document or a spreadsheet work.</p><details class="hint"><summary>Multiple choice${main?', or several rounds':''}</summary>Start the options with a), b) and c), and put a star after the right one.${main?' A line such as “Round 2: Food” starts another round.':''}</details><div class="f" style="margin-top:10px"><textarea id="pt" rows="8" aria-label="Questions" placeholder="Where does halloumi come from? Cyprus&#10;What is the capital of Peru?&#10;a) Quito&#10;b) Lima *&#10;c) Bogotá"></textarea></div><div id="pr"></div><div class="row"><button id="pok" class="solid" disabled>Add them</button><button id="pfb">Open a file</button><input id="pf" type="file" accept=".csv,.tsv,.txt,.md,text/csv,text/plain" hidden><button data-close>Cancel</button></div>`,()=>{
+    let l=[];$('pt').value=text;$('pt').focus();$('pfb').onclick=()=>$('pf').click();$('pf').onchange=async()=>{const f=$('pf').files[0];if(f&&f.size<3e6){$('pt').value=await f.text();$('pt').oninput()}};
     const right=q=>{const c=M.choices(q);return c?`${c.l.map((x,i)=>i===c.i?`<b>${esc(x)}</b>`:esc(x)).join(', ')}${c.i<0?'<br><span class="del">Choose the right one after adding it</span>':''}`:q.a?`<b>${esc(q.a)}</b>`:'<span class="del">No answer</span>'};
-    ($('pt').oninput=()=>{l=parse($('pt').value,r.kind);$('pr').innerHTML=l.length?`<table>${l.slice(0,60).map((q,i)=>`<tr><td>${i+1}</td><td>${esc(q.t)}</td><td>${right(q)}</td></tr>`).join('')}</table>`:'';$('pok').disabled=!l.length;$('pok').textContent=l.length?`Add ${l.length} ${l.length===1?'question':'questions'}`:'Add them'})();
-    $('pok').onclick=()=>{step('pasting a list');const x=Z.rounds.find(x=>x.id===r.id)||r;x.q=[...x.q.filter(has),...l];if(!x.kind)x.kind='read';if(l.every(q=>M.choices(q))&&x.kind==='read'&&l.length===x.q.length){x.kind='mc';x.show='each'}changed();dlg.close();redraw();toast(`${l.length} ${l.length===1?'question is':'questions are'} added.`)};
+    ($('pt').oninput=()=>{
+      l=QZ.paste.rounds($('pt').value,r.kind);const n=l.reduce((a,p)=>a+p.q.length,0);let left=80;
+      $('pr').innerHTML=l.map(p=>{const q=p.q.slice(0,Math.max(0,left));left-=q.length;return q.length?`${p.name||l.length>1?`<h3>${esc(p.name||'With no round')}</h3>`:''}<table>${q.map((q,i)=>`<tr><td>${i+1}</td><td>${esc(q.t)}</td><td>${right(q)}</td></tr>`).join('')}</table>`:''}).join('');
+      $('pok').disabled=!n;$('pok').textContent=!n?'Add them':l.length>1&&main?`Add ${l.length} rounds, ${n} questions`:`Add ${n} ${n===1?'question':'questions'}`})();
+    $('pok').onclick=()=>takeIn(r,l);
+  });
+}
+// ---- Rounds and questions from the person's other quizzes. Pictures and clips come with them
+const mineList=()=>{try{return JSON.parse(localStorage.getItem('quiz-maker-mine')||'[]').filter(q=>q.code!==CODE)}catch{return[]}};
+function fromMine(r){
+  const l=mineList();dialog(`<h2>From another of your quizzes</h2><div class="row">${l.map((q,i)=>`<button data-mq="${i}">${esc(q.title||q.code)}</button>`).join('')}</div><div class="row"><button data-close>Cancel</button></div>`,()=>{
+    dlg.querySelectorAll('[data-mq]').forEach(b=>b.onclick=async()=>{
+      const q=l[+b.dataset.mq];b.textContent='Opening it…';let o=null;try{o=await(await fetch(`${API}/api/quiz?code=${q.code}`,{headers:{authorization:'Bearer '+q.key}})).json()}catch{}
+      if(!o?.quiz){b.textContent='That didn’t open. Try again';return}QZ.pass(q.code,o.files);
+      const R=o.quiz.rounds.filter(r=>(r.by||'main')===(o.role||'main')&&!r.hid).map(x=>({...x,q:(x.q||[]).filter(filled)})).filter(x=>x.q.length);
+      dlg.innerHTML=`<h2>${esc(o.quiz.title||'')}</h2>${R.length?`<p class="hint">Tick a whole round, or open it and choose questions.</p>${R.map((x,i)=>`<details class="tk"><summary><input type="checkbox" data-tr="${i}" aria-label="All of ${esc(x.name||`Round ${i+1}`)}"><span><b>${esc(x.name||`Round ${i+1}`)}</b> ${howMany(x.q.length)}</span></summary>${x.q.map((q,k)=>`<label class="tick"><input type="checkbox" data-tq="${i}/${k}"><span><b>${esc(q.t||(media(q)?'(picture, sound or clip)':''))}</b><span>${esc(q.a||'')}</span></span></label>`).join('')}</details>`).join('')}`:'<p>It has no questions of yours in it.</p>'}<p class="say" role="status"></p><div class="row"><button id="yes" class="solid" disabled>Add them</button><button data-close>Cancel</button></div>`;
+      const on=()=>R.map((x,i)=>({...x,q:x.q.filter((_,k)=>dlg.querySelector(`[data-tq="${i}/${k}"]`).checked)})).filter(x=>x.q.length),n=()=>on().reduce((a,x)=>a+x.q.length,0);
+      dlg.onchange=e=>{const t=e.target.dataset;if(t.tr!==undefined)dlg.querySelectorAll(`[data-tq^="${t.tr}/"]`).forEach(x=>{x.checked=e.target.checked});else if(t.tq){const i=t.tq.split('/')[0],a=[...dlg.querySelectorAll(`[data-tq^="${i}/"]`)],b=dlg.querySelector(`[data-tr="${i}"]`);b.checked=a.every(x=>x.checked);b.indeterminate=!b.checked&&a.some(x=>x.checked)}$('yes').disabled=!n();$('yes').textContent=n()?`Add ${n()} ${n()===1?'question':'questions'}`:'Add them'};
+      $('yes').onclick=async()=>{
+        const S=dlg.querySelector('.say'),got=copy(on()),ids=M.fileIds(got),map={};$('yes').disabled=true;
+        try{let k=0;for(const id of ids){S.textContent=`Copying pictures and clips: ${++k} of ${ids.length}`;const f=await fetch(QZ.src(q.code,{id}));if(f.ok)map[id]=await upload(await f.blob())}}catch(e){S.textContent=e.message||'That didn’t get through. Try again.';$('yes').disabled=false;return}
+        const here_=JSON.parse(JSON.stringify(got).replace(/"([a-z0-9]{20})"/g,(t,id)=>map[id]?`"${map[id]}"`:t)),x=Z.rounds.find(y=>y.id===r.id)||r;
+        // Into an empty round, whole rounds come as they are. Into one that has been started, only the questions
+        if(x.q.some(has)||!main)return takeIn(x,[{name:here_.length===1?here_[0].name:'',q:here_.flatMap(p=>p.q)}]);
+        step('adding rounds');const i=Z.rounds.indexOf(x),l=M.adopt(here_,Z.rounds.filter(y=>y!==x)).map(p=>{delete p.spot;delete p.of;return p});l[0]={...l[0],id:x.id,c:x.c};Z.rounds.splice(i,1,...l);if(Z.order)inStep();changed();dlg.close();redraw();toast(l.length>1?`${l.length} rounds are added.`:'The round is added.');
+      };
+    });
   });
 }
 
 // ---- Pictures, sounds and clips
 async function upload(blob){
-  const go=()=>fetch(`${API}/api/media?code=${CODE}`,{method:'POST',headers:{...auth,'content-type':blob.type.split(';')[0]},body:blob});
+  const go=()=>QuizLink.fetch(`${API}/api/media?code=${CODE}`,{method:'POST',headers:{...auth,'content-type':blob.type.split(';')[0]},body:blob});
   let r=await go(),o=await r.json();
   if(o.error==='full'){
     // Makes room by clearing files the quiz no longer uses
@@ -937,7 +1020,7 @@ async function saveCopy(){
   const say=t=>{if($('copym'))$('copym').textContent=t};
   try{
     const ids=M.fileIds({...Z,rounds:Z.rounds.filter(own)}),files={};let n=0;
-    for(const id of ids){say(`Getting ${++n} of ${ids.length}…`);const r=await fetch(`${API}/m/${CODE}/${id}`);if(!r.ok)continue;const b=await r.blob();files[id]=await new Promise(y=>{const f=new FileReader();f.onload=()=>y(f.result);f.readAsDataURL(b)})}
+    for(const id of ids){say(`Getting ${++n} of ${ids.length}…`);const r=await fetch(QZ.src(CODE,{id}));if(!r.ok)continue;const b=await r.blob();files[id]=await new Promise(y=>{const f=new FileReader();f.onload=()=>y(f.result);f.readAsDataURL(b)})}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'quiz-maker',quiz:{...Z,when:undefined,rounds:Z.rounds.filter(own).map(r=>({...r,by:undefined,was:undefined}))},files})],{type:'application/json'}));a.download=(Z.title.replace(/[^\p{L}\d ._-]/gu,'').trim()||'Quiz')+'.json';a.click();say('Saved to your downloads');
   }catch{say('That didn’t get through. Try again.')}
 }
@@ -956,8 +1039,8 @@ if(document.body.dataset.view==='page')history.replaceState({page:1,first:1},'')
 // Changes that never reached the service from this device last time
 let saved_=null;try{saved_=JSON.parse(localStorage.getItem(DRAFT))}catch{}
 if(saved_?.z?.rounds&&saved_.base?.rounds){Z=merge(saved_.base,saved_.z,Z);titled=!!saved_.titled;$('title').value=Z.title}
-draw();status('Saved');
-if(saved_&&!same(Z,base)){changed();toast('Changes from last time are back.');$('toast').lastElementChild.hidden=true;setTimeout(()=>{$('toast').lastElementChild.hidden=false},7000)}else unkeep();
+draw();status('Saved');if(at==='share')anyway.look();
+if(saved_&&!same(Z,base)){changed();toast('Changes from last time are back.');$('toast').lastElementChild.hidden=true}else unkeep();
 if(asked.get('go'))go(asked.get('go'));
 // A new quiz opens ready for its first question to be typed
 else if(asked.has('new')&&!small()&&roundOf()?.kind)go('q/0');

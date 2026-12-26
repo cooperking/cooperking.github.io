@@ -3,7 +3,7 @@ name: Quiz maker service
 on:
   push:
     branches: [main]
-    paths: ['_quiz/maker/worker/**', '.github/workflows/quiz-maker.yml']
+    paths: ['_quiz/maker/worker/**', '_quiz/maker/site/*.js', '_quiz/maker/site/library-*.json', '.github/workflows/quiz-maker.yml']
   workflow_dispatch:
 
 permissions:

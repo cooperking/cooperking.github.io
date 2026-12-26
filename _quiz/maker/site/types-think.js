@@ -1,6 +1,6 @@
 // Kinds of question that are thought out or put together
 {
-const {esc,kind,GROUPS}=QZ,{plain,matches,same,ways,number,shuffled,digits,across,best}=QZ.typed;
+const {esc,kind,GROUPS}=QZ,{plain,matches,close,sense,enough,same,ways,number,shuffled,digits,across,best}=QZ.typed;
 const [ANSWER,CHOOSE,ARRANGE,LOOK]=GROUPS,LET='ABCDEFGHIJ';
 
 // ---- Shared by the kinds
@@ -17,6 +17,8 @@ const some=l=>l[Math.random()*l.length|0];
 const twice=l=>{const s=new Set;for(const x of l){const p=plain(x)||x.toLowerCase();if(s.has(p))return x;s.add(p)}return''};
 const and=l=>l.length<2?l.join(''):`${l.slice(0,-1).join(', ')} and ${l[l.length-1]}`;
 const share=(q,n,all)=>q.x.part==='all'?+(n>=all):Math.max(0,Math.min(1,n/all));
+// What is chosen has a dot until the answer is known. A tick is only for what is right
+const DOT='<svg class="y-kt" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg>';
 const TICK='<svg class="y-kt" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>',CROSS='<svg class="y-kt" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const BOX='<span style="display:inline-block;width:.8em;height:.8em;border:1.5px solid;margin:0 .4em 0 0;vertical-align:-.05em"></span>',GAP=(w=9)=>`<span style="display:inline-block;width:${w}em;border-bottom:1.5px solid;margin:0 .3em">&nbsp;</span>`;
 const paper=l=>`<p>${l.map(x=>`<span style="display:inline-block;margin:0 1.6em .3em 0">${x}</span>`).join('')}</p>`;
@@ -34,7 +36,7 @@ function paint(box,h,next){
 }
 // The frame every set of controls sits in: a part that is drawn again and a line that screen readers hear
 function shell(box,ctx,cls=''){
-  box.innerHTML=`<div class="y-in ${cls} ${ctx.tv?'y-tv':''} ${ctx.small?'y-sm':''}" role="group" aria-label="${esc(ctx.label||'Your answer')}"><div class="y-body"></div><p class="y-sr" role="status"></p></div>`;
+  box.innerHTML=`<div class="y-in ${cls} ${ctx.tv?'y-tv':''} ${ctx.small?'y-sm':''}" ${ctx.both?'':`role="group" aria-label="${esc(ctx.label||'Your answer')}"`}><div class="y-body"></div><p class="y-sr" role="status"></p></div>`;
   return{b:box.querySelector('.y-body'),say(t){box.querySelector('.y-sr[role=status]').textContent=t}};
 }
 const narrow=(l,ctx)=>ctx.small&&l.some(t=>t.split(/[\s-]/).some(w=>w.length>8))?'y-kone':'';
@@ -42,7 +44,7 @@ const btn=(f,t,o={})=>`<button type="button" class="y-b ${o.cls||''}" data-f="${
 const press=(b,f)=>{b.onclick=e=>{const x=e.target.closest('button[data-f]');if(x&&b.contains(x)&&!x.disabled)f(x.dataset.f,x)}};
 // One choice out of several. items: [{v value, h markup, cls, label}]
 function chooser(box,ctx,items,value,set,cls=''){
-  const {b}=shell(box,ctx);let v=value;const draw=()=>paint(b,`<div class="y-opts ${cls} y-n${items.length}">${items.map(o=>btn(o.v,`${o.h}${o.v===v?TICK:''}`,{on:o.v===v,cls:o.cls||'',label:o.label})).join('')}</div>`);
+  const {b}=shell(box,ctx);let v=value;const draw=()=>paint(b,`<div class="y-opts ${cls} y-n${items.length}">${items.map(o=>btn(o.v,`${o.h}${o.v===v?DOT:''}`,{on:o.v===v,cls:o.cls||'',label:o.label})).join('')}</div>`);
   draw();press(b,f=>{v=v===f?'':f;draw();set(v)});return{update(n){v=n;draw()}};
 }
 // A typed answer. after: called with what is typed
@@ -120,7 +122,7 @@ kind({id:'several',name:'Several right answers',hint:'Choose all that apply',gro
   html(d,r,ctx={}){if(ctx.both&&!r)return'';return`<ul class="y-tiles ${size(d.o)} y-n${d.o.length}">${d.o.map(t=>{const y=r?.o.includes(t);return`<li class="${r?y?'y-kyes':'y-kno':''}">${r?y?TICK:CROSS:'<i class="y-sq"></i>'}<span>${esc(t)}</span></li>`}).join('')}</ul>${r?best(r):`<p class="y-say">${d.n?`${d.n} of these ${d.n===1?'is':'are'} right`:'Choose all that apply'}</p>`}`},
   input(box,d,value,set,ctx){
     const {b,say}=shell(box,ctx);let v=words_(value);
-    const draw=()=>paint(b,`<div class="y-opts y-n${d.o.length} ${narrow(d.o,ctx)}">${d.o.map(t=>btn(t,`<i class="y-sq">${v.includes(t)?TICK:''}</i><span>${esc(t)}</span>`,{on:v.includes(t)})).join('')}</div><p class="y-ktip">${d.n?`${v.length} of ${d.n} chosen`:v.length?`${v.length} chosen`:'Choose all that apply'}</p>`);
+    const draw=()=>paint(b,`<div class="y-opts y-n${d.o.length} ${narrow(d.o,ctx)}">${d.o.map(t=>btn(t,`<i class="y-sq">${v.includes(t)?DOT:''}</i><span>${esc(t)}</span>`,{on:v.includes(t)})).join('')}</div><p class="y-ktip">${d.n?`${v.length} of ${d.n} chosen`:v.length?`${v.length} chosen`:''}</p>`);
     draw();press(b,f=>{v=v.includes(f)?v.filter(x=>x!==f):[...v,f];draw();say(b.querySelector('.y-ktip').textContent);set(v.length?JSON.stringify(v):'')});return{update(n){v=words_(n);draw()}};
   },
   text:(d,v)=>words_(v).join(', '),
@@ -132,13 +134,15 @@ kind({id:'several',name:'Several right answers',hint:'Choose all that apply',gro
 // ---- True or false
 const PAIRS=[['True','False'],['Real','Made up'],['Yes','No']];
 const two=x=>[tidy(x.w?.[0])||'True',tidy(x.w?.[1])||'False'];
+// A name for one set of buttons on a page, so that choosing in one question leaves the others as they are
+let sets=0;const setName=()=>'y-set'+ ++sets;
 kind({id:'truth',name:'True or false',hint:'Two big buttons. The words on them can be your own',group:CHOOSE,single:false,whole:true,full:true,
   icon:'<path d="M2.5 12.5l3.5 3.5 6-8M15 9l6 7M21 9l-6 7"/>',
   make:()=>({x:{r:0,w:['True','False']}}),
   edit(box,q,change){
-    const x=q.x;x.w=x.w||[...PAIRS[0]];let own=!PAIRS.some(p=>p[0]===x.w[0]&&p[1]===x.w[1]);
+    const x=q.x,set=setName();x.w=x.w||[...PAIRS[0]];let own=!PAIRS.some(p=>p[0]===x.w[0]&&p[1]===x.w[1]);
     const draw=()=>{const w=two(x);
-      box.innerHTML=`<div class="y-ked"><fieldset class="y-kwide"><legend>The right answer</legend><div class="y-pair">${[0,1].map(i=>`<label class="y-side"><input type="radio" name="y-truth" data-r="${i}" ${+x.r===i?'checked':''}><b>${esc(w[i])}</b></label>`).join('')}</div></fieldset><label>Words on the buttons <select data-w>${opts([...PAIRS.map((p,i)=>[String(i),p.join(' or ')]),['own','Your own']],own?'own':String(PAIRS.findIndex(p=>p[0]===x.w[0])))}</select></label>${own?`<label>First <input data-o="0" maxlength="24" value="${esc(x.w[0])}"></label><label>Second <input data-o="1" maxlength="24" value="${esc(x.w[1])}"></label>`:''}</div>`};
+      box.innerHTML=`<div class="y-ked"><fieldset class="y-kwide"><legend>The right answer</legend><div class="y-pair">${[0,1].map(i=>`<label class="y-side"><input type="radio" name="${set}" data-r="${i}" ${+x.r===i?'checked':''}><b>${esc(w[i])}</b></label>`).join('')}</div></fieldset><label>Words on the buttons <select data-w>${opts([...PAIRS.map((p,i)=>[String(i),p.join(' or ')]),['own','Your own']],own?'own':String(PAIRS.findIndex(p=>p[0]===x.w[0])))}</select></label>${own?`<label>First <input data-o="0" maxlength="24" value="${esc(x.w[0])}"></label><label>Second <input data-o="1" maxlength="24" value="${esc(x.w[1])}"></label>`:''}</div>`};
     draw();box.oninput=e=>{const d=e.target.dataset;if(d.r!==undefined)x.r=+d.r;else if(d.o!==undefined){x.w[d.o]=e.target.value;box.querySelectorAll('.y-side b')[d.o].textContent=two(x)[d.o]}else if(d.w!==undefined){own=e.target.value==='own';if(!own)x.w=[...PAIRS[+e.target.value]];draw();box.querySelector('[data-w]').focus()}else return;change()};
   },
   check:q=>{const [a,b]=two(q.x);return plain(a)===plain(b)?['Both buttons say the same thing']:[]},
@@ -154,11 +158,11 @@ kind({id:'truth',name:'True or false',hint:'Two big buttons. The words on them c
 kind({id:'odd',name:'Odd one out',hint:'One doesn’t belong, and the reason comes with the answer',group:CHOOSE,whole:true,full:true,
   icon:'<circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M15 15h6v6h-6z"/>',
   make:()=>({x:{l:[{},{},{},{}],why:''}}),
-  edit(box,q,change){form(box,q,change,x=>`<div class="y-kwide"><p class="y-hint">Tick the odd one out.</p><div data-rows="l"></div></div>${text('why','Why it’s the odd one out',x.why,'The others are all rivers',160)}`,{rows:{l:{l:q.x.l,cols:[{k:'t'}],min:3,max:6,word:'Choice',pick:'one',mark:'the odd one out',name:'odd'+Math.random()}}})},
+  edit(box,q,change){form(box,q,change,x=>`<div class="y-kwide"><p class="y-hint">Tick the odd one out.</p><div data-rows="l"></div></div>${text('why','Why it’s the odd one out',x.why,'The others are all rivers',160)}`,{rows:{l:{l:q.x.l,cols:[{k:'t'}],min:3,max:6,word:'Choice',pick:'one',mark:'the odd one out',name:setName()}}})},
   check(q){const l=got(q,'t'),d=twice(l.map(o=>o.t)),e=[];if(l.length<3)e.push('It needs three things or more');if(!l.some(o=>o.r))e.push('The odd one out isn’t ticked');if(d)e.push(`“${d}” is there twice`);if(!tidy(q.x.why))e.push('There’s no reason yet');return e},
   words:q=>got(q,'t').find(o=>o.r)?.t||'',ask:q=>({o:mixed(got(q,'t').map(o=>o.t))}),
   tell(q,l){const o=got(q,'t');return{o:this.words(q),why:tidy(q.x.why),w:who(l,v=>o.some(x=>x.t===v)?v:'')}},
-  html(d,r,ctx={}){if(ctx.both&&!r)return'';return`<ul class="y-tiles ${size(d.o)} y-n${d.o.length}">${d.o.map((t,i)=>`<li class="${r?r.o===t?'y-kyes':'y-kno':''}"><b class="y-let">${LET[i]}</b><span>${esc(t)}${names(r?.w?.[t])}</span></li>`).join('')}</ul>${r?.why?`<p class="y-why">${esc(r.why)}</p>`:''}`},
+  html(d,r,ctx={}){if(ctx.both&&!r)return'';return`<ul class="y-tiles ${size(d.o)} y-n${d.o.length} ${narrow(d.o,ctx)}">${d.o.map((t,i)=>`<li class="${r?r.o===t?'y-kyes':'y-kno':''}"><b class="y-let">${LET[i]}</b><span>${esc(t)}${names(r?.w?.[t])}</span></li>`).join('')}</ul>${r?.why?`<p class="y-why">${esc(r.why)}</p>`:''}`},
   input:(box,d,value,set,ctx)=>chooser(box,ctx,d.o.map((t,i)=>({v:t,h:`<b class="y-let">${LET[i]}</b><span>${esc(t)}</span>`})),value,set,narrow(d.o,ctx)),
   text:(d,v)=>d.o.includes(v)?v:'',mark(q,v){const a=this.words(q);return a?+(v===a):null},
   sheet(q){return paper(this.ask(q).o.map(t=>BOX+esc(t)))},
@@ -171,9 +175,9 @@ kind({id:'pics',name:'Choose a picture',hint:'Two to six pictures, and one is ri
   icon:'<rect x="2" y="4" width="9" height="16" rx="1.5"/><rect x="13" y="4" width="9" height="16" rx="1.5"/><path d="M2 16l3-4 6 6M15 12l2 2 3-4"/>',
   make:()=>({x:{l:[]}}),
   edit(box,q,change,tools){
-    const x=q.x;x.l=x.l||[];
+    const x=q.x,set=setName();x.l=x.l||[];
     const draw=()=>{
-      box.innerHTML=`<div class="y-ked"><div class="y-kwide"><p class="y-hint">Tick the right one. A name is shown with the answer. Teams see the pictures in an order of their own.</p><ul class="y-kpics">${x.l.map((o,i)=>`<li><img src="${esc(place(tools,o))}" alt="Picture ${i+1}"><div><label class="y-right"><input type="radio" name="y-kpics${esc(o.id)}" data-r="${i}" ${o.r?'checked':''} aria-label="Picture ${i+1} is right"><i>${TICK}</i></label><input data-n="${i}" maxlength="60" placeholder="Name" aria-label="Name of picture ${i+1}" value="${esc(o.t||'')}"><button type="button" data-x="${i}" aria-label="Take out picture ${i+1}">×</button></div></li>`).join('')}${x.l.length<6?`<li>${file('Add a picture')}</li>`:''}</ul></div></div>`;
+      box.innerHTML=`<div class="y-ked"><div class="y-kwide"><p class="y-hint">Tick the right one. A name is shown with the answer. Teams see the pictures in an order of their own.</p><ul class="y-kpics">${x.l.map((o,i)=>`<li><img src="${esc(place(tools,o))}" alt="Picture ${i+1}"><div><label class="y-right"><input type="radio" name="${set}" data-r="${i}" ${o.r?'checked':''} aria-label="Picture ${i+1} is right"><i>${TICK}</i></label><input data-n="${i}" maxlength="60" placeholder="Name" aria-label="Name of picture ${i+1}" value="${esc(o.t||'')}"><button type="button" data-x="${i}" aria-label="Take out picture ${i+1}">×</button></div></li>`).join('')}${x.l.length<6?`<li>${file('Add a picture')}</li>`:''}</ul></div></div>`;
       adder(box.querySelector('.y-kpics'),tools,m=>{x.l.push({k:'pic',id:m.id,t:'',...(x.l.length?{}:{r:1})});draw();change()});
     };
     draw();box.oninput=e=>{const d=e.target.dataset;if(d.r!==undefined){x.l.forEach((o,i)=>{if(i===+d.r)o.r=1;else delete o.r});draw();change()}else if(d.n!==undefined){x.l[d.n].t=e.target.value;change()}};
@@ -194,9 +198,11 @@ kind({id:'pics',name:'Choose a picture',hint:'Two to six pictures, and one is ri
 function sorter(b,done){
   b.onpointerdown=e=>{
     const g=e.target.closest('[data-grip]'),li=g?.closest('li');if(!li||e.button>0)return;e.preventDefault();
-    const l=[...li.parentNode.children],from=l.indexOf(li),box=l.map(x=>x.getBoundingClientRect()),y0=e.clientY,h=box[from].height+(box[1]?Math.max(0,box[1].top-box[0].bottom):0);let to=from;
+    const l=[...li.parentNode.children],from=l.indexOf(li),box=l.map(x=>x.getBoundingClientRect()),x0=e.clientX,y0=e.clientY,mid=r=>[r.left+r.width/2,r.top+r.height/2],at=mid(box[from]);let to=from;
     try{g.setPointerCapture(e.pointerId)}catch{}li.classList.add('y-held');li.parentNode.classList.add('y-moving');
-    const move=m=>{const dy=m.clientY-y0,mid=box[from].top+box[from].height/2+dy;li.style.transform=`translateY(${dy}px)`;to=box.filter((r,i)=>i!==from&&r.top+r.height/2<mid).length;l.forEach((x,i)=>{if(x!==li)x.style.transform=i>from&&i<=to?`translateY(${-h}px)`:i<from&&i>=to?`translateY(${h}px)`:''})};
+    // The row goes to the place it is nearest, and each of the others moves to the place it would have
+    const far=(r,x,y)=>{const [p,q]=mid(r);return(p-x)**2+(q-y)**2},cols=new Set(box.map(r=>Math.round(r.left))).size>1;
+    const move=m=>{const dx=cols?m.clientX-x0:0,dy=m.clientY-y0,d=box.map(r=>far(r,at[0]+dx,at[1]+dy));li.style.transform=`translate(${dx}px,${dy}px)`;to=d.indexOf(Math.min(...d));l.forEach((x,i)=>{if(x===li)return;const k=i>from&&i<=to?i-1:i<from&&i>=to?i+1:i;x.style.transform=k===i?'':`translate(${box[k].left-box[i].left}px,${box[k].top-box[i].top}px)`})};
     const end=c=>{g.onpointermove=g.onpointerup=g.onpointercancel=null;l.forEach(x=>{x.style.transform=''});li.classList.remove('y-held');li.parentNode.classList.remove('y-moving');done(from,c?from:to)};
     g.onpointermove=move;g.onpointerup=()=>end(false);g.onpointercancel=()=>end(true);
   };
@@ -214,12 +220,19 @@ kind({id:'order',name:'Put in order',hint:'Three to eight things to put in the r
     return r?`<div class="y-ord ${size(d.l)}">${end(d.top)}<ol>${r.l.map(([t,n],i)=>`<li style="--i:${i}"><b class="y-let">${i+1}</b><span>${esc(t)}</span>${n?`<em>${esc(n)}</em>`:''}</li>`).join('')}</ol>${end(d.end)}</div>${best(r)}`:`<ul class="y-tiles ${size(d.l)} y-n${d.l.length}">${d.l.map(t=>`<li><span>${esc(t)}</span></li>`).join('')}</ul>${d.top||d.end?`<p class="y-say">${esc(d.top&&d.end?`From ${low(d.top)} to ${low(d.end)}`:d.top?`Starting with ${low(d.top)}`:`Ending with ${low(d.end)}`)}</p>`:''}`;
   },
   input(box,d,value,set,ctx){
-    const {b,say}=shell(box,ctx),n=d.l.length,read=v=>{const l=words_(v);return l.length===n&&d.l.every(t=>l.includes(t))?l:null};let l=read(value)||[...d.l],on=!!read(value),held=false;
-    const draw=f=>paint(b,`${d.top?`<p class="y-end">${esc(d.top)}</p>`:''}<ol class="y-sort">${l.map((t,i)=>`<li><i data-grip aria-hidden="true"></i><b class="y-let">${i+1}</b><span data-grip>${esc(t)}</span>${btn('u'+t,'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>',{label:`Move ${t} up`,off:!i,cls:'y-sqb'})}${btn('d'+t,'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>',{label:`Move ${t} down`,off:i===n-1,cls:'y-sqb'})}</li>`).join('')}</ol>${d.end?`<p class="y-end">${esc(d.end)}</p>`:''}${on?'':`<div class="y-foot">${btn('ok','This is the right order already')}</div>`}`,f);
-    const go=(from,to,f)=>{held=false;if(from!==to){const [t]=l.splice(from,1);l.splice(to,0,t);on=true;say(`${t} is now ${to+1} of ${n}`)}draw(f);if(from!==to)set(JSON.stringify(l))};
-    draw();sorter(b,(a,c)=>go(a,c));b.addEventListener('pointerdown',e=>{if(e.target.closest('[data-grip]'))held=true});
-    press(b,f=>{if(f==='ok'){on=true;draw();set(JSON.stringify(l));return}const up=f[0]==='u',t=f.slice(1),i=l.indexOf(t),to=i+(up?-1:1);go(i,to,to===0?'d'+t:to===n-1?'u'+t:f)});
-    return{update(v){if(held)return;const w=read(v);l=w||[...d.l];on=!!w;draw()}};
+    // A press on a row picks it up. The two arrows under the list stay where they are and move whichever is picked up, and so do the arrow keys
+    const {b,say}=shell(box,ctx),n=d.l.length,read=v=>{const l=words_(v);return l.length===n&&d.l.every(t=>l.includes(t))?l:null};let l=read(value)||[...d.l],on=!!read(value),held=false,at='';
+    const arrow=(f,p,name)=>{const i=l.indexOf(at);return btn(f,`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg><span>${name}</span>`,{label:at?`Move ${at} ${name.toLowerCase()}`:`Move ${name.toLowerCase()}`,off:i<0||(f==='u'?i===0:i===n-1),cls:'y-sqb'})};
+    const draw=f=>paint(b,`${d.top?`<p class="y-end">${esc(d.top)}</p>`:''}<ol class="y-sort" style="--h:${Math.ceil(n/2)}">${l.map((t,i)=>`<li class="${t===at?'y-lifted':''}"><i data-grip aria-hidden="true"></i><button type="button" data-grip data-f="s${esc(t)}" aria-pressed="${t===at}" aria-label="${i+1}: ${esc(t)}"><b class="y-let">${i+1}</b><span>${esc(t)}</span></button></li>`).join('')}</ol>${d.end?`<p class="y-end">${esc(d.end)}</p>`:''}<div class="y-lift">${arrow('u','M5 15l7-7 7 7','Up')}${arrow('d','M5 9l7 7 7-7','Down')}${on||at?`<p>${at?ctx.tv?'Arrows move it. OK puts it down.':'The arrows move it.':ctx.tv?'OK picks one up.':'Press one to pick it up.'}</p>`:btn('ok','This is the right order already')}</div>`,f);
+    // Rows that change places slide there
+    const go=(from,to,f)=>{held=false;if(from===to||to<0||to>=n)return;const was=new Map([...b.querySelectorAll('.y-sort li')].map((e,i)=>[l[i],e.getBoundingClientRect()])),[t]=l.splice(from,1);l.splice(to,0,t);on=true;say(`${t} is now ${to+1} of ${n}`);draw(f);
+      if(f&&!matchMedia('(prefers-reduced-motion:reduce)').matches)b.querySelectorAll('.y-sort li').forEach((e,i)=>{const o=was.get(l[i]),r=e.getBoundingClientRect();if(o&&(o.top!==r.top||o.left!==r.left))e.animate?.([{transform:`translate(${o.left-r.left}px,${o.top-r.top}px)`},{transform:'none'}],{duration:180,easing:'ease-out'})});
+      set(JSON.stringify(l))};
+    const step=(up,f)=>{const i=l.indexOf(at),to=i+(up?-1:1);if(i>=0)go(i,to,f||(to===0?'d':to===n-1?'u':up?'u':'d'))};
+    draw();sorter(b,(a,c)=>{held=false;if(a!==c){at=l[a];go(a,c)}});b.addEventListener('pointerdown',e=>{if(e.target.closest('[data-grip]'))held=true});
+    press(b,f=>{held=false;if(f==='ok'){on=true;draw();set(JSON.stringify(l));return}if(f==='u'||f==='d')return step(f==='u');const t=f.slice(1);at=at===t?'':t;draw(f);say(at?`${t} picked up`:`${t} put down`)});
+    b.onkeydown=e=>{const up=e.key==='ArrowUp';if(!up&&e.key!=='ArrowDown'||!at||e.target.dataset.f!=='s'+at)return;e.preventDefault();e.stopPropagation();step(up,'s'+at)};
+    return{update(v){if(held)return;const w=read(v);if(w&&on&&JSON.stringify(w)===JSON.stringify(l))return;l=w||[...d.l];on=!!w;draw()},stop(){b.onkeydown=null}};
   },
   text:(d,v)=>words_(v).join(', '),
   mark(q,v){const a=things(q),l=words_(v);if(!a.length||l.length!==a.length||a.some(t=>!l.includes(t)))return 0;const n=q.x.part==='next'?a.slice(1).filter((t,i)=>l.indexOf(t)===l.indexOf(a[i])+1).length/(a.length-1):a.filter((t,i)=>l[i]===t).length/a.length;return q.x.part==='all'?+(n===1):n},
@@ -233,7 +246,7 @@ function slots(box,ctx,o,value,set){
   const left=t=>o.tray.filter(x=>x===t).length-o.keys.filter(k=>v[k]===t).length;
   const draw=f=>paint(b,`${o.draw(v,at)}<p class="y-ktip">${o.keys.every(k=>v[k])?o.done||'All done. Press one to change it.':esc(o.tip(at))}</p><div class="y-tray">${[...new Set(o.tray)].map(t=>{const n=left(t);return btn('t'+t,esc(t),{off:n<1,cls:'y-chip'})}).join('')}</div>`,f);
   draw();press(b,f=>{
-    const t=f.slice(1);if(f[0]==='p'){if(at===t&&v[t]){say(`${v[t]} taken out`);delete v[t];set(o.write(v))}at=t;draw();return}
+    const t=f.slice(1);if(f[0]==='p'){if(at===t&&v[t]){say(`${v[t]} taken out`);delete v[t];set(o.write(v))}at=t;const n=ctx.tv&&o.tray.find(x=>left(x)>0);draw(n?'t'+n:undefined);return}
     if(!at)return;v[at]=t;say(`${o.name(at)}: ${t}`);const i=o.keys.indexOf(at),n=[...o.keys.slice(i+1),...o.keys.slice(0,i)].find(k=>!v[k]);if(n!==undefined)at=n;draw(n===undefined?'p'+at:undefined);set(o.write(v));
   });
   return{update(n){v=o.read(n);if(v[at])at=o.keys.find(k=>!v[k])??at;draw()}};
@@ -287,20 +300,43 @@ kind({id:'sort',name:'Sort into groups',hint:'Everything belongs in one of two, 
 
 // ---- A wall of sixteen words that make four groups of four
 const bulky=(l,n)=>l.some(t=>t.split(/[\s-]/).some(w=>w.length>n));
+// Sixteen words sorted four at a time, where each four is looked at when it's offered. ctx: guess(four words) → a promise of {right, near: three of them belong together, n what links them}, tries wrong goes, or of {right, near, n, all the groups found, names, slips} where somebody else keeps count, memo what is remembered {slips, n: the names of the groups found, no: the wrong ones}, keep() writes that down, end() when it's over, tell({tip, left, ready}) where the page has a place of its own for the button and the wrong goes
+function hunt(box,d,value,set,ctx){
+  const {b,say}=shell(box,ctx),m=ctx.memo,key=l=>sorted(l).join('|');m.n||={};m.no||=[];m.slips||=0;let g=list(value).filter(x=>Array.isArray(x)&&x.length===4),on=[],tip='',busy=false;const wide=bulky(d.w,ctx.small||ctx.tv?8:14),over=()=>g.length===4||m.slips>=ctx.tries;
+  const draw=f=>{
+    const used=g.flat(),left=ctx.tries-m.slips,ready=on.length===4&&!busy&&!over(),t=tip||(on.length&&on.length<4?`${on.length} of 4 chosen`:on.length?'':over()?g.length===4?'All four found.':'That was the last go.':m.slips||g.length?'Choose four that belong together.':'Choose four that belong together. Four wrong goes and it’s over.');paint(b,`${g.length?`<ol class="y-found">${g.map((l,i)=>`<li class="y-g${i+1}"><b>${esc(m.n[key(l)]||'')}</b> <span>${esc(l.join(', '))}</span></li>`).join('')}</ol>`:''}<div class="y-kwall ${wide?'y-klong':''}">${d.w.filter(t=>!used.includes(t)).map(t=>btn('w'+t,esc(t),{on:on.includes(t),cls:'y-brick'})).join('')}</div>${ctx.tell?'':`<p class="y-ktip">${esc(t)}</p>${over()?'':`<div class="y-hunt"><p class="y-lives" role="img" aria-label="${left} wrong ${left===1?'go':'goes'} left"><span aria-hidden="true">Wrong goes left</span> ${Array.from({length:ctx.tries},(_,i)=>`<i class="${i<left?'':'y-gone'}" aria-hidden="true"></i>`).join('')}</p>${btn('go','Check these four',{cls:'y-kgo',off:!ready})}</div>`}`}`,f);ctx.tell?.({tip:t,left,ready});
+  };
+  async function offer(){
+    if(on.length!==4||busy||over())return;const l=[...on];if(m.no.includes(key(l))){tip='You’ve tried those four.';draw();return say(tip)}
+    busy=true;draw();let r;try{r=await ctx.guess(l)}catch{r=null}busy=false;if(!b.isConnected)return;if(!r){tip='That didn’t get through. Try again.';draw();return say(tip)}
+    // Where somebody else keeps count, what they say is what stands
+    if(r.all){g=r.all;m.n=Object.fromEntries(g.map((l,i)=>[key(l),r.names?.[i]||'']));m.slips=r.slips}else if(r.right){g.push(l);m.n[key(l)]=r.n||''}else m.slips++;
+    if(r.right){on=[];if(g.length===3){const rest=d.w.filter(t=>!g.flat().includes(t)),x=await Promise.resolve(ctx.guess(rest)).catch(()=>null);if(x?.n)m.n[key(rest)]=x.n;g.push(rest)}tip=g.length===4?'':`${r.n||'Those four'}. ${g.length===1?'One group':'Two groups'} found.`;try{QZ.fx?.('right')}catch{}}
+    else{if(!m.no.includes(key(l)))m.no.push(key(l));tip=m.slips>=ctx.tries?'That was the last go.':r.near?'One away.':'Not those four.';try{QZ.fx?.('wrong')}catch{}}
+    ctx.keep?.();set(g.length?JSON.stringify(g):'');draw();if(tip)say(`${tip} ${over()?'':`${ctx.tries-m.slips} wrong ${ctx.tries-m.slips===1?'go':'goes'} left`}`);if(over())ctx.end?.();
+  }
+  draw();press(b,f=>{if(over()||busy)return;if(f==='go')return offer();const t=f.slice(1);if(!on.includes(t)&&on.length===4){tip='Four are chosen. Press one to take it out.';draw();return say(tip)}on=on.includes(t)?on.filter(x=>x!==t):[...on,t];tip='';draw();say(on.length===4?'Four chosen. Check them.':`${on.length} of 4 chosen`)});
+  // The others in the team are at it as well
+  ctx.listen?.(all=>{if(!b.isConnected)return false;if(busy)return;const had=g.length;g=all;on=on.filter(t=>!g.flat().includes(t));if(g.length!==had)tip='';draw()});
+  if(over())setTimeout(()=>ctx.end?.(),0);return{offer,update(v){const had=g.length;g=list(v).filter(x=>Array.isArray(x)&&x.length===4);if(g.length!==had)tip='';on=on.filter(t=>!g.flat().includes(t));draw()}};
+}
 const wall=q=>(q.x?.g||[]).map(g=>({n:tidy(g.n),l:(g.l||[]).map(tidy).filter(Boolean)}));
 kind({id:'wall',name:'Wall of sixteen',hint:'Sixteen words that make four groups of four',group:ARRANGE,whole:true,full:true,
   icon:'<path d="M3 3h18v18H3zM3 7.5h18M3 12h18M3 16.5h18M7.5 3v18M12 3v18M16.5 3v18"/>',
-  make:()=>({p:4,x:{g:Array.from({length:4},()=>({n:'',l:['','','','']}))}}),
+  make:()=>({p:4,x:{g:Array.from({length:4},()=>({n:'',l:['','','','']})),tries:4}}),
   edit(box,q,change){
-    const x=q.x;box.innerHTML=`<div class="y-ked"><div class="y-kwide"><p class="y-hint">Four words in each group, and what links them. Words that seem to fit two groups make it harder, as long as only one arrangement works for all sixteen.</p><div class="y-wall-e">${x.g.map((g,i)=>`<fieldset><legend>Group ${i+1}</legend><input data-g="${i}" data-n maxlength="60" placeholder="${i?'What links them':'What links them: things with keys'}" aria-label="What links group ${i+1}" value="${esc(g.n)}"><div>${[0,1,2,3].map(k=>`<input data-g="${i}" data-i="${k}" maxlength="24" placeholder="${i?'':['Piano','Map','Florida','Typewriter'][k]}" aria-label="Group ${i+1}, word ${k+1}" value="${esc(g.l[k]||'')}">`).join('')}</div></fieldset>`).join('')}</div></div></div>`;
-    box.oninput=e=>{const d=e.target.dataset;if(d.g===undefined)return;if(d.n!==undefined)x.g[d.g].n=e.target.value;else x.g[d.g].l[d.i]=e.target.value;change()};
+    const x=q.x;box.innerHTML=`<div class="y-ked"><div class="y-kwide"><p class="y-hint">Four words in each group, and what links them. Words that seem to fit two groups make it harder, as long as only one arrangement works for all sixteen.</p><div class="y-wall-e">${x.g.map((g,i)=>`<fieldset><legend>Group ${i+1}</legend><input data-g="${i}" data-n maxlength="60" placeholder="${i?'What links them':'What links them: things with keys'}" aria-label="What links group ${i+1}" value="${esc(g.n)}"><div>${[0,1,2,3].map(k=>`<input data-g="${i}" data-i="${k}" maxlength="24" placeholder="${i?'':['Piano','Map','Florida','Typewriter'][k]}" aria-label="Group ${i+1}, word ${k+1}" value="${esc(g.l[k]||'')}">`).join('')}</div></fieldset>`).join('')}</div></div>${pick('tries','Checked',[['4','Four at a time, with four wrong goes'],['','All together, at the end']],String(x.tries||''))}</div>`;
+    box.oninput=e=>{const d=e.target.dataset;if(d.f==='tries'){if(e.target.value)x.tries=+e.target.value;else delete x.tries;return change()}if(d.g===undefined)return;if(d.n!==undefined)x.g[d.g].n=e.target.value;else x.g[d.g].l[d.i]=e.target.value;change()};
   },
   check(q){const g=wall(q),l=g.flatMap(x=>x.l),d=twice(l),e=[];if(l.length<16)e.push(`It needs sixteen words and has ${l.length}`);if(d)e.push(`“${d}” is there twice`);if(g.some(x=>!x.n))e.push('Not every group says what links it');return e},
-  words:q=>wall(q).filter(g=>g.l.length).map(g=>`${g.n||'Group'}: ${g.l.join(', ')}`).join('; '),ask:q=>({w:mixed(wall(q).flatMap(g=>g.l))}),
+  words:q=>wall(q).filter(g=>g.l.length).map(g=>`${g.n||'Group'}: ${g.l.join(', ')}`).join('; '),ask:q=>({w:mixed(wall(q).flatMap(g=>g.l)),...(+q.x.tries?{tries:+q.x.tries}:{})}),
+  // Four words offered together: {right, near: three of them belong together, n what links them}. rest: the group that is left when three have been found
+  four(q,l){const [n,k]=wall(q).map(g=>[g.n,l.filter(t=>g.l.includes(t)).length]).sort((a,b)=>b[1]-a[1])[0]||[];return k===undefined?null:{right:k===4,near:k===3,n:k===4?n:''}},
+  rest(q,l){const g=wall(q).find(g=>!l.some(x=>x.includes(g.l[0])));return[g.n,g.l]},
   tell:q=>({g:wall(q).map(g=>[g.n,g.l])}),
   html(d,r,ctx={}){if(ctx.both&&!r)return'';return r?`<ol class="y-found">${r.g.map(([n,l],i)=>`<li class="y-g${i+1}" style="--i:${i}"><b>${esc(n)}</b><span>${esc(l.join(', '))}</span></li>`).join('')}</ol>${best(r)}`:`<ul class="y-kwall ${d.w.some(t=>t.length>12)?'y-klong':''} ${bulky(d.w,8)?'y-kbulk':''}">${d.w.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`},
   input(box,d,value,set,ctx){
-    const {b,say}=shell(box,ctx),read=v=>{const used=new Set;return list(v).filter(g=>Array.isArray(g)&&g.length===4&&g.every(t=>d.w.includes(t)&&!used.has(t)&&used.add(t))).slice(0,4)};let g=read(value),on=[];const wide=bulky(d.w,ctx.small||ctx.tv?8:14);
+    if(ctx.guess)return hunt(box,d,value,set,ctx);const {b,say}=shell(box,ctx),read=v=>{const used=new Set;return list(v).filter(g=>Array.isArray(g)&&g.length===4&&g.every(t=>d.w.includes(t)&&!used.has(t)&&used.add(t))).slice(0,4)};let g=read(value),on=[];const wide=bulky(d.w,ctx.small||ctx.tv?8:14);
     const draw=f=>{const used=g.flat(),rest=d.w.filter(t=>!used.includes(t));paint(b,`${g.length?`<ol class="y-found">${g.map((l,i)=>`<li class="y-g${i+1}">${btn('x'+i,`<span>${esc(l.join(', '))}</span><b aria-hidden="true">×</b>`,{label:`Group ${i+1}: ${l.join(', ')}. Take it apart`})}</li>`).join('')}</ol>`:''}<div class="y-kwall ${wide?'y-klong':''}">${rest.map(t=>btn('w'+t,esc(t),{on:on.includes(t),cls:'y-brick'})).join('')}</div><p class="y-ktip">${g.length===4?'All sixteen are placed. Press a group to take it apart.':on.length?`${on.length} of 4 chosen`:'Choose four that belong together'}</p>`,f)};
     draw();press(b,(f)=>{
       const t=f.slice(1);if(f[0]==='x'){g.splice(+t,1);on=[];say('Taken apart')}
@@ -318,9 +354,11 @@ kind({id:'wall',name:'Wall of sixteen',hint:'Sixteen words that make four groups
 // ---- Name as many as you can
 const roll=q=>got(q,'t').map(o=>o.t),limit=q=>Math.max(1,Math.min(+q.x.max||5,roll(q).length||30,30));
 // Which of the answers each thing typed is. Exact ones are settled first, and nothing counts twice
-function tally(answers,said){
+function tally(answers,said,t){
   const left=answers.map((a,i)=>[a,i]),to=said.map(()=>-1);
-  for(const f of [(s,a)=>ways(a).some(x=>same(s,x)),matches])said.forEach((s,i)=>{if(to[i]>=0||!tidy(s))return;const k=left.findIndex(([a])=>f(s,a));if(k>=0)to[i]=left.splice(k,1)[0][1]});
+  for(const f of [(s,a)=>ways(a).some(x=>same(s,x)),(s,a)=>matches(s,a,t)])said.forEach((s,i)=>{if(to[i]>=0||!tidy(s))return;const k=left.findIndex(([a])=>f(s,a));if(k>=0)to[i]=left.splice(k,1)[0][1]});
+  // A part that can only be one of them is that one
+  said.forEach((s,i)=>{if(to[i]>=0||!tidy(s))return;const l=answers.map((a,k)=>k).filter(k=>enough(s,answers[k]));if(l.length!==1)return;const k=left.findIndex(([,n])=>n===l[0]);if(k>=0)to[i]=left.splice(k,1)[0][1]});
   return to;
 }
 kind({id:'list',name:'Name as many as you can',hint:'A list of answers, and each one scores',group:ANSWER,whole:true,full:true,
@@ -329,17 +367,17 @@ kind({id:'list',name:'Name as many as you can',hint:'A list of answers, and each
   edit(box,q,change){form(box,q,change,x=>`<div class="y-kwide"><p class="y-hint">Everything you’ll accept. Put a slash between two names for the same thing: UK / United Kingdom.</p><div data-rows="l"></div></div><label>How many a team can give <input data-f="max" type="number" min="1" max="30" value="${esc(x.max??5)}"></label><p class="y-hint y-kwide">The question’s points are shared between them, so 5 points for 5 is one each.</p>`,{rows:{l:{l:q.x.l,cols:[{k:'t'}],min:2,max:60,word:'Answer'}}})},
   check(q){const l=roll(q),d=twice(l),e=[];if(l.length<2)e.push('It needs two answers or more');else if((+q.x.max||5)>l.length)e.push(`Teams can give ${+q.x.max||5} but there are only ${l.length} answers`);if(d)e.push(`“${d}” is there twice`);return e},
   words:q=>roll(q).map(t=>ways(t)[1]||t).join(', '),ask:q=>({max:limit(q)}),
-  tell(q,l){const a=roll(q),n={};for(const e of l)for(const k of tally(a,words_(e.v)))if(k>=0)n[k]=(n[k]||0)+1;return{l:a.map((t,i)=>[ways(t)[1]||t,n[i]||0])}},
-  html(d,r,ctx={}){return r?`<ul class="y-chips y-roll ${size(r.l.map(x=>x[0]),r.l.length*.8)}">${r.l.map(([t,n])=>`<li class="${n?'y-hit':''}">${esc(t)}${n?`<b aria-label="given ${n} times">${n}</b>`:''}</li>`).join('')}</ul>${best(r)}`:ctx.both?'':`<p class="y-say">Up to ${d.max}</p>`},
+  tell(q,l){const a=roll(q),n={};for(const e of l)for(const k of tally(a,words_(e.v),q.t))if(k>=0)n[k]=(n[k]||0)+1;return{l:a.map((t,i)=>[ways(t)[1]||t,n[i]||0])}},
+  html(d,r,ctx={}){return r?`<ul class="y-chips y-roll ${size(r.l.map(x=>x[0]),r.l.length*.8)}">${r.l.map(([t,n])=>`<li class="${n?'y-hit':''}">${esc(t)}${n?`<b aria-label="given ${n} times">${n}</b>`:''}</li>`).join('')}</ul>${best(r)}`:ctx.both?'':`<p class="y-say">${d.max>1?`Name ${d.max}`:'Name one'}</p>`},
   input(box,d,value,set,ctx){
-    const {b,say}=shell(box,ctx);let v=words_(value).slice(0,d.max);b.innerHTML='<div class="y-line"></div><div class="y-said"></div><p class="y-ktip"></p>';
+    const {b,say}=shell(box,ctx);let v=words_(value).slice(0,d.max),wip=[];b.innerHTML='<div class="y-line"></div><div class="y-said"></div><p class="y-ktip"></p>';
     const line=b.children[0],said=b.children[1],i=typing(line,'',()=>{},ctx,{ph:'Type one, then Add',max:60});line.insertAdjacentHTML('beforeend',btn('add','Add',{cls:'y-kgo'}));const add=line.querySelector('button');
     const draw=()=>{paint(said,v.map((t,k)=>btn(String(k),`<span>${esc(t)}</span><b aria-hidden="true">×</b>`,{cls:'y-chip',label:`Take out ${t}`})).join(''));b.children[2].textContent=v.length>=d.max?`That’s all ${d.max}. Take one out to change it.`:`${v.length} of ${d.max}`;add.disabled=i.disabled=v.length>=d.max};
-    const put=()=>{const l=i.value.split(/[,;\n]/).map(tidy).filter(Boolean);if(!l.length)return i.focus();const old=[];for(const t of l){if(v.length>=d.max)break;if(v.some(x=>same(x,t)))old.push(t);else v.push(t.slice(0,60))}i.value='';draw();set(v.length?JSON.stringify(v):'');say(old.length?`${old[0]} is there already`:`${v[v.length-1]} added, ${v.length} of ${d.max}`);if(old.length)b.children[2].textContent=`${old[0]} is there already.`;if(!i.disabled)i.focus()};
-    draw();across(b,ctx);i.oninput=()=>{const l=[...v,...i.value.split(/[,;\n]/).map(tidy).filter(Boolean)].slice(0,d.max);set(l.length?JSON.stringify(l):'')};i.enterKeyHint='enter';i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();put()}});i.onblur=()=>{if(tidy(i.value)&&v.length<d.max)setTimeout(()=>{if(i.isConnected&&tidy(i.value))put()},250)};line.onclick=e=>{if(e.target.closest('button'))put()};
-    press(said,f=>{v.splice(+f,1);draw();set(v.length?JSON.stringify(v):'')});return{update(n){v=words_(n).slice(0,d.max);draw()},stop(){if(tidy(i.value))put()}};
+    const put=()=>{const l=i.value.split(/[,;\n]/).map(tidy).filter(Boolean);if(!l.length)return i.focus();const old=[];for(const t of l){if(v.length>=d.max)break;if(v.some(x=>same(x,t)))old.push(t);else v.push(t.slice(0,60))}i.value='';wip=[];draw();set(v.length?JSON.stringify(v):'');say(old.length?`${old[0]} is there already`:`${v[v.length-1]} added, ${v.length} of ${d.max}`);if(old.length)b.children[2].textContent=`${old[0]} is there already.`;if(!i.disabled)i.focus()};
+    draw();across(b,ctx);i.oninput=()=>{wip=i.value.split(/[,;\n]/).map(tidy).filter(Boolean);const l=[...v,...wip].slice(0,d.max);set(l.length?JSON.stringify(l):'')};i.enterKeyHint='enter';i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();put()}});i.onblur=()=>{if(tidy(i.value)&&v.length<d.max)setTimeout(()=>{if(i.isConnected&&tidy(i.value))put()},250)};line.onclick=e=>{if(e.target.closest('button'))put()};
+    press(said,f=>{v.splice(+f,1);draw();set(v.length?JSON.stringify(v):'')});return{update(n){v=words_(n).filter(t=>!wip.includes(t)).slice(0,d.max);draw()},stop(){if(tidy(i.value))put()}};
   },
-  text:(d,v)=>words_(v).filter(Boolean).join(', '),mark(q,v){const a=roll(q);return a.length?tally(a,words_(v).slice(0,limit(q))).filter(i=>i>=0).length/limit(q):null},
+  text:(d,v)=>words_(v).filter(Boolean).join(', '),mark(q,v){const a=roll(q);return a.length?tally(a,words_(v).slice(0,limit(q)),q.t).filter(i=>i>=0).length/limit(q):null},
   sheet:q=>paper(Array.from({length:limit(q)},(_,i)=>`${i+1}${GAP()}`)),
   pretend(q,right){const a=shuffled(roll(q).map(t=>ways(t)[1]||t),Math.random()),n=limit(q);return JSON.stringify(right?a.slice(0,n):[...a.slice(0,n>>1),'Not one of them'])}
 });
@@ -369,7 +407,7 @@ kind({id:'blanks',name:'Fill in the blanks',hint:'A passage with words missing',
     b.oninput=()=>set(write(l.map(e=>e.value)));b.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const x=l[l.indexOf(e.target)+1];x?x.focus():e.target.blur()}};return{update:put};
   },
   text:(d,v)=>{const w=words_(v);return w.some(t=>tidy(t))?w.map(t=>tidy(t)||'–').join(', '):''},
-  mark(q,v){const a=holes(q).a,w=words_(v);return a.length?share(q,a.filter((x,i)=>tidy(w[i])&&(q.x.pick?w[i]===(ways(x)[1]||x):matches(w[i],x))).length,a.length):null},
+  mark(q,v){const a=holes(q).a,w=words_(v);return a.length?share(q,a.filter((x,i)=>tidy(w[i])&&(q.x.pick?w[i]===(ways(x)[1]||x):matches(w[i],x)||sense(w[i],x))).length,a.length):null},
   sheet(q){const d=this.ask(q);return`<p>${d.t.map((t,i)=>esc(t)+(i<d.t.length-1?GAP(6):'')).join('')}</p>${d.w?paper(d.w.map(esc)):''}`},
   pretend(q,right){const l=firsts(holes(q).a);if(!right&&l.length)l[0]=q.x.pick?also(q)[0]||l[1]||'':'something';return JSON.stringify(l)}
 });
@@ -405,7 +443,7 @@ kind({id:'jumble',name:'Anagram',hint:'The answer with its letters mixed up',gro
     draw();press(keys,f=>{if(f==='back')i.value=[...i.value.trimEnd()].slice(0,-1).join('').trimEnd();else{const n=letters(i.value).length;let sum=0;const gap=d.n.some(x=>{sum+=x;return sum===n})&&n;i.value+=(gap&&!/\s$/.test(i.value)?' ':'')+all[+f]}draw();set(i.value)});
     return{update(v){if(document.activeElement!==i)i.value=v;draw()}};
   },
-  text:(d,v)=>tidy(v),mark:(q,v)=>matches(v,q.x.a)?1:bag(letters(v))===bag(letters(answer(q)))?null:0,sheet(q){return`<p style="letter-spacing:.25em">${esc(this.ask(q).w.map(w=>w.join('')).join('  '))}</p><p>${GAP(16)}</p>`},
+  text:(d,v)=>tidy(v),mark:(q,v)=>matches(v,q.x.a,q.t)?1:bag(letters(v))===bag(letters(answer(q)))||close(v,q.x.a)?null:0,sheet(q){return`<p style="letter-spacing:.25em">${esc(this.ask(q).w.map(w=>w.join('')).join('  '))}</p><p>${GAP(16)}</p>`},
   pretend(q,right){return right?answer(q):scramble(q).flat().join('').toLowerCase()}
 });
 // The consonants of an answer, with new gaps between them unless its own are kept
@@ -416,22 +454,29 @@ function bony(q){
 }
 const puzzle=(o)=>kind({whole:true,full:true,group:ANSWER,words:answer,tell:q=>({a:answer(q)}),
   html(d,r,ctx={}){if(ctx.both&&!r)return'';const t=r?r.a:d.s,n=t.length;return`<p class="y-bones ${n<14?'y-s1':n<26?'y-s2':n<44?'y-s3':'y-s4'} ${r?'y-pop':''}" ${r?'':`aria-label="${esc([...t].join(' '))}"`}>${esc(t)}</p>${r?'':`<p class="y-say">${this.how(d)}</p>`}`},
-  input(box,d,value,set,ctx){const {b}=shell(box,ctx);b.innerHTML=`<p class="y-bones">${esc(d.s)}</p>`;const i=typing(b,value,set,ctx);b.insertAdjacentHTML('beforeend',`<p class="y-ktip">${this.how(d)}</p>`);return{update(v){if(document.activeElement!==i)i.value=v}}},
+  input(box,d,value,set,ctx){const {b}=shell(box,ctx);b.innerHTML=`<p class="y-bones">${esc(d.s)}</p>`;const i=typing(b,value,set,ctx);if(this.id!=='first')b.insertAdjacentHTML('beforeend',`<p class="y-ktip">${this.how(d)}</p>`);return{update(v){if(document.activeElement!==i)i.value=v}}},
   text:(d,v)=>tidy(v),sheet(q){return`<p style="letter-spacing:.12em"><b>${esc(this.ask(q).s)}</b></p><p>${GAP(16)}</p>`},pretend:(q,right)=>right?answer(q):'No idea',...o});
 puzzle({id:'vowels',name:'Missing vowels',hint:'The answer without its vowels, and with the gaps moved',
   icon:'<path d="M3 17l3.5-10L10 17M4.2 13.5h4.6M20 9.5a4 4 0 1 0 0 5M2 20L12 4"/>',
   make:()=>({p:1,x:{a:'',gap:''}}),
   edit(box,q,change){let show;asked(q,()=>{show();change()},box,'Fish and chips',x=>pick('gap','The gaps between words',[['','Move them'],['keep','Leave them where they are']],x.gap));show=preview(box,q,()=>bony(q))},
   check(q){const l=letters(answer(q)),v=l.filter(c=>VOWEL.test(base(c))).length;return!l.length?['There’s no answer yet']:!v?['There are no vowels in that to take out']:l.length-v<3?['There aren’t enough letters left without the vowels']:[]},
-  ask(q){const s=bony(q);return{s,...(s===own(q)&&{own:1})}},how:d=>d.own?'The vowels are missing':'The vowels are missing, and the gaps have moved',mark:(q,v)=>matches(v,q.x.a)?1:letters(v).filter(c=>!VOWEL.test(base(c))).map(base).join('')===letters(answer(q)).filter(c=>!VOWEL.test(base(c))).map(base).join('')?null:0
+  ask(q){const s=bony(q);return{s,...(s===own(q)&&{own:1})}},how:d=>d.own?'The vowels are missing':'The vowels are missing, and the gaps have moved',mark:(q,v)=>matches(v,q.x.a,q.t)?1:letters(v).filter(c=>!VOWEL.test(base(c))).map(base).join('')===letters(answer(q)).filter(c=>!VOWEL.test(base(c))).map(base).join('')||close(v,q.x.a)?null:0
 });
 const heads=t=>tidy(t).split(/[\s–—]+/).map(w=>/^\D*\d/.test(w)?w:(/[\p{L}]\p{M}*/u.exec(w.normalize('NFC'))||[''])[0].toUpperCase()).filter(Boolean);
+// An answer without the figures in it, which the question gives already: "blind mice" for 3 blind mice. Figures that are typed have to be the right ones
+const figures=t=>(digits(t).match(/\d+/g)||[]),FIGURE=/^(\d+|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(thir|four|fif|six|seven|eigh|nine)teen|(twen|thir|for|fif|six|seven|eigh|nine)ty|hundred|thousand)$/,wordy=t=>plain(t).split(/[\s-]+/).filter(w=>!FIGURE.test(w)).join(' ');
+function initialled(v,a){
+  if(matches(v,a))return 1;const l=ways(a);if(!l.some(x=>/\d/.test(x)))return l.some(x=>sense(v,x))?1:heads(v).join('')===heads(l[0]).join('')||close(v,a)?null:0;
+  const said=wordy(v),n=figures(v),fits=l.filter(x=>n.every(k=>figures(x).includes(k)));if(!said||!fits.length)return 0;const w=fits.map(wordy);
+  return w.some(x=>matches(said,x)||sense(said,x))?1:w.some(x=>heads(said).join('')===heads(x).join('')||close(said,x))||fits.some(x=>heads(v).join('')===heads(x).join(''))?null:0;
+}
 puzzle({id:'first',name:'First letters',hint:'Only the first letter of each word: a saying, a title, 7 D in a W',
   icon:'<path d="M3 17L6 7l3 10M4 13.5h4M13 17h2M18 17h2M12 7h9"/>',
   make:()=>({p:1,x:{a:''}}),
   edit(box,q,change){let show;asked(q,()=>{show();change()},box,'7 days in a week');show=preview(box,q,()=>heads(answer(q)).join(' '))},
   check(q){const n=parts(answer(q)).length;return!n?['There’s no answer yet']:n<2?['It needs two words or more']:[]},
-  ask:q=>({s:heads(answer(q)).join(' ')}),how:()=>'The first letter of each word',mark:(q,v)=>matches(v,q.x.a)?1:heads(v).join('')===heads(answer(q)).join('')?null:0
+  ask:q=>({s:heads(answer(q)).join(' ')}),how:()=>'The first letter of each word',mark:(q,v)=>initialled(v,q.x.a)
 });
 // The letters showing at each stage, and how many stages there are
 const cover=q=>{const l=letters(answer(q)),n=Math.max(1,Math.floor(l.length*.65));return{l,n,s:Math.max(1,Math.min(6,n))}};
@@ -445,7 +490,7 @@ kind({id:'letters',name:'Letter by letter',hint:'The answer appears a few letter
   tell:q=>({w:parts(answer(q))}),
   html(d,r,ctx={}){if(ctx.both&&!r)return'';const w=r?r.w:d.w,n=w.flat().length;return`<p class="y-letters y-reveal ${n<12?'y-s1':n<20?'y-s2':'y-s3'} ${r?'y-solved':''}" aria-label="${esc(w.map(x=>r?x.join(''):x.map(c=>c||'blank').join(' ')).join(', '))}">${w.map((l,k)=>`<span class="y-word">${l.map((c,i)=>`<b class="${c?r&&!d.w[k]?.[i]?'y-new':'':'y-hid'}">${esc(c)}</b>`).join('')}</span>`).join('')}</p>`},
   input(box,d,value,set,ctx){const {b}=shell(box,ctx);b.innerHTML=this.html(d,undefined,{});return stagedInput(b,value,d,set,ctx,'step')},
-  text:(d,v)=>stagedText(v,d.n,'step'),worth(q,v){const n=cover(q).s;return worth(staged(v,n).s,n)},mark(q,v){const s=staged(v,cover(q).s);return matches(s.t,q.x.a)?this.worth(q,v):letters(s.t).length===letters(answer(q)).length&&!tidy(s.t).includes('?')?null:0},
+  text:(d,v)=>stagedText(v,d.n,'step'),worth(q,v){const n=cover(q).s;return worth(staged(v,n).s,n)},mark(q,v){const s=staged(v,cover(q).s);return matches(s.t,q.x.a,q.t)?this.worth(q,v):letters(s.t).length===letters(answer(q)).length&&!tidy(s.t).includes('?')||close(s.t,q.x.a)?null:0},
   sheet(q){return`<p style="letter-spacing:.3em">${esc(this.ask(q,99).w.map(w=>w.map(c=>c||'_').join('')).join('   '))}</p>`},
   pretend(q,right){const n=cover(q).s;return right?`${1+(Math.random()*n|0)}|${answer(q)}`:`1|No idea`}
 });
@@ -462,7 +507,7 @@ kind({id:'clues',name:'One clue at a time',hint:'Two to six clues. The earlier y
   html(d,r,ctx={}){if(ctx.both&&!r)return'';const l=r?r.c:d.c;return`<ol class="y-clues ${size(l,Math.max(3,d.n)*1.1)}">${l.map((t,i)=>`<li class="${!r&&i===l.length-1?'y-latest':''}"><b class="y-let">${i+1}</b><span>${esc(t)}</span></li>`).join('')}${r?'':Array.from({length:d.n-l.length},(_,i)=>`<li class="y-yet"><b class="y-let">${l.length+i+1}</b><span class="y-sr">still to come</span></li>`).join('')}</ol>${r?`<p class="y-num y-pop"><b>${esc(r.a)}</b></p>`:''}`},
   input(box,d,value,set,ctx){const {b}=shell(box,ctx);b.innerHTML=`<ol class="y-clues">${d.c.map((t,i)=>`<li class="${i===d.c.length-1?'y-latest':''}"><b class="y-let">${i+1}</b><span>${esc(t)}</span></li>`).join('')}</ol>`;return stagedInput(b,value,d,set,ctx,'clue')},
   text:(d,v)=>stagedText(v,d.n,'clue'),worth(q,v){const n=clues(q).length||1;return worth(staged(v,n).s,n)},
-  mark(q,v){const s=staged(v,clues(q).length||1);return!tidy(s.t)?0:matches(s.t,q.x.a)?this.worth(q,v):null},
+  mark(q,v){const s=staged(v,clues(q).length||1);return!tidy(s.t)?0:matches(s.t,q.x.a,q.t)?this.worth(q,v):null},
   sheet:()=>'line',pretend(q,right){const n=clues(q).length||1;return right?`${1+(Math.random()*n|0)}|${answer(q)}`:'1|No idea'}
 });
 
@@ -492,7 +537,7 @@ kind({id:'pin',name:'Pin on a picture',hint:'Where is it? Teams put a pin on you
     const {b,say}=shell(box,ctx),src=esc(QZ.src(ctx.code,{k:'pic',id:d.id}));let v=spot(value),busy=false,on=false,fast=0,last=0;
     b.innerHTML=`<div class="y-map"><img src="${src}" alt="The picture to put a pin on" draggable="false"><button type="button" class="y-pin" data-f="pin" hidden>${PIN}</button></div><div class="y-loupe" hidden aria-hidden="true"><img src="${src}" alt="">${PIN}</div><p class="y-ktip"></p><div class="y-foot ${ctx.tv?'':'y-quiet'}">${btn('put','Put a pin in the middle')}</div>`;
     const m=b.querySelector('.y-map'),p=m.querySelector('.y-pin'),t=b.querySelector('.y-ktip'),l=b.querySelector('.y-loupe'),put=b.querySelector('.y-foot');
-    const draw=()=>{p.hidden=!v;put.hidden=!!v;p.classList.toggle('y-on',on);if(v){p.style.left=v[0]*100+'%';p.style.top=v[1]*100+'%';p.setAttribute('aria-label',`Your pin, ${Math.round(v[0]*100)}% across and ${Math.round(v[1]*100)}% down. ${ctx.tv?on?'Arrows move it, OK leaves it there':'OK to move it':'Arrow keys move it'}`)}t.textContent=!v?ctx.tv?'Put a pin in, then move it with the arrows':'Press the picture to put your pin in':ctx.tv?on?'Arrows move the pin. OK leaves it there.':'Press OK on the pin to move it.':'Drag the pin to move it.'};
+    const draw=()=>{p.hidden=!v;put.hidden=!!v;p.classList.toggle('y-on',on);if(v){p.style.left=v[0]*100+'%';p.style.top=v[1]*100+'%';p.setAttribute('aria-label',`Your pin, ${Math.round(v[0]*100)}% across and ${Math.round(v[1]*100)}% down. ${ctx.tv?on?'Arrows move it, OK leaves it there':'OK to move it':'Arrow keys move it'}`)}t.textContent=!v?ctx.tv?'Put a pin in, then move it with the arrows':'':ctx.tv?on?'Arrows move the pin. OK leaves it there.':'Press OK on the pin to move it.':'Drag the pin to move it.'};
     const go=(x,y,send=true)=>{v=[fix(x),fix(y)];draw();if(send)set(v.join(','))};
     const from=e=>{const r=m.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
     // A larger view of what is under the finger
@@ -522,10 +567,10 @@ kind({id:'either',name:'This or that',hint:'A run of quick choices: which came f
   html(d,r,ctx={}){if(ctx.both&&!r)return'';return`<ol class="y-forks ${size(d.l.flat(),d.l.length*1.05)}">${d.l.map((p,i)=>`<li>${p.map(t=>`<span class="${r?r.l[i]===t?'y-kyes':'y-kno':''}">${r&&r.l[i]===t?TICK:''}${esc(t)}</span>`).join('<i>or</i>')}</li>`).join('')}</ol>${r?best(r):''}`},
   input(box,d,value,set,ctx){
     const {b,say}=shell(box,ctx),read=v=>{const w=words_(v);return d.l.map((p,i)=>p.includes(w[i])?w[i]:'')};let v=read(value);
-    const draw=()=>paint(b,`<ol class="y-forks">${d.l.map((p,i)=>`<li role="group" aria-label="Choice ${i+1}">${p.map((t,k)=>btn(`${i}.${k}`,`<span>${esc(t)}</span>${v[i]===t?TICK:''}`,{on:v[i]===t})).join('')}</li>`).join('')}</ol><p class="y-ktip">${v.filter(Boolean).length} of ${d.l.length} chosen</p>`);
+    const draw=()=>paint(b,`<ol class="y-forks">${d.l.map((p,i)=>`<li role="group" aria-label="Choice ${i+1}">${p.map((t,k)=>btn(`${i}.${k}`,`<span>${esc(t)}</span>${v[i]===t?DOT:''}`,{on:v[i]===t})).join('')}</li>`).join('')}</ol><p class="y-ktip">${v.filter(Boolean).length} of ${d.l.length} chosen</p>`);
     draw();press(b,f=>{const [i,k]=f.split('.');v[i]=v[i]===d.l[i][k]?'':d.l[i][k];draw();say(b.querySelector('.y-ktip').textContent);set(v.some(Boolean)?JSON.stringify(v):'')});return{update(n){v=read(n);draw()}};
   },
-  text:(d,v)=>words_(v).map(t=>t||'–').join(', '),mark(q,v){const l=couples(q),w=words_(v);return l.length?share(q,l.filter((o,i)=>w[i]===o.a).length,l.length):null},
+  text(d,v){const w=words_(v);while(w.length&&!w[w.length-1])w.pop();return w.map(t=>t||'–').join(', ')},mark(q,v){const l=couples(q),w=words_(v);return l.length?share(q,l.filter((o,i)=>w[i]===o.a).length,l.length):null},
   sheet(q){return this.ask(q).l.map(p=>paper(p.map(t=>BOX+esc(t)))).join('')},
   pretend(q,right){const l=couples(q);return JSON.stringify(l.map((o,i)=>right||(i&&Math.random()<.5)?o.a:o.b))}
 });
@@ -533,6 +578,8 @@ kind({id:'either',name:'This or that',hint:'A run of quick choices: which came f
 // ---- Higher or lower: each thing's figure is shown once the next step is asked. An answer holds each step's choice and the stage it was made at: 'h1 l2'
 const ladder=q=>got(q,'t','v').map(o=>({t:o.t,v:o.v,n:number(o.v)}));
 const steps=v=>String(v||'').split(' ').map(s=>/^([hl])(\d)$/.exec(s)).map(m=>m?{c:m[1],s:+m[2]}:null);
+// A figure with what it's counted in: £12, 95%, 40 metres
+const measured=(t,unit)=>unit&&unit.length<2&&!/[%°]/.test(unit)?unit+t:t+(unit?(/^[%°]/.test(unit)?'':' ')+unit:'');
 kind({id:'higher',name:'Higher or lower',hint:'A chain of things. Is the next one higher or lower than the last?',group:CHOOSE,whole:true,full:true,more:'Show the figure',
   icon:'<path d="M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4"/>',
   make:()=>({p:4,x:{l:[{},{},{},{},{}],unit:''}}),
@@ -540,10 +587,10 @@ kind({id:'higher',name:'Higher or lower',hint:'A chain of things. Is the next on
   check(q){const l=ladder(q),e=[];if(l.length<3)e.push('It needs three things with figures');if((q.x.l||[]).some(o=>!tidy(o.t)!==!tidy(o.v)))e.push('One thing has no name or no figure');if(l.some(o=>Number.isNaN(o.n)))e.push('One figure can’t be read as a number');else if(l.some((o,i)=>i&&o.n===l[i-1].n))e.push('Two in a row have the same figure');return e},
   words:q=>ladder(q).map(o=>`${o.t} ${o.v}`).join(', '),stages:q=>Math.max(1,ladder(q).length-1),
   ask(q,stage=1){const l=ladder(q),s=Math.max(1,Math.min(stage,l.length-1||1));return{l:l.slice(0,s+1).map((o,i)=>i<s?[o.t,o.v]:[o.t]),s,n:Math.max(1,l.length-1),unit:tidy(q.x.unit)}},tell:q=>({l:ladder(q).map(o=>[o.t,o.v])}),
-  html(d,r,ctx={}){if(ctx.both&&!r)return'';const l=r?r.l:d.l,u=t=>d.unit&&d.unit.length<2&&!/[%°]/.test(d.unit)?d.unit+t:t+(d.unit?(/^[%°]/.test(d.unit)?'':' ')+d.unit:'');return`<ol class="y-chain ${size(l.map(x=>x[0]),Math.max(4,l.length))}">${l.map(([t,v],i)=>{const up=i&&v!==undefined&&number(v)>number(l[i-1][1]);return`<li class="${v===undefined?'y-latest':''}">${i&&v!==undefined?`<i class="${up?'y-kup':'y-down'}"><span class="y-sr">${up?'higher':'lower'}</span></i>`:'<i></i>'}<span>${esc(t)}</span><b>${v===undefined?'?':esc(u(v))}</b></li>`}).join('')}</ol>${r?best(r):''}`},
+  html(d,r,ctx={}){if(ctx.both&&!r)return'';const l=r?r.l:d.l,u=t=>measured(t,d.unit);return`<ol class="y-chain ${size(l.map(x=>x[0]),Math.max(4,l.length))}">${l.map(([t,v],i)=>{const up=i&&v!==undefined&&number(v)>number(l[i-1][1]);return`<li class="${v===undefined?'y-latest':''}">${i&&v!==undefined?`<i class="${up?'y-kup':'y-down'}"><span class="y-sr">${up?'higher':'lower'}</span></i>`:'<i></i>'}<span>${esc(t)}</span><b>${v===undefined?'?':esc(u(v))}</b></li>`}).join('')}</ol>${r?best(r):''}`},
   input(box,d,value,set,ctx){
     const {b,say}=shell(box,ctx),read=v=>{const l=steps(v);return Array.from({length:d.n},(_,i)=>l[i]&&l[i].s<=i+1?l[i]:null)};let v=read(value);const i=d.s-1,name=c=>c==='h'?'Higher':'Lower',cur=d.l[i+1]?.[0]||'',was=d.l[i]||['',''];
-    const draw=()=>paint(b,`<p class="y-than"><b>${esc(cur)}</b><span>compared with ${esc(was[0])}${was[1]?`, ${esc(was[1])}${d.unit&&d.unit.length>1?' '+esc(d.unit):''}`:''}</span></p><div class="y-opts y-n2 y-big2">${['h','l'].map(c=>btn(c,`<i class="${c==='h'?'y-kup':'y-down'}"></i><b>${name(c)}</b>${v[i]?.c===c?TICK:''}`,{on:v[i]?.c===c})).join('')}</div>${i?`<ul class="y-past">${Array.from({length:i},(_,k)=>{const up=number(d.l[k+1][1])>number(d.l[k][1]),y=v[k]?.c===(up?'h':'l');return`<li class="${y?'y-ok':'y-bad'}">${y?TICK:CROSS}<span>${esc(d.l[k+1][0])}: ${v[k]?`you said ${name(v[k].c).toLowerCase()}`:'no answer'}</span></li>`}).join('')}</ul>`:''}<p class="y-ktip">${d.s} of ${d.n}</p>`);
+    const draw=()=>paint(b,`<p class="y-than"><b>${esc(cur)}</b><span>compared with ${esc(was[0].replace(/^(A|An|The) /,m=>m.toLowerCase()))}${was[1]?`, ${esc(measured(was[1],d.unit))}`:''}</span></p><div class="y-opts y-n2 y-big2">${['h','l'].map(c=>btn(c,`<i class="${c==='h'?'y-kup':'y-down'}"></i><b>${name(c)}</b>${v[i]?.c===c?DOT:''}`,{on:v[i]?.c===c})).join('')}</div>${i?`<ul class="y-past">${Array.from({length:i},(_,k)=>{const up=number(d.l[k+1][1])>number(d.l[k][1]),y=v[k]?.c===(up?'h':'l');return`<li class="${y?'y-ok':'y-bad'}">${y?TICK:CROSS}<span>${esc(d.l[k+1][0])}: ${v[k]?`you said ${name(v[k].c).toLowerCase()}`:'no answer'}</span></li>`}).join('')}</ul>`:''}<p class="y-ktip">${d.s} of ${d.n}</p>`);
     draw();press(b,f=>{v[i]={c:f,s:d.s};draw();say(`${cur}: ${name(f).toLowerCase()}`);set(v.map(x=>x?x.c+x.s:'-').join(' '))});return{update(n){v=read(n);draw()}};
   },
   text:(d,v)=>{const l=steps(v);return l.some(Boolean)?l.map(x=>x?x.c==='h'?'higher':'lower':'–').join(', '):''},
@@ -598,5 +645,51 @@ kind({id:'free',name:'In your own words',hint:'Teams write a sentence or two, an
     i.value=value;n();i.oninput=()=>{n();set(i.value)};return{update(v){if(document.activeElement!==i)i.value=v;n()}};
   },
   text:(d,v)=>tidy(v),mark:(q,v)=>tidy(v)?null:0,sheet:()=>'box',pretend:(q,right)=>right&&tidy(q.x.a)?tidy(q.x.a):'Because it always has been'
+});
+
+// ---- A trail: each right answer opens the next clue on that team's own screen
+// What comes next is locked with the answer before it, so a page can open it only once the answer has been typed, and nothing in it can be read before
+const lockOf=t=>{let a=0x9e3779b9,b=0x243f6a88,c=0xb7e15162,d=0xdeadbeef;for(let k=0;k<40;k++)for(let i=0;i<=t.length;i++){const x=i<t.length?t.charCodeAt(i):k;a=Math.imul(a^x,597399067)+b|0;b=Math.imul(b^x^a>>>9,2869860233)+c|0;c=Math.imul(c^x^b>>>13,951274213)+d|0;d=Math.imul(d^x^c>>>7,2716044179)+a|0}return()=>{const n=a+b+d|0;d=d+1|0;a=b^b>>>9;b=c+(c<<3)|0;c=(c<<21|c>>>11)+n|0;return(n>>>8)&0xffff}};
+const shut=(t,key)=>{const n=lockOf(key);return[...Array(('ok'+t).length)].map((_,i)=>(('ok'+t).charCodeAt(i)^n()).toString(16).padStart(4,'0').replace(/./g,c=>'abcdefghijklmnop'[parseInt(c,16)])).join('')};
+const unlock=(h,key)=>{const n=lockOf(key);let t='';for(let i=0;i<h.length;i+=4){t+=String.fromCharCode([...h.slice(i,i+4)].reduce((n,c)=>n*16+c.charCodeAt(0)-97,0)^n());if(t.length===2&&t!=='ok')return null}return t.slice(2)};
+const keyOf=t=>plain(t).replace(/ /g,''),steps_=q=>got(q,'t','a');
+// The clues a team has opened with what it has typed so far, one answer for each. next: the clue it is at, or undefined at the end
+function opened(d,l){
+  const clues=[d.t];for(let i=0;i<d.s.length;i++){
+    const k=keyOf(l[i]||'');if(!k)break;let at=null;for(const w of d.s[i][0]){const key=unlock(w,`${i}/${k}`);if(key!==null){at=unlock(d.s[i][1],key);break}}
+    if(at===null)break;clues.push(at);
+  }
+  return clues;
+}
+kind({id:'trail',name:'Trail',hint:'Each right answer opens the next clue',group:ANSWER,whole:true,full:true,auto:true,
+  icon:'<path d="M4 18q4-8 8-4t8-8"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="6" r="2"/>',ideas:['Follow the trail','Find where it’s hidden'],
+  make:()=>({p:5,x:{l:[{},{},{}]}}),
+  edit(box,q,change){form(box,q,change,()=>`<div class="y-kwide"><p class="y-hint">Players see the first clue. Each right answer opens the next one on their own screen, so an answer can be something they have to go and look at.</p><div data-rows="l" class="y-tred"></div></div>`,{rows:{l:{l:q.x.l,cols:[{k:'t',ph:i=>i?'':'What’s under the kettle? The first word on the note',label:'clue',max:200},{k:'a',ph:i=>i?'':'Garden',label:'answer',max:60}],min:2,max:12,word:'Clue'}}})},
+  check(q){const l=steps_(q),e=[];if((q.x.l||[]).some(r=>!tidy(r.t)!==!tidy(r.a)))e.push('A clue has no answer, or an answer has no clue');if(l.length<2)e.push('A trail needs two clues or more');if(l.some(r=>!ways(r.a).some(keyOf)))e.push('An answer needs letters or numbers in it');return e},
+  words:q=>steps_(q).map(r=>ways(r.a)[1]||r.a).join(', '),
+  ask(q){
+    const l=steps_(q);return{t:l[0]?.t||'',n:l.length,s:l.map((r,i)=>{const k=lockOf(l.map(x=>x.t+x.a).join('/')+i),key=[k(),k(),k()].join('.');return[[...new Set(ways(r.a).map(keyOf).filter(Boolean))].map(k=>shut(key,`${i}/${k}`)),shut(l[i+1]?.t||'',key)]})};
+  },
+  far(q,v){const l=steps_(q),a=words_(v);let n=0;while(n<l.length&&ways(l[n].a).some(w=>keyOf(w)===keyOf(a[n])&&keyOf(w)))n++;return n},
+  tell(q,l){return{l:steps_(q).map(r=>[r.t,ways(r.a)[1]||r.a]),w:l.map(e=>[e.n||'',this.far(q,e.v)]).filter(e=>e[0]).sort((a,b)=>b[1]-a[1]).slice(0,30)}},
+  html(d,r,ctx={}){
+    if(!r)return ctx.both?'':`<p class="y-pass y-s2">${esc(d.t)}</p><p class="y-say">The first of ${d.n} clues</p>`;const done=r.w.filter(e=>e[1]>=r.l.length).map(e=>e[0]);
+    return`<ol class="y-tr ${size(r.l.map(x=>x.join('')),r.l.length*1.6)}">${r.l.map(([t,a])=>`<li><span>${esc(t)}</span> <b>${esc(a)}</b></li>`).join('')}</ol>${r.w.length?`<p class="y-say">${done.length?`${esc(QZ.typed.some(done))} got to the end`:`Furthest: ${esc(r.w[0][0])}, ${r.w[0][1]} of ${r.l.length}`}</p>`:''}`;
+  },
+  input(box,d,value,set,ctx){
+    const {b,say}=shell(box,ctx);let l=words_(value),n=0;
+    const draw=(t='',focus)=>{
+      const c=opened(d,l);l=l.slice(0,c.length-1);n=c.length-1;const end=n>=d.n;
+      b.innerHTML=`<ol class="y-tr y-mine">${c.slice(0,n).map((x,i)=>`<li><span>${esc(x)}</span> <b>${esc(l[i])}</b></li>`).join('')}${end?'':`<li class="y-now"><span>${esc(c[n])}</span></li>`}</ol>${end?'<p class="y-ktip"><b>You’ve reached the end of the trail.</b></p>':`<div class="y-line"></div><p class="y-ktip">${esc(t||`Clue ${n+1} of ${d.n}`)}</p>`}`;
+      if(end){say('You’ve reached the end of the trail');return}
+      const line=b.querySelector('.y-line'),i=typing(line,'',()=>{},ctx,{ph:'Type the answer',max:60});line.insertAdjacentHTML('beforeend',btn('try','Try it',{cls:'y-kgo'}));
+      const go=()=>{const v=tidy(i.value);if(!v)return i.focus();const was=n,m=[...l,v];if(opened(d,m).length-1>was){l=m;set(JSON.stringify(l));QZ.fx?.('right');draw('',true);say(n<d.n?`Right. Clue ${n+1}: ${opened(d,l)[n]}`:'You’ve reached the end of the trail')}else{QZ.fx?.('wrong');b.querySelector('.y-ktip').textContent='Not that. Check the spelling, or think again.';say('Not that');i.select()}};
+      i.oninput=()=>{const v=tidy(i.value),m=v&&opened(d,[...l,v]).length-1>n?[...l,v]:l;set(m.length?JSON.stringify(m):'')};i.enterKeyHint='go';i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();go()}});line.onclick=e=>{if(e.target.closest('button'))go()};across(b,ctx);if(focus)i.focus({preventScroll:true});
+    };
+    draw();return{update(v){const m=words_(v);if(JSON.stringify(m)!==JSON.stringify(l)&&m.length>=l.length){l=m;draw()}}};
+  },
+  text:(d,v)=>{const l=words_(v);return l.length?`${l.length} of ${d.n}: ${l.join(', ')}`:''},mark(q,v){const n=steps_(q).length;return n?this.far(q,v)/n:null},
+  sheet:q=>paper(steps_(q).map((_,i)=>`${i+1}${GAP()}`)),
+  pretend(q,right){const l=steps_(q).map(r=>ways(r.a)[1]||r.a);return JSON.stringify(right?l:l.slice(0,l.length>>1||1))}
 });
 }

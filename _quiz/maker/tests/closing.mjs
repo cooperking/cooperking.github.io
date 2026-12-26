@@ -1,0 +1,11 @@
+// When a round closes, for each sort of round, in a quiz made now and in one from before `how`. node maker/tests/closing.mjs
+import fs from 'node:fs';globalThis.document={addEventListener(){},createElement:()=>({style:{},append(){}}),documentElement:{style:{}}};globalThis.window=globalThis;globalThis.matchMedia=()=>({matches:false,addEventListener(){}});const S=new URL('../site/',import.meta.url).pathname;
+const each=r=>r.show==='each'||r.q.some(q=>q.m)||!!globalThis.QZ.alone?.(r);globalThis.QZ={each,media:q=>q?.m||null,esc:x=>x};
+for(const f of ['types.js','types-think.js','types-party.js','order.js'])(0,eval)(fs.readFileSync(S+f,'utf8'));
+const src=fs.readFileSync(S+'screens.js','utf8'),cut=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b));(0,eval)(`globalThis.media=QZ.media;`+cut('const filled=','// Rounds with a picture')+cut('const worded=','// ---- Players’ screens'.replace('’',"'"))+';globalThis.ready=ready');
+const q=(y,o={})=>{const k=y&&QZ.kinds().find(k=>k.id===y);return{t:'x',a:'a',...(k?{y,...k.make()}:{}),...o}};
+const R=(l,o={})=>({id:'r',show:'each',eg:[],bonus:null,q:l,...o});let bad=0;
+const is=(r,w,t)=>{for(const how of [true,undefined]){const z={answers:'phones',rounds:[r],...(how?{how}:{})},g=ready(z).rounds[0],c=QZ.closes(g),e=how?w[0]:w[1];if(c!==e||QZ.closes(r,z)!==e){bad++;console.log('NO',t,how?'new':'old',c,QZ.closes(r,z),'not',e)}if(QZ.order.steps(z,{t:'round',r:0}).length!==QZ.order.steps({...z,rounds:[g]},{t:'round',r:0}).length){bad++;console.log('NO steps',t)}}};
+is(R([q(),q()]),['answers','answers'],'typed');is(R([q(),q('pairs')]),['answers','q'],'one with pairs');is(R([q('order'),q('clues'),q('odd')]),['answers','q'],'order, clues, odd');
+is(R([q(),q('buzzer')]),['q','q'],'a buzzer');is(R([q('bluff')]),['q','q'],'a vote');is(R([q('pairs')],{rules:{secs:20}}),['q','q'],'a countdown');is(R([q('pairs')],{rules:{now:true}}),['q','q'],'answers as you go');is(R([q('pairs')],{rules:{stake:true}}),['q','q'],'bets');is(R([q('pairs')],{open:'q'}),['q','q'],'the maker’s choice');is(R([q('pairs')],{open:'end'}),['end','end'],'all evening');is(R([q('sketch')]),['q','q'],'acting');
+console.log(bad?bad+" wrong":"All right");process.exit(+!!bad);
