@@ -1,20 +1,20 @@
-build 1
-build-tools 37.0.0, platform android-36, target 34, version 1
-package: name='io.github.cooperking.quiz' versionCode='1' versionName='1.1' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+build 2
+build-tools 37.0.0, platform android-36, target 34, version 2
+package: name='io.github.cooperking.quiz' versionCode='2' versionName='1.2' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
 minSdkVersion:'22'
 targetSdkVersion:'34'
 uses-permission: name='android.permission.INTERNET'
 uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
 uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'
-application-label:'Quizzes'
+application-label:'Griffquiz'
 application-icon-160:'res/drawable-mdpi-v4/ic_launcher.png'
 application-icon-240:'res/drawable-hdpi-v4/ic_launcher.png'
 application-icon-320:'res/drawable-xhdpi-v4/ic_launcher.png'
 application-icon-480:'res/drawable-xxhdpi-v4/ic_launcher.png'
 application-icon-640:'res/drawable-xxxhdpi-v4/ic_launcher.png'
-application: label='Quizzes' icon='res/drawable-mdpi-v4/ic_launcher.png' banner='res/drawable-mdpi-v4/banner.png'
-launchable-activity: name='io.github.cooperking.quiz.MainActivity'  label='Quizzes' icon='res/drawable-mdpi-v4/ic_launcher.png'
-leanback-launchable-activity: name='io.github.cooperking.quiz.MainActivity'  label='Quizzes' icon='res/drawable-mdpi-v4/ic_launcher.png' banner='res/drawable-mdpi-v4/banner.png'
+application: label='Griffquiz' icon='res/drawable-mdpi-v4/ic_launcher.png' banner='res/drawable-mdpi-v4/banner.png'
+launchable-activity: name='io.github.cooperking.quiz.MainActivity'  label='Griffquiz' icon='res/drawable-mdpi-v4/ic_launcher.png'
+leanback-launchable-activity: name='io.github.cooperking.quiz.MainActivity'  label='Griffquiz' icon='res/drawable-mdpi-v4/ic_launcher.png' banner='res/drawable-mdpi-v4/banner.png'
 feature-group: label=''
   uses-feature-not-required: name='android.hardware.touchscreen'
   uses-feature-not-required: name='android.software.leanback'
