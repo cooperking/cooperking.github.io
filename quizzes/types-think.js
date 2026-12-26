@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='dc2dc7039c'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='7cee5cfcdd'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('dc2dc7039c'));
+if(q===l.search)l.replace(to('7cee5cfcdd'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Kinds of question that are thought out or put together
@@ -65,7 +65,7 @@ const staged=(v,n=1)=>{const m=/^(\d{1,2})\|([\s\S]*)$/.exec(String(v||''));retu
 const worth=(s,n)=>Math.max(.25,Math.min(1,(n-s+1)/n)),scale=(q,n)=>and(Array.from({length:n},(_,i)=>String(Math.round((+q.p||1)*worth(i+1,n)*2)/2)));
 function stagedInput(b,value,d,set,ctx,what){
   let now=staged(value,d.s);const tip=document.createElement('p');tip.className='y-ktip';
-  const say=()=>{tip.textContent=!now.t.trim()?d.n>1?`The sooner you answer, the more it’s worth.`:'':now.s<d.s?`Your answer from ${what} ${now.s} still stands. Change it and it counts from ${what} ${d.s}.`:`Answered at ${what} ${now.s}.`};
+  const say=()=>{tip.textContent=!now.t.trim()?ctx.worth?ctx.worth(d.s):d.n>1?`The sooner you answer, the more it’s worth.`:'':now.s<d.s?`Your answer from ${what} ${now.s} still stands. Change it and it counts from ${what} ${d.s}.`:`Answered at ${what} ${now.s}.`};
   const i=typing(b,now.t,t=>{now=plain(t)&&plain(t)===plain(now.t)?{s:now.s,t}:{s:d.s,t};say();set(t.trim()?`${now.s}|${t}`:'')},ctx);b.append(tip);say();
   return{update(v){now=staged(v,d.s);if(document.activeElement!==i)i.value=now.t;say()}};
 }
@@ -215,7 +215,8 @@ function sorter(b,done){
     g.onpointermove=move;g.onpointerup=()=>end(false);g.onpointercancel=()=>end(true);
   };
 }
-const things=q=>got(q,'t').map(o=>o.t);
+// Numbers that are put in order have no place beside them, which would be one number beside another
+const things=q=>got(q,'t').map(o=>o.t),sums=l=>l.some(t=>/^\d+([.,]\d+)?$/.test(t));
 kind({id:'order',name:'Put in order',hint:'Three to eight things to put in the right order',group:ARRANGE,whole:true,full:true,
   icon:'<path d="M4 5h9M4 12h9M4 19h9M18 4v16M15 17l3 3 3-3"/>',
   make:()=>({p:3,x:{l:[{},{},{},{}],top:'',end:'',part:''}}),
@@ -225,13 +226,13 @@ kind({id:'order',name:'Put in order',hint:'Three to eight things to put in the r
   tell:q=>({l:got(q,'t').map(o=>[o.t,tidy(o.d)])}),
   html(d,r,ctx={}){
     if(ctx.both&&!r)return'';const end=t=>t?`<p class="y-end">${esc(t)}</p>`:'',low=t=>/^.[a-z]/.test(t)?t[0].toLowerCase()+t.slice(1):t;
-    return r?`<div class="y-ord ${size(d.l)}">${end(d.top)}<ol>${r.l.map(([t,n],i)=>`<li style="--i:${i}"><b class="y-let">${i+1}</b><span>${esc(t)}</span>${n?`<em>${esc(n)}</em>`:''}</li>`).join('')}</ol>${end(d.end)}</div>${best(r)}`:`<ul class="y-tiles ${size(d.l)} y-n${d.l.length}">${d.l.map(t=>`<li><span>${esc(t)}</span></li>`).join('')}</ul>${d.top||d.end?`<p class="y-say">${esc(d.top&&d.end?`From ${low(d.top)} to ${low(d.end)}`:d.top?`Starting with ${low(d.top)}`:`Ending with ${low(d.end)}`)}</p>`:''}`;
+    return r?`<div class="y-ord ${size(d.l)}">${end(d.top)}<ol>${r.l.map(([t,n],i,a)=>`<li style="--i:${i}">${sums(a.map(x=>x[0]))?'':`<b class="y-let">${i+1}</b>`}<span>${esc(t)}</span>${n?`<em>${esc(n)}</em>`:''}</li>`).join('')}</ol>${end(d.end)}</div>${best(r)}`:`<ul class="y-tiles ${size(d.l)} y-n${d.l.length}">${d.l.map(t=>`<li><span>${esc(t)}</span></li>`).join('')}</ul>${d.top||d.end?`<p class="y-say">${esc(d.top&&d.end?`From ${low(d.top)} to ${low(d.end)}`:d.top?`Starting with ${low(d.top)}`:`Ending with ${low(d.end)}`)}</p>`:''}`;
   },
   input(box,d,value,set,ctx){
     // A press on a row picks it up. The two arrows under the list stay where they are and move whichever is picked up, and so do the arrow keys
     const {b,say}=shell(box,ctx),n=d.l.length,read=v=>{const l=words_(v);return l.length===n&&d.l.every(t=>l.includes(t))?l:null};let l=read(value)||[...d.l],on=!!read(value),held=false,at='';
     const arrow=(f,p,name)=>{const i=l.indexOf(at);return btn(f,`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg><span>${name}</span>`,{label:at?`Move ${at} ${name.toLowerCase()}`:`Move ${name.toLowerCase()}`,off:i<0||(f==='u'?i===0:i===n-1),cls:'y-sqb'})};
-    const draw=f=>paint(b,`${d.top?`<p class="y-end">${esc(d.top)}</p>`:''}<ol class="y-sort" style="--h:${Math.ceil(n/2)}">${l.map((t,i)=>`<li class="${t===at?'y-lifted':''}"><i data-grip aria-hidden="true"></i><button type="button" data-grip data-f="s${esc(t)}" aria-pressed="${t===at}" aria-label="${i+1}: ${esc(t)}"><b class="y-let">${i+1}</b><span>${esc(t)}</span></button></li>`).join('')}</ol>${d.end?`<p class="y-end">${esc(d.end)}</p>`:''}<div class="y-lift">${arrow('u','M5 15l7-7 7 7','Up')}${arrow('d','M5 9l7 7 7-7','Down')}${on||at?`<p>${at?ctx.tv?'Arrows move it. OK puts it down.':'The arrows move it.':ctx.tv?'OK picks one up.':'Press one to pick it up.'}</p>`:btn('ok','This is the right order already')}</div>`,f);
+    const draw=f=>paint(b,`${d.top?`<p class="y-end">${esc(d.top)}</p>`:''}<ol class="y-sort" style="--h:${Math.ceil(n/2)}">${l.map((t,i)=>`<li class="${t===at?'y-lifted':''}"><i data-grip aria-hidden="true"></i><button type="button" data-grip data-f="s${esc(t)}" aria-pressed="${t===at}" aria-label="${sums(l)?`${esc(t)}, ${i+1} of ${n}`:`${i+1}: ${esc(t)}`}">${sums(l)?'':`<b class="y-let">${i+1}</b>`}<span>${esc(t)}</span></button></li>`).join('')}</ol>${d.end?`<p class="y-end">${esc(d.end)}</p>`:''}<div class="y-lift">${arrow('u','M5 15l7-7 7 7','Up')}${arrow('d','M5 9l7 7 7-7','Down')}${on||at?`<p>${at?ctx.tv?'Arrows move it. OK puts it down.':'The arrows move it.':ctx.tv?'OK picks one up.':'Press one to pick it up.'}</p>`:btn('ok','This is the right order already')}</div>`,f);
     // Rows that change places slide there
     const go=(from,to,f)=>{held=false;if(from===to||to<0||to>=n)return;const was=new Map([...b.querySelectorAll('.y-sort li')].map((e,i)=>[l[i],e.getBoundingClientRect()])),[t]=l.splice(from,1);l.splice(to,0,t);on=true;say(`${t} is now ${to+1} of ${n}`);draw(f);
       if(f&&!matchMedia('(prefers-reduced-motion:reduce)').matches)b.querySelectorAll('.y-sort li').forEach((e,i)=>{const o=was.get(l[i]),r=e.getBoundingClientRect();if(o&&(o.top!==r.top||o.left!==r.left))e.animate?.([{transform:`translate(${o.left-r.left}px,${o.top-r.top}px)`},{transform:'none'}],{duration:180,easing:'ease-out'})});
@@ -383,7 +384,7 @@ kind({id:'list',name:'Name as many as you can',hint:'A list of answers, and each
     const draw=()=>{paint(said,v.map((t,k)=>btn(String(k),`<span>${esc(t)}</span><b aria-hidden="true">×</b>`,{cls:'y-chip',label:`Take out ${t}`})).join(''));b.children[2].textContent=v.length>=d.max?`That’s all ${d.max}. Take one out to change it.`:`${v.length} of ${d.max}`;add.disabled=i.disabled=v.length>=d.max};
     const put=()=>{const l=i.value.split(/[,;\n]/).map(tidy).filter(Boolean);if(!l.length)return i.focus();const old=[];for(const t of l){if(v.length>=d.max)break;if(v.some(x=>same(x,t)))old.push(t);else v.push(t.slice(0,60))}i.value='';wip=[];draw();set(v.length?JSON.stringify(v):'');say(old.length?`${old[0]} is there already`:`${v[v.length-1]} added, ${v.length} of ${d.max}`);if(old.length)b.children[2].textContent=`${old[0]} is there already.`;if(!i.disabled)i.focus()};
     draw();across(b,ctx);i.oninput=()=>{wip=i.value.split(/[,;\n]/).map(tidy).filter(Boolean);const l=[...v,...wip].slice(0,d.max);set(l.length?JSON.stringify(l):'')};i.enterKeyHint='enter';i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();put()}});i.onblur=()=>{if(tidy(i.value)&&v.length<d.max)setTimeout(()=>{if(i.isConnected&&tidy(i.value))put()},250)};line.onclick=e=>{if(e.target.closest('button'))put()};
-    press(said,f=>{v.splice(+f,1);draw();set(v.length?JSON.stringify(v):'')});return{update(n){v=words_(n).filter(t=>!wip.includes(t)).slice(0,d.max);draw()},stop(){if(tidy(i.value))put()}};
+    press(said,f=>{v.splice(+f,1);draw();set(v.length?JSON.stringify(v):'');if(ctx.tv)(said.querySelectorAll('button')[Math.min(+f,v.length-1)]||i).focus()});return{update(n){v=words_(n).filter(t=>!wip.includes(t)).slice(0,d.max);draw()},stop(){if(tidy(i.value))put()}};
   },
   text:(d,v)=>words_(v).filter(Boolean).join(', '),mark(q,v){const a=roll(q);return a.length?tally(a,words_(v).slice(0,limit(q)),q.t).filter(i=>i>=0).length/limit(q):null},
   sheet:q=>paper(Array.from({length:limit(q)},(_,i)=>`${i+1}${GAP()}`)),

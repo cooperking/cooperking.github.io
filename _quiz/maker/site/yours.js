@@ -1,5 +1,5 @@
 // How whoever plays on this device did, on the results page: who they beat, who beat them, and each of their answers with its question.
-// The answers come from this device: quiz-team-CODE, quiz-answers-CODE and quiz-told-CODE, kept by play.js. Nobody else's are here
+// The answers come from this device: quiz-team-CODE, quiz-answers-CODE, quiz-words-CODE and quiz-told-CODE, kept by play.js. Nobody else's are here
 {
 const {esc}=QZ,get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},same=(a,b)=>!!a&&!!b&&String(a).trim().toLowerCase()===String(b).trim().toLowerCase(),some=l=>QZ.typed.some(l),num=n=>Math.round(n*100)/100,points=n=>`${num(n)} ${num(n)===1?'point':'points'}`;
 const TICK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5.500 5.500L20 6.500"/></svg>';
@@ -12,8 +12,8 @@ function beat(e,me){
 // What a team said, in words. A drawing, a photo or anything else that isn't words is only named
 function words(v){v=String(v||'').replace(/^▸/,'').trim();if(/^D1\./.test(v))return'A drawing';if(/^p:/.test(v))return'A photo';if(v[0]==='['||v[0]==='{')try{const l=JSON.parse(v),f=x=>Array.isArray(x)?x.map(f).filter(Boolean).join(': '):String(x??'');return(Array.isArray(l)?l:Object.values(l)).map(f).filter(Boolean).join(', ')}catch{}return v.replace(/^\d\|/,'')}
 QZ.yours=(e,o={})=>{
-  const t=get('quiz-team-'+e.code),me=t?.n&&e.rows.find(r=>same(r.n,t.n));if(!me)return'';const my=get('quiz-answers-'+e.code)||{},told=get('quiz-told-'+e.code)||{},H=o.tag||'h2',line=beat(e,me);
-  const l=e.any?[]:Object.entries(told).map(([id,r])=>({n:r.n,q:Object.entries(r.q||{}).filter(([,x])=>x[1]).sort((a,b)=>a[0]-b[0]).map(([q,x])=>({q:+q,t:x[0],a:x[1],yes:x[2]>=1,half:x[2]>0&&x[2]<1,v:words(x[3]||my[id]?.[q]||my['v-'+id]?.[q])}))})).filter(r=>r.q.length);if(!line&&!l.length)return'';
+  const t=get('quiz-team-'+e.code),me=t?.n&&e.rows.find(r=>same(r.n,t.n));if(!me)return'';const my=get('quiz-answers-'+e.code)||{},told=get('quiz-told-'+e.code)||{},said=get('quiz-words-'+e.code)||{},put=(id,q)=>{const v=my[id]?.[q],w=said[id+'/'+q];return w&&w[0]===v?w[1]:v},H=o.tag||'h2',line=beat(e,me);
+  const l=e.any?[]:Object.entries(told).map(([id,r])=>({n:r.n,q:Object.entries(r.q||{}).filter(([,x])=>x[1]).sort((a,b)=>a[0]-b[0]).map(([q,x])=>({q:+q,t:x[0],a:x[1],yes:x[2]>=1,half:x[2]>0&&x[2]<1,v:words(x[3]||put(id,q)||put('v-'+id,q))}))})).filter(r=>r.q.length);if(!line&&!l.length)return'';
   return`<section class="e-card y-ours"><${H}>How you did</${H}>${line?`<p class="o-beat">${line}</p>`:''}${l.map(r=>`<h3>${esc(r.n)}</h3><ol>${r.q.map(x=>`<li value="${x.q+1}"><p class="q-t">${esc(x.t||`Question ${x.q+1}`)}</p><p class="o-said ${x.yes?'yes':''}">${x.v?`${x.yes?TICK:''}<span>You said <b>${esc(x.v)}</b>${x.half?', which was half right':''}</span>`:'<span>You left this one</span>'}${x.yes&&x.v&&QZ.typed.plain(x.v)===QZ.typed.plain(x.a)?'':`<span>Answer: <b>${esc(x.a)}</b></span>`}</p></li>`).join('')}</ol>`).join('')}</section>`;
 };
 }

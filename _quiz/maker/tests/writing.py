@@ -53,15 +53,15 @@ def rest(b):
     ok(call('GET','/api/exists?code='+code)[1]['exists'],'the quiz is there')
     for x in (c,a):x.context.close()
 def stays(b):
-    "A round that stays open: what was being written when its question went is still to finish"
+    "A round that stays open: what was being written when its question went counts, and can still be changed"
     code,key=quiz('end',on=True);c=start(b,code,key,'self');tv=page(b,'#'+code,1280,720,tv=True,signed=False);tv.wait_for_selector('#tvway',state='visible');tv.locator('[data-w=here]').click();tv.wait_for_selector('#tkeys');join(tv,'Bet');ann=page(b,'#'+code,390,844,signed=False);join(ann,'Ann');c.click('#next')
     until(tv,"()=>/first car/.test(document.querySelector('#root').innerText)&&document.querySelector('#pad')",'the letters come up');until(ann,"()=>document.querySelector('#sheet input[data-r]')",'and a box on the phone');tv.wait_for_timeout(1700);ann.locator(BOX).fill('Mini');ann.locator(BOX).press('Enter')
     for ch in 'Morris Mi':
         if not tv.locator('#pad').count():break
         tv.keyboard.press('Space' if ch==' ' else ch);tv.wait_for_timeout(700)
     ok('In' not in (tv.locator('.pad-box em').inner_text() if tv.locator('#pad').count() else ''),'nothing says In while the letters are up');shot(tv,'tv')
-    until(tv,"()=>/Peru/.test(document.querySelector('#root').innerText)",'the time runs out and the next question comes',45);tv.wait_for_timeout(600);t=tv.inner_text('body');ok('Morris Mi' in t and 'finish it later' in t,'the television says what it has kept',t[:400]);shot(tv,'tv-kept')
-    ok('1 to finish' in tv.evaluate("()=>document.querySelector('#mya').textContent"),'and that it is to finish',tv.evaluate("()=>document.querySelector('#mya').textContent"))
+    until(tv,"()=>/Peru/.test(document.querySelector('#root').innerText)",'the time runs out and the next question comes',45);tv.wait_for_timeout(600);t=tv.inner_text('body');ok('Morris Mi' in t and 'change it' in t,'the television says what it has kept',t[:400]);shot(tv,'tv-kept')
+    ok('My answers' in tv.evaluate("()=>document.querySelector('#mya').textContent"),'and it isn’t counted as something to finish',tv.evaluate("()=>document.querySelector('#mya').textContent"))
     n=call('GET','/api/quiz?code='+code,None,key)[1];ok(n['quiz']['title']=='Writing','the quiz goes on')
     for x in (c,tv,ann):x.context.close()
 def lists(b):

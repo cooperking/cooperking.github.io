@@ -41,7 +41,7 @@ const PACKS=[
 {id:'poll',name:'What will everyone say?',line:'The most popular answer scores',who:'For four teams or more. Think like the others.',mood:'silly',n:42,mins:10,kinds:['poll'],art:18,c:1,rules:{now:true}},
 {id:'likely',name:'Most likely to…',line:'Everyone votes for someone here',who:'For people who know each other.',mood:'know',n:42,mins:10,kinds:['likely'],art:18,c:2,rules:{now:true}},
 {id:'knows',name:'How well do you know them?',line:'One team is asked about itself, and the rest guess',who:'For people who think they know each other.',mood:'know',n:10,mins:15,kinds:['knows'],art:18,c:4,rules:{now:true}},
-{id:'fib',name:'Two truths and a fib',line:'One team tells three things, and the rest spot the fib',who:'For new friends, and for families with secrets.',mood:'know',n:5,mins:15,kinds:['fib'],art:3,c:6,rules:{now:true}},
+{id:'fib',name:'Two truths and a fib',line:'One team tells three things, and the rest spot the fib',who:'For new friends, and for old ones with secrets.',mood:'know',n:5,mins:15,kinds:['fib'],art:3,c:6,rules:{now:true}},
 {id:'share',name:'Tell us',line:'One question each, and no wrong answers',who:'For new friends, and old ones who never asked.',mood:'know',n:12,mins:15,kinds:['share'],art:18,c:0,rules:{now:true}},
 {id:'capitals',name:'Capital cities',line:'The coldest, the furthest south and the one with lions',who:'For anyone who liked the atlas.',mood:'world',n:21,mins:10,kinds:['text','choice','pairs','list'],art:9,c:3},
 {id:'places',name:'Places',line:'Lakes, flags and a mountain that beats Everest',who:'For travellers, including armchair ones.',mood:'world',n:30,mins:15,kinds:['text','choice','order','pairs','clues','number'],art:4,c:0},
@@ -70,18 +70,29 @@ function load(id){
     const w=fetch(`library-${id}.json?v=@VERSION@`).then(r=>{if(!r.ok)throw new Error('pack '+r.status);return r.json()}).then(o=>o.q.filter(q=>!q.y||known(q.y)));
     got.set(id,w);w.catch(()=>got.delete(id));
   }
-  return got.get(id).then(q=>({...p,q:copy(q)}));
+  return got.get(id).then(q=>({...p,q:copy(q).map(q=>({...q,pk:id}))}));
 }
-// A question as a quiz keeps it
-const clean=q=>{const o=QZ.typed.oneAnswer({t:'',a:'',n:'',...copy(q)});delete o.lv;delete o.in;delete o.age;delete o.f;delete o.u;delete o.x3;delete o.was;if(o.y==='wall')o.x.tries??=4;if(o.y)o.a=answer(o);return o};
+// A question as a quiz keeps it. pack: the round it came from. shut: whoever made the quiz hasn't seen its answer
+const clean=(q,open)=>{const o=QZ.typed.oneAnswer({t:'',a:'',n:'',...copy(q)});delete o.lv;delete o.in;delete o.age;delete o.f;delete o.u;delete o.x3;delete o.sum;delete o.was;delete o.pk;if(q.pk)o.pack=q.pk;if(o.y==='wall')o.x.tries??=4;if(o.y)o.a=answer(o);if(!open&&(o.a||o.n))o.shut=1;return o};
 // A round made from a pack's questions
-const round=(p,q)=>({...QZ.blankR(0),name:p.name,art:p.art,c:p.c,show:p.show||(p.rules?'each':'theme'),...(p.rules?{rules:copy(p.rules)}:{}),q:q.map(clean)});
+const round=(p,q,open)=>({...QZ.blankR(0),name:p.name,art:p.art,c:p.c,show:p.show||(p.rules?'each':'theme'),...(p.rules?{rules:copy(p.rules)}:{}),q:q.map(x=>clean(x,open?.has(x)))});
 // n questions for a word, a pack or a mood, easiest first
 async function questions(topic,n=10,most=3){
   const w=String(topic||'').toLowerCase().trim(),of=p=>[p.id,p.name,p.mood,p.line].join(' ').toLowerCase();
   const exact=packs().filter(p=>p.id===w||p.mood===w||p.name.toLowerCase()===w),l=exact.length?exact:packs().filter(p=>of(p).includes(w));
   const all=(await Promise.all(l.map(p=>load(p.id)))).flatMap(p=>p.q).filter(q=>(q.lv||2)<=most);
-  return some(all,n).map(clean);
+  return some(all,n).map(x=>clean(x));
+}
+// Another question from the round that one came from, for its place: the same kind and as hard where there is one, not in `have` (what the quiz has now, by what each is known by) and not one that this device has had, while there are others
+async function other(q,have){
+  const id=q.pack||await packOf(q);if(!id)return null;const p=await load(id),was=p.q.find(x=>QZ.qid(x)===QZ.qid(q)),had=QZ.seen?.all()||{},l=mix(p.q.filter(x=>!have.has(QZ.qid(x))));
+  const far=x=>(QZ.qid(x) in had?100:0)+(kindIn(x)===kindIn(q)?0:10)+Math.abs((x.lv||2)-(was?.lv||2))+(have.near?.some(y=>gives(y,x))?3:0);return l.length?clean(l.sort((a,b)=>far(a)-far(b))[0]):null;
+}
+// The round a question came from, as it is there: nothing for one that somebody wrote or has changed
+let index;
+async function packOf(q){
+  index??=fetch('library-all.json?v=@VERSION@').then(r=>r.json()).then(o=>new Map(Object.entries(o).flatMap(([id,l])=>l.map(x=>[QZ.qid(x),id])))).catch(()=>{index=undefined;return new Map()});
+  return(await index).get(QZ.qid(q))||'';
 }
 const kindIn=q=>q.y||(q.o?'choice':'text');
 // Whether one question gives away the answer to the other, or asks the same: those have a word in common in `f`. A small number and a short word don't count
@@ -99,7 +110,7 @@ function some(l,n,had=[]){
 // A question with `in`, such as 'family 2.3', has been chosen by hand for that quiz: round 2, question 3. Drawn again, a quiz has the same rounds with questions that nobody has chosen
 const now={now:true},iv=(mins,...lines)=>({k:'interval',title:'Interval',mins,pic:'tea',lines:[...lines,'{Time} means {time}!']}),R_=r=>({k:'round',r}),A_=(...r)=>({k:'answers',r}),SC={k:'scores'},WIN={k:'win'};
 const QUIZZES=[
-{id:'family',mins:55,title:'The family quiz',line:'Something for the six-year-old, and something for whoever knows everything',who:'A family of mixed ages',art:18,theme:'party',set:{answers:'phones',cams:true,joker:true,interval:{on:true,title:'Interval',mins:5,pic:'tea',lines:['Kettle on.','{Time} means {time}!']},intro:{on:true,top:'The family'}},
+{id:'family',mins:55,title:'The quiz for all ages',line:'Something for the six-year-old, and something for whoever knows everything',who:'Children, grown-ups and anybody between',art:18,theme:'party',set:{answers:'phones',cams:true,joker:true,interval:{on:true,title:'Interval',mins:5,pic:'tea',lines:['Kettle on.','{Time} means {time}!']},intro:{on:true,top:'The all-ages'}},
   rounds:[['warm',5,1],['zoo',5,1,{name:'Children first'}],['act',3,1],['film',5,1,{show:'each'}],['noise',3,1],['odd order hownum animals list',5,1,{name:'Talk it over',only:['odd','order','number','list'],show:'each',art:15}]],order:[{k:'intro'},R_(0),R_(1),A_(0,1),SC,R_(2),iv(5,'Kettle on.'),R_(3),R_(4),R_(5),A_(3,5),SC,WIN]},
 {id:'apart',mins:50,title:'Far apart',line:'For friends in several countries, with everyone’s cameras on',who:'Friends far apart',art:4,theme:'space',set:{answers:'phones',cams:true,sides:'people',intro:{on:false}},
   rounds:[['hello',5],['share',3],['places',6,3,{show:'each'}],['finish',3],['wyr',4],['hownum',4,3,{name:'How far, how deep, how fast?',rules:now}]],order:[R_(0),R_(1),R_(2),A_(0,2),SC,R_(3),R_(4),SC,R_(5),SC,WIN]},
@@ -199,7 +210,7 @@ function pick(box,done,o={}){
     const mine=++turn,p=PACKS.find(p=>p.id===id);from=id;
     const top=`<div class="lib-top"><button type="button" class="lib-b" data-back>All rounds</button></div><h2 tabindex="-1">${esc(p.name)}</h2>`;
     root.innerHTML=`${top}<p role="status">Getting the questions…</p>`;up();head();
-    try{const w=await load(id);if(mine!==turn)return;const l=some(w.q,w.q.length),n=Math.min(o.n||10,l.length),on=some(l.slice(),n);state={p:w,on,off:on.map(()=>false),spare:l.filter(q=>!on.includes(q)),shown:new Set()};draw(true)}
+    try{const w=await load(id);if(mine!==turn)return;const l=some(w.q,w.q.length),n=Math.min(o.n||10,l.length),on=some(l.slice(),n);state={p:w,on,off:on.map(()=>false),spare:l.filter(q=>!on.includes(q)),shown:new Set(),opened:new Set()};draw(true)}
     catch{if(mine===turn){root.innerHTML=`${top}<p role="status">They didn’t load. Check your connection and try again.</p><div><button type="button" class="lib-b lib-go" data-pack="${id}">Try again</button></div>`;root.querySelector('.lib-go').focus()}}
   }
   const row=(q,i)=>{const g=gist(q),a=answer(q),open=state.shown.has(q),more=a||q.n;return `<li class="lib-q" data-i="${i}"><label><input type="checkbox" ${state.off[i]?'':'checked'}><span><b>${esc(g.t)}</b>${g.l.length?`<span class="lib-o">${g.l.map(esc).join(' · ')}</span>`:''}</span></label><div class="lib-t">${more?`<button type="button" class="lib-b lib-link" data-show aria-expanded="${open}" aria-label="${open?'Cover':'Show'} the answer to question ${i+1}">${open?'Cover it':'Answer'}</button>`:''}${state.spare.length?`<button type="button" class="lib-b lib-link" data-swap aria-label="Swap question ${i+1} for another">Swap</button>`:''}</div>${open?`<p class="lib-a"><b>${esc(a)}</b>${q.n?`<span>${esc(q.n)}</span>`:''}</p>`:''}</li>`};
@@ -207,7 +218,7 @@ function pick(box,done,o={}){
   function draw(first){
     const {p,on,spare,shown}=state,any=on.some(q=>answer(q)||q.n),all=on.every(q=>shown.has(q)||!(answer(q)||q.n)),levels=[...new Set(on.map(q=>q.lv||2))].sort();
     root.innerHTML=`<div class="lib-top"><button type="button" class="lib-b" data-back>All rounds</button></div><h2 tabindex="-1">${esc(p.name)}</h2><p class="lib-about">${esc(p.who)} About ${p.mins} minutes for ${Math.min(10,p.n)}. ${levels.length>1?`${LEVELS[levels[0]]} to ${LEVELS[levels.at(-1)].toLowerCase()}.`:`${LEVELS[levels[0]]}.`}</p>
-${any?`<div class="lib-top"><button type="button" class="lib-b" data-all aria-pressed="${all}">${all?'Cover the answers':'Show the answers'}</button></div>`:''}
+${any?`<div class="lib-top">${o.covers?'<p class="lib-about">Their answers stay covered, so that you can play too.</p>':''}<button type="button" class="lib-b" data-all aria-pressed="${all}">${all?'Cover the answers':'Show the answers'}</button></div>`:''}
 <ol class="lib-qs">${on.map(row).join('')}</ol>${spare.length?`<div><button type="button" class="lib-b" data-more>Show ${spare.length===1?'one more':`the other ${spare.length}`}</button></div>`:''}
 <div class="lib-foot"><button type="button" class="lib-b lib-go" data-add></button></div><p class="lib-sr" role="status"></p>`;
     foot();if(first){up();head()}
@@ -218,11 +229,11 @@ ${any?`<div class="lib-top"><button type="button" class="lib-b" data-all aria-pr
     if('mood'in d){mood=d.mood;cards();root.querySelector(`[data-mood="${mood}"]`).focus();say(`${root.querySelectorAll('.lib-card').length} rounds`)}
     else if(d.pack)open(d.pack);
     else if('back'in d){cards(true)}
-    else if('show'in d){const q=state.on[i];state.shown.has(q)?state.shown.delete(q):state.shown.add(q);again(`[data-i="${i}"] [data-show]`);if(state.shown.has(q))say(`${answer(q)}. ${q.n||''}`)}
+    else if('show'in d){const q=state.on[i];state.shown.has(q)?state.shown.delete(q):(state.shown.add(q),state.opened.add(q));again(`[data-i="${i}"] [data-show]`);if(state.shown.has(q))say(`${answer(q)}. ${q.n||''}`)}
     else if('swap'in d){const q=state.on[i],n=state.spare.shift();state.spare.push(q);state.shown.delete(q);state.on[i]=n;state.off[i]=false;again(`[data-i="${i}"] [data-swap]`);say(`Now: ${[gist(n).t,...gist(n).l].join(', ')}`)}
-    else if('all'in d){const every=b.getAttribute('aria-pressed')!=='true';state.shown=new Set(every?state.on:[]);again('[data-all]')}
+    else if('all'in d){const every=b.getAttribute('aria-pressed')!=='true';state.shown=new Set(every?state.on:[]);if(every)state.on.forEach(q=>state.opened.add(q));again('[data-all]')}
     else if('more'in d){const k=state.on.length;state.on.push(...state.spare);state.off.push(...state.spare.map(()=>false));state.spare=[];again(`[data-i="${k}"] input`);say(counted(state.on.length))}
-    else if('add'in d){const l=state.on.filter((q,k)=>!state.off[k]);if(l.length)done(round(state.p,l),state.p)}
+    else if('add'in d){const l=state.on.filter((q,k)=>!state.off[k]);if(l.length)done(round(state.p,l,state.opened),state.p)}
   };
   root.onchange=e=>{if(e.target.matches('.lib-sel')){mood=e.target.value;cards();root.querySelector('.lib-sel').focus();return}const i=e.target.closest('.lib-q')?.dataset.i;if(i!==undefined&&state){state.off[i]=!e.target.checked;foot()}};
   cards();if(root.closest('dialog'))head();
@@ -244,5 +255,5 @@ function pickQuiz(box,done,o={}){
   draw();if(root.closest('dialog'))root.querySelector('h2').focus({preventScroll:true});
   return{stop(){root.remove()}};
 }
-QZ.library={get packs(){return packs()},get quizzes(){return quizzes()},moods:MOODS,load,pick,pickQuiz,make,questions};
+QZ.library={gist,other,packOf,get packs(){return packs()},get quizzes(){return quizzes()},moods:MOODS,load,pick,pickQuiz,make,questions};
 }

@@ -1,7 +1,7 @@
 /* A quiz for one player. Every class starts with s- */
 .s-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .s-i{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.18em}
-#solo{flex:1;min-height:0;display:flex;flex-direction:column}
+#solo{flex:1;min-height:0;display:flex;flex-direction:column;zoom:var(--grow,1)}
 .s-box{flex:1;min-height:0;display:flex;flex-direction:column;height:100%}
 .s-play,.s-page{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;background:var(--c);color:var(--t);overflow:hidden}
 .s-play>*:not(.scene,.wipe),.s-page>*:not(.scene,.wipe){position:relative;z-index:1}
@@ -77,7 +77,7 @@
 .side .s-m figure{height:clamp(120px,42vh,420px)}
 
 /* All the questions */
-.s-dlg{border:0;border-radius:16px;padding:20px;width:min(620px,calc(100vw - 24px));max-height:min(86vh,800px);background:#fff;color:#17213b;font:500 17px/1.35 Gabarito,"Trebuchet MS",sans-serif;overflow:hidden}.s-dlg[open]{display:flex;flex-direction:column;gap:10px}.s-dlg::backdrop{background:#0009}
+.s-dlg{border:0;border-radius:16px;padding:20px;zoom:var(--grow,1);width:min(620px,calc(100vw/var(--grow,1) - 24px));max-height:min(calc(86vh/var(--grow,1)),800px);background:#fff;color:#17213b;font:500 17px/1.35 Gabarito,"Trebuchet MS",sans-serif;overflow:hidden}.s-dlg[open]{display:flex;flex-direction:column;gap:10px}.s-dlg::backdrop{background:#0009}
 .s-dlg h2{font-size:28px}.s-dlg ol{list-style:none;margin:0;padding:3px;overflow:auto;flex:1;min-height:0;display:grid;gap:4px}
 .s-dlg li button{width:100%;min-height:52px;display:flex;align-items:center;gap:12px;text-align:left;padding:6px 10px;font-weight:700;line-height:1.2;background:#17213b0f;color:#17213b}.s-dlg li button:disabled{background:none;cursor:default;font-weight:500}.s-dlg li button:not(:disabled):hover{background:#17213b22}
 .s-dlg li i{flex:none;font-style:normal;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;border:2px solid #17213b}.s-dlg li i:is(.right,.in){background:#17213b;color:#fff}.s-dlg li i.skip{border-style:dashed}.s-dlg small{display:block;font-size:16px;font-weight:500}
@@ -133,3 +133,5 @@
 @media(max-width:640px){.tight .s-h .n{display:none}.tight .s-mid{gap:10px;padding-block:6px 8px}.tight .s-h h2{font-size:calc(25px*var(--k))}.tight .s-h h2.s-long{font-size:calc(22px*var(--k))}.tight .s-how{margin-top:.35em;text-wrap:pretty;font-size:16px;line-height:1.25}.tight .y-in{--yh:46px!important}.tight .y-in .y-end{margin:0 2px;line-height:1.15}.tight .y-lift{height:44px;margin-top:5px}.tight .y-sm.y-match :is(.y-slots,.y-tray){gap:5px;grid-auto-rows:minmax(46px,auto)}.tight .y-sm.y-match :is(.y-slot,.y-chip){min-height:46px}.tight .y-sm.y-match .y-ktip{padding-bottom:4px}
 .tight .s-a>.opts{gap:8px;font-size:19px}.tight .s-a>.opts button{min-height:50px;padding-block:5px}.tight.s-hunt .y-in .y-brick{min-height:44px!important}.tight .s-loud.s-big{min-height:60px;margin-top:8px}
 .tightest .s-how{display:none}.tightest.s-hunt .s-h h2{font-size:19px;text-wrap:wrap}.tightest.s-hunt .y-in .y-kwall{gap:4px}.tightest.s-hunt .s-mid{padding-block:2px 4px;gap:6px}.tightest .s-foot{padding-block:4px 10px}.tightest .s-foot .s-four{font-size:16px;line-height:1.2}.tightest .s-foot button{min-height:50px}.tightest .y-in .y-clues{gap:4px;margin-bottom:6px;font-size:16px}.tightest .y-sort,.tightest .y-in{--yh:44px!important}.tightest .y-in .y-sort{gap:4px}.tightest .s-a>.opts button{min-height:46px}}
+.s-slim .s-a>.opts:not(.short){grid-template-columns:minmax(0,1fr)}[data-z] .side.tight .s-a>.opts{font-size:22px;gap:8px}[data-z] .side.tight .s-a>.opts button{min-height:46px;padding-block:4px}
+.s-pips i{flex:none}@media(max-width:400px){.s-pips{gap:3px}.s-pips i{width:8px;height:8px;border-width:1.5px}.s-all{gap:10px}}@media(max-width:340px){.s-all .s-pips{display:none}}

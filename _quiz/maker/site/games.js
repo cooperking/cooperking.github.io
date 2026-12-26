@@ -7,7 +7,7 @@ QZ.GAMES={
     {id:'fast',name:'Fingers on phones',line:'Quicker answers earn more',art:19,theme:'stadium',rules:{speed:true},mins:[2,4,7],packs:[['warm',3],['tf',3],['first',3],['hello',3]]},
     {id:'crowd',name:'What will everyone say?',line:'No right answers. Say what most people say',art:3,theme:'seventies',least:3,mins:[2,4,8],set:1,packs:[['wyr',3],['likely',3],['poll',3]]},
     {id:'would',name:'What would they say?',line:'Write each other’s answers',art:12,theme:'party',least:3,needs:3,turns:.8,most:10,set:1,packs:[['would',1]]},
-    {id:'family',name:'The family quiz',line:'For everybody from ten years old',art:18,theme:'summer',mins:[2,4,8],set:1,age:12,packs:[['school',[2,2]],['warm',2],['tf',2],['riddles',2],['animals',1],['hownum',2],['clues',1],['likely',3],['wyr',1],['pictures',2]]},
+    {id:'family',name:'The quiz for all ages',line:'For everybody from ten years old',art:18,theme:'summer',mins:[2,4,8],set:1,age:12,packs:[['school',[2,2]],['warm',2],['tf',2],['riddles',2],['animals',1],['hownum',2],['clues',1],['likely',3],['wyr',1],['pictures',2]]},
     {id:'hard',name:'Hard but fair',line:'Harder questions, for people who like quizzes',art:7,theme:'elegant',mins:[3,6,11],set:1,packs:[['brainy',3],['history',3],['science',3],['books',3],['clues',3]]}
   ],
   subjects:[

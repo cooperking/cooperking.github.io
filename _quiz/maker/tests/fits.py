@@ -1,6 +1,7 @@
 # Whether everything a question needs is in sight on a small phone, for every question in the packs: played alone, which the family's daily quiz is too. python3 maker/tests/fits.py [WIDTHxHEIGHT] [parts of kinds, with commas]
 # python3 maker/tests/fits.py live: the longest question of each kind in a live quiz, on a player's phone
 # The children's questions have the button that reads them out as well.
+# LETTERS=1.5 before it: with this device's letters that much larger; then a question may need scrolling, with the sign, and the buttons may take two rows
 # What is hidden behind the buttons at the bottom is counted for each kind. Nothing may be, but where a question is too long for any screen of this size there must be the sign that says there is more below
 import sys,os,re,json,subprocess
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -41,7 +42,7 @@ def ok(v,t):
     if not v:bad.append(t)
 if LIVE:live()
 with sync_playwright() as p:
-    b=p.chromium.launch();c=b.new_context(viewport={'width':W,'height':H},has_touch=True,is_mobile=W<700,reduced_motion='reduce');c.route(re.compile('fonts.g(oogleapis|static)'),lambda r:r.abort());c.route(re.compile('^'+re.escape(API)),lambda r:r.abort());c.add_init_script("Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[{name:'Near',lang:'en-GB',localService:true}],speak(){},cancel(){},addEventListener(){}}})");x=c.new_page();x.on('pageerror',lambda e:ok(False,'an error in the page: '+str(e)[:300]));x.goto(B+'solo.html');x.wait_for_selector('.a-more')
+    b=p.chromium.launch();c=b.new_context(viewport={'width':W,'height':H},has_touch=True,is_mobile=W<700,reduced_motion='reduce');c.route(re.compile('fonts.g(oogleapis|static)'),lambda r:r.abort());c.route(re.compile('^'+re.escape(API)),lambda r:r.abort());c.add_init_script(f"localStorage.setItem('quiz-size','{os.environ.get('LETTERS','')}')");c.add_init_script("Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[{name:'Near',lang:'en-GB',localService:true}],speak(){},cancel(){},addEventListener(){}}})");x=c.new_page();x.on('pageerror',lambda e:ok(False,'an error in the page: '+str(e)[:300]));x.goto(B+'solo.html');x.wait_for_selector('.a-more')
     l=x.evaluate("QZ.aloneTest.ALL.map(e=>[e.id,QZ.aloneTest.sort(e),QZ.aloneTest.YOUNG.includes(e.pack)?e.lv===1?1:2:0])");kinds=sorted({k for _,k,_ in l})
     for k in kinds:
         if only and not any(o in k for o in only):continue
@@ -52,6 +53,8 @@ with sync_playwright() as p:
                 part=ids[n:n+60];part=part if len(part)>1 else [*part,next(i for i,_,_ in l if i not in part)];r+=x.evaluate(LOOK,[part,small])[:len(ids[n:n+60])]
         off=[a for a in r if a[3] or not a[7]];un=[a for a in off if not a[6]];two=[a for a in r if a[8]>1];worst=max(r,key=lambda a:a[5]);print(f'   {k}: {len(r)} questions, {len(off)} with something out of sight, {len(two)} with the buttons in two rows; the most to scroll is {worst[5]} for “{worst[9][:60]}”')
         for a in off[:4]:print('      ',a[1],a[3],'of',a[4],'hidden,',a[5],'to scroll,','signed' if a[6] else 'NO SIGN',a[9][:70])
-        ok(not un,f'{k}: nothing is hidden without a sign');ok(len(off)<=len(r)*.02,f'{k}: all in sight for {len(r)-len(off)} of {len(r)}');ok(not two or k=='clues','the buttons are in one row, but for clues, which have three: '+k)
+        ok(not un,f'{k}: nothing is hidden without a sign')
+        if os.environ.get('LETTERS'):continue
+        ok(len(off)<=len(r)*.02,f'{k}: all in sight for {len(r)-len(off)} of {len(r)}');ok(not two or k=='clues','the buttons are in one row, but for clues, which have three: '+k)
     b.close()
 print('FAILED' if bad else 'all fine',bad);sys.exit(bool(bad))

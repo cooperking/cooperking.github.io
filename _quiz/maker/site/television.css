@@ -17,3 +17,4 @@ details{margin-top:4px}summary{cursor:pointer;font-weight:700;text-decoration:un
 :focus-visible{outline:4px solid #1261ad;outline-offset:3px;border-radius:8px}section :focus-visible{outline-color:currentColor}
 @media(max-width:560px){nav{grid-template-columns:minmax(0,1fr)}section{padding:20px 16px;border-radius:20px}ol>li:has(h3){padding-left:0}ol>li h3{padding:3px 0 0 54px;min-height:44px}ol>li:not(:has(h3)){padding-left:54px}}
 @media print{header,nav,.end{display:none}section{break-inside:avoid;border:2px solid #000;background:#fff!important;color:#000!important}figure{width:60%}}
+#family{margin-top:14px}.c5 details{margin:14px 0 22px}.c5 h3+ul{margin-top:8px}nav a:last-child{grid-column:1/-1}

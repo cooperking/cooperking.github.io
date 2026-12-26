@@ -1983,7 +1983,7 @@ export default {
         if (!await desk.few('invite:' + me.email, 20)) return json({ error: 'wait' }, 429);
         await desk.keep(to, { maker: true });
         const from = line(b.name, 40) || (me.email.includes('@') ? me.email : 'Someone'), link = `${b.page}#in=${await desk.invite(to, 10)}`;
-        return json({ sent: await mail(env, to, `${from} has invited you to make a quiz`, `Hello,\n\n${from} has invited you to make quizzes and run them for your family and friends.\n\nOpen this to start. It signs you in, so there’s no password:\n${link}\n\nIt works for thirty days. After that, sign in on the same page with this email address.\n`, site), link });
+        return json({ sent: await mail(env, to, `${from} has invited you to make a quiz`, `Hello,\n\n${from} has invited you to make quizzes and run them for anyone you like.\n\nOpen this to start. It signs you in, so there’s no password:\n${link}\n\nIt works for thirty days. After that, sign in on the same page with this email address.\n`, site), link });
       }
       if (p === '/api/new' && req.method === 'POST') {
         const text = await req.text(); if (text.length > TEXT_MAX) return json({ error: 'size' }, 413);

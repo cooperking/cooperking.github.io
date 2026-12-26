@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='dc2dc7039c'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='7cee5cfcdd'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('dc2dc7039c'));
+if(q===l.search)l.replace(to('7cee5cfcdd'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A quiz for one player. QZ.solo(box,src) draws it in a box and gives {stop(), back()}. It runs nothing by itself.
@@ -15,6 +15,7 @@ document.write(more+'<plaintext style="display:none">');end()})();
 // answer(r,q,v,{at,stage}) → {a,n,am,r,mark,points,wait,say}. say: words instead of the usual ones. mark is 0 to 1. null: the player says, when there is judge(); wait: someone else will. {} when answers come at the end
 // guess(r,q,v) → {right,close,near,n}, or a promise of it: whether a guess is right, before the question is over. With it a wrong guess at a clue brings the next one, and sixteen words whose d has tries, how many wrong goes there are, are sorted four at a time. answer() then has slips, how many were wrong
 // judge(r,q,mark,{v, slips}) → {mark,points}, src(m) → a file's address, of(r,q) → points it is worth, unit: a word for them
+// whole: with how many clues, and no wrong guess, a question with clues is still worth all of it. After that it is worth half
 // hello: words over the first question that is shown
 // words {right, wrong and the others in WORDS: [a remark]}: other remarks than the usual ones. aloud: whether the questions can be read out by the device's own voice, 2 when the button for it is large
 // save(state), load(), locked {r:{q:{t,v,a,n,mark,points}}}: what is answered already
@@ -73,7 +74,7 @@ const words=q=>q.y?safe(()=>QZ.kindOf(q).words(q),q.a||''):T.right(q);
 const first=a=>/\s\/\s/.test(a)?a.split(/\s\/\s/)[0].trim():a;
 function given(q0,stage=1,seed=''){
   const q=plainly(q0),o={t:q.t,p:+q.p||1,stages:QZ.stages(q)};if(q.m)o.m=q.m;if(q.o?.length)o.o=q.o;
-  if(q.y){Object.assign(o,QZ.ask(q,stage,seed));if(q.y==='number'&&['close','under'].includes(q.x.win)){o.d.win='exact';o.close=1}}
+  if(q.y){Object.assign(o,QZ.ask(q,stage,seed));if(q.y==='number'&&['close','under'].includes(q.x.win)){o.d.win='exact';o[q0.sum?'sum':'close']=1}}
   return o;
 }
 // How near a guess has to be when there is nobody else to be closer than: a tenth of the answer, or five years, for all of it, and three times that for half
@@ -103,7 +104,8 @@ function told(q0,v,name='You'){
   const q=plainly(q0),o={a:first(words(q)),n:q.n||''};if(q.am)o.am=q.am;const e=v?[{id:1,v,n:name,at:0}]:[];
   let m=v?safe(()=>QZ.marks(q,e)[1],null):0;
   if(q.y==='number'&&['close','under'].includes(q.x.win)){
-    const c=closeness(q,v);o.near=c.near;if(v){m=c.m;if(c.off!==undefined){const d=distance(q.x,c.off);o.say=Math.abs(c.off)<1e-9?'Exactly right.':m===1?`Only ${d[0].toLowerCase()+d.slice(1)}. That counts.`:m?`${d}. Worth half.`:`${d}.`}}
+    // A sum has one right answer, and nothing near it counts
+    const c=closeness(q,v);if(q0.sum){if(c.off)c.m=0;else if(c.off===0)c.m=1}else o.near=c.near;if(v){m=c.m;if(c.off!==undefined){const d=distance(q.x,c.off);const n=Math.abs(T.number(q.x.show||q.x.n))||1,hair=!['year','clock','long'].includes(q.x.as)&&Math.abs(c.off)<1&&Math.abs(c.off)/n<=.05;o.say=Math.abs(c.off)<1e-9?'Exactly right.':hair?`A whisker ${c.off>0?'over':'under'}.${m===1?' That counts.':''}`:m===1?`Only ${d[0].toLowerCase()+d.slice(1)}. That counts.`:m?`${d}. Worth half.`:`${d}.`}}
   }
   if(m===undefined)m=null;
   // Another number is wrong. Other words that aren't the answer may be near it
@@ -121,7 +123,7 @@ const NTHS=['first','second','third','fourth','fifth','sixth','seventh','eighth'
 function sides(y,d,r,v){
   const l=safe(()=>JSON.parse(v),null),low=t=>t?t[0].toLowerCase()+t.slice(1):'';
   if(y==='pairs'&&l){const m=new Map(l);return r.l.map(([a,b])=>({t:a,a:b,y:m.get(a)||'nothing',ok:m.get(a)===b}))}
-  if(y==='order'&&l)return r.l.map(([t,x],i)=>({n:i+1,t,a:x,y:`it ${NTHS[l.indexOf(t)]||'nowhere'}`,had:1,ok:l[i]===t}));
+  if(y==='order'&&l)return r.l.map(([t,x],i)=>({n:r.l.every(y=>/^[\d.,]+$/.test(y[0]))?0:i+1,t,a:x,y:`it ${NTHS[l.indexOf(t)]||'nowhere'}`,had:1,ok:l[i]===t}));
   if(y==='sort'&&l){const m=new Map(l);return r.g.flatMap(([g,x])=>x.map(t=>({g,t,y:m.get(t)||'nothing',ok:m.get(t)===g})))}
   if(y==='either'&&l)return r.l.map((a,i)=>({t:a,a:`not ${d.l[i].find(x=>x!==a)}`,y:l[i]||'nothing',ok:l[i]===a}));
   if(y==='blanks'&&l)return r.a.map((a,i)=>({n:i+1,t:a,y:l[i]||'nothing',ok:T.matches(l[i]||'',a)}));
@@ -133,13 +135,15 @@ function sides(y,d,r,v){
 const slipsOf=l=>l.every(x=>x.ok||!x.y)?`Not found: ${l.filter(x=>!x.ok).map(x=>x.t).join(', ')}`:l.filter(x=>!x.ok).map(x=>x.had?`${x.t} ${x.y.slice(3)}`:x.y?`${x.t}: ${x.y}`:x.t).join(', ');
 
 // ---- Arrow keys and a remote control move between buttons, on any page that has asked for it
+// How wide the page is laid out, where it has been made larger
+const wide=()=>innerWidth/(parseFloat(document.documentElement.style.getPropertyValue('--grow'))||1);
 const seen=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
 const choices=()=>{const d=document.querySelector('dialog[open]');return[...(d||document).querySelectorAll('button,input,textarea,a[href],select,summary')].filter(b=>!b.disabled&&b.type!=='file'&&b.tabIndex>=0&&seen(b))};
 function step(k){
   const c=choices(),at=document.activeElement,v=k==='ArrowUp'||k==='ArrowDown',s=k==='ArrowDown'||k==='ArrowRight'?1:-1,mid=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2,r.width/2,r.height/2]};
   if(!c.includes(at)){(c.find(b=>b.matches('[data-first]'))||c.find(b=>b.closest('.s-a'))||c.find(b=>b.matches('.solid'))||c[0])?.focus();return}
   const [x,y,w,h]=mid(at);let best=null,low=1e9;
-  for(const b of c){if(b===at)continue;const [p,q,bw,bh]=mid(b),along=(v?q-y:p-x)*s,off=Math.max(0,(v?Math.abs(p-x)-w-bw:Math.abs(q-y)-h-bh)),side=Math.abs(v?p-x:q-y);if(along<8||(!v&&off>0))continue;const d=along+off*3+side*(v?.4:2);if(d<low){low=d;best=b}}
+  for(const b of c){if(b===at)continue;const [p,q,bw,bh]=mid(b),along=(v?q-y:p-x)*s,off=Math.max(0,(v?Math.abs(p-x)-w-bw:Math.abs(q-y)-h-bh)),side=v?Math.max(0,Math.abs(p-x)-bw):Math.abs(q-y);if(along<8||(!v&&off>0))continue;const d=along+off*3+side*(v?.4:2);if(d<low){low=d;best=b}}
   if(best){best.focus();best.scrollIntoView({block:'nearest'})}
   if(v&&!best){const m=document.querySelector('.s-mid,.s-page');m?.scrollBy({top:s*m.clientHeight*.6,behavior:calm.matches?'auto':'smooth'})}
 }
@@ -221,7 +225,7 @@ function solo(box,src){
     fx('swap');$('[data-a=start]').onclick=()=>{S.met.push(R.id);show()};$('[data-a=start]').focus();say(`Round ${at().k+1}. ${R.name}. ${how.join('. ')}`);
   }
   const kind=()=>G?.y?QZ.kinds().find(k=>k.id===G.y)||null:null;
-  const ctx=x=>({label:G.t||'Your answer',tv:tv(),small:innerWidth<=700&&!tv(),code:src.code||'',phase:'ask',mine:S.v,seed:at().r,me:src.me||'You',teams:[],...(hunting()?{tries:G.d.tries,memo:memo(),keep:()=>save(),tell:x=>{four=x;if(phase==='ask'&&$('.s-foot'))foot()},guess:g=>go('guess',at().r,at().q,JSON.stringify([g])),end:()=>setTimeout(()=>{if(phase==='ask')check(!S.v)},calm.matches?0:500)}:{}),...x});
+  const ctx=x=>({label:G.t||'Your answer',tv:tv(),small:wide()<=700&&!tv(),...(G.y==='clues'&&src.whole&&steps()?{worth:n=>n<=src.whole&&!memo().slips?'Worth the whole point now.':'Worth half a point now.'}:{}),code:src.code||'',phase:'ask',mine:S.v,seed:at().r,me:src.me||'You',teams:[],...(hunting()?{tries:G.d.tries,memo:memo(),keep:()=>save(),tell:x=>{four=x;if(phase==='ask'&&$('.s-foot'))foot()},guess:g=>go('guess',at().r,at().q,JSON.stringify([g])),end:()=>setTimeout(()=>{if(phase==='ask')check(!S.v)},calm.matches?0:500)}:{}),...x});
   // What the foot says while sixteen words are being sorted: {tip, left wrong goes, ready}
   let four=null;
   // What is remembered of a question that is guessed at more than once: slips, how many guesses were wrong, and what the kind keeps of its own
@@ -230,8 +234,8 @@ function solo(box,src){
   const typed=()=>!G.o&&(!G.y||TYPED.has(G.y));
   let hello=src.hello||'';
   function draw(w='',back){
-    const k=kind(),n=S.at+1,h=k&&!k.whole?safe(()=>k.html(G.d,undefined,ctx()),''):'',how=!G.y||G.y==='truth'||G.y==='wall'?'':steps()?`Type the answer as soon as you know it. A wrong guess brings the next ${G.y==='clues'?'clue':'letters'}, and ${src.dear||'it’s worth less'}.`:safe(()=>QZ.how?.(G,{solo:true,tv:tv()})?.do,'');
-    root.innerHTML=`<main class="s-play in ${hunting()?'s-hunt':''} ${G.o?'s-pick':''} ${G.m?'s-has':''}">${w}${QZ.scene(look)}${head()}<div class="s-mid"><section class="s-q">${back?'<p class="s-back">Back to the ones you skipped</p>':hello?`<p class="s-back">${esc(hello)}</p>`:''}${G.m?'<div class="s-m"></div>':''}<div class="s-h"><p class="n ${n>9?'two':''}" aria-hidden="true">${QZ.badge(look)}<b>${n}</b></p><div class="s-tx"><h2 tabindex="-1" class="${String(G.t||'').length>90||hunting()?'s-long':''}">${esc(G.t||'')}</h2>${how||G.close?`<p class="s-how">${esc(G.close?'You don’t have to be exact. Close counts.':how)}</p>`:''}</div></div>${h?`<div class="s-kf">${h}</div>`:''}</section><section class="s-a" aria-label="Your answer"></section></div><div class="s-time" hidden><i></i><b></b></div><footer class="s-foot"></footer></main>`;
+    const k=kind(),n=S.at+1,h=k&&!k.whole?safe(()=>k.html(G.d,undefined,ctx()),''):'',how=!G.y||G.y==='truth'||G.y==='wall'?'':steps()&&G.y==='clues'&&src.whole?`${src.whole>1?`With one clue or ${FEW[src.whole].toLowerCase()}`:'With one clue'}, and no wrong guess, it’s worth the whole point. After that, half. A wrong guess brings the next clue.`:steps()?`Type the answer as soon as you know it. A wrong guess brings the next ${G.y==='clues'?'clue':'letters'}, and ${src.dear||'it’s worth less'}.`:safe(()=>QZ.how?.(G,{solo:true,tv:tv()})?.do,'');
+    root.innerHTML=`<main class="s-play in ${hunting()?'s-hunt':''} ${G.o?'s-pick':''} ${G.m?'s-has':''}">${w}${QZ.scene(look)}${head()}<div class="s-mid"><section class="s-q">${back?'<p class="s-back">Back to the ones you skipped</p>':hello?`<p class="s-back">${esc(hello)}</p>`:''}${G.m?'<div class="s-m"></div>':''}<div class="s-h"><p class="n ${n>9?'two':''}" aria-hidden="true">${QZ.badge(look)}<b>${n}</b></p><div class="s-tx"><h2 tabindex="-1" class="${String(G.t||'').length>90||hunting()?'s-long':''}">${esc(G.t||'')}</h2>${how||G.close||G.sum?`<p class="s-how">${esc(G.close?'You don’t have to be exact. Close counts.':G.sum?'One number is right, and near isn’t near enough.':how)}</p>`:''}</div></div>${h?`<div class="s-kf">${h}</div>`:''}</section><section class="s-a" aria-label="Your answer"></section></div><div class="s-time" hidden><i></i><b></b></div><footer class="s-foot"></footer></main>`;
     if(G.m)media($('.s-m'),G.m);controls();foot();fit();voice();
     const i=$('.s-a input:not([type=range]),.s-a textarea');hello='';if(tv())($('.s-a button:not(:disabled),.s-a input')||$('.s-foot button'))?.focus();else if(i&&matchMedia('(pointer:fine)').matches)i.focus();else $('h2').focus({preventScroll:true});
   }
@@ -263,7 +267,7 @@ function solo(box,src){
   const FEW=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'];
   // What the main button does: see the answer while there's nothing there, and check what is
   const main=()=>S.v&&!hunting()||G.y==='order'?['check',held?'Lock it in':'Check']:['show',held?'Leave it out':'I don’t know'];
-  const outLoud=()=>tv()&&typed()&&!!src.judge;
+  const outLoud=()=>tv()&&(typed()||G.y==='list')&&!!src.judge;
   function foot(note=''){
     const k=kind(),last=again()||N-Object.keys(S.done).length<2,auto=G.o||NOW.has(G.y)||G.y==='higher'||hunting(),aloud=outLoud();
     const was_=document.activeElement?.closest?.('.s-foot')?document.activeElement.dataset.a:'';
@@ -304,14 +308,14 @@ function solo(box,src){
   }
   function verdict(e,x,o){
     if(o.time)return e.mark>=1?'Right, just as the time ran out.':`Out of time.${e.v?x.say?` ${x.say}`:' It wasn’t that.':''}`;
-    if(x.say)return x.say;const late=/^(\d+)\|/.exec(e.v||'');if(late&&STEPS.includes(G.y)&&e.mark>0&&e.mark<1)return S.memo[S.at]?.slips?e.self?'It counts, and is worth half after a wrong guess.':'Right, and worth half after a wrong guess.':`Right, with ${late[1]} ${G.y==='clues'?'clues':'goes at the letters'}.`;if(hunting()&&e.mark>=1)return S.memo[S.at]?.slips?`All four, with ${S.memo[S.at].slips===1?'one wrong go':`${S.memo[S.at].slips} wrong goes`}.`:'All four, and not one wrong go.';
+    if(x.say)return x.say;const late=/^(\d+)\|/.exec(e.v||'');if(late&&G.y==='clues'&&src.whole&&e.mark>0&&!e.self&&!S.memo[S.at]?.slips)return`Right, with ${late[1]==='1'?'one clue':`${FEW[late[1]].toLowerCase()} clues`}. ${e.mark>=1?'That’s the whole point.':'That’s worth half.'}`;if(late&&STEPS.includes(G.y)&&e.mark>0&&e.mark<1)return S.memo[S.at]?.slips?e.self?'It counts, and is worth half after a wrong guess.':'Right, and worth half after a wrong guess.':`Right, with ${late[1]} ${G.y==='clues'?'clues':'goes at the letters'}.`;if(hunting()&&e.mark>=1)return S.memo[S.at]?.slips?`All four, with ${S.memo[S.at].slips===1?'one wrong go':`${S.memo[S.at].slips} wrong goes`}.`:'All four, and not one wrong go.';
     if(e.wait)return'Someone will mark this one.';if(x.got&&x.got[0]&&x.got[0]<x.got[1])return G.y==='wall'?`${FEW[x.got[0]]} of the four groups${e.mark>0?', and that’s worth half':''}.`:`${x.got[0]} of ${x.got[1]} right${e.mark===.5?', and that’s worth half':''}.`;const l=Object.keys(S.done).length,right=e.mark>=1;let run_=0,bad=0;
     for(const j of S.order||[]){const m=S.done[j]?.mark||0;run_=m>=1?run_+1:0;bad=m>0?0:bad+1}
     if(right&&run_>=2&&[3,5,7,10,15,20].includes(run_+1))return`${({3:'Three',5:'Five',7:'Seven',10:'Ten',15:'Fifteen',20:'Twenty'})[run_+1]} in a row.`;
     return remark(right?bad>=2?'back':o.took<4000&&l%3===0?'quick':'right':e.mark>0?'part':!e.v?'none':bad>=2?'soft':'wrong');
   }
   function tell(e,x,o){
-    const k=kind(),a=$('.s-a'),m=$('main'),c=ctx({small:innerWidth<=700&&!tv()}),aH=$('.s-foot');let shown=false;m.classList.remove('in');m.classList.add('told');ctl?.stop?.();ctl=null;pause?.();
+    const k=kind(),a=$('.s-a'),m=$('main'),c=ctx({small:wide()<=700&&!tv()}),aH=$('.s-foot');let shown=false;m.classList.remove('in');m.classList.add('told');ctl?.stop?.();ctl=null;pause?.();
     // A picture that was coming clear is shown whole
     if(G.m?.k==='pic'&&G.m.fx?.k){safe(()=>QZ.effects?.stop());const q=$('.s-q .s-m');if(q){q.innerHTML='';media(q,G.m)}}
     if(G.o){a.querySelectorAll('[data-v]').forEach(b=>{const r=T.plain(b.dataset.v)===T.plain(String(x.a||''));b.disabled=true;b.classList.add(r?'right':'wrong');shown=shown||r;if(b.dataset.v===e.v){b.classList.add('s-mine');b.insertAdjacentHTML('beforeend',`<em>${r?TICK:CROSS}<span>You</span></em>`)}else if(r)b.insertAdjacentHTML('beforeend',`<em>${TICK}</em>`)})}
@@ -325,7 +329,7 @@ function solo(box,src){
     const cls=()=>e.wait?'wait':e.mark>=1?'right':e.mark>0?'part':'wrong',end=()=>{const v={cls:cls(),t:verdict(e,x,o),good:e.mark>=1};(S.order=S.order||[]).push(S.at);fill(v);fx(e.wait?'in':v.good?'right':e.mark>0?'open':e.v||o.must?'wrong':'open');bars();save(true);say(`${v.t} ${x.a?`The answer is ${x.a}.`:''} ${x.n||''}`);if(S.loud&&src.aloud)speak([[v.t],...(x.a&&!v.good?[[`It’s ${x.a}`]]:[]),...(x.n?[[x.n]]:[])])};
     const judged=async m=>{const b=[...f.querySelectorAll('button')];b.forEach(y=>y.disabled=true);try{const y=await go('judge',at().r,at().q,m,{v:e.v,slips:S.memo[S.at]?.slips||0});e.mark=y?.mark??m;e.points=y?.points??e.points;if(m)e.self=1;delete e.wait;delete x.say;end()}catch{b.forEach(y=>y.disabled=false);say('That didn’t get through. Try again.')}};
     f.onclick=y=>{const d=y.target.closest('[data-a]')?.dataset.a;if(d==='yes')judged(1);else if(d==='no')judged(0)};
-    if(o.must){fill({cls:'ask',t:x.fits?'That fits as well. Shall it count?':x.close?'That’s close. Is it what you meant?':'Did you have it?'},true);fx('open');say(`The answer is ${x.a}. ${x.fits?'Yours fits as well. Shall it count?':x.close?'You were close. Is it what you meant?':'Did you have it?'}`)}else end();
+    if(o.must){fill({cls:'ask',t:x.fits?'That fits as well. Shall it count?':x.close?'That’s close. Is it what you meant?':G.y==='list'?'Did you name them?':'Did you have it?'},true);fx('open');say(`The answer is ${x.a}. ${x.fits?'Yours fits as well. Shall it count?':x.close?'You were close. Is it what you meant?':'Did you have it?'}`)}else end();
     fit();
   }
   // The answer and the guess on one line, to scale. near: how far off still counts, which is drawn as a band, with a wider one for half
@@ -356,8 +360,8 @@ function solo(box,src){
   }
   // The question goes beside its answers when the two don't fit one under the other
   function fit(){
-    const m=$('.s-play'),mid=$('.s-mid');if(!m||!mid)return;document.querySelectorAll('.s-m figure,.y-shot img').forEach(e=>e.style.height='');m.classList.remove('side','tight','tightest');m.style.removeProperty('--k');const o=$('.s-a>.opts:not(.wide)');if(o&&[...o.querySelectorAll('button>span')].some(s=>s.scrollWidth>s.clientWidth+1))o.className='opts wide';const over=()=>mid.scrollHeight>mid.clientHeight+2&&long();
-    if(over()&&innerWidth>=640&&innerWidth>innerHeight)m.classList.add('side');if(over())m.classList.add('tight');if(over()&&innerWidth<=640)m.classList.add('tightest');
+    const m=$('.s-play'),mid=$('.s-mid');if(!m||!mid)return;document.querySelectorAll('.s-m figure,.y-shot img').forEach(e=>e.style.height='');m.classList.remove('side','tight','tightest');m.classList.toggle('s-slim',wide()<=700&&!tv());m.style.removeProperty('--k');const o=$('.s-a>.opts:not(.wide)');if(o&&[...o.querySelectorAll('button>span')].some(s=>s.scrollWidth>s.clientWidth+1))o.className='opts wide';const over=()=>mid.scrollHeight>mid.clientHeight+2&&long();
+    if(over()&&wide()>=640&&innerWidth>innerHeight)m.classList.add('side');if(over())m.classList.add('tight');if(over()&&wide()<=640)m.classList.add('tightest');
     // A long question comes down in size where that makes the difference
     const q=$('.s-q'),a=$('.s-a');if(m.classList.contains('side')&&q.offsetHeight<=a.offsetHeight){roomy();return below()}for(let k=.95;k>.68&&over();k-=.07)m.style.setProperty('--k',k.toFixed(2));if(over()&&!tv())m.style.removeProperty('--k');roomy();below();
   }

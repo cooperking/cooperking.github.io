@@ -99,7 +99,7 @@ $('toast').lastElementChild.onclick=()=>$('undo').click();
 const path=s=>`${s.g}/${s.i}`,written=r=>r.q.filter(has);
 // A newer kind of question holds what is its own in `x`. Untouched, it is as its kind first makes it
 const newKind=q=>q?.y?QZ.kinds().find(k=>k.id===q.y):null,made=k=>safe(()=>copy(k.make?.()||{}),{}),untouched=q=>{const k=newKind(q);return!k||same(q.x,made(k).x)};
-function has(q){return q?.y?!!(q.t?.trim()||media(q)||!untouched(q)):filled(q)||!!q?.mc?.l.some(x=>x.trim()&&!/^(true|false)$/i.test(x.trim()))}
+function has(q){return !!q?.gap||(q?.y?!!(q.t?.trim()||media(q)||!untouched(q)):filled(q)||!!q?.mc?.l.some(x=>x.trim()&&!/^(true|false)$/i.test(x.trim())))}
 const setWords=q=>{q.a=untouched(q)?'':String(safe(()=>newKind(q).words?.(q),'')).slice(0,400)};
 const ofKind=id=>{const k=QZ.kinds().find(k=>k.id===id);return k?{...QZ.blankQ(),...made(k),y:id}:QZ.blankQ()};
 const waiting=r=>r.kind==='tf'?{...QZ.blankQ(),mc:{l:['True','False'],i:-1}}:r.kind==='mc'?{...QZ.blankQ(),mc:{l:['','','',''],i:-1}}:r.kind?.startsWith('y:')?ofKind(r.kind.slice(2)):QZ.blankQ();
@@ -126,14 +126,14 @@ function look(){
     const title=()=>see({k:'title',c,p:`Round ${i+1}`,h:r.name||`Round ${i+1}`,art:r.art});
     if(q&&sel.g==='q'&&!each(r)){
       const n=num(r,sel.i),list=withAnswer!=='read'&&filled(q);
-      if(list){see({k:'list',c,top:`${top}: answers`,items:l.map(q=>({t:q.t,a:q.a,o:q.o}))});say=`You read question ${n} out. Players see it here when you go through the answers.`}
+      if(list){see({k:'list',c,top:`${top}: answers`,items:l.map(q=>({t:q.t,a:covers(q)?'…':q.a,o:q.o}))});say=`You read question ${n} out. Players see it here when you go through the answers.`}
       else{title();say='While you read the questions out, players see the name of the round.'}
       if(l.length)bar=`<button data-b="read" aria-pressed="${!list}">While you read</button><button data-b="q" aria-pressed="${list}" ${filled(q)?'':'disabled'}>With the answers</button><button data-b="own">Give each question its own screen</button>`;
     }else if(q){
-      const b=sel.g==='bonus',on=withAnswer===true,m=on&&q.am?q.am:media(q),any=filled(q);
+      const b=sel.g==='bonus',on=withAnswer===true&&!covers(q),m=on&&q.am?q.am:media(q),any=filled(q);
       if(!any&&!b){title();say=`${sel.g==='eg'?'The example':`Question ${num(r,sel.i)}`} appears here as you write it.`}
       else see({k:'q',...own_(q,on),c:b?[T.cur[0],'#ffffff']:c,top:b?`Bonus question ${i+1}`:top,i:sel.g==='q'?num(r,sel.i)-1:sel.i,eg:b?'Bonus question':sel.g==='eg'?'Example':undefined,t:q.t||(b?'What is it?':r.ask||''),o:q.o,m:slim(media(q)),am:on?slim(q.am):undefined,ans:on?{a:q.a,...(q.n?{n:q.n}:{})}:undefined,...(isClip(m)?{clip:{m:slim(m),play:clipAt}}:{})});
-      if(any||b)bar=`<button data-b="q" aria-pressed="${!on}">Question</button><button data-b="a" aria-pressed="${on}">With the answer</button>${parts(q)>1&&!on?`<button data-b="part">Part ${Math.min(stage,parts(q))} of ${parts(q)}</button>`:''}${any?`<button data-b="try" aria-pressed="${trying}">Try it</button>`:''}${isClip(m)?`<button data-b="play">${clipAt?'Stop':'Play'}</button>`:''}`;
+      if(any||b)bar=`<button data-b="q" aria-pressed="${!on}">Question</button>${covers(q)?'':`<button data-b="a" aria-pressed="${on}">With the answer</button>`}${parts(q)>1&&!on?`<button data-b="part">Part ${Math.min(stage,parts(q))} of ${parts(q)}</button>`:''}${any&&!covers(q)?`<button data-b="try" aria-pressed="${trying}">Try it</button>`:''}${isClip(m)?`<button data-b="play">${clipAt?'Stop':'Play'}</button>`:''}`;
     }else title();
     if(q&&sel.g==='q'&&r.q.some(has))bar+=`<span class="nx"><button data-b="prev" ${sel.i?'':'disabled'}>Previous</button><button data-b="next" ${sel.i<last(r)?'':'disabled'}>Next</button></span>`;
   }else if(at==='intro'||(at==='order'&&main)){
@@ -221,6 +221,7 @@ const middle=l=>{l=[...l].sort((a,b)=>a-b);return l[l.length>>1]||0};
 // What to say about one question, if anything
 function remark(r,p){
   const q=get(r,p);if(!q||!has(q))return null;const t=plainText(q.t),a=plainText(q.a),m=media(q),nk=newKind(q),c=nk?null:M.choices(q);
+  if(q.gap&&!t&&!a&&!m)return{miss:1,t:'A new question of your own goes here.'};
   if(nk){const l=safe(()=>nk.check?.(q),[]);if(l.length)return{miss:1,t:/[.?]$/.test(l[0])?l[0]:l[0]+'.'};if(!q.t.trim()&&!m&&!nk.secret)return{miss:1,t:'There’s no question yet.'}}
   if(c&&!q.o){
     const l=c.l.map(x=>x.trim().toLowerCase()).filter(Boolean);
@@ -253,8 +254,11 @@ function gaps(){
     for(const [p,w] of all){const m=remark(r,p);if(m)(m.miss?g:soft).push({t:`${n}, ${w}: ${m.t[0].toLowerCase()+m.t.slice(1)}`,at:r.id,q:p})}
     const o=overall(r);if(o&&!isFine(o.id))soft.push({t:`${n}: ${o.t[0].toLowerCase()+o.t.slice(1)}`,at:r.id});
   });
+  if(longOne())soft.push({t:`It’s about ${M.spell(M.length(Z))} long. Would an interval help?`,at:'order'});
   return[g,soft];
 }
+// A quiz of an hour or more with no interval is offered one, until somebody says no
+const longOne=()=>main&&M.length(Z)>=60&&!runs().some(e=>e.k==='interval')&&!isFine('interval:'+CODE);
 function todo(){
   const [g,soft]=gaps(),list=(h,l)=>l.length?`<b>${h}</b>${l.slice(0,6).map(x=>`<button data-at="${x.at}" ${x.q?`data-go="${x.q}"`:''}>${esc(x.t)}</button>`).join('')}${l.length>6?`<span>And ${l.length-6} more.</span>`:''}`:'';
   $('todo').innerHTML=list('Still to finish',g)+list('Worth a look',soft)+(!g.length&&!soft.length&&Z.rounds.some(r=>r.q.some(filled))&&(main||mineOnly().every(r=>written(r).length>4))?`<b class="ok">${main?'Everything’s ready':mineOnly().length>1?'Your rounds are ready':'Your round is ready'}</b>${main?'':`<p>Nothing more to do${+Z.when>Date.now()?` until ${esc(M.when(Z.when))}`:' until the quiz'}. Then open your invitation again and press Join the quiz.</p>`}`:'');
@@ -264,7 +268,7 @@ function todo(){
 function remarks(){
   const r=roundOf();if(!r||!own(r)||!$('qs'))return;
   const html=(m,k)=>m?`${esc(m.t)}${m.mix?`<button data-mix>Mix them up</button>`:''}${m.id?`<button data-fine="${esc(m.id)}">That’s fine</button>`:''}`:'';
-  $('main').querySelectorAll('[data-q]').forEach(el=>{const p=el.dataset.q,m=remark(r,p),n=el.querySelector('.note'),h=m&&!(m.miss&&el.contains(document.activeElement))?html(m):'';if(n.dataset.h!==h){n.dataset.h=h;n.innerHTML=h}});
+  $('main').querySelectorAll('[data-q]').forEach(el=>{const p=el.dataset.q,m=covers(get(r,p))?null:remark(r,p),n=el.querySelector('.note'),h=m&&!(m.miss&&el.contains(document.activeElement))?html(m):'';if(n.dataset.h!==h){n.dataset.h=h;n.innerHTML=h}});
   const o=overall(r);$('whole').innerHTML=o&&!isFine(o.id)?html(o):'';
 }
 let soonNote;const noteSoon=()=>{clearTimeout(soonNote);soonNote=setTimeout(remarks,900)};
@@ -400,6 +404,7 @@ function lineSet(e,i,l){
 function orderPage(){
   const l=runs(),T=theme(wears()),n=M.length(Z),has_=k=>l.some(e=>e.k===k);let secs=0;
   return `<h1>Running order</h1><p class="hint lead">${n?`About ${M.spell(n)}, give or take the talking. `:''}Drag things where you want them, or open one to change it.</p>
+${longOne()?`<div class="sec offer"><p>That’s long enough for an interval in the middle.</p><div class="row"><button data-add="interval" class="solid">Add an interval</button><button data-fine="interval:${CODE}">No, thank you</button></div></div>`:''}
 <div class="f"><label for="oafter">When you give the answers</label><select id="oafter">${Z.order?'<option value="">As it’s arranged below</option>':''}${[[1,'After every round'],[2,'After every two rounds'],[3,'After every three rounds'],[0,'All at the end']].map(([v,t])=>`<option value="${v}" ${!Z.order&&+Z.after===v?'selected':''}>${t}</option>`).join('')}</select></div>
 <ol id="ordl">${l.map((e,i)=>{const [t,s]=lineOf(e,i,l),r=e.k==='round'&&byId(e.id),c=r?T.pal[(r.c|0)%10]:null,on=openEntry===i,at_=Z.when&&(e.k==='interval'||(e.k==='scores'&&t==='Final scores'))&&secs>600?`About ${M.clock(new Date(+Z.when+Math.round(secs/300)*3e5))}`:'';secs+=lasts(e);return `<li data-sort data-oi="${i}" class="l-${e.k} ${on?'open':''}"><div class="ol"><button class="og" data-grip tabindex="-1" aria-hidden="true" title="Drag to move" ${c?`style="--c:${c[0]};--t:${c[1]}"`:''}>${r?`<b>${Z.rounds.indexOf(r)+1}</b>`:sign(e.k)}</button><button class="on" data-oe="${i}" aria-expanded="${on}"><span><b>${esc(t)}</b><small>${esc(s)}${at_?`. ${at_}`:''}</small></span></button><button class="om" data-ou="${i}" ${i?'':'disabled'} aria-label="Move ${esc(t)} up">${arrow(1)}</button><button class="om" data-od="${i}" ${i<l.length-1?'':'disabled'} aria-label="Move ${esc(t)} down">${arrow(0)}</button></div>${on?`<div class="ox">${lineSet(e,i,l)}</div>`:''}</li>`}).join('')}</ol>
 <div class="addo"><b>Add</b><button data-add="note">A message</button><button data-add="interval">An interval</button><button data-add="scores">Scores</button>${has_('intro')?'':'<button data-add="intro">The opening show</button>'}${has_('win')?'':'<button data-add="win">The winners’ show</button>'}<button data-add="round">A round</button></div>
@@ -521,14 +526,14 @@ const one=u=>!!(u?.secs||u?.speed||u?.stake||u?.out||u?.now);
 function fromLibrary(into){
   dialog('<div id="libbox"></div><div class="row"><button data-close>Cancel</button></div>',()=>{dlg.classList.add('wide');QZ.library.pick($('libbox'),x=>{
     const l=[x].flat().filter(r=>r?.q?.length);dlg.close();if(!l.length)return;step('adding ready-made rounds');const i=into?Z.rounds.indexOf(into):-1,got=M.adopt(l,Z.rounds.filter(r=>r!==into)),mine=Z.rounds.filter(r=>r!==into&&own(r)&&r.kind&&written(r).length&&!QZ.staysOpen(r,Z)),aloud=mine.length>0&&mine.every(r=>!each(r));for(const x of got)if(x.show==='theme'&&!aloud)x.show='each';
-    if(i>=0){got[0]={...got[0],id:into.id,by:into.by,c:into.c,rules:got[0].rules||into.rules};Z.rounds.splice(i,1,...got)}else Z.rounds.push(...got);
-    changed();if(at===got[0].id)redraw();else open(got[0].id);toast(got.length>1?`${got.length} rounds are added.`:'The round is added.')})});
+    if(i>=0){got[0]={...got[0],id:into.id,by:into.by,c:into.c,name:into.name.trim()||got[0].name,rules:got[0].rules||into.rules};Z.rounds.splice(i,1,...got)}else Z.rounds.push(...got);
+    changed();if(at===got[0].id)redraw();else open(got[0].id);toast(got.length>1?`${got.length} rounds are added.`:'The round is added.')},{covers:M.playing(Z)})});
 }
 const PAGES={
   look:()=>{const n=firstEmpty();return `<h1>Name, date and look</h1>${F('Name of the quiz','title',{v:Z.title,max:60})}<fieldset class="f"><legend>When it starts</legend><div class="row when"><input type="date" id="wd" aria-label="Day" value="${Z.when?dateBox(Z.when):''}"><input type="time" id="wt" aria-label="Time" value="${Z.when?timeBox(Z.when):''}"><button id="wx" ${Z.when?'':'hidden'}>Clear</button></div><small id="ws" role="status">${esc(startSays())}</small></fieldset><fieldset><legend>Look</legend>${Z.look?'':`<div class="looks">${Object.entries(THEMES).map(([k,t])=>`<button data-theme-k="${k}" aria-pressed="${!Z.look&&Z.theme===k}" style="--a:${t.join[0]};--d:${t.join[1]}"><em style='font-family:${t.fam};font-size:${27*t.fs}px'>${t.n}</em><span>${t.pal.map(p=>`<i style="--c:${p[0]}"></i>`).join('')}</span></button>`).join('')}</div>`}<p class="hint" style="margin:10px 0">It sets the lettering and colours on every screen, the holding page and the opening show.</p>${QZ.looks?.edit?'<div id="lookbox"></div>':''}</fieldset>${n?`<div class="row"><button class="solid" data-to="${n.id}">${written(n).length?'Go to your rounds':`Write round ${Z.rounds.indexOf(n)+1}`}</button><button data-to="people">Invite a quizmaster</button><button data-to="share">Share the quiz</button></div>`:''}`},
   how:()=>{
     const a=Z.auto||{},ph=Z.answers==='phones',who=Z.sides||'teams',needs=[...new Set(mineOnly().flatMap(r=>r.q).filter(q=>M.byHand(newKind(q))).map(q=>newKind(q).name))],num=(k,t,d)=>`<div class="f"><label for="f-auto.${k}">${t}</label><input id="f-auto.${k}" data-f="auto.${k}" type="number" min="1" max="600" value="${+a[k]||d}"></div>`;
-    return `<h1>How it’s played</h1><div class="row lead_"><button id="idea">Set it up for…</button><span class="hint">A pub, a class, a wedding, a game show. You can undo it.</span></div><fieldset><legend>Who plays</legend>${radio('sides',who,[['teams','Teams','Everyone sharing a screen is a team.'],['people','Everyone for themselves','Each person gives their own name.'],['mix','Mixed teams','People give their names, and you mix them into teams across homes.']])}</fieldset>
+    return `<h1>How it’s played</h1><div class="row lead_"><button id="idea">Set it up for…</button><span class="hint">A pub, a class, a wedding, a game show. You can undo it.</span></div>${main?`<fieldset id="plays"><legend>Are you playing too?</legend>${radio('plays',playing_()?'yes':'no',[['no','No, I’ll run it','You see the answers, and you say when to go on.'],['yes','Yes','It runs itself, and you answer like everybody else. You can pause it at any time.']])}</fieldset>`:''}<fieldset><legend>Who plays</legend>${radio('sides',who,[['teams','Teams','Everyone sharing a screen is a team.'],['people','Everyone for themselves','Each person gives their own name.'],['mix','Mixed teams','People give their names, and you mix them into teams across homes.']])}</fieldset>
 <fieldset><legend>How ${who==='teams'?'teams':'people'} answer</legend>${radio('answers',Z.answers,[['phones','On their phones','They type, tap or draw. Matching answers are ticked for you, and you check the rest.'],['paper','On paper','You type in the points after marking.'],['aloud','Out loud','Hands up, on one screen. You press the names of whoever got it.']])}</fieldset>
 ${Z.answers!=='phones'?'':QZ.closing.ofQuiz(Z,own)}
 <div class="f"><label for="f-scores">Scores</label><select id="f-scores" data-f="scores">${[['','Shown as you go'],['end','Secret until the end'],['never','No scores']].map(([k,t])=>`<option value="${k}" ${(Z.scores||'')===k?'selected':''}>${t}</option>`).join('')}</select></div>
@@ -567,10 +572,25 @@ const label=q=>M.kinds().find(k=>k.id===nowKind(q))?.name||'Type the answer';
 const touched=new WeakSet();let alsoT=0;
 const alsoBox=(r,q,p)=>{const l=eff(r).rules?.exact?[]:QZ.typed.also(q);return l.length?`<div class="also" role="group" aria-label="Other answers that could count"><span>Count these too?</span>${l.map(t=>`<button type="button" data-also="${p}" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''};
 function alsoSoon(p){clearTimeout(alsoT);alsoT=setTimeout(()=>{const r=roundOf(),q=r&&get(r,p),el=q&&$('main').querySelector(`[data-q="${p}"]`),i=el?.querySelector('[data-k=a]');if(!i)return;touched.add(q);const h=alsoBox(r,q,p),was=el.querySelector('.also');if((was?.outerHTML||'')===h)return;was?.remove();i.insertAdjacentHTML('afterend',h)},500)}
+// A ready-made question whose answer whoever made the quiz hasn't seen, while they play too: its words and choices, and a press for its answer or for another question
+const covers=q=>!!q?.shut&&M.playing(Z);
+function coveredCard(r,q,p,i){
+  const g=QZ.library.gist(q),n=num(r,i),m=media(q),more=openMore===p;return `<div class="q cov ${sel&&path(sel)===p?'now':''} ${m?'med':''}" data-q="${p}" data-sort><button class="grip" data-grip tabindex="-1" title="Drag to move" aria-label="Move question ${n}"><b>${n}</b></button><div class="in"><p class="cov-t">${esc(g.t||label(q))}</p>${g.l.length?`<p class="cov-l">${g.l.map(esc).join(' · ')}</p>`:''}</div>${m?.k==='pic'?`<div class="m has"><img src="${QZ.src(CODE,m)}" alt="" loading="lazy"></div>`:''}
+<div class="t"><button data-open_="${p}" aria-label="Show the answer to question ${n}">Show the answer</button><button data-other="${p}" aria-label="Swap question ${n} for another">Swap</button><button data-more="${p}" aria-expanded="${more}">${more?'Less':'More'}</button>${more?`<button data-up="${i}" ${i?'':'disabled'}>Move up</button><button data-dn="${i}" ${i<last(r)-1?'':'disabled'}>Move down</button><button data-x="${p}" class="del">Remove</button>`:''}</div><p class="note" role="note"></p></div>`;
+}
+// Puts another ready-made question in the place of one, with its answer covered
+let swapping=false;
+async function swapOne(p){
+  const r=roundOf(),q=r&&get(r,p);if(!q||swapping)return;swapping=true;const all=mineOnly().flatMap(r=>[...r.q,r.bonus]).filter(filled),have=new Set([...(Z.had||[]),...all.map(QZ.qid)]);have.near=r.q.filter(x=>x!==q&&filled(x));
+  const n=await QZ.library.other(q,have).catch(()=>null);swapping=false;if(!n)return toast('There’s no other question like it.');if(get(r,p)!==q)return;
+  step('swapping a question');const l=r.q,i=l.indexOf(q);if(i<0)return;l[i]={...n,p:q.p??n.p,...(q.secs?{secs:q.secs}:{})};if(!playing_())delete l[i].shut;changed();recard(p,'[data-other]');side();look();toast('Swapped.',true)
+}
+const playing_=()=>M.playing(Z);
 function card(r,p){
+  {const {g,i}=spot(p),q=get(r,p);if(g==='q'&&covers(q))return coveredCard(r,q,p,i);if(q?.shut)delete q.shut}
   const {g,i}=spot(p),q=get(r,p),empty=!has(q),h=kindOf(r)?.ph||['Question','Answer'],nk=newKind(q),c=nk?null:M.choices(q),n=g==='q'?(empty&&i<last(r)?'':num(r,i)):'',more=openMore===p,pts=+q.p||1,what=g==='q'?`question ${n||i+1}`:g==='eg'?'example':'bonus question',m=media(q),ph=g==='q'?h:['Question','Answer'],lead=g==='q'&&{pic:'Add a picture',music:'Add the music'}[r.kind];
-  return `<div class="q ${empty&&g==='q'?'ghost':''} ${sel&&path(sel)===p?'now':''} ${m?'med':''}" data-q="${p}" ${g==='q'&&!empty?'data-sort':''}>${g==='q'?`<button class="grip" data-grip tabindex="-1" title="Drag to move" aria-label="Move ${what}"><b>${n}</b></button>`:'<b class="grip"></b>'}<div class="in"><textarea rows="1" data-k="t" maxlength="400" enterkeyhint="next" placeholder="${esc(nk?M.asks(nk):ph[0])}" aria-label="${esc(what[0].toUpperCase()+what.slice(1))}">${esc(q.t)}</textarea>${nk?'<div class="kx"></div>':c?opts(q,p):`<input data-k="a" maxlength="160" autocomplete="off" enterkeyhint="next" placeholder="${esc(ph[1])}" aria-label="Answer" value="${esc(QZ.typed.right(q))}">${touched.has(q)?alsoBox(r,q,p):''}`}${q.n||more?`<input data-k="n" class="${c||nk?'wide':''}" maxlength="160" autocomplete="off" enterkeyhint="next" placeholder="Note shown with the answer" aria-label="Note shown with the answer" value="${esc(q.n||'')}">`:''}</div>${mediaBox(q,p)}
-<div class="t"><button data-pick="${p}" class="kd" aria-label="Kind of question: ${esc(label(q))}. Change it">${M.icon(M.kinds().find(k=>k.id===nowKind(q)))}${esc(label(q))}</button>${nk?.ideas?.length&&!q.t.trim()?`<button data-idea="${p}">Give me an idea</button>`:''}${!m?`<button data-m="${p}" ${lead?'class="solid"':''}>${lead||'Picture or clip'}</button>`:QZ.effects?.edit&&['pic','sound'].includes(m.k)?`<button data-m="${p}">Effects${fxSays(m)}</button>`:''}<button data-more="${p}" aria-expanded="${more}">${more?'Less':`More${pts!==1||q.am?': '+[pts!==1?`${pts===.5?'half a point':pts+' points'}`:'',q.am?'picture with the answer':''].filter(Boolean).join(', '):''}`}</button>${more&&c?`${c.l.length<6&&!isTF(c.l)?`<button data-oa="${p}">Add an option</button>`:''}`:''}${more&&!nk?.pointless?`<label>Points <select data-k="p" aria-label="Points">${[.5,1,2,3,4,5,10].map(p=>`<option ${pts===p?'selected':''}>${p}</option>`).join('')}</select></label>`:''}${more&&g==='q'&&each(r)&&!nk?.secret?`<label>Time <select data-k="s" aria-label="Time for this question">${[[0,eff(r).rules?.secs?`As the round: ${eff(r).rules.secs} seconds`:'As the round'],...TIMES].map(([n,t])=>`<option value="${n}" ${(+q.secs||0)===n?'selected':''}>${t}</option>`).join('')}</select></label>`:''}${more&&g==='q'&&!empty&&mineOnly().length>1?`<label>Round <select data-k="w" aria-label="Move to another round">${mineOnly().map(x=>`<option value="${x.id}" ${x===r?'selected':''}>${esc(nameOf(x))}</option>`).join('')}</select></label>`:''}${more?`<button data-am="${p}">${q.am?'Change the picture with the answer':'Picture with the answer'}</button>${g==='q'&&!empty?`<button data-up="${i}" ${i?'':'disabled'}>Move up</button><button data-dn="${i}" ${i<last(r)-1?'':'disabled'}>Move down</button><button data-dup="${i}">Copy</button>`:''}${empty&&g==='q'?'':`<button data-x="${p}" class="del">Remove</button>`}`:''}</div><p class="note" role="note"></p></div>`;
+  return `<div class="q ${empty&&g==='q'?'ghost':''} ${sel&&path(sel)===p?'now':''} ${m?'med':''}" data-q="${p}" ${g==='q'&&!empty?'data-sort':''}>${g==='q'?`<button class="grip" data-grip tabindex="-1" title="Drag to move" aria-label="Move ${what}"><b>${n}</b></button>`:'<b class="grip"></b>'}<div class="in"><textarea rows="1" data-k="t" maxlength="400" enterkeyhint="next" placeholder="${esc(q.gap&&q.gap!=='?'?`Last time: ${q.gap}`:nk?M.asks(nk):ph[0])}" aria-label="${esc(what[0].toUpperCase()+what.slice(1))}">${esc(q.t)}</textarea>${nk?'<div class="kx"></div>':c?opts(q,p):`<input data-k="a" maxlength="160" autocomplete="off" enterkeyhint="next" placeholder="${esc(ph[1])}" aria-label="Answer" value="${esc(QZ.typed.right(q))}">${touched.has(q)?alsoBox(r,q,p):''}`}${q.n||more?`<input data-k="n" class="${c||nk?'wide':''}" maxlength="160" autocomplete="off" enterkeyhint="next" placeholder="Note shown with the answer" aria-label="Note shown with the answer" value="${esc(q.n||'')}">`:''}</div>${mediaBox(q,p)}
+<div class="t"><button data-pick="${p}" class="kd" aria-label="Kind of question: ${esc(label(q))}. Change it">${M.icon(M.kinds().find(k=>k.id===nowKind(q)))}${esc(label(q))}</button>${nk?.ideas?.length&&!q.t.trim()?`<button data-idea="${p}">Give me an idea</button>`:''}${!m?`<button data-m="${p}" ${lead?'class="solid"':''}>${lead||'Picture or clip'}</button>`:QZ.effects?.edit&&['pic','sound'].includes(m.k)?`<button data-m="${p}">Effects${fxSays(m)}</button>`:''}${q.pack&&g==='q'&&!empty?`<button data-other="${p}">Swap</button>`:''}<button data-more="${p}" aria-expanded="${more}">${more?'Less':`More${pts!==1||q.am?': '+[pts!==1?`${pts===.5?'half a point':pts+' points'}`:'',q.am?'picture with the answer':''].filter(Boolean).join(', '):''}`}</button>${more&&c?`${c.l.length<6&&!isTF(c.l)?`<button data-oa="${p}">Add an option</button>`:''}`:''}${more&&!nk?.pointless?`<label>Points <select data-k="p" aria-label="Points">${[.5,1,2,3,4,5,10].map(p=>`<option ${pts===p?'selected':''}>${p}</option>`).join('')}</select></label>`:''}${more&&g==='q'&&each(r)&&!nk?.secret?`<label>Time <select data-k="s" aria-label="Time for this question">${[[0,eff(r).rules?.secs?`As the round: ${eff(r).rules.secs} seconds`:'As the round'],...TIMES].map(([n,t])=>`<option value="${n}" ${(+q.secs||0)===n?'selected':''}>${t}</option>`).join('')}</select></label>`:''}${more&&g==='q'&&!empty&&mineOnly().length>1?`<label>Round <select data-k="w" aria-label="Move to another round">${mineOnly().map(x=>`<option value="${x.id}" ${x===r?'selected':''}>${esc(nameOf(x))}</option>`).join('')}</select></label>`:''}${more?`<button data-am="${p}">${q.am?'Change the picture with the answer':'Picture with the answer'}</button>${g==='q'&&!empty?`<button data-up="${i}" ${i?'':'disabled'}>Move up</button><button data-dn="${i}" ${i<last(r)-1?'':'disabled'}>Move down</button><button data-dup="${i}">Copy</button>`:''}${empty&&g==='q'?'':`<button data-x="${p}" class="del">Remove</button>`}`:''}</div><p class="note" role="note"></p></div>`;
 }
 const cards=r=>Array.from({length:last(r)+1},(_,i)=>card(r,`q/${i}`)).join('');
 // Who runs a round: the main quizmaster, or somebody else, who can be asked there and then
@@ -659,15 +679,15 @@ $('main').addEventListener('input',e=>{
   if(t.dataset.ru)return setRule(t.dataset.ru,t.type==='checkbox'?t.checked:+t.value);
   if(t.dataset.oz){let v=t.value;const k=t.dataset.oz;if(k==='lines')v=v.split('\n');if(k==='mins'||k==='secs'){v=Math.round(+v);if(!(v>=1&&v<=(k==='mins'?99:600)))return}step('',`order/${t.dataset.i}/${k}`);setLine(+t.dataset.i,k,v);const l=runs(),i=+t.dataset.i,[a,b]=lineOf(l[i],i,l),x=$('main').querySelector(`[data-oe="${i}"] span`);if(x)x.innerHTML=`<b>${esc(a)}</b><small>${esc(b)}</small>`;side();look();return}const f=t.dataset.f,k=t.dataset.k,r=roundOf(),el=k&&t.closest('[data-q]'),p=el?.dataset.q;
   if(k||f)step('',`${at}/${k?p+'/'+(k==='r'||k==='o'?'o':k):f}`);
-  if(k){const q=need(r,p);if(k==='w')return moveTo(p,t.value);if(k==='s'){if(+t.value)q.secs=+t.value;else delete q.secs}else if(k==='p')q.p=+t.value;else if(k==='o'||k==='r')readOptions(q,el);else if(k==='a'&&'or'in q){const [a,...l]=t.value.split(' / ');q.a=a;q.or=l.join(' / ')}else q[k]=t.value;if(k==='a'||k==='t')alsoSoon(p);if(k==='t')el.querySelector('[data-idea]')?.toggleAttribute('hidden',!!t.value.trim());changed();grown(r,p);side();look();noteSoon();return}
+  if(k){const q=need(r,p);if(k==='w')return moveTo(p,t.value);if(k==='s'){if(+t.value)q.secs=+t.value;else delete q.secs}else if(k==='p')q.p=+t.value;else if(k==='o'||k==='r')readOptions(q,el);else if(k==='a'&&'or'in q){const [a,...l]=t.value.split(' / ');q.a=a;q.or=l.join(' / ')}else q[k]=t.value;if(k==='a'||k==='t')alsoSoon(p);if(q.gap&&(k==='t'||k==='a')&&t.value.trim())delete q.gap;if(k==='t')el.querySelector('[data-idea]')?.toggleAttribute('hidden',!!t.value.trim());changed();grown(r,p);side();look();noteSoon();return}
   if(!f)return;
   let v=t.type==='checkbox'?t.checked:t.value;
   if(f==='intro.quiet')v=v.split('\n');
   if(f==='intro.names')v=v.split(/\n|\|/).map(x=>x.trim()).filter(Boolean);
-    if(r){r[f]=v;if(f==='name'&&$('eve'))$('eve').innerHTML=evening(r)}else{const [a,b]=f.split('.');if(a==='auto'&&b!=='on'){v=Math.round(+v);if(!(v>=1&&v<=600))return}if(b)(Z[a]||={})[b]=v;else Z[a]=v;if(f==='auto.on'){if(v){Z.auto={read:5,think:20,tell:7,...Z.auto,on:true};Z.answers='phones'}}if(f==='answers'&&v!=='phones'&&Z.auto?.on)Z.auto.on=false;if(f==='scores'&&!v)delete Z.scores}
+    if(r){r[f]=v;if(f==='name'&&$('eve'))$('eve').innerHTML=evening(r)}else{const [a,b]=f.split('.');if(a==='auto'&&b!=='on'){v=Math.round(+v);if(!(v>=1&&v<=600))return}if(b)(Z[a]||={})[b]=v;else Z[a]=v;if(f==='plays')M.playToo(Z,v==='yes');if(f==='auto.on'){delete Z.plays;if(v){Z.auto={read:5,think:20,tell:7,...Z.auto,on:true};Z.answers='phones'}}if(f==='answers'&&v!=='phones'&&Z.auto?.on)Z.auto.on=false;if(f==='scores'&&!v)delete Z.scores}
   if(f==='title'){$('title').value=v;titled=true}
   if(f==='intro.short')showing='';
-  changed();side();if(f!=='intro.quiet'||showing!=='intro')look();if(['auto.on','sides','answers','scores','cams','joker','talk.team','chat','how','late','intro.short'].includes(f))redraw();
+  changed();side();if(f!=='intro.quiet'||showing!=='intro')look();if(['auto.on','plays','sides','answers','scores','cams','joker','talk.team','chat','how','late','intro.short'].includes(f))redraw();
 });
 // The start time. A day on its own means half past seven in the evening
 $('main').addEventListener('change',e=>{
@@ -753,9 +773,11 @@ $('main').onclick=async e=>{
   else if(d.px!==undefined){step('taking out a place');Z.places=Z.places.filter((_,i)=>i!==+d.px);changed();message=null;redraw('#pl')}
   else if(b.id==='lib')fromLibrary(r);
   else if('kind'in d)setKind(r,d.kind);
-  else if('fine'in d){setFine(d.fine);remarks();todo()}
+  else if('fine'in d){setFine(d.fine);if(at==='order')redraw();remarks();todo()}
   else if('mix'in d){step('mixing the options');for(const q of r.q)if(q.o&&q.o.length>2){const l=M.shuffle(q.o);M.choose(q,l,l.indexOf(q.a))}changed();redraw()}
   else if(d.pick)chooseKind(d.pick);
+  else if(d.open_){step('showing an answer');delete need(r,d.open_).shut;changed();recard(d.open_,'[data-k=a],.kx input,.kx select,[data-k=o]');look()}
+  else if(d.other)swapOne(d.other);
   else if(d.idea){step('using an idea');const q=need(r,d.idea),had=new Set(mineOnly().flatMap(r=>r.q).map(q=>q.t)),l=newKind(q).ideas,n=l.filter(t=>!had.has(t));q.t=(n.length?n:l)[Math.random()*(n.length||l.length)|0];changed();grown(r,d.idea);recard(d.idea,'[data-k=t]');side();look()}
   else if(d.also){step('adding an answer that counts');const q=need(r,d.also),[a,...l]=QZ.typed.right(q).split(' / ');q.a=a;q.or=[...l,d.v].join(' / ');touched.add(q);changed();recard(d.also,'[data-k=a]')}
   else if(d.oa){step('adding an option');const q=need(r,d.oa),c=M.choices(q);M.choose(q,[...c.l,''],c.i);changed();recard(d.oa,`[data-k=o][data-i="${c.l.length}"]`)}
@@ -911,7 +933,7 @@ function fromMine(r){
         const here_=JSON.parse(JSON.stringify(got).replace(/"([a-z0-9]{20})"/g,(t,id)=>map[id]?`"${map[id]}"`:t)),x=Z.rounds.find(y=>y.id===r.id)||r;
         // Into an empty round, whole rounds come as they are. Into one that has been started, only the questions
         if(x.q.some(has)||!main)return takeIn(x,[{name:here_.length===1?here_[0].name:'',q:here_.flatMap(p=>p.q)}]);
-        step('adding rounds');const i=Z.rounds.indexOf(x),l=M.adopt(here_,Z.rounds.filter(y=>y!==x)).map(p=>{delete p.spot;delete p.of;return p});l[0]={...l[0],id:x.id,c:x.c};Z.rounds.splice(i,1,...l);if(Z.order)inStep();changed();dlg.close();redraw();toast(l.length>1?`${l.length} rounds are added.`:'The round is added.');
+        step('adding rounds');const i=Z.rounds.indexOf(x),l=M.adopt(here_,Z.rounds.filter(y=>y!==x)).map(p=>{delete p.spot;delete p.of;return p});l[0]={...l[0],id:x.id,c:x.c,name:x.name.trim()||l[0].name};Z.rounds.splice(i,1,...l);if(Z.order)inStep();changed();dlg.close();redraw();toast(l.length>1?`${l.length} rounds are added.`:'The round is added.');
       };
     });
   });

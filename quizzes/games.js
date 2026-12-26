@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='dc2dc7039c'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='7cee5cfcdd'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('dc2dc7039c'));
+if(q===l.search)l.replace(to('7cee5cfcdd'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The small games of Play with friends: what there is to choose from. The page shows them, and the service (worker/friends.js) makes each one from the ready-made questions named here.
@@ -15,7 +15,7 @@ QZ.GAMES={
     {id:'fast',name:'Fingers on phones',line:'Quicker answers earn more',art:19,theme:'stadium',rules:{speed:true},mins:[2,4,7],packs:[['warm',3],['tf',3],['first',3],['hello',3]]},
     {id:'crowd',name:'What will everyone say?',line:'No right answers. Say what most people say',art:3,theme:'seventies',least:3,mins:[2,4,8],set:1,packs:[['wyr',3],['likely',3],['poll',3]]},
     {id:'would',name:'What would they say?',line:'Write each other’s answers',art:12,theme:'party',least:3,needs:3,turns:.8,most:10,set:1,packs:[['would',1]]},
-    {id:'family',name:'The family quiz',line:'For everybody from ten years old',art:18,theme:'summer',mins:[2,4,8],set:1,age:12,packs:[['school',[2,2]],['warm',2],['tf',2],['riddles',2],['animals',1],['hownum',2],['clues',1],['likely',3],['wyr',1],['pictures',2]]},
+    {id:'family',name:'The quiz for all ages',line:'For everybody from ten years old',art:18,theme:'summer',mins:[2,4,8],set:1,age:12,packs:[['school',[2,2]],['warm',2],['tf',2],['riddles',2],['animals',1],['hownum',2],['clues',1],['likely',3],['wyr',1],['pictures',2]]},
     {id:'hard',name:'Hard but fair',line:'Harder questions, for people who like quizzes',art:7,theme:'elegant',mins:[3,6,11],set:1,packs:[['brainy',3],['history',3],['science',3],['books',3],['clues',3]]}
   ],
   subjects:[

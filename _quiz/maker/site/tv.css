@@ -34,7 +34,7 @@ body.padded :is(#strip,#tray,#ears,#line,#after,#todo,#menu){display:none!import
 /* The first page: playing alone and joining, all of it in sight */
 .tv #front{height:100vh;grid-template-rows:auto minmax(0,1fr);align-content:stretch;gap:calc(18*var(--u));padding:calc(30*var(--u)) calc(52*var(--u)) calc(36*var(--u));overflow:hidden}
 .tv #front h1{font-size:calc(50*var(--u));line-height:1}.tv #doors{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:calc(30*var(--u));min-height:0}
-.tv .door{padding:calc(26*var(--u));gap:calc(16*var(--u));border-radius:calc(24*var(--u));min-height:0}.tv .door .pic{width:calc(170*var(--u));border-radius:calc(22*var(--u))}
+.tv .door{padding:calc(26*var(--u));gap:calc(16*var(--u));border-radius:calc(24*var(--u));min-height:0}.tv .door .pic{width:auto;max-width:calc(170*var(--u));align-self:flex-start;border-radius:calc(22*var(--u))}
 .tv .door h2{font-size:calc(42*var(--u))}.tv .door p{font-size:calc(26*var(--u));line-height:1.25;margin-top:calc(6*var(--u))}.tv .door .say{flex:none}
 .tv .door.own .do{margin-top:auto;display:grid;gap:calc(22*var(--u))}.tv .door :is(.big,.less){min-height:calc(76*var(--u));height:auto;font-size:calc(28*var(--u));border-radius:calc(14*var(--u));padding:0 calc(22*var(--u))}.tv .door .less{min-height:calc(66*var(--u))}
 .tv .door.join{justify-content:space-between}.tv .door p#cm:not(:empty){display:block;font-weight:700}.tv .door p:has(~#cm:not(:empty)){display:none}
@@ -86,7 +86,7 @@ body.padded :is(#strip,#tray,#ears,#line,#after,#todo,#menu){display:none!import
 @media(prefers-reduced-motion:no-preference){.tv :is(button,a):focus{transition:none}}
 .tv #root :is(#rn,.n.eg,.r,.scanme p,.acting,.tally,.got){font-size:max(1em,calc(24*var(--u)))}.tv #rn{font-size:calc(26*var(--u))}.tv .scanme p{font-size:calc(24*var(--u))!important}
 .tv #howdo .hd section h3{font-size:calc(28*var(--u))}.tv #ms h3{font-size:calc(28*var(--u))}
-.tv #root .recap .choose button,.tv #cs .choose button{font-size:calc(26*var(--u));min-height:calc(62*var(--u))}.tv #root .recap .choose button b,.tv #cs .choose button b{width:1.6em;height:1.6em;font-size:calc(24*var(--u))}.tv .inline #root .recap ol{gap:calc(26*var(--u)) 4vw}
+.tv #root .recap .choose button,.tv #cs .choose button{font-size:calc(26*var(--u));min-height:calc(62*var(--u))}.tv #root .recap .choose button b,.tv #cs .choose button b{width:1.6em;height:1.6em;font-size:calc(24*var(--u))}.tv.inline #root .recap ol{gap:calc(26*var(--u)) 4vw}.tv.inline #root .recap .af input{padding-right:calc(16*var(--u))}.tv.inline #root .recap li{row-gap:calc(16*var(--u))}.tv.inline #root .recap li>:is(.af,.choose,.yin){margin-right:calc(8*var(--u))}.tv .many>*>b,.tv .many .yl{font-size:calc(26*var(--u))}.tv #root .recap .y-big2 .y-b{min-height:calc(66*var(--u))}
 
 /* The last screen: everyone's place in sight, over one row of buttons */
 .tv #scores.last #lead{--rh:min(calc(84*var(--u)),calc(400*var(--u)/var(--rows)))}.tv #scores.last #lead div{height:max(calc(34*var(--u)),var(--rh))}.tv #scores .between{margin-bottom:calc(8*var(--u))}

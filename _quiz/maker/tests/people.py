@@ -41,6 +41,8 @@ def play(x,wrong=(),say={},stop=99):
         elif i not in wrong and y in('text','buzzer','vowels','first','jumble','number','clues'):x.fill('.s-a input',q['a'].split('|')[-1]);x.click('[data-a=check]')
         elif y in('truth','odd') and i not in wrong:
             r=x.evaluate("i=>{const T=QZ.aloneTest,q=T.BY.get(T.game.ids[i]).q;return q.y==='truth'?(q.x.w||['True','False'])[q.x.r]:q.x.l.find(o=>o.r).t}",i);x.locator('.s-a button',has_text=re.compile('^\\W*[A-F]?\\s*'+re.escape(r)+'$')).first.click()
+        elif y=='pics':
+            r=x.evaluate("i=>{const T=QZ.aloneTest;return T.BY.get(T.game.ids[i]).q.x.l.find(o=>o.r).id}",i);l=x.locator('.s-a [data-f]');t=[e.get_attribute('data-f') for e in l.all()];l.nth(next(k for k,v in enumerate(t) if (v!=r)==(i in wrong))).click()
         elif x.locator('[data-a=show]:visible').count():x.click('[data-a=show]')
         elif x.locator('[data-a=aloud]').count():x.click('[data-a=aloud]')
         else:x.click('[data-a=skip]')

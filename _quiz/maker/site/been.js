@@ -1,10 +1,10 @@
 // What this device has played on its own. The home page and playing on your own both read it
 {
-// Everything is kept for one person at a time. More than one can play on a device: 'people' [{id, n}] are the others, and 'who' is the one who is playing now. SAME is the same for all of them
-const SAME=new Set(['people','who','seen','opts','league-off']),raw=(k,x)=>{try{return JSON.parse(localStorage.getItem('quiz-solo-'+k))??x}catch{return x}},who=()=>{const w=raw('who','');return w&&raw('people',[]).some(p=>p.id===w)?w:''},key_=(k,w)=>w&&!SAME.has(k)?`${w}~${k}`:k;
+// Everything is kept for one person at a time. More than one can play on a device: 'people' [{id, n, s}] are the others, and 'who' is the one who is playing now. SAME is the same for all of them
+const SAME=new Set(['people','who','seen','opts','league-off','days']),raw=(k,x)=>{try{return JSON.parse(localStorage.getItem('quiz-solo-'+k))??x}catch{return x}},who=()=>{const w=raw('who','');return w&&raw('people',[]).some(p=>p.id===w)?w:''},key_=(k,w)=>w&&!SAME.has(k)?`${w}~${k}`:k;
 const of=(w,k,x)=>raw(key_(k,w),x),get=(k,x)=>of(who(),k,x),put=(k,v)=>{const n='quiz-solo-'+key_(k,who());try{v===null?localStorage.removeItem(n):localStorage.setItem(n,JSON.stringify(v))}catch{}};
-// people(): everybody who has played here as themselves, the device's first person first. be(id): who is playing now. add(name) makes another and gives their id. drop(id) forgets one
-const people=()=>[{id:'',n:raw('me',{})?.name||''},...raw('people',[])],be=id=>put('who',id||null),add=n=>{const id=Math.random().toString(36).slice(2,8).padEnd(6,'0');put('people',[...raw('people',[]),{id,n}].slice(-6));be(id);return id},drop=id=>{put('people',raw('people',[]).filter(p=>p.id!==id));if(raw('who','')===id)be('');try{for(const k of Object.keys(localStorage))if(k.startsWith(`quiz-solo-${id}~`))localStorage.removeItem(k)}catch{}};
+// people(): everybody who has played here as themselves, the device's first person first. be(id): who is playing now. add(name, s) makes another and gives their id, and s is for somebody chosen on a television that is everybody's. drop(id) forgets one
+const people=()=>[{id:'',n:raw('me',{})?.name||''},...raw('people',[])],be=id=>put('who',id||null),add=(n,s)=>{const id=Math.random().toString(36).slice(2,8).padEnd(6,'0');put('people',[...raw('people',[]),{id,n,...(s?{s:1}:{})}].slice(-12));be(id);return id},drop=id=>{put('people',raw('people',[]).filter(p=>p.id!==id));if(raw('who','')===id)be('');try{for(const k of Object.keys(localStorage))if(k.startsWith(`quiz-solo-${id}~`))localStorage.removeItem(k)}catch{}};
 const two=n=>String(n).padStart(2,'0'),dayId=(d=new Date())=>`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`,dateOf=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 // 7.5 is written 7½
 const num=n=>{n=Math.round(n*2)/2;return n%1?`${n<0?'−':''}${Math.trunc(Math.abs(n))||''}½`:String(n)};

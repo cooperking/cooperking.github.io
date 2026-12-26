@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='dc2dc7039c'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='7cee5cfcdd'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('dc2dc7039c'));
+if(q===l.search)l.replace(to('7cee5cfcdd'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Opens the quiz whose code is in the address, or typed on a television's first page
@@ -38,7 +38,7 @@ const start=mark(decodeURIComponent(location.hash.slice(1)));
 if([5,17].includes(start.length)){$('opening').hidden=false;open(start)}else{const typed=TV?'':mark($('code').value);if([5,17].includes(typed.length))open(typed);else back('')}
 // The quiz whose letters are still in the box on a television, once it has been played
 {const x=TV&&QZ.lately?.of(mark($('code').value));if(x?.done?.at)document.querySelector('#front .join .say p').textContent=`${x.t||'The last quiz'}, ${QZ.lately.when(x.done.at)}: ${x.done.w?.length?`${QZ.typed.some(x.done.w)} won`:'it’s over'}. Join shows how it went.`}
-// What has been played on this television, on the way in to playing on your own, which is beside this page wherever this copy of it is
-{const f=()=>{const b=document.getElementById('family'),h=QZ.league?.family(QZ.been())||'';if(b.innerHTML!==h&&b._h!==h){const on=b.contains(document.activeElement);b._h=h;b.innerHTML=h;if(on)b.querySelector('.l-ask button,a')?.focus()}b.hidden=!h;b.parentNode.classList.toggle('fam',!!h);QZ.been.greet(document.querySelector('#front .own'),!!h&&QZ.league.byPlay().length>0);for(const a of document.querySelectorAll('#front a[href^="solo.html"]'))a.href=new URL(a.getAttribute('href'),location.href.replace(/[?#].*$/,'')).href};f();document.addEventListener('league',f);QZ.league?.refresh().then(f)}
+// What has been played on this television, on the way in to playing on your own, which is beside this page wherever this copy of it is. When it asks who's playing, the highlight starts on the first of them
+{const f=()=>{QZ.league?.atHome();const b=document.getElementById('family'),h=QZ.league?.family(QZ.been())||'';if(b.innerHTML!==h&&b._h!==h){const on=b.contains(document.activeElement);b._h=h;b.innerHTML=h;if(on)b.querySelector('.l-ask button,a')?.focus()}b.hidden=!h;b.parentNode.classList.toggle('fam',!!h);if(TV&&!f.on){const a=b.querySelector('.l-here a');if(a&&!$('front').hidden){f.on=1;a.focus({preventScroll:true})}}QZ.been.greet(document.querySelector('#front .own'),!!h&&QZ.league.byPlay().length+QZ.league.screens().length>0);{const L=QZ.league,no=!TV||!L?.on()||L.list().length+L.screens().length+L.asked().length>0;document.getElementById('tvfam').hidden=no;b.parentNode.classList.toggle('lone',!no)}for(const a of document.querySelectorAll('#front a[href^="solo.html"]'))a.href=new URL(a.getAttribute('href'),location.href.replace(/[?#].*$/,'')).href};f();document.addEventListener('league',f);QZ.league?.refresh().then(f)}
 addEventListener('hashchange',()=>{if(!location.hash||[5,17].includes(mark(location.hash).length))location.reload()});
 }

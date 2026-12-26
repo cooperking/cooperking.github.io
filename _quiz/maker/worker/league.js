@@ -14,8 +14,8 @@ export const TOP = {
   address: 200, results: 6,
   // Leagues, people in one, devices for a person, leagues for a person, leagues begun in a day by one address and by everybody, days without play before one is deleted, and before one that nobody has joined is
   leagues: 500, people: 20, devices: 4, each: 6, made: 6, begun: 60, idle: 60, lonely: 7,
-  // People waiting for a yes, and invitations made for one person, in one league, and how many days both last
-  waits: 6, invites: 8, stale: 14,
+  // People waiting for a yes, invitations made for one person, screens that belong to everybody, and people chosen on one of them, in one league; how many days the first two last; and how many screens can be waiting to be linked, and for how long
+  waits: 6, invites: 8, screens: 4, onscreen: 8, stale: 14, pairs: 40, pair: 15 * 60000,
   // Days somebody who has left is kept, with their scores, so that they can come back to them
   kept: 60,
   // How many have to have played before anybody is told how everyone did
@@ -52,10 +52,11 @@ const little = n => named(n.split(' ')[0]).slice(0, 16);
 // The most a head start can be, in half points for each day played
 const AHEAD = 8, FULL = 20;
 // A league is {id, j the part of its link that lets people in, at, last the last day anybody was there, by who began it, p people [{i, n name, k their devices, w weeks won, c 1 or 2 a child under 8 or 8 to 12, o who added that child, z hours ahead of UTC,
+//   y which of three steps a child under 8 is on, yl 1 when a grown-up chose it, yr how the last days went on it, out of 5, ym [the day it changed, 1 or 2 for up or down],
 //   b the day a break began, g the day they left, u who took them out when they didn't go themselves, t how many days they have played, h a day's quiz that is half done {d the day, q which questions, m the marks, - for one not reached}, e a head start [the week, half points a day], v the week that was folded last [the week, half points, days played]}],
 // t the best week everybody has had together, in half points, r the run of days on which two or more played [how many, the last of them], c how last week went for each person [the week, [[person, what for, a number]]],
-// q people who have asked to join [{i, n, k, c, d the day, no 1 when somebody said no}], i invitations for one person each [{c the last part of the link, n name, o who made it, d the day}],
-// d days {date: {person: {s half points, m marks, q which questions, a what they answered, l the day it was caught up on, r what people said of it {person: a saying}, w the day that was said when it was later, b the answers to them {person: a saying}}}}}
+// q people who have asked to join [{i, n, k, c, d the day, no 1 when somebody said no}], i invitations for one person each [{c the last part of the link, n name, o who made it, d the day}], v screens that everybody plays on [{i, k, d}],
+// d days {date: {person: {s half points, f five harder questions after a high score, in half points, m marks, q which questions, a what they answered, l the day it was caught up on, r what people said of it {person: a saying}, w the day that was said when it was later, b the answers to them {person: a saying}}}}}
 export class Leagues {
   // store: the object's storage. t: today's counts. e: how everyone did, by day. n: every league there is
   constructor(store) { this.store = store; this.t = null; }
@@ -72,12 +73,13 @@ export class Leagues {
   async list() { await this.ready(); const t = this.t; if (t.n >= TOP.all) return { no: 'today', for: this.tomorrow() }; t.n++; t.wrong++; await this.save(); return { ids: [...this.n], pause: t.wrong > 150 ? HOUR : 120000 }; }
   // b: what was asked, checked by leagues() below. k: a sum of the device's own key. a: a sum of its address
   async run(b, k, a) {
-    await this.ready(); const t = this.t, looks = ['see', 'look', 'half'].includes(b.op), lone = b.op === 'result' && !b.ids.length;
+    await this.ready(); const t = this.t, looks = ['see', 'look', 'half', 'pair'].includes(b.op), lone = b.op === 'result' && !b.ids.length;
     if (t.n >= TOP.all) return { no: 'today', of: 'any', for: this.tomorrow() }; t.n++; t.a[a] = (t.a[a] || 0) + 1;
     const no = looks && t.n > TOP.look ? { no: 'today', of: 'look', for: this.tomorrow() } : lone && t.n > TOP.alone ? { no: 'today', of: 'alone', for: this.tomorrow() } : t.a[a] > TOP.address ? { no: 'yours', for: HOUR } : !open(b.day, Date.now()) ? { no: 'day' } : null;
     if (no) { await this.save(); return no; }
     // A result from a week that is over, or from a day that hasn't come, isn't one
     b.rs = b.rs.filter(r => counts(r.day, b.day));
+    const pairs = this.pairs = b.op === 'pair' || b.op === 'link' ? await this.store.get('lp') || {} : null; if (b.op === 'pair' && b.code && pairs[b.code]?.[0] === k && pairs[b.code][2]) b.id = pairs[b.code][2];
     const put = {}, ids = b.id ? [b.id] : b.ids, got = await this.store.get(ids.map(i => 'l:' + i)), at = i => got.get('l:' + i), o = this[b.op]?.(b, k, a, at, put) || { no: 'op' };
     if (!b.as && b.rs.length) this.count(b.rs, a, put); const r = b.as ? null : b.rs.find(r => r.day === b.day) || b.rs.at(-1);
     // Every league that was asked for, as it is now and as far as this person may see it
@@ -87,9 +89,10 @@ export class Leagues {
   }
   // The person this device belongs to, and whether it's the device of whoever began the league. A second device plays for its person, and does nothing to the league
   me(l, k) { return l?.p.find(p => !p.g && p.k.includes(k)); }
-  // Whether this device may let people in: a grown-up's
-  grown(l, k) { const p = this.me(l, k); return p && !p.c ? p : null; }
   host(l, k) { const p = this.me(l, k); return !!p && l.by === p.i && p.k[0] === k; }
+  // A screen that everybody plays on, and whether this device may let people in: a grown-up's
+  screen(l, k) { return l?.v?.find(v => v.k === k); }
+  grown(l, k) { const p = this.me(l, k); return p && !p.c ? p : null; }
   // Everybody who is in it: those who have left are kept for a while, and nobody sees them
   all(l) { return l.p.filter(p => !p.g); }
   // Everybody who plays on this device: its own person, the children that person added, and for a child the others who were added by the same person
@@ -104,7 +107,7 @@ export class Leagues {
       for (const i of this.won(l, w).who) { const p = l.p.find(p => p.i === i); if (p) p.w = (p.w || 0) + 1; } l.t = Math.max(l.t || 0, this.sum(l, w)); l.r = this.unbroken(l, add(w, 6));
       for (const p of l.p) { const n = this.week(l, w, p.i); if (n[1]) p.v = [w, ...n]; } for (let n = 0; n < 7; n++) delete l.d[add(w, n)];
     }
-    for (const [d, x] of Object.entries(l.d)) if (d < old) for (const i in x) x[i] = { s: x[i].s };
+    for (const [d, x] of Object.entries(l.d)) if (d < old) for (const i in x) x[i] = { s: x[i].s, ...(x[i].f ? { f: x[i].f } : {}) };
     for (const f of ['q', 'i']) if (l[f]) { l[f] = l[f].filter(x => x.d >= add(now, -TOP.stale)); if (!l[f].length) delete l[f]; }
     this.drop_(l, l.p.filter(p => p.g && p.g < add(now, -TOP.kept) && !l.p.some(x => !x.g && x.o === p.i)).map(p => p.i)); put['l:' + l.id] = l;
   }
@@ -113,20 +116,20 @@ export class Leagues {
   // One person's week: [half points in all, days played]
   week(l, w, i) { if (l.p.find(p => p.i === i)?.v?.[0] === w) return l.p.find(p => p.i === i).v.slice(1); const d = seven(w).map(d => l.d[d]?.[i]?.s).filter(s => s !== undefined); return [d.reduce((a, b) => a + b, 0), d.length]; }
   // What everybody made together in a week, with no day after `to`. What somebody made before they left still counts, unless they were taken out
-  sum(l, w, to = '9') { const on = new Set(l.p.filter(p => !p.u).map(p => p.i)); let n = 0; for (const d of seven(w)) { if (d <= to) for (const [i, x] of Object.entries(l.d[d] || {})) if (on.has(i)) n += x.s; } return n; }
+  sum(l, w, to = '9') { const on = new Set(l.p.filter(p => !p.u).map(p => p.i)); let n = 0; for (const d of seven(w)) { if (d <= to) for (const [i, x] of Object.entries(l.d[d] || {})) if (on.has(i)) n += x.s + (x.f || 0); } return n; }
   // The run of days on which two people or more played, up to a day: [how many, the last of them]. One day without doesn't end it, and two in a row do
   unbroken(l, to) {
     let [n, last] = l.r || [0, '']; const gap = (a, b) => (Date.parse(b) - Date.parse(a)) / DAY;
     for (const d of Object.keys(l.d).sort()) if (d > last && d <= to && Object.keys(l.d[d]).length > 1) { n = last && gap(last, d) <= 2 ? n + 1 : 1; last = d; } return [n, last];
   }
-  // How a week went for each person, one thing for everybody who played in it: [[person, what for, a number]]. won: the best five days. up: the most better than the week before, in half points a day. only: questions nobody else knew. full: days with full marks. days: played on every day. beat: did better than the winner on a day, ten times by how much and then which day it was. late: days caught up on. top: their best day, ten times its half points and then which day it was
+  // How a week went for each person, one thing for everybody who played in it: [[person, what for, a number]]. won: the best five days. up: the most better than the week before, in half points a day. only: questions nobody else knew. full: days with full marks. five: half points from the five harder ones. days: played on every day. beat: did better than the winner on a day, ten times by how much and then which day it was. late: days caught up on. top: their best day, ten times its half points and then which day it was
   shine(l, w) {
     const all = this.all(l), had = p => this.week(l, w, p.i), on = all.filter(p => had(p)[1]), won = this.won(l, w).who, out = [], give = (p, k, n) => { if (p && !out.some(x => x[0] === p.i)) out.push([p.i, k, n]); }, days = seven(w).map(d => l.d[d] || {}), prev = add(w, -7);
     for (const i of won) give(all.find(p => p.i === i), 'won', this.table(l, w).find(x => x.i === i).s);
     const most = (f, least, k) => { const x = on.filter(p => !out.some(o => o[0] === p.i)).map(p => [p, f(p)]).sort((a, b) => b[1] - a[1]); if (x[0]?.[1] >= least) for (const [p, n] of x) if (n === x[0][1]) give(p, k, n); };
     most(p => { const [a, n] = had(p), [b, m] = this.week(l, prev, p.i); return n > 2 && m > 2 ? Math.round(a / n - b / m) : 0; }, 1, 'up');
     most(p => days.reduce((c, d) => { const x = d[p.i], others = Object.entries(d).filter(([i, y]) => i !== p.i && y.m && y.q === x?.q); return c + (x?.m && others.length > 1 ? [...x.m].filter((m, q) => m === '2' && others.every(([, y]) => y.m[q] === '0')).length : 0); }, 0), 1, 'only');
-    most(p => days.filter(d => d[p.i]?.s === FULL).length, 1, 'full'); for (const p of on) if (had(p)[1] === 7) give(p, 'days', 7);
+    most(p => days.filter(d => d[p.i]?.s === FULL).length, 1, 'full'); most(p => days.reduce((n, d) => n + (d[p.i]?.f || 0), 0), 1, 'five'); for (const p of on) if (had(p)[1] === 7) give(p, 'days', 7);
     for (const p of on) { const b = won.length ? days.map((d, n) => [(d[p.i]?.s ?? -99) - (d[won[0]]?.s ?? 99), n]).sort((a, b) => b[0] - a[0])[0] : [0]; if (b[0] > 0) give(p, 'beat', b[0] * 10 + b[1]); const late = days.filter(d => d[p.i]?.l).length; if (late) give(p, 'late', late); }
     for (const p of on) { const b = days.map((d, n) => [d[p.i]?.s ?? -1, n]).sort((a, b) => b[0] - a[0])[0]; give(p, 'top', b[0] * 10 + b[1]); } return out;
   }
@@ -144,31 +147,42 @@ export class Leagues {
   }
   // What one person may see on their day: `got` how today went, `days` how the days before it went, this week's and yesterday, and only the ones they have finished themselves.
   // Of the others: who has played today, and the scores of days gone by. late: [day, person, when they caught up]. seen: the last day anybody was there. at: the day it began.
-  // wait: this device has asked to join, and nothing else is told. ask: who is waiting for a yes [person, name, a child's group, the day, whether somebody here has that name]. p: [person, name, a child's group, whether they play on this device]. k: for each child here who has played today, everybody's score. off: who is having a break, and since when. left: [person, name, the day, who took them out, whether this person can put them back]. up: head starts this week. may: the head start this person can take. sum: together this week, the best week, the run of days. two: this person has another device. h: a quiz that was left half done
+  // p: [person, name, a child's group, whether they play on this device, which of four steps their questions are on]. screen: this is a screen that everybody plays on, and nobody in particular. ask: who is waiting for a yes [person, name, a child's group, the day, whether somebody here has that name]. tv: the screens. hard: this week's harder fives [person, how many, half points]. ym, yl: children here whose step has just changed, and whose was chosen. k: for each child here who has played today, everybody's score. off: who is having a break, and since when. left: [person, name, the day, who took them out, whether this person can put them back]. up: head starts this week. may: the head start this person can take. sum: together this week, the best week, the run of days. two: this person has another device. h: a quiz that was left half done
   // out: whoever looks isn't in it any more: the day, who took them out, and who is in it
   view(l, id, k, day) {
     if (!l) return { id, gone: 1 };
-    const asked = !this.me(l, k) && l?.q?.find(x => x.k === k); if (asked) return { id, wait: { d: asked.d, ...(asked.no ? { no: 1 } : {}) } }; const mine = this.mine(l, k), was = l.p.find(p => p.g && p.k.includes(k)), me = this.me(l, k) || mine[0], all = this.all(l), called = i => l.p.find(p => p.i === i)?.n || '', gone = was && !this.me(l, k) ? { d: was.g, ...(was.u ? { by: called(was.u) } : {}) } : null; if (!me) return gone ? { id, out: { ...gone, p: all.filter(p => !p.c).map(p => p.n).slice(0, 5) } } : { id, gone: 1 };
+    const mine = this.mine(l, k), was = l.p.find(p => p.g && p.k.includes(k)), me = this.me(l, k) || mine[0] || (this.screen(l, k) ? { i: '', k: [] } : null), all = this.all(l), called = i => l.p.find(p => p.i === i)?.n || '', gone = was && !this.me(l, k) ? { d: was.g, ...(was.u ? { by: called(was.u) } : {}) } : null; const asked = !me && l.q?.find(x => x.k === k); if (asked) return { id, wait: { d: asked.d, ...(asked.c ? { c: 1 } : {}), ...(asked.no ? { no: 1 } : {}) } }; if (!me) return gone ? { id, out: { ...gone, p: all.filter(p => !p.c).map(p => p.n).slice(0, 5) } } : { id, gone: 1 };
     const on = l.d[day] || {}, had = on[me.i], week = monday(day), won = this.won(l, add(week, -7)), wins = {}, before = [...new Set(Object.keys(l.d).filter(d => d < add(week, -7)).map(monday))], older = before.map(w => this.won(l, w).who), back = [...new Set([add(day, -1), ...seven(week).filter(d => d < day)])].sort(), here = new Set(all.map(p => p.i));
     for (const p of all) { const w = (p.w || 0) + (won.who.includes(p.i) ? 1 : 0) + older.filter(who => who.includes(p.i)).length; if (w) wins[p.i] = w; }
     // Whoever has other questions is seen by their score alone
-    const show = d => Object.fromEntries(Object.entries(d).filter(([i]) => here.has(i)).map(([i, x]) => [i, { s: x.s, ...(x.m && (!me.c || x.m.length === 5) ? { m: x.m, q: x.q } : {}), ...(x.a && !me.c ? { a: x.a } : {}), ...(x.l && x.l <= day ? { l: x.l } : {}), ...(x.r ? { r: x.r } : {}), ...(x.w ? { w: x.w } : {}), ...(x.b ? { b: x.b } : {}) }]));
+    const show = d => Object.fromEntries(Object.entries(d).filter(([i]) => here.has(i)).map(([i, x]) => [i, { s: x.s, ...(x.m && (!me.c || x.m.length === 5) ? { m: x.m, q: x.q } : {}), ...(x.a && !me.c ? { a: x.a } : {}), ...(x.l && x.l <= day ? { l: x.l } : {}), ...(x.r ? { r: x.r } : {}), ...(x.w ? { w: x.w } : {}), ...(x.b ? { b: x.b } : {}), ...(x.f !== undefined ? { f: x.f } : {}) }]));
     const days = Object.fromEntries(back.filter(d => l.d[d]?.[me.i]).map(d => [d, show(l.d[d])])), late = back.flatMap(d => Object.entries(l.d[d] || {}).filter(([i, x]) => here.has(i) && x.l && x.l <= day).map(([i, x]) => [d, i, x.l]));
     const kids = Object.fromEntries(mine.filter(p => p.c && on[p.i]).map(p => [p.i, Object.fromEntries(Object.entries(on).filter(([i]) => here.has(i)).map(([i, x]) => [i, x.s]))])), off = all.filter(p => p.b).map(p => [p.i, p.b]), host = this.host(l, k), left = l.p.filter(p => p.g).map(p => [p.i, p.n, p.g, p.u ? called(p.u) : '', p.u && (host || p.u === me.i) ? 1 : 0]).filter(x => x[4] || x[2] >= add(day, -7));
-    const sums = before.map(w => this.sum(l, w)), lastly = this.sum(l, add(week, -7)), top = Math.max(l.t || 0, ...sums), run = this.unbroken(l, day), up = all.filter(p => p.e?.[0] === week).map(p => [p.i, p.e[1]]), may = this.behind(l, me, day);
+    const sums = before.map(w => this.sum(l, w)), lastly = this.sum(l, add(week, -7)), top = Math.max(l.t || 0, ...sums), run = this.unbroken(l, day), up = all.filter(p => p.e?.[0] === week).map(p => [p.i, p.e[1]]), may = me.i ? this.behind(l, me, day) : 0, sofar = had ? day : add(day, -1), here_ = had ? 0 : mine.reduce((n, p) => n + (on[p.i] ? on[p.i].s : 0), 0), up_ = !!me.i && !me.c;
+    const hard = all.map(p => [p.i, ...seven(week).filter(d => d <= sofar).reduce(([n, t], d) => l.d[d]?.[p.i]?.f === undefined ? [n, t] : [n + 1, t + l.d[d][p.i].f], [0, 0])]).filter(x => x[1]);
     return {
-      id, j: l.j, at: l.at, day, me: me.i, ...(host ? { host: 1 } : {}), ...(gone ? { out: gone } : {}), p: all.map(p => p.c ? [p.i, p.n, p.c, mine.includes(p) ? 1 : 0] : [p.i, p.n]), on: Object.keys(on).filter(i => here.has(i)), ...(had ? { got: show(on) } : {}), days, ...(late.length ? { late } : {}), seen: l.last > day ? day : l.last,
+      id, j: l.j, at: l.at, day, me: me.i, ...(host ? { host: 1 } : {}), ...(gone ? { out: gone } : {}), ...(me.i ? {} : { screen: 1 }), p: all.map(p => p.c ? [p.i, p.n, p.c, mine.includes(p) ? 1 : 0, p.c === 2 ? 4 : p.y || 2] : [p.i, p.n]), on: Object.keys(on).filter(i => here.has(i)), ...(had ? { got: show(on) } : {}), days, ...(late.length ? { late } : {}), seen: l.last > day ? day : l.last,
       ...(Object.keys(kids).length ? { k: kids } : {}), ...(off.length ? { off } : {}), ...(left.length ? { left } : {}), ...(up.length ? { up } : {}), ...(may ? { may } : {}), ...(me.k.length > 1 ? { two: 1 } : {}), ...(me.h && me.h.d >= add(day, -7) && !l.d[me.h.d]?.[me.i] ? { h: me.h } : {}), ...(me.t ? { t: me.t } : {}), ...(mine.some(p => p.c && p.t) ? { n: Object.fromEntries(mine.filter(p => p.c && p.t).map(p => [p.i, p.t])) } : {}),
-      ...(this.grown(l, k) && l.q?.some(x => !x.no) ? { ask: l.q.filter(x => !x.no).map(x => [x.i, x.n, x.c || 0, x.d, all.some(p => p.n.toLowerCase() === x.n.toLowerCase()) ? 1 : 0]) } : {}),
-      sum: [this.sum(l, week, had ? day : add(day, -1)), Math.max(top, lastly), Date.parse(day) - Date.parse(run[1] || 0) <= 2 * DAY ? run[0] : 0],
+      ...(hard.length ? { hard } : {}), ...(up_ && l.q?.some(x => !x.no) ? { ask: l.q.filter(x => !x.no).map(x => [x.i, x.n, x.c || 0, x.d, all.some(p => p.n.toLowerCase() === x.n.toLowerCase()) ? 1 : 0]) } : {}), ...(up_ && l.v?.length ? { tv: l.v.map(v => [v.i, v.d]) } : {}),
+      ...(mine.some(p => p.ym?.[0] >= add(day, -1)) ? { ym: Object.fromEntries(mine.filter(p => p.ym?.[0] >= add(day, -1)).map(p => [p.i, p.ym[1]])) } : {}), ...(mine.some(p => p.yl) ? { yl: mine.filter(p => p.yl).map(p => p.i) } : {}),
+      sum: [this.sum(l, week, sofar) + here_, Math.max(top, lastly), Date.parse(day) - Date.parse(run[1] || 0) <= 2 * DAY ? run[0] : 0],
       week: this.table(l, week, had ? day : add(day, -1)), ...(won.who.length ? { last: { ...won, me: this.table(l, add(week, -7)).find(x => x.i === me.i)?.s || 0, sum: lastly, ...(top ? { top } : {}), x: l.c?.[0] === add(week, -7) ? l.c[1].filter(x => here.has(x[0])) : this.shine(l, add(week, -7)) } } : {}), wins
     };
   }
   // Puts a result into a league. The first one of a day stands, and whoever plays is back from their break. A child has five questions, worth twice as much each
+  // x: five harder ones, after nine or more. They are the family's, and not in the table
   enter(l, p, r, day) {
+    if (r.x) { const d = l.d[r.day]?.[p.i]; if (p.c || !d || d.s < 18 || d.f !== undefined || r.m.length !== 5) return false; d.f = halves(r.m); return true; }
     if (!!p.c !== (r.m.length === 5)) return false; const d = l.d[r.day] ||= {}; if (d[p.i]) return false;
-    d[p.i] = { s: halves(r.m) * (p.c ? 2 : 1), m: r.m, q: r.set, ...(r.a && !p.c ? { a: r.a } : {}), ...(r.late && r.day < day ? { l: day } : {}) }; p.t = (p.t || 0) + 1; delete p.b; if (p.h?.d === r.day) delete p.h; if (day > l.last) l.last = day; return true;
+    d[p.i] = { s: halves(r.m) * (p.c ? 2 : 1), m: r.m, q: r.set, ...(r.a && !p.c ? { a: r.a } : {}), ...(r.late && r.day < day ? { l: day } : {}) }; p.t = (p.t || 0) + 1; delete p.b; if (p.c) this.step(p, halves(r.m) / 2, day); if (p.h?.d === r.day) delete p.h; if (day > l.last) l.last = day; return true;
   }
+
+  // Which questions a child has goes up after two days with all five right or three with nearly all, and down after days with hardly any, unless a grown-up has chosen
+  step(p, n, day) {
+    const l = p.yr = [...(p.yr || []), n].slice(-3), last = k => l.length >= k ? l.slice(-k).reduce((a, b) => a + b, 0) / k : null, at = p.c === 2 ? 4 : p.y || 2; if (p.yl) return;
+    const to = last(2) === 5 || last(3) >= 4.5 ? at + 1 : last(2) !== null && last(2) <= 1 || last(3) !== null && last(3) <= 2 ? at - 1 : at; if (to === at || to < 1 || to > 4) return; this.set(p, to); p.ym = [day, to > at ? 1 : 2];
+  }
+  set(p, to) { p.c = to === 4 ? 2 : 1; if (to === 4) delete p.y; else p.y = to; delete p.yr; }
 
   // ---- What can be asked
   see() { return {}; }
@@ -185,7 +199,7 @@ export class Leagues {
   // What somebody with the link sees before they join: no names, but for an invitation made for one person, which has theirs and whose it is
   look(b, k, a, at) {
     const l = at(b.id); if (!l || l.j !== b.j) return { no: 'gone' }; const me = this.me(l, k), left = !me && l.p.find(p => p.g && !p.u && p.k.includes(k)), v = !me && this.invited(l, b), q = !me && l.q?.find(x => x.k === k);
-    return { ...(me ? { in: 1 } : {}), ...(left ? { was: left.n } : {}), ...(v ? { n: v.n, by: l.p.find(p => p.i === v.o)?.n || '' } : {}), ...(q ? { waits: q.no ? 2 : 1 } : {}), ...(this.all(l).length >= TOP.people ? { full: 1 } : {}) };
+    return { ...(me || this.screen(l, k) ? { in: 1 } : {}), ...(left ? { was: left.n } : {}), ...(v ? { n: v.n, by: l.p.find(p => p.i === v.o)?.n || '' } : {}), ...(q ? { waits: q.no ? 2 : 1 } : {}), ...(this.all(l).length >= TOP.people ? { full: 1 } : {}) };
   }
   invited(l, b) { return b.v ? l.i?.find(x => x.c === b.v && x.d >= add(b.day, -TOP.stale)) : null; }
   // An invitation for one person, who comes straight in with it, once
@@ -194,31 +208,41 @@ export class Leagues {
   room(l) { if (this.all(l).length >= TOP.people) return false; if (l.p.length >= TOP.people) this.drop_(l, [l.p.filter(p => p.g).sort((a, b) => a.g < b.g ? -1 : 1)[0].i]); return true; }
   // Somebody who had left is in it again, with everything they had
   again(l, p) { if (!p.g || this.all(l).length >= TOP.people) return !p.g; const by = p.u; for (const x of l.p) if (x === p || by && x.o === p.i && x.u === by) { delete x.g; delete x.u; } if (!this.all(l).some(x => x.i === l.by)) l.by = p.i; return true; }
-  // by: a sum of the key of somebody who plays on the same device. Whoever has neither that nor an invitation of their own waits for a yes
+  // by: a sum of the key of somebody who plays on the same device, or of the screen it is on. Whoever has neither that nor an invitation of their own waits for a yes
   join(b, k, a, at, put) {
     const l = at(b.id); if (!l || l.j !== b.j) return { no: 'gone' }; if (!b.n) return { no: 'name' };
     let p = this.me(l, k); const n = b.c ? little(b.n) : b.n, v = this.invited(l, b), left = l.p.some(p => p.g && !p.u && p.k.includes(k) && p.n.toLowerCase() === n.toLowerCase());
-    if (!p && !left && !v && !(b.by && this.me(l, b.by))) return this.asks(l, b, k, n, put);
-    if (!p) { const o = this.admit(l, { n, k, c: b.c }, b.same); if (o.no) return o; p = o; } if (v) l.i = l.i.filter(x => x !== v); if (l.q) l.q = l.q.filter(x => x.k !== k);
+    if (!p && !left && !v && !(b.by && (this.me(l, b.by) || this.screen(l, b.by)))) return this.asks(l, b, k, n, put);
+    if (!p) { const o = this.admit(l, { n, k, c: b.c, y: b.y }, b.same); if (o.no) return o; p = o; const s = b.by && this.screen(l, b.by); if (s) s.u = [...(s.u || []), k].slice(-TOP.onscreen); } if (v) l.i = l.i.filter(x => x !== v); if (l.q) l.q = l.q.filter(x => x.k !== k);
     for (const r of b.rs) this.enter(l, p, r, b.day); if (b.z !== undefined) p.z = b.z; this.keep(l, put); return {};
   }
+  // A screen is nobody's any more, and neither is anybody who was chosen on it
+  dark(l, s) { l.v = l.v.filter(v => v !== s); for (const p of l.p) p.k = p.k.filter(x => !s.u?.includes(x)); }
   // Puts somebody in: a person that nobody is, or another device of somebody who is in it, or was
-  admit(l, { n, k, c }, same) {
+  admit(l, { n, k, c, y }, same) {
     const twin = l.p.find(p => p.n.toLowerCase() === n.toLowerCase()); if (twin) { if (!same) return { no: 'taken', ...(twin.g ? { was: twin.g } : {}) }; if (!this.again(l, twin)) return { no: 'full' }; delete twin.b; if (twin.k.includes(k)) twin.k.splice(twin.k.indexOf(k), 1); if (twin.k.length >= TOP.devices) twin.k.splice(1, 1); twin.k.push(k); return twin; }
-    if (!this.room(l)) return { no: 'full' }; let i = pick(4); while (l.p.some(p => p.i === i)) i = pick(4); const p = { i, n, k: [k], ...(c ? { c } : {}) }; l.p.push(p); return p;
+    if (!this.room(l)) return { no: 'full' }; let i = pick(4); while (l.p.some(p => p.i === i)) i = pick(4); const p = { i, n, k: [k], ...(c ? { c, ...(c === 1 && y ? { y } : {}) } : {}) }; l.p.push(p); return p;
   }
   // Somebody new asks. A page from before this could be asked for is told to try again later
   asks(l, b, k, n, put) {
     if (!b.w) return { no: 'wait' }; const q = l.q ||= [], x = q.find(x => x.k === k); if (x) { if (x.no) return { waits: 2 }; Object.assign(x, { n, d: b.day }); if (b.c) x.c = b.c; else delete x.c; }
-    else { if (q.filter(x => !x.no).length >= TOP.waits || this.all(l).length >= TOP.people) return { no: 'full' }; if (q.length >= TOP.waits * 2) q.splice(q.findIndex(x => x.no), 1); q.push({ i: pick(4), n, k, d: b.day, ...(b.c ? { c: b.c } : {}) }); } this.keep(l, put); return { waits: 1 };
+    else { if (q.filter(x => !x.no).length >= TOP.waits || this.all(l).length >= TOP.people) return { no: 'full' }; if (q.length >= TOP.waits * 2) q.splice(q.findIndex(x => x.no), 1); q.push({ i: pick(4), n, k, d: b.day, ...(b.c ? { c: b.c, ...(b.y ? { y: b.y } : {}) } : {}) }); } this.keep(l, put); return { waits: 1 };
   }
   // A grown-up in it says yes or no to somebody who has asked. Somebody with the name of one who is in it is another device of theirs
   allow(b, k, a, at, put) { const l = at(b.id), x = l?.q?.find(x => x.i === b.to && !x.no); if (!this.grown(l, k)) return { no: 'gone' }; if (!x) return {}; if (!b.on) x.no = 1; else { const o = this.admit(l, x, true); if (o.no) return o; l.q = l.q.filter(y => y !== x); } this.keep(l, put); return {}; }
+  // A screen gets five letters to show, and asks with them whether anybody has said yes. Somebody who is in a league gives the letters, and the screen is everybody's in it
+  pair(b, k, a, at, put) {
+    const l = this.pairs, now = Date.now(); if (b.id) { delete l[b.code]; put.lp = l; return {}; } if (b.code && l[b.code]?.[0] === k && l[b.code][1] > now) return { code: b.code };
+    for (const c in l) if (l[c][1] < now || l[c][0] === k) delete l[c]; if (Object.keys(l).length >= TOP.pairs) return { no: 'full' }; let c; do c = [...crypto.getRandomValues(new Uint32Array(5))].map(x => 'BCDFGHJKLMNPQRSTVWXZ'[x % 20]).join(''); while (l[c]); l[c] = [k, now + TOP.pair]; put.lp = l; return { code: c };
+  }
+  link(b, k, a, at, put) { const l = at(b.id), x = this.pairs[b.code]; if (!this.grown(l, k)) return { no: 'gone' }; if (!x || x[1] < Date.now()) return { no: 'code' }; l.v = [...(l.v || []).filter(v => v.k !== x[0]), { i: pick(4), k: x[0], d: b.day }].slice(-TOP.screens); x[2] = l.id; put.lp = this.pairs; this.keep(l, put); return {}; }
+  // Which questions a child has: one of four steps, which stays until somebody changes it, or none, and it goes up and down by itself again
+  level(b, k, a, at, put) { const l = at(b.id), p = this.grown(l, k), x = p && this.all(l).find(x => x.i === b.to && x.c && (x.o === p.i || this.host(l, k) || !x.o)); if (!x) return { no: 'gone' }; if (b.y) { this.set(x, b.y); x.yl = 1; } else { delete x.yl; delete x.yr; } delete x.ym; this.keep(l, put); return {}; }
   // A child, added by somebody who is in it, who plays for them on their own device
   child(b, k, a, at, put) {
     const l = at(b.id), p = this.me(l, k), n = b.n && little(b.n); if (!p || p.c) return { no: 'gone' }; if (!n || !b.c) return { no: 'name' }; const was = l.p.find(p => p.n.toLowerCase() === n.toLowerCase()); if (was && !(was.g && was.o === p.i)) return { no: 'taken' }; if (this.all(l).filter(x => x.o === p.i).length >= TOP.children) return { no: 'full' };
-    if (was) { if (!this.again(l, was)) return { no: 'full' }; was.c = b.c; this.keep(l, put); return {}; } if (!this.room(l)) return { no: 'full' };
-    let i = pick(4); while (l.p.some(p => p.i === i)) i = pick(4); l.p.push({ i, n, k: [], c: b.c, o: p.i }); this.keep(l, put); return {};
+    if (was) { if (!this.again(l, was)) return { no: 'full' }; was.c = b.c; if (b.c === 1 && b.y) was.y = b.y; else delete was.y; this.keep(l, put); return {}; } if (!this.room(l)) return { no: 'full' };
+    let i = pick(4); while (l.p.some(p => p.i === i)) i = pick(4); l.p.push({ i, n, k: [], c: b.c, ...(b.c === 1 && b.y ? { y: b.y } : {}), o: p.i }); this.keep(l, put); return {};
   }
   // Another name for the same person
   name(b, k, a, at, put) { const l = at(b.id), p = this.me(l, k); if (!p) return { no: 'gone' }; if (!b.n) return { no: 'name' }; if (l.p.some(x => x !== p && x.n.toLowerCase() === b.n.toLowerCase())) return { no: 'taken' }; p.n = p.c ? little(b.n) : b.n; this.keep(l, put); return {}; }
@@ -233,13 +257,13 @@ export class Leagues {
   rest(b, k, a, at, put) { const l = at(b.id), p = b.to ? this.mine(l, k).find(p => p.i === b.to) : this.me(l, k); if (!p) return { no: 'gone' }; if (b.on) p.b ||= b.day; else delete p.b; this.keep(l, put); return {}; }
   // Whoever leaves takes only themselves. What they did is kept, and so is the device they left on, until they come back. Another of their devices only stops showing the league. One that nobody else has ever been in goes at once
   leave(b, k, a, at, put) {
-    const l = at(b.id), p = this.me(l, k); if (!p) return {}; if (p.o || p.k[0] !== k) { p.k = p.k.filter(x => x !== k); this.keep(l, put); return {}; }
+    const l = at(b.id), p = this.me(l, k); if (this.screen(l, k)) { this.dark(l, this.screen(l, k)); this.keep(l, put); return {}; } if (!p) return {}; if (p.o || p.k[0] !== k) { p.k = p.k.filter(x => x !== k); this.keep(l, put); return {}; }
     if (l.p.length === 1) { this.n.delete(l.id); put.ln = [...this.n]; this.drop = 'l:' + l.id; l.p = []; return {}; } this.away(l, [p], b.day); this.keep(l, put); return {};
   }
   away(l, ps, day, by) { for (const p of ps) { p.g = day; if (by) p.u = by; else delete p.u; delete p.b; } if (ps.some(p => p.i === l.by)) l.by = (this.all(l).find(p => !p.c) || this.all(l)[0])?.i || l.by; }
   // Whoever began it takes somebody out, with any children that person added, and the link they had stops working. Anybody takes out a child they added. Both are told, and it can be undone
   out(b, k, a, at, put) {
-    const l = at(b.id), p = this.me(l, k), x = l && this.all(l).find(x => x.i === b.to); if (!p) return { no: 'gone' }; if (!x || x === p) return {}; if (x.o === p.i) { this.away(l, [x], b.day, p.i); this.keep(l, put); return {}; }
+    const l = at(b.id), p = this.me(l, k), x = l && this.all(l).find(x => x.i === b.to); if (!p) return { no: 'gone' }; const s = !p.c && l.v?.find(v => v.i === b.to); if (s) { this.dark(l, s); this.keep(l, put); return {}; } if (!x || x === p) return {}; if (x.o === p.i) { this.away(l, [x], b.day, p.i); this.keep(l, put); return {}; }
     if (!this.host(l, k)) return {}; l.j = pick(6); this.away(l, [x, ...this.all(l).filter(y => y.o === x.i)], b.day, p.i); this.keep(l, put); return {};
   }
   // Somebody who left on this device comes back, or somebody who was taken out is put back by whoever did it or whoever began it
@@ -275,30 +299,30 @@ export class Leagues {
 
 // ---- The Worker's side. know: what this copy of the Worker remembers {no: {what: [why, until]}, ids, gone, asks, at, pause}
 export const fresh = () => ({ no: {}, ids: new Set(), asks: 5, at: 0, pause: 120000 });
-const OPS = new Set(['see', 'result', 'start', 'look', 'join', 'name', 'react', 'leave', 'out', 'child', 'rest', 'back', 'ahead', 'half', 'invite', 'allow']), ONE = ['look', 'join', 'name', 'react', 'leave', 'out', 'child', 'rest', 'back', 'ahead', 'invite', 'allow'];
+const OPS = new Set(['see', 'result', 'start', 'look', 'join', 'name', 'react', 'leave', 'out', 'child', 'rest', 'back', 'ahead', 'half', 'invite', 'allow', 'pair', 'link', 'level']), ONE = ['look', 'join', 'name', 'react', 'leave', 'out', 'child', 'rest', 'back', 'ahead', 'invite', 'allow', 'link', 'level'];
 // One day's result, or null when nobody could have it. A page from before a week could be caught up sends one as `r`
 function result(r) {
   if (!r || typeof r !== 'object' || !DATE.test(r.day) || Number.isNaN(Date.parse(r.day)) || !MARKS.test(r.m) || !/^[^3]*(3[^3]*){0,3}$/.test(r.m) || !/^[a-z0-9]{1,8}$/.test(r.set) || !(r.ms >= TOP.quick * r.m.length / 10)) return null;
   if (r.a !== undefined && !(Array.isArray(r.a) && r.a.length === r.m.length && r.a.every(t => typeof t === 'string' && SAID.test(t)))) return null;
-  return { day: r.day, m: r.m, set: r.set, ...(r.had ? { had: 1 } : {}), ...(r.late ? { late: 1 } : {}), ...(r.a?.some(t => t) ? { a: r.a } : {}) };
+  return { day: r.day, m: r.m, set: r.set, ...(r.x === 1 && r.m.length === 5 ? { x: 1 } : {}), ...(r.had ? { had: 1 } : {}), ...(r.late ? { late: 1 } : {}), ...(r.a?.some(t => t) ? { a: r.a } : {}) };
 }
 // What was asked, if it makes sense, with nothing in it that wasn't asked for. A result nobody could have is refused
 export function asked(b) {
   if (!b || typeof b !== 'object' || !OPS.has(b.op) || !KEY.test(b.me) || !DATE.test(b.day) || Number.isNaN(Date.parse(b.day))) return null; const o = { op: b.op, day: b.day, ids: [] };
   if (b.ids !== undefined) { if (!Array.isArray(b.ids) || b.ids.length > TOP.each || !b.ids.every(i => ID.test(i))) return null; o.ids = [...new Set(b.ids)]; }
   if (b.id !== undefined) { if (!ID.test(b.id)) return null; o.id = b.id; } if (ONE.includes(b.op) !== !!o.id) return null;
-  const rs = b.rs === undefined ? b.r ? [b.r] : [] : b.rs; if (!Array.isArray(rs) || rs.length > 8) return null; o.rs = rs.map(result); if (o.rs.includes(null) || new Set(o.rs.map(r => r.day)).size !== rs.length || b.op === 'result' && !rs.length) return null;
+  const rs = b.rs === undefined ? b.r ? [b.r] : [] : b.rs; if (!Array.isArray(rs) || rs.length > 8) return null; o.rs = rs.map(result); if (o.rs.includes(null) || new Set(o.rs.map(r => r.day + (r.x || ''))).size !== rs.length || b.op === 'result' && !rs.length) return null;
   if (b.as !== undefined) { if (b.op !== 'result' || !o.ids.length || !Array.isArray(b.as) || b.as.length !== o.ids.length || !b.as.every(i => /^[a-z0-9]{4}$/.test(i))) return null; o.as = b.as; }
   if (typeof b.z === 'number' && b.z >= -12 && b.z <= 14) o.z = Math.round(b.z * 4) / 4; if (b.c === 1 || b.c === 2) o.c = b.c; if (Number.isInteger(b.k) && b.k > 0 && b.k <= SAYINGS) o.k = b.k; if (b.back === true) o.back = true; if (b.on === true) o.on = true;
   if (b.op === 'half') { const h = b.h; if (!h || !DATE.test(h.d) || Number.isNaN(Date.parse(h.d)) || !/^[0-3-]{10}$/.test(h.m) || !/[0-3]/.test(h.m) || !h.m.includes('-') || !/^[a-z0-9]{1,8}$/.test(h.q)) return null; o.h = { d: h.d, q: h.q, m: h.m }; } if (b.of !== undefined) { if (!DATE.test(b.of)) return null; o.of = b.of; }
-  if (typeof b.j === 'string') o.j = b.j.slice(0, 10); if (typeof b.to === 'string') o.to = b.to.slice(0, 8); if (b.same === true) o.same = true; if (b.w === 1) o.w = 1; if (typeof b.v === 'string' && /^[a-z0-9]{6}$/.test(b.v)) o.v = b.v; if (KEY.test(b.by)) o.by = b.by; o.n = named(b.n);
+  if (typeof b.j === 'string') o.j = b.j.slice(0, 10); if (typeof b.to === 'string') o.to = b.to.slice(0, 8); if (b.same === true) o.same = true; if (b.w === 1) o.w = 1; if (typeof b.v === 'string' && /^[a-z0-9]{6}$/.test(b.v)) o.v = b.v; if (typeof b.code === 'string' && /^[A-Z]{5}$/.test(b.code)) o.code = b.code; if (KEY.test(b.by)) o.by = b.by; if (Number.isInteger(b.y) && b.y > 0 && b.y < 5) o.y = b.y; o.n = named(b.n);
   if (b.all && /^[a-z0-9]{1,8}$/.test(b.set) && Number.isInteger(b.s) && b.s >= 0 && b.s <= 20) Object.assign(o, { all: 1, set: b.set, s: b.s }); return o;
 }
 // tools: json makes an answer, ip is the address, often() and still() remember who asks too much, sha makes a sum
 export async function leagues(req, env, know, { json, ip, often, until, still, sha }) {
   if (req.method !== 'POST') return json({ error: 'path' }, 404); const text = await req.text(); if (text.length > TOP.size) return json({ error: 'size' }, 413);
   const raw = JSON.parse(text), b = asked(raw); let lost = []; if (!b) return json({ error: 'league' }, 400);
-  const now = Date.now(), kind = ['see', 'look', 'half'].includes(b.op) ? 'look' : b.op === 'result' && !b.ids.length ? 'alone' : 'any', no = [know.no.any, know.no[kind]].find(x => x?.[1] > now); if (no) return json({ no: no[0] });
+  const now = Date.now(), kind = ['see', 'look', 'half', 'pair'].includes(b.op) ? 'look' : b.op === 'result' && !b.ids.length ? 'alone' : 'any', no = [know.no.any, know.no[kind]].find(x => x?.[1] > now); if (no) return json({ no: no[0] });
   if (still('league ' + ip)) return json({ no: 'yours' }); if (often('league ' + ip, 30)) return json({ no: 'fast' });
   const purse = env.PURSE.get(env.PURSE.idFromName('purse')), ids = [...b.ids, ...(b.id ? [b.id] : [])];
   // A league this copy doesn't know wakes nothing until the list has been fetched again, five times quickly and then every two minutes

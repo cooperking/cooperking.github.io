@@ -1,7 +1,7 @@
 # What the new address has besides the pages: their heads, headers, icons, the picture shown with a link, and robots.txt. build.py uses it with --new
 import json,os,re,shutil
 here=os.path.dirname(os.path.abspath(__file__))
-WORDS='Quizzes for people who aren’t in the same room. Play together live, a few minutes a day as a family, or on your own. Nothing to install.'
+WORDS='Quizzes for people who aren’t in the same room. Play together live, a few minutes a day with people you know, or on your own. Nothing to install.'
 # The words under a link that is pasted into a message. A page that isn't here has the first
 SAYS={'solo.html':('Play on your own','Ten questions a day, the same for everyone. Play when it suits you and see how the others did.'),'friends.html':('Play with friends','Ready-made games for two people or twenty, each on their own phone.'),
   'any.html':('A quiz to play when you like','Somebody has made a quiz for you. Play it on your own, whenever it suits you.'),'evenings.html':('The results of a quiz','Who won, every question, and what people said.'),'guide.html':('Guide','How to play, make and run a quiz.'),'television.html':('On your television','How to play on a Fire TV, a smart TV or any other.'),

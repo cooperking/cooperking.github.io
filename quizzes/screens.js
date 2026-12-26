@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='dc2dc7039c'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='7cee5cfcdd'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('dc2dc7039c'));
+if(q===l.search)l.replace(to('7cee5cfcdd'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Themes, pictures and the players' screens. Screens are drawn here from plain data, with every word escaped
@@ -472,7 +472,7 @@ function render(f,code,by){
     case'title':if(f.how&&QZ.how?.screen)return{h:QZ.how.screen(f,page,o),css};return{h:title(f.p,f.h,+f.art,o,lines(f.rules)),css};
     case'note':return{h:remark(f,U,o),css:Array.isArray(f.c)?css:tones(t.join[0],t.join[1])};
     case'list':return{h:page(f.top,`<div class="recap qa ${items.length<5?'few':items.length<8?'mid':''}"><ol style="--n:${Math.ceil(items.length/2)}">${items.map((x,i)=>`<li class="${x.a!==undefined&&(fresh?0:old.items)<=i?'new':''}"><b>${i+1}</b><span>${esc(x.t)}${x.a!==undefined?`<br><strong>${esc(x.a)}</strong>${mine(f.rid,i)}`:'<br class="hush"><u class="hush">–</u>'}</span></li>`).join('')}</ol></div>`,o),css};
-    case'all':{const p=items.some(x=>x.m);return{h:page(f.top,`<div class="recap ${p?'pics':items.length<5?'few':items.length<8?'mid':''}"><h2>All ${items.length===10?'ten ':''}questions</h2><ol style="--n:${Math.ceil(items.length/2)}">${items.map((x,i)=>{const c=choice(x.o);return `<li><b>${i+1}</b>${x.m?pic(U(x.m),x.m.alt||'Picture '+(i+1)):`<span>${esc(x.t)}${c?`<small class="ch">${c.map((y,k)=>`<span><b>${'ABCDEF'[k]}</b> ${esc(y)}</span>`).join(' ')}</small>`:''}</span>`}</li>`}).join('')}</ol></div>`,o),css}}
+    case'all':{const p=items.every(x=>x.m&&!x.y&&!choice(x.o));return{h:page(f.top,`<div class="recap ${p?'pics':items.length<5?'few':items.length<8?'mid':''}"><h2>All ${items.length===10?'ten ':''}questions</h2><ol style="--n:${Math.ceil(items.length/2)}">${items.map((x,i)=>{const c=choice(x.o);return `<li ${x.m&&!p?'class="wp"':''}><b>${i+1}</b>${x.t||c||!x.m?`<span>${esc(x.t)}${c?`<small class="ch">${c.map((y,k)=>`<span><b>${'ABCDEF'[k]}</b> ${esc(y)}</span>`).join(' ')}</small>`:''}</span>`:''}${x.m?pic(U(x.m),x.m.alt||'Picture '+(i+1)):''}</li>`}).join('')}</ol></div>`,o),css}}
     case'q':{
       const m=f.m,on=f.ans,show=on&&f.am?f.am:m,box=show&&show.k==='pic',clip=show&&!box,text=String(f.t||''),ch=choice(f.o),hit=!!ch&&!!on&&ch.some(x=>flat(x)===flat(on.a));
       const n=+f.i+1,head=f.eg?`<p class="n eg">${esc(f.eg)}</p>`:`<p class="n ${n>9?'two':''}">${badge(look)}<b>${n}</b></p>`;
@@ -596,9 +596,14 @@ function fitting(){
     q.style.removeProperty('--k');const px=e=>e?parseFloat(getComputedStyle(e).fontSize):99,base=Math.min(px(h),px(o)),least=n=>Math.min(1,n/base);
     const run=(over,min)=>{q.style.removeProperty('--k');for(let k=1;k>min&&over();){k*=.93;q.style.setProperty('--k',k.toFixed(3))}};
     run(()=>tx.offsetHeight>room()||wide(),least(tv?18:17));
+    // Where there is room to spare the words take it, up to the size they have on a screen of their own
+    if(h&&!narrow&&!q.classList.contains('pick')&&!q.style.getPropertyValue('--k')){
+      const most=innerHeight*(fig?.055:h.textContent.length<60?.115:h.textContent.length<130?.078:.062);let k=1;while(k<4&&px(h)*1.06<most){q.style.setProperty('--k',(k*1.06).toFixed(3));if(tx.offsetHeight>room()*.94||wide()){break}k*=1.06}
+      k>1?q.style.setProperty('--k',k.toFixed(3)):q.style.removeProperty('--k');
+    }
     // A word too long for any line is broken instead
     if(wide()){main.classList.remove('fitting');run(()=>tx.offsetHeight>room(),least(tv?18:16));main.classList.add('fitting')}
-    q.classList.toggle('spill',tx.offsetHeight>room()+2);
+    q.classList.toggle('spill',tx.offsetHeight>room()+2);if(h)dispatchEvent(new CustomEvent('fitted',{detail:px(h)}));
   }
   const a=$1('.ans.on',main);if(a){const b=$1('b',a),s=$1(':scope>span:not(.got)',a),tall=e=>e?e.offsetHeight:0,over=()=>!narrow&&tall(b)+tall(s)+(s?8:0)>a.clientHeight||(b&&b.scrollWidth>b.clientWidth+1);if(b)shrink(b,over,low);if(s)shrink(s,over,16)}
   const c=$1('.call b',main);if(c){const box=c.closest('.call');shrink(c,()=>c.scrollWidth>c.clientWidth+1||c.parentNode.offsetHeight>box.clientHeight-8,low)}

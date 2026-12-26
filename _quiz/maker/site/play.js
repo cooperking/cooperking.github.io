@@ -249,7 +249,7 @@ function tiles(f){
 const field=(r,q,label)=>kindAt(r,q)?yinBox(r,q,label):opts[r]?.[q]?`<div class="choose" role="group" aria-label="${esc(about(r,q))}" data-r="${esc(r)}" data-q="${q}">${label?`<span>${label}</span>`:''}${label&&frame?.k==='title'&&texts[r]?.[q]?`<p class="cq">${esc(texts[r][q])}</p>`:''}<div class="n${opts[r][q].length} ${opts[r][q].some(t=>t.length>16)?'long':''}">${opts[r][q].map(choice).join('')}</div><i></i></div>`
   :`<label class="af">${label?`<span>${label}</span>`:''}<input data-r="${esc(r)}" data-q="${q}" maxlength="200" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${frame?.k==='q'?'done':'next'}" aria-label="${esc(about(r,q))}"><i></i></label>`;
 function fill(box){
-  box.querySelectorAll('input[data-r]').forEach(i=>{if(document.activeElement!==i)i.value=my[i.dataset.r]?.[i.dataset.q]||'';mark(i)});
+  box.querySelectorAll('input[data-r]').forEach(i=>{if(document.activeElement!==i||TV&&!$('pad')&&pen!==i.dataset.r+'/'+i.dataset.q)i.value=my[i.dataset.r]?.[i.dataset.q]||'';mark(i)});
   box.querySelectorAll('.choose').forEach(c=>{const v=my[c.dataset.r]?.[c.dataset.q]||'';c.querySelectorAll('[data-v]').forEach(b=>{const on=!!v&&plain(b.dataset.v)===plain(v);b.setAttribute('aria-pressed',on);if(on&&!b.querySelector('i'))b.append(c.querySelector('i'))});c.classList.toggle('set',!!c.querySelector('[aria-pressed=true]'));mark(c)});
   freshen(box);
 }
@@ -298,13 +298,13 @@ const boxesOf=id=>{const [r,q]=id.split('/');return[...document.querySelectorAll
 const tallest={},keysUp=()=>{const w=innerWidth,h=tallest[w]=Math.max(tallest[w]||0,innerHeight);return TV?false:matchMedia('(pointer:coarse)').matches&&!!window.visualViewport?h-visualViewport.height>110:true};
 setInterval(()=>{
   if(!pen||!joined||!frame||!me)return;if(!half[pen]||QZ.pad?.isOpen()&&QZ.pad.key()===pen)return void(alone=0);
-  // The screen has moved on from under it. It stays unfinished
+  // The screen has moved on from under it
   const l=boxesOf(pen);if(!l.length)return cutShort();
   if(l.some(e=>e.contains(document.activeElement))&&document.hasFocus()&&keysUp()){alone=0;return}
   if(!alone)alone=Date.now();else if(Date.now()-alone>REST)finish();
 },1000);
-// Time ran out on what was being written here. It is kept, and can be finished later where the round stays open
-function cutShort(){const id=pen,[r,q]=id.split('/');setPen('');if(!half[id]||!(my[r]?.[q]||'').trim()||/^[vs]-/.test(r)||!can(r,+q))return;backs.refresh();counted();if(!TV)U?.say?.(`Question ${+q+1} is kept as “${textOf(r,q)}”. You can finish it later.`)}
+// The question went while it was being written here. What there is counts as this team's answer, and can be changed later where the round stays open
+function cutShort(){const id=pen,[r,q]=id.split('/');if(!half[id]||!(my[r]?.[q]||'').trim()||/^[vs]-/.test(r)||!can(r,+q))return setPen('');finish(id);backs.refresh();counted();if(!TV)U?.say?.(`Question ${+q+1} is in as “${textOf(r,q)}”. You can still change it.`)}
 document.addEventListener('focusin',e=>{if(!pen||F)return;const b=e.target.closest?.('.yin,input[data-r]'),d=b?.dataset;if(d?.r&&d.r+'/'+d.q!==pen&&(b.matches('input')||e.target.matches('input,textarea')))finish()});
 document.addEventListener('click',e=>{if(!pen||F||!joined)return;const b=e.target.closest?.('button,a[href],summary,select');if(!b||b.closest('#pad')||b.id==='nudge'||boxesOf(pen).some(x=>x.contains(b)))return;finish()},true);
 // Enter in a box that has nothing after it. One that takes one thing after another isn't finished by it
@@ -428,7 +428,7 @@ function onFrom(i,has){
 // Takes the letters away before they are finished with. What was being typed when the quiz moved on is kept, and marked to come back to where that can be done
 function putAway(moved){
   const id=QZ.pad.key(),o=QZ.pad.shut();here_();callButtons();shareOut();if(!o||!id)return o;const [r,q]=id.split('/'),t=my[r]?.[q]||'';if(F)wrote(r,q);
-  if(moved&&t.trim()&&(F?o.ago<4000&&o.by!=='word':half[id])&&!/^[vs]-/.test(r)&&can(r,+q)&&frame?.rid&&!(frame.k==='q'&&frame.rid===r&&+frame.i===+q)){if(F)answer('f-'+r,q,'1',true);else setPen('');backs.refresh();counted();U?.say?.(`Question ${+q+1} is kept as “${textOf(r,q)}”. You can finish it later.`)}
+  if(moved&&t.trim()&&(F?o.ago<4000&&o.by!=='word':half[id])&&!/^[vs]-/.test(r)&&can(r,+q)&&frame?.rid&&!(frame.k==='q'&&frame.rid===r&&+frame.i===+q)){if(F)answer('f-'+r,q,'1',true);else finish(id);backs.refresh();counted();U?.say?.(`Question ${+q+1} is ${F?'kept':'in'} as “${textOf(r,q)}”. You can ${F?'finish it later':'still change it'}.`)}
   return o;
 }
 // After every change of screen: the letters go with the question they were for, and come up for the new one when it has to be typed
@@ -471,7 +471,10 @@ const openAt=(r,q)=>{const k=`quiz-open-${code}/${r}/${q}`;try{const t=+sessionS
 const isUp=(r,q)=>!!me&&!!frame?.act&&frame.act.team===me.id&&frame.rid===r.replace(/^v-/,'')&&+frame.i===+q;
 const ctxOf=(r,q)=>({both:true,voting:r.startsWith('v-'),open:openAt(r,q),v:frame?.rid===r.replace(/^v-/,'')&&+frame.i===+q?frame.v:undefined,teams,act:frame?.act,acting:frame?.act?isUp(r,q):undefined,secret:isUp(r,q)&&secret||undefined,buzz:buzzNow,label:about(r,q),tv:TV,small:phoneish(),code,phase:r.startsWith('v-')?'vote':'ask',mine:my[r.replace(/^v-/,'')]?.[q]||'',seed:`${code}/${r}/${q}`,me:me?.n||'',upload,...QZ.tries?.ctx(r,+q,ks[r]?.[q]?.d)});
 if(QZ.tries)QZ.tries.send=o=>ws?.readyState===1&&me?(ws.send(JSON.stringify(o)),true):false;
-const textOf=(r,q)=>{const v=my[r]?.[q]||'',k=kindAt(r,q);if(!k||!v)return v;try{return String(k.text?.(ks[r][q].d,v)??v)}catch{return v}};
+// In words, and as it was last put into words when the question itself isn't known here any more: {question: [answer as it is sent, in words]}
+let words_=null;const wordsKey=()=>`quiz-words-${code}`;
+const textOf=(r,q)=>{const v=my[r]?.[q]||'',k=kindAt(r,q),id=r+'/'+q;if(!v)return v;words_??=store.get(wordsKey())||{};if(!k){const w=words_[id];return w?.[0]===v?w[1]:past[r]?.q?.[q]?.[3]||v}
+  try{const t=String(k.text?.(ks[r][q].d,v)??v);if(t!==v&&v.length<400&&(words_[id]?.[0]!==v||words_[id][1]!==t)){words_[id]=[v,t.slice(0,300)];store.set(wordsKey(),words_)}return t}catch{return v}};
 // A team's own answer, safe to put on the page
 function said(r,q){const k=kindAt(r,q);if(k?.seen)try{const h=k.seen(ks[r][q].d,my[r][q].replace(/^▸(?=D1\.)/,''),{...ctxOf(r,q),small:true});if(/<(svg|img|canvas)/.test(h))return `<span class="yseen">${h}</span>`}catch{return''}return esc(textOf(r,q))}
 // What a kind's controls are drawn from, apart from the answer. They are drawn again when it changes
@@ -792,6 +795,12 @@ function part(over){
   return k==='q'?(f.m||f.am?.26:TV?.3:.38):k==='board'?.36:k==='all'||k==='list'?(TV?.22:.25):.3;
 }
 let sized='';
+// How much of their usual room the faces have. A question that has come out small takes some of it, and keeps it, so that nothing jumps from one question to the next
+let give=1;
+addEventListener('fitted',e=>{
+  const c=document.body.classList;if(!c.contains('cams')||c.contains('gal')||c.contains('over')||preview||give<=.46||e.detail>=innerHeight*(TV?.05:.036))return;
+  give=Math.max(.45,give*.8);arrange();
+});
 function arrange(){
   const c=document.body.classList,f=$('faces'),s=document.documentElement.style,on=c.contains('cams')||c.contains('party'),n=f.children.length,one=f.classList.contains('one'),m=n-(one?1:0),H=innerHeight,W=innerWidth,over=W<H;
   c.toggle('over',over);if(c.contains('party')&&!n)return foot();if(!on||!n)return;
@@ -802,7 +811,7 @@ function arrange(){
     const[t]=one?largest(tall?w:w*.27-10,tall?h*.3:h,m):largest(w,h,n);
     f.dataset.tall=tall;f.classList.toggle('tiny',t<230);return put({tw:t,h:f.clientHeight});
   }
-  const p=part(over)*(n===1&&!TV?.6:1),w=over?W-12:W*(one?Math.max(p,.32):p)-12,h=over?H*(one?Math.max(p,.36):p)-12:H-12;
+  const p=part(over)*(n===1&&!TV?.6:1)*(over?1:give),w=over?W-12:W*(one?Math.max(p,.32*give):p)-12,h=over?H*(one?Math.max(p,.36):p)-12:H-12;
   const fw=one?Math.floor(Math.min(w,(m?h*.68:h)*4/3)):0,left=one?h-fw*.75-6:h,[t,cols,rows]=m?largest(w,left,m,over):[0,1,0];
   f.classList.toggle('tiny',t<230);f.classList.toggle('mini',t<92);
   put({tw:t,fw,rail:Math.max(fw,cols*t+6*(cols-1))+12,band:Math.ceil(fw*.75+rows*t*.75+6*(rows-1+(one&&m?1:0))+12)});
@@ -1077,10 +1086,10 @@ $('goon').onclick=()=>{if(ws?.readyState!==1)return;went=true;ws.send('{"onward"
 // While time is running, says quietly which questions this team hasn't answered
 function nudge(){
   const n=$('nudge'),vote=frame?.phase==='vote',o=able()&&!(vote&&knows(frame.rid,frame.i))&&timing&&!$('clock').hidden&&frame?.rid&&!frame.ans&&!(frame.act?.team===me.id)?open((vote?'v-':'')+frame.rid):null,s=shownS;
-  const l=o?Array.from({length:o.k},(_,i)=>i).filter(i=>can(o.id,i)&&takes(kindAt(o.id,i))):[],gap=l.filter(i=>!filled(my[o.id]?.[i])||half[o.id+'/'+i]),safe=!!l.length&&!gap.length&&l.every(i=>kept[o.id+'/'+i]===my[o.id][i]);
+  const l=o?Array.from({length:o.k},(_,i)=>i).filter(i=>can(o.id,i)&&takes(kindAt(o.id,i))):[],gap=l.filter(i=>!filled(my[o.id]?.[i])),safe=!!l.length&&!gap.length&&l.every(i=>!half[o.id+'/'+i]&&kept[o.id+'/'+i]===my[o.id][i]);
   n.hidden=!o||safe&&l.length<2||!(safe||gap.length&&s<=Math.max(10,timing.len/2));if(n.hidden)return;
   n.disabled=safe;n.dataset.r=o.id;n.dataset.q=gap.includes(frame.i)?frame.i:gap[0]??'';
-  n.textContent=vote?(safe?'Your vote is in':'No vote yet'):safe?(l.length>1?'Your answers are in':'Your answer is in'):gap.length===1?filled(my[o.id]?.[gap[0]])?'Not finished yet':(frame.k==='q'&&gap[0]===frame.i?'No answer yet':`No answer to ${gap[0]+1}`):gap.length<4?`No answers to ${gap.slice(0,-1).map(i=>i+1).join(', ')} and ${gap[gap.length-1]+1}`:`${gap.length} without an answer`;
+  n.textContent=vote?(safe?'Your vote is in':'No vote yet'):safe?(l.length>1?'Your answers are in':'Your answer is in'):gap.length===1?frame.k==='q'&&gap[0]===frame.i?'No answer yet':`No answer to ${gap[0]+1}`:gap.length<4?`No answers to ${gap.slice(0,-1).map(i=>i+1).join(', ')} and ${gap[gap.length-1]+1}`:`${gap.length} without an answer`;
 }
 $('nudge').onclick=()=>{
   const {r,q}=$('nudge').dataset,find=b=>[...$(b).querySelectorAll('input[data-r],.choose,.yin')].find(e=>e.dataset.r===r&&e.dataset.q===q);let e=find('sheet')||find('root');
@@ -1385,9 +1394,9 @@ function watch(name){
 }
 function play(c){
   code=c;$('root').innerHTML='<p id="wait">Waiting for the quizmaster</p>';
-  my=store.get(`quiz-answers-${code}`)||{};half=store.get(halfKey())||{};try{pen=sessionStorage.getItem(penKey())||''}catch{}past=store.get(`quiz-told-${code}`)||{};
+  my=store.get(`quiz-answers-${code}`)||{};half=store.get(halfKey())||{};words_=null;try{pen=sessionStorage.getItem(penKey())||''}catch{}past=store.get(`quiz-told-${code}`)||{};
   if(TV){const w=store.get(`quiz-tv-${code}`);if(w)useAs(w)}
-  U=window.quizUnion?.({store,preview,code:()=>code,frame:()=>frame,me:()=>me,joined:()=>joined,person,settled:()=>choose(),choose:()=>pickTeam(),back:()=>backs.open(),left:()=>backs.count(),place:()=>({top:roundName(frame?.rid)||String(frame?.top||'').replace(/^\d+\. /,'')}),lobby:()=>lobby(),send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))}});
+  U=window.quizUnion?.({store,preview,code:()=>code,frame:()=>frame,me:()=>me,joined:()=>joined,person,settled:()=>choose(),starting:()=>starting(),maker:()=>{const e=mineEntry();return e?.key&&!e.n?e.key:''},choose:()=>pickTeam(),back:()=>backs.open(),left:()=>backs.count(),place:()=>({top:roundName(frame?.rid)||String(frame?.top||'').replace(/^\d+\. /,'')}),lobby:()=>lobby(),send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))}});
   F=window.quizFriends?.({store,tv:TV,code:()=>code,frame:()=>frame,me:()=>me,teams:()=>teams,joined:()=>joined,tell:tellSr,send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))},only:()=>only||!me,flush,back:()=>sheet(),clock:t=>{if(frame?.timer){frame.timer=t;clock(t)}},
     said:()=>{const f=frame||{};return String(my[(f.phase==='vote'?'v-':'')+f.rid]?.[f.i]||'').replace(/^(▸|\d+\||✓[^\n]*\n?)/,'').trim()},vote:()=>frame?.phase==='vote'&&!knows(frame.rid,frame.i)})||null;
   D=window.quizDoor?.({tv:TV,game:()=>!!F,title:()=>U?.title()||'',name:n=>F?F.name(n):n===undefined?person()||store.get(`quiz-coming-${code}`)||'':store.set('quiz-name',n.slice(0,30)),joined:()=>joined,send:o=>ws?.readyState===1&&(ws.send(JSON.stringify(o)),true),wipe,again:()=>renew(),tell:tellSr})||null;
@@ -1446,7 +1455,7 @@ function play(c){
       if(m.now&&!timing){const d=m.now-Date.now();QZ.skew=skew=Math.abs(d)>2000?d:0}
       if(m.near)near_=true;if('call'in m){canCall=m.call;lobby();if(!joined&&!TV&&starting()&&store.get(`quiz-team-${code}`)?.id)setTimeout(()=>{if(!joined)begin()})}
       if(m.teams){teams=m.teams;if(me){const t=teams.find(t=>t.id===me.id);if(t)me.n=t.n;else{was_=me.id;me=null;store.set(`quiz-team-${code}`,mixed()?{wait:1}:null);if(joined&&!mixed())pickTeam();else sheet()}}if(!me&&was_&&teams.some(t=>t.id===was_)){const id=was_;was_='';enter({id})}lobby();meet()}
-      if(m.cleared){my={};half={};setPen('');store.set(halfKey(),half);kept={};past={};res={};QZ.lately?.note({code,done:{at:0}});store.set(`quiz-told-${code}`,past);store.set(`quiz-answers-${code}`,my);drawn='-';sheet();yours()}
+      if(m.cleared){my={};half={};words_={};store.set(wordsKey(),words_);setPen('');store.set(halfKey(),half);kept={};past={};res={};QZ.lately?.note({code,done:{at:0}});store.set(`quiz-told-${code}`,past);store.set(`quiz-answers-${code}`,my);drawn='-';sheet();yours()}
       if('team'in m){
         wants=null;sealed=new Set(m.sealed||[]);
         if(m.team){

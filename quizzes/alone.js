@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='dc2dc7039c'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='7cee5cfcdd'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('dc2dc7039c'));
+if(q===l.search)l.replace(to('7cee5cfcdd'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Playing on your own: today's quiz, a surprise, a subject, and a challenge sent as a link. The questions are the ready-made ones, and solo.js plays them
@@ -18,7 +18,7 @@ const idOf=QZ.qid;
 // ALL: the questions there are, {id, pack, q, lv, f, kin}. BY: the same by their ids, and with them the ones that were withdrawn and are still in a day gone by. KEPT: the days that are as the version before this one had them, which carry.mjs puts in days.json: {to: the last of them, ten: each day's, from the first, five: the children's, by their step, or the number of another step that has the same}
 let ALL=null,BY=null,KEPT=null;
 async function load(){
-  if(ALL)return ALL;const [o,kept]=await Promise.all(['library-all.json?v=dc2dc7039c','days.json?v=dc2dc7039c'].map(async f=>{const r=await fetch(f);if(!r.ok)throw new Error(r.status);return r.json()})),l=[],gone=[];BY=new Map();KEPT=kept;
+  if(ALL)return ALL;const [o,kept]=await Promise.all(['library-all.json?v=7cee5cfcdd','days.json?v=7cee5cfcdd'].map(async f=>{const r=await fetch(f);if(!r.ok)throw new Error(r.status);return r.json()})),l=[],gone=[];BY=new Map();KEPT=kept;
   for(const [pack,qs] of Object.entries(o))for(const q of qs)if(can(q)){const id=idOf(q);if(!BY.has(id)){const e={id,pack,q,lv:q.lv||2};BY.set(id,e);l.push(e)}}
   for(const {pack,q} of kept.gone){const id=idOf(q);if(!BY.has(id)){const e={id,pack,q,lv:q.lv||2};BY.set(id,e);gone.push(e)}}
   // Questions that ask the same fact, or give each other away, have a word in common in `f`
@@ -66,60 +66,110 @@ function arrange(l){
 const dayNo=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(2026,11,25))/864e5)};
 const dayName=(s,long)=>dateOf(s).toLocaleDateString('en-GB',long?{weekday:'long',day:'numeric',month:'long'}:{day:'numeric',month:'long'});
 // Whether one question gives away the answer to the other. A true or false, a small number and a short word don't count
+const FOOT=/football|premier league|\bfa cup\b|goalkeeper|offside|penalty shoot|\bworld cup\b(?!.*(rugby|cricket))|\b(pele|maradona|messi|ronaldo|beckham|wembley|arsenal|liverpool fc|manchester united)\b/;
+// The words of a question are compared as they are sorted out for typed answers, small letters without marks
 const NONE=/^(true|false|one|two|three|four|five|six|seven|eight|nine|ten|\d{1,2})$/,said_=e=>e.says||(e.says=T.plain(first(told(e.q,'').a)||'')),all_=e=>e.all||(e.all=` ${T.plain([e.q.t,e.q.n,e.q.a,...e.q.o||[],JSON.stringify(e.q.x||'')].join(' '))} `);
 const tells=(a,b)=>!!a.kin?.includes(b)||[[a,b],[b,a]].some(([x,y])=>said_(x).length>3&&!NONE.test(said_(x))&&all_(y).includes(` ${said_(x)} `));
-// How a question is answered. A buzzer is typed here
+// How a question is answered. A buzzer is typed here, and one with a picture is a kind of its own
 const sort=e=>e.q.m||e.q.y==='pics'?'picture':e.q.y==='buzzer'?'text':e.q.y||(e.q.o?'choice':'text');
 // What a question is about, from its pack and its words
 const PUZZLES=['vowels','initials','jumble'],PLAIN=['mixed','warm','tf','bluff','first','hownum','fingers','odd','order','match','sort','list','higher','clues','wall','pictures',...PUZZLES],ABOUT={capitals:'world',places:'world',hello:'world',books:'words'};
 const TAGS=[['world',/capital|countr|\bcit(y|ies)\b|flag|island|\bseas?\b|ocean|\blakes?\b|\briver|state|mountain|place|equator|north to south/i],['animals',/animal|bird|creature/i],['food',/food|fruit|drink|dish|chees|salad|kitchen|\beat\b/i],['music',/music|compos|instrument|strings/i],['film',/film|televis/i],['words',/writer|book|detective|shakespeare|proverb/i],['science',/planet|scientist|chemical/i],['sport',/sport|players/i]];
 const about=e=>e.about||(e.about=[...new Set([...(PLAIN.includes(e.pack)?[]:[ABOUT[e.pack]||e.pack]),...TAGS.filter(([,r])=>r.test(`${e.q.t} ${e.q.x?.why||''}`)).map(([t])=>t)])]),share=(a,b)=>about(a).some(t=>about(b).includes(t));
-// The days are filled one after another from the first. The question that was asked longest ago comes first, so all of them have a turn before one comes back
-const FIRST=-30,days=[];let queue=null;
-// The questions of a day that is kept, tens or fives, from four letters for each. Whatever they ask has just been asked, so in a queue it goes to the end
-const four=t=>(t.match(/.{4}/g)||[]).map(x=>BY.get(parseInt(x,36))),kept_=(t,queue)=>{const l=four(t);for(const e of l)for(const x of [e,...e.kin]){const j=queue.indexOf(x);if(j>=0)queue.push(...queue.splice(j,1))}return l};
+// What a question is about more nearly than its subject, so that one thing doesn't come day after day
+const NEARER=[['composer',/compos|\b(mozart|beethoven|haydn|handel|bach|vivaldi|elgar|holst|chopin|tchaikovsky|verdi|puccini|purcell|gershwin|dvorak)\b|symphon|opera/],['scientist',/(which|each|this) scientist|\b(einstein|darwin|newton|galileo|curie|hawking|fleming|pasteur|edison|faraday|turing)\b/],['painter',/painte[rd]|painting|\b(picasso|van gogh|monet|leonardo|dali|turner|banksy|mona lisa)\b/],['writer',/writer|novel|\b(dickens|austen|shakespeare|tolkien|christie|dahl|orwell|bronte)\b/],['royal',/\b(king|queen|prince|princess|royal|monarch|crown)\b/],['war',/\bwar\b|army|battle|soldier/],['space',/planet|\bmoon\b|solar system|astronaut|\bspace\b|galaxy|comet/],['capital',/capital/],['flag',/\bflags?\b/],['cheese',/chees/],['fruit',/fruit|vegetable/],['bird',/\bbirds?\b/],['body',/\bbody\b|\bbones?\b|\bteeth\b|\bblood\b/],['money',/\b(money|coin|pounds?|dollars?|banknote)\b/],['christmas',/christmas/],['strings',/strings|instrument/],['bond',/bond|disney|star wars|harry potter/],['sums',/\b(add|divide|multiply)\b/],['series',/what comes next/],['football',FOOT]];
+const nearer=e=>e.nearer||(e.nearer=NEARER.filter(([,r])=>r.test(all_(e))).map(([t])=>t)),sporty=e=>e.game??=e.pack==='sport'||about(e).includes('sport'),football=e=>e.ball??=sporty(e)&&FOOT.test(all_(e));
+// What makes two questions alike, and how much it costs to ask them within a fortnight of each other: the same words, the same form, the same pack, the same subject, and the same thing
+const LIKE={q:56,k:28,p:5,a:9,w:56},alike=e=>e.alike||(e.alike=[['q:'+e.q.t,LIKE.q],['k:'+sort(e),{text:1,choice:3,bluff:5}[sort(e)]??(PUZZLES.includes(e.pack)?34:LIKE.k)],['p:'+e.pack,['mixed','warm','brainy','bluff'].includes(e.pack)?1:LIKE.p],...about(e).filter(t=>t!==e.pack||!PLAIN.includes(t)).map(t=>['a:'+t,LIKE.a]),...nearer(e).map(t=>['w:'+t,LIKE.w])]);
+// The days are filled one after another from the first. Of what hasn't been asked for six weeks, nor anything that asks the same, the one that is least like the last fortnight's is taken, and of those the one that was asked longest ago
+const FIRST=-30,APART_=42,NIGHTS=14,days=[],uses=new Map();let pool=null;
+let weights=new Map(),weighed=-1;const weigh=(k,D)=>{if(weighed!==D){weighed=D;weights=new Map()}let s=weights.get(k);if(s===undefined){s=0;for(const d of uses.get(k)||[])if(D-d<=NIGHTS)s+=(1-(D-d-1)/NIGHTS)*(D-d===1?1.6:1);weights.set(k,s)}return s};
+const cost=(e,D)=>{let c=-Math.min(130,D-e.last)*.16;for(const [k,w] of alike(e)){const s=weigh(k,D);c+=w*s*(1+s/2)}return c};
+// Which days of a week have some sport: four when there is enough of it, and three otherwise. 0 is Monday
+const SPORTS=[[[0,2,4],[1,3,6],[0,3,6],[1,4,6]],[[0,2,4,6],[1,3,4,6],[0,2,3,6],[0,1,3,6]]],dow=D=>((D+FIRST+4)%7+7)%7,sportDay=D=>SPORTS[pool.filter(e=>sporty(e)&&!football(e)).length>=40?1:0][Math.floor((D+FIRST+4)/7+50)%4].includes(dow(D));
+// A day's ten are put down as asked, with everything that asks the same
+function asked_(d){
+  const D=days.length,l=d.all||[d.first,...d.mid,...d.end,d.last];days.push(d);for(const e of l)for(const x of [e,...e.kin])x.last=D;
+  for(const e of l)for(const k of [...alike(e).map(x=>x[0]),...(sporty(e)?['s:sport']:[]),...(football(e)?['s:football']:[])]){const u=uses.get(k)||[];if(u[u.length-1]!==D)u.push(D);uses.set(k,u.slice(-24))}
+}
 function dayPick(){
-  const out=[],n=f=>out.reduce((s,e)=>s+!!f(e),0),puzzle=e=>PUZZLES.includes(e.pack);
-  // No more than two of a kind, two about the same thing or three easy ones, and none that gives away another
-  const fits=(e,all)=>n(o=>sort(o)===sort(e))<2&&!(e.lv===1&&n(o=>o.lv===1)>2)&&(!all||about(e).every(t=>n(o=>about(o).includes(t))<2))&&!out.some(o=>tells(o,e));
-  const take=f=>{for(const all of [true,false]){const i=queue.findIndex(e=>!out.includes(e)&&f(e)&&fits(e,all));if(i>=0){const [e]=queue.splice(i,1);for(const k of e.kin){const j=queue.indexOf(k);if(j>=0)queue.push(...queue.splice(j,1))}queue.push(e);out.push(e);return e}}};
-  const hard=e=>!puzzle(e)&&e.lv===3,mild=e=>!puzzle(e)&&e.lv<3&&e.q.y!=='wall',apart=e=>!out.some(o=>share(o,e));
-  // The last is the longest and hard: never one that can be guessed from four. Of the two before it one is hard as well, and the other takes some working out
-  const last=take(e=>e.q.y==='wall'||hard(e)&&!['choice','odd','truth','bluff'].includes(sort(e))),stiff=e=>!puzzle(e)&&e.lv===2&&['clues','order','list','number','pairs','higher','sort'].includes(sort(e)),work=take(e=>stiff(e)&&apart(e))||take(stiff)||take(hard),end=[work,take(e=>hard(e)&&apart(e)&&sort(e)!==sort(work))||take(e=>hard(e)&&sort(e)!==sort(work))||take(hard)];
-  take(puzzle);const first=take(e=>mild(e)&&(sort(e)==='choice'||sort(e)==='bluff'&&e.lv===1));
-  while(n(e=>sort(e)==='text')<2&&take(e=>mild(e)&&sort(e)==='text'));
-  while(out.length<10&&(take(e=>mild(e)&&sort(e)!=='text')||take(mild)||take(()=>true)));
-  return{first,mid:out.filter(e=>e!==first&&e!==last&&!end.includes(e)),end,last};
+  const D=days.length,rested=pool.filter(e=>D-e.last>=APART_),prices=new Map(),price=e=>{let c=prices.get(e);if(c===undefined)prices.set(e,c=cost(e,D));return c},out=[],n=f=>out.reduce((s,e)=>s+!!f(e),0),puzzle=e=>PUZZLES.includes(e.pack),wall=e=>e.q.y==='wall',tight=all=>e=>sort(e)==='text'?3:sort(e)==='choice'||!all?2:1;
+  // One of a kind, or two to choose and three to be typed, one of a pack, two about the same thing, three easy ones, and none that gives away another. all: false when that leaves nothing, and then there can be two of any kind
+  const fits=(e,all)=>n(o=>sort(o)===sort(e))<tight(all)(e)&&!(e.lv===1&&n(o=>o.lv===1)>2)&&(!all||n(o=>o.pack===e.pack)<(['mixed','brainy','bluff'].includes(e.pack)?2:1)&&about(e).every(t=>n(o=>about(o).includes(t))<2)&&!nearer(e).some(t=>n(o=>nearer(o).includes(t))))&&!out.some(o=>tells(o,e));
+  // Takes one: of the first of these ways to choose that has something which can be asked again, before any is asked again sooner than it should be
+  const take=(...ways)=>{
+    for(const gap of [APART_,28,14,0])for(const f of ways)for(const all of [true,false]){let best=null,low=1e9;for(const e of gap===APART_?rested:pool)if(D-e.last>=gap&&f(e)){const c=price(e);if(c<low&&!out.includes(e)&&fits(e,all)){low=c;best=e}}if(best){out.push(best);return best}}
+  };
+  const hard=e=>!puzzle(e)&&!wall(e)&&e.lv===3&&!e.q.x3,mild=e=>!puzzle(e)&&!wall(e)&&e.lv<3&&free(e),own=e=>!out.some(o=>share(o,e)),match_=sportDay(D),free=e=>match_||e.pack!=='sport',guess=e=>['choice','odd','truth','bluff'].includes(sort(e)),stiff=e=>mild(e)&&e.lv===2&&['clues','order','list','number','pairs','higher','sort'].includes(sort(e));
+  // The last is the hardest: sixteen words in four groups on a Saturday, and on other days one to be worked out, never one that can be guessed from four
+  const last=dow(D)===5?take(wall,e=>hard(e)&&!guess(e)):take(e=>e.q.x3&&!wall(e)&&!guess(e),e=>hard(e)&&!guess(e));
+  // Some sport on its days, and football one time in three at most
+  const lately=(uses.get('s:sport')||[]).filter(d=>D-d<=21).length,balls=(uses.get('s:football')||[]).filter(d=>D-d<=21).length,foot=(balls+1)*3<=lately+1&&!(uses.get('s:football')||[]).some(d=>D-d<3),sport=e=>sporty(e)&&!puzzle(e)&&!wall(e)&&!e.q.x3,game=match_?take(e=>sport(e)&&football(e)===foot,e=>sport(e)&&!football(e)):null;
+  const ninth=game?.lv===3?game:take(e=>hard(e)&&e.pack!=='brainy'&&free(e)&&own(e)&&sort(e)!==sort(last),e=>hard(e)&&free(e)&&own(e),e=>hard(e)&&free(e),hard),work=game&&stiff(game)?game:take(e=>stiff(e)&&own(e)&&sort(e)!==sort(ninth),stiff,e=>mild(e)&&e.lv===2);
+  // One with a picture, where there are any
+  if(pool.some(e=>sort(e)==='picture'))take(e=>sort(e)==='picture'&&e.lv<3&&free(e),e=>sort(e)==='picture');
+  take(puzzle);const first=take(e=>mild(e)&&e.lv===1&&sort(e)===(D%2?'choice':'bluff'),e=>mild(e)&&e.lv===1&&['choice','bluff'].includes(sort(e)),e=>mild(e)&&['choice','bluff'].includes(sort(e)));
+  while(n(e=>e.lv===1)<3&&take(e=>mild(e)&&e.lv===1&&!['choice','bluff'].includes(sort(e)),e=>mild(e)&&e.lv===1));
+  while(out.length<10&&(n(e=>sort(e)==='text')<2&&take(e=>mild(e)&&sort(e)==='text'&&e.lv===2,e=>mild(e)&&sort(e)==='text')||take(e=>mild(e)&&e.lv===2&&(!stiff(e)||n(stiff)<2),mild,e=>!wall(e)&&!e.q.x3&&!puzzle(e),()=>true)));
+  return{first,mid:out.filter(e=>![first,last,work,ninth].includes(e)),end:[work,ninth],last};
 }
 // Ten in order: something to press, then easy to hard, with no two of a kind or about the same thing together where it can be helped
-const filled=k=>{if(!queue)queue=ALL.filter(e=>!e.q.in&&!YOUNG.includes(e.pack)).sort((a,b)=>hash('d'+a.id)-hash('d'+b.id));while(days.length<=k)days.push(KEPT.ten[days.length]?{all:kept_(KEPT.ten[days.length],queue)}:dayPick());const {all,first,mid,end,last}=days[k];return all||[first,...mid,...end,last]},at_=day=>{const i=dayNo(day)-FIRST;return i<0?(i%365+365)%365:i};
+// Up to a day, counted from the first. The first ones are kept as the version before had them. What has been worked out after them is kept on the device, for as long as those and the questions are the same
+const four=t=>(t.match(/.{4}/g)||[]).map(x=>BY.get(parseInt(x,36)));let sum_=0;
+function filled(k){
+  if(!pool){
+    pool=ALL.filter(e=>!e.q.in&&!YOUNG.includes(e.pack)).sort((a,b)=>a.id-b.id);for(const e of pool)e.last=-APART_-hash('d'+e.id)%75;for(const t of KEPT.ten)asked_({all:four(t)});
+    sum_=hash(JSON.stringify([KEPT.ten,pool.map(e=>[e.id,e.lv,e.q.x3||0,e.q.f||''])]));const was=get('days',null);if(was?.v===sum_)for(const t of was.d){const l=four(t);if(l.length!==10||l.includes(undefined))break;asked_({first:l[0],mid:l.slice(1,7),end:l.slice(7,9),last:l[9]})}
+  }
+  if(days.length<=k){while(days.length<=k)asked_(dayPick());put('days',{v:sum_,d:days.slice(KEPT.ten.length).map(d=>[d.first,...d.mid,...d.end,d.last].map(e=>e.id.toString(36).padStart(4,'0')).join(''))})}
+  const {all,first,mid,end,last}=days[k];return all||[first,...mid,...end,last];
+}
+const at_=day=>{const i=dayNo(day)-FIRST;return i<0?(i%365+365)%365:i};
 // The questions of some days of today's quiz, and the ones that ask the same as they do
 const around=(from,to)=>new Set(Array.from({length:to-from+1},(_,i)=>from+i).filter(k=>k>=0).flatMap(filled).flatMap(e=>[e,...e.kin]));
-// The five for children, filled in the same way: the one that was asked longest ago first, and never one that is in the grown-ups' quiz in the ten days before or the three weeks after. An easy one to press opens it, and the ones that take longest come last
-const LONG=['sort','order','pairs'],young_={};
-function small(day,age=1){
-  const k=at_(day),y=young_[age]||={days:[],queue:forKids(age).sort((a,b)=>hash('k'+a.id)-hash('k'+b.id))};
-  // Under 8 is the first step of the days that are kept, and 8 to 12 the last
-  const s=age===2?4:1,five=typeof KEPT.five[s]==='number'?KEPT.five[KEPT.five[s]]:KEPT.five[s];
+// The five for children, for one of four steps: 1 to 3 are under 8, and 4 is 8 to 12. The one that was asked longest ago comes first, and never one that is in the grown-ups' quiz in the ten days before or the three weeks after. An easy one to press opens it, the ones that take longest come late, and no two begin with the same words, nor do yesterday's
+// STEP: which steps the five of a day are from, easiest first. Under 8 all are answered by pressing, and the last one is from the step above
+const LONG=['sort','order','pairs'],young_={},STEP=[,[1,1,1,1,2],[1,2,2,2,3],[2,3,3,3,4]],rung=e=>e.q.u||(YOUNG.includes(e.pack)?e.lv===1?2:4:0),stem=e=>e.q.t.split(' ').slice(0,3).join(' ');
+function small(day,step=2){
+  const k=at_(day),low=step<4,y=young_[step]||={days:[],queue:(low?[...forKids(1),...forKids(2).filter(e=>YOUNG.includes(e.pack)&&e.q.o&&!e.q.y&&e.lv===2)]:forKids(2)).sort((a,b)=>hash('k'+step+a.id)-hash('k'+step+b.id))};
+  // The days that are kept come first, and what they asked goes to the end of the queue
+  const five=typeof KEPT.five[step]==='number'?KEPT.five[KEPT.five[step]]:KEPT.five[step];
   while(y.days.length<=k){
-    if(five[y.days.length]){y.days.push(kept_(five[y.days.length],y.queue));continue}
-    const n=y.days.length,theirs=around(n-10,n+21),out=[],take=f=>{const i=y.queue.findIndex(e=>!out.includes(e)&&!theirs.has(e)&&f(e)&&out.filter(o=>sort(o)===sort(e)).length<(sort(e)==='choice'?3:2)&&!out.some(o=>tells(o,e)));if(i<0)return;const [e]=y.queue.splice(i,1);for(const x of e.kin){const j=y.queue.indexOf(x);if(j>=0)y.queue.push(...y.queue.splice(j,1))}y.queue.push(e);out.push(e);return e};
-    take(e=>sort(e)==='choice');while(out.length<5&&(take(e=>!LONG.includes(sort(e))||!out.some(o=>LONG.includes(sort(o))))||take(()=>true)));
-    const rest=out.slice(1).sort((a,b)=>LONG.includes(sort(a))-LONG.includes(sort(b))||(sort(a)==='text')-(sort(b)==='text')),l=[out[0]];while(rest.length){const i=rest.findIndex(e=>sort(e)!==sort(l[l.length-1]));l.push(rest.splice(Math.max(0,i),1)[0])}y.days.push(l);
+    if(five[y.days.length]){const l=four(five[y.days.length]);for(const e of l)for(const x of [e,...e.kin]){const j=y.queue.indexOf(x);if(j>=0)y.queue.push(...y.queue.splice(j,1))}y.days.push(l);continue}
+    const n=y.days.length,theirs=around(n-10,n+21),was=(y.days[n-1]||[]).map(stem),out=[],long=e=>LONG.includes(sort(e)),take=(...ways)=>{for(const f of ways){const i=y.queue.findIndex(e=>!out.includes(e)&&!theirs.has(e)&&f(e)&&out.filter(o=>sort(o)===sort(e)).length<(sort(e)!=='choice'?2:low?4:3)&&!out.some(o=>tells(o,e)));if(i<0)continue;const [e]=y.queue.splice(i,1);for(const x of e.kin){const j=y.queue.indexOf(x);if(j>=0)y.queue.push(...y.queue.splice(j,1))}y.queue.push(e);out.push(e);return e}};
+    const other=e=>!was.includes(stem(e))&&!out.some(o=>stem(o)===stem(e)),once=e=>!long(e)||!out.some(long);
+    if(low){
+      const [a,...m]=STEP[step],z=m.pop(),of=u=>[e=>rung(e)===u&&once(e)&&other(e),e=>rung(e)===u&&once(e),e=>rung(e)===u,e=>rung(e)<=step];
+      const first=take(e=>rung(e)===a&&sort(e)==='choice'&&other(e),e=>rung(e)===a&&sort(e)==='choice',()=>true),end=take(...of(z));for(const u of m)take(...of(u));y.days.push([first,...out.filter(e=>e!==first&&e!==end).sort((a,b)=>rung(a)-rung(b)||long(a)-long(b)),end]);continue;
+    }
+    take(e=>sort(e)==='choice');while(out.length<5&&(take(e=>once(e)&&other(e),once,()=>true)));
+    const rest=out.slice(1).sort((a,b)=>long(a)-long(b)||(sort(a)==='text')-(sort(b)==='text')),l=[out[0]];while(rest.length){const i=rest.findIndex(e=>sort(e)!==sort(l[l.length-1]));l.push(rest.splice(Math.max(0,i),1)[0])}y.days.push(l);
   }
   return y.days[k].map(e=>e.id);
+}
+// The same five, but that whatever this device has had in the last three weeks, on another step, makes way for one of its own step that it hasn't
+function smallHere(day,step){
+  if(at_(day)<KEPT.ten.length)return small(day,step);const had=get('seen',{}),old=Date.now()-21*864e5,l=small(day,step).map(i=>BY.get(i)),free=step<4?forKids(1).filter(e=>!l.includes(e)&&!(had[e.id]>old)).sort((a,b)=>(had[a.id]||0)-(had[b.id]||0)||hash(day+a.id)-hash(day+b.id)):[];
+  return l.map((e,i)=>{if(!(had[e.id]>old))return e;const x=free.find(x=>rung(x)===rung(e)&&(i||sort(x)==='choice')&&!l.some(o=>tells(o,x)||stem(o)===stem(x)));if(x)l[i]=x;return x||e}).map(e=>e.id);
+}
+// Five harder ones, after nine or ten: what this device hasn't had, of the hardest there are, and nothing that today's quiz has had this week or will have in the next three. No two from one pack, but for the ones to be worked out
+function harder(day){
+  const had=get('seen',{}),k=at_(day),next=new Map(),near=around(k-6,k);for(let n=1;n<=APART_;n++)for(const e of filled(k+n))for(const x of [e,...e.kin])if(!next.has(x))next.set(x,n);
+  const out=[],l=ALL.filter(e=>e.lv===3&&!e.q.in&&!YOUNG.includes(e.pack)&&!PUZZLES.includes(e.pack)&&e.q.y!=='wall'&&!near.has(e)).map(e=>({e,had:Math.max(had[e.id]||0,...e.kin.map(x=>had[x.id]||0)),n:next.get(e)||99,x:e.q.x3?1:0,h:hash(day+e.id)})).sort((a,b)=>(a.n<21)-(b.n<21)||a.had-b.had||a.x-b.x||a.h-b.h);
+  for(const most of [1,2,5])for(const {e} of l)if(out.length<5&&!out.includes(e)&&out.filter(o=>o.pack===e.pack).length<(e.pack==='brainy'?Math.max(2,most):most)&&out.filter(o=>sort(o)===sort(e)).length<Math.max(most,sort(e)==='text'?3:2)&&!out.some(o=>tells(o,e)))out.push(e);
+  return out.sort((a,b)=>LONG.includes(sort(a))-LONG.includes(sort(b))||(a.pack==='brainy')-(b.pack==='brainy')).map(e=>e.id);
 }
 // What a subject leaves alone: what today's quiz and the children's have had this week and will have in the next two. far: and in the four after today
 let soon_={};
 function soon(){
-  const t=dayId();if(soon_.t!==t){const k=at_(t),on=n=>{const d=dateOf(t);d.setDate(d.getDate()+n);return dayId(d)},kids=[1,2].flatMap(a=>Array.from({length:14},(_,i)=>small(on(i),a))).flat().map(i=>BY.get(i)).flatMap(e=>[e,...e.kin]);soon_={t,near:new Set([...around(k-6,k+14),...kids]),far:around(k+15,k+28)}}return soon_;
+  const t=dayId();if(soon_.t!==t){const k=at_(t),on=n=>{const d=dateOf(t);d.setDate(d.getDate()+n);return dayId(d)},kids=[1,2,3,4].flatMap(a=>Array.from({length:14},(_,i)=>small(on(i),a))).flat().map(i=>BY.get(i)).flatMap(e=>[e,...e.kin]);soon_={t,near:new Set([...around(k-6,k+14),...kids]),far:around(k+15,k+28)}}return soon_;
 }
 function today(day){
-  const k=at_(day),kept=filled(k);if(days[k].all)return kept.map(e=>e.id);
-  const {first,mid,end,last}=days[k],press=e=>['choice','bluff'].includes(sort(e))?'choice':sort(e),step=(a,b)=>(press(a)===press(b)?100:0)+(share(a,b)?60:0)+(a.lv>b.lv?6:0);let best,low=1e9;
+  const k=at_(day),l=filled(k);if(days[k].all)return l.map(e=>e.id);
+  const {first,mid,end,last}=days[k],press=e=>['choice','bluff'].includes(sort(e))?'choice':sort(e),step=(a,b)=>(press(a)===press(b)?100:0)+(share(a,b)?60:0)+(a.lv>b.lv?14:0);let best,low=1e9;
   const go=(l,left,c)=>{
     if(c>=low)return;const z=l[l.length-1];
-    if(!left.length)for(const [x,y] of [end,[end[1],end[0]]]){const t=c+step(z,x)+step(x,y)+step(y,last)+hash(day+x.id+l.map(e=>e.id))%5;if(t<low){low=t;best=[...l,x,y,last]}}
+    if(!left.length)for(const [x,y] of [end,[end[1],end[0]]]){const t=c+(x===end[0]?0:400)+step(z,x)+step(x,y)+step(y,last)+hash(day+x.id+l.map(e=>e.id))%5;if(t<low){low=t;best=[...l,x,y,last]}}
     else left.forEach((e,i)=>go([...l,e],left.filter((_,j)=>j!==i),c+step(z,e)+(e.lv===3&&l.length<4?500:0)+(e.lv===1&&l.length>3?8:0)));
   };
   go([first],mid,0);return best.map(e=>e.id);
@@ -181,7 +231,7 @@ const points=m=>m.reduce((s,x)=>s+(x===1?.5:x===2?1:0),0);
 
 // ---- A game: {key, title, what, ids, secs, look, day, others, to who it is for}. It is kept on the device until it is finished
 let game=null,ui=null;
-const AGES=['','under 8','8 to 12'],nameOf=g=>g.kid?`${g.kid.n}’s five`:g.small?g.day===dayId()?`Today’s five, ${AGES[g.small]}`:`The five for ${AGES[g.small]}, ${dayName(g.day)}`:g.what==='day'?g.day===dayId()?'Today’s quiz':L.counts(g.day)?`${cap(L.its(g.day))} quiz`:`The quiz for ${dayName(g.day)}`:g.what==='free'?'A bit of everything':g.what==='missed'?'The ones that got away':SUBJECTS.find(s=>s.id===g.what)?.name||'A quiz';
+const AGES=['','under 8','8 to 12'],nameOf=g=>g.kid?`${g.kid.n}’s five`:g.small?g.day===dayId()?`Today’s five, ${AGES[g.small]}`:`The five for ${AGES[g.small]}, ${dayName(g.day)}`:g.what==='day'?g.day===dayId()?'Today’s quiz':L.counts(g.day)?`${cap(L.its(g.day))} quiz`:`The quiz for ${dayName(g.day)}`:g.what==='harder'?'Five harder ones':g.what==='free'?'A bit of everything':g.what==='missed'?'The ones that got away':SUBJECTS.find(s=>s.id===g.what)?.name||'A quiz';
 const matchOf=ids=>hash(ids.join()).toString(36),names=l=>l.length>1?`${l.slice(0,-1).join(', ')} and ${l[l.length-1]}`:l[0],half=n=>n===.5?'half a point':num(n),low=t=>/^(Today|The|A )/.test(t)?t[0].toLowerCase()+t.slice(1):t;
 // The next one of a list, a different one each time on this device
 function turn(k,l){const s=get('said',{}),n=s[k]=((s[k]??-1)+1)%l.length;put('said',s);return l[n]}
@@ -190,7 +240,7 @@ function away(id,right){const m=get('missed',{}),was=m[id];if(right)delete m[id]
 const atLarge=()=>{const m=get('missed',{});return Object.keys(m).map(Number).filter(i=>BY.has(i)).sort((a,b)=>m[a]-m[b])};
 function source(g){
   const l=g.ids.map(i=>BY.get(i)).filter(Boolean),of=q=>l[q],title=g.over&&!g.tell&&g.others.length===1?`${g.others[0].n} took your challenge`:g.others?.length===1?`${g.others[0].n}’s challenge: ${low(nameOf(g))}`:nameOf(g);
-  return{title,look:g.look,me:'You',...(g.small?{aloud:g.small===1?2:1,words:KID}:{}),...(g.there?{hello:'Carrying on from your other device'}:{}),show:'each',dear:'leaves it worth half',seed:matchOf(g.ids)+(g.at||''),rounds:[{id:'solo',name:title,n:l.length,c:g.c||0}],
+  return{title,look:g.look,me:'You',...(g.small?{aloud:g.small===1?2:1,words:KID}:{}),...(g.there?{hello:'Carrying on from your other device'}:{}),show:'each',dear:'leaves it worth half',whole:2,seed:matchOf(g.ids)+(g.at||''),rounds:[{id:'solo',name:title,n:l.length,c:g.c||0}],
     next:(r,q)=>{const e=of(q),x=given(e.q,1,'s'+e.id);if(x.y==='wall')x.d.tries=4;if(g.secs)x.secs=Math.round(g.secs*(SLOW[e.q.y]||1));delete x.p;seen(e.id);return x},
     more:(r,q,s)=>({d:given(of(q).q,s,'s'+of(q).id).d}),
     answer:(r,q,v,o={})=>{
@@ -236,6 +286,10 @@ function news(g,mine){
   return{n,gap,rest,news:{win:gap>0,html,t:gap>0?one?`You beat ${top.n} by ${half(gap)}`:'You beat the lot of them':gap<0?one?`${top.n} wins by ${half(-gap)}`:`${top.n} wins`:`A draw with ${names(rest.filter(p=>p.s===top.s).map(p=>p.n))}`},
     line:()=>gap>0?close?'By a whisker. It still counts.':turn('won',WON):gap<0?!one&&place<l.length?`You’re ${['','first','second','third','fourth'][place]} of ${some(l.length)}.`:close?'One question. That’s all it was.':turn('lost',LOST):turn('drew',DREW)};
 }
+// Which of the three steps the five under 8 are on for somebody in no family, by the same rule as the service has for the others: up after two days with all five right or three with nearly all, and down after days with hardly any
+function moved(was,n){
+  const at=was?.y||2,l=[...(was?.r||[]),n].slice(-3),mean=k=>l.length>=k?l.slice(-k).reduce((a,b)=>a+b,0)/k:NaN,to=Math.max(1,Math.min(3,mean(2)===5||mean(3)>=4.5?at+1:mean(2)<=1||mean(3)<=2?at-1:at));return to===at?{y:at,r:l}:{y:to,r:[]};
+}
 function finished(g,R){
   const kept=get('now-'+g.key,null)||{g,s:R.state},match=matchOf(g.ids),mine=marksOf(g,R),v=g.others?.length?news(g,mine):null;let end=kept.end;
   if(!end){
@@ -245,17 +299,17 @@ function finished(g,R){
       if(g.tell)end.extra=`You’d played ${R.n===2?'both':`all ${some(R.n)}`} already. ${end.extra}`;
     }else if(g.what==='missed'){const n=R.right,left=atLarge().length;end.line=n?`${cap(some(n))} caught.`:'They got away again.';end.extra=left?`${cap(some(left))} still at large.`:'None left at large. Peace, for now.'}
     keepMatch(match,R,mine,me.name||'');
-    if((g.what==='day'||g.kid)&&!g.over)L.played(result(g,R));
+    if((g.what==='day'||g.kid||g.what==='harder')&&!g.over)L.played(result(g,R));
     if(g.what==='day'&&!g.over){
       const first=me.days[g.day]===undefined;if(first)me.days[g.day]=R.points;
       if(!v&&first&&g.day===b.today.day){const d=b.last?R.points-b.last.got:0,w=b.last&&when(b.last.day);end.extra=`${b.played&&R.points>b.best&&!me.part?`Your best yet. It was ${num(b.best)}. `:d>0?`${d===.5?'Half a point':cap(num(d))} better than ${w.replace(/^on /,'')}. `:b.last&&!d?`Level with ${w.replace(/^on /,'')}. `:''}There’s a new ten tomorrow.`}
       else if(!v&&!first&&me.days[g.day]!==R.points)end.extra=`You got ${num(me.days[g.day])} the first time, and that’s the one that’s kept.`;
       else if(!v&&L.list().length)end.extra=counting(g.day)?`That’s ${L.its(g.day)} caught up, and it counts.`:'That week is over, so this one is for fun.';
     }else if(!v&&g.what!=='missed'&&!g.over){const key=`${g.what}/${R.n}/${g.secs||0}`,was=me.best[key];if(was===undefined||R.points>was)me.best[key]=R.points;if(was!==undefined&&R.points>was)end.extra=`Your best yet at this. It was ${num(was)}.`}
-    if(g.small){const id=g.kid?.id||'-',all=me.stickers||={},s=all[id]||={n:0};if(s.day!==g.day&&g.day===dayId()){s.n=Math.max(s.n,(L.children().find(k=>k.id===id)?.t||0))+1;s.day=g.day}}if(g.kid)end.extra='';else if(g.small){me.small={day:g.day,got:R.points};if(L.children().length)end.extra='This one was just for fun. It isn’t in the family’s scores.'}
+    if(g.small){const id=g.kid?.id||'-',all=me.stickers||={},s=all[id]||={n:0};if(s.day!==g.day&&g.day===dayId()){s.n=Math.max(s.n,(L.children().find(k=>k.id===id)?.t||0))+1;s.day=g.day}}if(g.kid)end.extra='';else if(g.small){if(g.small===1&&g.day===dayId())me.step=moved(me.step,R.points);me.small={day:g.day,got:R.points};if(L.children().length)end.extra='This one was just for fun. It doesn’t count in the scores.'}
     put('me',me);put('now-'+g.key,{g,s:R.state,at:Date.now(),counted:1,end:{...end,got:R.points}});
   }
-  const now=g.day===dayId(),near=!v&&(g.what==='day'||g.kid)&&L.on()&&L.list().some(x=>now||L.dayIn(x.v,g.day)||counting(g.day));return{line:end.line,extra:g.note||(near&&now?/^Your best yet[^.]*\.[^.]*\./.exec(end.extra)?.[0]||'':now||g.what!=='day'?end.extra:end.extra.replace(/ ?There’s a new ten tomorrow\.$/,'')),between:near,...(v?{news:v.news,others:g.others.map(p=>({n:p.n,m:p.m.filter((_,i)=>BY.has(g.ids[i]))}))}:{})};
+  const now=g.day===dayId(),soon_a=now&&g.what==='day'&&dateOf(g.day).getDay()===5?'Tomorrow ends with sixteen words to untangle.':'',near=!v&&(g.what==='day'||g.kid)&&L.on()&&L.list().some(x=>now||L.dayIn(x.v,g.day)||counting(g.day));return{line:end.line,extra:g.note||(near&&now?[/^Your best yet[^.]*\.[^.]*\./.exec(end.extra)?.[0],soon_a].filter(Boolean).join(' '):soon_a&&!v?end.extra.replace('There’s a new ten tomorrow.',soon_a):now||g.what!=='day'?end.extra:end.extra.replace(/ ?There’s a new ten tomorrow\.$/,'')),between:near,...(v?{news:v.news,others:g.others.map(p=>({n:p.n,m:p.m.filter((_,i)=>BY.has(g.ids[i]))}))}:{})};
 }
 // What this device did with a set of questions, so that a challenge that comes back is known
 function keepMatch(match,R,mine,n){const l=get('played',{});l[match]={n,m:mine,at:Date.now(),said:R.list.map(e=>e.said||'')};const k=Object.keys(l);if(k.length>60)delete l[k.sort((a,b)=>l[a].at-l[b].at)[0]];put('played',l)}
@@ -263,14 +317,17 @@ const dots=m=>m.map(x=>x===2?'●':x===1?'◐':x===0?'○':'').join('');
 function acts(g,R){
   const n=g.ids.length,done={t:'Done',go:()=>go('')},again=()=>start({what:g.what==='day'?'free':g.what,secs:g.secs,n,level:g.small?'easy':g.level||opts().level}),one=g.others?.length===1&&g.others[0].n,once={t:'Challenge someone',go:say=>challenge(g,R,say)};
   if(g.kid){const next=L.here(L.byPlay()[0].v,QZ.been()).find(p=>p.id&&p.id!==g.kid.id&&!p.done),more={t:'Another five, for fun',go:()=>start({what:g.what,n:5,level:'easy'})};return next?[{t:`${next.n}’s turn`,main:true,go:()=>go(next.go)},more,done]:[{...done,main:true},more]}
-  if(g.what==='day'&&!g.small&&L.on()&&L.list().length+L.asked().length&&!g.others?.length)return TV_?[{...done,main:true}]:[{t:'Share your score',main:true,go:say=>tellAll(g,R,say)},done];
+  const tell_={t:'Share your score',go:say=>tellAll(g,R,say)},own=g.what==='day'&&!g.small&&!g.others?.length,five=own&&g.day===dayId()&&!L.self().c&&points(marksOf(g,R))>=9&&!get('now-hard-'+g.day,null)?.counted?{t:'Five harder ones',go:()=>go('play=hard')}:null;
+  if(own&&TV_&&(five||L.on()))return five?[{...five,main:true},done]:[{...done,main:true},...(!L.list().length&&!L.screens().length?[{t:'Link it to your phone',go:()=>go('link')},once]:[])];if(own&&five)return[{...five,main:true},tell_,done];
+  if(own&&g.over&&!TV_&&!L.list().length)return[{...done,main:true},tell_];
+  if(own&&L.on()&&(L.list().length||L.asked().length))return[{...tell_,main:true},done];if(g.what==='harder')return[{...done,main:true},...(TV_?[]:[once])];
   if(g.what==='missed')return atLarge().length?[{t:'Go after the rest',main:true,go:hunt},done]:[{...done,main:true}];
   // Somebody who has been beaten once can be played every day, unless they are already
   const daily=one&&L.on()&&L.list().length<6&&!L.list().some(l=>L.others(l.v).some(x=>x.toLowerCase()===one.toLowerCase()))?[{t:`Play ${one} every day`,go:()=>begin(one)}]:[];
   if(g.over&&!g.tell)return daily.length?[{...daily[0],main:true},done]:[{...done,main:true}];
   if(one)return[{t:`Tell ${one}`,main:true,go:say=>challenge(g,R,say)},...daily,done];
   if(g.others?.length)return[{t:'Send it on',main:true,go:say=>challenge(g,R,say)},done];
-  if(g.what==='day'&&!g.small)return!L.on()?[{...once,main:true},done]:[{t:'Play with someone',main:true,go:say=>together(g,R,say)},done];
+  if(g.what==='day'&&!g.small)return!L.on()?[{...once,main:true},...(TV_?[]:[tell_]),done]:[{t:'Play with someone',main:true,go:say=>together(g,R,say)},tell_,done];
   return[{t:`Another ${some(n)}`,main:true,go:again},once,done];
 }
 // Sends words and a link with whatever the device has, or copies them. say(what happened, a second thing to press)
@@ -302,7 +359,7 @@ function challenge(g,R,say){
 // Whether a day's quiz that is finished now counts. One that was going on at midnight still does until three
 const NIGHT=3,counting=d=>L.counts(d)||d===L.add(dayId(),-1)&&new Date().getHours()<NIGHT;
 // The finished quiz of a day as a league gets it
-const result=(g,R)=>{const a=g.small?null:answersOf(g,R),late=g.day<dayId()&&!(g.day===L.add(dayId(),-1)&&new Date().getHours()<NIGHT);return{day:g.day,m:marksOf(g,R).join(''),set:matchOf(g.ids),ms:Math.round(R.ms||0),...(a?.some(Boolean)?{a}:{}),...(late?{late:1}:{}),...(g.kid?{kid:g.kid.id}:{})}};
+const result=(g,R)=>{const a=g.small||g.what==='harder'?null:answersOf(g,R),late=g.day<dayId()&&!(g.day===L.add(dayId(),-1)&&new Date().getHours()<NIGHT);return{day:g.day,m:marksOf(g,R).join(''),set:matchOf(g.ids),ms:Math.round(R.ms||0),...(a?.some(Boolean)?{a}:{}),...(late?{late:1}:{}),...(g.kid?{kid:g.kid.id}:{}),...(g.what==='harder'?{x:1}:{})}};
 
 // ---- What somebody answered, as the others may see it: a sum of the word, when it is a word of the quiz's own, or a number. What else was typed stays here
 const sum=t=>(hash(T.plain(t))&0xffffff).toString(36),ONE=['text','choice','bluff','buzzer','odd','clues','letters','first','vowels','jumble'],NAMED=new Set(['england','london','thames','everest','eiffel tower','arsenal','beatles','titanic','eastenders','shakespeare','picasso','queen victoria','isaac newton','john','mary','monday','aries','english','google']);
@@ -325,10 +382,10 @@ function answersOf(g,R){if(g.a)return g.a;let i=0;return g.ids.map(id=>{if(!BY.h
 // Under the score: how the others did, which question caught whom and what they said, and how everyone did. What is known already is drawn at once
 let drawn=null;
 function compare(g,R,box,more){
-  if(g.small)return young(g,box,more);if(g.what!=='day')return;const now=g.day===dayId(),set=matchOf(g.ids),marks=marksOf(g,R),mine=answersOf(g,R),texts=g.ids.filter(i=>BY.has(i)).map(i=>BY.get(i).q.t);
+  if(g.small)return young(g,box,more);if(g.what==='harder'){const paint=()=>{if(more.isConnected&&L.on())redraw(more,L.byPlay().map(x=>L.draw(x,{at:'five',n:points(marksOf(g,R))})).join(''))};drawn=paint;paint();return void L.refresh(true).then(paint)}if(g.what!=='day')return;const now=g.day===dayId(),set=matchOf(g.ids),marks=marksOf(g,R),mine=answersOf(g,R),texts=g.ids.filter(i=>BY.has(i)).map(i=>BY.get(i).q.t);
   const paint=()=>{
-    if(!more.isConnected)return;const l=L.on()&&!g.others?.length?L.byPlay().filter(x=>L.dayIn(x.v,g.day)):[];if(l.length||!more.querySelector('.l-wait'))redraw(more,l.map(x=>L.draw(x,{at:'end',day:g.day})).join(''));if(!L.list().length&&!g.others?.length&&!more.innerHTML)more.innerHTML=L.waitsHere();if(TV_&&l.length&&!more._on){more._on=1;(more.querySelector('[data-l=say]')||more.querySelector('button')).focus({preventScroll:true})}
-    const h=l.map(x=>L.draw(x,{at:'week',day:g.day})).join('')+(now?offer(g)+L.everyone(half2(marks),texts):'');if(box._h!==h){box._h=h;box.innerHTML=h}
+    if(!more.isConnected)return;const l=L.on()&&!g.others?.length?L.byPlay().filter(x=>L.dayIn(x.v,g.day)):[];if(l.length||!more.querySelector('.l-wait'))redraw(more,l.map(x=>L.draw(x,{at:'end',day:g.day})).join(''));if(!L.list().length&&!g.others?.length&&!more.innerHTML)more.innerHTML=L.waitsHere();if(TV_&&l.length&&!more._on){more._on=1;const say=more.querySelector('[data-l=say],[data-allow]');say?say.focus({preventScroll:true}):BOX.querySelector('.s-acts .solid')?.focus()}
+    const h=l.map(x=>L.draw(x,{at:'week',day:g.day})).join('')+(now&&!l.length&&!g.others?.length&&mine_(QZ.been())?`<section class="l-fam"><h2>How you’ve done</h2>${mine_(QZ.been())}</section>`:'')+(now?offer(g)+L.everyone(half2(marks),texts):'');if(box._h!==h){box._h=h;box.innerHTML=h}
     if(!g.others?.length)BOX.querySelectorAll('.s-list li').forEach((e,i)=>{const q=BY.get(g.ids[i])?.q,t=q&&L.caught(i,set,marks[i]===2,g.day,mine[i],t=>wordOf(t,q));let p=e.querySelector('.l-caught');if(!t)return p?.remove();if(!p){p=document.createElement('p');p.className='l-caught';(e.querySelector('.s-ly')||e.querySelector('.s-la')).after(p)}p.textContent=t});
   };
   drawn=paint;paint();if(L.friends()===false||marks.length!==10||!now&&!counting(g.day)&&!L.list().some(x=>L.dayIn(x.v,g.day)))return;
@@ -360,7 +417,7 @@ function redraw(box,h){
 const repaint=()=>{const w=BOX.querySelector('.a-leagues');if(w)redraw(w,leaguesHere());else drawn?.()};
 // One button for both: every day, or just this once
 function together(g,R,say){
-  const d=dialog(`<h2 tabindex="-1">Play with someone</h2><button type="button" class="l-how" data-how="day"><b>Every day</b><span>A link for family or friends, wherever they are. You all get the same ten questions each day, and see how each other did.</span></button><button type="button" class="l-how" data-how="once"><b>Just this once</b><span>Send today’s ten with your score, and see if they can beat it.</span></button><button type="button" data-close>Not now</button>`);
+  const d=dialog(`<h2 tabindex="-1">Play with someone</h2><button type="button" class="l-how" data-how="day"><b>Every day</b><span>A link for anyone you like, wherever they are. You all get the same ten questions each day, and see how each other did.</span></button><button type="button" class="l-how" data-how="once"><b>Just this once</b><span>Send today’s ten with your score, and see if they can beat it.</span></button><button type="button" data-close>Not now</button>`);
   d.addEventListener('click',e=>{const h=e.target.closest('[data-how]')?.dataset.how;if(!h)return;d.close();h==='day'?begin():challenge(g,R,say)});d.querySelector('[data-how]').focus();
 }
 const WHY={net:'That didn’t get through. Check your connection and try again.',name:'A name with a letter or two in it.',taken:'Somebody there has that name already.',full:'No more can be started today. You can still challenge somebody just once.',gone:'That link has stopped working.',yours:'That’s a lot for one day. Try again tomorrow.'},why=o=>WHY[o.no]||'That can’t be done just now. Try again later.';
@@ -381,16 +438,16 @@ function invite(l,who='',after){
 // The link, and a way to send it. n, v: whose it is, and what makes it theirs
 function ready(l,{n='',v=''}={},after){
   const got=L.results()[dayId()],beat=got?`I got ${num(half2([...got.m].map(Number))/2)} out of 10 on today’s quiz. See if you can beat it. `:'',text=n?`${n}, will you play a quiz with me every day? ${beat}We get the same ten questions, whenever it suits us. This link is yours alone:`:`${beat||'A quiz for all of us, every day. '}We all get the same ten questions, whenever it suits us. Open this and type your name, and one of us lets you in:`,link=L.link(l,v),share=navigator.share&&matchMedia('(pointer:coarse)').matches;
-  const d=dialog(`<h2 tabindex="-1">${n?`${esc(n)}’s link is ready`:'A link for several people'}</h2><p>${n?`Send it to ${esc(n)} and nobody else. It lets one person straight in, and works once.`:'Whoever opens it gives a name and asks to join. They see nobody’s name until one of you says yes, on this page.'}</p><textarea readonly rows="6" aria-label="The message">${esc(`${text}\n${link}`)}</textarea><p role="status"></p><div class="a-acts"><button type="button" class="solid" data-go>${share?'Send it':'Copy the message'}</button><button type="button" data-close>Done</button></div>`),s=d.querySelector('[role=status]');if(after)d.addEventListener('close',after);
+  const d=dialog(`<h2 tabindex="-1">${n?`${esc(n)}’s link is ready`:'A link for several people'}</h2><p>${n?`Send it to ${esc(n)} and nobody else. It lets one person straight in, and works once.`:'Whoever opens it gives a name and asks to join. They see nobody’s name until one of you says yes, on this page.'}</p><textarea readonly rows="8" aria-label="The message">${esc(`${text}\n${link}`)}</textarea><p role="status"></p><div class="a-acts"><button type="button" class="solid" data-go>${share?'Send it':'Copy the message'}</button><button type="button" data-close>Done</button></div>`),s=d.querySelector('[role=status]');if(after)d.addEventListener('close',after);
   d.querySelector('textarea').onfocus=e=>e.target.select();d.querySelector('[data-go]').onclick=()=>{L.soon();send(text,link,t=>{s.textContent=t},n||'whoever you’d like to play')};d.querySelector('[data-go]').focus();return d;
 }
-// The people in one: each with what can be changed about them, sending the link on, somebody else on this device, a break, and leaving
+// The people in one: each with what can be changed about them, inviting, somebody else on this device, a television, a break, and leaving
 const THIS=()=>TV_?'television':innerWidth>1000?'computer':matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)>700?'tablet':matchMedia('(pointer:coarse)').matches||innerWidth<700?'phone':'computer';
 function peopleOf(id){
   const l=L.list().find(l=>l.id===id);if(!l)return;const v=l.v,child=L.self().c,tag=t=>` <small>${esc(t)}</small>`,rest=L.resting(v,v.me);
-  const d=dialog(`<h2 tabindex="-1">${esc(L.title(v))}</h2><ul class="l-who">${v.p.map(([i,,age])=>{const n=L.name(v,i),up=v.up?.find(x=>x[0]===i),b=L.resting(v,i);return`<li><span>${esc(n)}${tag([i===v.me&&!L.shared()?'you':'',age?age===1?'under 8':'8 to 12':'',b?'having a break':'',up?`head start of ${num(up[1]/2)} a day`:''].filter(Boolean).join(', '))}</span><button type="button" data-one="${i}" aria-label="Change something about ${esc(n)}">Change</button></li>`}).join('')}${(v.left||[]).map(([i,n,on,by,mine])=>`<li class="l-left"><span>${esc(n)}${tag(`${by?`taken out by ${by}`:'left'} ${on===dayId()?'today':when(on)}`)}</span>${mine?`<button type="button" data-back="${i}">Put back</button>`:''}</li>`).join('')}</ul><p role="status"></p><button type="button" class="solid" data-send>Invite someone</button><div class="l-acts">${child?'':'<button type="button" data-child>Add a child</button>'}<button type="button" data-other>Someone else plays here</button>${TV_?'':'<button type="button" data-remind>A daily reminder</button>'}${v.out?'':`<button type="button" data-rest>${rest?'End the break':'Have a break'}</button><button type="button" data-leave>Leave</button>`}<button type="button" data-close>Close</button></div>`),s=d.querySelector('[role=status]');
+  const d=dialog(`<h2 tabindex="-1">${esc(L.title(v))}</h2><ul class="l-who">${v.p.map(p=>{const i=p[0],age=p[2];const n=L.name(v,i),up=v.up?.find(x=>x[0]===i),b=L.resting(v,i);return`<li><span>${esc(n)}${tag([i===v.me&&!L.shared()?'you':'',age?`questions for ${STEPS[stepOf(p)].replace('A','a')}`:'',b?'having a break':'',up?`head start of ${num(up[1]/2)} a day`:''].filter(Boolean).join(', '))}</span><button type="button" data-one="${i}" aria-label="Change something about ${esc(n)}">Change</button></li>`}).join('')}${(v.left||[]).map(([i,n,on,by,mine])=>`<li class="l-left"><span>${esc(n)}${tag(`${by?`taken out by ${by}`:'left'} ${on===dayId()?'today':when(on)}`)}</span>${mine?`<button type="button" data-back="${i}">Put back</button>`:''}</li>`).join('')}${(v.tv||[]).map(([i,on])=>`<li class="l-left"><span>A television${tag(`linked ${on===dayId()?'today':when(on)}`)}</span><button type="button" data-untv="${i}">Take off</button></li>`).join('')}</ul><p role="status"></p><button type="button" class="solid" data-send>Invite someone</button><div class="l-acts">${child?'':'<button type="button" data-child>Add a child</button>'}<button type="button" data-other>Someone else plays here</button>${TV_?'':`${child?'':'<button type="button" data-tv>Link a television</button>'}<button type="button" data-remind>A reminder</button>`}${v.out?'':`<button type="button" data-rest>${rest?'End the break':'Have a break'}</button><button type="button" data-leave>Leave</button>`}<button type="button" data-close>Close</button></div>`),s=d.querySelector('[role=status]');
   d.addEventListener('click',e=>{
-    const b=e.target.closest('button');if(!b)return;const x=b.dataset,then=f=>{d.close();f()};if('send'in x)then(()=>invite(l));else if('child'in x)then(()=>addChild(id));else if('other'in x)then(()=>another(l));else if('remind'in x)then(reminder);else if(x.one)then(()=>oneOf(id,x.one));
+    const b=e.target.closest('button');if(!b)return;const x=b.dataset,then=f=>{d.close();f()};if('send'in x)then(()=>invite(l));else if('tv'in x)then(()=>typeTv(l));else if(x.untv)tell(d,'out',{id,to:x.untv});else if('child'in x)then(()=>addChild(id));else if('other'in x)then(()=>another(l));else if('remind'in x)then(reminder);else if(x.one)then(()=>oneOf(id,x.one));
     else if('rest'in x)rest?tell(d,'rest',{id}):then(()=>pauseOf(l));else if('leave'in x)then(()=>leaving(l));else if(x.back)tell(d,'back',{id,to:x.back});
   });d.querySelector('[data-send]').focus();
 }
@@ -400,24 +457,26 @@ async function tell(d,op,o,then){const s=d.querySelector('[role=status]');s.text
 function oneOf(id,i){
   const l=L.list().find(l=>l.id===id),v=l?.v,p=v?.p.find(p=>p[0]===i);if(!p)return;const me=i===v.me,own=me&&!L.children().some(k=>k.in.some(x=>x[1]===i)),mine=!!p[3],n=L.name(v,i),kids=L.self().c?'k':'g',b=L.resting(v,i);
   const d=dialog(`<form method="dialog"><h2 tabindex="-1">${esc(n)}${me&&!L.shared()?', which is you':''}</h2><label>${own?'Your name, as everybody sees it':`What this ${THIS()} calls them`}<input maxlength="24" autocomplete="off" enterkeyhint="done" value="${esc(own?p[1]:n)}"></label>${own?'':'<p class="l-small">Only here. Nobody else sees it.</p>'}<p role="status"></p><div class="a-acts"><button type="submit" class="solid">Save</button><button type="button" data-close>Close</button></div>
-${own||mine?`<button type="button" data-rest>${b?'End the break':'Have a break'}</button>`:''}${own&&v.may?`<button type="button" data-ahead>A head start this week</button>`:''}${mine&&!me||p[2]&&v.p.some(q=>!q[2])&&mine?`<button type="button" data-calls>What ${esc(n)} calls everybody</button>`:''}${(v.host||mine&&!L.self().c)&&!own?`<button type="button" data-out>Take ${esc(n)} out</button>`:''}</form>`),t=d.querySelector('input');
+${own||mine?`<button type="button" data-rest>${b?'End the break':'Have a break'}</button>`:''}${p[2]&&!L.self().c&&(mine||v.host)?`<button type="button" data-level>Harder or easier questions</button>`:''}${own&&v.may?`<button type="button" data-ahead>A head start this week</button>`:''}${mine&&!me||p[2]&&v.p.some(q=>!q[2])&&mine?`<button type="button" data-calls>What ${esc(n)} calls everybody</button>`:''}${(v.host||mine&&!L.self().c)&&!own?`<button type="button" data-out>Take ${esc(n)} out</button>`:''}</form>`),t=d.querySelector('input');
   d.querySelector('form').onsubmit=e=>{e.preventDefault();const x=t.value.trim();if(own)return x&&x!==p[1]?void tell(d,'name',{id,n:x}):d.close();L.call(v,kids,i,x);d.close();if(!ui)home();else repaint()};
-  d.addEventListener('click',e=>{const x=e.target.closest('button')?.dataset;if(!x)return;if('rest'in x)tell(d,'rest',{id,...(own?{}:{to:i}),...(b?{}:{on:true})});else if('ahead'in x){d.close();headStart(l)}else if('calls'in x){d.close();called(l)}else if('out'in x){d.close();takeOut(l,i)}});(own?t:d.querySelector('h2')).focus();
+  d.addEventListener('click',e=>{const x=e.target.closest('button')?.dataset;if(!x)return;if('rest'in x){if(b)return void tell(d,'rest',{id,...(own?{}:{to:i})});d.close();pauseOf(l,own?'':i)}else if('level'in x){d.close();levelOf(l,i)}else if('ahead'in x){d.close();headStart(l)}else if('calls'in x){d.close();called(l)}else if('out'in x){d.close();takeOut(l,i)}});(own?t:d.querySelector('h2')).focus();
 }
 // What the children who play here call the grown-ups
 function called(l){
-  const v=l.v,g=v.p.filter(p=>!p[2]);const names=L.and(L.children().map(k=>k.n)),d=dialog(`<form method="dialog"><h2 tabindex="-1">What do ${esc(names)} call them?</h2><p>For the pages the children see on this ${THIS()}. Nobody else sees these.</p>${g.map(p=>`<label>${esc(p[1])}<input data-i="${p[0]}" maxlength="24" autocomplete="off" value="${esc(L.seenBy('k',()=>L.name(v,p[0])))}"></label>`).join('')}<div class="a-acts"><button type="submit" class="solid">Save</button><button type="button" data-close>Not now</button></div></form>`,'l-calls');
+  const v=l.v,g=v.p.filter(p=>!p[2]);const names=L.and(L.children().map(k=>k.n)),d=dialog(`<form method="dialog"><h2 tabindex="-1">What ${L.children().length>1?'do':'does'} ${esc(names)} call them?</h2><p>For the pages the children see on this ${THIS()}. Nobody else sees these.</p>${g.map(p=>`<label>${esc(p[1])}<input data-i="${p[0]}" maxlength="24" autocomplete="off" value="${esc(L.seenBy('k',()=>L.name(v,p[0])))}"></label>`).join('')}<div class="a-acts"><button type="submit" class="solid">Save</button><button type="button" data-close>Not now</button></div></form>`,'l-calls');
   d.querySelector('form').onsubmit=e=>{e.preventDefault();for(const i of d.querySelectorAll('[data-i]'))L.call(v,'k',i.dataset.i,i.value.trim());d.close();if(!ui)home();else repaint()};d.querySelector('input').focus();
 }
 const boys=v=>v.p.filter(p=>p[3]&&p[0]!==v.me).map(p=>L.name(v,p[0]));
 // A break, and what it does and doesn't do
-function pauseOf(l){const v=l.v,k=boys(v),d=dialog(`<h2 tabindex="-1">Have a break</h2><p>Your place and your scores stay as they are. The others see that you’re having a break, and nobody waits for you.${k.length?` ${esc(L.and(k))} can go on playing.`:''}</p><p>It ends when you next play.</p><p role="status"></p><div class="a-acts"><button type="button" class="solid" data-yes>Have a break</button><button type="button" data-close>Not now</button></div>`);d.querySelector('[data-yes]').onclick=()=>tell(d,'rest',{id:l.id,on:true});d.querySelector('[data-yes]').focus()}
+function pauseOf(l,i=''){const v=l.v,k=boys(v),n=i&&L.name(v,i),d=dialog(`<h2 tabindex="-1">${n?`A break for ${esc(n)}?`:'Have a break?'}</h2><p>${n?`${esc(n)}’s place and scores`:'Your place and your scores'} stay as they are. The others see that ${n?`${esc(n)} is`:'you’re'} having a break, and nobody waits${n?'':' for you'}.${!n&&k.length?` ${esc(L.and(k))} can go on playing.`:''}</p><p>It ends with the next quiz${n?` ${esc(n)} plays`:' you play'}.</p><p role="status"></p><div class="a-acts"><button type="button" class="solid" data-yes>${n?'Yes, a break':'Yes, have a break'}</button><button type="button" data-close>Not now</button></div>`);d.querySelector('[data-yes]').onclick=()=>tell(d,'rest',{id:l.id,...(i?{to:i}:{}),on:true});d.querySelector('[data-yes]').focus()}
+// A television that isn't everybody's any more
+function unlink(id){const d=dialog(`<h2 tabindex="-1">Take it off this ${THIS()}?</h2><p>Nobody can play here as themselves until it is linked again. The scores stay as they are.</p><p role="status"></p><div class="a-acts"><button type="button" class="solid" data-close>Keep it</button><button type="button" data-yes>Take it off</button></div>`);d.querySelector('[data-yes]').onclick=()=>tell(d,'leave',{id});d.querySelector('.solid').focus()}
 // Leaving: who goes, who stays, what the others see, and the way back
 function leaving(l){
   const v=l.v,k=boys(v),rest=L.others(v).filter(n=>!k.includes(n)),alone_=!L.others(v).length,own=!L.self().c;
-  const d=dialog(own&&!alone_?`<h2 tabindex="-1">Leave?</h2><p>Only you go. ${rest.length?`${esc(L.few(rest,4))} ${rest.length>1?'see':'sees'} that you’ve left, and your scores go from the page.`:''}${k.length?` ${esc(L.and(k))} ${k.length>1?'stay in it, and still play':'stays in it, and still plays'} on this ${THIS()}.`:''}</p><p>If you come back, by the same link or from here, your place and your scores come back too.</p><p role="status"></p><div class="a-acts"><button type="button" class="solid" data-rest>Have a break instead</button><button type="button" data-yes>Leave</button><button type="button" data-close>Stay</button></div>`:
-    `<h2 tabindex="-1">${alone_?'Stop this one?':'Take it off here?'}</h2><p>${alone_?'Nobody else has joined, so the link stops working.':`This ${THIS()} stops showing it. Nobody goes from the family’s quiz, and the scores stay. The link brings it back.`}</p><p role="status"></p><div class="a-acts"><button type="button" class="solid" data-yes>${alone_?'Stop it':'Take it off'}</button><button type="button" data-close>Keep it</button></div>`),q=x=>d.querySelector(x);
-  q('[data-yes]').onclick=()=>tell(d,'leave',{id:l.id});if(q('[data-rest]'))q('[data-rest]').onclick=()=>tell(d,'rest',{id:l.id,on:true});q('.solid').focus();
+  const d=dialog(own&&!alone_?`<h2 tabindex="-1">Leave?</h2><p>Only you go. ${rest.length?`${esc(L.few(rest,4))} ${rest.length>1?'see':'sees'} that you’ve left, and your scores go from the page.`:''}${k.length?` ${esc(L.and(k))} ${k.length>1?'stay in it, and still play':'stays in it, and still plays'} on this ${THIS()}.`:''}</p><p>If you come back from here, your place and your scores come back too.</p><p role="status"></p><div class="a-acts"><button type="button" class="solid" data-rest>Have a break instead</button><button type="button" data-yes>Leave</button><button type="button" data-close>Stay</button></div>`:
+    `<h2 tabindex="-1">${alone_?'Stop this one?':'Take it off here?'}</h2><p>${alone_?'Nobody else has joined, so the link stops working.':`This ${THIS()} stops showing it. Everybody stays in the quiz, and so do the scores. The link brings it back.`}</p><p role="status"></p><div class="a-acts"><button type="button" class="solid" data-yes>${alone_?'Stop it':'Take it off'}</button><button type="button" data-close>Keep it</button></div>`),q=x=>d.querySelector(x);
+  q('[data-yes]').onclick=()=>tell(d,'leave',{id:l.id});if(q('[data-rest]'))q('[data-rest]').onclick=()=>{d.close();pauseOf(l)};q('.solid').focus();
 }
 // Taking somebody out is said to both of them, and can be undone
 function takeOut(l,i){
@@ -440,12 +499,19 @@ function nudge(l,i){
   if(TV_)return show_(link,`Scan this and send it to ${n}`);const d=dialog(`<h2 tabindex="-1">Nudge ${esc(L.name(v,i))}</h2><p>It goes from you, by whatever you send messages with.</p><textarea rows="6" aria-label="The message">${esc(text)}</textarea><p role="status"></p><div class="a-acts"><button type="button" class="solid" data-yes>${share?'Send it':'Copy the message'}</button><button type="button" data-close>Not now</button></div>`),t=d.querySelector('[role=status]');
   d.querySelector('[data-yes]').onclick=async()=>{await send(d.querySelector('textarea').value,link,x=>{t.textContent=x;L.nudged(i);BOX.querySelector('.l-nudge')?.remove()},n)};d.querySelector('[data-yes]').focus();
 }
+// Which questions a child has: one of four steps, the last of them for 8 to 12. The service moves them up and down with how the child does, unless somebody has chosen
+const STEPS=['','About 5','About 6','About 7','8 to 12'],steps=s=>s?s===4?{c:2}:{c:1,y:s}:{},stepOf=p=>p[4]||(p[2]===2?4:2);
+const agesBox=()=>`<fieldset class="l-ages"><legend>Which questions to begin with?</legend>${STEPS.slice(1).map((t,i)=>`<button type="button" data-c="${i+1}" aria-pressed="false">${t}</button>`).join('')}<p class="l-small">They get harder or easier by themselves, as the days go.</p></fieldset>`,agesOf=(box,f)=>{const l=[...box.querySelectorAll('[data-c]')];for(const b of l)b.onclick=()=>{for(const x of l)x.setAttribute('aria-pressed',x===b);f?.()};return()=>+l.find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.c||0};
+// Another step for a child, by somebody grown up, or none, and they move by themselves again
+function levelOf(l,i){
+  const v=l.v,p=v.p.find(p=>p[0]===i),n=L.name(v,i),at=stepOf(p),set=v.yl?.includes(i),d=dialog(`<h2 tabindex="-1">${esc(n)}’s questions</h2><p>${set?`You’ve chosen these. They stay as they are until you change them.`:'They get harder after good days and easier after hard ones. Choose, and they stay as you say.'}</p><div class="l-says">${STEPS.slice(1).map((t,k)=>`<button type="button" data-y="${k+1}" aria-pressed="${k+1===at}">${t}${k+1===at?' <small>now</small>':''}</button>`).join('')}</div>${set?'<button type="button" data-y="0">Let them move by themselves</button>':''}<p role="status"></p><button type="button" data-close>Close</button>`);
+  d.addEventListener('click',e=>{const y=e.target.closest('[data-y]')?.dataset.y;if(y!==undefined)tell(d,'level',{id:l.id,to:i,...(+y?{y:+y}:{})})});(d.querySelector('[aria-pressed=true]')||d.querySelector('button')).focus();
+}
 // A child who plays on this device: a name of one word, and which five questions
-const agesBox=()=>`<fieldset class="l-ages"><legend>Which questions?</legend>${[[1,'Under 8'],[2,'8 to 12']].map(([c,t])=>`<button type="button" data-c="${c}" aria-pressed="false">${t}</button>`).join('')}</fieldset>`,agesOf=(box,f)=>{const l=[...box.querySelectorAll('[data-c]')];for(const b of l)b.onclick=()=>{for(const x of l)x.setAttribute('aria-pressed',x===b);f?.()};return()=>+l.find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.c||0};
 function addChild(id){
   const d=dialog(`<form method="dialog"><h2>Add a child</h2><p>Five questions of their own each day, played here. The score goes beside yours, and only the people you play with see it.</p><label>First name or nickname<input maxlength="16" autocomplete="off" enterkeyhint="done"></label>${agesBox()}<p role="status"></p><div class="a-acts"><button type="submit" class="solid">Add</button><button type="button" data-close>Not now</button></div></form>`),i=d.querySelector('input'),s=d.querySelector('[role=status]'),age=agesOf(d,()=>{s.textContent=''});i.focus();
   d.querySelector('form').onsubmit=async e=>{e.preventDefault();const n=i.value.trim().split(/\s+/)[0],c=age();if(!n){s.textContent='A first name or a nickname.';return i.focus()}if(!c){s.textContent='Which questions suit them?';return d.querySelector('[data-c]').focus()}
-    s.textContent='One moment…';const o=await L.ask('child',{id,n,c});if(o.no){s.textContent=o.no==='full'?'There’s no room for another.':why(o);return}d.close();if(!ui)home();else repaint();const l=L.list().find(l=>l.id===id);if(L.children().length===1&&l.v.p.some(p=>!p[2]&&p[0]!==l.v.me)&&!TV_)called(l)};
+    s.textContent='One moment…';const o=await L.ask('child',{id,n,...steps(c)});if(o.no){s.textContent=o.no==='full'?'There’s no room for another.':why(o);return}d.close();if(!ui)home();else repaint();const l=L.list().find(l=>l.id===id);if(L.children().length===1&&l.v.p.some(p=>!p[2]&&p[0]!==l.v.me)&&!TV_)called(l)};
 }
 // Something to say about somebody's result, or an answer to what they said, from a short list
 function speak(b){
@@ -471,20 +537,23 @@ ${won.length?`<div class="a-won" ${wait(rest.length+.6)}><svg viewBox="0 0 64 56
   BOX.querySelector(TV_?'[data-on]':'h1').focus({preventScroll:true});
 }
 
-// ---- A reminder each day, in the person's own calendar. It is offered once, on a day when today's quiz has been finished, and is among the buttons under People after that
-const offer=g=>{const me=get('me',{days:{}}),d=dayId();if(TV_||me.cal&&me.cal!==d||!L.list().some(l=>L.others(l.v).length)&&Object.keys(me.days||{}).length<2)return'';if(!me.cal){me.cal=d;put('me',me)}return`<section class="l-all l-remind"><div><h2>Same time tomorrow?</h2><p>Put a daily reminder in your own calendar. Nothing is sent to you.</p></div><div class="a-acts"><button type="button" class="solid" data-l="remind">Add a reminder</button><button type="button" data-l="noremind">No, thanks</button></div></section>`};
+// ---- A reminder in the person's own calendar, on the days they choose. It is offered once, on a day when today's quiz has been finished, and is among the buttons under People after that
+const offer=g=>{const me=get('me',{days:{}}),d=dayId();if(TV_||me.cal&&me.cal!==d||!L.list().some(l=>L.others(l.v).length)&&Object.keys(me.days||{}).length<2)return'';if(!me.cal){me.cal=d;put('me',me)}return`<section class="l-all l-remind"><div><h2>Same time tomorrow?</h2><p>Put a reminder in your own calendar, on the days that suit you. Nothing is sent to you.</p></div><div class="a-acts"><button type="button" class="solid" data-l="remind">Add a reminder</button><button type="button" data-l="noremind">No, thanks</button></div></section>`};
 const noMore=()=>{const me=get('me',{days:{},best:{},games:0});me.cal='done';put('me',me);BOX.querySelector('.l-remind')?.remove()};
-// The same time every day in the calendar's own time zone, starting with the next time it comes round
+// The same time on each of the chosen days, in the calendar's own time zone, starting with the next one
 function reminder(){
-  const now=new Date(),at=two(now.getHours())+':'+two(Math.floor(now.getMinutes()/5)*5),d=dialog(`<form method="dialog"><h2>A daily reminder</h2><p>It goes in your own calendar, and you can take it out there whenever you like.</p><label>What time?<input type="time" value="${at}" required></label><div class="a-acts"><button type="button" class="solid" data-ics>Add to my calendar</button><a class="a-btn" data-google target="_blank" rel="noopener noreferrer" href="#">Google Calendar</a></div><p role="status"></p><button type="button" data-close>Close</button></form>`),i=d.querySelector('input'),s=d.querySelector('[role=status]');
-  const day=()=>{const [h,m]=(i.value||at).split(':').map(Number),t=new Date();t.setHours(h,m,0,0);if(t<=new Date())t.setDate(t.getDate()+1);return t},stamp=t=>`${t.getFullYear()}${two(t.getMonth()+1)}${two(t.getDate())}T${two(t.getHours())}${two(t.getMinutes())}00`,home_=location.origin+HERE;
-  d.querySelector('[data-google]').onclick=e=>{const t=day(),z=new Date(+t+6e5);e.currentTarget.href=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Today’s quiz')}&dates=${stamp(t)}/${stamp(z)}&recur=${encodeURIComponent('RRULE:FREQ=DAILY')}&details=${encodeURIComponent(home_)}`;noMore()};
+  const now=new Date(),at=two(now.getHours())+':'+two(Math.floor(now.getMinutes()/5)*5),DAY_=['MO','TU','WE','TH','FR','SA','SU'],d=dialog(`<form method="dialog"><h2>A reminder</h2><p>It goes in your own calendar, and you can take it out there whenever you like.</p><fieldset class="l-ages a-days"><legend>Which days?</legend>${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((t,k)=>`<button type="button" data-day="${k}" aria-pressed="true">${t}</button>`).join('')}</fieldset><label>What time?<input type="time" value="${at}" required></label><div class="a-acts"><button type="button" class="solid" data-ics>Add to my calendar</button><a class="a-btn" data-google target="_blank" rel="noopener noreferrer" href="#">Google Calendar</a></div><p role="status"></p><button type="button" data-close>Close</button></form>`),i=d.querySelector('input'),s=d.querySelector('[role=status]');
+  const on=()=>[...d.querySelectorAll('[data-day][aria-pressed=true]')].map(b=>+b.dataset.day),rule=()=>on().length===7?'RRULE:FREQ=DAILY':`RRULE:FREQ=WEEKLY;BYDAY=${on().map(k=>DAY_[k]).join(',')}`,none=()=>on().length?false:(s.textContent='Choose a day or two first.',true);
+  for(const b of d.querySelectorAll('[data-day]'))b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');s.textContent=''};
+  // The first of the chosen days at that time
+  const day=()=>{const [h,m]=(i.value||at).split(':').map(Number),t=new Date();t.setHours(h,m,0,0);while(t<=new Date()||!on().includes((t.getDay()+6)%7))t.setDate(t.getDate()+1);return t},stamp=t=>`${t.getFullYear()}${two(t.getMonth()+1)}${two(t.getDate())}T${two(t.getHours())}${two(t.getMinutes())}00`,home_=location.origin+HERE;
+  d.querySelector('[data-google]').onclick=e=>{if(none())return e.preventDefault();const t=day(),z=new Date(+t+6e5);e.currentTarget.href=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Today’s quiz')}&dates=${stamp(t)}/${stamp(z)}&recur=${encodeURIComponent(rule())}&details=${encodeURIComponent(home_)}`;noMore()};
   d.querySelector('[data-ics]').onclick=()=>{
-    const t=day(),utc=new Date().toISOString().replace(/[-:]|\.\d+/g,''),l=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Quizzes//Daily reminder//EN','BEGIN:VEVENT',`UID:quiz-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`,`DTSTAMP:${utc}`,`DTSTART:${stamp(t)}`,'DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:Today’s quiz',`DESCRIPTION:${home_}`,`URL:${home_}`,'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:PT0M','DESCRIPTION:Today’s quiz','END:VALARM','END:VEVENT','END:VCALENDAR'];
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([l.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));a.download='daily-quiz.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);s.textContent='Open the file that has just come down, and your calendar will ask to add it.';noMore();
+    if(none())return;const t=day(),utc=new Date().toISOString().replace(/[-:]|\.\d+/g,''),l=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Quizzes//Reminder//EN','BEGIN:VEVENT',`UID:quiz-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`,`DTSTAMP:${utc}`,`DTSTART:${stamp(t)}`,'DURATION:PT10M',rule(),'SUMMARY:Today’s quiz',`DESCRIPTION:${home_}`,`URL:${home_}`,'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:PT0M','DESCRIPTION:Today’s quiz','END:VALARM','END:VEVENT','END:VCALENDAR'];
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([l.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));a.download='quiz-reminder.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);s.textContent='Open the file that has just come down, and your calendar will ask to add it.';noMore();
   };
 }
-BOX.addEventListener('click',e=>{const b=e.target.closest('[data-l]'),x=b?.dataset;if(!b||b.disabled)return;const l=L.list().find(l=>l.id===x.id);if(x.l==='say'||x.l==='back')speak(b);else if(x.l==='people')peopleOf(x.id);else if(x.l==='send'&&l)invite(l);else if(x.l==='start')begin();else if(x.l==='nudge'&&l)nudge(l,x.to);else if(x.l==='remind')reminder();else if(x.l==='noremind')noMore()});
+BOX.addEventListener('click',e=>{const b=e.target.closest('[data-l]'),x=b?.dataset;if(!b||b.disabled)return;const l=L.list().find(l=>l.id===x.id);if(x.l==='say'||x.l==='back')speak(b);else if(x.l==='people')peopleOf(x.id);else if(x.l==='send'&&l)invite(l);else if(x.l==='unlink')unlink(x.id);else if(x.l==='start')begin();else if(x.l==='nudge'&&l)nudge(l,x.to);else if(x.l==='remind')reminder();else if(x.l==='noremind')noMore()});
 // The links in a league's box go where they say without the page being opened again
 BOX.addEventListener('click',e=>{const a=e.target.closest('a[data-go]');if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();go(a.dataset.go)}});
 // Somebody has opened a league's link. With an invitation of their own they are let straight in, and see who asked them. With the link for several people they see no names, say who they are, and one of the people in it says yes
@@ -500,17 +569,52 @@ async function guest(id,j,v=''){
   const f=BOX.querySelector('form'),i=f.querySelector('input'),s=f.querySelector('[role=status]'),b=f.querySelector('.solid'),two=f.querySelector('.a-two'),kid=f.querySelector('.l-kid'),age=agesOf(kid,()=>{s.textContent=''}),mine=i.value;
   f.querySelector('[data-child]').onclick=e=>{const on=kid.hidden;kid.hidden=!on;e.currentTarget.textContent=on?'This is for a grown-up':'This is for a child';f.querySelector('label').firstChild.textContent=on?'First name or nickname':'Your name';b.textContent=on?o.n?'Play':'Ask to join':go_;if(on&&i.value===mine&&!o.n)i.value='';i.focus()};
   const join=async same=>{
-    const child=!kid.hidden,c=child?age():0,n=child?i.value.trim().split(/\s+/)[0]:i.value.trim();if(!n){s.textContent='They’ll want to know who you are.';return i.focus()}if(child&&!c){s.textContent='Which questions suit you?';return kid.querySelector('button').focus()}b.disabled=true;s.textContent='';const x=await L.enter('join',{id,j,n,...(v?{v}:{}),...(c?{c}:{}),...(same?{same:true}:{})});b.disabled=false;
+    const child=!kid.hidden,c=child?age():0,n=child?i.value.trim().split(/\s+/)[0]:i.value.trim();if(!n){s.textContent='They’ll want to know who you are.';return i.focus()}if(child&&!c){s.textContent='Which questions suit you?';return kid.querySelector('button').focus()}b.disabled=true;s.textContent='';const x=await L.enter('join',{id,j,n,...(v?{v}:{}),...steps(c),...(same?{same:true}:{})});b.disabled=false;
     if(x.no==='taken'){s.textContent=x.was?`${n} left ${when(x.was)}. Is that you? Your scores are still here.`:`${n} is in it already. Is that you, on another device?`;two.innerHTML='<button type="button" data-me>Yes, that’s me</button><button type="button" data-not>No, I’m somebody else</button>';two.hidden=false;b.hidden=true;two.querySelector('[data-me]').onclick=()=>join(true);two.querySelector('[data-not]').onclick=()=>{two.hidden=true;b.hidden=false;s.textContent='Add a letter or a second name, so they can tell you apart.';i.focus()};return two.firstChild.focus()}
     if(x.no)return void(s.textContent=x.no==='full'?'Too many people are waiting for a yes already. Ask whoever sent you the link to look.':why(x));callMe(n);if(x.waits)return go(done||child||x.waits===2?'':'play=today',true);
     if(same){const m=get('me',{});m.part=1;put('me',m)}go(L.self().c?L.children().length>1?'':`play=kid-${L.children()[0].id}`:'play=today',true);
   };
   f.onsubmit=e=>{e.preventDefault();join()};if(TV_||!i.value)i.focus();else b.focus();
 }
-// What the first page has of them: each one, or the way to begin
-const leaguesHere=()=>!L.on()?'':L.waitsHere()+L.goneHere()+(L.byPlay().map((x,i)=>L.draw(x,{at:'first',short:i>0})).join('')||(L.asked().length?'':`<section class="l-fam l-new"><div><h2>Play with someone every day</h2><p>Send a link to family or friends, wherever they are. The same ten questions, and you see how each other did.</p></div><button type="button" data-l="start">Invite someone</button></section>`));
+// ---- A television that everybody plays on. It shows five letters, and somebody who plays every day says yes to them on a phone, once
+// How long after one another it looks whether that has been said, in seconds: most often at first, and no longer than the letters last
+const APART=[6,6,8,10,10,15,15,20,30,30,60,60,60,120,120,180];
+async function linkUp(code){
+  stop();const wear=lookOfDay(dayId()),o=await L.ask('pair',code?{code}:{});if(location.hash!=='#link')return;if(o.leagues&&L.screens().length)return go('',true);
+  if(o.no){shell(`<div class="a-msg"><h1 tabindex="-1">Not just now</h1><p>${esc(o.no==='full'?'Too many televisions are being linked at the moment. Try again in a few minutes.':why(o))}</p><button type="button" class="solid">Try again</button><div class="a-two"><button type="button" data-go="">Back</button></div></div>`,wear);const b=BOX.querySelector('.solid');b.onclick=()=>linkUp();return b.focus()}
+  shell(`<div class="a-msg a-pair"><h1 tabindex="-1">Link this ${THIS()}</h1><p>Use a phone that plays the daily quiz already. Point its camera at this. Or press Link a television on the phone’s first page, and type the letters.</p><div class="a-show"><div class="a-qr">${QZ.qr(`${window.QUIZ_HOME?`${window.QUIZ_HOME}solo.html`:ADDRESS}#tv=${o.code}`)||''}</div><p class="a-code" aria-label="${[...o.code].join(' ')}">${[...o.code].map(c=>`<b>${c}</b>`).join('')}</p></div><p role="status">Everybody you play with can then play on it, as themselves, and it counts.</p><div class="a-acts"><button type="button" class="solid" data-done>It’s done</button><button type="button" data-go="">Not now</button></div></div>`,wear);
+  const s=BOX.querySelector('[role=status]'),b=BOX.querySelector('[data-done]'),here=()=>s.isConnected;let n=0;
+  const look=async press=>{if(!here())return;const x=await L.ask('pair',{code:o.code});if(!here())return;if(x.leagues&&L.screens().length)return go('',true);if(x.code&&x.code!==o.code)return linkUp(x.code);if(press)s.textContent=x.no?why(x):'Not yet. Say yes on the phone first.'};
+  const next=()=>{if(here()&&n<APART.length)setTimeout(async()=>{await look();next()},APART[n++]*1000)};next();b.onclick=()=>look(true);b.focus();
+}
+// The phone's side of it: yes to the letters a television shows. Without a league here, how somebody who opens the page another way does it there
+function sayYes(code){
+  stop();const child=L.self().c,ls=child?[]:L.list(),wear=lookOfDay(dayId()),letters=code?`<p class="a-code" aria-label="${[...code].join(' ')}">${[...code].map(c=>`<b>${c}</b>`).join('')}</p>`:'';if(child)return shell(`<div class="a-msg"><h1 tabindex="-1">One for a grown-up</h1><p>A television is linked on the phone of a grown-up who plays.</p><button type="button" class="solid" data-go="">All right</button></div>`,wear);
+  if(!ls.length)return shell(`<div class="a-msg a-pair"><h1 tabindex="-1">Which phone do you play on?</h1><p>If it’s this one, open the quiz the way you usually do, from the home screen or at another address. Press Link a television on its first page, and type ${code?'these letters':'the letters the television shows'}.</p>${letters}<p>If you don’t play with anybody yet, start here, and link the television afterwards.</p><button type="button" class="solid" data-l="start">Invite someone</button><div class="a-two"><button type="button" data-go="">Not now</button></div></div>`,wear);
+  shell(`<div class="a-msg a-pair"><h1 tabindex="-1">Link the television?</h1>${letters}<p>These should be the letters it shows. ${ls.length>1?'':L.others(ls[0].v).length?`${esc(L.title(ls[0].v))} can then play on it, each as themselves. `:'You can then play on it as yourself, and so can whoever you invite. '}Whoever is in the room sees the names and the scores.</p><p role="status"></p>${ls.map((l,i)=>`<button type="button" class="${i?'':'solid'}" data-yes="${l.id}">${ls.length>1?esc(L.title(l.v,3)):'Yes, link it'}</button>`).join('')}<div class="a-two"><button type="button" data-go="">No</button></div></div>`,wear);
+  for(const b of BOX.querySelectorAll('[data-yes]'))b.onclick=async()=>{const s=BOX.querySelector('[role=status]');s.textContent='One moment…';const o=await L.ask('link',{id:b.dataset.yes,code});if(o.no)return void(s.textContent=o.no==='code'?'Those letters have run out. The television shows new ones if you go back and link it again.':why(o));shell('<div class="a-msg"><h1 tabindex="-1">It’s linked</h1><p>The television asks who’s playing in a moment. If it doesn’t, press It’s done there.</p><button type="button" class="solid" data-go="">Done</button></div>',wear);BOX.querySelector('.solid').focus()};BOX.querySelector('[data-yes]').focus();
+}
+// The same with the letters typed
+function typeTv(l){
+  const d=dialog(`<form method="dialog"><h2>Link a television</h2><p>On the television’s first page, press Link it to your phone. It shows five letters.</p><label>The letters<input class="l-five" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></label><p role="status"></p><div class="a-acts"><button type="submit" class="solid">Link it</button><button type="button" data-close>Not now</button></div><p><a class="a-link" href="television.html">The quiz isn’t on our television yet</a></p></form>`),i=d.querySelector('input'),s=d.querySelector('[role=status]');i.focus();
+  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const code=i.value.toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==5){s.textContent='Five letters, as the television shows them.';return i.focus()}s.textContent='One moment…';const o=await L.ask('link',{id:l.id,code});if(o.no){s.textContent=o.no==='code'?'No television is showing those letters. Check them, or link it again there for new ones.':why(o);return i.focus()}d.innerHTML='<h2 tabindex="-1">It’s linked</h2><p>The television asks who’s playing in a moment. If it doesn’t, press It’s done there.</p><button type="button" class="solid" data-close>Done</button>';d.querySelector('.solid').focus();repaint()};
+}
+// Somebody chosen on a linked television for the first time: they play there as themselves from now on. Something that was played there today before it was linked may be theirs
+async function onScreen(i){
+  const l=L.screens().find(l=>l.v.p.some(p=>p[0]===i)),p=l?.v.p.find(p=>p[0]===i);if(!p)return go('',true);const by=L.key(),had=QZ.been.of('','results',{})[dayId()],id=QZ.been.add(p[1],1),o=await L.ask('join',{id:l.id,j:l.j,n:p[1],same:true,by});
+  if(o.no){QZ.been.drop(id);go('',true);return void dialog(`<h2 tabindex="-1">Not just now</h2><p>${esc(why(o))}</p><button type="button" class="solid" data-close>Close</button>`)}callMe(p[1]);const m=get('me',{});m.part=1;put('me',m);const next=()=>go(L.self().c?`play=kid-${L.children()[0].id}`:'play=today',true);
+  if(p[2]||!had||had.m?.length!==10||L.counted(dayId()))return next();
+  shell(`<div class="a-msg"><h1 tabindex="-1">Was that you?</h1><p>Somebody got ${num(half2([...had.m].map(Number))/2)} out of 10 on today’s quiz here, before the television was linked.</p><button type="button" class="solid" data-was>Yes, count it as ${esc(p[1])}’s</button><div class="a-two"><button type="button" data-not>No, it wasn’t me</button></div></div>`,lookOfDay(dayId()));
+  BOX.querySelector('[data-was]').onclick=()=>{const w=QZ.been.who(),key='now-day-'+dayId(),game=QZ.been.of('',key,null),was=QZ.been.of('','played',{});QZ.been.be('');const me=get('me',{});if(me.days)delete me.days[dayId()];put('me',me);const r=get('results',{});delete r[dayId()];put('results',r);put(key,null);QZ.been.be(w);if(game)put(key,game);put('played',{...was,...get('played',{})});const mine=get('me',{});(mine.days||={})[dayId()]=half2([...had.m].map(Number))/2;put('me',mine);const {sent,had:_,...rest}=had;L.played(rest).then(next)};
+  BOX.querySelector('[data-not]').onclick=next;BOX.querySelector('.solid').focus();
+}
+// What the first page has of them: somebody waiting for a yes, each one, a screen that everybody plays on, or the way to begin
+const leaguesHere=()=>{
+  if(!L.on())return'';const l=L.byPlay(),wall=l.length?[]:L.screens(),top=L.waitsHere()+L.goneHere();if(l.length||wall.length)return top+l.map((x,i)=>L.draw(x,{at:'first',short:i>0})).join('')+wall.map(x=>L.drawScreen(x)).join('');if(L.asked().length)return top;
+  return top+(TV_?'<section class="l-fam l-new"><div><h2>Do you play with others every day?</h2><p>Link this television once, and everybody plays on it as themselves. Until then a score here stays here, and doesn’t count for them.</p></div><button type="button" data-go="link">Link it to your phone</button></section>':'<section class="l-fam l-new"><div><h2>Play with someone every day</h2><p>Send a link to anyone you like, wherever they are. The same ten questions, and you see how each other did.</p></div><button type="button" data-l="start">Invite someone</button></section>');
+};
 
-// ---- Starting, and the addresses: nothing for the first page, play=today, day=…, b=… a challenge, play=game the one being played, play=b-… a challenge that is kept, l=… a league's link, play=kid-… a child's five, play=together a new league
+// ---- Starting, and the addresses: nothing for the first page, play=today, day=…, b=… a challenge, play=game the one being played, play=b-… a challenge that is kept, l=… a league's link, play=kid-… a child's five, play=hard five harder ones, play=together a new league, link a television that is to be everybody's, tv=… a yes to its letters, new=… somebody on it for the first time
 const opts=()=>({n:10,level:'mix',secs:0,...get('opts',{})});
 function start(o){
   stop();const n=o.n||10,s=SUBJECTS.find(s=>s.id===o.what),key='free',g={key,what:s?s.id:'free',secs:o.secs||0,level:o.level,look:s?.look||ANY[Math.random()*ANY.length|0],c:s?.c??(Math.random()*10|0),at:Date.now(),ids:choose(s?.only||s?.packs,n,o.level)};
@@ -522,9 +626,12 @@ function play(g){game=g;stop();BOX.className='';ui=QZ.solo(BOX,source(g))}
 const stop=()=>{ui?.stop();ui=null;open_?.close()};
 function go(h,replace){const u=location.pathname+location.search+(h?'#'+h:'');history[replace?'replaceState':'pushState'](null,'',u);route()}
 async function route(){
+  if(ALL&&dawn())return;
   const h=location.hash.slice(1);
   L.door();drawn=null;try{await load()}catch{stop();BOX.innerHTML='<main class="a-home"><div class="a-msg"><h1>The questions didn’t load</h1><p>Check your connection and try again.</p><button type="button" class="solid">Try again</button></div></main>';BOX.querySelector('button').onclick=route;BOX.querySelector('button').focus();return}
   if(h!==location.hash.slice(1))return;stop();let m;sweep();
+  // On a television that everybody plays on, whoever plays says who they are first
+  if(!QZ.been.who()&&L.screens().length&&!L.list().length&&/^(play=(today|hard)|day=)/.test(h)){history.replaceState(null,'',location.pathname+location.search);return home()}
   if(h==='play=today'||(m=/^day=(\d{4}-\d\d-\d\d)$/.exec(h))){
     let d=m?m[1]:dayId();if(!(dayNo(d)<=dayNo(dayId())+1))d=dayId();const key='day-'+d;let k=get('now-'+key,null);const g=k?.g||{key,what:'day',day:d,look:lookOfDay(d),c:((dayNo(d)*3)%10+10)%10,ids:today(d),secs:0},had=get('played',{})[matchOf(g.ids)],mine=!k&&had,c=L.counted(d);
     // It was played on another device, or there first: that is the one that counts
@@ -532,27 +639,29 @@ async function route(){
     if(mine)return outcome(g,mine.m,[],mine.said);k=fromElsewhere(k,g);return play(k?.g||g);
   }
   if(m=/^play=kids(8?)$/.exec(h))if(L.on()&&L.children().length)return whose(m[1]);
-  if(m=/^play=(?:kids|fun)(8?)$/.exec(h)){const age=m[1]?2:1,d=dayId(),key=`kids${m[1]}-${d}`,k=get('now-'+key,null),season=lookOfDay(d);return play(k?.g||{key,what:'kids'+m[1],small:age,day:d,look:['christmas','halloween'].includes(season)?season:['fair','space','summer','garden'][(dayNo(d)%4+4)%4],c:((dayNo(d)*7)%10+10)%10,ids:small(d,age),secs:0})}
-  if(m=/^play=kid-(\w+)$/.exec(h)){const kid=L.children().find(k=>k.id===m[1]),d=dayId();if(!kid)return go('',true);const key=`kid-${kid.id}-${d}`,k=get('now-'+key,null),season=lookOfDay(d);return play(k?.g||{key,what:kid.c===2?'kids8':'kids',small:kid.c,kid:{id:kid.id,n:kid.n},day:d,look:['christmas','halloween'].includes(season)?season:['fair','space','summer','garden'][(dayNo(d)%4+4)%4],c:((dayNo(d)*7)%10+10)%10,ids:small(d,kid.c),secs:0})}
+  if(m=/^play=(?:kids|fun)(8?)$/.exec(h)){const age=m[1]?2:1,d=dayId(),key=`kids${m[1]}-${d}`,k=get('now-'+key,null),season=lookOfDay(d);return play(k?.g||{key,what:'kids'+m[1],small:age,day:d,look:['christmas','halloween'].includes(season)?season:['fair','space','summer','garden'][(dayNo(d)%4+4)%4],c:((dayNo(d)*7)%10+10)%10,ids:smallHere(d,age===2?4:get('me',{}).step?.y||2),secs:0})}
+  if(m=/^play=kid-(\w+)$/.exec(h)){const kid=L.children().find(k=>k.id===m[1]),d=dayId();if(!kid)return go('',true);const key=`kid-${kid.id}-${d}`,k=get('now-'+key,null),season=lookOfDay(d);return play(k?.g||{key,what:kid.c===2?'kids8':'kids',small:kid.c,step:kid.y,kid:{id:kid.id,n:kid.n},day:d,look:['christmas','halloween'].includes(season)?season:['fair','space','summer','garden'][(dayNo(d)%4+4)%4],c:((dayNo(d)*7)%10+10)%10,ids:smallHere(d,kid.y),secs:0})}
   // Somebody else who plays on this device; and coming back to a league, or reading that somebody was taken out of it
   if(m=/^as=(\w*)(?:&kid=(\w+))?$/.exec(h)){QZ.been.be(m[1]);const c=L.self().c&&L.children()[0]?.id;return go(m[2]||c?`play=kid-${m[2]||c}`:'play=today',true)}
   if(m=/^(back|bye)=(\w+)$/.exec(h)){const id=m[2];if(m[1]==='bye')L.bye(id);history.replaceState(null,'',location.pathname+location.search);home();if(m[1]==='back'){const o=await L.ask('back',{id});if(o.no)dialog(`<h2 tabindex="-1">Not just now</h2><p>${esc(o.no==='gone'?'That one isn’t there any more.':why(o))}</p><button type="button" class="solid" data-close>Close</button>`);else if(!ui)home()}return}
-  if(h==='play=week'){const l=L.byPlay().find(x=>x.v.last&&!x.v.last.open);if(l)return ceremony(l)}
+  if(h==='play=week'){const l=[...L.byPlay(),...L.screens()].find(x=>x.v.last&&!x.v.last.open);if(l)return ceremony(l)}
   if(h==='play=together'){history.replaceState(null,'',location.pathname+location.search);home();return begin()}
   if(m=/^b=([\w-]+)$/.exec(h)){const g=unpack(m[1]);return g&&g.ids.some(i=>BY.has(i))?arrived(g):lost()}
   if(m=/^l=([a-z0-9]{8})([a-z0-9]{6})([a-z0-9]{6})?$/.exec(h))return guest(m[1],m[2],m[3]);
+  if(h==='link')return linkUp();if(h==='tv'){const l=L.self().c?null:L.byPlay()[0]||L.list()[0];if(!l)return sayYes('');history.replaceState(null,'',location.pathname+location.search);home();return typeTv(l)}if(m=/^tv=([A-Za-z]{5})$/.exec(h))return sayYes(m[1].toUpperCase());if(m=/^new=(\w+)$/.exec(h))return onScreen(m[1]);
+  if(h==='play=hard'){const d=dayId(),key='hard-'+d;if((L.counted(d)?L.counted(d).s/2:get('me',{}).days?.[d]||0)<9||L.self().c)return go('',true);const k=get('now-'+key,null);return play(k?.g||{key,what:'harder',day:d,look:'late',c:((dayNo(d)*7)%10+10)%10,ids:harder(d),secs:0})}
   if(h==='play=game'){const k=get('now-free',null);if(k?.g)return play(k.g)}
   if(m=/^play=(b-\w+)$/.exec(h)){const k=get('now-'+m[1],null);if(k?.g)return k.s||k.counted?play(k.g):invited(k.g)}
   home();
 }
 // The five for children where children play for the family: whose turn is it?
 function whose(age){
-  shell(`<div class="a-msg"><h1 tabindex="-1">Who’s playing?</h1><p>These count for the family.</p><div class="a-whose">${L.here(L.byPlay()[0].v,QZ.been()).filter(p=>p.id).map(p=>`<button type="button" class="solid" data-go="${p.go}"><b>${esc(p.n)}</b><span>${esc(p.t)}</span></button>`).join('')}</div><button type="button" data-go="play=fun${age}">Somebody else, just for fun</button></div>`,'fair');BOX.querySelector('.solid').focus();
+  shell(`<div class="a-msg"><h1 tabindex="-1">Who’s playing?</h1><p>These count in the quiz you share.</p><div class="a-whose">${L.here(L.byPlay()[0].v,QZ.been()).filter(p=>p.id).map(p=>`<button type="button" class="solid" data-go="${p.go}"><b>${esc(p.n)}</b><span>${esc(p.t)}</span></button>`).join('')}</div><button type="button" data-go="play=fun${age}">Somebody else, just for fun</button></div>`,'fair');BOX.querySelector('.solid').focus();
 }
 // A day that was played on another device, with other questions than this copy of the pages has
 function elsewhere(d,c){shell(`<div class="a-body"><h1 tabindex="-1">You got ${num(c.s/2)} out of 10</h1><p>You played ${L.its(d)} quiz on another device, and the first go is the one that counts.</p><div class="a-leagues">${L.byPlay().filter(x=>L.dayIn(x.v,d)).map(x=>L.draw(x,{at:'end',day:d})).join('')}</div><button type="button" class="solid" data-go="">See what there is</button></div>`,lookOfDay(d));BOX.querySelector('h1').focus()}
 // Games from long ago that were left or finished are tidied away
-function sweep(){try{for(const k of Object.keys(localStorage))if(/^quiz-solo-(\w+~)?now-(day-|kids8?-|kid-|b-)/.test(k)){const v=JSON.parse(localStorage.getItem(k)),d=/(?:day|kids8?|kid-\w+)-(\d{4}-\d\d-\d\d)/.exec(k)?.[1];if(d?dayNo(d)<dayNo(dayId())-14:Date.now()-(v?.at||Date.now())>(v?.s||v?.counted?60:14)*864e5)localStorage.removeItem(k)}}catch{}}
+function sweep(){try{for(const k of Object.keys(localStorage))if(/^quiz-solo-(\w+~)?now-(day-|hard-|kids8?-|kid-|b-)/.test(k)){const v=JSON.parse(localStorage.getItem(k)),d=/(?:day|hard|kids8?|kid-\w+)-(\d{4}-\d\d-\d\d)/.exec(k)?.[1];if(d?dayNo(d)<dayNo(dayId())-14:Date.now()-(v?.at||Date.now())>(v?.s||v?.counted?60:14)*864e5)localStorage.removeItem(k)}}catch{}}
 function lost(){stop();shell(`<div class="a-msg"><h1 tabindex="-1">That link isn’t complete</h1><p>Part of it may have been lost on the way. Ask for it again, or play something else.</p><button type="button" class="solid" data-go="">See what there is</button></div>`,'classic')}
 // A link to a challenge: somebody's answer to one from this device, one that is under way here, or a new one
 function arrived(l){
@@ -577,6 +686,12 @@ function invited(g){
 }
 
 // ---- The first page
+// How this person has done: how many quizzes, the run they are on, which a day off doesn't end, their best, and how many there have been of each score
+function mine_(b){
+  const me=get('me',{}),d=me.days||{},l=Object.keys(d).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)&&x<=b.today.day).sort();if(l.length<3||me.part)return'';let run=0,last=null;for(const x of l){run=last&&dayNo(x)-dayNo(last)<=2?run+1:1;last=x}if(dayNo(b.today.day)-dayNo(last)>2)run=0;
+  const bars=Array(11).fill(0);for(const x of l)bars[Math.max(0,Math.min(10,Math.floor(+d[x]||0)))]++;const most=Math.max(...bars),low=bars.findIndex(Boolean),now=b.today.got===undefined?-1:Math.floor(b.today.got);
+  return`<div class="a-mine"><dl><div><dt>${l.length===1?'quiz':'quizzes'}</dt><dd>${l.length}</dd></div>${run>1?`<div><dt>in a row</dt><dd>${run}</dd></div>`:''}<div><dt>best</dt><dd>${num(b.best)}</dd></div></dl><ol aria-label="How often you’ve had each score">${bars.map((n,i)=>i<Math.min(low,5)?'':`<li class="${i===now?'me':''}" style="--h:${(n/most).toFixed(3)}" aria-label="${i}: ${n===1?'once':n?`${n} times`:'never'}"><small aria-hidden="true">${n||''}</small><i></i><b aria-hidden="true">${i}</b></li>`).join('')}</ol>${run>2?'<p>A day off doesn’t end a run.</p>':''}</div>`;
+}
 function shell(h,look){QZ.wear(look);const t=QZ.theme(look);for(const x of QZ.tones(t.base,'#ffffff').split(';')){const[k,v]=x.split(':');document.documentElement.style.setProperty(k,v)}BOX.innerHTML=`<main class="a-home in">${QZ.scene(look)}${h}</main>`;QZ.solo.keys()}
 const LEVELS=[['easy','Easier'],['mix','A mixture'],['hard','Harder']],CLOCK=[[0,'None'],[30,'30'],[15,'15']];
 // Days gone by, for whoever wants another
@@ -592,18 +707,19 @@ function step(b){
   d.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(!x)return;const f=x.closest('fieldset'),k=f.dataset.k;o[k]=k==='level'?x.dataset.x:+x.dataset.x;put('opts',o);for(const y of f.querySelectorAll('button'))y.setAttribute('aria-pressed',y===x);QZ.fx?.('pop')});
   d.addEventListener('close',()=>{if(b.isConnected)b.focus()});d.querySelector('form').onsubmit=e=>{e.preventDefault();d.close();start({what:s?s.id:'free',...o})};d.querySelector('[type=submit]').focus();
 }
+const LETTERS={'':'Larger letters','1.25':'Larger still','1.5':'Usual letters'};
 function home(){
-  stop();const b=QZ.been(),day=b.today.day,fam=L.on()&&L.byPlay().length>0,fives=[['kids','Under 8'],['kids8','8 to 12']].map(([k,t])=>{const x=get(`now-${k}-${day}`,null),n=Object.keys(x?.s?.done||{}).length;return`<button type="button" data-go="play=${k}">${t}${x?.counted?`<small>${num(x.end?.got??0)} out of 5</small>`:n?'<small>Carry on</small>':''}</button>`}).join(''),kept=get('now-day-'+day,null),ids=kept?.g?.ids||today(day),done=b.today.got!==undefined,at=done?0:b.today.at,look=lookOfDay(day),pal=QZ.theme(look).pal,has=inside(ids.filter(i=>BY.has(i)),day),lost_=atLarge().length;
+  stop();L.atHome();const b=QZ.been(),day=b.today.day,wall=L.on()&&!L.byPlay().length&&L.screens().length>0,fam=wall||L.on()&&L.byPlay().length>0,fives=[['kids','Under 8'],['kids8','8 to 12']].map(([k,t])=>{const x=get(`now-${k}-${day}`,null),n=Object.keys(x?.s?.done||{}).length;return`<button type="button" data-go="play=${k}">${t}${x?.counted?`<small>${num(x.end?.got??0)} out of 5</small>`:n?'<small>Carry on</small>':''}</button>`}).join(''),kept=get('now-day-'+day,null),ids=kept?.g?.ids||today(day),done=b.today.got!==undefined,at=done?0:b.today.at,look=lookOfDay(day),pal=QZ.theme(look).pal,has=inside(ids.filter(i=>BY.has(i)),day),lost_=atLarge().length;
   const line=(t,s,a,cls='')=>`<li class="${cls}"><p><b>${t}</b>${s?`<span>${s}</span>`:''}</p><button type="button" ${a[1]}>${a[0]}</button></li>`;
   const rows=[...b.open.slice(0,3).map(k=>line(`${esc(k.who)}’s challenge`,k.n?`${cap(some(k.n))} of ${some(k.of)} answered`:`${esc(nameOf(k.g))}, ${some(k.of)} questions`,[k.n?'Carry on':'Play',`data-go="play=${k.key}"`],'a-hot')),
     ...(fam?[]:b.halves.slice(0,2).map(h=>line(esc(cap(L.its(h.day)))+' quiz',`${cap(some(h.n))} of ten answered`,['Finish it',`data-go="day=${h.day}"`],'a-hot'))),
     ...(b.left?[line(esc(nameOf(b.left.g)),`${cap(some(b.left.n))} of ${some(b.left.of)} answered`,['Carry on','data-go="play=game"'])]:[]),
     ...(lost_&&(b.played||lost_>2)?[line(`${cap(some(lost_))} got away`,'Questions you missed. Catch one and it’s gone.',['Go after them'.replace('them',lost_===1?'it':'them'),'data-hunt'])]:[])];
-  shell(`<header class="a-head"><a href="${esc(new URL('.',location.href).pathname)}">Home</a><button type="button" data-sound aria-pressed="${!QZ.fx?.muted()}">${QZ.fx?.muted()?'Sound is off':'Sound is on'}</button></header><div class="a-body"><h1 tabindex="-1">${fam?'Today’s quiz':'Play on your own'}</h1>
+  shell(`<header class="a-head"><a href="${esc(new URL('.',location.href).pathname)}">Home</a>${TV_||!window.quizSize?'':`<button type="button" data-letters aria-pressed="${!!quizSize.mine()}">${LETTERS[quizSize.mine()]||LETTERS['']}</button>`}<button type="button" data-sound aria-pressed="${!QZ.fx?.muted()}">${QZ.fx?.muted()?'Sound is off':'Sound is on'}</button></header><div class="a-body"><h1 tabindex="-1">${fam?'Today’s quiz':'Play on your own'}</h1>
 ${fam?`<div class="a-leagues">${leaguesHere()}</div><h2 class="a-h">On your own</h2>`:''}
-<section class="a-day ${done?'a-done':''}" ${fam&&L.children().length&&!(b.played>(done?1:0))?'hidden':''}>${fam?'':`<div class="a-disc" aria-hidden="true">${QZ.badge(look)}<b>${+day.slice(8)}</b></div><div><h2>Today’s quiz</h2><p>${done?`You got ${num(b.today.got)} out of 10. A new ten tomorrow.`:at?`You’ve answered ${some(at)} of the ten.`:has.length>1?`Ten questions. Today has ${names(has)}.`:'Ten questions, the same ten for everyone today.'}</p></div><button type="button" class="${done?'':'solid'}" data-go="play=today" ${done?'':'data-first'}>${done?'See it again':at?'Carry on':'Play'}</button>`}
+<section class="a-day ${done?'a-done':''}" ${wall||fam&&L.children().length&&!(b.played>(done?1:0))?'hidden':''}>${fam?'':`<div class="a-disc" aria-hidden="true">${QZ.badge(look)}<b>${+day.slice(8)}</b></div><div><h2>Today’s quiz</h2><p>${done?`You got ${num(b.today.got)} out of 10. A new ten tomorrow.`:at?`You’ve answered ${some(at)} of the ten.`:has.length>1?`Ten questions. Today has ${names(has)}.`:'Ten questions, the same ten for everyone today.'}</p></div><button type="button" class="${done?'':'solid'}" data-go="play=today" ${done?'':'data-first'}>${done?'See it again':at?'Carry on':'Play'}</button>`}
 ${fam&&L.children().length?'':`<div class="a-small"><p><b>For children</b> Five easier ones</p><div>${fives}</div></div>`}
-${b.played>(done?1:0)?`<div class="a-been"><p>${b.last&&!done&&!fam?`You got ${num(b.last.got)} ${when(b.last.day)}. `:''}${b.played>1&&!get('me',{}).part?`Your best of ${some(b.played)} days is ${num(b.best)}.`:''}</p>${b.played>1&&!fam?`<ol class="been">${QZ.been.row(b,{tag:'button',at:(d,n)=>`type="button" data-go="day=${d}" aria-label="${dayName(d,true)}: ${num(n)} out of 10. See it again"`})}</ol>`:''}<button type="button" class="a-link" data-earlier>Earlier days</button></div>`:''}</section>
+${b.played>(done?1:0)?`<div class="a-been"><p>${b.last&&!done&&!fam?`You got ${num(b.last.got)} ${when(b.last.day)}. `:''}${b.played===2&&!get('me',{}).part?`Your best of two days is ${num(b.best)}.`:''}</p>${b.played>1&&!fam?`<ol class="been">${QZ.been.row(b,{tag:'button',at:(d,n)=>`type="button" data-go="day=${d}" aria-label="${dayName(d,true)}: ${num(n)} out of 10. See it again"`})}</ol>`:''}<button type="button" class="a-link" data-earlier>Earlier days</button>${mine_(b)}</div>`:''}</section>
 ${fam?'':`<div class="a-leagues">${leaguesHere()}</div>`}
 ${rows.length?`<ul class="a-rows">${rows.join('')}</ul>`:''}
 <section class="a-more"><button type="button" class="a-any" data-s="free" ${done?'data-first':''}><i style="background:${pal[2][0]};color:${pal[2][1]}">${art(16)}</i><span><b>Surprise me</b><small>A bit of everything</small></span></button><h2 class="a-h">Or pick a subject</h2><ul>${SUBJECTS.map(s=>{const [c,t]=pal[s.c%pal.length];return`<li><button type="button" data-s="${s.id}"><i style="background:${c};color:${t}">${art(s.art)}</i><b>${esc(s.name)}</b></button></li>`}).join('')}</ul></section></div>`,look);
@@ -614,15 +730,18 @@ document.addEventListener('league',()=>{if(ui)drawn?.();else if(!location.hash&&
 BOX.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||ui)return;const d=b.dataset;
   if('go'in d)go(d.go);else if(d.s)step(b);else if('hunt'in d)hunt();else if('earlier'in d)earlier();
+  else if('letters'in d){const n=quizSize.next();b.textContent=LETTERS[n];b.setAttribute('aria-pressed',!!n)}
   else if('sound'in d){QZ.fx?.mute();b.textContent=QZ.fx.muted()?'Sound is off':'Sound is on';b.setAttribute('aria-pressed',!QZ.fx.muted());QZ.fx('pop')}
 });
-// The remote control's Back button: what is open, then the first page, then the box for a code
+// The remote control's Back button: the letters over the page, what is open, then the first page, then the box for a code
 const back=()=>{if(QZ.pad?.isOpen()){QZ.pad.shut()?.i?.focus();return true}if(open_){const d=open_;open_=null;d.close();return true}if(ui?.back())return true;if(location.hash){go('');return true}location.href=new URL('.',location.href).pathname;return true};
 window.grifflixTV={back:()=>back()?'done':'back',key(){}};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!open_&&!document.querySelector('dialog[open]')&&(TV_||ui)){e.preventDefault();back()}});
-addEventListener('popstate',route);let on=dayId();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on!==dayId()){on=dayId();if(!ui&&!open_)route()}});
+// A page that is still open when a day begins is opened again, so that everybody has the day's questions from the same version. A game that is going on is finished first
+const BORN=dayId(),dawn=()=>{if(dayId()===BORN||navigator.onLine===false)return false;location.reload();return true};addEventListener('popstate',route);
+const wake=()=>{if(!document.hidden&&!ui&&!open_)dawn()};document.addEventListener('visibilitychange',wake);setInterval(wake,60000);
 route();
 // Kept on the device, so that it opens without a connection next time
 if('serviceWorker'in navigator&&!location.pathname.includes('/grifflix/')&&window.isSecureContext)addEventListener('load',()=>navigator.serviceWorker.register('solo-offline.js',{scope:'solo.html'}).catch(()=>{}));
-QZ.aloneTest={load,get KEPT(){return KEPT},play,YOUNG,today,soon,forKids,tells,choose,pack,unpack,get BY(){return BY},get game(){return game},get ALL(){return ALL},SUBJECTS,LOOKS,about,sort,lookOfDay,matchOf,tally,small,inIt};
+QZ.aloneTest={load,STEP,get KEPT(){return KEPT},NEARER,nearer,sporty,football,harder,play,YOUNG,today,soon,forKids,tells,choose,pack,unpack,get BY(){return BY},get game(){return game},get ALL(){return ALL},SUBJECTS,LOOKS,about,sort,lookOfDay,matchOf,tally,small,inIt};
 }

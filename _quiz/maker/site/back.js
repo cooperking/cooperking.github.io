@@ -16,7 +16,8 @@ window.QuizBack=o=>{
     return l;
   }
   const waits=l=>o.able()?l.filter(x=>!shown(x.r,x.q)&&(!mine(x.r,x.q)||flagged(x.r,x.q)||o.half(x.r,x.q))):[];
-  const count=()=>waits(items()).length,any=()=>items().some(x=>!shown(x.r,x.q)),says=n=>n?`${n} to finish`:'My answers';
+  // Only a question with nothing in it is still to finish. One that is answered and marked to come back to is said apart
+  const blank=x=>!mine(x.r,x.q),count=()=>waits(items()).filter(blank).length,marked=()=>waits(items()).filter(x=>!blank(x)&&flagged(x.r,x.q)).length,any=()=>items().some(x=>!shown(x.r,x.q)),says=(n,m=marked())=>n?`${n} to finish`:m?`${m} to revisit`:'My answers';
   const isOpen=()=>!box.hidden,nameOf=r=>o.roundName(r)||'Questions',elsewhere=()=>items().filter(x=>!shown(x.r,x.q));
 
   // ---- The list. Each row keeps its place on the page while the quiz goes on, so nothing being typed is lost
@@ -35,16 +36,16 @@ window.QuizBack=o=>{
   function refresh(){
     if(!isOpen())return;const l=items(),w=waits(l),on=o.able(),rounds=[...new Set(l.map(x=>x.r))],list=box.querySelector('.bk-l');if(!list)return;
     set(box.querySelector('h2'),on?'My answers':'Look back');
-    const n=box.querySelector('.bk-n');if(!n.classList.contains('shut'))set(n,!l.length?'Nothing can be answered now':!on?'These questions are still open':w.length?`${w.length} to finish`:'All answered. You can still change them');
+    const n=box.querySelector('.bk-n');if(!n.classList.contains('shut'))set(n,!l.length?'Nothing can be answered now':!on?'These questions are still open':w.length?[w.filter(blank).length?`${w.filter(blank).length} to finish`:'',marked()?`${marked()} to revisit`:''].filter(Boolean).join(', ')||'All answered. You can still change them':'All answered. You can still change them');
     const spot=place();if(spot!==where_){where_=spot;newly=Date.now();const t=`The quiz has moved on: ${spot}`;if(heard!==t){heard=t;o.say(t)}setTimeout(refresh,7000)}
     const fresh=Date.now()-newly<6500,now=box.querySelector('.bk-now');now.classList.toggle('new',fresh);set(now,where_?`<b>${fresh?'The quiz has moved on':'On the screen now'}</b> <span>${esc(where_)}</span><em></em>`:'');tick();
     // The open question has just closed
     if(at&&!l.some(x=>key(x)===at&&!shown(x.r,x.q))){const [r,q]=at.split('/');at='';hush();if(!shown(r,q))tell(`${nameOf(r)}: answering has closed`)}
     for(const s of [...list.children])if(!rounds.includes(s.dataset.r))s.remove();
     rounds.forEach((r,i)=>{
-      let s=[...list.children].find(s=>s.dataset.r===r);const m=l.filter(x=>x.r===r),left=w.filter(x=>x.r===r).length;
+      let s=[...list.children].find(s=>s.dataset.r===r);const m=l.filter(x=>x.r===r),left=w.filter(x=>x.r===r&&blank(x)).length,again=w.filter(x=>x.r===r&&!blank(x)&&flagged(x.r,x.q)).length;
       if(!s){s=document.createElement('section');s.dataset.r=r;s.innerHTML='<h3></h3><ol></ol>';list.insertBefore(s,[...list.children].find(e=>rounds.indexOf(e.dataset.r)>i)||null)}
-      set(s.firstChild,`${esc(nameOf(r))} <small>${[on?left?`${left} to finish`:m.every(x=>shown(x.r,x.q))?'':'all answered':'',m[0].till==='end'?'open to the end':''].filter(Boolean).join(', ')}</small>`);
+      set(s.firstChild,`${esc(nameOf(r))} <small>${[on?left||again?[left?`${left} to finish`:'',again?`${again} to revisit`:''].filter(Boolean).join(', '):m.every(x=>shown(x.r,x.q))?'':'all answered':'',m[0].till==='end'?'open to the end':''].filter(Boolean).join(', ')}</small>`);
       const ol=s.lastChild;for(const e of [...ol.children])if(!m.some(x=>String(x.q)===e.dataset.q))e.remove();
       m.forEach((x,j)=>{let e=[...ol.children].find(e=>e.dataset.q===String(x.q));if(!e){e=document.createElement('li');e.dataset.q=x.q;ol.insertBefore(e,ol.children[j]||null)}row(e,x,w)});
     });
@@ -61,7 +62,7 @@ window.QuizBack=o=>{
       e.dataset.on='1';e.className='card_';e.h='';e.innerHTML=`<div class="bk-q"><b>${+q+1}</b><h4 tabindex="-1">${esc(t||'Question '+(+q+1))}</h4></div>${media(r,q)}${insides(r,q)}<div class="bk-a">${on?o.field(r,q,''):o.opts(r,q)?`<ol class="bk-o">${o.opts(r,q).map((c,i)=>`<li><b>${'ABCDEF'[i]}</b> ${esc(c)}</li>`).join('')}</ol>`:''}</div><div class="bk-b"></div>`;
     }
     const l=elsewhere(),i=l.findIndex(x=>key(x)===at),next=after(w);
-    set(e.querySelector('.bk-b'),`${on?`<button type="button" data-flag aria-pressed="${f}">${FLAG}${f?'Coming back to this':'Come back to this'}</button>`:''}<span><button type="button" data-step="-1" ${i>0?'':'disabled'}>Previous</button>${on&&next?`<button type="button" class="solid" data-go="${esc(key(next))}">Next to finish</button>`:i<l.length-1?'<button type="button" data-step="1">Next</button>':''}${on&&!next&&v?'<button type="button" class="solid" data-back>Back to the quiz</button>':''}</span>`);
+    set(e.querySelector('.bk-b'),`${on?`<button type="button" data-flag aria-pressed="${f}">${FLAG}${f?'Coming back to this':'Come back to this'}</button>`:''}<span><button type="button" data-step="-1" ${i>0?'':'disabled'}>Previous</button>${on&&next?`<button type="button" class="solid" data-go="${esc(key(next))}">${blank(next)?'Next to finish':'Next to revisit'}</button>`:i<l.length-1?'<button type="button" data-step="1">Next</button>':''}${on&&!next&&v?'<button type="button" class="solid" data-back>Back to the quiz</button>':''}</span>`);
   }
   // The next question with something still to do after the one that is open, going round to the first
   function after(w=waits(items())){const l=items(),i=l.findIndex(x=>key(x)===at),k=x=>{const n=l.findIndex(y=>key(y)===key(x));return n>i?n:n+l.length};return w.filter(x=>key(x)!==at).sort((a,b)=>k(a)-k(b))[0]}

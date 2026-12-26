@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='dc2dc7039c'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='7cee5cfcdd'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('dc2dc7039c'));
+if(q===l.search)l.replace(to('7cee5cfcdd'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The home page, for everyone: playing on your own, joining with a code, and making a quiz. For someone signed in it has their quizzes too
@@ -62,7 +62,7 @@ QZ.league.door().then(()=>{const on=QZ.league.friends();if(on!==undefined)docume
 const lately=()=>{const b=$('last'),h=QZ.lately.card(list().filter(q=>!q.n).map(q=>q.code));if(b.h!==h){b.h=h;b.innerHTML=h}b.hidden=!h};
 // ---- The family's place, at the top, for whoever plays every day with somebody; for everybody else, how to begin. Then playing on your own: what has been played today, on this device
 function own(){
-  const L=QZ.league,h=L.family(QZ.been()),f=$('family');if(f.innerHTML!==h)f.innerHTML=h;f.hidden=!h;const fam=L.on()&&L.byPlay().length>0;$('everyday').hidden=fam||!L.on()||L.asked().length>0;
+  const L=QZ.league;L.atHome();const h=L.family(QZ.been()),f=$('family');if(f._h!==h){f._h=h;f.innerHTML=h}f.hidden=!h;const fam=L.on()&&L.byPlay().length+L.screens().length>0;$('everyday').hidden=fam||!L.on()||L.asked().length>0;$('tlink').hidden=!L.on()||!L.byPlay().length||!!L.self().c;
   const d=QZ.been.greet($('ownplay').closest('.door'),fam);if(d)$('ownsmall').textContent=d[1];
 }
 document.addEventListener('league',own);addEventListener('pageshow',e=>{if(e.persisted){own();QZ.league.refresh().then(own)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('front').hidden){own();QZ.league.refresh().then(own)}});
@@ -100,7 +100,7 @@ const leave=async to=>{await fetch(`${API}/api/me`,{method:'DELETE',headers:{aut
 // The quizzes on this device open without signing in, as each has its key here. This is what there is when nobody has signed in, or when a browser has cleared the sign-in away
 const atHand=()=>{const l=list().filter(q=>q.code&&q.key);return l.length?{email:'',name:'',device:true,maker:l.some(q=>!q.n),quizzes:l.map(q=>({code:q.code,key:q.key,title:q.title||'',rounds:[],role:q.n?'':'main',...(q.n?{n:q.n}:{})}))}:null};
 function unsigned(){
-  me=atHand();if(LCODE&&!me?.quizzes.some(q=>q.code===LCODE&&q.key===LKEY))me=null;shown();if(!me)return;$('make').hidden=!me.maker;$('nomake').hidden=me.maker;if(GROUP&&me.maker){again_();$('mwhy').textContent='It’s for the same people as last time. Give it a date, and their own pages invite them.';history.replaceState(null,'',location.pathname+'#make')}mine();details();
+  me=atHand();if(LCODE&&!me?.quizzes.some(q=>q.code===LCODE&&q.key===LKEY))me=null;shown();if(!me)return;$('make').hidden=!me.maker;$('nomake').hidden=me.maker;if(GROUP&&me.maker){again_();$('mwhy').textContent='It’s for the same people as last time. Give it a date, and their own pages invite them.';history.replaceState(null,'',location.pathname+'#make')}mine();details().then(offerSame);
   if(LCODE){history.replaceState(null,'',location.pathname);if(['edit','run'].includes(TO))location.replace(`${TO}.html#${LCODE}-${LKEY}`)}
 }
 // Quizzes already on this device, and the one in the link, join the person's list
@@ -110,7 +110,7 @@ async function enter(){
   if(r.status===401){try{localStorage.removeItem('quiz-who')}catch{}return unsigned()}
   me=await r.json();if(!me.quizzes)throw 0;
   keepList(me.quizzes.map(q=>({code:q.code,key:q.key,title:q.title,...(q.n?{n:q.n}:{})})));lately();
-  say('who',me.email||me.name);$('addem').hidden=!!me.email;shown();$('make').hidden=!me.maker;$('nomake').hidden=me.maker;$('invite').hidden=!me.maker;if(GROUP)$('mwhy').textContent='It’s for the same people as last time. Give it a date, and their own pages invite them.',moved=true,again_();if(GROUP&&me.maker)history.replaceState(null,'',location.pathname+'#make');mine();details();
+  say('who',me.email||me.name);$('addem').hidden=!!me.email;shown();$('make').hidden=!me.maker;$('nomake').hidden=me.maker;$('invite').hidden=!me.maker;if(GROUP)$('mwhy').textContent='It’s for the same people as last time. Give it a date, and their own pages invite them.',moved=true,again_();if(GROUP&&me.maker)history.replaceState(null,'',location.pathname+'#make');mine();details().then(offerSame);
   if(LCODE){const q=me.quizzes.find(q=>q.code===LCODE&&q.key===LKEY);history.replaceState(null,'',location.pathname);if(q){if(['edit','run'].includes(TO))return location.replace(`${TO}.html#${LCODE}-${LKEY}`);if(q.n)await show(q);else if(!me.maker)only('front')}else tell('That link doesn’t open a quiz any more. Ask for a new one.')}
   // Someone who came by an emailed invitation goes to the round that’s waiting for them
   else if(INVITE){const q=me.quizzes.find(q=>q.n&&q.rounds.length)||me.quizzes.find(q=>q.n);if(q)await show(q)}
@@ -257,18 +257,30 @@ $('plans').onclick=e=>{
   const b=e.target.closest('[data-plan]');if(!b)return;plan=M.PLANS.find(p=>p.id===b.dataset.plan);
   // A quick game is only a round to choose: its name and its look are set, and can be changed later
   if(plan.go==='play'&&QZ.library?.pick)return quick();
-  $('plan').hidden=true;$('mf').hidden=false;$('mwhat').innerHTML=`${M.icon(plan)}<span><b>${plan.name}</b> ${plan.hint}. You can change any of it later.</span>`;$('mt').value=nextName||plan.title;wear(plan.look);few();say('mm','');$('mt').focus();$('mt').select();
+  toForm();
 };
+function toForm(){
+  $('plan').hidden=true;$('mf').hidden=false;$('mwhat').innerHTML=`${plan.icon?M.icon(plan):''}<span><b>${plan.name}</b> ${plan.hint}. You can change any of it later.</span>`;$('mt').value=nextName||plan.title;wear(plan.look);few();say('mm','');$('mplay').hidden=noAsk();$('mplay').querySelector(`[value=${plan.set.plays?'yes':'no'}]`).checked=true;$('mt').focus();$('mt').select();
+}
+// Plans where the answer is known: people take turns, or somebody presses the names of whoever answers out loud
+function noAsk(){return plan.id==='each'||plan.set.answers==='aloud'}
 // The next quiz for a group is called what the last one was, with the number after it
 let nextName='';
 async function again_(){
   $('mwb').hidden=false;
   try{const o=await(await fetch(`${API}/api/group?id=${GROUP}`)).json(),t=o.evenings?.[0]?.title;if(!t)return;const n=/^(.*?)(\d{1,3})$/.exec(t);nextName=(n?n[1]+(+n[2]+1):t+' 2').slice(0,60)}catch{}
 }
+// The last quiz that these people played and this person made: the next one can be the same with new questions
+async function offerSame(){
+  if(!GROUP||!me?.maker)return;await Promise.all(me.quizzes.filter(q=>!q.n).slice(0,30).map(detail));
+  const l=me.quizzes.filter(q=>!q.n&&q.d?.group===GROUP&&q.d.z.rounds.some(r=>r.q.some(filled))),q=l.filter(q=>q.d.done).sort((a,b)=>b.d.done.at-a.d.done.at)[0]||l[0];if(!q)return;
+  const e=$('msame');e.innerHTML=`${M.icon({icon:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/>'})}<span><b>The same again, with new questions</b><small>${esc(q.d.z.title)}: the same rounds, look and settings. Ready-made questions change to ones it hasn’t had. The ones you wrote leave a place for new ones.</small></span>`;e.hidden=false;
+  e.onclick=()=>{plan={id:'same',same:q,name:'The same again, with new questions.',hint:'The same rounds, look and settings',title:nextName||q.d.z.title,look:q.d.z.theme,set:{plays:M.playing(q.d.z)}};toForm()};
+}
 const quick=()=>dialog('<div id="libbox"></div><p id="lbs" role="status"></p><div class="row"><button data-close>Cancel</button></div>',()=>{dlg.classList.add('wide');QZ.library.pick($('libbox'),async(r,p)=>{
   if(making)return;making=true;$('lbs').textContent='Making it…';try{const b=await make(M.begin('quick',p.name,plan.look,[r]));if(b)return void(location.href=page('edit',b,'?at=share'));$('lbs').textContent='That didn’t work. Try again.'}catch{$('lbs').textContent='That didn’t get through. Try again.'}making=false},
-  {title:'Choose something to play',only:M.runsItself,add:n=>`Play ${n===1?'this question':`these ${n} questions`}`})});
-$('mback').onclick=()=>{$('plan').hidden=false;$('mf').hidden=true;say('mm','');$('plans').querySelector(`[data-plan="${plan.id}"]`).focus()};
+  {title:'Choose something to play',covers:true,only:M.runsItself,add:n=>`Play ${n===1?'this question':`these ${n} questions`}`})});
+$('mback').onclick=()=>{$('plan').hidden=false;$('mf').hidden=true;say('mm','');(plan.same?$('msame'):$('plans').querySelector(`[data-plan="${plan.id}"]`)).focus()};
 // Makes the quiz and puts it in the person's list
 async function make(quiz){
   if(GROUP&&!quiz.group)quiz.group=GROUP;
@@ -286,7 +298,15 @@ dlg.addEventListener('close',()=>dlg.classList.remove('wide'));
 $('mf').onsubmit=async e=>{
   e.preventDefault();if(making)return;const title=$('mt').value.trim();if(!title){say('mm','Give the quiz a name first.');return $('mt').focus()}
   making=true;say('mm','Making it…');
-  try{const z=M.begin(plan.id,title,look),at=GROUP&&$('mw').value?new Date($('mw').value).getTime():0;if(at>Date.now())z.when=at;const b=await make(z);if(b)location.href=page('edit',b,plan.go==='people'?'?at=people&new':`?at=${z.rounds[0].id}&new`)}catch{say('mm','That didn’t get through. Check your connection and try again.')}
+  const yes=$('mplay').querySelector(':checked').value==='yes',when=GROUP&&$('mw').value?new Date($('mw').value).getTime():0;
+  if(plan.same){
+    try{
+      const q=plan.same,z=await M.sameAgain(q.d.z,title);if(look!==q.d.z.theme){z.theme=look;delete z.look}if(yes!==M.playing(z)||z.plays===undefined)M.playToo(z,yes);if(when>Date.now())z.when=when;const b=await make(z);if(!b)return void(making=false);
+      await M.fill(b,z,async id=>{const r=await fetch(QZ.src(q.code,{id}));if(r.status===404)return null;if(!r.ok)throw 0;return r.blob()},(n,all)=>say('mm',`Copying pictures: ${n} of ${all}`));
+      const gap=z.rounds.find(r=>[...r.q,r.bonus].some(q=>q?.gap));return void(location.href=page('edit',b,gap?`?at=${gap.id}&new`:'?at=share'));
+    }catch{making=false;return say('mm','That didn’t get through. Check your connection and try again.')}
+  }
+  try{const z=M.begin(plan.id,title,look,null,noAsk()?undefined:yes);if(when>Date.now())z.when=when;const b=await make(z);if(b)location.href=page('edit',b,plan.go==='people'?'?at=people&new':`?at=${z.rounds[0].id}&new`)}catch{say('mm','That didn’t get through. Check your connection and try again.')}
   making=false;
 };
 // A saved quiz file holds the questions with their pictures, sounds and clips
