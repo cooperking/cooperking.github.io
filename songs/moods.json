@@ -18458,8 +18458,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Romantic",
     "Dreamy",
+    "Romantic",
     "Mellow"
    ],
    "claude": [
@@ -20204,7 +20204,7 @@
    "sound": [
     "Playful",
     "Energetic",
-    "Romantic"
+    "Joyful"
    ],
    "claude": [
     "Playful",
@@ -26603,7 +26603,7 @@
     ],
     [
      "Joyful",
-     29
+     30
     ],
     [
      "Uplifting",
@@ -26621,7 +26621,7 @@
       ],
       [
        "Joyful",
-       29
+       30
       ],
       [
        "Uplifting",
@@ -27252,7 +27252,7 @@
    "moodMix": [
     [
      "Joyful",
-     30
+     31
     ],
     [
      "Uplifting",
@@ -27270,7 +27270,7 @@
      [
       [
        "Joyful",
-       30
+       31
       ],
       [
        "Uplifting",
@@ -27393,7 +27393,7 @@
    "moodMix": [
     [
      "Joyful",
-     65
+     66
     ],
     [
      "Romantic",
@@ -27685,7 +27685,7 @@
    "moodMix": [
     [
      "Joyful",
-     18
+     19
     ],
     [
      "Energetic",
@@ -27703,7 +27703,7 @@
      [
       [
        "Joyful",
-       18
+       19
       ],
       [
        "Energetic",
@@ -29244,7 +29244,7 @@
    "moodMix": [
     [
      "Mellow",
-     42
+     43
     ],
     [
      "Melancholy",
@@ -29262,7 +29262,7 @@
      [
       [
        "Mellow",
-       42
+       43
       ],
       [
        "Melancholy",
@@ -29882,11 +29882,11 @@
    "moodMix": [
     [
      "Melancholy",
-     20
+     21
     ],
     [
      "Mellow",
-     20
+     21
     ],
     [
      "Dark",
@@ -29900,11 +29900,11 @@
      [
       [
        "Melancholy",
-       20
+       21
       ],
       [
        "Mellow",
-       20
+       21
       ],
       [
        "Dark",
@@ -30017,7 +30017,7 @@
    "moodMix": [
     [
      "Bittersweet",
-     42
+     41
     ],
     [
      "Romantic",
@@ -30035,7 +30035,7 @@
      [
       [
        "Bittersweet",
-       42
+       41
       ],
       [
        "Romantic",
@@ -30915,7 +30915,7 @@
     ],
     [
      "Energetic",
-     40
+     39
     ],
     [
      "Joyful",
@@ -30933,7 +30933,7 @@
       ],
       [
        "Energetic",
-       40
+       39
       ],
       [
        "Joyful",
@@ -32827,7 +32827,7 @@
     ],
     [
      "Romantic",
-     17
+     16
     ],
     [
      "Playful",
@@ -32845,7 +32845,7 @@
       ],
       [
        "Romantic",
-       17
+       16
       ],
       [
        "Playful",
@@ -33076,11 +33076,11 @@
      73
     ],
     [
-     "Bittersweet",
+     "Playful",
      5
     ],
     [
-     "Playful",
+     "Bittersweet",
      5
     ]
    ],
@@ -33094,11 +33094,11 @@
        73
       ],
       [
-       "Bittersweet",
+       "Playful",
        5
       ],
       [
-       "Playful",
+       "Bittersweet",
        5
       ]
      ]
@@ -33107,8 +33107,8 @@
    "moodFrom": "Weighed up",
    "sound": [
     "Romantic",
-    "Bittersweet",
-    "Playful"
+    "Playful",
+    "Bittersweet"
    ],
    "listeners": "none",
    "styles": [
@@ -33702,6 +33702,124 @@
     "folk",
     "folk music",
     "folk rock"
+   ],
+   "check": true
+  },
+  "5HJ7FBXsXfUF4XX6Oqz1DE": {
+   "n": 320,
+   "title": "With A Guitar",
+   "artist": "The Dodos",
+   "moods": [
+    "Dark",
+    "Uplifting"
+   ],
+   "moodMix": [
+    [
+     "Dark",
+     29
+    ],
+    [
+     "Uplifting",
+     18
+    ],
+    [
+     "Bittersweet",
+     17
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Dark",
+       29
+      ],
+      [
+       "Uplifting",
+       18
+      ],
+      [
+       "Bittersweet",
+       17
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Dark",
+    "Uplifting",
+    "Bittersweet"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Indie Pop",
+    "Synth-pop",
+    "Indie Rock"
+   ],
+   "genres": [
+    "Indie",
+    "Rock"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Indie",
+     41
+    ],
+    [
+     "Rock",
+     38
+    ],
+    [
+     "Folk",
+     10
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     71,
+     [
+      [
+       "Rock",
+       50
+      ],
+      [
+       "Indie",
+       40
+      ],
+      [
+       "Folk",
+       10
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     29,
+     [
+      [
+       "Indie",
+       43
+      ],
+      [
+       "Pop",
+       25
+      ],
+      [
+       "World",
+       14
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "indie rock",
+    "psych folk",
+    "rock"
    ],
    "check": true
   }

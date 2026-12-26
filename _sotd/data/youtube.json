@@ -8331,6 +8331,50 @@
 ],
 "embed":true,
 "secs":232
+},
+"5HJ7FBXsXfUF4XX6Oqz1DE":{
+"n":320,
+"checked":"2026-12-26",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"4U4_S3X18i0",
+"title":"The Dodos - With A Guitar [OFFICIAL LYRIC VIDEO]",
+"channel":"Polyvinyl Records",
+"score":85
+},
+{
+"id":"0clX1xTa0Xo",
+"title":"The Dodos - With A Guitar [OFFICIAL MUSIC VIDEO]",
+"channel":"Polyvinyl Records",
+"score":85
+},
+{
+"id":"LpCW1mqvRxo",
+"title":"The Dodos - The Season 720p",
+"channel":"Comatus Films",
+"score":-15
+},
+{
+"id":"N6ZIbhMmY0c",
+"title":"The Dodos - Sleep 720p",
+"channel":"Comatus Films",
+"score":-15
+}
+],
+"id":"4U4_S3X18i0",
+"title":"The Dodos - With A Guitar [OFFICIAL LYRIC VIDEO]",
+"channel":"Polyvinyl Records",
+"kind":"video",
+"score":85,
+"why":[
+"title",
+"artist",
+"official video"
+],
+"embed":true,
+"secs":229
 }
 }
 }
