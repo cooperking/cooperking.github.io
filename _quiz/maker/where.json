@@ -1,0 +1,6 @@
+{
+  "step": "both",
+  "old": {"name": "Quizzes", "at": "https://cooperking.github.io/quizzes/"},
+  "new": {"name": "Griffquiz", "at": "https://griffquiz.com/"},
+  "service": "https://quiz-maker.cooperking.workers.dev"
+}

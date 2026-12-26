@@ -4,24 +4,24 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Check your connection</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="edit.css?v=8c0a91b1b5">
+<link rel="stylesheet" href="edit.css?v=91301ff539">
 <style>body{display:block}main{max-width:640px;margin:0 auto;padding:32px 20px}#say{font-size:22px;font-weight:700;line-height:1.3;margin:12px 0 6px}#do{font-size:18px;line-height:1.45;margin:0 0 20px}ol{list-style:none;padding:0;display:grid;gap:10px;margin:20px 0}li{background:#fff;border:2px solid #1c142022;border-radius:12px;padding:14px 16px;font-size:18px}li b,li small{display:block}li small{font-size:16px}li.yes b{color:#1b7a43}li.no b{color:#b3261e}li.off b{color:#5b5060}.go{display:flex;flex-wrap:wrap;gap:10px}.go button{min-height:44px}#said{margin:12px 0}details{margin:20px 0;font-size:16px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.5 ui-monospace,monospace;background:#fff;border-radius:12px;padding:14px 16px;user-select:all;-webkit-user-select:all}</style>
 </head>
 <body>
 <main><h1>Check your connection</h1><p id="say" role="status">Checking. This takes a few seconds.</p><p id="do"></p><ol id="l"></ol>
 <div class="go"><button id="copy" class="solid" hidden>Copy the result</button><button id="again" hidden>Check again</button></div><p id="said" role="status"></p>
 <details id="more" hidden><summary>Details, for whoever is helping you</summary><pre id="t" tabindex="0"></pre></details></main>
-<script src="link.js?v=8c0a91b1b5"></script>
-<script src="screens.js?v=8c0a91b1b5"></script>
+<script src="link.js?v=91301ff539"></script>
+<script src="screens.js?v=91301ff539"></script>
 <script>
 // Tries each thing a quiz needs and says which of them work, and what to do about it
 {
 const $=i=>document.getElementById(i),API=QZ.API;
 const nap=ms=>new Promise(r=>setTimeout(r,ms)),race=(p,ms)=>Promise.race([p,nap(ms).then(()=>[false,'no answer'])]),since=t=>`${Math.round(performance.now()-t)} ms`;
 // A live link to a quiz that doesn't exist: the service answers by closing it with a reason
-const link=path=>new Promise(done=>{
+const link=(path,at=API)=>new Promise(done=>{
   const t=performance.now();let w,open=false;const end=(ok,why)=>{clearTimeout(late);done([ok,`${why}, ${since(t)}`,performance.now()-t]);try{w.close()}catch{}},late=setTimeout(()=>end(false,'no answer'),8000);
-  try{w=new WebSocket(API.replace(/^http/,'ws')+path)}catch(e){return end(false,String(e.message||e))}
+  try{w=new WebSocket(at.replace(/^http/,'ws')+path)}catch(e){return end(false,String(e.message||e))}
   w.onopen=()=>{open=true};w.onclose=e=>end(open||e.code===4000,e.code===4000?`${/^404/.test(e.reason)?'opened, and answered as expected':'opened'} (${e.code} ${e.reason})`:`${open?'opened, then closed':'did not open'}, code ${e.code}${e.reason?' '+e.reason:''}`);
 });
 const reach=async()=>{const t=performance.now();try{const r=await fetch(`${API}/api/exists?code=AAAAA`,{cache:'no-store'});await r.text();return[r.ok,`answer ${r.status}, ${since(t)}`,performance.now()-t]}catch(e){return[false,`${e.message||e}, ${since(t)}`]}};
@@ -40,7 +40,7 @@ async function run(){
   for(const i of ['again','copy','more'])$(i).hidden=true;$('l').innerHTML='';$('do').textContent=$('said').textContent='';$('say').textContent='Checking. This takes a few seconds.';
   const R={service:await reach()};
   // The first link after a while can be the odd one out, so each address is tried twice
-  R.live=await link('/live/AAAAA');R.other=await link('/?live=AAAAA');await nap(300);R.live2=await link('/live/AAAAA');R.other2=await link('/?live=AAAAA');
+  R.live=await link('/live/AAAAA');R.other=await link('/?live=AAAAA',window.QUIZ_ALSO);await nap(300);R.live2=await link('/live/AAAAA');R.other2=await link('/?live=AAAAA',window.QUIZ_ALSO);
   R.requests=await race(second(),9000);R.open=R.requests[0]?await race(flow(),6000):[false,'not tried'];R.video=await video();
   const web=R.live[0]||R.other[0]||R.live2[0]||R.other2[0],by=R.requests[0],play=web||by,cam=R.video[0];
   const first=[R.live,R.other,R.live2,R.other2].find(x=>x[0]),bad=x=>x[1][0].toUpperCase()+x[1].slice(1);

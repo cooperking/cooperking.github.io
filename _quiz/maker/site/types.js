@@ -133,8 +133,9 @@ function close(s,a){
 const right=q=>q?.or?`${q.a} / ${q.or}`:q?.a||'';
 // A typed or buzzed question with several answers between slashes, with the first as its answer and the rest in `or`
 const oneAnswer=q=>{const b=q.y==='buzzer',[a,...l]=String((b?q.x?.a:q.a)||'').split(' / ');return q.o||q.y&&!b||!l.length?q:{...q,a,or:l.join(' / '),...(b?{x:{...q.x,a}}:{})}};
-// What a ready-made question is known by, wherever it is asked: a number of twenty bits made from its words, its answer and its x, as they are in its pack. What a quiz or a game adds to it changes nothing
+// What a ready-made question is known by, wherever it is asked: a number of twenty bits made from its words, its answer and its x, as they are in its pack. What a quiz or a game adds to it changes nothing. was: the number it had before it was corrected, which it keeps
 function qid(q){
+  if(Number.isInteger(q.was))return q.was;
   const {tries,same,coin,who,...x}=q.x||{},a=q.y?'':right(q);if(q.y==='buzzer'&&q.or)x.a=`${x.a} / ${q.or}`;let h=2166136261;
   for(const c of JSON.stringify([q.t,a,q.o||'',q.x?x:''])){h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13}h=Math.imul(h^h>>>16,2246822507);return((h^h>>>13)>>>0)&0xfffff;
 }
@@ -385,9 +386,9 @@ function lonely(q){
   if(k.buzz||k.secret||k.photo||['hunt','dare'].includes(k.id)||(phases(q)||[]).some(p=>p!=='ask')||(x.from==='teams'&&['who','likely'].includes(k.id)))return'together';
   return['poll','likely','rather'].includes(k.id)?'crowd':'';
 }
-// A short sum of a text, to tell whether two are the same. sumOf: of every answer to a round, {team:{round:{question:text}}}
+// A short sum of a text, to tell whether two are the same. sumOf: of every answer to a round, {team:{round:{question:text}}}, and of the marks given by hand if there are any, in the same shape
 const sum=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}return(a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)};
-const sumOf=(l,rid)=>{const o=[];for(const t in l)for(const r in l[t])if(!r.startsWith('f-')&&r.replace(/^[vs]-/,'').replace(/^b-/,'')===rid)for(const q in l[t][r])if(l[t][r][q])o.push(`${t}/${r}/${q}=${l[t][r][q]}`);return sum(o.sort().join('\n'))};
+const sumOf=(l,rid,marks)=>{const o=[];for(const t in marks)for(const r of [rid,'b-'+rid])for(const q in marks[t]?.[r])if(marks[t][r][q]!==null&&marks[t][r][q]!==undefined)o.push(`${t}/${r}/${q}#${+marks[t][r][q]}`);for(const t in l)for(const r in l[t])if(!r.startsWith('f-')&&r.replace(/^[vs]-/,'').replace(/^b-/,'')===rid)for(const q in l[t][r])if(l[t][r][q])o.push(`${t}/${r}/${q}=${l[t][r][q]}`);return sum(o.sort().join('\n'))};
 // apart: a kind that only the games with friends have, which nobody chooses for a quiz
 Object.assign(QZ,{qid,sum,sumOf,kind,kinds:()=>[...KINDS.values()].filter(k=>!k.apart),kindOf,GROUPS,ask,tell,stages,phases,marks,points,alone,lonely,won,typed:{right,oneAnswer,plain,near,unlike,matches,perhaps,close,sense,enough,also,whole,typed,same,ways,number,readings,shuffled,digits,some,across,best}});
 }

@@ -836,7 +836,7 @@ function callButtons(){
   if(document.body.classList.contains('cams')!==show&&(ended_||!noisy())){
     // Screens are measured against the space beside the pictures
     document.body.classList.toggle('cams',show);
-    if(fits)for(const n of ['quiz','show']){const l=document.querySelector(`link[href^="${n}."]`);l.href=l.getAttribute('href').replace(/^\w+(\.beside)?\.css/,`${n}${show?'.beside':''}.css`)}
+    if(fits)for(const n of ['quiz','show']){const l=document.querySelector(`link[href^="${n}."],link[href*="/${n}."]`);l.href=l.getAttribute('href').replace(/\w+(\.beside)?\.css/,`${n}${show?'.beside':''}.css`)}
     arrange();
     if(!['intro','win','hal'].includes(frame?.k)&&frame&&$('root').firstElementChild){last='';put(frame)}
   }

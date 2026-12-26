@@ -1,1 +1,4 @@
 __pycache__/
+move/pages/
+move/names.toml
+.wrangler/

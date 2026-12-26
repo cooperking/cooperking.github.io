@@ -28,5 +28,6 @@
 ["Name the ten events", ["100m sprint", "100", "sprint", "long-jump", "shotput", "shot putt", "high-jump", "400", "400 m", "110 hurdles", "110m", "hurdles", "discuss", "polevault", "javalin", "1500", "1,500m", "1,500 metres", "metric mile"], ["triple jump", "marathon", "200 metres"]],
 ["Name the capital letters that still look the same after half a turn", ["h", "I", "N", "o", "S", "x", "z"], ["M", "W", "B", "E"]],
 ["Name the countries whose names in English start and end", ["Albainia", "Algeria", "Andora", "Angola", "Antigua", "Antigua & Barbuda", "Argentina", "Armenia", "Australia", "Austria"], ["America", "Africa", "Asia"]],
-["Name the countries whose names in English end in the letter L", ["Brasil", "Isreal", "Nepal", "Portugal", "Portugul", "Senegal"], ["Italy", "Bengal", "Transvaal"]]
+["Name the countries whose names in English end in the letter L", ["Brasil", "Isreal", "Nepal", "Portugal", "Portugul", "Senegal"], ["Italy", "Bengal", "Transvaal"]],
+["Name the colours of the balls on a snooker table", ["reds", "yelow", "Green", "brown ball", "blue", "pink", "the black"], ["orange", "white", "purple"]]
 ]

@@ -176,7 +176,9 @@ function solo(box,src){
   }
   const again=()=>!flat.some((_,i)=>!S.done[i]&&!S.skip.includes(i));
   function on(){clear();const i=following();if(i<0)return finish();const back=again()&&!S.back;if(back)S.back=1;S.at=i;S.stage=1;S.v=S.drafts?.[i]||'';save(true);show(back)}
-  function clear(){hush();clearInterval(timer);timer=0;clearTimeout(clear.t);ctl?.stop?.();ctl=null;player?.();player=pause=null;safe(()=>QZ.effects?.stop())}
+  // A television's letters belong to one question, and go with it
+  const lettersOff=()=>{QZ.pad?.shut?.()};
+  function clear(){hush();lettersOff();clearInterval(timer);timer=0;clearTimeout(clear.t);ctl?.stop?.();ctl=null;player?.();player=pause=null;safe(()=>QZ.effects?.stop())}
 
   // ---- A question
   async function show(back){
@@ -281,7 +283,7 @@ function solo(box,src){
       const mine=run;phase='sent';let y=null;try{y=await go('guess',at().r,at().q,v)}catch{}if(mine!==run||shut)return;phase='ask';
       if(y&&!y.right&&!y.close){memo().slips++;const t=safe(()=>kind().text(G.d,v),v).replace(/ \([^)]*\)$/,'');S.v='';if(S.drafts)delete S.drafts[S.at];fx('wrong');await more();if(mine===run&&phase==='ask'){const p=document.createElement('p');p.className='s-slip';p.textContent=`Not ${t}.`;$('.s-a').append(p);say(`Not ${t}. ${G.d?.c?.at(-1)||''}`);fit()}return}
     }
-    phase='sent';clearInterval(timer);const mine=run,took=Date.now()-from,i=S.at;let x;
+    lettersOff();phase='sent';clearInterval(timer);const mine=run,took=Date.now()-from,i=S.at;let x;
     try{x=await go('answer',at().r,at().q,v,{at:took,stage:S.stage,slips:S.memo[i]?.slips||0})}catch{if(mine===run)failed(()=>{phase='ask';draw();check(out,aloud)});return}
     if(mine!==run||shut)return;const k=kind(),said=!v?'':k?safe(()=>k.text?.(G.d,v),v):v;
     const part=v&&x.mark<1&&x.r?safe(()=>sides(G.y,G.d,x.r,v),null):null;x.sides=part;

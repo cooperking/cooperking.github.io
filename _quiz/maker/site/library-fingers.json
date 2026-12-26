@@ -11,7 +11,7 @@
 {"f":"rightangle","lv":2,"t":"How many degrees are there between the hands of a clock at three o’clock?","y":"buzzer","x":{"a":"90 / Ninety"}},
 {"lv":2,"t":"What is ten per cent of ten per cent of a thousand?","y":"buzzer","x":{"a":"10 / Ten"}},
 {"f":"planetsize","lv":2,"t":"Which planet is closest in size to the Earth?","y":"buzzer","x":{"a":"Venus"}},
-{"lv":2,"t":"Which ball is worth the most in snooker?","y":"buzzer","x":{"a":"Black / The black"}},
+{"f":"snookerballs","lv":2,"t":"Which ball is worth the most in snooker?","y":"buzzer","x":{"a":"Black / The black"}},
 {"f":"leveret","lv":2,"t":"What do you call a young hare?","y":"buzzer","x":{"a":"Leveret"}},
 {"lv":2,"t":"What does the Latin word et mean?","y":"buzzer","x":{"a":"And"}},
 {"lv":2,"t":"Which blood group can be given to almost anybody?","y":"buzzer","x":{"a":"O negative / O / O minus / O-"}},

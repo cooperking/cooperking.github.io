@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='8c0a91b1b5'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='91301ff539'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('8c0a91b1b5'));
+if(q===l.search)l.replace(to('91301ff539'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Playing on your own: today's quiz, a surprise, a subject, and a challenge sent as a link. The questions are the ready-made ones, and solo.js plays them
@@ -15,12 +15,14 @@ const cap=t=>t[0].toUpperCase()+t.slice(1),L=QZ.league;
 // ---- The questions, each with an id made from its words
 function hash(t,h=2166136261){for(const c of t){h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13}h=Math.imul(h^h>>>16,2246822507);return(h^h>>>13)>>>0}
 const idOf=QZ.qid;
-let ALL=null,BY=null;
+// ALL: the questions there are, {id, pack, q, lv, f, kin}. BY: the same by their ids, and with them the ones that were withdrawn and are still in a day gone by. KEPT: the days that are as the version before this one had them, which carry.mjs puts in days.json: {to: the last of them, ten: each day's, from the first, five: the children's, by their step, or the number of another step that has the same}
+let ALL=null,BY=null,KEPT=null;
 async function load(){
-  if(ALL)return ALL;const r=await fetch('library-all.json?v=8c0a91b1b5');if(!r.ok)throw new Error(r.status);const o=await r.json(),l=[];BY=new Map();
+  if(ALL)return ALL;const [o,kept]=await Promise.all(['library-all.json?v=91301ff539','days.json?v=91301ff539'].map(async f=>{const r=await fetch(f);if(!r.ok)throw new Error(r.status);return r.json()})),l=[],gone=[];BY=new Map();KEPT=kept;
   for(const [pack,qs] of Object.entries(o))for(const q of qs)if(can(q)){const id=idOf(q);if(!BY.has(id)){const e={id,pack,q,lv:q.lv||2};BY.set(id,e);l.push(e)}}
+  for(const {pack,q} of kept.gone){const id=idOf(q);if(!BY.has(id)){const e={id,pack,q,lv:q.lv||2};BY.set(id,e);gone.push(e)}}
   // Questions that ask the same fact, or give each other away, have a word in common in `f`
-  const by={};for(const e of l){e.f=String(e.q.f||'').split(/\s+/).filter(Boolean);for(const f of e.f)(by[f]||=[]).push(e)}for(const e of l)e.kin=[...new Set(e.f.flatMap(f=>by[f]))].filter(x=>x!==e);
+  const by={},every=[...l,...gone];for(const e of every){e.f=String(e.q.f||'').split(/\s+/).filter(Boolean);for(const f of e.f)(by[f]||=[]).push(e)}for(const e of every)e.kin=[...new Set(e.f.flatMap(f=>by[f]))].filter(x=>x!==e);
   arrange(l);return ALL=l;
 }
 // look: what a quiz on the subject wears
@@ -73,6 +75,8 @@ const TAGS=[['world',/capital|countr|\bcit(y|ies)\b|flag|island|\bseas?\b|ocean|
 const about=e=>e.about||(e.about=[...new Set([...(PLAIN.includes(e.pack)?[]:[ABOUT[e.pack]||e.pack]),...TAGS.filter(([,r])=>r.test(`${e.q.t} ${e.q.x?.why||''}`)).map(([t])=>t)])]),share=(a,b)=>about(a).some(t=>about(b).includes(t));
 // The days are filled one after another from the first. The question that was asked longest ago comes first, so all of them have a turn before one comes back
 const FIRST=-30,days=[];let queue=null;
+// The questions of a day that is kept, tens or fives, from four letters for each. Whatever they ask has just been asked, so in a queue it goes to the end
+const four=t=>(t.match(/.{4}/g)||[]).map(x=>BY.get(parseInt(x,36))),kept_=(t,queue)=>{const l=four(t);for(const e of l)for(const x of [e,...e.kin]){const j=queue.indexOf(x);if(j>=0)queue.push(...queue.splice(j,1))}return l};
 function dayPick(){
   const out=[],n=f=>out.reduce((s,e)=>s+!!f(e),0),puzzle=e=>PUZZLES.includes(e.pack);
   // No more than two of a kind, two about the same thing or three easy ones, and none that gives away another
@@ -87,14 +91,17 @@ function dayPick(){
   return{first,mid:out.filter(e=>e!==first&&e!==last&&!end.includes(e)),end,last};
 }
 // Ten in order: something to press, then easy to hard, with no two of a kind or about the same thing together where it can be helped
-const filled=k=>{if(!queue)queue=ALL.filter(e=>!e.q.in&&!YOUNG.includes(e.pack)).sort((a,b)=>hash('d'+a.id)-hash('d'+b.id));while(days.length<=k)days.push(dayPick());const {first,mid,end,last}=days[k];return[first,...mid,...end,last]},at_=day=>{const i=dayNo(day)-FIRST;return i<0?(i%365+365)%365:i};
+const filled=k=>{if(!queue)queue=ALL.filter(e=>!e.q.in&&!YOUNG.includes(e.pack)).sort((a,b)=>hash('d'+a.id)-hash('d'+b.id));while(days.length<=k)days.push(KEPT.ten[days.length]?{all:kept_(KEPT.ten[days.length],queue)}:dayPick());const {all,first,mid,end,last}=days[k];return all||[first,...mid,...end,last]},at_=day=>{const i=dayNo(day)-FIRST;return i<0?(i%365+365)%365:i};
 // The questions of some days of today's quiz, and the ones that ask the same as they do
 const around=(from,to)=>new Set(Array.from({length:to-from+1},(_,i)=>from+i).filter(k=>k>=0).flatMap(filled).flatMap(e=>[e,...e.kin]));
 // The five for children, filled in the same way: the one that was asked longest ago first, and never one that is in the grown-ups' quiz in the ten days before or the three weeks after. An easy one to press opens it, and the ones that take longest come last
 const LONG=['sort','order','pairs'],young_={};
 function small(day,age=1){
   const k=at_(day),y=young_[age]||={days:[],queue:forKids(age).sort((a,b)=>hash('k'+a.id)-hash('k'+b.id))};
+  // Under 8 is the first step of the days that are kept, and 8 to 12 the last
+  const s=age===2?4:1,five=typeof KEPT.five[s]==='number'?KEPT.five[KEPT.five[s]]:KEPT.five[s];
   while(y.days.length<=k){
+    if(five[y.days.length]){y.days.push(kept_(five[y.days.length],y.queue));continue}
     const n=y.days.length,theirs=around(n-10,n+21),out=[],take=f=>{const i=y.queue.findIndex(e=>!out.includes(e)&&!theirs.has(e)&&f(e)&&out.filter(o=>sort(o)===sort(e)).length<(sort(e)==='choice'?3:2)&&!out.some(o=>tells(o,e)));if(i<0)return;const [e]=y.queue.splice(i,1);for(const x of e.kin){const j=y.queue.indexOf(x);if(j>=0)y.queue.push(...y.queue.splice(j,1))}y.queue.push(e);out.push(e);return e};
     take(e=>sort(e)==='choice');while(out.length<5&&(take(e=>!LONG.includes(sort(e))||!out.some(o=>LONG.includes(sort(o))))||take(()=>true)));
     const rest=out.slice(1).sort((a,b)=>LONG.includes(sort(a))-LONG.includes(sort(b))||(sort(a)==='text')-(sort(b)==='text')),l=[out[0]];while(rest.length){const i=rest.findIndex(e=>sort(e)!==sort(l[l.length-1]));l.push(rest.splice(Math.max(0,i),1)[0])}y.days.push(l);
@@ -107,7 +114,7 @@ function soon(){
   const t=dayId();if(soon_.t!==t){const k=at_(t),on=n=>{const d=dateOf(t);d.setDate(d.getDate()+n);return dayId(d)},kids=[1,2].flatMap(a=>Array.from({length:14},(_,i)=>small(on(i),a))).flat().map(i=>BY.get(i)).flatMap(e=>[e,...e.kin]);soon_={t,near:new Set([...around(k-6,k+14),...kids]),far:around(k+15,k+28)}}return soon_;
 }
 function today(day){
-  const k=at_(day);filled(k);
+  const k=at_(day),kept=filled(k);if(days[k].all)return kept.map(e=>e.id);
   const {first,mid,end,last}=days[k],press=e=>['choice','bluff'].includes(sort(e))?'choice':sort(e),step=(a,b)=>(press(a)===press(b)?100:0)+(share(a,b)?60:0)+(a.lv>b.lv?6:0);let best,low=1e9;
   const go=(l,left,c)=>{
     if(c>=low)return;const z=l[l.length-1];
@@ -301,7 +308,7 @@ const sum=t=>(hash(T.plain(t))&0xffffff).toString(36),ONE=['text','choice','bluf
 let WORDS=null;
 function vocabulary(){
   if(WORDS)return WORDS;WORDS=new Map();const put_=t=>{t=String(t||'').trim();if(t&&t.length<40){const k=sum(t);if(!WORDS.has(k))WORDS.set(k,t)}},ways=t=>T.ways(String(t||'')).forEach(put_);
-  for(const {q} of ALL){ways(q.a);q.o?.forEach(put_);const x=q.x||{};ways(x.a);(Array.isArray(x.more)?x.more:[]).forEach(put_);for(const o of Array.isArray(x.l)?x.l:[])for(const v of Object.values(o||{}))if(typeof v==='string')ways(v);for(const g of Array.isArray(x.g)?x.g:[])for(const t of Array.isArray(g.l)?g.l:String(g.l||'').split('\n'))put_(t)}
+  for(const {q} of BY.values()){ways(q.a);q.o?.forEach(put_);const x=q.x||{};ways(x.a);(Array.isArray(x.more)?x.more:[]).forEach(put_);for(const o of Array.isArray(x.l)?x.l:[])for(const v of Object.values(o||{}))if(typeof v==='string')ways(v);for(const g of Array.isArray(x.g)?x.g:[])for(const t of Array.isArray(g.l)?g.l:String(g.l||'').split('\n'))put_(t)}
   for(const l of QZ.words||[]){const n=NAMED.has(l[0]);for(const t of l)put_(n?t.replace(/(^| )[a-z]/g,c=>c.toUpperCase()).replace(/ (The|Of|And|Da|De) /g,c=>c.toLowerCase()):t)}
   return WORDS;
 }
@@ -609,12 +616,12 @@ BOX.addEventListener('click',e=>{
   else if('sound'in d){QZ.fx?.mute();b.textContent=QZ.fx.muted()?'Sound is off':'Sound is on';b.setAttribute('aria-pressed',!QZ.fx.muted());QZ.fx('pop')}
 });
 // The remote control's Back button: what is open, then the first page, then the box for a code
-const back=()=>{if(open_){const d=open_;open_=null;d.close();return true}if(ui?.back())return true;if(location.hash){go('');return true}location.href=new URL('.',location.href).pathname;return true};
+const back=()=>{if(QZ.pad?.isOpen()){QZ.pad.shut()?.i?.focus();return true}if(open_){const d=open_;open_=null;d.close();return true}if(ui?.back())return true;if(location.hash){go('');return true}location.href=new URL('.',location.href).pathname;return true};
 window.grifflixTV={back:()=>back()?'done':'back',key(){}};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!open_&&!document.querySelector('dialog[open]')&&(TV_||ui)){e.preventDefault();back()}});
 addEventListener('popstate',route);let on=dayId();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on!==dayId()){on=dayId();if(!ui&&!open_)route()}});
 route();
 // Kept on the device, so that it opens without a connection next time
 if('serviceWorker'in navigator&&!location.pathname.includes('/grifflix/')&&window.isSecureContext)addEventListener('load',()=>navigator.serviceWorker.register('solo-offline.js',{scope:'solo.html'}).catch(()=>{}));
-QZ.aloneTest={load,play,YOUNG,today,soon,forKids,tells,choose,pack,unpack,get BY(){return BY},get game(){return game},get ALL(){return ALL},SUBJECTS,LOOKS,about,sort,lookOfDay,matchOf,tally,small,inIt};
+QZ.aloneTest={load,get KEPT(){return KEPT},play,YOUNG,today,soon,forKids,tells,choose,pack,unpack,get BY(){return BY},get game(){return game},get ALL(){return ALL},SUBJECTS,LOOKS,about,sort,lookOfDay,matchOf,tally,small,inIt};
 }

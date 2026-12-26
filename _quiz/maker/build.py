@@ -1,23 +1,45 @@
 # Builds the quiz maker's pages from _quiz/maker/site into quizzes/, and a copy of the front page the Grifflix TV app opens inside itself.
 # With --dev DIR it builds into DIR instead, talking to a local service.
-import hashlib,json,os,re,shutil,sys
+# With --new DIR it builds the same pages into DIR for the new address, griffquiz.com, as the static assets of the Worker in move/. where.json has both addresses, the site's name at each, and which step of the move this is:
+# "both": the new address works, and nobody is sent there; "moved": the old one sends people to it
+import datetime,hashlib,json,os,re,shutil,sys
 here=os.path.dirname(os.path.abspath(__file__));root=os.path.dirname(os.path.dirname(here));src=os.path.join(here,'site')
-dev=sys.argv[2] if len(sys.argv)>2 and sys.argv[1]=='--dev' else None
-out=os.path.join(dev or root,'quizzes');tv=os.path.join(dev or root,'grifflix','quizzes')
+dev,new=[sys.argv[2] if len(sys.argv)>2 and sys.argv[1]==k else None for k in ('--dev','--new')]
+out=new or os.path.join(dev or root,'quizzes');tv=None if new else os.path.join(dev or root,'grifflix','quizzes')
+WHERE=json.load(open(os.path.join(here,'where.json'),encoding='utf-8'));STEP=os.environ.get('QUIZ_STEP') or WHERE['step'];OLD,NEW=WHERE['old'],WHERE['new'];ME=NEW if new else OLD;bare=lambda a:a.split('//')[1].rstrip('/')
+if STEP not in('both','moved'):sys.exit('where.json: the step is both or moved')
+# What is published has to carry the days that have begun, up to the Sunday of the week it is anywhere in the world a few hours from now: carry.mjs puts them in days.json. QUIZ_PUBLISHED: these are the files of a version that has been through this already
+if not dev and not os.environ.get('QUIZ_PUBLISHED'):
+    d=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=20)).date();d+=datetime.timedelta(6-d.weekday());to=json.load(open(os.path.join(src,'days.json'),encoding='utf-8'))['to']
+    if to<d.isoformat():sys.exit(f'THE DAYS WERE NOT CARRIED OVER. days.json ends on {to}, and {d} may have begun before this is published. Run: node carry.mjs LIVE, with the maker folder of the version that is published')
 h=hashlib.sha256()
 for n in sorted(os.listdir(src)):h.update(open(os.path.join(src,n),'rb').read())
 fresh=open(os.path.join(here,'fresh.js'),encoding='utf-8').read().split('\n',1)[1];h.update(fresh.encode())
+# What the new address adds to the pages, and how
+for d,n in [(here,'build.py'),(here,'where.json'),*((os.path.join(here,'move'),n) for n in sorted(os.listdir(os.path.join(here,'move'))) if os.path.isfile(os.path.join(here,'move',n)) and n!='names.toml')]:h.update(open(os.path.join(d,n),'rb').read())
 v=h.hexdigest()[:10]
 # The TV app's own files are written by its workflow and stay
 kept={n:open(os.path.join(out,n),'rb').read() for n in ('tv.apk','tv.json') if os.path.exists(os.path.join(out,n))}
-for d in (out,tv):shutil.rmtree(d,ignore_errors=True);os.makedirs(d)
+# On the new address a version's own scripts and styles are at v/VERSION/, where a browser can keep them for a year
+far=os.path.join(out,'v',v)
+for d in (out,tv,new and far):
+    if d:shutil.rmtree(d,ignore_errors=True);os.makedirs(d)
+def named(t):
+    "The site's name, and at the new address its own, with every file of this version in its folder"
+    t=t.replace('@SITE@',ME['name'])
+    if not new:return t
+    t=t.replace(OLD['at'],NEW['at']).replace(bare(OLD['at']),bare(NEW['at']))
+    t=t.replace("=u+'?v=@VERSION@'","='v/@VERSION@/'+u+'?v=@VERSION@'")
+    return re.sub(r'''(["'`])((?:[\w.-]|\$\{\w+\})+\?v=@VERSION@)''',r'\1v/@VERSION@/\2',t)
+if new:from move.head import head,rest
 for n,b in kept.items():open(os.path.join(out,n),'wb').write(b)
 for n in sorted(os.listdir(src)):
     b=open(os.path.join(src,n),'rb').read()
     if n.endswith(('.html','.js','.css')) and n!='cut.js':
         # Every script looks first whether its page is of the same version
-        t=((fresh if n.endswith('.js') else '')+b.decode()).replace('@VERSION@',v)
-        t=t.replace('<script>/*DEV*/</script>\n',"<script>window.QUIZ_API='http://localhost:%s'</script>\n"%os.environ.get('DEV_API','8788') if dev else '')
+        t=named((fresh if n.endswith('.js') else '')+b.decode()).replace('@VERSION@',v)
+        t=t.replace('<script>/*DEV*/</script>\n',"<script>window.QUIZ_API='http://localhost:%s'</script>\n"%os.environ.get('DEV_API','8788') if dev else "<script>window.QUIZ_API=location.origin;window.QUIZ_ALSO='%s'</script>\n"%WHERE['service'] if new else '')
+        if new and n.endswith('.html'):t=head(n,t,NEW,STEP)
         b=t.encode()
     open(os.path.join(out,n),'wb').write(b)
 # Every ready-made question in one file, for playing on your own
@@ -27,9 +49,13 @@ open(os.path.join(out,'library-all.json'),'w',encoding='utf-8').write(json.dumps
 for n in ('quiz','show'):
     t=open(os.path.join(out,n+'.css'),encoding='utf-8').read()
     open(os.path.join(out,n+'.beside.css'),'w',encoding='utf-8').write(re.sub(r'(?<=\d)v(w|h|min|max)\b',r'cq\1',t))
+if new:
+    for n in os.listdir(out):
+        if n.endswith(('.js','.css','.json')):shutil.copy(os.path.join(out,n),far)
+    rest(out,NEW,OLD,WHERE['service'],STEP)
 os.makedirs(os.path.join(out,'tv'))
 open(os.path.join(out,'tv','index.html'),'w',encoding='utf-8').write('<!DOCTYPE html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quizzes for Fire TV</title><meta http-equiv="refresh" content="0;url=../tv.apk"><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#cf3219;color:#fff;font:700 22px/1.4 sans-serif;text-align:center"><p>Getting Quizzes for Fire TV…<br><a style="color:#fff" href="../tv.apk">Download it here</a> if it doesn’t start.</p></html>')
-for n in ('index.html','solo.html'):
+for n in ('index.html','solo.html') if tv else ():
     t=open(os.path.join(out,n),encoding='utf-8').read()
     assert t.count('<meta charset="utf-8">')==1
     open(os.path.join(tv,n),'w',encoding='utf-8').write(t.replace('<meta charset="utf-8">','<meta charset="utf-8"><base href="/quizzes/">'))

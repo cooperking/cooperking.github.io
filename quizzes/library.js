@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='8c0a91b1b5'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='91301ff539'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('8c0a91b1b5'));
+if(q===l.search)l.replace(to('91301ff539'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Ready-made rounds and quizzes. Each pack is a file of its own, library-ID.json, fetched when it is chosen
@@ -18,7 +18,7 @@ const PACKS=[
 {id:'mixed',name:'A bit of everything',line:'Some you’ll know, some you’ll argue about',who:'For any group.',mood:'all',n:24,mins:10,kinds:['text','order','pairs'],art:15,c:1},
 {id:'tf',name:'True or false',line:'They sound wrong. Some of them are',who:'For any group, and anyone can win.',mood:'all',n:26,mins:10,kinds:['truth'],art:14,c:3},
 {id:'film',name:'Film and television',line:'Sharks, spies and the world’s busiest scream',who:'For anyone who has ever owned a sofa.',mood:'all',n:40,mins:15,kinds:['text','choice','odd','order','pairs','clues','number','list'],art:2,c:0},
-{id:'sport',name:'Sport',line:'Dimples, jerseys and a marathon that went wrong',who:'You don’t have to like it. Plenty can be worked out.',mood:'all',n:46,mins:15,kinds:['text','choice','truth','odd','order','pairs','clues','list','higher','number'],art:11,c:3},
+{id:'sport',name:'Sport',line:'Dimples, jerseys and a marathon that went wrong',who:'You don’t have to like it. Plenty can be worked out.',mood:'all',n:160,mins:15,kinds:['text','choice','truth','odd','order','pairs','clues','list','higher','number','sort'],art:11,c:3},
 {id:'food',name:'Food and drink',line:'From marzipan to Bombay duck',who:'For anyone who eats.',mood:'all',n:40,mins:15,kinds:['text','choice','odd','order','pairs','clues','list'],art:0,c:5},
 {id:'animals',name:'Animals',line:'Wombats, woodpeckers and a sheep called Dolly',who:'For any group.',mood:'all',n:41,mins:15,kinds:['text','choice','odd','order','pairs','clues','list'],art:1,c:7},
 {id:'hownum',name:'How many, how far, when?',line:'The closest guess wins',who:'Good for mixed ages, as nobody has to know.',mood:'all',n:24,mins:10,kinds:['number'],art:19,c:2},
@@ -74,13 +74,13 @@ const got=new Map();
 function load(id){
   const p=PACKS.find(p=>p.id===id);if(!p)return Promise.reject(new Error('no pack '+id));
   if(!got.has(id)){
-    const w=fetch(`library-${id}.json?v=8c0a91b1b5`).then(r=>{if(!r.ok)throw new Error('pack '+r.status);return r.json()}).then(o=>o.q.filter(q=>!q.y||known(q.y)));
+    const w=fetch(`library-${id}.json?v=91301ff539`).then(r=>{if(!r.ok)throw new Error('pack '+r.status);return r.json()}).then(o=>o.q.filter(q=>!q.y||known(q.y)));
     got.set(id,w);w.catch(()=>got.delete(id));
   }
   return got.get(id).then(q=>({...p,q:copy(q)}));
 }
 // A question as a quiz keeps it
-const clean=q=>{const o=QZ.typed.oneAnswer({t:'',a:'',n:'',...copy(q)});delete o.lv;delete o.in;delete o.age;delete o.f;delete o.u;delete o.x3;if(o.y==='wall')o.x.tries??=4;if(o.y)o.a=answer(o);return o};
+const clean=q=>{const o=QZ.typed.oneAnswer({t:'',a:'',n:'',...copy(q)});delete o.lv;delete o.in;delete o.age;delete o.f;delete o.u;delete o.x3;delete o.was;if(o.y==='wall')o.x.tries??=4;if(o.y)o.a=answer(o);return o};
 // A round made from a pack's questions
 const round=(p,q)=>({...QZ.blankR(0),name:p.name,art:p.art,c:p.c,show:p.show||(p.rules?'each':'theme'),...(p.rules?{rules:copy(p.rules)}:{}),q:q.map(clean)});
 // n questions for a word, a pack or a mood, easiest first

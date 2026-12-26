@@ -60,7 +60,8 @@ function screen(code) {
   return s;
 }
 const control = async (code, key) => { const s = screen(code); await s.open; s.send({ key }); s.hello = await s.until(m => m.host, 'control page let in'); return s; };
-const player = async (code, team) => { const s = screen(code); await s.open; s.hello = await s.until(m => 'frame' in m, 'first screen'); const n = s.log.length; s.send({ join: team }); const m = await s.until(m => m.team, 'team', 26000, n); s.team = m.team; s.mine = m.mine; return s; };
+// place: the one this device was given before, as its page says when it comes back
+const player = async (code, team, place) => { const s = screen(code); await s.open; s.hello = await s.until(m => 'frame' in m, 'first screen'); const n = s.log.length; if (place) s.send({ in: { place, on: 1 } }); s.send({ join: team }); const m = await s.until(m => m.team, 'team', 26000, n); s.team = m.team; s.mine = m.mine; return s; };
 const player2 = async code => { const s = screen(code); await s.open; s.hello = await s.until(m => 'frame' in m, 'first screen'); return s; };
 const frame = (t, o = {}) => ({ v: 1, k: 'q', title: 'Test', theme: 'party', t, i: 0, open: [], ...o });
 const code6 = () => /\d{6}/.exec(mails.at(-1).subject)[0], invited = t => /#in=([a-z0-9]{40})/.exec(t)[1];
@@ -96,7 +97,7 @@ const TESTS = {
 
     await start(NEW); for (const x of [h, s, p]) ok(x.shut || x.w.readyState > 1, 'a link outlived the service');
     // Pages come back in any order, the way the version before joined the call
-    p = await player(code, { id: p.team.id, n: 'Reds' }); same(p.hello.frame.t, 'Q3', 'the screen'); same(p.mine, { rnd00001: { 0: 'x' } }, 'the team’s answers'); const j2 = await p.ask('join', { name: 'Reds', token: j.token, tv: false }); same([j2.id, j2.token], [j.id, j.token], 'the same place on the call');
+    p = await player(code, { id: p.team.id, n: 'Reds' }, p.hello.place); same(p.hello.frame.t, 'Q3', 'the screen'); same(p.mine, { rnd00001: { 0: 'x' } }, 'the team’s answers'); const j2 = await p.ask('join', { name: 'Reds', token: j.token, tv: false }); same([j2.id, j2.token], [j.id, j.token], 'the same place on the call');
     ok((await p.until(m => m.rtc?.people, 'who is on the call')).rtc.talk.held.includes(j2.id), 'still muted'); p.send({ ans: { r: 'rnd00002', q: 0, t: 'o1' } }); await p.until(m => m.kept?.t === 'o1', 'an answer stored');
     s = await control(code, sam.key); same(s.hello.answers[p.team.id], { rnd00002: { 0: 'o1' } }, 'Sam’s answers'); same(s.hello.sync.who, sam.id, 'whose turn'); s.send({ ops: [[['i'], 1]], frame: frame('Q4', { rid: 'rnd00002', open: [{ id: 'rnd00001', k: 2 }, { id: 'rnd00002', k: 2 }] }) }); const f = (await p.until(m => m.frame?.t === 'Q4', 'the next question')).frame; if (accounts) same(f.open[0].o?.[0], ['x', 'y', 'A1'], 'options of the round before');
     h = await control(code, key); same(h.hello.answers[p.team.id], { rnd00001: { 0: 'x' } }, 'the main quizmaster’s answers');
@@ -142,7 +143,7 @@ const TESTS = {
     for (const m of [{ buzzer: { on: true, id: 5, out: [] } }, { secret: { to: team.id, h: 'x', t: 'WHISPER' } }, { sides: [{ n: 'Greens', who: [] }] }, { unsay: 'x' }]) h.send(m); h.send({ n: 1, ops: [[['who'], 'main'], [['order'], [team.id]], [['tn', team.id], 'Reds'], [['stage'], 2], [['phase'], 'vote'], [['auto'], { on: false }]], frame: frame('Q1', { rid: 'rnd00001', ...d, open: [{ id: 'rnd00001', k: 2, only: 1, d: [null, d] }, { id: 's-rnd00001', k: 1 }] }) }); if (/got: m\.n/.test(fs.readFileSync(OLD, 'utf8'))) await h.until(m => m.got === 1, 'stored');
     await p.until(m => m.frame?.t === 'Q1', 'the screen'); await other.until(m => m.frame?.t === 'Q1', 'the other team’s screen'); p.send({ ans: { r: 'rnd00001', q: 1, t: 'mine' } }); await h.until(m => m.ans?.t === 'mine', 'an answer'); ok(!p.shut && !h.shut, 'a link was closed'); ok(!/WHISPER/.test(JSON.stringify(other.log)), 'a secret got out to another team');
     // The object takes the new version: the same pages come back with what they have
-    await start(NEW); const p2 = await player2(code); p2.send({ name: 'Ann' }); p2.send({ join: { id: team.id, n: 'Reds' } }); same((await p2.until(m => m.team, 'team', 26000)).mine, { rnd00001: { 1: 'mine' } }, 'the answers'); const h2 = await control(code, key); same([h2.hello.answers[team.id], h2.hello.sync.stage], [{ rnd00001: { 1: 'mine' } }, 2], 'the control page'); h2.send({ frame: frame('Q1', { rid: 'rnd00001', ...d, open: [{ id: 'rnd00001', k: 2, only: 1, d: [null, d] }] }) }); await nap(80); p2.send({ ans: { r: 'rnd00001', q: 1, t: 'again' } }); ok((await h2.until(m => m.ans?.t === 'again', 'an answer')).ans.at >= 0, 'its time');
+    await start(NEW); const p2 = await player2(code); if (p.hello.place) p2.send({ in: { place: p.hello.place, on: 1 } }); p2.send({ name: 'Ann' }); p2.send({ join: { id: team.id, n: 'Reds' } }); same((await p2.until(m => m.team, 'team', 26000)).mine, { rnd00001: { 1: 'mine' } }, 'the answers'); const h2 = await control(code, key); same([h2.hello.answers[team.id], h2.hello.sync.stage], [{ rnd00001: { 1: 'mine' } }, 2], 'the control page'); h2.send({ frame: frame('Q1', { rid: 'rnd00001', ...d, open: [{ id: 'rnd00001', k: 2, only: 1, d: [null, d] }] }) }); await nap(80); p2.send({ ans: { r: 'rnd00001', q: 1, t: 'again' } }); ok((await h2.until(m => m.ans?.t === 'again', 'an answer')).ans.at >= 0, 'its time');
     for (const x of [h, p, other, p2, h2]) x.close();
   },
   async 'every address of the new Worker, answered by a quiz still on the version before'() {
@@ -152,10 +153,11 @@ const TESTS = {
     same(await ask('GET', '/api/exists?code=BABAB'), [200, { exists: true }], 'a players’ code'); same(await ask('GET', '/api/exists?code=BABAD'), [200, { exists: false }], 'a code that isn’t a quiz');
     const [a, o] = await ask('GET', '/api/quiz?code=BABAB', undefined, key); same([a, o.quiz.rounds.length], [200, 3], 'the quiz'); same((await ask('PUT', '/api/quiz?code=BABAB', { quiz: { ...o.quiz, when: Date.now() + 1e6, any: { on: true } }, rev: o.rev }, key))[0], 200, 'saving');
     same((await ask('POST', '/api/masters?code=BABAB', { op: 'add', n: 'Sam' }, key))[1].masters.length, 1, 'adding a quizmaster');
-    // Playing any time and evenings that are kept wait for the new version, and say so
-    for (const b of [{ op: 'look' }, { op: 'start', n: 'Ann' }]) same(await ask('POST', '/api/any?code=BABAB', b), [503, { error: 'later' }], 'playing any time: ' + b.op); same(await ask('POST', '/api/any?code=BABAB', { op: 'host' }, key), [503, { error: 'later' }], 'its results');
-    for (const m of ['GET', 'POST', 'DELETE']) same(await ask(m, '/api/evening?code=BABAB', m === 'POST' ? { rows: [] } : undefined, key), [503, { error: 'later' }], 'an evening: ' + m);
-    same((await ask('GET', '/api/group?id=' + 'a'.repeat(20)))[0], 503, 'a group'); same((await ask('DELETE', '/api/quiz?code=BABAB', undefined, key))[0], 200, 'deleting');
+    // Playing any time and evenings that are kept wait for the new version, and say so, if the version before hasn't got them
+    const old = fs.readFileSync(OLD, 'utf8'), has = f => old.includes(`async ${f}(`);
+    if (!has('anyTime')) { for (const b of [{ op: 'look' }, { op: 'start', n: 'Ann' }]) same(await ask('POST', '/api/any?code=BABAB', b), [503, { error: 'later' }], 'playing any time: ' + b.op); same(await ask('POST', '/api/any?code=BABAB', { op: 'host' }, key), [503, { error: 'later' }], 'its results'); }
+    if (!has('evening')) for (const m of ['GET', 'POST', 'DELETE']) same(await ask(m, '/api/evening?code=BABAB', m === 'POST' ? { rows: [] } : undefined, key), [503, { error: 'later' }], 'an evening: ' + m);
+    if (!has('evening')) same((await ask('GET', '/api/group?id=' + 'a'.repeat(20)))[0], 503, 'a group'); same((await ask('DELETE', '/api/quiz?code=BABAB', undefined, key))[0], 200, 'deleting');
   },
   async 'the second way in: a new page with the version before, and a restart'() {
     if (!OLD) return say.push('   skipped: QUIZ_OLD isn’t given');

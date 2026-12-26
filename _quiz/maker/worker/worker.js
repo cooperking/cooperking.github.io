@@ -145,6 +145,8 @@ export class Desk extends DurableObject {
 const media = q => q && q.m && ['pic', 'sound', 'video', 'film'].includes(q.m.k), full = q => !!(q && ((q.t || '').trim() || (q.a || '').trim() || media(q)));
 const owner = r => r?.by || 'main';
 // How a quiz is run: 0 by hand, 1 by itself from the page of whoever's turn it is, 2 by itself from here, as long as it is between its start and its last screen
+// What is worked out from the answers and marks. Whoever sends it says which ones it had
+const COUNTED = new Set(['pts', 'left', 'hits', 'wit', 'done']);
 const byItself = y => !y?.auto?.on ? 0 : y.auto.self && y.pos && (y.brk || !['hold', 'board'].includes(y.pos)) ? 2 : 1;
 // Whether a round belongs to a quizmaster. '*' is the service itself, when it runs the quiz
 const holds = (role, r) => role === '*' || owner(r) === role;
@@ -322,10 +324,10 @@ export class Quiz extends DurableObject {
     this.budget = new WeakMap(); this.heard = new WeakMap(); this.fresh = new WeakMap(); this.left = new WeakSet(); this.newest = new WeakMap(); this.swept = 0; this.driver = null; this.race = null; this.born = Date.now(); this.stands = new Map(); this.unready = new WeakSet();
     // self: the controls of a quiz that runs itself (self.js). due: what the alarm is for, set: when it goes off
     this.self = null; this.due = {};
-    // outside: screens that may not come in, or haven't said who they are. saying: the ones saying it now. knocks: when each home last asked to come in
-    this.outside = new WeakSet(); this.saying = new WeakMap(); this.knocks = new Map();
+    // outside: screens that may not come in, or haven't said who they are. What a screen carries with it ('door') is the only place that says so. doubts: how often a page has been given its answers again. saying: the ones saying it now. knocks: when each home last asked to come in
+    this.outside = { has: w => !!this.who(w).door }; this.doubts = new WeakMap(); this.saying = new WeakMap(); this.knocks = new Map();
     // Links can outlive the version of the service that opened them. One without a place is given one
-    for (const w of ctx.getWebSockets()) { const a = this.who(w); if (!a.pid) this.patch(w, this.place_()); if (a.door) this.outside.add(w); }
+    for (const w of ctx.getWebSockets()) { const a = this.who(w); if (!a.pid) this.patch(w, this.place_()); }
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   async create(quiz) {
@@ -776,7 +778,7 @@ export class Quiz extends DurableObject {
     if (later) return;
     if (!Door.shut(await this.door())) { await this.welcome(server); return this.count(); }
     // While the quiz is locked, or somebody's visit has been ended, a screen hears nothing until it has said which device it is
-    this.crowd(); this.outside.add(server); this.patch(server, { door: 'wait' }); server.send(JSON.stringify({ door: { t: title, wait: 1 }, place: place.pid + '.' + place.key, now: Date.now() }));
+    this.crowd(); this.patch(server, { door: 'wait' }); server.send(JSON.stringify({ door: { t: title, wait: 1 }, place: place.pid + '.' + place.key, now: Date.now() }));
     if (!v) setTimeout(() => { if (this.who(server).door === 'wait' && server.readyState === 1) this.comes(server, {}).catch(e => console.error(e)); }, SILENT);
   }
   // The first message to a player's screen. near: somebody in the same home is in already, on something that isn't a television
@@ -836,7 +838,6 @@ export class Quiz extends DurableObject {
     w.had(m.got | 0); const rest = w.out, { link, lag } = this.who(ws); ws.serializeAttachment({ ...this.who(w), link, lag: lag ?? this.who(w).lag });
     for (const l of [this.budget, this.heard, this.fresh, this.newest]) if (l.has(w)) l.set(ws, l.get(w));
     if (this.driver?.ws === w) this.driver.ws = ws;
-    if (this.outside.has(w)) this.outside.add(ws);
     this.unready.delete(ws); this.left.add(w); this.stands.delete(w.token); w.pass(ws); ws.send(JSON.stringify({ moved: rest })); this.count();
   }
 
@@ -904,7 +905,7 @@ export class Quiz extends DurableObject {
     // The controls of a quiz that the service runs are opened first, so that they hear of it
     try { if (!('ping' in m)) await this.runs(); await this.message(ws, m); } catch (e) { this.store.forget(); console.error(e); return; }
     // A control page that numbers its messages hears that each one has been stored
-    if (Number.isInteger(m.n) && this.who(ws).host) try { ws.send(JSON.stringify({ got: m.n })); } catch {}
+    if (Number.isInteger(m.n) && this.who(ws).host && !this.outside.has(ws)) try { ws.send(JSON.stringify({ got: m.n })); } catch {}
   }
   async message(ws, m) {
     // Which device a page is comes before anything it says after that
@@ -915,7 +916,7 @@ export class Quiz extends DurableObject {
     if (typeof m.key === 'string') {
       const role = await this.opens(m.key);
       if (!role) return ws.close(4001, 'wrong key');
-      this.outside.delete(ws); this.patch(ws, { host: true, role, door: undefined });
+      this.patch(ws, { host: true, role, door: undefined });
       const { first, rest } = await this.hello(role); ws.send(first);
       const b = this.first(await s.get('buzzer')); if (b.buzz) ws.send(JSON.stringify(b));
       for (const x of rest) ws.send(x);
@@ -931,8 +932,11 @@ export class Quiz extends DurableObject {
     if (m.rtc) return this.rtc(ws, m.rtc);
     if (me.host) {
       if (Array.isArray(m.ops)) {
-        const sync = await s.get('sync') || {}, was = sync.who, free = me.role === '*' || me.role === 'main' || !was || was === me.role, all = m.ops.slice(0, 3000), ops = all.filter(o => Array.isArray(o) && Array.isArray(o[0])).filter(([p]) => free || ['marks', 'pts', 'left', 'hits', 'tp', 'tn', 'order', 'drop', 'extra', 'keep'].includes(p?.[0])), before = JSON.stringify([sync.order, sync.tn]), ran = byItself(sync);
-        for (const [path, v] of ops) setAt(sync, path, v);
+        const sync = await s.get('sync') || {}, was = sync.who, free = me.role === '*' || me.role === 'main' || !was || was === me.role, all = m.ops.slice(0, 3000); let ops = all.filter(o => Array.isArray(o) && Array.isArray(o[0])).filter(([p]) => free || ['marks', 'pts', 'left', 'hits', 'tp', 'tn', 'order', 'drop', 'extra', 'keep'].includes(p?.[0])); const before = JSON.stringify([sync.order, sync.tn]), ran = byItself(sync), counted = ops.filter(([p]) => COUNTED.has(p[0]));
+        for (const o of ops) if (!counted.includes(o)) setAt(sync, ...o);
+        // Points come from one place: the service while it runs the quiz, or else a page that has every answer and mark there is
+        const fit = !counted.length || (me.role === '*' || byItself(sync) !== 2) && await this.sound(ws, me, m.from, sync);
+        if (fit) for (const o of counted) setAt(sync, ...o); else ops = ops.filter(o => !counted.includes(o));
         if (JSON.stringify(sync).length > 1000000) throw new Error('state too big');
         if (ops.length) await s.put('sync', sync);
         if (ops.some(([p]) => SCREEN.has(p[0]))) this.driver = { ws, role: me.role, at: Date.now() };
@@ -989,7 +993,7 @@ export class Quiz extends DurableObject {
           const z = f.buzz, b = await s.get('buzzer'); if ((me.role === who || me.role === '*') && z?.on && !z.who && !f.ans && z.id && (!b?.on || b.id !== String(z.id).slice(0, 40))) await this.buzzer({ on: true, id: z.id, out: z.out }, who);
         }
       }
-      if (m.res && typeof m.res === 'object') return this.results(me, m.res);
+      if (m.res && typeof m.res === 'object') { const y = await s.get('sync') || {}; if ((me.role === '*' || byItself(y) !== 2) && await this.sound(ws, me, m.from, y)) await this.results(me, m.res); return; }
       if (m.door && typeof m.door === 'object') return this.keeper(ws, me, m.door);
       if (m.party && me.role === 'main') return this.hosted(m.party);
       if (m.steer) return this.steer(me, m.steer);
@@ -998,8 +1002,7 @@ export class Quiz extends DurableObject {
       if ('together' in m) { if (me.role === '*') { const t = await s.get('talk') || { quiet: false, held: [], hidden: [] }; if (!!t.team !== !!m.together) await this.teamTalk(t, !!m.together); } return; }
       // A control page asks whether it has every answer to a round, when it is about to be marked. s: the sum of those it has
       if (m.sure && typeof m.sure.r === 'string') {
-        const { answers, times, half, rest } = await this.gather(me.role, m.sure.r), QZ = (await import('./kinds.js')).default; if (QZ.sumOf(answers, m.sure.r) === m.sure.s) return;
-        ws.send(JSON.stringify({ sure: { r: m.sure.r, answers, times, half } })); for (const x of rest) ws.send(x); return;
+        const l = await this.gather(me.role, m.sure.r), QZ = (await import('./kinds.js')).default; if (QZ.sumOf(l.answers, m.sure.r) !== m.sure.s) await this.again(ws, me, m.sure.r, l); return;
       }
       // How many questions of each round each team has answered, for a quizmaster who can't see the answers
       if (m.still) {
@@ -1199,6 +1202,19 @@ export class Quiz extends DurableObject {
       }
       if (Object.keys(out).length) { await s.put('r:' + team, had); this.tell(w => !w.host && w.team === team, { res: out }); }
     }
+  }
+  // Whether a control page worked something out from the very answers and marks that are stored. from: {round: the sum of those it had}. One that didn't is given the answers, and works it out again
+  async sound(ws, me, from, sync) {
+    if (!from || typeof from !== 'object') return true; const QZ = (await import('./kinds.js')).default, bad = [], d = this.doubts.get(ws) || { n: 0, at: 0 };
+    for (const [r, x] of Object.entries(from).slice(0, 200)) { const l = await this.gather(me.role, r); if (QZ.sumOf(l.answers, r, sync.marks) !== x) bad.push([r, l]); }
+    if (!bad.length) return true; if (Date.now() - d.at > 10000) Object.assign(d, { n: 0, at: Date.now() }); this.doubts.set(ws, d);
+    if (++d.n > 8) { console.error('a page and the service don’t agree about answers'); return true; }
+    for (const [r, l] of bad) await this.again(ws, me, r, l); return false;
+  }
+  // All that is stored of a round, for a control page
+  async again(ws, me, r, { answers, times, half, rest }) {
+    const all = await this.resultsFor(me.role), res = {}; for (const t in all) for (const x in all[t]) if (base(x) === r) (res[t] ||= {})[x] = all[t][x];
+    ws.send(JSON.stringify({ sure: { r, answers, times, half, res } })); for (const x of rest) ws.send(x);
   }
   async resultsFor(role) { const own = new Set((await this.store.get('quiz')).rounds.filter(r => holds(role, r)).map(r => r.id)), o = {}; for (const [k, l] of await this.store.list({ prefix: 'r:' })) for (const r in l) if (own.has(base(r))) (o[k.slice(2)] ||= {})[r] = l[r]; return o; }
 
@@ -1579,7 +1595,7 @@ export class Quiz extends DurableObject {
   // Puts a screen outside. What it was is forgotten, and nothing it hadn't fetched yet is left for it
   shutOut(ws, how) {
     const { team, n, rtc, lone, on, ...a } = this.who(ws), d = this.store.map.get('door'), dev = a.dev || a.pid, z = this.store.map.get('quiz'), t = line(z?.title, 80), was = a.door; if (was === how) return;
-    this.outside.add(ws); ws.serializeAttachment({ ...a, door: how }); if (ws instanceof Stand) ws.hush();
+    ws.serializeAttachment({ ...a, door: how }); if (ws instanceof Stand) ws.hush();
     const say = o => { try { ws.send(JSON.stringify(o)); } catch {} };
     say({ door: Door.told(d, dev, t, a.home) });
     // A page from before this shows a screen it knows
@@ -1588,7 +1604,7 @@ export class Quiz extends DurableObject {
   }
   // Lets a screen in. say: its page has been waiting, and hasn't just said who it is
   async letIn(ws, say) {
-    if (!this.outside.has(ws)) return; const how = this.who(ws).door; this.outside.delete(ws); this.patch(ws, { door: undefined });
+    if (!this.outside.has(ws)) return; const how = this.who(ws).door; this.patch(ws, { door: undefined });
     ws.send(JSON.stringify({ door: null, ...(say ? { say: 1 } : {}), ...(how === 'out' ? { back: 1 } : {}) })); await this.welcome(ws); this.count(); this.gathered();
   }
   // Only so many wait outside. The ones that have waited longest without asking go first
@@ -1876,10 +1892,10 @@ export class Quiz extends DurableObject {
 }
 
 // Sends an email through John's mailer
-async function mail(env, to, subject, text) {
+async function mail(env, to, subject, text, name) {
   if (!env.MAILER_URL || !env.MAILER_KEY) return false;
   try {
-    const r = await fetch(env.MAILER_URL, { method: 'POST', redirect: 'follow', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: env.MAILER_KEY, to, subject, text, name: 'Quizzes' }), signal: AbortSignal.timeout(20000) });
+    const r = await fetch(env.MAILER_URL, { method: 'POST', redirect: 'follow', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: env.MAILER_KEY, to, subject, text, name }), signal: AbortSignal.timeout(20000) });
     return !!(await r.json()).ok;
   } catch { return false; }
 }
@@ -1889,10 +1905,10 @@ function often(ip) {
   const m = Math.floor(Date.now() / 60000); if (looks.size > 5000) looks.clear();
   const l = looks.get(ip), n = l?.m === m ? l.n + 1 : 1; looks.set(ip, { m, n }); return n > 60;
 }
-const CODE = /^[A-Z]{5}$/, PAGE = /^https?:\/\/(cooperking\.github\.io|localhost:\d+)\/[\w\/.-]*$/;
+const CODE = /^[A-Z]{5}$/, PAGE = /^https?:\/\/(cooperking\.github\.io|griffquiz\.com|localhost:\d+)\/[\w\/.-]*$/;
 export default {
   async fetch(req, env, ctx) {
-    const u = new URL(req.url), p = u.pathname;
+    const u = new URL(req.url), p = u.pathname, site = /^(www\.)?griffquiz\./.test(u.hostname) ? 'Griffquiz' : 'Quizzes';
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const quiz = c => env.QUIZ.get(env.QUIZ.idFromName(c)), desk = env.DESK.get(env.DESK.idFromName('desk'));
     const code = (u.searchParams.get('code') || '').toUpperCase(), key = (req.headers.get('authorization') || '').replace(/^Bearer /, ''), ip = home(req.headers.get('cf-connecting-ip') || 'x');
@@ -1943,7 +1959,7 @@ export default {
         if (!email) return json({ error: 'email' }, 400);
         if (b.code) { const o = await desk.enter(email, b.code); return json(o, o.error ? 403 : 200); }
         const c = await desk.code(email, ip); if (!c) return json({ error: 'wait', ...await desk.pause(email).catch(() => ({})) }, 429);
-        return await mail(env, email, `Your quiz code: ${c}`, `Your code to sign in is ${c}.\n\nType it on the Quizzes page within ten minutes.\n\nIf you didn’t ask for this, you can ignore it.`) ? json({ ok: true }) : json({ error: 'mail' }, 502);
+        return await mail(env, email, `Your quiz code: ${c}`, `Your code to sign in is ${c}.\n\nType it on the ${site} page within ten minutes.\n\nIf you didn’t ask for this, you can ignore it.`, site) ? json({ ok: true }) : json({ error: 'mail' }, 502);
       }
       // The signed-in person's quizzes: the ones they made or opened, and the ones they were added to by email
       if (p === '/api/me') {
@@ -1967,7 +1983,7 @@ export default {
         if (!await desk.few('invite:' + me.email, 20)) return json({ error: 'wait' }, 429);
         await desk.keep(to, { maker: true });
         const from = line(b.name, 40) || (me.email.includes('@') ? me.email : 'Someone'), link = `${b.page}#in=${await desk.invite(to, 10)}`;
-        return json({ sent: await mail(env, to, `${from} has invited you to make a quiz`, `Hello,\n\n${from} has invited you to make quizzes and run them for your family and friends.\n\nOpen this to start. It signs you in, so there’s no password:\n${link}\n\nIt works for thirty days. After that, sign in on the same page with this email address.\n`), link });
+        return json({ sent: await mail(env, to, `${from} has invited you to make a quiz`, `Hello,\n\n${from} has invited you to make quizzes and run them for your family and friends.\n\nOpen this to start. It signs you in, so there’s no password:\n${link}\n\nIt works for thirty days. After that, sign in on the same page with this email address.\n`, site), link });
       }
       if (p === '/api/new' && req.method === 'POST') {
         const text = await req.text(); if (text.length > TEXT_MAX) return json({ error: 'size' }, 413);
@@ -2031,7 +2047,7 @@ export default {
             const x = o.masters.find(x => b.op === 'email' ? x.id === b.id : x.email === to && x.n === line(b.n, 30));
             if (x) await desk.keep(to, { ask: { code, id: x.id } });
             // The invitation says who it's from and where to sign in
-            if (x && PAGE.test(b.page || '')) o.sent = await desk.few('ask:' + code, 40) && await mail(env, to, `${line(o.quiz.me, 40) || 'Someone'} has asked you to run a round: ${line(o.quiz.title, 80)}`, `Hello ${x.n},\n\n${o.quiz.me || 'The quizmaster'} would like you to write and run a round of ${o.quiz.title}. Nobody else can see your questions.\n\nOpen this to start. It signs you in, so there’s no password:\n${b.page}#in=${await desk.invite(to, 10)}\n\nIt works for thirty days. After that, sign in on the same page with this email address.\n`);
+            if (x && PAGE.test(b.page || '')) o.sent = await desk.few('ask:' + code, 40) && await mail(env, to, `${line(o.quiz.me, 40) || 'Someone'} has asked you to run a round: ${line(o.quiz.title, 80)}`, `Hello ${x.n},\n\n${o.quiz.me || 'The quizmaster'} would like you to write and run a round of ${o.quiz.title}. Nobody else can see your questions.\n\nOpen this to start. It signs you in, so there’s no password:\n${b.page}#in=${await desk.invite(to, 10)}\n\nIt works for thirty days. After that, sign in on the same page with this email address.\n`, site);
           }
           return json(o);
         }

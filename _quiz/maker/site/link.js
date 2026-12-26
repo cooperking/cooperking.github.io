@@ -1,6 +1,6 @@
 // The live link between a page and its quiz. QuizLink(api,code) is used like a WebSocket: onopen, onmessage, onclose, send, close, readyState.
 // It is one wherever a WebSocket opens. Where none does, the same messages go by ordinary requests to /link/CODE, whose answers are left open or, where something on the way holds them back, end with each message.
-// While it goes by requests it tries a WebSocket now and then, and moves over without the page knowing. way: 'web', 'stream' or 'poll'. only: just that one, for the page that checks connections
+// While it goes by requests it tries a WebSocket now and then, and moves over without the page knowing. way: 'web', 'stream' or 'poll'. only: just that one, for the page that checks connections. QUIZ_ALSO, where a page has it, is another address of the service, for every second try
 {
 const KEPT='quiz-link',HOUR=36e5,now=()=>Date.now(),nap=ms=>new Promise(r=>setTimeout(r,ms));
 // What worked on this device, for six hours
@@ -8,7 +8,7 @@ const last=()=>{try{const x=JSON.parse(localStorage.getItem(KEPT));return x&&now
 const learn=w=>{try{if(w==='web')localStorage.removeItem(KEPT);else localStorage.setItem(KEPT,JSON.stringify({w,at:now()}))}catch{}};
 let brief=0,turns=0;
 function QuizLink(api,code,only=''){
-  const base=api.replace(/^http/,'ws'),url=`${api}/link/${code}`,L={readyState:0,way:'',onopen:null,onmessage:null,onclose:null,send,close};
+  const ws_=u=>u.replace(/^http/,'ws'),base=ws_(api),url=`${api}/link/${code}`,L={readyState:0,way:'',onopen:null,onmessage:null,onclose:null,send,close};
   // web: the WebSocket in use. ses: what is known of the way by requests. tries: WebSockets being opened, movers: ones to take over from requests
   let web=null,ses=null,over=false,why=[1006,''],dialled=false,asked=false,heard=now(),opened=0,grace=0,pinged=0,resting=false,ticked=now();const tries=new Set(),movers=new Set(),timers=new Set();
   const later=(f,ms)=>{const t=setTimeout(()=>{timers.delete(t);if(!over)f()},ms);timers.add(t);return t};
@@ -29,7 +29,7 @@ function QuizLink(api,code,only=''){
   function next(){if(over||L.readyState)return;if(!asked&&only!=='web')return ask();if(!dialled&&(!only||only==='web'))return dial();if(!tries.size&&!ses)lost(...why)}
 
   // ---- By WebSocket
-  const open=q=>new WebSocket(`${base}/${turns%2?`?live=${code}&${q}`:`live/${code}?${q}`}`);
+  const open=q=>new WebSocket(turns%2?`${ws_(window.QUIZ_ALSO||api)}/?live=${code}&${q}`:`${base}/live/${code}?${q}`);
   function dial(){
     dialled=true;let w;try{w=open('v=1')}catch{setTimeout(next,0);return}
     tries.add(w);

@@ -309,7 +309,7 @@ RULES='speed, bets, knocked out, points lost, jokers, everyone for themselves, a
 @proof('a page kept by the browser from before, with the new files')
 def k_(b):
     global KEPT
-    serve('old',fresh=True);put('new');scripts=lambda n:re.findall(r'<script src="([\w-]+\.js)',open(f'{TOP}/web/old/quizzes/{n}.html',encoding='utf-8').read());every={x for n in('index','run','edit','quizmasters') for x in scripts(n)};last={scripts(n)[-1] for n in('index','run','edit','quizmasters')}|{'play.js','screens.js'}
+    serve('old',fresh=True);put('new');scripts=lambda n:re.findall(r'<script src="([\w-]+\.js)',open(f'{TOP}/web/old/quizzes/{n}.html',encoding='utf-8').read());every={x for n in('index','run','edit','quizmasters') for x in scripts(n)};last={s for n in('index','run','edit','quizmasters') for s in scripts(n)[-1:]}|{'play.js','screens.js'}
     try:
         for label,some in(('a kept page, all else new',()),('a kept page and its first scripts',{'screens.js','sounds.js','effects.js'}),('a kept page and most of its scripts',every-last)):KEPT={'some':some,'always':False};links(b,'live',label)
         # Somebody in the middle of a quiz, whose phone is reloaded in those ten minutes

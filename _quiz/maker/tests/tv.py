@@ -203,17 +203,21 @@ def alone(b,W,H):
     "Playing alone: the first page, a round of today's quiz and its end"
     x=page(b,'solo.html',W,H,tv=True,signed=False);x.wait_for_selector('#solo button');x.wait_for_timeout(500);keys(x,'ArrowDown');walk(x,'playing alone, the first page',W,H)
     x.goto(B+'solo.html#play=today');x.reload();x.wait_for_selector('.s-play .s-a');done=0
-    for n in range(10):
+    for n in range(18):
         x.wait_for_timeout(500);walk(x,f'playing alone, question {n+1}',W,H,False)
         if not x.locator('[data-a=back],[data-a=later]').count():pass
-        x.evaluate("()=>{const l=[...document.querySelectorAll('.s-a button,.s-a input,.s-foot button')].filter(e=>!e.disabled&&e.offsetParent);l[0]?.focus()}");keys(x,'Enter')
+        x.evaluate("()=>{const l=[...document.querySelectorAll('.s-a button,.s-a input,.s-foot button')].filter(e=>!e.disabled&&e.offsetParent);l[0]?.focus()}");keys(x,'Enter');x.wait_for_timeout(200)
+        if x.evaluate("QZ.pad.isOpen()"):ok(x.evaluate("grifflixTV.back()")=='done' and not x.evaluate("QZ.pad.isOpen()") and x.evaluate("!!document.activeElement.closest('.s-a')"),f'Back takes the letters away and nothing else, at question {n+1} at {W}x{H}')
         for _ in range(12):
-            b_=x.locator('.s-foot .solid:visible,.s-foot [data-a=check]:visible,.s-foot [data-a=tell]:visible,.s-foot [data-a=skip]:visible,[data-a=had]:visible,[data-a=next]:visible').first
+            b_=x.locator('.s-foot .solid:visible,.s-foot [data-a=check]:visible,.s-foot [data-a=tell]:visible,.s-foot [data-a=skip]:visible,[data-a=yes]:visible,[data-a=next]:visible').first
             if x.locator('[data-a=next]:visible').count():x.locator('[data-a=next]:visible').first.click();break
-            if b_.count():b_.click(force=True)
+            if not b_.count():b_=x.locator('.s-foot [data-a=show]:visible').first
+            if b_.count():b_.evaluate('e=>e.click()')
             x.wait_for_timeout(300)
         done+=1
         if x.locator('.s-page:visible').count():break
+    ok(x.locator('.s-page:visible').count()==1,f'playing alone, all ten were gone through at {W}x{H}')
+    if x.locator('.s-page:visible').count():x.wait_for_timeout(1500);walk(x,'playing alone, the end',W,H)
     x.context.close()
 if __name__=='__main__':
     with sync_playwright() as pw:

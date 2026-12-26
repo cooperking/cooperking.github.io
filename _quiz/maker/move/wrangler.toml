@@ -1,0 +1,21 @@
+# The Worker that has griffquiz.com. The pages are its static assets, which run nothing and cost nothing. What the service answers goes on to quiz-maker
+name = "griffquiz"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+# The names it answers to are in names.toml, which build.py writes from where.json and the workflow puts in place last. There are none here, and none are touched
+workers_dev = true
+preview_urls = false
+
+[assets]
+# Written by: python3 build.py --new move/pages
+directory = "pages"
+binding = "ASSETS"
+html_handling = "none"
+# A page that isn't there is answered by worker.js, or its headers would be those of the file it might have been
+not_found_handling = "none"
+# Everything else is an asset, the front page with it (_redirects)
+run_worker_first = ["/api/*", "/live/*", "/link", "/link/*", "/m/*", "/kept/*", "/up/*", "/*.mp3", "/*.mp4"]
+
+[[services]]
+binding = "QUIZ"
+service = "quiz-maker"

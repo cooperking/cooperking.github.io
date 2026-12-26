@@ -54,6 +54,9 @@ def countdown(b):
     x=page(b,'solo.html',1280,720);x.wait_for_selector('.a-day');ids=x.evaluate("QZ.aloneTest.ALL.filter(e=>e.pack==='mixed').slice(0,2).map(e=>e.id)")
     x.evaluate(START,[ids,2]);x.wait_for_timeout(700);ok(x.locator('.s-time b').is_visible(),'the countdown is on the screen');x.fill('.s-a input','bat');x.wait_for_timeout(2600);ok(x.locator('.s-v.right').count()==1,'what was typed counts when it runs out')
     x.click('[data-a=next]');x.wait_for_timeout(3000);ok(x.locator('.s-band').count()==1,'nothing typed still gets its answer: '+x.inner_text('.s-v'));x.context.close()
+    # On a television the letters go with their question, when its time runs out and at Back
+    x=page(b,'solo.html',960,540,tv=True);x.wait_for_selector('.a-day');x.evaluate("([ids,secs])=>localStorage.setItem('quiz-solo-now-free',JSON.stringify({g:{key:'free',what:'free',ids,look:'pub',c:1,secs},s:null}))",[ids,6]);x.goto('about:blank');x.goto(B+'solo.html#play=game');x.wait_for_selector('.s-play .s-a input');x.wait_for_timeout(300);x.keyboard.press('Enter');x.wait_for_timeout(200);up=x.evaluate('QZ.pad.isOpen()');x.evaluate('grifflixTV.back()');ok(up and not x.evaluate('QZ.pad.isOpen()') and x.locator('.s-play').count()==1,'Back takes the letters away and stays on the question')
+    x.keyboard.press('Enter');x.wait_for_selector('.s-band',timeout=15000);x.wait_for_timeout(300);ok(not x.evaluate('QZ.pad.isOpen()') and x.evaluate('document.activeElement.dataset.a')=='next','when the time has gone so have the letters, and Next has the highlight');x.context.close()
 def remote(b):
     "A whole game on a television with the arrow keys, Enter and Back only"
     x=page(b,'solo.html',960,540,tv=True);x.wait_for_selector('.a-day');x.keyboard.press('Enter');x.wait_for_selector('.s-play h2');said=0;lost=0

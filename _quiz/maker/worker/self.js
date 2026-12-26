@@ -50,8 +50,8 @@ export class Self {
   wait(at) { clearTimeout(this.timer); this.timer = at < Infinity ? setTimeout(() => { if (!this.gone) this.o.ctx.waitUntil(this.step()); }, Math.max(0, at - Date.now()) + 5) : 0; }
   async done() {
     while (this.out.length) {
-      const l = this.out.splice(0), ops = l.flatMap(m => m.ops || []), n = l.reduce((n, m) => m.n || n, 0), frame = l.filter(m => m.frame).at(-1)?.frame;
-      if (ops.length) { await this.o.message(this.ws, { ops }); this.hear({ got: n }); }
+      const l = this.out.splice(0), ops = l.flatMap(m => m.ops || []), n = l.reduce((n, m) => m.n || n, 0), from = Object.assign({}, ...l.map(m => m.ops && m.from)), frame = l.filter(m => m.frame).at(-1)?.frame;
+      if (ops.length) { await this.o.message(this.ws, { ops, from }); this.hear({ got: n }); }
       if (frame) await this.o.message(this.ws, { frame });
       for (const m of l) if (!m.ops && !m.frame) await this.o.message(this.ws, m);
     }

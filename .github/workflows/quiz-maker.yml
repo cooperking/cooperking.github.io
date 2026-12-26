@@ -1,9 +1,10 @@
 name: Quiz maker service
-# Puts _quiz/maker/worker in place as the Cloudflare Worker quiz-maker.
+# Puts _quiz/maker in place on Cloudflare: the service (the Worker quiz-maker), then griffquiz.com (the Worker griffquiz: the pages, built from the same files as the ones on GitHub), then the names it answers to.
+# A copy of _quiz/maker/move/quiz-maker.yml
 on:
   push:
     branches: [main]
-    paths: ['_quiz/maker/worker/**', '_quiz/maker/site/*.js', '_quiz/maker/site/library-*.json', '.github/workflows/quiz-maker.yml']
+    paths: ['_quiz/maker/worker/**', '_quiz/maker/site/**', '_quiz/maker/move/**', '_quiz/maker/*.py', '_quiz/maker/*.js*', '.github/workflows/quiz-maker.yml']
   workflow_dispatch:
 
 permissions:
@@ -16,23 +17,49 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Build the pages of griffquiz.com
+        env:
+          QUIZ_PUBLISHED: '1'
+        run: |
+          python3 _quiz/maker/build.py --new _quiz/maker/move/pages
+          of() { grep -o 'play.js?v=[0-9a-f]*' "$1/index.html" | head -1; }
+          if [ "$(of quizzes)" != "$(of _quiz/maker/move/pages)" ]; then echo "::error::quizzes/ was built from other files than these, so the two addresses would show different versions. Run python3 _quiz/maker/build.py and commit what it writes."; exit 1; fi
+      - name: Look through both before anything is put in place
+        run: |
+          (cd _quiz/maker/worker && npx --yes wrangler@4.171.1 deploy --dry-run)
+          (cd _quiz/maker/move && npx --yes wrangler@4.171.1 deploy --dry-run)
       - name: Put the Worker in place
         working-directory: _quiz/maker/worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4.171.1 deploy
       - name: Give it the mailer that sends the sign-in codes
         working-directory: _quiz/maker/worker
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           MAILER_URL: ${{ secrets.MAILER_URL }}
           MAILER_KEY: ${{ secrets.MAILER_KEY }}
         run: node -e 'const {MAILER_URL,MAILER_KEY}=process.env;if(MAILER_URL&&MAILER_KEY)console.log(JSON.stringify({MAILER_URL,MAILER_KEY}));else process.exit(1)' | npx --yes wrangler@4.171.1 secret bulk
+      - name: Put griffquiz.com's pages in place
+        working-directory: _quiz/maker/move
+        run: npx --yes wrangler@4.171.1 deploy
+      - name: See whether griffquiz.com is connected, and connect it if this token may
+        working-directory: _quiz/maker/move
+        run: |
+          here=$(grep -o 'play.js?v=[0-9a-f]*' pages/index.html | head -1)
+          there() { curl -s -m 10 "https://$1/" 2>/dev/null | grep -qF "$here"; }
+          both() { for i in $(seq "$1"); do if there griffquiz.com && there www.griffquiz.com; then return 0; fi; sleep 5; done; return 1; }
+          if both 4; then echo "griffquiz.com and www.griffquiz.com have this version."; exit 0; fi
+          if npx --yes wrangler@4.171.1 triggers deploy -c names.toml > /tmp/names.txt 2>&1; then
+            cat /tmp/names.txt; if both 24; then echo "Connected. Both names have this version."; else echo "::notice title=griffquiz.com::The names are connected. A new certificate can take some minutes."; fi; exit 0
+          fi
+          # Whether the name is connected already, and only hasn't caught up
+          if curl -s -m 10 https://griffquiz.com/ | grep -qF '<title>Griffquiz</title>'; then echo "::notice title=griffquiz.com::It is connected, and has this version within a few minutes."; exit 0; fi
+          grep -iE 'error|code:' /tmp/names.txt | head -5 || true
+          echo "::notice title=griffquiz.com is not connected yet::Everything is in place. The token may not connect the name, so it is done by hand, once. Open https://dash.cloudflare.com/?to=/:account/workers-and-pages, choose griffquiz, open Domains, and add the existing domain griffquiz.com, then www.griffquiz.com. If there is no Domains tab: Settings, Domains & Routes, Add, Custom Domain."
