@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='38d013bd5e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='69822823ed'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('38d013bd5e'));
+if(q===l.search)l.replace(to('69822823ed'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // On a player's page: one line that says what to do now, and "How do I…?", which answers for the moment the player is in.
@@ -65,8 +65,8 @@ function list(s){
 // The line sits at the top of the answer sheet, or above the buttons when there is no sheet
 let e=null,said=null;
 function show(s){
-  if(!e){e=document.createElement('p');e.id='todo';e.innerHTML='<span></span><button type="button" id="fin" hidden>I’ve finished</button>'}const t=line(s),[words,fin]=e.children,sheet=$('sheet'),box=!sheet.hidden&&!sheet.querySelector('.buzz,.priv')?sheet:null;
-  const none=box?.querySelector('.yb>.y-note:only-child');e.hidden=!t||!!none&&s.phase==='vote';if(words.textContent!==t)words.textContent=t;fin.hidden=!(s.half&&s.able);e.classList.toggle('fins',!fin.hidden);e.classList.toggle('types',!!box&&s.k==='q'&&s.can&&!!box.querySelector('.af input,.yin :is(input:not([type=range]):not([type=file]),textarea)'));
+  if(!e){e=document.createElement('p');e.id='todo';e.innerHTML='<span></span><button type="button" id="fin" hidden>I’ve finished</button><button type="button" id="counts" hidden>Count my own questions too</button>'}const t=line(s),[words,fin,counts]=e.children,sheet=$('sheet'),box=!sheet.hidden&&!sheet.querySelector('.buzz,.priv')?sheet:null;
+  const none=box?.querySelector('.yb>.y-note:only-child');e.hidden=!t||!!none&&s.phase==='vote';if(words.textContent!==t)words.textContent=t;fin.hidden=!(s.half&&s.able);counts.hidden=!(s.wrote&&s.k==='q'&&!s.ans&&s.able&&s.maker);e.classList.toggle('fins',!fin.hidden);e.classList.toggle('types',!!box&&s.k==='q'&&s.can&&!!box.querySelector('.af input,.yin :is(input:not([type=range]):not([type=file]),textarea)'));
   if(box){if(box.firstElementChild!==e)box.prepend(e)}else if(e.nextElementSibling!==$('strip'))$('strip').before(e);
   e.classList.toggle('in-sheet',!!box);if(said!==null&&!$('howdo').hidden)panel(s);
 }

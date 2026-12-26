@@ -57,8 +57,8 @@ function list(s){
 // The line sits at the top of the answer sheet, or above the buttons when there is no sheet
 let e=null,said=null;
 function show(s){
-  if(!e){e=document.createElement('p');e.id='todo';e.innerHTML='<span></span><button type="button" id="fin" hidden>I’ve finished</button>'}const t=line(s),[words,fin]=e.children,sheet=$('sheet'),box=!sheet.hidden&&!sheet.querySelector('.buzz,.priv')?sheet:null;
-  const none=box?.querySelector('.yb>.y-note:only-child');e.hidden=!t||!!none&&s.phase==='vote';if(words.textContent!==t)words.textContent=t;fin.hidden=!(s.half&&s.able);e.classList.toggle('fins',!fin.hidden);e.classList.toggle('types',!!box&&s.k==='q'&&s.can&&!!box.querySelector('.af input,.yin :is(input:not([type=range]):not([type=file]),textarea)'));
+  if(!e){e=document.createElement('p');e.id='todo';e.innerHTML='<span></span><button type="button" id="fin" hidden>I’ve finished</button><button type="button" id="counts" hidden>Count my own questions too</button>'}const t=line(s),[words,fin,counts]=e.children,sheet=$('sheet'),box=!sheet.hidden&&!sheet.querySelector('.buzz,.priv')?sheet:null;
+  const none=box?.querySelector('.yb>.y-note:only-child');e.hidden=!t||!!none&&s.phase==='vote';if(words.textContent!==t)words.textContent=t;fin.hidden=!(s.half&&s.able);counts.hidden=!(s.wrote&&s.k==='q'&&!s.ans&&s.able&&s.maker);e.classList.toggle('fins',!fin.hidden);e.classList.toggle('types',!!box&&s.k==='q'&&s.can&&!!box.querySelector('.af input,.yin :is(input:not([type=range]):not([type=file]),textarea)'));
   if(box){if(box.firstElementChild!==e)box.prepend(e)}else if(e.nextElementSibling!==$('strip'))$('strip').before(e);
   e.classList.toggle('in-sheet',!!box);if(said!==null&&!$('howdo').hidden)panel(s);
 }

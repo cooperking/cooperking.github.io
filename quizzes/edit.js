@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='38d013bd5e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='69822823ed'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('38d013bd5e'));
+if(q===l.search)l.replace(to('69822823ed'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The editor: the quiz's settings, rounds and questions, saved as they're changed
@@ -628,7 +628,7 @@ ${F('Line after the names','intro.late',{v:i.late,max:60})}<div class="two">${F(
 const PAGES={
   look:()=>{const n=firstEmpty();return `<h1>Name, date and look</h1>${F('Name of the quiz','title',{v:Z.title,max:60})}<fieldset class="f"><legend>When it starts</legend><div class="row when"><input type="date" id="wd" aria-label="Day" value="${Z.when?dateBox(Z.when):''}"><input type="time" id="wt" aria-label="Time" value="${Z.when?timeBox(Z.when):''}"><button id="wx" ${Z.when?'':'hidden'}>Clear</button></div><small id="ws" role="status">${esc(startSays())}</small></fieldset><fieldset><legend>Look</legend>${Z.look?'':`<div class="looks">${Object.entries(THEMES).map(([k,t])=>`<button data-theme-k="${k}" aria-pressed="${!Z.look&&Z.theme===k}" style="--a:${t.join[0]};--d:${t.join[1]}"><em style='font-family:${t.fam};font-size:${27*t.fs}px'>${t.n}</em><span>${t.pal.map(p=>`<i style="--c:${p[0]}"></i>`).join('')}</span></button>`).join('')}</div>`}<p class="hint" style="margin:10px 0">It sets the lettering and colours on every screen, the holding page and the opening show.</p>${QZ.looks?.edit?'<div id="lookbox"></div>':''}</fieldset>${n?`<div class="row"><button class="solid" data-to="${n.id}">${written(n).length?'Go to your rounds':`Write round ${Z.rounds.indexOf(n)+1}`}</button><button data-to="people">Invite a quizmaster</button><button data-to="share">Share the quiz</button></div>`:''}`},
   how:()=>{
-    const wroteSays=()=>{const l=mineOnly().flatMap(r=>[...r.q,r.bonus]).filter(filled),k=l.filter(q=>!q.shut).length,w=Z.wrote||'count';return w==='skip'?`For those you get what the others got on average, so that the table is fair.${k?` That’s ${k===l.length?l.length===1?'your only question':`all ${l.length}`:`${k} of ${l.length}`} so far: ready-made ones count for you until you open their answers.`:''}`:w==='fun'?'Your score is shown under the table, and you can’t win.':'You know those answers already, so you’ll do well.'};
+    const wroteSays=()=>{const l=mineOnly().flatMap(r=>[...r.q,r.bonus]).filter(filled),k=l.filter(q=>q.pack?q.open:!q.shut).length,w=Z.wrote||'count';return w==='skip'?`For those you get what the others got on average, so that the table is fair.${k?` That’s ${k===l.length?l.length===1?'your only question':`all ${l.length}`:`${k} of ${l.length}`} so far: ready-made ones count for you until you open their answers.`:''}`:w==='fun'?'Your score is shown under the table, and you can’t win.':'You know those answers already, so you’ll do well.'};
     const a=Z.auto||{},ph=Z.answers==='phones',who=Z.sides||'teams',needs=[...new Set(mineOnly().flatMap(r=>r.q).filter(q=>M.byHand(newKind(q))).map(q=>newKind(q).name))],num=(k,t,d)=>`<div class="f"><label for="f-auto.${k}">${t}</label><input id="f-auto.${k}" data-f="auto.${k}" type="number" min="1" max="600" value="${+a[k]||d}"></div>`;
     return `<h1>How it’s played</h1><div class="row lead_"><button id="idea">Set it up for…</button><span class="hint">A pub, a class, a wedding, a game show. You can undo it.</span></div>${main?`<fieldset id="plays"><legend>Are you playing too?</legend>${radio('plays',playing_()?'yes':'no',[['no','No, I’ll run it','You see the answers, and you say when to go on.'],['yes','Yes','It runs itself, and you answer like everybody else. You can pause it at any time.']])}${playing_()?`<div class="f sub_"><label for="f-wrote">Questions you wrote yourself</label><select id="f-wrote" data-f="wrote">${[['skip','Don’t count for you'],['count','Count for you too'],['fun','You play for fun, outside the table']].map(([k,t])=>`<option value="${k}" ${(Z.wrote||'count')===k?'selected':''}>${t}</option>`).join('')}</select><small>${esc(wroteSays())}</small></div>`:''}</fieldset>`:''}<fieldset><legend>Who plays</legend>${radio('sides',who,[['teams','Teams','Everyone sharing a screen is a team.'],['people','Everyone for themselves','Each person gives their own name.'],['mix','Mixed teams','People give their names, and you mix them into teams across homes.']])}</fieldset>
 <fieldset><legend>How ${who==='teams'?'teams':'people'} answer</legend>${radio('answers',Z.answers,[['phones','On their phones','They type, tap or draw. Matching answers are ticked for you, and you check the rest.'],['paper','On paper','You type in the points after marking.'],['aloud','Out loud','Hands up, on one screen. You press the names of whoever got it.']])}</fieldset>
@@ -872,7 +872,7 @@ $('main').onclick=async e=>{
   else if('fine'in d){setFine(d.fine);if(at==='order')redraw();remarks();todo()}
   else if('mix'in d){step('mixing the options');for(const q of r.q)if(q.o&&q.o.length>2){const l=M.shuffle(q.o);M.choose(q,l,l.indexOf(q.a))}changed();redraw()}
   else if(d.pick)chooseKind(d.pick);
-  else if(d.open_){step('showing an answer');delete need(r,d.open_).shut;changed();recard(d.open_,'[data-k=a],.kx input,.kx select,[data-k=o]');look()}
+  else if(d.open_){step('showing an answer');{const q=need(r,d.open_);delete q.shut;if(q.pack)q.open=1}changed();recard(d.open_,'[data-k=a],.kx input,.kx select,[data-k=o]');look()}
   else if(d.other)swapOne(d.other);
   else if(d.idea){step('using an idea');const q=need(r,d.idea),had=new Set(mineOnly().flatMap(r=>r.q).map(q=>q.t)),l=newKind(q).ideas,n=l.filter(t=>!had.has(t));q.t=(n.length?n:l)[Math.random()*(n.length||l.length)|0];changed();grown(r,d.idea);recard(d.idea,'[data-k=t]');side();look()}
   else if(d.also){step('adding an answer that counts');const q=need(r,d.also),[a,...l]=QZ.typed.right(q).split(' / ');q.a=a;q.or=[...l,d.v].join(' / ');touched.add(q);changed();recard(d.also,'[data-k=a]')}
@@ -1119,7 +1119,7 @@ function pickMedia(p,key,want){
         try{
           let m;
           try{
-            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=38d013bd5e';s.onload=y;s.onerror=n;document.head.append(s)});
+            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=69822823ed';s.onload=y;s.onerror=n;document.head.append(s)});
             const blob=await QuizCut(file,k,from,len,p=>say(`Cutting out the piece: ${Math.round(p*100)}%`));say('Adding it…');m={k,id:await upload(blob)};
           }catch(x){
             // A browser that can't cut it: the whole file goes in, and only the piece is played

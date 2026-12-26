@@ -567,9 +567,9 @@ function outs(rid,upto){
 // Whether quizmasters sit out their own rounds: only where there are several, and not while the quiz runs itself
 const sits=()=>many&&!S.auto?.on;
 const isOwn=(t,r)=>sits()&&[r.was,r.by||'main'].some(x=>x&&S.mt[x]===t.id);
-// The team that whoever made the quiz plays in. With z.wrote 'skip' a question they wrote, or whose answer they opened, isn't theirs to score while anybody else plays: nobody waits for them, and it is worth to them what the others got on average. With 'fun' the whole team is outside the table
+// The team that whoever made the quiz plays in. A ready-made question (pack) is theirs to answer, unless they opened its answer while it was covered (open). With z.wrote 'skip' a question they wrote, or whose answer they opened, isn't theirs to score while anybody else plays: nobody waits for them, and it is worth to them what the others got on average. With 'fun' the whole team is outside the table
 let maker_='';
-const wrote=(rid,i)=>{const r=R.find(r=>r.id===rid.replace(/^b-/,'')),q=QS(rid)[i];return!!q&&!q.shut&&!r?.hid&&(r?.by||'main')==='main'};
+const wrote=(rid,i)=>{const r=R.find(r=>r.id===rid.replace(/^b-/,'')),q=QS(rid)[i];return!!q&&(q.pack?!!q.open:!q.shut)&&!r?.hid&&(r?.by||'main')==='main'};
 const hers=(t,rid,i)=>z.wrote==='skip'&&!!maker_&&t.id===maker_&&phones&&wrote(rid,i)&&named().length>1;
 const forFun=t=>z.wrote==='fun'&&!!maker_&&t.id===maker_&&named().length>1;
 // For players' pages: which of the questions so far are hers, for her own team's and for the answers
@@ -1352,7 +1352,15 @@ const listed=()=>{if(unseen||trial||practising)return;try{const l=JSON.parse(loc
 // Carry on was pressed here by somebody who plays on this device: their own screen comes back once the quiz goes on
 let goback=false;
 const canSpeak='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window,hidden_=()=>along&&!!S.auto.on;
-const ways=()=>`<div class="ways" role="group" aria-label="Who runs the quiz">${[['me','I do'],['self','It runs itself'],['play','It runs itself and I play']].map(([k,t])=>`<button data-way="${k}" aria-pressed="${k===(S.auto.on?along?'play':'self':'me')}">${t}</button>`).join('')}</div>${S.auto.on?`<p>${along?playsHere()?`You play on this ${slimPage.matches?'phone':'page'}, like everybody else, with Pause and Skip at the foot.</p><p>${serves?`<b>The quiz goes on by itself</b>, even if ${slimPage.matches?'your phone goes to sleep':'you close the page'}.`:'<b>The quiz runs from here.</b> If you close the page or the screen goes off, it stops for everyone, and carries on where it was when you come back.'}`:'This device shows only what players see, with Pause and Skip.'+(phones?' Play on another one.':' Type in the points at each Scores screen.'):phones?`It asks, waits, gives the answers and adds up. Go on early or pause whenever you like${serves?', or close this page: it goes on without you':''}.`:'It asks, waits and gives the answers. At each Scores screen you have two minutes to type in the points.'}${along&&!playsHere()&&!serves?' <b>The quiz runs from here</b>, so leave this page open.':''}</p>${along&&phones&&!inside?`<label class="r-tick"><input type="checkbox" id="apart" ${apart?'checked':''}> I’ll play on another device, such as the television. This one keeps Pause and Skip</label>`:''}`:''}${canSpeak&&(S.auto.on||voice||$('dlg').open)?`<label class="r-tick"><input type="checkbox" id="speak" ${voice?'checked':''}> Read the questions aloud on this device</label>`:''}`;
+// What becomes of the questions that whoever made the quiz wrote, for somebody who plays too, with the other way beside it
+function writes_(){
+  const l=R.filter(r=>!r.hid&&(r.by||'main')==='main').flatMap(r=>[...r.q.map((_,i)=>[r.id,i]),...(r.bonus?.t?[['b-'+r.id,0]]:[])]),n=l.filter(([rid,i])=>wrote(rid,i)).length;if(!n)return'';
+  const own=n===l.length?n===1?'the question':`all ${n} questions`:n===1?'one of the questions':`${n} of the ${l.length} questions`;
+  return z.wrote==='skip'?`<p>You wrote ${own}. ${n===1?'That one doesn’t':'Those don’t'} count for you: you get what the others got on average.</p><div class="acts"><button data-count="count">Count my own questions too</button></div>`:z.wrote==='fun'?'':`<p>You wrote ${own}, and ${n===1?'it counts':'they count'} for you like the rest.</p><div class="acts"><button data-count="skip">Don’t count my own questions</button></div>`;
+}
+addEventListener('click',e=>{const w=e.target.closest?.('[data-count]')?.dataset.count;if(w)count_(w)});
+const count_=w=>change(q=>{q.wrote=w}).then(()=>{if($('dlg').open)wayPage();draw()}).catch(()=>{});
+const ways=()=>`<div class="ways" role="group" aria-label="Who runs the quiz">${[['me','I do'],['self','It runs itself'],['play','It runs itself and I play']].map(([k,t])=>`<button data-way="${k}" aria-pressed="${k===(S.auto.on?along?'play':'self':'me')}">${t}</button>`).join('')}</div>${S.auto.on?`<p>${along?playsHere()?`You play on this ${slimPage.matches?'phone':'page'}, like everybody else, with Pause and Skip at the foot.</p><p>${serves?`<b>The quiz goes on by itself</b>, even if ${slimPage.matches?'your phone goes to sleep':'you close the page'}.`:'<b>The quiz runs from here.</b> If you close the page or the screen goes off, it stops for everyone, and carries on where it was when you come back.'}`:'This device shows only what players see, with Pause and Skip.'+(phones?' Play on another one.':' Type in the points at each Scores screen.'):phones?`It asks, waits, gives the answers and adds up. Go on early or pause whenever you like${serves?', or close this page: it goes on without you':''}.`:'It asks, waits and gives the answers. At each Scores screen you have two minutes to type in the points.'}${along&&!playsHere()&&!serves?' <b>The quiz runs from here</b>, so leave this page open.':''}</p>${along&&phones&&!inside?`<label class="r-tick"><input type="checkbox" id="apart" ${apart?'checked':''}> I’ll play on another device, such as the television. This one keeps Pause and Skip</label>`:''}`:''}${along&&phones&&S.auto.on?writes_():''}${canSpeak&&(S.auto.on||voice||$('dlg').open)?`<label class="r-tick"><input type="checkbox" id="speak" ${voice?'checked':''}> Read the questions aloud on this device</label>`:''}`;
 const chooser=()=>boss&&!inside&&!practising?sec('Who runs the quiz?',ways()):'';
 function chooseWay(k){
   along=k==='play';if(!trial){setFlag(ALONG,along);setFlag(ALONG+'-chosen',true)}S.auto=k==='me'?{on:false}:own_({key:''});if(k==='me')S.tend=S.tlen=0;
@@ -1376,7 +1384,7 @@ function tellUp(){
 }
 const pressed={
   start(){if(!ready){waitsFor='start';return}if(P[S.p].t!=='hold')return;if(!S.auto.on)S.auto=own_({key:''});draw();if(owed==='mix')return parent.postMessage({open:1},location.origin);moved=0;next_()},
-  pause:()=>pausing(),skip(){if(!S.brk)$('hop').onclick()},back(){if(S.brk&&!ask_('next')){S.brk=false;draw()}},mark(){markOpen();fromUp=true},results(){U?.open()},judge
+  pause:()=>pausing(),skip(){if(!S.brk)$('hop').onclick()},back(){if(S.brk&&!ask_('next')){S.brk=false;draw()}},mark(){markOpen();fromUp=true},results(){U?.open()},judge,count(){count_('count')}
 };
 // An answer that nobody has marked, for whoever made the quiz to judge while they play: to the newest question first, which players are looking at. Only of questions whose answer players have been shown
 const seenAt=rid=>rid.startsWith('b-')?at('reveal',R.findIndex(r=>'b-'+r.id===rid)):given(R.findIndex(r=>r.id===rid));

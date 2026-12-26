@@ -1043,6 +1043,8 @@ export class Quiz extends DurableObject {
         for (const prefix of ['a:', 'l:', 'w:', 't:', 'd:', 'r:', 'half:', 'chat:']) gone.push(...(await s.list({ prefix })).keys());
         await s.delete(gone); await this.dropPhotos([...(await s.list({ prefix: 'u:' })).keys()].map(k => k.slice(2)));
         const talk = await s.get('talk'); if (talk?.team) await this.teamTalk(talk, false);
+        // Nobody begins muted or hidden because somebody was last time
+        if (talk && (talk.quiet || talk.held?.length || talk.hidden?.length)) { await s.put('talk', { ...await s.get('talk'), quiet: false, held: [], hidden: [] }); await this.people(); }
         this.tell(() => true, { cleared: true }); await this.locked(false, true);
       }
       return;
@@ -1847,7 +1849,7 @@ export class Quiz extends DurableObject {
     const newest = k => { const l = this.newest.get(ws) || {}, n = l[k] = (l[k] || 0) + 1; this.newest.set(ws, l); return () => { if (l[k] !== n) throw new Error('newer'); }; };
     const save = async o => { if (!set(o)) throw new Error('left'); await this.seat(this.place(ws)); };
     try {
-      if (m.op === 'talk' && me.host) {
+      if (m.op === 'talk' && (me.host || me.as === 'main')) {
         const t = await s.get('talk') || { quiet: false, held: [], hidden: [] };
         if (typeof m.team === 'boolean' || typeof m.visit === 'string') {
           if (me.role !== ((await s.get('sync'))?.who || 'main')) return answer({ error: 'turn' });

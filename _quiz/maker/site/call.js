@@ -58,7 +58,7 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons,only}){
   function guard(t,k){
     const mine=()=>(k==='cam'?camTrack:micTrack())===t,told=()=>{if(mine()){tellMe();draw()}};
     t.addEventListener('ended',()=>{if(!mine())return;lost[k]=true;if(k==='cam'){camTrack=null;fill()}else{stream=null;mute()}tellMe();draw();if(!document.hidden)regain(0)});
-    t.addEventListener('mute',()=>setTimeout(()=>{if(t.muted)told()},1200));t.addEventListener('unmute',()=>{told();wakeUp()});
+    t.addEventListener('mute',()=>{setTimeout(()=>{if(t.muted)told()},1200);if(k==='mic')setTimeout(()=>unmuteMic(),3000)});t.addEventListener('unmute',()=>{told();wakeUp()});
     return t;
   }
   // Tries to get back what was taken, a few times, and again when the page is looked at or touched or a device is plugged in.

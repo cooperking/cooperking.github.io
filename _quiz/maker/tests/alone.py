@@ -42,7 +42,7 @@ def questions(b):
         const right=q.o?q.a:y==='bluff'?q.x.a:y==='buzzer'?q.x.a.split(' / ')[0]:!y?q.a.split(' / ')[0]:y==='clues'?'1|'+q.x.a.split(' / ')[0]:y==='higher'?q.x.l.slice(1).map((o,i)=>(+String(o.v).replace(/,/g,'')>+String(q.x.l[i].v).replace(/,/g,'')?'h':'l')+(i+1)).join(' '):k.pretend(q,true);
         const t=QZ.solo.told(q,right);if(t.mark!==1)l.push(['right',t.mark,q.t,right]);if(!t.a)l.push(['no answer',q.t]);
         const w=q.o?q.o.find(o=>o!==q.a):y==='bluff'?q.x.more[0]:!y||y==='buzzer'?'zebra crossing':y==='number'?String(QZ.typed.number(q.x.n)*9+900):k.pretend(q,false),z=QZ.solo.told(q,w);if(z.mark===1)l.push(['wrong',z.mark,q.t,w]);if(QZ.solo.told(q,'').mark!==0)l.push(['empty',q.t]);
-        if(!q.o&&(!y||['buzzer','number','clues','jumble','vowels','first'].includes(y))){const a=String(q.a||q.x.a||q.x.n).split(' / ')[0];if(a.length>3&&!/letters of new door|gets shorter when/.test(q.t)&&st.toLowerCase().includes(a.toLowerCase()))l.push(['leak',q.t,a])}
+        if(!q.o&&(!y||['buzzer','number','clues','jumble','vowels','first'].includes(y))){const a=String(q.a||q.x.a||q.x.n).split(' / ')[0];if(a.length>3&&!/letters of new door|gets shorter when/.test(q.t)&&new RegExp('(^|[^a-z])'+a.toLowerCase().replace(/[^a-z0-9]/g,'\\\\$&')+'($|[^a-z])').test(st.toLowerCase()))l.push(['leak',q.t,a])}
         if(JSON.stringify(g.d||{}).match(/"(r|why|a)":/)&&y!=='pairs')l.push(['has',q.t,st.slice(0,200)])}
       return l}""")
     for i in r:print('  ',i)
@@ -61,7 +61,7 @@ def countdown(b):
     x.evaluate(START,[ids,2]);x.wait_for_timeout(700);ok(x.locator('.s-time b').is_visible(),'the countdown is on the screen');x.fill('.s-a input','bat');x.wait_for_timeout(2600);ok(x.locator('.s-v.right').count()==1,'what was typed counts when it runs out')
     x.click('[data-a=next]');x.wait_for_timeout(3000);ok(x.locator('.s-band').count()==1,'nothing typed still gets its answer: '+x.inner_text('.s-v'));x.context.close()
     # On a television the letters go with their question, when its time runs out and at Back
-    x=page(b,'solo.html',960,540,tv=True);x.wait_for_selector('.a-day');x.evaluate("([ids,secs])=>localStorage.setItem('quiz-solo-now-free',JSON.stringify({g:{key:'free',what:'free',ids,look:'pub',c:1,secs},s:null}))",[ids,6]);x.goto('about:blank');x.goto(B+'solo.html#play=game');x.wait_for_selector('.s-play .s-a input');x.wait_for_timeout(300);x.keyboard.press('Enter');x.wait_for_timeout(200);up=x.evaluate('QZ.pad.isOpen()');x.evaluate('grifflixTV.back()');ok(up and not x.evaluate('QZ.pad.isOpen()') and x.locator('.s-play').count()==1,'Back takes the letters away and stays on the question')
+    x=page(b,'solo.html',960,540,tv=True);x.wait_for_selector('.a-day');x.evaluate("([ids,secs])=>localStorage.setItem('quiz-solo-now-free',JSON.stringify({g:{key:'free',what:'free',ids,look:'pub',c:1,secs},s:null}))",[ids,6]);x.goto('about:blank');x.goto(B+'solo.html#play=game');x.wait_for_selector('#pad');x.wait_for_timeout(300);up=x.evaluate('QZ.pad.isOpen()');x.evaluate('grifflixTV.back()');ok(up and not x.evaluate('QZ.pad.isOpen()') and x.locator('.s-play').count()==1,'Back takes the letters away and stays on the question')
     x.keyboard.press('Enter');x.wait_for_selector('.s-band',timeout=15000);x.wait_for_timeout(300);ok(not x.evaluate('QZ.pad.isOpen()') and x.evaluate('document.activeElement.dataset.a')=='next','when the time has gone so have the letters, and Next has the highlight');x.context.close()
 def remote(b):
     "A whole game on a television with the arrow keys, Enter and Back only"
@@ -73,7 +73,16 @@ def remote(b):
         if f[0] in('BODY','H2'):lost+=1
         if not f[3]:print('   off the screen',f,x.inner_text('.s-play h2'));lost+=1
         if x.locator('.s-band').count():x.keyboard.press('Enter');continue
-        if x.locator('[data-a=aloud]').count():
+        # Typed: the letters are up, and past the last of them is the button for somebody who'd rather say it
+        if x.evaluate('QZ.pad.isOpen()'):
+            x.wait_for_timeout(700)
+            for _ in range(9):
+                if x.evaluate("document.activeElement.dataset.k")=='done':break
+                x.keyboard.press('ArrowRight')
+            w=x.evaluate("document.activeElement.innerText");ok(x.evaluate("document.activeElement.dataset.k")=='done','the remote reaches the last button of the letters');x.keyboard.press('Enter');x.wait_for_timeout(300)
+            if 'Say it' in w:ok('Did you' in x.inner_text('.s-band'),'it asks');x.keyboard.press('Enter');x.wait_for_timeout(200);said+=1
+            continue
+        if x.locator('[data-a=aloud]:visible').count():
             ok(x.locator('.s-foot button:visible').count()<4,'three buttons at most')
             for _ in range(6):
                 if x.evaluate("document.activeElement.dataset.a")=='aloud':break
@@ -87,7 +96,7 @@ def remote(b):
             ok(x.evaluate("['skip','show'].includes(document.activeElement.dataset.a)"),'the remote reaches the buttons from '+x.inner_text('.s-play h2'))
         x.keyboard.press('Enter')
     x.wait_for_timeout(1500);ok(x.locator('.s-page').count()==1,f'the end is reached, {said} said out loud');ok(lost==0,'the remote is never lost');x.screenshot(path='/tmp/alone-tv.png')
-    ok(x.evaluate("document.activeElement.innerText")=='Challenge someone' and x.locator('.s-acts button').count()==2,'the first of two buttons is Challenge someone');x.keyboard.press('Enter');x.wait_for_timeout(300);x.fill('.a-dlg input','Mair');x.keyboard.press('Enter');x.wait_for_timeout(300);ok(x.locator('.a-qr svg').count()==1,'a code to scan');x.screenshot(path='/tmp/alone-tvqr.png')
+    ok(x.evaluate("document.activeElement.innerText")=='Challenge someone' and x.locator('.s-acts button').count()==2,'the first of two buttons is Challenge someone');x.keyboard.press('Enter');x.wait_for_timeout(300);x.focus('.a-dlg input');x.keyboard.type('Mair');x.keyboard.press('Enter');x.wait_for_timeout(300);ok(x.locator('.a-qr svg').count()==1,'a code to scan');x.screenshot(path='/tmp/alone-tvqr.png')
     d=x.evaluate("grifflixTV.back()");x.wait_for_timeout(200);ok(d=='done' and x.locator('dialog').count()==0,'Back closes it');x.evaluate("grifflixTV.back()");x.wait_for_timeout(400);ok(x.locator('.a-day').count()==1,'Back again is the first page');x.evaluate("grifflixTV.back()");x.wait_for_timeout(800);ok(x.locator('#code').count()==1,'and again the box for a code');x.context.close()
 def player(b):
     "solo.js with a source of its own: every other kind, pictures, rounds, answers held to the end, and a connection that fails"

@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='38d013bd5e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='69822823ed'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('38d013bd5e'));
+if(q===l.search)l.replace(to('69822823ed'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Playing on your own: today's quiz, a surprise, a subject, and a challenge sent as a link. The questions are the ready-made ones, and solo.js plays them
@@ -18,7 +18,7 @@ const idOf=QZ.qid;
 // ALL: the questions there are, {id, pack, q, lv, f, kin}. BY: the same by their ids, and with them the ones that were withdrawn and are still in a day gone by. KEPT: the days that are as the version before this one had them, which carry.mjs puts in days.json: {to: the last of them, ten: each day's, from the first, five: the children's, by their step, or the number of another step that has the same}
 let ALL=null,BY=null,KEPT=null;
 async function load(){
-  if(ALL)return ALL;const [o,kept]=await Promise.all(['library-all.json?v=38d013bd5e','days.json?v=38d013bd5e'].map(async f=>{const r=await fetch(f);if(!r.ok)throw new Error(r.status);return r.json()})),l=[],gone=[];BY=new Map();KEPT=kept;
+  if(ALL)return ALL;const [o,kept]=await Promise.all(['library-all.json?v=69822823ed','days.json?v=69822823ed'].map(async f=>{const r=await fetch(f);if(!r.ok)throw new Error(r.status);return r.json()})),l=[],gone=[];BY=new Map();KEPT=kept;
   for(const [pack,qs] of Object.entries(o))for(const q of qs)if(can(q)){const id=idOf(q);if(!BY.has(id)){const e={id,pack,q,lv:q.lv||2};BY.set(id,e);l.push(e)}}
   for(const {pack,q} of kept.gone){const id=idOf(q);if(!BY.has(id)){const e={id,pack,q,lv:q.lv||2};BY.set(id,e);gone.push(e)}}
   // Questions that ask the same fact, or give each other away, have a word in common in `f`
@@ -74,7 +74,7 @@ const tells=(a,b)=>!!a.kin?.includes(b)||[[a,b],[b,a]].some(([x,y])=>said_(x).le
 const sort=e=>e.q.m||e.q.y==='pics'?'picture':e.q.y==='buzzer'?'text':e.q.y||(e.q.o?'choice':'text');
 // What a question is about, from its pack and its words
 const PUZZLES=['vowels','initials','jumble'],PLAIN=['mixed','warm','tf','bluff','first','hownum','fingers','odd','order','match','sort','list','higher','clues','wall','pictures',...PUZZLES],ABOUT={capitals:'world',places:'world',hello:'world',books:'words'};
-const TAGS=[['world',/capital|countr|\bcit(y|ies)\b|flag|island|\bseas?\b|ocean|\blakes?\b|\briver|state|mountain|place|equator|north to south/i],['animals',/animal|bird|creature/i],['food',/food|fruit|drink|dish|chees|salad|kitchen|\beat\b/i],['music',/music|compos|instrument|strings/i],['film',/film|televis/i],['words',/writer|book|detective|shakespeare|proverb/i],['science',/planet|scientist|chemical/i],['sport',/sport|players/i]];
+const TAGS=[['world',/capital|countr|\bcit(y|ies)\b|flag|island|\bseas?\b|ocean|\blakes?\b|\briver|state|mountain|place|equator|north to south/i],['animals',/animal|bird|creature/i],['food',/food|fruit|drink|dish|chees|salad|kitchen|\beat\b/i],['music',/music|compos|instrument|strings/i],['film',/film|televis/i],['words',/writer|book|detective|shakespeare|proverb/i],['science',/planet|scientist|chemical/i],['sport',/\bsports?\b|sporting|players/i]];
 const about=e=>e.about||(e.about=[...new Set([...(PLAIN.includes(e.pack)?[]:[ABOUT[e.pack]||e.pack]),...TAGS.filter(([,r])=>r.test(`${e.q.t} ${e.q.x?.why||''}`)).map(([t])=>t)])]),share=(a,b)=>about(a).some(t=>about(b).includes(t));
 // What a question is about more nearly than its subject, so that one thing doesn't come day after day
 const NEARER=[['composer',/compos|\b(mozart|beethoven|haydn|handel|bach|vivaldi|elgar|holst|chopin|tchaikovsky|verdi|puccini|purcell|gershwin|dvorak)\b|symphon|opera/],['scientist',/(which|each|this) scientist|\b(einstein|darwin|newton|galileo|curie|hawking|fleming|pasteur|edison|faraday|turing)\b/],['painter',/painte[rd]|painting|\b(picasso|van gogh|monet|leonardo|dali|turner|banksy|mona lisa)\b/],['writer',/writer|novel|\b(dickens|austen|shakespeare|tolkien|christie|dahl|orwell|bronte)\b/],['royal',/\b(king|queen|prince|princess|royal|monarch|crown)\b/],['war',/\bwar\b|army|battle|soldier/],['space',/planet|\bmoon\b|solar system|astronaut|\bspace\b|galaxy|comet/],['capital',/capital/],['flag',/\bflags?\b/],['cheese',/chees/],['fruit',/fruit|vegetable/],['bird',/\bbirds?\b/],['body',/\bbody\b|\bbones?\b|\bteeth\b|\bblood\b/],['money',/\b(money|coin|pounds?|dollars?|banknote)\b/],['christmas',/christmas/],['strings',/strings|instrument/],['bond',/bond|disney|star wars|harry potter/],['sums',/\b(add|divide|multiply)\b/],['series',/what comes next/],['football',FOOT]];

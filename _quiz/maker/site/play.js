@@ -260,7 +260,7 @@ const fillAll=()=>{for(const i of ['sheet','cs','root'])fill($(i));backs.refresh
 function moment(){
   const f=frame||{},r=f.rid,q=+f.i,o=r?open(r):null,s=theCall(),list=f.k==='title'||f.k==='all',l=o&&list?Array.from({length:o.k},(_,i)=>i).filter(i=>can(o.id,i)&&takes(kindAt(o.id,i))):[],k=f.k==='q'&&f.y?QZ.kindOf(f):null;
   return{tv:TV,joined:joined&&!preview,able:able(),alone:people_(),phones:!!f.phones,paper:!f.phones&&!f.aloud,aloud:!!f.aloud,screen:TV&&only,free:!me&&!!f.phones&&!only,k:f.k,how:!!f.how,y:f.y,d:f.d,o:f.o,read:f.read&&!f.eg?f.read:null,eg:!!f.eg&&!/^b-/.test(r||''),ans:!!f.ans,phase:f.phase||'',boxes:!!f.boxes,buzz:!!f.buzz,taken:!!f.buzz?.who,clock:!!f.timer,
-    role:f.act?isUp(r||'',q)?'up':'rest':'',waits:!!k?.secret&&!f.act,can:list?l.length>0:!!r&&can(r,q),val:f.y==='higher'?/^[hl]/.test((my[r]?.[q]||'').split(' ')[(f.d?.s||1)-1]||''):!!filled(my[r]?.[q]),knew:!!r&&knows(r,q),left:l.filter(i=>!hersQ(r,i)&&(!(my[r]?.[i]||'').trim()||half[r+'/'+i])).length,wrote:!!r&&hersQ(r,q),sealed:!!r&&sealed.has(r+'/'+q),half:!F&&!!r&&(list?l.some(i=>half[r+'/'+i]):!!half[(can('v-'+r,q)?'v-':'')+r+'/'+q]&&(can(r,q)||can('v-'+r,q))),waited:waitedFor(),voting:!!r&&can('v-'+r,q)&&!knows(r,q),vote:!!my['v-'+r]?.[q],closed:!!o||!!f.timer||kept[r+'/'+q]==='shut',
+    role:f.act?isUp(r||'',q)?'up':'rest':'',waits:!!k?.secret&&!f.act,can:list?l.length>0:!!r&&can(r,q),val:f.y==='higher'?/^[hl]/.test((my[r]?.[q]||'').split(' ')[(f.d?.s||1)-1]||''):!!filled(my[r]?.[q]),knew:!!r&&knows(r,q),left:l.filter(i=>!hersQ(r,i)&&(!(my[r]?.[i]||'').trim()||half[r+'/'+i])).length,wrote:!!r&&hersQ(r,q),maker:as==='main'&&!!frame_(),sealed:!!r&&sealed.has(r+'/'+q),half:!F&&!!r&&(list?l.some(i=>half[r+'/'+i]):!!half[(can('v-'+r,q)?'v-':'')+r+'/'+q]&&(can(r,q)||can('v-'+r,q))),waited:waitedFor(),voting:!!r&&can('v-'+r,q)&&!knows(r,q),vote:!!my['v-'+r]?.[q],closed:!!o||!!f.timer||kept[r+'/'+q]==='shut',
     rounds:(f.open||[]).some(o=>!/^([vs]-|joker$)/.test(o.id)&&Array.from({length:o.k},(_,i)=>i).some(i=>can(o.id,i)&&takes(kindAt(o.id,i)))),any:Object.keys(my).length>0,owed:able()?backs.count():0,last:!!f.last,call:callable()||!!s,live:!!s,has:!!s?.has,mic:!!s?.mic&&!s?.held,cam:!!s?.cam,team:talkTeam,muted,chat:maySay(),game:F?.help()||null};
 }
 function guide(){if(!preview)QZ.guide?.show(moment())}
@@ -838,9 +838,9 @@ function foot(){
 const ICON=(d,off)=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}${off?'<path d="M3 3l18 18"/>':''}</svg>`;
 const MIC=off=>ICON('<path d="M9 5.500a3 3 0 0 1 6 0V11a3 3 0 0 1-6 0zM5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21"/>',off),CAM=off=>ICON('<rect x="3" y="6.500" width="12.500" height="11" rx="2.500"/><path d="M15.500 11l5.500-3v8l-5.500-3z"/>',off);
 const face=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
-// The button beside My answers: Skip while there is nothing in the question that is on the screen, and Come back to this once there is
+// The button beside My answers: Skip (only for this team; whoever made the quiz has one for everybody in the same place) while there is nothing in the question that is on the screen, and Come back to this once there is
 function laterFace(){
-  const b=$('later'),on=markable(),f=on&&backs.flagged(frame.rid,frame.i),back=on&&returns()&&!!(my[frame.rid]?.[frame.i]||'').trim();if(b.hidden===on)b.hidden=!on;if(!on)return;
+  const b=$('later'),can_=markable(),f=can_&&backs.flagged(frame.rid,frame.i),back=can_&&returns()&&!!(my[frame.rid]?.[frame.i]||'').trim(),on=can_&&(back||!$('auto').querySelector('[data-do=skip]')||$('auto').hidden);if(b.hidden===on)b.hidden=!on;if(!on)return;
   b.classList.toggle('skips',!back);face(b,back?`${backs.FLAG}<span>${f?'Coming back to this':'Come back to this'}</span>`:`<span>${f?'Skipped':'Skip'}</span>`);b.setAttribute('aria-pressed',f);b.setAttribute('aria-label',back?'Come back to this':'Skip this question');
 }
 function callButtons(){
@@ -850,7 +850,7 @@ function callButtons(){
   if(TV){$('here').hidden=!joined||way!=='phones'||!frame?.phones;$('away').hidden=way!=='here'||!frame?.phones}
   $('react').hidden=!Array.isArray(QZ.REACT)||!QZ.REACT.length;if(!$('react').hidden)face($('react'),`${QZ.REACT[1]?.svg||QZ.REACT[0].svg}${tight&&live&&!$('mic').hidden&&!$('mya').hidden?'':'<span>React</span>'}`);$('react').setAttribute('aria-label','React');
   if(live){
-    face($('mic'),MIC(s.held||!s.mic)+(s.held?(small?'Muted':'Muted by the quizmaster'):(small?'Mic ':'Microphone ')+(s.mic?'on':'off')));$('mic').classList.toggle('live',s.mic&&!s.held);$('mic').disabled=s.held;if(s.lost?.mic&&!s.held)face($('mic'),MIC(true)+(small?'Mic lost':'Microphone lost: try again'));
+    face($('mic'),MIC(s.held||!s.mic)+(s.held?(small?'Muted':'Muted by the quizmaster'):(small?'Mic ':'Microphone ')+(s.mic?'on':'off')));$('mic').classList.toggle('live',s.mic&&!s.held);$('mic').disabled=s.held&&as!=='main';if(s.lost?.mic&&!s.held)face($('mic'),MIC(true)+(small?'Mic lost':'Microphone lost: try again'));
     face($('cam'),CAM(!s.cam)+(tight?'':`<span>${s.cam?'Camera on':'Camera off'}</span>`));
     $('pics').textContent=s.pics?'Hide everyone':'Show everyone';
   }
@@ -947,7 +947,8 @@ $('call').querySelector('form').onsubmit=e=>{e.preventDefault();joinCall('on')};
 $('cname').oninput=()=>mirrorButtons();
 $('call').onclick=e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(c&&c!=='on')joinCall(c)};
 const chose=o=>store.set(`quiz-call-${code}`,{...mineCall(),...o});
-$('mic').onclick=()=>{call.mic();chose({mic:call.state.mic});callButtons()};
+// Whoever made the quiz can end a mute from here as well, everybody's or their own
+$('mic').onclick=()=>{const s=call.state;if(s.held&&as==='main'){if(s.quiet)call.talk({quiet:false}).catch(()=>{});if(s.talk.held.includes(s.id))call.talk({held:s.id,on:false}).catch(()=>{});return U?.say(s.quiet?'Everyone can be heard again':'You can be heard again')}call.mic();chose({mic:call.state.mic});callButtons()};
 $('cam').onclick=$('cam2').onclick=async()=>{menu(false);if($('cam').dataset.ask){pickCall(true);return}await call.cam();chose({cam:call.state.cam});callButtons()};
 $('pics').onclick=()=>{menu(false);call.pictures();callButtons()};
 $('talk').onclick=()=>{menu(false);const s=call?.state;if(!TV&&s?.on&&(s.has||s.cam)){call.stop();chose({how:'second'});audioKind('playback');callButtons()}else pickCall(true)};
@@ -986,7 +987,7 @@ function autoBar(){
   // Everybody else is told when the page that runs the quiz has gone quiet
   else if(selfrun===1&&!held&&joined&&!preview&&!as&&frame&&!['hold','board','win'].includes(frame.k)){if(!since)since=Date.now();if(Date.now()-since>3500){c='quiet';h='<span role="status">The quiz has stopped for a moment: the screen it runs from is away. It goes on when that’s back.</span>'}else setTimeout(autoBar,3600)}
   if(!(selfrun===1&&!held))since=0;
-  document.body.classList.toggle('auto',!!h);e.className=c;const was_=e.hidden;e.hidden=!h;if(was_!==!h)mineBar();
+  setTimeout(laterFace);document.body.classList.toggle('auto',!!h);e.className=c;const was_=e.hidden;e.hidden=!h;if(was_!==!h)mineBar();
   if(e.dataset.h!==h){const on=e.contains(document.activeElement)&&document.activeElement.dataset.do;e.dataset.h=h;
     // The words change every second, and the buttons are left alone while they are the same
     const was=e.querySelector(':scope>span'),d=document.createElement('div');d.innerHTML=h;const now=d.querySelector(':scope>span'),rest=x=>[...x.querySelectorAll('button')].map(b=>b.outerHTML).join('');
@@ -997,6 +998,8 @@ const nearCard=n=>{const f=frame;if(!n||!f||f.paused||!(f.k==='q'?f.ans:['board'
   return`<div class="near"><p><b>${n.h||`“${esc(n.v)}”`}</b> from ${esc(n.n)}${n.a?`. The answer: ${esc(n.a)}`:''}</p>${[[0,'✓','Right'],[1,'½','Half right'],[2,'✗','Wrong']].map(([i,t,w])=>`<button type="button" data-near="${i}" data-k="${n.r}/${n.q}" aria-label="${w}: ${esc(n.v||'picture')}">${t}</button>`).join('')}</div>`};
 // Pause, Carry on and Skip, where the service runs the quiz: it is asked by this page itself
 function steered(k){if(k==='pause')paused_=!frame?.paused;if(ws?.readyState===1)ws.send(JSON.stringify({steer:{do:k,...(k==='pause'?{v:!frame?.paused}:{})}}));else U?.say('No connection just now. Try again in a moment')}
+// Whoever made the quiz and plays can have the questions they wrote count as well, from the question itself
+document.addEventListener('click',e=>{if(e.target.id!=='counts')return;tellFrame({do:'count'});e.target.hidden=true;U?.say('Your own questions count now')});
 // Whether whoever has this page may end a pause
 const steers_=()=>selfrun===2&&!!frame?.paused&&!TV&&!preview&&!!as&&(as==='main'||as===who);
 $('auto').onclick=e=>{

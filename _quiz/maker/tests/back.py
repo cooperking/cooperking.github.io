@@ -125,7 +125,7 @@ def mixed_teams(b):
 def television(b):
     "A television worked by the arrow keys, Enter and Escape alone, with a question that is put in order"
     c=cryptic(show='each');c['q'].append(ORD);code,key=newquiz(**BASE,rounds=[c,plain_()]);run=page(b,f'run.html#{code}-{key}',1280,800);t=player(b,code,960,540,tv=True);w=player(b,code,960,540,tv=True)
-    w.keyboard.press('ArrowLeft');w.keyboard.press('Enter');w.wait_for_timeout(400);t.keyboard.press('ArrowRight');t.keyboard.press('Enter');t.wait_for_timeout(300);t.fill('#tname','Taid');t.press('#tname','Enter');t.wait_for_timeout(700)
+    w.keyboard.press('ArrowLeft');w.keyboard.press('Enter');w.wait_for_timeout(400);t.keyboard.press('ArrowRight');t.keyboard.press('Enter');t.wait_for_timeout(300);t.focus('#tname');t.keyboard.type('Taid');t.keyboard.press('Enter');t.wait_for_timeout(700)
     until(run,'2. Food');nxt(run);t.wait_for_timeout(7000);ok(lambda:t.locator('#mya').is_visible() and btn(t)=='5 to finish',lambda:f'the button stays on a television: {btn(t)}')
     def to(sel,most=25):
         for k in ['ArrowDown','ArrowLeft','ArrowDown','ArrowUp','ArrowRight']*5:
