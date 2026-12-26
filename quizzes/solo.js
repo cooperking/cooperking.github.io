@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='ac325a8128'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='dc2dc7039c'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('ac325a8128'));
+if(q===l.search)l.replace(to('dc2dc7039c'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A quiz for one player. QZ.solo(box,src) draws it in a box and gives {stop(), back()}. It runs nothing by itself.
@@ -345,7 +345,7 @@ function solo(box,src){
   // ---- Pictures, sounds and clips
   function media(b,m){
     const u=file(m);if(!u){b.remove();return}
-    if(m.k==='pic'){const fig=document.createElement('figure');b.append(fig);if(m.fx?.k&&phase==='ask'&&QZ.effects?.picture)QZ.effects.picture(fig,{u,fx:m.fx,id:'solo'+S.at});else{const i=new Image();i.alt='The picture for this question';i.onload=()=>fit();i.onerror=()=>{fig.innerHTML='<p>The picture didn’t load.</p>'};i.src=u;fig.append(i)}return}
+    if(m.k==='pic'){const fig=document.createElement('figure');b.append(fig);if(m.fx?.k&&phase==='ask'&&QZ.effects?.picture)QZ.effects.picture(fig,{u,fx:m.fx,id:'solo'+S.at});else{const i=new Image();i.alt=m.alt||'The picture for this question';if(G.y==='pics'&&/^pictures\//.test(u)){fig.className='s-low';i.width=480;i.height=190}i.onload=()=>{fig.classList.toggle('s-low',i.naturalWidth>2*i.naturalHeight);fit()};i.onerror=()=>{fig.innerHTML='<p>The picture didn’t load.</p>'};i.src=u;fig.append(i)}return}
     if(m.k==='sound'){
       const au=new Audio();let h=null;b.innerHTML='<button type="button" class="s-play-b">Play the sound</button>';const bt=b.firstChild;const stop=()=>{h?.stop();h=null;bt.textContent='Play it again'};
       bt.onclick=async()=>{if(h)return stop();bt.textContent='Stop';h={stop(){}};try{const y=await QZ.effects.play(au,u,m);if(!bt.isConnected)return y.stop();h=y;y.done.then(()=>{if(h===y)stop()})}catch(z){h=null;bt.textContent=z?.name==='NotAllowedError'?'Play the sound':'It didn’t play. Try again'}};{const was=player;pause=()=>{if(h)stop();au.pause()};const mine=pause;player=()=>{was?.();mine()}}bt.click();return;
@@ -356,13 +356,25 @@ function solo(box,src){
   }
   // The question goes beside its answers when the two don't fit one under the other
   function fit(){
-    const m=$('.s-play'),mid=$('.s-mid');if(!m||!mid)return;m.classList.remove('side','tight','tightest');m.style.removeProperty('--k');const o=$('.s-a>.opts:not(.wide)');if(o&&[...o.querySelectorAll('button>span')].some(s=>s.scrollWidth>s.clientWidth+1))o.className='opts wide';const over=()=>mid.scrollHeight>mid.clientHeight+2;
+    const m=$('.s-play'),mid=$('.s-mid');if(!m||!mid)return;document.querySelectorAll('.s-m figure,.y-shot img').forEach(e=>e.style.height='');m.classList.remove('side','tight','tightest');m.style.removeProperty('--k');const o=$('.s-a>.opts:not(.wide)');if(o&&[...o.querySelectorAll('button>span')].some(s=>s.scrollWidth>s.clientWidth+1))o.className='opts wide';const over=()=>mid.scrollHeight>mid.clientHeight+2&&long();
     if(over()&&innerWidth>=640&&innerWidth>innerHeight)m.classList.add('side');if(over())m.classList.add('tight');if(over()&&innerWidth<=640)m.classList.add('tightest');
     // A long question comes down in size where that makes the difference
-    const q=$('.s-q'),a=$('.s-a');if(m.classList.contains('side')&&q.offsetHeight<=a.offsetHeight)return below();for(let k=.95;k>.68&&over();k-=.07)m.style.setProperty('--k',k.toFixed(2));if(over()&&!tv())m.style.removeProperty('--k');below();
+    const q=$('.s-q'),a=$('.s-a');if(m.classList.contains('side')&&q.offsetHeight<=a.offsetHeight){roomy();return below()}for(let k=.95;k>.68&&over();k-=.07)m.style.setProperty('--k',k.toFixed(2));if(over()&&!tv())m.style.removeProperty('--k');roomy();below();
+  }
+  // Whether the question and its answers are taller than their place, without what is still sliding in. spare: so much of it is to stay empty. one: where they stand side by side, only this one is measured
+  function long(spare=-1,one=''){
+    const mid=$('.s-mid'),y=getComputedStyle(mid),n=v=>parseFloat(v)||0,side=$('.s-play').classList.contains('side'),l=[...mid.children].filter(e=>e.offsetHeight&&(!one||!side||e.matches(one))).map(e=>{const c=getComputedStyle(e);return e.offsetHeight+n(c.marginTop)+n(c.marginBottom)});
+    return(side?Math.max(...l):l.reduce((a,b)=>a+b,0)+(l.length-1)*n(y.rowGap))>mid.clientHeight-n(y.paddingTop)-n(y.paddingBottom)-spare;
+  }
+  // On a wide screen the ready-made drawings take the room that is left, and those to choose from come down in size where they don't fit
+  const drawings=()=>['.s-q .s-m figure:not(.s-low):has(img[src^="pictures/"])','.y-shot img[src^="pictures/"]'].flatMap(s=>[...document.querySelectorAll(s)]);
+  function roomy(){
+    if(innerWidth<640||innerWidth<innerHeight)return;const big=drawings().filter(e=>e.tagName!=='IMG'),few=drawings().filter(e=>e.tagName==='IMG'),set=(l,h)=>l.forEach(e=>e.style.height=h?h+'px':'');
+    const fill=(l,shape,one)=>{if(!l.length)return;const low=l[0].offsetHeight;for(let h=Math.floor(l[0].clientWidth/shape);h>low;h-=8){set(l,h);if(!long(10,one))return}set(l,0)};
+    if(few.length&&long(-1,'.s-a')){const low=few[0].offsetHeight;for(let h=low;h>low*.55&&long(-1,'.s-a');h-=6)set(few,h);if(long(-1,'.s-a'))set(few,0)}else{fill(few,4/3,'.s-a');fill(big,3/2,'.s-q')}
   }
   // Says that a question goes on below what is in sight, until it has been scrolled to
-  function below(){const mid=$('.s-mid'),f=$('.s-foot');if(!mid||!f)return;let b=$('.s-down');if(!b){b=document.createElement('button');b.type='button';b.className='s-down';b.dataset.a='down';b.tabIndex=-1;b.innerHTML='More below <svg class="s-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';f.append(b);if(!mid._on){mid._on=1;mid.addEventListener('scroll',below,{passive:true})}}b.hidden=tv()||mid.scrollHeight-mid.clientHeight-mid.scrollTop<14}
+  function below(){const mid=$('.s-mid'),f=$('.s-foot');if(!mid||!f)return;let b=$('.s-down');if(!b){b=document.createElement('button');b.type='button';b.className='s-down';b.dataset.a='down';b.tabIndex=-1;b.innerHTML='More below <svg class="s-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';f.append(b);if(!mid._on){mid._on=1;mid.addEventListener('scroll',below,{passive:true})}}b.hidden=tv()||mid.scrollHeight-mid.clientHeight-mid.scrollTop<14||!long()}
 
   // ---- Every question, and how each has gone. One that isn't answered can be gone to
   function all(){

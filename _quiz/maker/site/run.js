@@ -107,7 +107,7 @@ const ch=new BroadcastChannel('quiz-maker-'+VIEW);
 let shown_=false;
 let frame=null,ws=null,seen=0,ready=false,players=0;
 const tell=o=>{if(ready&&ws?.readyState===1)ws.send(JSON.stringify(o))};
-const slim=m=>m?{k:m.k,id:m.id,...(m.from?{from:m.from}:{}),...(m.len?{len:m.len}:{}),...Object.fromEntries(['fx','rate','back'].filter(k=>m[k]).map(k=>[k,m[k]]))}:undefined;
+const slim=m=>m?{k:m.k,id:m.id,...(m.from?{from:m.from}:{}),...(m.len?{len:m.len}:{}),...Object.fromEntries(['fx','rate','back','alt'].filter(k=>m[k]).map(k=>[k,m[k]]))}:undefined;
 const isClip=m=>m&&m.k!=='pic';
 // Sounds, clips and pictures still to come, in order, for screens to fetch early
 function coming(){

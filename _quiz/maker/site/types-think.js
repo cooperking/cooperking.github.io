@@ -169,7 +169,7 @@ kind({id:'odd',name:'Odd one out',hint:'One doesn’t belong, and the reason com
   pretend(q,right){const l=got(q,'t');return(right?l.find(o=>o.r):some(l.filter(o=>!o.r)))?.t||''}
 });
 
-// ---- Multiple choice with pictures. The pictures stand in the order of their file names, which are random
+// ---- Multiple choice with pictures. The pictures stand in the order of their file names, which are random. alt: what is in one, for a screen reader. say: words that everybody sees under it, such as its colours
 const pics=q=>(q.x?.l||[]).filter(o=>/^[\w-]{4,}$/.test(o.id||'')).sort((a,b)=>a.id<b.id?-1:1);
 kind({id:'pics',name:'Choose a picture',hint:'Two to six pictures, and one is right',group:CHOOSE,whole:true,full:true,
   icon:'<rect x="2" y="4" width="9" height="16" rx="1.5"/><rect x="13" y="4" width="9" height="16" rx="1.5"/><path d="M2 16l3-4 6 6M15 12l2 2 3-4"/>',
@@ -184,10 +184,10 @@ kind({id:'pics',name:'Choose a picture',hint:'Two to six pictures, and one is ri
     box.onclick=e=>{const b=e.target.closest('[data-x]');if(b){x.l.splice(+b.dataset.x,1);draw();change()}};
   },
   check(q){const l=pics(q),e=[];if(l.length<2)e.push('It needs two pictures or more');if(!l.some(o=>o.r))e.push('No picture is ticked as right');return e},
-  words(q){const l=pics(q),i=l.findIndex(o=>o.r);return i<0?'':tidy(l[i].t)||`Picture ${LET[i]}`},ask:q=>({o:pics(q).map(o=>o.id)}),
+  words(q){const l=pics(q),i=l.findIndex(o=>o.r);return i<0?'':tidy(l[i].t)||`Picture ${LET[i]}`},ask(q){const l=pics(q);return{o:l.map(o=>o.id),...(l.some(o=>o.alt)?{alt:l.map(o=>o.alt||'')}:{}),...(l.some(o=>o.say)?{say:l.map(o=>o.say||'')}:{})}},
   tell(q,l){const p=pics(q);return{o:p.find(o=>o.r)?.id||'',t:Object.fromEntries(p.filter(o=>tidy(o.t)).map(o=>[o.id,tidy(o.t)])),w:who(l,v=>p.some(o=>o.id===v)?v:'')}},
-  html(d,r,ctx={}){if(ctx.both&&!r)return'';return`<ul class="y-shots y-n${d.o.length}">${d.o.map((id,i)=>`<li class="${r?r.o===id?'y-kyes':'y-kno':''}"><img src="${esc(QZ.src(ctx.code,{k:'pic',id}))}" alt="Picture ${LET[i]}"><p><b class="y-let">${LET[i]}</b>${r?.o===id?TICK:''}${r?.t?.[id]?`<span>${esc(r.t[id])}</span>`:''}${names(r?.w?.[id])}</p></li>`).join('')}</ul>`},
-  input:(box,d,value,set,ctx)=>chooser(box,ctx,d.o.map((id,i)=>({v:id,label:`Picture ${LET[i]}`,cls:'y-shot',h:`<img src="${esc(QZ.src(ctx.code,{k:'pic',id}))}" alt=""><b class="y-let">${LET[i]}</b>`})),value,set,'y-shots'),
+  html(d,r,ctx={}){if(ctx.both&&!r)return'';return`<ul class="y-shots y-n${d.o.length}">${d.o.map((id,i)=>`<li class="${r?r.o===id?'y-kyes':'y-kno':''}"><img src="${esc(QZ.src(ctx.code,{k:'pic',id}))}" alt="${esc(d.alt?.[i]||`Picture ${LET[i]}`)}"><p><b class="y-let">${LET[i]}</b>${d.say?.[i]&&!r?`<span>${esc(d.say[i])}</span>`:''}${r?.o===id?TICK:''}${r?.t?.[id]?`<span>${esc(r.t[id])}</span>`:''}${names(r?.w?.[id])}</p></li>`).join('')}</ul>`},
+  input:(box,d,value,set,ctx)=>chooser(box,ctx,d.o.map((id,i)=>({v:id,label:`Picture ${LET[i]}${d.alt?.[i]?`: ${d.alt[i]}`:''}`,cls:'y-shot',h:`<img src="${esc(QZ.src(ctx.code,{k:'pic',id}))}" alt=""><b class="y-let">${LET[i]}</b>${d.say?.[i]?`<span class="y-hue">${esc(d.say[i])}</span>`:''}`})),value,set,'y-shots'),
   text:(d,v)=>d.o.includes(v)?`Picture ${LET[d.o.indexOf(v)]}`:'',mark(q,v){const r=pics(q).find(o=>o.r);return r?+(r.id===v):null},
   sheet:(q,ctx)=>paper(pics(q).map((o,i)=>`${BOX}${LET[i]}${ctx?.code?`<br><img src="${esc(QZ.src(ctx.code,{k:'pic',id:o.id}))}" alt="" style="max-width:150px;max-height:110px">`:''}`)),
   pretend(q,right){const l=pics(q);return(right?l.find(o=>o.r):some(l.filter(o=>!o.r)))?.id||''}

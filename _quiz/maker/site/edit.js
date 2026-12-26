@@ -113,7 +113,7 @@ function need(r,p){const {g,i}=spot(p);if(g!=='q')return get(r,p);const q=get(r,
 
 // ---- Preview
 const ch=new BroadcastChannel(`quiz-maker-${CODE}/edit`);let frame=null,clipAt=0,onPhone=false;
-const slim=m=>m?{k:m.k,id:m.id,from:m.from,len:m.len,fx:m.fx,rate:m.rate,back:m.back}:undefined,isClip=m=>m&&m.k!=='pic';
+const slim=m=>m?{k:m.k,id:m.id,from:m.from,len:m.len,fx:m.fx,rate:m.rate,back:m.back,alt:m.alt}:undefined,isClip=m=>m&&m.k!=='pic';
 ch.onmessage=e=>{if(e.data.hello&&frame)ch.postMessage({frame,files:QZ.pass(CODE)})};
 function see(f){frame={v:1,title:Z.title,theme:wears(),...f};ch.postMessage({frame,files:QZ.pass(CODE)})}
 const roundOf=()=>Z.rounds.find(r=>r.id===at);

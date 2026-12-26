@@ -1,9 +1,9 @@
 // How to join a quiz: a screen for a television, a page to print, and a message to send
 {
 const {esc}=QZ,HOME='https://cooperking.github.io/quizzes/';
-// The address people type, without what a browser adds by itself
+// The address people type, without what a browser adds by itself. QUIZ_HOME, where a page has it, is the one to give them
 const short=u=>u.replace(/^https?:\/\//,'').replace(/[?#].*$/,'').replace(/\/$/,'');
-const site=()=>/^https:/.test(location.protocol)&&!/^localhost|^127\./.test(location.hostname)?new URL('./',location.href).href.split(/[?#]/)[0].replace(/grifflix\/quizzes\/$/,'quizzes/'):HOME;
+const site=()=>window.QUIZ_HOME||(/^https:/.test(location.protocol)&&!/^localhost|^127\./.test(location.hostname)?new URL('./',location.href).href.split(/[?#]/)[0].replace(/grifflix\/quizzes\/$/,'quizzes/'):HOME);
 const link=code=>site()+'#'+code;
 const time=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true}).replace(':00','').replace(':','.').replace(/\s/,'');
 const day=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});

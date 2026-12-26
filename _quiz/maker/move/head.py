@@ -4,17 +4,27 @@ here=os.path.dirname(os.path.abspath(__file__))
 WORDS='Quizzes for people who aren’t in the same room. Play together live, a few minutes a day as a family, or on your own. Nothing to install.'
 # The words under a link that is pasted into a message. A page that isn't here has the first
 SAYS={'solo.html':('Play on your own','Ten questions a day, the same for everyone. Play when it suits you and see how the others did.'),'friends.html':('Play with friends','Ready-made games for two people or twenty, each on their own phone.'),
-  'any.html':('A quiz to play when you like','Somebody has made a quiz for you. Play it on your own, whenever it suits you.'),'evenings.html':('The results of a quiz','Who won, every question, and what people said.'),'guide.html':('Guide','How to play, make and run a quiz.'),
+  'any.html':('A quiz to play when you like','Somebody has made a quiz for you. Play it on your own, whenever it suits you.'),'evenings.html':('The results of a quiz','Who won, every question, and what people said.'),'guide.html':('Guide','How to play, make and run a quiz.'),'television.html':('On your television','How to play on a Fire TV, a smart TV or any other.'),
   'quick-players.html':('Playing the quiz: one page','What a player needs to know.'),'quick-quizmasters.html':('Running a quiz: one page','What a quizmaster needs to know.'),'technical.html':('Technical manual','How it all works.')}
 # The pages a search engine may show. Everything else is somebody's quiz, or a way into one
-FOUND={'index.html':'','home.html':'','guide.html':'guide.html','quick-players.html':'quick-players.html','quick-quizmasters.html':'quick-quizmasters.html','technical.html':'technical.html'}
+FOUND={'index.html':'','home.html':'','guide.html':'guide.html','television.html':'television.html','quick-players.html':'quick-players.html','quick-quizmasters.html':'quick-quizmasters.html','technical.html':'technical.html'}
 esc=lambda t:t.replace('&','&amp;').replace('"','&quot;').replace('<','&lt;')
-def head(n,t,me,step):
+def script(name,me,other,step,since,go):
+    "One of the scripts that work between the two addresses, filled in for this one"
+    r=lambda n:'\n'.join(l for l in open(os.path.join(here,n),encoding='utf-8').read().split('\n') if not l.strip().startswith('//')).strip()
+    until=9e15 if step=='both' else 0 if step=='back' or go else since+90*864e5
+    t=r(name).replace('@MINE@',r('mine.js')).replace('@CARRY@',r('carry.js').replace('@MINE@',r('mine.js')) if name=='carry.html' else '')
+    for k,v in {'HERE':me['at'],'OTHER':other['at'],'NAME':me['name'],'OTHERNAME':other['name'],'GO':str(go).lower(),'GIVES':str(go or step=='both' and me['at'].startswith('https://coop')).lower(),'MOVED':str(step!='both').lower(),'UNTIL':'%d'%until,'WAIT':os.environ.get('QUIZ_WAIT') or '3000'}.items():t=t.replace(f'@{k}@',v)
+    return t
+def between(out,me):
+    open(os.path.join(out,'moved.json'),'w').write(json.dumps({'at':me['at']}))
+def head(n,t,me,step,first,own=True):
+    "The start of a page. me: the address its links' words and picture are at. own: that is this address"
     if '<meta charset="utf-8">' not in t:return t
-    a,(title,words)=me['at'],SAYS.get(n,('',WORDS));title=f"{me['name']}: {title}" if title else me['name'];first=open(os.path.join(here,'first.js'),encoding='utf-8').read().split('\n',1)[1].replace('@HERE@',a).strip()
-    if step=='moved' and n in FOUND:t=re.sub(r'<meta name="robots"[^>]*>','',t)
+    a,(title,words)=me['at'],SAYS.get(n,('',WORDS));title=f"{me['name']}: {title}" if title else me['name']
+    if own and step=='moved' and n in FOUND:t=re.sub(r'<meta name="robots"[^>]*>','',t)
     more=f'<script>{first}</script>\n<meta name="description" content="{esc(words)}"><meta property="og:type" content="website"><meta property="og:site_name" content="{me["name"]}"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(words)}"><meta property="og:image" content="{a}share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{me["name"]}"><meta name="twitter:card" content="summary_large_image">'
-    more+=f'<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="{me["name"]}">'
+    if own:more+=f'<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="{me["name"]}">'
     if n in FOUND:more+=f'<link rel="canonical" href="{a}{FOUND[n]}">'
     return t.replace('<meta charset="utf-8">','<meta charset="utf-8">'+more,1)
 def rest(out,me,old,service,step):
@@ -27,6 +37,7 @@ def rest(out,me,old,service,step):
     # The Fire TV app's file, put beside the old pages by its own workflow
     apk=os.path.join(here,'../../../quizzes/tv.apk')
     if os.path.exists(apk):shutil.copy(apk,out)
+    # no-transform: whatever is between here and a browser leaves the pages as they were built
     # 'self' leaves out live links in older Safari, so those are written out
     csp="; ".join(["default-src 'self'","script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:","worker-src 'self' blob:","style-src 'self' 'unsafe-inline' https://fonts.googleapis.com","font-src 'self' data: https://fonts.gstatic.com",f"img-src 'self' data: blob: {service}",f"media-src 'self' data: blob: {service} https://quiz-live.cooperking.workers.dev",
       f"connect-src 'self' blob: data: wss://{host} {service} wss://{s} {o} https://quiz-live.cooperking.workers.dev https://fonts.googleapis.com https://fonts.gstatic.com","frame-src 'self' blob:","object-src 'none'","base-uri 'self'","form-action 'self'","frame-ancestors 'self'"])
@@ -42,4 +53,8 @@ def rest(out,me,old,service,step):
   Content-Security-Policy: {csp}
 {'' if step=='moved' else '  X-Robots-Tag: noindex, nofollow'+chr(10)}/v/*
   Cache-Control: public, max-age=31536000, immutable
+'''+''.join(f'{p}\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n' for p in ('/','/tv/','/*.html'))+'''/carry.html
+  Access-Control-Allow-Origin: *
+/moved.json
+  Access-Control-Allow-Origin: *
 '''+(''.join(hide('/'+n) for n in sorted(os.listdir(out)) if n.endswith('.html') and n not in FOUND and n!='404.html')+hide(f'https://*.workers.dev/*') if step=='moved' else ''))

@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='ac325a8128'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='dc2dc7039c'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('ac325a8128'));
+if(q===l.search)l.replace(to('dc2dc7039c'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -17,7 +17,7 @@ let ready_=false;const where=k=>F?.guest()&&/^quiz-(team|place|answers)-/.test(k
 
 let U=null,F=null,D=null,A=null,W=null;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=ac325a8128';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=dc2dc7039c';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -392,7 +392,7 @@ $('sheet').addEventListener('click',e=>{if(!e.target.closest('[data-want]')||ws?
 function easel(){const c=document.body.classList,on=!$('sheet').hidden&&!!$('sheet').querySelector('.y-paper'),was=c.contains('draws');c.toggle('draws',on);return on!==was}
 // Beside the question where the screen is wide and the controls are tall, and under it otherwise
 function shareOut(){
-  const c=document.body.classList;c.remove('split','wide','room','squeeze');if(!c.contains('kinded')||c.contains('gal'))return;
+  const c=document.body.classList;c.remove('split','wide','room','squeeze');if(!c.contains('kinded')||c.contains('gal')||c.contains('pad-alone'))return;
   const s=$('sheet'),W=$('root').clientWidth,H=innerHeight;if(W>620&&W>H*1.05&&(c.contains('draws')||s.scrollHeight>H*.4))c.add('split');
   // On a small phone held upright, controls that don't fit get the room of the row above and a lower countdown
   if(!c.contains('split')&&W<=480&&!c.contains('kb')&&s.scrollHeight>s.clientHeight+2)c.add('squeeze');
@@ -421,21 +421,21 @@ function bring(i,wait=0){
     done:v=>{const e=at.find();if(!v)return e&&adds(e)&&(my[at.r]?.[at.q]||'')?'Done':'Skip it';if(adds(e))return'Add it';return at.place!=='ms'&&others(e,at).slice(at.y?at.n+1:0).some(x=>x!==e&&!x.value.trim())?'Next':'Done'}},wait))return;
   // A box by itself is shown once, with the letters
   document.body.classList.toggle('pad-alone',at.place==='sheet'&&(at.y?at.of===1&&['number','free','bluff','poll','line'].includes(k?.id):$('sheet').classList.contains('one')));
-  document.documentElement.style.setProperty('--padh',QZ.pad.box().offsetHeight+'px');here_(i);if(at.r)mark(at.y?i.closest('.yin'):i);
+  shareOut();document.documentElement.style.setProperty('--padh',QZ.pad.box().offsetHeight+'px');here_(i);if(at.r)mark(at.y?i.closest('.yin'):i);
   if(!over)i.scrollIntoView({block:'nearest'});arrange();if(over){const c=i.closest('.card_');if(c)$(at.place).scrollTop=0}
 }
 // Marks the box, and the question it belongs to, so that the page shows only that one while the letters are up
 function here_(i){for(const c of ['pad-at','pad-here','pad-only'])for(const e of document.querySelectorAll('.'+c))e.classList.remove(c);if(!i)return;i.classList.add('pad-at');{const at=boxAt(i);if(at.y&&at.of===1)i.classList.add('pad-only')}for(const s of ['.af','li','section'])i.closest(s)?.classList.add('pad-here')}
 // The next thing after a box that is done with: the next one to fill in, or the box itself, where another press only opens it again
 function onFrom(i,has){
-  const at=boxAt(i),k=at.r?kindAt(at.r,at.q):null;here_();callButtons();if(!at.r)return i.focus();const over=()=>{send(at.r,at.q);wrote(at.r,at.q)};
+  const at=boxAt(i),k=at.r?kindAt(at.r,at.q):null;here_();callButtons();shareOut();if(!at.r)return i.focus();const over=()=>{send(at.r,at.q);wrote(at.r,at.q)};
   if(has&&adds(i)){i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));const n=at.find();if(n&&!n.value&&!n.disabled)return bring(n)}
   const l=at.place==='ms'&&!at.y?[]:others(i,at),n=l.slice(l.indexOf(i)+1).find(x=>!x.value.trim())||(has&&!at.y?l.find(x=>x!==i&&!x.value.trim()):null);if(!(n&&at.y))over();if(n)return bring(n);
   if(at.place==='ms')return backs.next(true);skipped=at.id;(at.find()||i).focus({preventScroll:true});
 }
 // Takes the letters away before they are finished with. What was being typed when the quiz moved on is kept, and marked to come back to where that can be done
 function putAway(moved){
-  const id=QZ.pad.key(),o=QZ.pad.shut();here_();callButtons();if(!o||!id)return o;const [r,q]=id.split('/'),t=my[r]?.[q]||'';if(F)wrote(r,q);
+  const id=QZ.pad.key(),o=QZ.pad.shut();here_();callButtons();shareOut();if(!o||!id)return o;const [r,q]=id.split('/'),t=my[r]?.[q]||'';if(F)wrote(r,q);
   if(moved&&t.trim()&&(F?o.ago<4000&&o.by!=='word':half[id])&&!/^[vs]-/.test(r)&&can(r,+q)&&frame?.rid&&!(frame.k==='q'&&frame.rid===r&&+frame.i===+q)){if(F)answer('f-'+r,q,'1',true);else setPen('');backs.refresh();counted();U?.say?.(`Question ${+q+1} is kept as “${textOf(r,q)}”. You can finish it later.`)}
   return o;
 }

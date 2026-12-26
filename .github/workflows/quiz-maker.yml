@@ -53,13 +53,20 @@ jobs:
         working-directory: _quiz/maker/move
         run: |
           here=$(grep -o 'play.js?v=[0-9a-f]*' pages/index.html | head -1)
-          there() { curl -s -m 10 "https://$1/" 2>/dev/null | grep -qF "$here"; }
+          there() { curl -s -m 10 "https://$1/" 2>/dev/null | grep -F "$here" > /dev/null; }
           both() { for i in $(seq "$1"); do if there griffquiz.com && there www.griffquiz.com; then return 0; fi; sleep 5; done; return 1; }
-          if both 4; then echo "griffquiz.com and www.griffquiz.com have this version."; exit 0; fi
+          # Whether people get the pages letter for letter, or something on the way puts words of its own in
+          same() {
+            sleep 20; for n in "" home.html solo.html run.html guide.html; do
+              curl -s -m 20 -A 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1' -H 'accept: text/html' "https://griffquiz.com/$n" -o /tmp/got.html || true
+              if cmp -s /tmp/got.html "pages/${n:-index.html}"; then echo "/$n is as it was built"; else echo "::notice title=/$n is not as it was built::$( (cmp /tmp/got.html "pages/${n:-index.html}" || true) 2>&1 | head -1). Something Cloudflare does for this name may be changing it: $(grep -oE 'cdn-cgi/[a-z/-]*|rocket-loader|cloudflareinsights|email-protection' /tmp/got.html | sort -u | head -4 | tr '\n' ' ')"; fi
+            done
+          }
+          if both 4; then echo "griffquiz.com and www.griffquiz.com have this version."; same; exit 0; fi
           if npx --yes wrangler@4.171.1 triggers deploy -c names.toml > /tmp/names.txt 2>&1; then
-            cat /tmp/names.txt; if both 24; then echo "Connected. Both names have this version."; else echo "::notice title=griffquiz.com::The names are connected. A new certificate can take some minutes."; fi; exit 0
+            cat /tmp/names.txt; if both 24; then echo "Connected. Both names have this version."; same; else echo "::notice title=griffquiz.com::The names are connected. A new certificate can take some minutes."; fi; exit 0
           fi
           # Whether the name is connected already, and only hasn't caught up
-          if curl -s -m 10 https://griffquiz.com/ | grep -qF '<title>Griffquiz</title>'; then echo "::notice title=griffquiz.com::It is connected, and has this version within a few minutes."; exit 0; fi
+          if curl -s -m 10 https://griffquiz.com/ | grep -F '<title>Griffquiz</title>' > /dev/null; then echo "::notice title=griffquiz.com::It is connected, and has this version within a few minutes."; exit 0; fi
           grep -iE 'error|code:' /tmp/names.txt | head -5 || true
           echo "::notice title=griffquiz.com is not connected yet::Everything is in place. The token may not connect the name, so it is done by hand, once. Open https://dash.cloudflare.com/?to=/:account/workers-and-pages, choose griffquiz, open Domains, and add the existing domain griffquiz.com, then www.griffquiz.com. If there is no Domains tab: Settings, Domains & Routes, Add, Custom Domain."

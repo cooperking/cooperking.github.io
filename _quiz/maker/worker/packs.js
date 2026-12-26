@@ -32,4 +32,5 @@ import initials from '../site/library-initials.json';
 import jumble from '../site/library-jumble.json';
 import match from '../site/library-match.json';
 import sort from '../site/library-sort.json';
-export default { warm, tf, first, odd, hownum, film, sport, food, animals, places, wyr, order, vowels, zoo, school, riddles, likely, hello, poll, bluff, brainy, history, science, books, clues, mixed, capitals, words, music, initials, jumble, match, sort };
+import pictures from '../site/library-pictures.json';
+export default { warm, tf, first, odd, hownum, film, sport, food, animals, places, wyr, order, vowels, zoo, school, riddles, likely, hello, poll, bluff, brainy, history, science, books, clues, mixed, capitals, words, music, initials, jumble, match, sort, pictures };

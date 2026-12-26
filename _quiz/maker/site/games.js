@@ -3,11 +3,11 @@
 QZ.GAMES={
   quizzes:[
     {id:'bluff',name:'Strange but true',line:'Make up a lie, find the truth',art:14,theme:'late',least:3,most:10,mins:[5,11],set:1,packs:[['bluff',3]]},
-    {id:'mix',name:'A bit of everything',line:'All sorts of questions',art:16,theme:'bright',packs:[['warm',3],['tf',3],['first',3],['odd',2],['hownum',2],['film',2],['sport',2],['food',2],['animals',2],['places',2],['wyr',3],['order',1],['vowels',1]]},
+    {id:'mix',name:'A bit of everything',line:'All sorts of questions',art:16,theme:'bright',packs:[['warm',3],['tf',3],['first',3],['odd',2],['hownum',2],['film',2],['sport',2],['food',2],['animals',2],['places',2],['wyr',3],['order',1],['vowels',1],['pictures',2]]},
     {id:'fast',name:'Fingers on phones',line:'Quicker answers earn more',art:19,theme:'stadium',rules:{speed:true},mins:[2,4,7],packs:[['warm',3],['tf',3],['first',3],['hello',3]]},
     {id:'crowd',name:'What will everyone say?',line:'No right answers. Say what most people say',art:3,theme:'seventies',least:3,mins:[2,4,8],set:1,packs:[['wyr',3],['likely',3],['poll',3]]},
     {id:'would',name:'What would they say?',line:'Write each other’s answers',art:12,theme:'party',least:3,needs:3,turns:.8,most:10,set:1,packs:[['would',1]]},
-    {id:'family',name:'The family quiz',line:'For everybody from ten years old',art:18,theme:'summer',mins:[2,4,8],set:1,age:12,packs:[['school',[2,2]],['warm',2],['tf',2],['riddles',2],['animals',1],['hownum',2],['clues',1],['likely',3],['wyr',1]]},
+    {id:'family',name:'The family quiz',line:'For everybody from ten years old',art:18,theme:'summer',mins:[2,4,8],set:1,age:12,packs:[['school',[2,2]],['warm',2],['tf',2],['riddles',2],['animals',1],['hownum',2],['clues',1],['likely',3],['wyr',1],['pictures',2]]},
     {id:'hard',name:'Hard but fair',line:'Harder questions, for people who like quizzes',art:7,theme:'elegant',mins:[3,6,11],set:1,packs:[['brainy',3],['history',3],['science',3],['books',3],['clues',3]]}
   ],
   subjects:[
@@ -24,6 +24,7 @@ QZ.GAMES={
     {id:'puzzles',name:'Word puzzles',art:14,theme:'bright',mins:[2,5,10],packs:[['vowels',3],['initials',3],['jumble',3]]},
     {id:'sorting',name:'Sorting and matching',art:18,theme:'office',packs:[['order',3],['match',3],['sort',3],['odd',3]]},
     {id:'numbers',name:'Numbers and guesses',art:19,theme:'bright',mins:[2,5,9],packs:[['hownum',3],['order',3]]},
+    {id:'pictures',name:'Pictures',art:14,theme:'party',packs:[['pictures',3]]},
     {id:'kids',name:'Children under 8',art:1,theme:'fair',set:1,packs:[['zoo',1],['school',1],['riddles',1]]},
     {id:'kids8',name:'Children 8 to 12',art:17,theme:'fair',set:1,packs:[['warm',1],['animals',1],['tf',1],['odd',1],['order',1],['jumble',1],['riddles',2],['school',[2,3]]]}
   ],

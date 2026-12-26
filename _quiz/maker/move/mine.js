@@ -1,0 +1,4 @@
+// What this address keeps on the device, for carrying over: everything of the quizzes' own but what only helps this copy of the pages. l: what stays, s: what this tab has. sum: a number for all of it
+const SKIP=/^quiz-(friends|link|moved|asked|ask|parcel|stay|news|cams?|runner-.*|solo-(\w+~)?league-(at|off|all))$/;
+const mine=()=>{const o={l:{},s:{}};for(const [n,t] of [['l','localStorage'],['s','sessionStorage']])try{const S=window[t];for(let i=0;i<S.length;i++){const k=S.key(i);if(/^quiz-/.test(k)&&!SKIP.test(k))o[n][k]=S.getItem(k)}}catch{}return o};
+const some=o=>Object.keys(o.l).length+Object.keys(o.s).length,sum=o=>{let h=2166136261;const t=JSON.stringify([Object.entries(o.l).sort(),Object.entries(o.s).sort()]);for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619)>>>0;return h.toString(36)};

@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='ac325a8128'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='dc2dc7039c'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('ac325a8128'));
+if(q===l.search)l.replace(to('dc2dc7039c'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Ready-made rounds and quizzes. Each pack is a file of its own, library-ID.json, fetched when it is chosen
@@ -55,6 +55,7 @@ const PACKS=[
 {id:'places',name:'Places',line:'Lakes, flags and a mountain that beats Everest',who:'For travellers, including armchair ones.',mood:'world',n:30,mins:15,kinds:['text','choice','order','pairs','clues','number'],art:4,c:0},
 {id:'hello',name:'Hello, world',line:'Say it out loud, then name the language',who:'For friends in different countries.',mood:'world',n:13,mins:10,kinds:['choice'],art:16,c:5,show:'each'},
 {id:'music',name:'Music',line:'Tutus, bagpipes and the longest concert there is',who:'For any group. No recordings needed.',mood:'music',n:40,mins:15,kinds:['text','choice','odd','order','pairs','clues','list'],art:10,c:4},
+{id:'pictures',name:'Pictures',line:'Countries, flags, footprints and a clock in a mirror',who:'For any group. Most can be worked out by looking.',mood:'all',n:140,mins:10,kinds:['text','choice','pics','truth'],art:2,c:6,show:'each'},
 {id:'hum',name:'Hum that tune',line:'One team hums, and everyone else guesses',who:'For any age, in tune or not.',mood:'music',n:12,mins:15,kinds:['hum'],art:10,c:1},
 {id:'noise',name:'What’s that noise?',line:'A creaky door, a kettle, a sheep with a complaint',who:'For any age. Children are better at it.',mood:'music',n:12,mins:15,kinds:['noise'],art:10,c:2},
 {id:'act',name:'Act it out',line:'No words. Just pancakes, penguins and hammocks',who:'For any age.',mood:'feet',n:14,mins:20,kinds:['act'],art:18,c:7},
@@ -74,7 +75,7 @@ const got=new Map();
 function load(id){
   const p=PACKS.find(p=>p.id===id);if(!p)return Promise.reject(new Error('no pack '+id));
   if(!got.has(id)){
-    const w=fetch(`library-${id}.json?v=ac325a8128`).then(r=>{if(!r.ok)throw new Error('pack '+r.status);return r.json()}).then(o=>o.q.filter(q=>!q.y||known(q.y)));
+    const w=fetch(`library-${id}.json?v=dc2dc7039c`).then(r=>{if(!r.ok)throw new Error('pack '+r.status);return r.json()}).then(o=>o.q.filter(q=>!q.y||known(q.y)));
     got.set(id,w);w.catch(()=>got.delete(id));
   }
   return got.get(id).then(q=>({...p,q:copy(q)}));

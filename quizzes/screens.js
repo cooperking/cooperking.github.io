@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='ac325a8128'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='dc2dc7039c'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('ac325a8128'));
+if(q===l.search)l.replace(to('dc2dc7039c'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Themes, pictures and the players' screens. Screens are drawn here from plain data, with every word escaped
@@ -314,9 +314,9 @@ const O='https://quiz-maker.cooperking.workers.dev';
 const API=window.QUIZ_API||O;
 const FILM='https://quiz-live.cooperking.workers.dev/c/';
 const HOME='https://cooperking.github.io/quizzes/';
-// The address of a picture, sound or clip. pass: what the service gave this page to open those of a quiz with
+// The address of a picture, sound or clip. The pictures of the ready-made questions are files of the pages (build.py), and have pic- in front of their names. pass: what the service gave this page to open those of a quiz with
 const passes={},pass=(code,t)=>{if(t)passes[code]=t;return passes[code]};
-const src=(code,m)=>m.k==='film'?(/^\d\d$/.test(m.id)?FILM+m.id+'.mp4':''):/^[A-Z]{5}$/.test(code)&&/^[a-z0-9]{20}$/.test(m.id)?`${API}/m/${code}/${m.id}${passes[code]?'?t='+passes[code]:''}`:'';
+const src=(code,m)=>m.k==='pic'&&/^pic-[a-z0-9]+$/.test(m.id)?`pictures/${m.id}.svg`:m.k==='film'?(/^\d\d$/.test(m.id)?FILM+m.id+'.mp4':''):/^[A-Z]{5}$/.test(code)&&/^[a-z0-9]{20}$/.test(m.id)?`${API}/m/${code}/${m.id}${passes[code]?'?t='+passes[code]:''}`:'';
 // beside: sizes are measured against the space the screen has, not the whole window
 const CQ=!!window.CSS?.supports?.('width','1cqw');
 let beside=false,look='christmas';const fit=t=>beside&&CQ?t.replace(/(\d)v(w|h|min)\b/g,'$1cq$2'):t;
@@ -472,13 +472,13 @@ function render(f,code,by){
     case'title':if(f.how&&QZ.how?.screen)return{h:QZ.how.screen(f,page,o),css};return{h:title(f.p,f.h,+f.art,o,lines(f.rules)),css};
     case'note':return{h:remark(f,U,o),css:Array.isArray(f.c)?css:tones(t.join[0],t.join[1])};
     case'list':return{h:page(f.top,`<div class="recap qa ${items.length<5?'few':items.length<8?'mid':''}"><ol style="--n:${Math.ceil(items.length/2)}">${items.map((x,i)=>`<li class="${x.a!==undefined&&(fresh?0:old.items)<=i?'new':''}"><b>${i+1}</b><span>${esc(x.t)}${x.a!==undefined?`<br><strong>${esc(x.a)}</strong>${mine(f.rid,i)}`:'<br class="hush"><u class="hush">–</u>'}</span></li>`).join('')}</ol></div>`,o),css};
-    case'all':{const p=items.some(x=>x.m);return{h:page(f.top,`<div class="recap ${p?'pics':items.length<5?'few':items.length<8?'mid':''}"><h2>All ${items.length===10?'ten ':''}questions</h2><ol style="--n:${Math.ceil(items.length/2)}">${items.map((x,i)=>{const c=choice(x.o);return `<li><b>${i+1}</b>${x.m?pic(U(x.m),'Picture '+(i+1)):`<span>${esc(x.t)}${c?`<small class="ch">${c.map((y,k)=>`<span><b>${'ABCDEF'[k]}</b> ${esc(y)}</span>`).join(' ')}</small>`:''}</span>`}</li>`}).join('')}</ol></div>`,o),css}}
+    case'all':{const p=items.some(x=>x.m);return{h:page(f.top,`<div class="recap ${p?'pics':items.length<5?'few':items.length<8?'mid':''}"><h2>All ${items.length===10?'ten ':''}questions</h2><ol style="--n:${Math.ceil(items.length/2)}">${items.map((x,i)=>{const c=choice(x.o);return `<li><b>${i+1}</b>${x.m?pic(U(x.m),x.m.alt||'Picture '+(i+1)):`<span>${esc(x.t)}${c?`<small class="ch">${c.map((y,k)=>`<span><b>${'ABCDEF'[k]}</b> ${esc(y)}</span>`).join(' ')}</small>`:''}</span>`}</li>`}).join('')}</ol></div>`,o),css}}
     case'q':{
       const m=f.m,on=f.ans,show=on&&f.am?f.am:m,box=show&&show.k==='pic',clip=show&&!box,text=String(f.t||''),ch=choice(f.o),hit=!!ch&&!!on&&ch.some(x=>flat(x)===flat(on.a));
       const n=+f.i+1,head=f.eg?`<p class="n eg">${esc(f.eg)}</p>`:`<p class="n ${n>9?'two':''}">${badge(look)}<b>${n}</b></p>`;
       const opened=box&&(fresh||(land&&f.am)),kind=f.y?insides(f,code):null,kh=kind?.h||'',call=calling(f,!!kh),g=!on?'':f.buzz?.who?`<span class="got"><u>${esc(f.buzz.who)} got it</u></span>`:tally(f.got);
       // A picture that comes clear is painted by effects.js until the answer
-      const slow=box&&!on&&show===m&&m.fx?.k&&QZ.effects?.picture,shot=slow?`<figure class="slow" role="img" aria-label="Picture ${n}, coming clear"></figure>`:box?pic(U(show),'Picture '+n).replace('<figure>',`<figure class="${opened||(land&&m?.fx?.k)?'opens':''}">`):'';
+      const slow=box&&!on&&show===m&&m.fx?.k&&QZ.effects?.picture,shot=slow?`<figure class="slow" role="img" aria-label="Picture ${n}, coming clear"></figure>`:box?pic(U(show),show.alt||'Picture '+n).replace('<figure>',`<figure class="${opened||(land&&m?.fx?.k)?'opens':''}">`):'';
       if(slow)effect={u:U(show),fx:m.fx,at:+f.at||0,id:`${f.rid}/${f.i}/${m.id}`,hold:!!f.buzz?.who};
       const words=!!on&&(!ch||!hit)&&!kind?.told,stage=+f.stage||1,more=kh&&!fresh&&!land&&stage>(old.stage||1),turned=!fresh&&(f.phase||'')!==(old.phase||'');
       // Between the last vote and the answer there is a moment's drum roll

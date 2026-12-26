@@ -8,13 +8,19 @@ class Addresses:
     def __init__(s,maker,step='both',**env):s.maker,s.step,s.env=os.path.abspath(maker),step,env
     def __enter__(s):
         s.top=tempfile.mkdtemp(prefix='quiz-names-');s.ports=free(7);s.quiz,s.look,s.site,s.look2,s.web,s.tls,s.way=s.ports;s.runs=[];s.mail=[];s.down=set();s.asked=[];s.src=s.top+'/_quiz/maker'
-        shutil.copytree(s.maker,s.src,ignore=shutil.ignore_patterns('.git','.wrangler','node_modules','pages'));s.build();s.post();s.pages();s.gate()
+        shutil.copytree(s.maker,s.src,ignore=shutil.ignore_patterns('.git','.wrangler','node_modules','pages'));os.makedirs(s.top+'/quizzes');open(s.top+'/quizzes/tv.apk','wb').write(b'the app');s.build();s.post();s.pages();s.gate()
         for d in('worker','move'):os.symlink(os.path.realpath(KIT+'/wm/node_modules'),f'{s.src}/{d}/node_modules')
         v=''.join(l for l in open(KIT+'/wm/.dev.vars') if l.strip() and not l.startswith('MAILER')) if os.path.exists(KIT+'/wm/.dev.vars') else '';open(s.src+'/worker/.dev.vars','w').write(v.rstrip()+f'\nMAILER_URL=http://localhost:{s.box.server_port}\nMAILER_KEY=testkey\n')
         s.start('worker',s.quiz,s.look);s.start('move',s.site,s.look2);return s
     def build(s,step=None):
-        s.step=step or s.step;e={**os.environ,'QUIZ_STEP':s.step,**s.env}
+        s.step=step or s.step;e={**os.environ,'QUIZ_STEP':s.step,'QUIZ_SINCE':time.strftime('%Y-%m-%d'),'QUIZ_WAIT':'20000',**s.env}
         for a in([],['--new',s.src+'/move/pages']):subprocess.run([sys.executable,s.src+'/build.py',*a],check=True,env=e,stdout=subprocess.DEVNULL)
+        # The service takes in what has been built a moment later
+        for _ in range(240 if s.runs else 0):
+            try:
+                if all(s.get(NEW+n)[2]==open(f'{s.src}/move/pages/{n}','rb').read() for n in('index.html','carry.html','solo.html','guide.html')):break
+            except Exception:pass
+            time.sleep(.5)
     def start(s,d,port,look):
         e={**os.environ,'CI':'1','WRANGLER_SEND_METRICS':'false','WRANGLER_REGISTRY_PATH':s.top+'/registry'};w=f'{s.src}/{d}'
         s.runs.append(subprocess.Popen([w+'/node_modules/.bin/wrangler','dev','--port',str(port),'--inspector-port',str(look),'--local','--persist-to',s.top+'/state'],cwd=w,stdout=open(f'{s.top}/{d}.log','a'),stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,**child,env=e))
@@ -35,7 +41,7 @@ class Addresses:
             protocol_version='HTTP/1.1'
             def end_headers(h):h.send_header('access-control-allow-origin','*');h.send_header('cache-control','max-age=600');super().end_headers()
             def log_message(h,*a):s.asked.append(h.path)
-        threading.Thread(target=http.server.ThreadingHTTPServer(('localhost',s.web),functools.partial(H,directory=s.top)).serve_forever,daemon=True).start()
+        x=http.server.ThreadingHTTPServer(('localhost',s.web),functools.partial(H,directory=s.top));x.handle_error=lambda *a:None;threading.Thread(target=x.serve_forever,daemon=True).start()
     def gate(s):
         "One door with TLS for every name. down: names that nothing answers for"
         subprocess.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','2','-subj','/CN=quiz test','-keyout',s.top+'/k.pem','-out',s.top+'/c.pem'],check=True,capture_output=True)

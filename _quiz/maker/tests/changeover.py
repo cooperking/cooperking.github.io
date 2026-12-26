@@ -172,7 +172,7 @@ def play(b,v,name,z,who):
 
 # ---- What may differ between the screens the two versions send. Anything else is a difference to look at
 WHY={'ans.had':'which question it was, so that nobody gets it again','items.had':'','got.of':'how many are playing, where it was how many answered','open.t':'the words of open questions, to come back to','open.m':'their pictures','open.o':'','open.till':'until when a round stays open','open.late':'questions opened again','open.told':'','bar':'who only watches a round','clues':'','read':'which question is being read out','sofar':'how far the quiz has got, for somebody who joins late','names':'the rounds whose questions can be come back to'}
-SAME=re.compile(r'^(at|end|play|timer\..*|act\.team|buzz\.id|buzz\.out|got\.ms|v|v\..*|r\.l.*|r\.b.*|v_|win_)$')
+SAME=re.compile(r'^(at|end|play|timer\..*|act\.team|bar\.ids|buzz\.id|buzz\.out|got\.ms|v|v\..*|r\.l.*|r\.b.*|v_|win_)$')
 def differences(a,b,p=''):
     if isinstance(a,dict) and isinstance(b,dict):return[x for k in sorted({*a,*b}) for x in differences(a.get(k),b.get(k),f'{p}.{k}'.strip('.'))]
     if isinstance(a,list) and isinstance(b,list) and len(a)==len(b):return[x for i in range(len(a)) for x in differences(a[i],b[i],p)]
@@ -380,7 +380,7 @@ def j_(b):
                 x.wait_for_function("()=>[...document.querySelectorAll('#root input[data-r],#sheet input[data-r]')].some(e=>e.offsetParent&&!e.disabled&&!e.value)",timeout=70000);n=x.evaluate(UP);i=x.locator(':is(#root,#sheet) input[data-r]:visible').last;i.fill(f'Answer {n}');i.press('Enter');x.wait_for_function("n=>(+(/Question (\\d+)\\?/.exec(document.querySelector('#root').innerText)||[])[1]||99)>n",arg=n,timeout=45000)
             except Exception as e:return ok(False,f'by itself, {when}: it goes on',f'{str(e)[:120]} {x.evaluate("()=>document.querySelector(`#root`).innerText")[:160]!r} {sync().get("auto")}')
         ok(True,f'by itself, {when}: it goes on')
-    goes('before');serve('new');goes('the page from before, with the new service');ok(not sync()['auto'].get('self'),'by itself: that page still runs it');put('new');goes('new pages at the address',1)
+    goes('before');serve('new');goes('the page from before, with the new service');ok(bool(sync()['auto'].get('self'))==os.path.exists(OLD+'/worker/self.js'),'by itself: whoever ran it still does, that page or the service');put('new');goes('new pages at the address',1)
     m.reload(wait_until='domcontentloaded');m.wait_for_function("()=>!!document.querySelector('#now')?.textContent",timeout=30000)
     for _ in range(40):
         if sync()['auto'].get('self'):break

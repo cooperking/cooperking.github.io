@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='ac325a8128'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='dc2dc7039c'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('ac325a8128'));
+if(q===l.search)l.replace(to('dc2dc7039c'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Playing on your own: today's quiz, a surprise, a subject, and a challenge sent as a link. The questions are the ready-made ones, and solo.js plays them
@@ -18,7 +18,7 @@ const idOf=QZ.qid;
 // ALL: the questions there are, {id, pack, q, lv, f, kin}. BY: the same by their ids, and with them the ones that were withdrawn and are still in a day gone by. KEPT: the days that are as the version before this one had them, which carry.mjs puts in days.json: {to: the last of them, ten: each day's, from the first, five: the children's, by their step, or the number of another step that has the same}
 let ALL=null,BY=null,KEPT=null;
 async function load(){
-  if(ALL)return ALL;const [o,kept]=await Promise.all(['library-all.json?v=ac325a8128','days.json?v=ac325a8128'].map(async f=>{const r=await fetch(f);if(!r.ok)throw new Error(r.status);return r.json()})),l=[],gone=[];BY=new Map();KEPT=kept;
+  if(ALL)return ALL;const [o,kept]=await Promise.all(['library-all.json?v=dc2dc7039c','days.json?v=dc2dc7039c'].map(async f=>{const r=await fetch(f);if(!r.ok)throw new Error(r.status);return r.json()})),l=[],gone=[];BY=new Map();KEPT=kept;
   for(const [pack,qs] of Object.entries(o))for(const q of qs)if(can(q)){const id=idOf(q);if(!BY.has(id)){const e={id,pack,q,lv:q.lv||2};BY.set(id,e);l.push(e)}}
   for(const {pack,q} of kept.gone){const id=idOf(q);if(!BY.has(id)){const e={id,pack,q,lv:q.lv||2};BY.set(id,e);gone.push(e)}}
   // Questions that ask the same fact, or give each other away, have a word in common in `f`
@@ -28,7 +28,8 @@ async function load(){
 // look: what a quiz on the subject wears
 const SUBJECTS=[
   {id:'kids',name:'Children under 8',packs:['zoo','school','little'],only:e=>YOUNG.includes(e.pack)&&e.lv===1,art:1,c:6,look:'fair'},
-  {id:'kids8',name:'Children 8 to 12',packs:['warm','animals','tf','odd','order','jumble','sort','riddles','school','zoo'],only:e=>older(e),art:17,c:2,look:'summer'},
+  {id:'kids8',name:'Children 8 to 12',packs:['warm','animals','tf','odd','order','jumble','sort','riddles','school','zoo','pictures'],only:e=>older(e),art:17,c:2,look:'summer'},
+  {id:'pics',name:'Pictures',packs:['pictures'],art:14,c:6,look:'party'},
   {id:'general',name:'General knowledge',packs:['mixed','warm','fingers','tf'],art:15,c:1,look:'seventies'},
   {id:'world',name:'Around the world',packs:['capitals','places','hello'],art:9,c:3,look:'summer'},
   {id:'film',name:'Film and television',packs:['film'],art:2,c:0,look:'elegant'},
@@ -51,7 +52,7 @@ const LOOKS=['party','space','summer','pub','fair','classic','seventies','garden
 // The packs for children, which are asked only when they are chosen
 const YOUNG=['zoo','school','riddles','little'];
 // What suits eight to twelve: the easiest of the packs for everyone, and all but the easiest of the children's own
-const MIDDLE={warm:1,animals:1,tf:1,odd:1,order:1,jumble:1,sort:1,riddles:2},older=e=>e.lv<=(MIDDLE[e.pack]||0)&&!(e.q.age>12)||YOUNG.includes(e.pack)&&e.lv>1;
+const MIDDLE={warm:1,animals:1,tf:1,odd:1,order:1,jumble:1,sort:1,riddles:2,pictures:1},older=e=>e.lv<=(MIDDLE[e.pack]||0)&&!(e.q.age>12)||YOUNG.includes(e.pack)&&e.lv>1;
 
 // ---- Today's quiz, and five for children
 // What the five for children are chosen from: for the youngest their own packs, the easy ones only and all answered by pressing, and for eight to twelve what suits them. None is from the ready-made quizzes that children play
@@ -68,9 +69,9 @@ const dayName=(s,long)=>dateOf(s).toLocaleDateString('en-GB',long?{weekday:'long
 const NONE=/^(true|false|one|two|three|four|five|six|seven|eight|nine|ten|\d{1,2})$/,said_=e=>e.says||(e.says=T.plain(first(told(e.q,'').a)||'')),all_=e=>e.all||(e.all=` ${T.plain([e.q.t,e.q.n,e.q.a,...e.q.o||[],JSON.stringify(e.q.x||'')].join(' '))} `);
 const tells=(a,b)=>!!a.kin?.includes(b)||[[a,b],[b,a]].some(([x,y])=>said_(x).length>3&&!NONE.test(said_(x))&&all_(y).includes(` ${said_(x)} `));
 // How a question is answered. A buzzer is typed here
-const sort=e=>e.q.y==='buzzer'?'text':e.q.y||(e.q.o?'choice':'text');
+const sort=e=>e.q.m||e.q.y==='pics'?'picture':e.q.y==='buzzer'?'text':e.q.y||(e.q.o?'choice':'text');
 // What a question is about, from its pack and its words
-const PUZZLES=['vowels','initials','jumble'],PLAIN=['mixed','warm','tf','bluff','first','hownum','fingers','odd','order','match','sort','list','higher','clues','wall',...PUZZLES],ABOUT={capitals:'world',places:'world',hello:'world',books:'words'};
+const PUZZLES=['vowels','initials','jumble'],PLAIN=['mixed','warm','tf','bluff','first','hownum','fingers','odd','order','match','sort','list','higher','clues','wall','pictures',...PUZZLES],ABOUT={capitals:'world',places:'world',hello:'world',books:'words'};
 const TAGS=[['world',/capital|countr|\bcit(y|ies)\b|flag|island|\bseas?\b|ocean|\blakes?\b|\briver|state|mountain|place|equator|north to south/i],['animals',/animal|bird|creature/i],['food',/food|fruit|drink|dish|chees|salad|kitchen|\beat\b/i],['music',/music|compos|instrument|strings/i],['film',/film|televis/i],['words',/writer|book|detective|shakespeare|proverb/i],['science',/planet|scientist|chemical/i],['sport',/sport|players/i]];
 const about=e=>e.about||(e.about=[...new Set([...(PLAIN.includes(e.pack)?[]:[ABOUT[e.pack]||e.pack]),...TAGS.filter(([,r])=>r.test(`${e.q.t} ${e.q.x?.why||''}`)).map(([t])=>t)])]),share=(a,b)=>about(a).some(t=>about(b).includes(t));
 // The days are filled one after another from the first. The question that was asked longest ago comes first, so all of them have a turn before one comes back
@@ -157,7 +158,7 @@ const SLOW={list:4,wall:6,clues:3,order:2,pairs:2.5,sort:2.5,higher:2.5};
 const SALT='two geese and a trombone';
 function stream(seed,n){let h=hash(SALT+seed);return Array.from({length:n},()=>{h=Math.imul(h^h>>>15,2246822519)>>>0;h=(h+0x9e3779b9)>>>0;return h>>>24})}
 const b64=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),un64=t=>[...atob(t.replace(/-/g,'+').replace(/_/g,'/'))].map(c=>c.charCodeAt(0));
-const KINDS=['day','free','general','world','nature','food','science','history','words','music','puzzles','sorting','numbers','odder','clues','hard','kids','film','sport','kids8'];
+const KINDS=['day','free','general','world','nature','food','science','history','words','music','puzzles','sorting','numbers','odder','clues','hard','kids','film','sport','kids8','pics'];
 // g: {ids, what, day, secs, look, players:[{n name, m marks: 0 none, 1 half, 2 whole, 3 not reached}]}
 function pack(g){
   const day=g.what==='day',a=[1+(KINDS.indexOf(g.what)<0?1:KINDS.indexOf(g.what))*4,g.ids.length+(g.secs?g.secs===15?128:64:0),LOOKS.indexOf(g.look)&255];if(day){const n=dayNo(g.day)+30000;a.push(n>>8,n&255)}

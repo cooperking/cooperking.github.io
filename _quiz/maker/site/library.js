@@ -47,6 +47,7 @@ const PACKS=[
 {id:'places',name:'Places',line:'Lakes, flags and a mountain that beats Everest',who:'For travellers, including armchair ones.',mood:'world',n:30,mins:15,kinds:['text','choice','order','pairs','clues','number'],art:4,c:0},
 {id:'hello',name:'Hello, world',line:'Say it out loud, then name the language',who:'For friends in different countries.',mood:'world',n:13,mins:10,kinds:['choice'],art:16,c:5,show:'each'},
 {id:'music',name:'Music',line:'Tutus, bagpipes and the longest concert there is',who:'For any group. No recordings needed.',mood:'music',n:40,mins:15,kinds:['text','choice','odd','order','pairs','clues','list'],art:10,c:4},
+{id:'pictures',name:'Pictures',line:'Countries, flags, footprints and a clock in a mirror',who:'For any group. Most can be worked out by looking.',mood:'all',n:140,mins:10,kinds:['text','choice','pics','truth'],art:2,c:6,show:'each'},
 {id:'hum',name:'Hum that tune',line:'One team hums, and everyone else guesses',who:'For any age, in tune or not.',mood:'music',n:12,mins:15,kinds:['hum'],art:10,c:1},
 {id:'noise',name:'What’s that noise?',line:'A creaky door, a kettle, a sheep with a complaint',who:'For any age. Children are better at it.',mood:'music',n:12,mins:15,kinds:['noise'],art:10,c:2},
 {id:'act',name:'Act it out',line:'No words. Just pancakes, penguins and hammocks',who:'For any age.',mood:'feet',n:14,mins:20,kinds:['act'],art:18,c:7},

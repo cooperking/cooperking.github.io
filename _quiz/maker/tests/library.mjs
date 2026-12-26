@@ -69,6 +69,10 @@ const back={};for(const age of [1,2]){
   }
   back[age]=low;ok(low>=(age===1?28:21),`the children’s ${age}: something is back after ${low} days`);
 }
+// Pictures of our own: each one that is asked about is a drawing in pictures.json, and is told in words that don't give the answer away
+{const files=JSON.parse(fs.readFileSync(site+'pictures.json','utf8')),used=new Set(),plain=t=>QZ.typed.plain(String(t||'')),says=(alt,a)=>a.length>2&&` ${plain(alt)} `.includes(` ${a} `);
+  for(const q of every){const l=[...q.m?.k==='pic'?[q.m]:[],...q.y==='pics'?q.x.l:[]];for(const m of l){used.add(m.id);const w=`${q.t} ${q.a||m.t||''}`;ok(/^pic-[a-z0-9]{6}$/.test(m.id)&&files[m.id],`a drawing for ${w}`);ok(String(m.alt||'').length>5,`words for ${w}`);ok(!String(q.m?m===q.m&&q.a||'':m.t||'').split(' / ').some(a=>says(m.alt,plain(a))),`the words give it away: ${w}, ${m.alt}`)}}
+  for(const [id,x] of Object.entries(files)){ok(used.has(id),`${id} is asked about`);ok(/^<svg [^>]*viewBox=/.test(x)&&!/<(script|image|foreignObject|style|a)\b|href=|url\(\s*['"]?http|\son\w+=/i.test(x),`${id} is a plain drawing`);ok(x.length<9000,`${id} has ${x.length} bytes`)}}
 // A subject has nothing that today's quiz or the children's will have in the next two weeks
 {const now=QZ.been.dayId(),next=new Set(Array.from({length:14},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return QZ.been.dayId(d)}).flatMap(d=>[...T.today(d),...T.small(d,1),...T.small(d,2)]).flatMap(i=>[i,...T.BY.get(i).kin.map(e=>e.id)]));for(const s of T.SUBJECTS)for(const n of [5,10])for(let k=0;k<6;k++){const l=T.choose(s.only||s.packs,n);ok(l.length===n&&!l.some(i=>next.has(i)),`${s.name}: ${l.filter(i=>next.has(i)).map(i=>T.BY.get(i).q.t)} is in a quiz of the next two weeks, from ${now}`)}ok(!T.choose(null,20).some(i=>next.has(i)),'nor has a surprise')}
 console.log(`${n} checks, ${bad} failed. ${every.length} questions, nothing back in today’s quiz within ${near} days, nor in the children’s within ${back[1]} and ${back[2]}`);process.exit(bad?1:0);

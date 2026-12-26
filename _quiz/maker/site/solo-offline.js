@@ -7,5 +7,7 @@ addEventListener('fetch',e=>{
   // The page itself comes from the site, or from the device after three seconds or without a connection
   if(q.mode==='navigate'){e.respondWith((async()=>{const kept=await caches.match('solo.html',{cacheName:V});try{const c=new AbortController(),t=kept&&setTimeout(()=>c.abort(),3000),r=await fetch(q.url,{signal:c.signal});clearTimeout(t);return r}catch{return kept||Response.error()}})());return}
   if(u.origin===location.origin&&u.searchParams.has('v')){e.respondWith(caches.match(q).then(r=>r||fetch(q)));return}
+  // The pictures of the questions are kept as they are seen
+  if(u.origin===location.origin&&/\/pictures\/pic-[a-z0-9]+\.svg$/.test(u.pathname)){e.respondWith(caches.open(V).then(async c=>{const r=await c.match(q);if(r)return r;const n=await fetch(q);if(n.ok)c.put(q,n.clone());return n}));return}
   if(/fonts\.g(oogleapis|static)\.com$/.test(u.hostname))e.respondWith(caches.open('solo-fonts').then(async c=>{const r=await c.match(q);if(r)return r;const n=await fetch(q);if(n.ok||n.type==='opaque')c.put(q,n.clone());return n}).catch(()=>Response.error()));
 });

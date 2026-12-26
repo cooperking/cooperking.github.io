@@ -72,7 +72,7 @@ window.QuizBack=o=>{
   const named=m=>m.k==='sound'?'Play the sound':'Play the clip';
   function media(r,q){
     const m=o.media(r,q),u=m&&o.src(m);if(!u)return'';
-    return m.k==='pic'?`<figure><img src="${esc(u)}" alt="Picture ${+q+1}"></figure>`:`<div class="bk-clip"><button type="button" data-play>${named(m)}</button></div>`;
+    return m.k==='pic'?`<figure><img src="${esc(u)}" alt="${esc(m.alt||`Picture ${+q+1}`)}"></figure>`:`<div class="bk-clip"><button type="button" data-play>${named(m)}</button></div>`;
   }
   // Answers to rounds that have closed
   function closed(now){

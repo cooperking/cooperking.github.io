@@ -1,13 +1,17 @@
 # Builds the quiz maker's pages from _quiz/maker/site into quizzes/, and a copy of the front page the Grifflix TV app opens inside itself.
 # With --dev DIR it builds into DIR instead, talking to a local service.
 # With --new DIR it builds the same pages into DIR for the new address, griffquiz.com, as the static assets of the Worker in move/. where.json has both addresses, the site's name at each, and which step of the move this is:
-# "both": the new address works, and nobody is sent there; "moved": the old one sends people to it
+# "both": the new address works, and nobody is sent there; "moved": the old one sends people to it, since the day in "since"; "back": the new one sends people to the old one
 import datetime,hashlib,json,os,re,shutil,sys
 here=os.path.dirname(os.path.abspath(__file__));root=os.path.dirname(os.path.dirname(here));src=os.path.join(here,'site')
 dev,new=[sys.argv[2] if len(sys.argv)>2 and sys.argv[1]==k else None for k in ('--dev','--new')]
 out=new or os.path.join(dev or root,'quizzes');tv=None if new else os.path.join(dev or root,'grifflix','quizzes')
 WHERE=json.load(open(os.path.join(here,'where.json'),encoding='utf-8'));STEP=os.environ.get('QUIZ_STEP') or WHERE['step'];OLD,NEW=WHERE['old'],WHERE['new'];ME=NEW if new else OLD;bare=lambda a:a.split('//')[1].rstrip('/')
-if STEP not in('both','moved'):sys.exit('where.json: the step is both or moved')
+if STEP not in('both','moved','back'):sys.exit('where.json: the step is both, moved or back')
+SINCE=os.environ.get('QUIZ_SINCE') or WHERE.get('since') or ''
+if STEP=='moved' and not re.fullmatch(r'\d{4}-\d\d-\d\d',SINCE):sys.exit('where.json: "since" is the day the site moved, as 2027-01-31')
+# Whether this address sends people to the other one, and whether it is known by the new one's name
+GO=STEP==('back' if new else 'moved');AS_NEW=new or STEP=='moved'
 # What is published has to carry the days that have begun, up to the Sunday of the week it is anywhere in the world a few hours from now: carry.mjs puts them in days.json. QUIZ_PUBLISHED: these are the files of a version that has been through this already
 if not dev and not os.environ.get('QUIZ_PUBLISHED'):
     d=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=20)).date();d+=datetime.timedelta(6-d.weekday());to=json.load(open(os.path.join(src,'days.json'),encoding='utf-8'))['to']
@@ -26,22 +30,31 @@ for d in (out,tv,new and far):
     if d:shutil.rmtree(d,ignore_errors=True);os.makedirs(d)
 def named(t):
     "The site's name, and at the new address its own, with every file of this version in its folder"
-    t=t.replace('@SITE@',ME['name'])
+    t=t.replace('@SITE@',(NEW if AS_NEW else OLD)['name'])
+    if AS_NEW:t=t.replace(OLD['at'],NEW['at']).replace(bare(OLD['at']),bare(NEW['at']))
     if not new:return t
-    t=t.replace(OLD['at'],NEW['at']).replace(bare(OLD['at']),bare(NEW['at']))
     t=t.replace("=u+'?v=@VERSION@'","='v/@VERSION@/'+u+'?v=@VERSION@'")
     return re.sub(r'''(["'`])((?:[\w.-]|\$\{\w+\})+\?v=@VERSION@)''',r'\1v/@VERSION@/\2',t)
-if new:from move.head import head,rest
+from move.head import between,head,rest,script
+OTHER=OLD if new else NEW;YOU={**ME,'name':(NEW if AS_NEW else OLD)['name']}
+FIRST='' if dev or not new and STEP=='both' else script('first.js',YOU,OTHER,STEP,datetime.datetime.fromisoformat(SINCE or '2027-01-01').timestamp()*1000,GO)
 for n,b in kept.items():open(os.path.join(out,n),'wb').write(b)
+# The pictures of the guide that have the site's name in them
+NAMED={n for n in os.listdir(os.path.join(here,'move')) if n.startswith('guide-')} if AS_NEW else set()
 for n in sorted(os.listdir(src)):
-    b=open(os.path.join(src,n),'rb').read()
+    if n=='pictures.json':continue
+    b=open(os.path.join(here,'move' if n in NAMED else 'site',n),'rb').read()
     if n.endswith(('.html','.js','.css')) and n!='cut.js':
         # Every script looks first whether its page is of the same version
         t=named((fresh if n.endswith('.js') else '')+b.decode()).replace('@VERSION@',v)
         t=t.replace('<script>/*DEV*/</script>\n',"<script>window.QUIZ_API='http://localhost:%s'</script>\n"%os.environ.get('DEV_API','8788') if dev else "<script>window.QUIZ_API=location.origin;window.QUIZ_ALSO='%s'</script>\n"%WHERE['service'] if new else '')
-        if new and n.endswith('.html'):t=head(n,t,NEW,STEP)
+        if new and n.endswith('.html'):t=head(n,t,NEW,STEP,FIRST)
+        elif FIRST and n.endswith('.html'):t=head(n,t,NEW,STEP,FIRST,False) if AS_NEW else t.replace('<meta charset="utf-8">',f'<meta charset="utf-8"><script>{FIRST}</script>',1)
         b=t.encode()
     open(os.path.join(out,n),'wb').write(b)
+# The drawings of the ready-made questions, a file for each
+os.makedirs(os.path.join(out,'pictures'))
+for n,t in json.load(open(os.path.join(src,'pictures.json'),encoding='utf-8')).items():open(os.path.join(out,'pictures',n+'.svg'),'w',encoding='utf-8').write(t)
 # Every ready-made question in one file, for playing on your own
 packs={n[8:-5]:json.load(open(os.path.join(src,n),encoding='utf-8'))['q'] for n in sorted(os.listdir(src)) if n.startswith('library-') and n.endswith('.json')}
 open(os.path.join(out,'library-all.json'),'w',encoding='utf-8').write(json.dumps(packs,ensure_ascii=False,separators=(',',':')))
@@ -49,6 +62,8 @@ open(os.path.join(out,'library-all.json'),'w',encoding='utf-8').write(json.dumps
 for n in ('quiz','show'):
     t=open(os.path.join(out,n+'.css'),encoding='utf-8').read()
     open(os.path.join(out,n+'.beside.css'),'w',encoding='utf-8').write(re.sub(r'(?<=\d)v(w|h|min|max)\b',r'cq\1',t))
+if not dev:
+    between(out,ME);open(os.path.join(out,'carry.html'),'w',encoding='utf-8').write(script('carry.html',YOU,OTHER,STEP,0,GO))
 if new:
     for n in os.listdir(out):
         if n.endswith(('.js','.css','.json')):shutil.copy(os.path.join(out,n),far)

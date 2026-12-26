@@ -132,11 +132,12 @@ export class Purse extends DurableObject {
 
 // ---- The questions of a game
 let kinds; const load = () => kinds ||= Promise.all([import('./kinds.js'), import('./packs.js'), import('./would.js')]).then(([k, p, w]) => ({ QZ: k.default, packs: { ...p.default, would: w.default } })).catch(e => { kinds = null; throw e; });
-const KINDS = new Set(['text', 'choice', 'number', 'truth', 'odd', 'order', 'pairs', 'sort', 'list', 'jumble', 'vowels', 'first', 'clues', 'likely', 'poll', 'rather', 'bluff', 'would']);
+const KINDS = new Set(['text', 'choice', 'pics', 'number', 'truth', 'odd', 'order', 'pairs', 'sort', 'list', 'jumble', 'vowels', 'first', 'clues', 'likely', 'poll', 'rather', 'bluff', 'would']);
 const kindId = q => q.y || (q.o ? 'choice' : 'text'), J = JSON.stringify, safe = (f, no) => { try { return f() ?? no; } catch { return no; } };
 const mix = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; };
-// Whether these games can ask a question: it marks itself, and has no picture or sound of its own
-export const fits = (QZ, q) => KINDS.has(kindId(q)) && !q.m && !q.am && (!q.y || QZ.kindOf(q).id === q.y);
+// Whether these games can ask a question: it marks itself, and has no picture or sound but the drawings that come with the pages
+const drawn = m => !m || m.k === 'pic' && /^pic-/.test(m.id);
+export const fits = (QZ, q) => KINDS.has(kindId(q)) && drawn(q.m) && drawn(q.am) && (!q.y || QZ.kindOf(q).id === q.y);
 // Which levels come first
 const RANK = { easy: [0, 0, 1, 2], mix: [0, 0, 0, 0], hard: [0, 2, 1, 0] };
 // The questions a game can have, pack by pack: [{pack, id, q}]. A pack has the hardest level taken from it, or the easiest and the hardest. Someone who asks for harder ones gets them whatever that is, unless the game has one level of its own
@@ -176,7 +177,7 @@ const words = t => String(t || '').split(/\s+/).filter(Boolean).length, THINK = 
 const SLOW = { text: 1.25, number: 1.25, list: 2.4, clues: 2.2, order: 1.7, pairs: 2, sort: 1.9, odd: 1.2, jumble: 1.7, vowels: 1.5, first: 1.6, poll: 1.2, bluff: 2, would: 2.1 };
 const reading = q => Math.min(9, Math.max(2, words([q.t, ...(q.o || []), ...(q.y === 'rather' ? q.x?.o || [] : [])].join(' ')) * .3)), thinking = q => THINK * (SLOW[kindId(q)] || 1), long = (q, slow) => Math.round(slow ? Math.min(110, reading(q) * 1.5 + thinking(q) * 2) : reading(q) + thinking(q));
 // Kinds that are answered with one press are finished at once. In the others somebody has finished when they press Done, when their page says they have stopped typing, or this many ms after the last change. 0: only with Done
-const SETTLE = { list: 0, order: 9000, pairs: 7000, sort: 7000, bluff: 6000 }, PRESS = new Set(['choice', 'truth', 'odd', 'likely', 'rather']), TYPED = new Set(['text', 'number', 'clues', 'jumble', 'vowels', 'first', 'poll', 'bluff', 'would']);
+const SETTLE = { list: 0, order: 9000, pairs: 7000, sort: 7000, bluff: 6000 }, PRESS = new Set(['choice', 'pics', 'truth', 'odd', 'likely', 'rather']), TYPED = new Set(['text', 'number', 'clues', 'jumble', 'vowels', 'first', 'poll', 'bluff', 'would']);
 // Once everyone has finished: ms before it moves on. VOTE: seconds to choose, and with plenty of time. GRACE_: ms somebody who is still typing gets when the time is up
 // Where one press is an answer, STAY is what everybody has to change it, whoever was last: in a game of speed, a little less
 const SOON = 700, STAY = [3000, 2000], VOTE = [20, 45], GRACE_ = 6000;
@@ -490,7 +491,7 @@ export class Room extends DurableObject {
     if (k === 'win') return { ...top, k: 'win', at: Date.now(), win: this.ranks(), cfg: { sides: 'people', rounds: [], questions: n, brief: g.teams.filter(t => g.pts[t.id] || !g.quiet[t.id]).map(t => t.n).slice(0, 12) }, next: g.p };
     if (k === 'board' || k === 'end') return { ...top, k: 'board', h: k !== 'end' ? 'Scores so far' : this.ranks().length ? 'Final scores' : 'Nobody scored', ...(k === 'end' ? { last: true, best: this.funniest() } : {}), rows: this.rows(k === 'end') };
     const q = this.z[i], on = k === 'told', vote = k === 'vote', many = QZ.stages(q), seed = `${g.code}/${rid}/${i}`, y = q.y ? safe(() => QZ.ask(q, on || vote ? many : s, seed), {}) : {}, l = on || vote ? this.entries(i) : [], votes = on ? this.entries(i, 'v-') : [];
-    const f = { ...top, k: 'q', c: i % 10, rid, i, top: `${this.ends(i) ? '' : game.name + (/[?!.]$/.test(game.name) ? ' ' : ': ')}${i + 1} of ${n}${this.times(i) > 1 ? `${this.ends(i) ? ': the last one' : ''}, ${WORTH[this.times(i)]}` : ''}`, ...(this.times(i) > 1 ? { times: this.times(i) } : {}), t: q.t || '', ...(this.ends(i) ? { fin: 1 } : {}), ...(q.y === 'would' ? { act: { team: q.x.who, n: q.x.n } } : {}), ...(on && this.ends(i) ? {} : { score: this.table().map(t => [t.id, t.n, t.s, on ? Math.round((t.s - (g.had[t.id] || 0)) * 100) / 100 : 0]) }), ...(q.o ? { o: q.o } : {}), ...y, ...(q.y ? { v: null } : {}), ...(many > 1 ? { stage: on || vote ? many : s } : {}) };
+    const f = { ...top, k: 'q', c: i % 10, rid, i, top: `${this.ends(i) ? '' : game.name + (/[?!.]$/.test(game.name) ? ' ' : ': ')}${i + 1} of ${n}${this.times(i) > 1 ? `${this.ends(i) ? ': the last one' : ''}, ${WORTH[this.times(i)]}` : ''}`, ...(this.times(i) > 1 ? { times: this.times(i) } : {}), t: q.t || '', ...(q.m ? { m: q.m } : {}), ...(on && q.am ? { am: q.am } : {}), ...(this.ends(i) ? { fin: 1 } : {}), ...(q.y === 'would' ? { act: { team: q.x.who, n: q.x.n } } : {}), ...(on && this.ends(i) ? {} : { score: this.table().map(t => [t.id, t.n, t.s, on ? Math.round((t.s - (g.had[t.id] || 0)) * 100) / 100 : 0]) }), ...(q.o ? { o: q.o } : {}), ...y, ...(q.y ? { v: null } : {}), ...(many > 1 ? { stage: on || vote ? many : s } : {}) };
     if (on) {
       const m = g.marks; Object.assign(f, { ans: { a: q.a, ...(q.id === undefined ? {} : { had: q.id }), ...(q.or ? { or: q.or } : {}), ...(q.n ? { n: q.n } : {}) } }, q.y ? safe(() => QZ.tell(q, l, votes), {}) : {});
       if (f.r) { const said = new Set([...l, ...votes].map(e => e.id)); f.r.s = g.teams.filter(t => said.has(t.id)).map(t => [t.n, Math.round((m[t.id] || 0) * 1000) / 1000]); delete f.r.wait; }

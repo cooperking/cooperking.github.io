@@ -9,7 +9,7 @@ let kinds; const load = () => kinds ||= import('./kinds.js').then(m => m.default
 const J = JSON.stringify, safe = (f, no) => { try { return f() ?? no; } catch { return no; } };
 const isMedia = m => !!m && ['pic', 'sound', 'video', 'film'].includes(m.k), full = q => !!(q && ((q.t || '').trim() || (q.a || '').trim() || isMedia(q.m))), owner = r => r?.by || 'main';
 // What players get of a picture, sound or clip. A film's name stays here
-const slim = m => isMedia(m) ? { k: m.k, id: m.id, ...Object.fromEntries(['from', 'len', 'fx', 'rate', 'back'].filter(k => m[k]).map(k => [k, m[k]])) } : undefined;
+const slim = m => isMedia(m) ? { k: m.k, id: m.id, ...Object.fromEntries(['from', 'len', 'fx', 'rate', 'back', 'alt'].filter(k => m[k]).map(k => [k, m[k]])) } : undefined;
 const words = (QZ, q) => q.y && !q.a ? safe(() => QZ.kindOf(q).words(q), '') || '' : q.a || '';
 const lonely = (QZ, q) => safe(() => QZ.lonely(q), 'together'), secsOf = (r, q) => +q.secs || +r.rules?.secs || 0, worthOf = (r, q) => (+q.p || 1) * (+r.rules?.pts || 1);
 // The rounds of a quiz with its own rules put in. A round added while it was being played live isn't part of it

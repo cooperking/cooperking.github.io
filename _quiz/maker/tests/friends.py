@@ -1,7 +1,8 @@
 # Play with friends as it is really tried, in real browsers against a local copy: the starter's own browser, signed in and with the keys of other quizzes, in two tabs; one phone and nobody else; and a guest with a clean phone.
 # lies: three people at Strange but true, with the truth typed for a lie, the answer coming up a piece at a time, a reload in the middle of it, one who wants less movement, and somebody who goes quiet.
 # around: the same name on another device, plenty of time, locking, a late friend, who won last time, and a game that is used up.
-# One command: python3 maker/tests/friends.py [tabs, alone, guest, lies or around]. QUIZ_KIT: the folder with kit.py (the one above maker/ if not given). SHOTS: where to put pictures of the screens, if anywhere
+# typing: a television among two, four and eight people, at two sizes: while an answer is typed with the letters the question is whole and as large as there is room for.
+# One command: python3 maker/tests/friends.py [tabs, alone, guest, lies, around or typing]. QUIZ_KIT: the folder with kit.py (the one above maker/ if not given). SHOTS: where to put pictures of the screens, if anywhere
 import os,sys,json,time,random
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..'))
 from kit import *
@@ -101,11 +102,23 @@ def around(b):
     for x in (a,s):x.evaluate("(async()=>{const q=(await(await fetch('library-bluff.json')).json()).q;QZ.seen.add(q.map(QZ.qid));localStorage.setItem('quiz-friends-past',JSON.stringify([{id:'x',at:Date.now()-7*864e5,names:['Raj','Siobhan'],win:['Raj']}]))})()");x.wait_for_timeout(400)
     a.goto(B+'friends.html');a.wait_for_timeout(700);code=begin_(a,'bluff');s=come(code,'Siobhan',x=s);text(s,'.f-wait','Raj won last week','the same people again: who won last time');text(a,'.f-wait','had all of these','a game that is used up says so before it starts');shot(a,'around-used');text(a,'.f-wait','instead','with another to play');press(a,'[data-f=instead]');a.wait_for_timeout(700);ok('had all' not in a.inner_text('.f-wait') and 'Strange' not in a.inner_text('#hold .sub'),'which is new to both of them')
     for x in (a,s,t,u,p,late):x.context.close()
+MORE="""([api,code,l])=>{window.more=l.map(n=>{const w=new WebSocket(api.replace('http','ws')+'/live/'+code);w.onopen=()=>{w.send(JSON.stringify({in:{place:'',on:1}}));w.send(JSON.stringify({join:{n,other:true}}))};setInterval(()=>w.readyState===1&&w.send('ping'),8000);return w})}"""
+PLACE="""()=>{const h=document.querySelector('#root .q h2'),t=document.createRange();t.selectNodeContents(h);const r=t.getBoundingClientRect(),p=document.getElementById('pad')?.getBoundingClientRect(),q=h.closest('.q').getBoundingClientRect();const size=parseFloat(getComputedStyle(h).fontSize);return{up:!!p,size,top:r.top+size*.1,bottom:r.bottom-size*.1,left:r.left,right:r.right,pad:p?.top,box:[q.top,q.bottom],wide:r.width/innerWidth,t:h.innerText,w:innerWidth}}"""
+def typing(b):
+    for n in (2,4,8):
+        sizes=((1280,720),(960,540)) if n==4 else ((960,540),(1280,720))
+        c=browser(b,390,844,False);a=tab(c,'friends.html');a.fill('#name','Paul');press(a,'.fp-q label:has(input[value=bluff])');press(a,'.fp-n label');press(a,'#get');a.wait_for_selector('#hold [data-f=send]',timeout=20000);code=a.url.split('#')[1]
+        t=page(b,'#'+code,*sizes[0],tv=True,signed=False);t.wait_for_timeout(700);t.click('[data-w=here]',force=True);t.wait_for_timeout(400);t.evaluate("()=>{const i=document.querySelector('#tname');i.value='Edna';i.dispatchEvent(new Event('input',{bubbles:true}))}");t.evaluate("document.querySelector('#tkeys [data-k=done]').click()");t.wait_for_timeout(900)
+        a.evaluate(MORE,[API,code,['Sue','Alfie','Christopher','Bronwen','Uncle Gwilym','Zoe'][:n-2]]);a.wait_for_timeout(900);press(a,'[data-f=start]');t.wait_for_selector('#pad',timeout=40000);t.wait_for_timeout(1200)
+        for w,h in sizes:
+            t.set_viewport_size({'width':w,'height':h});t.wait_for_timeout(900);o=t.evaluate(PLACE);shot(t,f'typing-{n}-{w}');ok(o['up'] and o['top']>=0 and o['bottom']<=o['pad']+1 and o['bottom']<=o['box'][1]+1 and o['left']>=0 and o['right']<=o['w'] and o['size']>=36*w/960 and o['wide']>.5,f"{n} people at {w}x{h}: the question is whole, {o['size']:.0f} px: {o['t'][:50]!r} {[round(o[k]) for k in ('top','bottom','pad')]} in {[round(k) for k in o['box']]}, {o['wide']:.0%} of the width")
+        t.bring_to_front();t.keyboard.press('Enter');t.wait_for_timeout(300);t.keyboard.press('Escape');t.wait_for_timeout(700);o=t.evaluate(PLACE);shot(t,f'typing-{n}-away');ok(not o['up'] and o['bottom']<=o['box'][1]+1 and o['top']>=0,f"{n} people: and whole when the letters are put away, {o['size']:.0f} px")
+        t.context.close();c.close()
 call('POST','/api/owner/friends',{'on':True},OWN);time.sleep(1)
 with sync_playwright() as pw:
-    for w in sys.argv[1:] or ['tabs','alone','guest','lies','around']:
+    for w in sys.argv[1:] or ['tabs','alone','guest','lies','around','typing']:
         b=pw.chromium.launch(args=CAMS);print(w,flush=True)
-        try:{'tabs':tabs,'alone':alone,'guest':guest,'lies':lies,'around':around}[w](b)
+        try:{'tabs':tabs,'alone':alone,'guest':guest,'lies':lies,'around':around,'typing':typing}[w](b)
         except Exception as e:ok(False,f'{w}: {str(e)[:900]}')
         finally:b.close()
 print(f'{len(bad)} FAILED' if bad else 'All right');sys.exit(1 if bad else 0)

@@ -384,7 +384,7 @@ $('sheet').addEventListener('click',e=>{if(!e.target.closest('[data-want]')||ws?
 function easel(){const c=document.body.classList,on=!$('sheet').hidden&&!!$('sheet').querySelector('.y-paper'),was=c.contains('draws');c.toggle('draws',on);return on!==was}
 // Beside the question where the screen is wide and the controls are tall, and under it otherwise
 function shareOut(){
-  const c=document.body.classList;c.remove('split','wide','room','squeeze');if(!c.contains('kinded')||c.contains('gal'))return;
+  const c=document.body.classList;c.remove('split','wide','room','squeeze');if(!c.contains('kinded')||c.contains('gal')||c.contains('pad-alone'))return;
   const s=$('sheet'),W=$('root').clientWidth,H=innerHeight;if(W>620&&W>H*1.05&&(c.contains('draws')||s.scrollHeight>H*.4))c.add('split');
   // On a small phone held upright, controls that don't fit get the room of the row above and a lower countdown
   if(!c.contains('split')&&W<=480&&!c.contains('kb')&&s.scrollHeight>s.clientHeight+2)c.add('squeeze');
@@ -413,21 +413,21 @@ function bring(i,wait=0){
     done:v=>{const e=at.find();if(!v)return e&&adds(e)&&(my[at.r]?.[at.q]||'')?'Done':'Skip it';if(adds(e))return'Add it';return at.place!=='ms'&&others(e,at).slice(at.y?at.n+1:0).some(x=>x!==e&&!x.value.trim())?'Next':'Done'}},wait))return;
   // A box by itself is shown once, with the letters
   document.body.classList.toggle('pad-alone',at.place==='sheet'&&(at.y?at.of===1&&['number','free','bluff','poll','line'].includes(k?.id):$('sheet').classList.contains('one')));
-  document.documentElement.style.setProperty('--padh',QZ.pad.box().offsetHeight+'px');here_(i);if(at.r)mark(at.y?i.closest('.yin'):i);
+  shareOut();document.documentElement.style.setProperty('--padh',QZ.pad.box().offsetHeight+'px');here_(i);if(at.r)mark(at.y?i.closest('.yin'):i);
   if(!over)i.scrollIntoView({block:'nearest'});arrange();if(over){const c=i.closest('.card_');if(c)$(at.place).scrollTop=0}
 }
 // Marks the box, and the question it belongs to, so that the page shows only that one while the letters are up
 function here_(i){for(const c of ['pad-at','pad-here','pad-only'])for(const e of document.querySelectorAll('.'+c))e.classList.remove(c);if(!i)return;i.classList.add('pad-at');{const at=boxAt(i);if(at.y&&at.of===1)i.classList.add('pad-only')}for(const s of ['.af','li','section'])i.closest(s)?.classList.add('pad-here')}
 // The next thing after a box that is done with: the next one to fill in, or the box itself, where another press only opens it again
 function onFrom(i,has){
-  const at=boxAt(i),k=at.r?kindAt(at.r,at.q):null;here_();callButtons();if(!at.r)return i.focus();const over=()=>{send(at.r,at.q);wrote(at.r,at.q)};
+  const at=boxAt(i),k=at.r?kindAt(at.r,at.q):null;here_();callButtons();shareOut();if(!at.r)return i.focus();const over=()=>{send(at.r,at.q);wrote(at.r,at.q)};
   if(has&&adds(i)){i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));const n=at.find();if(n&&!n.value&&!n.disabled)return bring(n)}
   const l=at.place==='ms'&&!at.y?[]:others(i,at),n=l.slice(l.indexOf(i)+1).find(x=>!x.value.trim())||(has&&!at.y?l.find(x=>x!==i&&!x.value.trim()):null);if(!(n&&at.y))over();if(n)return bring(n);
   if(at.place==='ms')return backs.next(true);skipped=at.id;(at.find()||i).focus({preventScroll:true});
 }
 // Takes the letters away before they are finished with. What was being typed when the quiz moved on is kept, and marked to come back to where that can be done
 function putAway(moved){
-  const id=QZ.pad.key(),o=QZ.pad.shut();here_();callButtons();if(!o||!id)return o;const [r,q]=id.split('/'),t=my[r]?.[q]||'';if(F)wrote(r,q);
+  const id=QZ.pad.key(),o=QZ.pad.shut();here_();callButtons();shareOut();if(!o||!id)return o;const [r,q]=id.split('/'),t=my[r]?.[q]||'';if(F)wrote(r,q);
   if(moved&&t.trim()&&(F?o.ago<4000&&o.by!=='word':half[id])&&!/^[vs]-/.test(r)&&can(r,+q)&&frame?.rid&&!(frame.k==='q'&&frame.rid===r&&+frame.i===+q)){if(F)answer('f-'+r,q,'1',true);else setPen('');backs.refresh();counted();U?.say?.(`Question ${+q+1} is kept as “${textOf(r,q)}”. You can finish it later.`)}
   return o;
 }
