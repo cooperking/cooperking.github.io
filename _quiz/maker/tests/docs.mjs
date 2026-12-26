@@ -17,6 +17,7 @@ for(const f of DOCS){
   ok(!/front page|quizmasters’ page/i.test(words),`${f}: it’s called the home page`);if(f!=='technical.html')ok(words.split('cooperking.github.io/quizzes').length===2,`${f}: the address of the home page belongs in it once`);
   ok(!/\bplease\b/i.test(words)&&!/!(?=\s|$)/.test(words.replace('You’re in!','')),`${f}: a please or an exclamation mark`);ok(!/[\w.]+@[\w-]+\.\w/.test(doc[f].replace(/css2\?\S+|@VERSION@/g,''))&&!/\b[0-9a-f]{32,}\b/.test(doc[f])&&!/owner\.html/.test(doc[f]),`${f}: something that shouldn’t be printed`);
 }
+for(const f of [...DOCS,'television.html']){const w=plain(read(f).replace(/<svg[\s\S]*?<\/svg>/g,''));ok(!/\b(famil(y|ies)|mum|dad)\b/i.test(w),`${f}: it’s for everybody you play with`);ok(!/(front|first) page/i.test(w),`${f}: it’s called the home page`)}
 for(const m of app.matchAll(/(guide|technical)\.html#([a-z][\w-]*)/g))ok(ids[m[1]+'.html'].has(m[2]),`the app links to ${m[0]}`);
 const size=files.filter(f=>/^guide-.*\.webp$/.test(f)).reduce((n,f)=>n+fs.statSync(path.join(site,f)).size,0);ok(size>0&&size<2e6,`the pictures come to ${size} bytes`);
 // ---- Every kind of question
@@ -28,10 +29,10 @@ for(const k of QZ.kinds()){
   if(k.make){const m=k.make();ok(manual.includes(`${k.id} ${JSON.stringify(m.x)} ${m.p||1}`),`technical.html: the fields of ${k.id} have changed`)}
 }
 // ---- Limits, requests and storage
-const worker=fs.readFileSync(path.join(here,'../worker/worker.js'),'utf8'),any=fs.readFileSync(path.join(here,'../worker/any.js'),'utf8'),src=worker+any+app;
+const worker=fs.readFileSync(path.join(here,'../worker/worker.js'),'utf8'),any=fs.readFileSync(path.join(here,'../worker/any.js'),'utf8'),asks=worker+['friends','league'].map(n=>fs.readFileSync(path.join(here,`../worker/${n}.js`),'utf8')).join(''),src=worker+any+app;
 for(const [k,v] of Object.entries({TEXT_MAX:600000,FILE_MAX:40e6,QUIZ_MAX:300e6,CHUNK:1500000,SHORT:200,LONG:12000,TEAM_LONG:2e6,ALL_LONG:30e6,FIRST_MAX:700000,FRAME_MAX:900000,SENT_MAX:64e6,PHOTO_MAX:800000,PHOTOS_EACH:60,PHOTOS_ALL:200e6,CHATS:50,LAG_MAX:250,EVENINGS:60,GUESTS:150,AWAY:12000,HOLD:18000,STREAM:100000,AWOL:30000,BEHIND:12e6,PLAYERS:300,ANSWER:3000,GRACE:15000,SETTLE:20000})){const m=new RegExp(`\\b${k} = ([\\de]+)`).exec(worker)||new RegExp(`\\b${k} = ([\\de]+)`).exec(any);ok(m&&+m[1]===v,`the manual says ${v} for ${k}, and the code ${m?.[1]}`)}
-for(const p of new Set(manual.match(/\/api\/[a-z]+/g)))ok(worker.includes(p),`technical.html: ${p} isn’t in the service`);
-for(const p of new Set([...worker.matchAll(/'(\/api\/[a-z]+)'/g)].map(m=>m[1])))ok(manual.includes(p),`technical.html leaves out ${p}`);
+for(const p of new Set(manual.match(/\/api\/[a-z]+/g)))ok(asks.includes(p),`technical.html: ${p} isn’t in the service`);
+for(const p of new Set([...asks.matchAll(/'(\/api\/[a-z]+)'/g)].map(m=>m[1])))ok(manual.includes(p),`technical.html leaves out ${p}`);
 for(const m of doc['technical.html'].matchAll(/<code>([\w./-]+\.(?:js|mjs|py|html|css|json|toml))(?=<|,)/g)){const f=m[1];ok(['quiz.beside.css','show.beside.css','library-all.json','cut.src.js','wrangler.toml',...fs.readdirSync(path.join(here,'../worker')),'kit.py','build.py'].includes(f)||files.includes(f)||fs.existsSync(path.join(here,'..',f))||fs.existsSync(path.join(here,f)),`technical.html: no file ${f}`)}
 // ---- The worked example, run as it is written
 const un=t=>t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#x27;/g,"'").replace(/&amp;/g,'&'),code=un(/<pre id="example-code"><code>([\s\S]*?)<\/code>/.exec(doc['technical.html'])[1]);

@@ -11,7 +11,7 @@ const PACKS=[
 {id:'tf',name:'True or false',line:'They sound wrong. Some of them are',who:'For any group, and anyone can win.',mood:'all',n:26,mins:10,kinds:['truth'],art:14,c:3},
 {id:'film',name:'Film and television',line:'Sharks, spies and the world’s busiest scream',who:'For anyone who has ever owned a sofa.',mood:'all',n:40,mins:15,kinds:['text','choice','odd','order','pairs','clues','number','list'],art:2,c:0},
 {id:'sport',name:'Sport',line:'Dimples, jerseys and a marathon that went wrong',who:'You don’t have to like it. Plenty can be worked out.',mood:'all',n:160,mins:15,kinds:['text','choice','truth','odd','order','pairs','clues','list','higher','number','sort'],art:11,c:3},
-{id:'food',name:'Food and drink',line:'From marzipan to Bombay duck',who:'For anyone who eats.',mood:'all',n:40,mins:15,kinds:['text','choice','odd','order','pairs','clues','list'],art:0,c:5},
+{id:'food',name:'Food and drink',line:'From marzipan to Bombay duck',who:'For anyone who eats.',mood:'all',n:166,mins:15,kinds:['text','choice','odd','order','pairs','clues','list','truth','sort','number','higher'],art:0,c:5},
 {id:'animals',name:'Animals',line:'Wombats, woodpeckers and a sheep called Dolly',who:'For any group.',mood:'all',n:41,mins:15,kinds:['text','choice','odd','order','pairs','clues','list'],art:1,c:7},
 {id:'hownum',name:'How many, how far, when?',line:'The closest guess wins',who:'Good for mixed ages, as nobody has to know.',mood:'all',n:24,mins:10,kinds:['number'],art:19,c:2},
 {id:'order',name:'Put them in order',line:'Smallest, oldest, hottest, furthest',who:'Good for talking over as a team.',mood:'all',n:13,mins:15,kinds:['order'],art:8,c:6},

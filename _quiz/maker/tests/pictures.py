@@ -1,10 +1,11 @@
 # Takes the pictures in guide.html again, from the pages themselves, with an invented quiz: python3 maker/tests/pictures.py [names of pictures, or 'home' for those of the home page and playing alone]
-# QUIZ_KIT: the folder with kit.py (the one above maker/ if not given). It needs Pillow, and in MAILS the file that keeps the mail. The pictures go in maker/site as guide-*.webp
+# home, home-phone and home-in show the site's name, so there are two of each: from pages built as they are for maker/site, and from pages built with QUIZ_STEP=moved and QUIZ_SINCE=2027-01-01 for maker/move, with OUT=maker/move
+# QUIZ_KIT: the folder with kit.py (the one above maker/ if not given). It needs Pillow, and in MAILS the file that keeps the mail. The pictures go in maker/site as guide-*.webp, or in the folder OUT
 import io,os,sys,time
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..'))
-from kit import *;from mates import join
+from kit import *;from mates import let_in
 from PIL import Image
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../site');did=[];HOME=['home','home-phone','home-in','solo','subjects'];only=[n for a in sys.argv[1:] for n in (HOME if a=='home' else [a])];MAILS=os.environ.get('MAILS','/home/claude/mails.jsonl')
+OUT=os.environ.get('OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../site');did=[];HOME=['home','home-phone','home-in','tvfront','solo','subjects'];only=[n for a in sys.argv[1:] for n in (HOME if a=='home' else [a])];MAILS=os.environ.get('MAILS','/home/claude/mails.jsonl')
 Q=lambda t,a,**k:{'t':t,'a':a,'n':'','p':1,**k}
 RD=lambda id,name,c,art,show,q:{'id':id,'name':name,'c':c,'art':art,'show':show,'ask':'','eg':[],'q':q,'bonus':None}
 QUIZ=dict(title='The Lighthouse Quiz',theme='pub',me='Robin',answers='phones',cams=True,after=1,how=False,wait=True,between=True,
@@ -28,9 +29,13 @@ def until(x,js,most=60):
 FACE="""()=>{const c=document.createElement('canvas');c.width=640;c.height=480;const g=c.getContext('2d'),dot=(x,y,r,f)=>{g.fillStyle=f;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
 const draw=()=>{g.fillStyle='#93cfea';g.fillRect(0,0,640,480);dot(320,560,220,'#cf3219');dot(320,235,120,'#f0b98c');g.fillStyle='#5b3422';g.beginPath();g.arc(320,210,126,Math.PI,0);g.fill();dot(278,245,11,'#1c1420');dot(362,245,11,'#1c1420');g.lineWidth=9;g.lineCap='round';g.strokeStyle='#1c1420';g.beginPath();g.arc(320,265,48,.35,2.8);g.stroke()};draw();setInterval(draw,200);
 const real=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getUserMedia=async w=>{const s=new MediaStream(w.audio?(await real({audio:true})).getAudioTracks():[]);if(w.video)s.addTrack(c.captureStream(10).getVideoTracks()[0]);return s};navigator.mediaDevices.enumerateDevices=async()=>[]}"""
+OWNER=json.load(open(os.environ.get('SECRETS','/home/claude/maker-secrets.json')))['owner']
 code,key=newquiz(**QUIZ)
 # The home page, signed out and signed in, and playing alone
 def home(b):
+    # Games with friends and playing together every day are on
+    call('POST','/api/owner/friends',{'on':True},OWNER);time.sleep(1)
+    x=page(b,'',1280,720,tv=True,signed=False);until(x,"()=>!document.querySelector('#tvfam').hidden");shot(x,'tvfront',1280,78);x.context.close()
     x=page(b,'',1280,720,signed=False);until(x,"()=>!document.querySelector('#front').hidden");shot(x,'home',1280,78);x.context.close()
     x=page(b,'',390,844,signed=False);until(x,"()=>!document.querySelector('#front').hidden");shot(x,'home-phone');x.click('#ownplay');until(x,"()=>document.querySelectorAll('.s-a button').length>3||document.querySelector('.s-a')");shot(x,'solo');x.goto(B+'solo.html');until(x,"()=>document.querySelector('.a-more')");shot(x,'subjects');x.context.close()
     # Somebody signed in, with this quiz and another that isn't written yet. The address shown is an invented one
@@ -53,24 +58,31 @@ with sync_playwright() as pw:
                 try:x=page(b,url,w,h,**k);x.set_default_timeout(150000);return x
                 except Exception as e:
                     if n==3:raise
-        def enter(x,team):until(x,"()=>!document.querySelector('#in2').hidden");x.fill('#tname',team);x.evaluate("()=>document.querySelector('#w2').click()");until(x,"()=>document.querySelector('#join').hidden")
-        def back_in(team,w,h_):x=open_('#'+code,w,h_);enter(x,team);return x
+        def back_in(team,w,h_):
+            x=open_('#'+code,w,h_);until(x,"()=>!document.querySelector('#in2').hidden");x.fill('#tname',team);x.evaluate("()=>document.querySelector('#w2').click()");x.wait_for_timeout(700)
+            # A team that is there already is asked about first
+            if x.locator('#sure').is_visible():x.wait_for_timeout(500);x.locator('#sure .solid').click()
+            let_in(x);until(x,"()=>document.querySelector('#join').hidden");x.wait_for_timeout(1500)
+            # The welcome for whoever comes in after the start
+            x.evaluate("()=>document.querySelector('#hello [data-h=go]')?.click()");return x
         def forward(done):
             for _ in range(20):
                 if done():return
-                if h.locator('#dlg[open]').count():h.keyboard.press('Escape')
-                h.click('#next');h.wait_for_timeout(1200)
+                h.click('#next');h.wait_for_timeout(300)
+                # Asked first when hardly anybody has answered
+                if h.locator('#dlg[open]').count():h.locator('#dlg button').last.click()
+                h.wait_for_timeout(900)
             raise SystemExit('The quiz didn’t get there')
         mine="()=>{const l=[...document.querySelectorAll('#mya,#mya2')];(l.find(e=>e.offsetParent)||l[1]).click()}"
-        h=open_(f'run.html#{code}-{key}',1280,800);p=open_('#'+code,390,844)
+        h=open_(f'run.html#{code}-{key}',1280,800);h.evaluate(FACE);h.click('#tjoin:visible, [data-do=tjoin]:visible');until(h,"()=>!document.querySelector('#tmic').hidden");p=open_('#'+code,390,844)
         p.evaluate(FACE);until(p,"()=>!document.querySelector('#in2').hidden");p.fill('#tname','The Herons');shot(p,'join')
-        p.click('#in',force=True);until(p,"()=>document.querySelector('#root').textContent.includes('You’re in')");shot(p,'hold');p.context.close()
-        t=back_in('Table Nine',960,540);h.evaluate("()=>{document.querySelector('[data-tips]')?.click()}");h.click('#next');until(t,"()=>document.querySelectorAll('.af input').length===4")
-        for i,a in enumerate(('Hydrogen','4','Quicksilver','Air pressure')):t.locator('.af input').nth(i).fill(a)
+        p.click('#in',force=True);until(p,"()=>document.querySelector('#root').textContent.includes('You’re in')");p.wait_for_timeout(4000);shot(p,'hold');p.context.close()
+        t=back_in('Table Nine',960,540);h.evaluate("()=>{document.querySelector('[data-tips]')?.click()}");h.click('#next');until(t,"()=>document.querySelectorAll('.af input').length===4");h.locator('#knock [data-door=leave]').click()
+        for i,a in enumerate(('Hydrogen','4','Quicksilver','Air pressure')):t.locator('.af input').nth(i).fill(a);t.locator('.af input').nth(i).press('Enter')
         until(t,"()=>document.querySelectorAll('.af.ok').length===4");t.context.close()
         p=back_in('The Herons',390,844);until(p,"()=>document.querySelectorAll('.af input').length===4")
-        for i,a in enumerate(('Carbon dioxide','Four','Mercury')):p.locator('.af input').nth(i).fill(a)
-        p.evaluate("()=>document.activeElement.blur()");p.wait_for_timeout(9000);until(p,"()=>document.querySelectorAll('.af.ok').length>=3");shot(p,'boxes');until(h,"()=>/Table Nine/.test(document.querySelector('#who').textContent)");shot(h,'run',1280,78)
+        for i,a in enumerate(('Carbon dioxide','Four','Mercury')):p.locator('.af input').nth(i).fill(a);p.locator('.af input').nth(i).press('Enter')
+        p.evaluate("()=>document.activeElement.blur()");until(p,"()=>document.querySelectorAll('.af.ok').length>=3&&document.querySelector('#u-say')?.hidden!==false");shot(p,'boxes');until(h,"()=>/Table Nine/.test(document.querySelector('#who').textContent)");shot(h,'run',1280,78)
         forward(lambda:p.locator('#root .opts [data-v],#sheet .choose [data-v]').count()>3)
         p.locator('#root .opts [data-v]:visible,#sheet .choose [data-v]:visible').nth(1).click();shot(p,'choice');p.context.close()
         tv=open_('#'+code,960,540,tv=True);tv.click('#tvway [data-w=phones]' if tv.locator('#tvway').is_visible() else '#in',force=True);tv.wait_for_timeout(800)

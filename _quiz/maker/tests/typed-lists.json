@@ -29,5 +29,7 @@
 ["Name the capital letters that still look the same after half a turn", ["h", "I", "N", "o", "S", "x", "z"], ["M", "W", "B", "E"]],
 ["Name the countries whose names in English start and end", ["Albainia", "Algeria", "Andora", "Angola", "Antigua", "Antigua & Barbuda", "Argentina", "Armenia", "Australia", "Austria"], ["America", "Africa", "Asia"]],
 ["Name the countries whose names in English end in the letter L", ["Brasil", "Isreal", "Nepal", "Portugal", "Portugul", "Senegal"], ["Italy", "Bengal", "Transvaal"]],
-["Name the colours of the balls on a snooker table", ["reds", "yelow", "Green", "brown ball", "blue", "pink", "the black"], ["orange", "white", "purple"]]
+["Name the colours of the balls on a snooker table", ["reds", "yelow", "Green", "brown ball", "blue", "pink", "the black"], ["orange", "white", "purple"]],
+["Name the four things that go into a pound cake.", ["plain flour", "self-raising flour", "flower", "buter", "an egg", "caster sugar", "suger"], ["milk", "a pound"]],
+["Name the five mother sauces of French cooking.", ["bechamel", "veloute", "espagnol", "hollandaise sauce", "holandaise", "tomato sauce", "white sauce"], ["gravy", "mayonnaise", "pesto"]]
 ]
