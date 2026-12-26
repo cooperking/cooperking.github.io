@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='2bb9382519'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='0e25a22eec'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('2bb9382519'));
+if(q===l.search)l.replace(to('0e25a22eec'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The quizmaster's controls: they move through the running order, and send players one screen at a time.
@@ -1112,7 +1112,7 @@ function levelled(g){
 let spares=null;
 async function tieBreak(){
   const l=levelled(P[S.p]);if(!l)return draw();const had=new Set(raw.rounds.flatMap(r=>(r.q||[]).map(q=>q.t)));let i=0;
-  try{spares||=(await(await fetch('library-hownum.json?v=2bb9382519')).json()).q.filter(q=>q.x?.win==='close'&&!q.in).map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}catch{spares=null}
+  try{spares||=(await(await fetch('library-hownum.json?v=0e25a22eec')).json()).q.filter(q=>q.x?.win==='close'&&!q.in).map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}catch{spares=null}
   const from=(spares||[]).filter(q=>!had.has(q.t)),clean_=({lv,...q})=>({n:'',...copy(q),a:safe(()=>kindOf(q).words(q),'')});
   const put_=q=>{const r={...QZ.blankR(R.length),name:'Tie-break',spot:'tie',show:'each',c:4,art:19,q:[q],rules:{now:true,secs:0,speed:false,stake:false,out:false,minus:0,top:l.length}};putIn(r,[{k:'scores',spot:1}],()=>{S.only[r.id]=l.map(t=>t.id)})};
   // With nobody to write one, a tie that every question has left level stays a tie
@@ -1510,7 +1510,9 @@ function step_(){
   if(fresh&&owed==='start')return[7000,press_];
   if(S.phase==='show')return[Math.max(give,entriesOf(rid,i).length*3500),press_];
   if(S.fin[rid]?.[i]&&S.phase!=='vote')return[1200,press_];
-  return timed(Math.max(8000,think/(S.phase?1:Math.min(stagesOf(q),3))),S.stage>1||S.phase?2500:slow(lineOf(q,r)));
+  // More time where there is more to do: eight things to sort take longer than one press
+  const parts=S.phase||S.stage>1?1:QZ.partsOf(q);
+  return timed(Math.max(8000,think/(S.phase?1:Math.min(stagesOf(q),3))*(1+(parts-1)*.16)),S.stage>1||S.phase?2500:slow(lineOf(q,r)));
 }
 const selfTurn=()=>[P[S.p].id,S.i,S.stage,S.phase,(S.buzz.out||[]).length].join('/');
 // Whether this page has given the running of the quiz to the service. Once: an older page that is open somewhere may take it back

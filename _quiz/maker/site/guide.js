@@ -10,7 +10,7 @@ const way=s=>s.k==='q'?QZ.how(s.y?{y:s.y,d:s.d}:s.o?'choice':'text',opts(s)):nul
 const left=s=>`You still have ${s.owed} ${s.owed===1?'question':'questions'} to finish.${s.k==='interval'?' There’s time now.':''} ${s.tv?`Go to “${s.owed} to finish” and press OK.`:`Press “${s.owed} to finish”.`}`;
 // What to do now. '' when the screen says it already
 function line(s){
-  if(!s.joined)return'';if(s.wrote&&s.k==='q'&&!s.ans&&s.able)return'You wrote this one, so it doesn’t count for you. The others are answering.';if(s.half&&s.able)return s.waited?'The others are waiting.':s.k==='q'?'You’re still writing.':'You’re still writing one.';
+  if(!s.joined)return'';if(s.wrote&&s.k==='q'&&!s.ans&&s.able)return'You wrote this one, so it doesn’t count for you. The others are answering.';if(s.half&&s.able)return s.waited?`The others are waiting.${s.togo?` ${s.togo} still to do.`:''}`:s.togo?`${s.togo} still to do.`:s.sure?'You can still change it.':s.k==='q'?'You’re still writing.':'You’re still writing one.';
   if(s.screen&&s.tv&&s.phones&&s.read)return`${s.read.i>=0?`Question ${s.read.i+1} is`:'The questions are'} being read out. Answer on your phones, or press OK to answer here.`;
   // Nothing on a screen of answers, where there is nothing to answer
   if(s.screen&&s.tv&&s.phones&&(s.k==='hold'||['title','all'].includes(s.k)&&(s.boxes||s.can)))return s.k==='hold'?'Answer on your phones: scan the square. Or press Answer here instead.':'Answer on your phones, or press OK to answer here.';

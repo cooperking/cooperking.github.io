@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='2bb9382519'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='0e25a22eec'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('2bb9382519'));
+if(q===l.search)l.replace(to('0e25a22eec'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Kinds of question. Each kind is one object that knows how a question of that kind is written, asked, answered, shown and marked.
@@ -13,6 +13,8 @@ const {esc}=QZ,KINDS=new Map(),GROUPS=['Answer','Choose','Arrange','Look and lis
 const kind=o=>{KINDS.set(o.id,{group:'Answer',phases:['ask'],single:true,...o})};
 // The kind of a question: its own `y`, or typed or multiple choice for one without
 const kindOf=q=>KINDS.get(q?.y)||KINDS.get(q?.o?.length?'choice':'text');
+// How far an answer has got, in kinds with more than one thing to do. left(d,v): how many of them have nothing yet. settles(d): for one that only its writer knows is finished, such as an order, ms without a touch after which it is. parts(d): how much there is to do, where left doesn't say, for the time it is given
+const partsOf=(q,stage=1)=>{try{const k=kindOf(q),d=k.ask?k.ask(q,stage):{};return Math.max(1,Math.min(26,+(k.parts?k.parts(d):k.left?k.left(d,''):1)||1))}catch{return 1}},toGo=(q,v)=>{try{const k=kindOf(q);return k.left?Math.max(0,k.left(k.ask(q,1),v)||0):0}catch{return 0}};
 const copy=o=>o===undefined?undefined:JSON.parse(JSON.stringify(o));
 const old=q=>!q?.y;
 
@@ -284,7 +286,7 @@ function axis(a,l,lo,hi,ctx={}){
   });
   return`<div class="y-ax ${small?'y-ax-s':''}" style="--rows:${rows.length}" aria-hidden="true"><div class="y-ax-l"><em style="left:${at(a.n).toFixed(2)}%;--p:${at(a.n).toFixed(1)}%"><b>${esc(a.t)}</b></em>${pins.join('')}</div></div><ol class="${small?'y-ax-k':'y-sr'}">${near_.map(e=>`<li class="${e.b?'y-best':''}"><b>${esc(e.n)}</b> ${esc(e.t)}${e.b?' <span class="y-sr">scores</span>':''}</li>`).join('')}</ol>`;
 }
-kind({id:'number',name:'Guess the number',hint:'A figure, a year, a time or a price. Closest wins, or it has to be exact',group:'Answer',single:false,whole:true,full:true,counts:true,
+kind({id:'number',settles:d=>d.as==='slide'?4000:0,name:'Guess the number',hint:'A figure, a year, a time or a price. Closest wins, or it has to be exact',group:'Answer',single:false,whole:true,full:true,counts:true,
   icon:'<path d="M9 4L7 20M17 4l-2 16M4 9h17M3 15h17"/>',
   make:()=>({x:{n:'',win:'close',by:0,unit:'',lo:'',hi:''}}),
   edit(box,q,change){
@@ -402,5 +404,5 @@ function lonely(q){
 const sum=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}return(a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)};
 const sumOf=(l,rid,marks)=>{const o=[];for(const t in marks)for(const r of [rid,'b-'+rid])for(const q in marks[t]?.[r])if(marks[t][r][q]!==null&&marks[t][r][q]!==undefined)o.push(`${t}/${r}/${q}#${+marks[t][r][q]}`);for(const t in l)for(const r in l[t])if(!r.startsWith('f-')&&r.replace(/^[vs]-/,'').replace(/^b-/,'')===rid)for(const q in l[t][r])if(l[t][r][q])o.push(`${t}/${r}/${q}=${l[t][r][q]}`);return sum(o.sort().join('\n'))};
 // apart: a kind that only the games with friends have, which nobody chooses for a quiz
-Object.assign(QZ,{qid,sum,sumOf,kind,kinds:()=>[...KINDS.values()].filter(k=>!k.apart),kindOf,GROUPS,ask,tell,stages,phases,marks,points,alone,lonely,won,typed:{right,oneAnswer,plain,near,unlike,matches,perhaps,close,kin,sense,enough,also,whole,typed,same,ways,number,readings,shuffled,digits,some,across,best}});
+Object.assign(QZ,{partsOf,toGo,qid,sum,sumOf,kind,kinds:()=>[...KINDS.values()].filter(k=>!k.apart),kindOf,GROUPS,ask,tell,stages,phases,marks,points,alone,lonely,won,typed:{right,oneAnswer,plain,near,unlike,matches,perhaps,close,kin,sense,enough,also,whole,typed,same,ways,number,readings,shuffled,digits,some,across,best}});
 }

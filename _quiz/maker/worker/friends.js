@@ -622,7 +622,7 @@ export class Room extends DurableObject {
   here(x) { const g = this.g, on = new Set(this.all().map(w => this.who(w).team)); return g.teams.map(t => t.id).filter(id => on.has(id) && (x && this.has(id, x) || !g.quiet[id] && !(x && g.came[id] === g.p))); }
   // When a team has finished with its answer, in ms, or 0 when it has none and Infinity when only Done will say
   finished(id, x) {
-    if (!this.has(id, x)) return 0; const e = this.a[id]?.[x.from + x.i]; if (!e) return this.g.open; if (e.sp) return Infinity; const at = this.g.open + e.at, y = kindId(this.z[x.i]); if (e.d || x.from || PRESS.has(y)) return at;
+    if (!this.has(id, x)) return 0; const e = this.a[id]?.[x.from + x.i]; if (!e) return this.g.open; if (e.sp) return Infinity; const at = this.g.open + e.at, y = kindId(this.z[x.i]); if (e.d || x.from || PRESS.has(y)) return at; if (this.QZ.toGo(this.z[x.i], e.t)) return Infinity;
     return TYPED.has(y) && !e.w ? at : SETTLE[y] === 0 ? Infinity : at + (SETTLE[y] || 4000);
   }
   // Goes on as soon as everyone has finished. Whoever is still thinking has all the time there is

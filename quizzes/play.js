@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='2bb9382519'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='0e25a22eec'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('2bb9382519'));
+if(q===l.search)l.replace(to('0e25a22eec'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -17,7 +17,7 @@ let ready_=false;const where=k=>F?.guest()&&/^quiz-(team|place|answers)-/.test(k
 
 let U=null,F=null,D=null,A=null,W=null;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=2bb9382519';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=0e25a22eec';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -268,7 +268,7 @@ const fillAll=()=>{for(const i of ['sheet','cs','root'])fill($(i));backs.refresh
 function moment(){
   const f=frame||{},r=f.rid,q=+f.i,o=r?open(r):null,s=theCall(),list=f.k==='title'||f.k==='all',l=o&&list?Array.from({length:o.k},(_,i)=>i).filter(i=>can(o.id,i)&&takes(kindAt(o.id,i))):[],k=f.k==='q'&&f.y?QZ.kindOf(f):null;
   return{tv:TV,joined:joined&&!preview,able:able(),alone:people_(),phones:!!f.phones,paper:!f.phones&&!f.aloud,aloud:!!f.aloud,screen:TV&&only,free:!me&&!!f.phones&&!only,k:f.k,how:!!f.how,y:f.y,d:f.d,o:f.o,read:f.read&&!f.eg?f.read:null,eg:!!f.eg&&!/^b-/.test(r||''),ans:!!f.ans,phase:f.phase||'',boxes:!!f.boxes,buzz:!!f.buzz,taken:!!f.buzz?.who,clock:!!f.timer,
-    role:f.act?isUp(r||'',q)?'up':'rest':'',waits:!!k?.secret&&!f.act,can:list?l.length>0:!!r&&can(r,q),val:f.y==='higher'?/^[hl]/.test((my[r]?.[q]||'').split(' ')[(f.d?.s||1)-1]||''):!!filled(my[r]?.[q]),knew:!!r&&knows(r,q),left:l.filter(i=>!hersQ(r,i)&&(!(my[r]?.[i]||'').trim()||half[r+'/'+i])).length,wrote:!!r&&hersQ(r,q),maker:as==='main'&&!!frame_(),sealed:!!r&&sealed.has(r+'/'+q),half:!F&&!!r&&(list?l.some(i=>half[r+'/'+i]):!!half[(can('v-'+r,q)?'v-':'')+r+'/'+q]&&(can(r,q)||can('v-'+r,q))),waited:waitedFor(),voting:!!r&&can('v-'+r,q)&&!knows(r,q),vote:!!my['v-'+r]?.[q],closed:!!o||!!f.timer||kept[r+'/'+q]==='shut',
+    role:f.act?isUp(r||'',q)?'up':'rest':'',waits:!!k?.secret&&!f.act,can:list?l.length>0:!!r&&can(r,q),val:f.y==='higher'?/^[hl]/.test((my[r]?.[q]||'').split(' ')[(f.d?.s||1)-1]||''):!!filled(my[r]?.[q]),knew:!!r&&knows(r,q),left:l.filter(i=>!hersQ(r,i)&&(!(my[r]?.[i]||'').trim()||half[r+'/'+i])).length,wrote:!!r&&hersQ(r,q),maker:as==='main'&&!!frame_(),sealed:!!r&&sealed.has(r+'/'+q),half:!F&&!!r&&(list?l.some(i=>half[r+'/'+i]):!!half[(can('v-'+r,q)?'v-':'')+r+'/'+q]&&(can(r,q)||can('v-'+r,q))),waited:waitedFor(),voting:!!r&&can('v-'+r,q)&&!knows(r,q),vote:!!my['v-'+r]?.[q],togo:parted.get(r+'/'+q)?.n||0,sure:parted.has(r+'/'+q),closed:!!o||!!f.timer||kept[r+'/'+q]==='shut',
     rounds:(f.open||[]).some(o=>!/^([vs]-|joker$)/.test(o.id)&&Array.from({length:o.k},(_,i)=>i).some(i=>can(o.id,i)&&takes(kindAt(o.id,i)))),any:Object.keys(my).length>0,owed:able()?backs.count():0,last:!!f.last,call:callable()||!!s,live:!!s,has:!!s?.has,mic:!!s?.mic&&!s?.held,cam:!!s?.cam,team:talkTeam,muted,chat:maySay(),game:F?.help()||null};
 }
 function guide(){if(!preview)QZ.guide?.show(moment())}
@@ -299,15 +299,23 @@ function write(r,q){
   const id=r+'/'+q;if(F){clearTimeout(writing[id]);writing[id]=setTimeout(()=>wrote(r,q),QZ.pad?.isOpen()?15000:6000);return}
   if(pen&&pen!==id)finish();const had=half[id];half[id]=QZ.pad?.isOpen()?2:1;setPen(id);if(!had){store.set(halfKey(),half);setTimeout(()=>{if(half[id]&&!(my[r]?.[q]||'').trim())unhalf(id);fillAll()})}
 }
+// An answer made of several things isn't finished until each of them has something, or I've finished is pressed. One that only its writer can tell is finished counts as that when nobody has touched it for as long as its kind says. over: puzzles that have ended early, with no goes left
+const parted=new Map(),over=new Set();
+function partly(r,q,k,d,v){
+  if(F||preview)return;const id=r+'/'+q;let n=0,ms=0;try{n=v.trim()&&!over.has(id)?k.left?.(d,v)||0:0;ms=n?0:k.settles?.(d)||0}catch{}
+  clearTimeout(parted.get(id)?.t);const was=parted.delete(id);
+  if(!v.trim()||!n&&!ms){if(was&&half[id])unhalf(id);return}
+  if(pen&&pen!==id)finish();if(!half[id]){half[id]=1;store.set(halfKey(),half)}setPen(id);parted.set(id,{n,t:ms?setTimeout(()=>{if(parted.has(id)){parted.delete(id);finish(id)}},ms):0});
+}
 function wrote(r,q){const id=r+'/'+q;if(!F)return finish(id);if(!writing[id])return;clearTimeout(writing[id]);delete writing[id];if(able()&&can(r,+q))send(r,q)}
 function unhalf(id){if(pen===id)setPen('');if(!half[id])return false;delete half[id];store.set(halfKey(),half);return true}
-function finish(id=pen){if(!unhalf(id))return;const [r,q]=id.split('/');if(able()&&can(r,+q))send(r,q);setTimeout(fillAll)}
+function finish(id=pen,said){if(parted.has(id)){if(!said&&boxesOf(id).length)return;clearTimeout(parted.get(id).t);parted.delete(id)}if(!unhalf(id))return;const [r,q]=id.split('/');if(able()&&can(r,+q))send(r,q);setTimeout(fillAll)}
 // Every place on this page where a question is answered
 const boxesOf=id=>{const [r,q]=id.split('/');return[...document.querySelectorAll(`:is(input[data-r],.yin)[data-r="${CSS.escape(r)}"][data-q="${q}"]`)].filter(e=>e.offsetParent)};
 // The tallest this page has been at each width, which tells whether the keyboard on the screen is up
 const tallest={},keysUp=()=>{const w=innerWidth,h=tallest[w]=Math.max(tallest[w]||0,innerHeight);return TV?false:matchMedia('(pointer:coarse)').matches&&!!window.visualViewport?h-visualViewport.height>110:true};
 setInterval(()=>{
-  if(!pen||!joined||!frame||!me)return;if(!half[pen]||QZ.pad?.isOpen()&&QZ.pad.key()===pen)return void(alone=0);
+  if(!pen||!joined||!frame||!me)return;if(parted.has(pen)&&boxesOf(pen).length)return void(alone=0);if(!half[pen]||QZ.pad?.isOpen()&&QZ.pad.key()===pen)return void(alone=0);
   // The screen has moved on from under it
   const l=boxesOf(pen);if(!l.length)return cutShort();
   if(l.some(e=>e.contains(document.activeElement))&&document.hasFocus()&&keysUp()){alone=0;return}
@@ -316,7 +324,7 @@ setInterval(()=>{
 // The question went while it was being written here. What there is counts as this team's answer, and can be changed later where the round stays open
 function cutShort(){const id=pen,[r,q]=id.split('/');if(!half[id]||!(my[r]?.[q]||'').trim()||/^[vs]-/.test(r)||!can(r,+q))return setPen('');finish(id);backs.refresh();counted();if(!TV)U?.say?.(`Question ${+q+1} is in as “${textOf(r,q)}”. You can still change it.`)}
 document.addEventListener('focusin',e=>{if(!pen||F)return;const b=e.target.closest?.('.yin,input[data-r]'),d=b?.dataset;if(d?.r&&d.r+'/'+d.q!==pen&&(b.matches('input')||e.target.matches('input,textarea')))finish()});
-document.addEventListener('click',e=>{if(!pen||F||!joined)return;const b=e.target.closest?.('button,a[href],summary,select');if(!b||b.closest('#pad')||b.id==='nudge'||boxesOf(pen).some(x=>x.contains(b)))return;finish()},true);
+document.addEventListener('click',e=>{if(!pen||F||!joined)return;const b=e.target.closest?.('button,a[href],summary,select');if(!b||b.closest('#pad')||b.id==='nudge'||boxesOf(pen).some(x=>x.contains(b)))return;finish(pen,b.id==='fin')},true);
 // Enter in a box that has nothing after it. One that takes one thing after another isn't finished by it
 document.addEventListener('keydown',e=>{
   const y=e.key==='Enter'&&!F&&pen&&e.target.closest?.('.yin');if(!y||y.dataset.r+'/'+y.dataset.q!==pen||e.target.tagName!=='INPUT'||adds(e.target))return;
@@ -481,7 +489,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-j]');if(
 // When each question was first seen here, kept through a reload
 const openAt=(r,q)=>{const k=`quiz-open-${code}/${r}/${q}`;try{const t=+sessionStorage.getItem(k);if(t)return t;sessionStorage.setItem(k,Date.now())}catch{}return Date.now()};
 const isUp=(r,q)=>!!me&&!!frame?.act&&frame.act.team===me.id&&frame.rid===r.replace(/^v-/,'')&&+frame.i===+q;
-const ctxOf=(r,q)=>({both:true,voting:r.startsWith('v-'),open:openAt(r,q),v:frame?.rid===r.replace(/^v-/,'')&&+frame.i===+q?frame.v:undefined,teams,act:frame?.act,acting:frame?.act?isUp(r,q):undefined,secret:isUp(r,q)&&secret||undefined,buzz:buzzNow,label:about(r,q),tv:TV,small:phoneish(),code,phase:r.startsWith('v-')?'vote':'ask',mine:my[r.replace(/^v-/,'')]?.[q]||'',seed:`${code}/${r}/${q}`,me:me?.n||'',upload,...QZ.tries?.ctx(r,+q,ks[r]?.[q]?.d)});
+const ctxOf=(r,q)=>({both:true,voting:r.startsWith('v-'),open:openAt(r,q),v:frame?.rid===r.replace(/^v-/,'')&&+frame.i===+q?frame.v:undefined,teams,act:frame?.act,acting:frame?.act?isUp(r,q):undefined,secret:isUp(r,q)&&secret||undefined,buzz:buzzNow,label:about(r,q),tv:TV,small:phoneish(),code,phase:r.startsWith('v-')?'vote':'ask',mine:my[r.replace(/^v-/,'')]?.[q]||'',seed:`${code}/${r}/${q}`,me:me?.n||'',upload,...QZ.tries?.ctx(r,+q,ks[r]?.[q]?.d),...(k_=>k_?.id==='wall'&&!F?{end:()=>{const id=r+'/'+q;over.add(id);if(parted.has(id)||half[id])finish(id,true)}}:{})(kindAt(r,q))});
 if(QZ.tries)QZ.tries.send=o=>ws?.readyState===1&&me?(ws.send(JSON.stringify(o)),true):false;
 // In words, and as it was last put into words when the question itself isn't known here any more: {question: [answer as it is sent, in words]}
 let words_=null;const wordsKey=()=>`quiz-words-${code}`;
@@ -500,8 +508,9 @@ function mount(place){
     if(y&&(y.x!==x||y.sig!==sig)){const f=document.activeElement,l=y.box.contains(f)?[...y.box.querySelectorAll('input,textarea')]:[];if(l.includes(f))at=[l.indexOf(f),f.selectionStart];halt(id);y=null}
     if(y){if(!e.contains(y.box))e.querySelector('.yb').replaceWith(y.box);return}
     const vote=r.startsWith('v-');y={x,r,q,sig,v:own(r,q),box:document.createElement('div')};y.box.className='yb';yins.set(id,y);e.querySelector('.yb').replaceWith(y.box);const mine=y;
-    const set=v=>{v=String(v??'').slice(0,12000);if(v===mine.v||yins.get(id)!==mine&&!mine.ending)return;mine.v=v;answer(r,q,v);freshen(document,r,q);nudge();if(place!=='ms')backs.refresh();else setTimeout(()=>{backs.refresh();counted()});counted()},go=f=>{y.h=f(y.box,vote?x.d.v:x.d,y.v,set,ctxOf(r,q))};
+    const set=v=>{v=String(v??'').slice(0,12000);if(v===mine.v||yins.get(id)!==mine&&!mine.ending)return;mine.v=v;if(!vote)partly(r,q,k,x.d,v);answer(r,q,v);freshen(document,r,q);nudge();if(place!=='ms')backs.refresh();else setTimeout(()=>{backs.refresh();counted()});counted()},go=f=>{y.h=f(y.box,vote?x.d.v:x.d,y.v,set,ctxOf(r,q))};
     try{go(vote?k.voteInput?.bind(k)||voteList(r.slice(2),q):k.input?.bind(k)||photoInput)}catch(err){console.error(err);y.box.textContent='';go(plainInput)}
+    if(!vote&&y.v&&half[r+'/'+q]&&!parted.has(r+'/'+q))partly(r,q,k,x.d,y.v);
     if(at){const f=y.box.querySelectorAll('input,textarea')[at[0]];f?.focus({preventScroll:true});try{f?.setSelectionRange(at[1],at[1])}catch{}}
   });
 }

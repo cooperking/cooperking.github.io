@@ -1502,7 +1502,9 @@ function step_(){
   if(fresh&&owed==='start')return[7000,press_];
   if(S.phase==='show')return[Math.max(give,entriesOf(rid,i).length*3500),press_];
   if(S.fin[rid]?.[i]&&S.phase!=='vote')return[1200,press_];
-  return timed(Math.max(8000,think/(S.phase?1:Math.min(stagesOf(q),3))),S.stage>1||S.phase?2500:slow(lineOf(q,r)));
+  // More time where there is more to do: eight things to sort take longer than one press
+  const parts=S.phase||S.stage>1?1:QZ.partsOf(q);
+  return timed(Math.max(8000,think/(S.phase?1:Math.min(stagesOf(q),3))*(1+(parts-1)*.16)),S.stage>1||S.phase?2500:slow(lineOf(q,r)));
 }
 const selfTurn=()=>[P[S.p].id,S.i,S.stage,S.phase,(S.buzz.out||[]).length].join('/');
 // Whether this page has given the running of the quiz to the service. Once: an older page that is open somewhere may take it back

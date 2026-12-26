@@ -266,7 +266,7 @@ function results(q,entries,votes){
   return{none:v&&!!l.length&&!most,l:l.map(o=>({...bare(o),n:o.n.filter(Boolean),...(v&&o.votes&&{votes:o.votes}),...(v&&most&&o.votes===most&&{top:1})})).sort((a,b)=>(b.votes||0)-(a.votes||0))};
 }
 // A kind where everyone makes something and it all goes up together
-const together=o=>kind({group:'Everyone together',phases:q=>['ask',voted(q)?'vote':'show'],words:q=>byWords[by(q)],check:()=>[],ask:q=>({}),
+const together=o=>kind({parts:()=>5,group:'Everyone together',phases:q=>['ask',voted(q)?'vote':'show'],words:q=>byWords[by(q)],check:()=>[],ask:q=>({}),
   tell:results,gallery,voteInput:(box,v,value,set,ctx)=>voting(box,v,value,set,ctx,o),marks:judged,seen,text:words,pretendVote:v=>v?.l?.length?v.l[Math.floor(Math.random()*v.l.length)].k:'',
   ...o,
   html(d,r,ctx){if(r)return r.l?.length?`${r.none?say('No votes came in, so the quizmaster chooses'):''}${wall(r.l,ctx,{cls:'y-out',plain:true})}`:say('Nobody sent one this time');
@@ -325,7 +325,7 @@ together({id:'draw',name:'Draw it',hint:'Everyone draws the same thing, then vot
   ideas:['Draw a horse from memory','Draw a bicycle, with every part that makes it go','Draw the quizmaster as a superhero','Draw a map of your country','Draw a cat, with your eyes shut','Draw what’s in the middle of the Earth']});
 
 // One team draws in the first part, or live when the page sends the drawing on. The others guess
-kind({id:'sketch',name:'Draw and guess',hint:'One team draws a secret word, the others guess',group:'Everyone together',icon:pics.sketch,secret:true,live:true,tall:true,guesses:true,phases:['ask','vote'],make:()=>({x:{secret:''}}),
+kind({id:'sketch',parts:()=>13,name:'Draw and guess',hint:'One team draws a secret word, the others guess',group:'Everyone together',icon:pics.sketch,secret:true,live:true,tall:true,guesses:true,phases:['ask','vote'],make:()=>({x:{secret:''}}),
   edit(box,q,change){fields(box,q,change,x=>field('What to draw','secret',x.secret,'maxlength="60" placeholder="A penguin on holiday"')+help('Only the team that draws sees this.'))},
   check:q=>tidy(X(q).secret)?[]:['There’s nothing to draw yet'],words:q=>tidy(X(q).secret),ask:()=>({}),
   gallery:(q,l)=>{const e=l.find(e=>up(e)&&isArt(guess(e.v)));return{g:e?lighter(guess(e.v),12000):''}},
@@ -368,7 +368,7 @@ function unfold(r){
   for(const [o,i] of l){out.push([t,'lie',i]);if(o.f.length){out.push([t+1100*s,'fell',i],[t+2200*s,'by',i]);t+=3300*s}else{out.push([t+q*.4,'by',i]);t+=q}}
   out.push([t,'wait'],[t+1500,'end']);return out.map(([t,...x])=>[Math.round(t),...x]);
 }
-kind({id:'bluff',name:'Bluff',hint:'Invent a false answer, then find the true one',group:'Everyone together',icon:pics.bluff,phases:['ask','vote'],make:()=>({x:{a:'',more:[]}}),
+kind({id:'bluff',parts:()=>5,name:'Bluff',hint:'Invent a false answer, then find the true one',group:'Everyone together',icon:pics.bluff,phases:['ask','vote'],make:()=>({x:{a:'',more:[]}}),
   edit(box,q,change){fields(box,q,change,x=>field('The true answer','a',x.a,'maxlength="80"')+lines('Spare false answers, one on each line','more',x.more,'placeholder="Used when only a few teams are playing"',3)+help('Best with something strange but true. A point for finding the truth, and one for each team you fool.'))},
   check(q){const x=X(q),o=[];if(!tidy(x.a))o.push('There’s no true answer yet');if(tidy(x.a).length>80)o.push('The true answer is long enough to stand out');if(list(x.more).some(m=>known(q,m)))o.push('A spare false answer is the same as the true one');return o},
   words:q=>tidy(X(q).a),ask:()=>({}),
@@ -511,7 +511,7 @@ function know(v,a){v=guess(v);a=guess(a);if(!tidy(v))return 0;return same(v,a)||
 // Three things about one team, one of them made up
 const three=v=>{const [n,...l]=guess(v).split('\n');return{n:/^[012]$/.test(n)?+n:-1,l:[0,1,2].map(i=>tidy(l[i]))}},fibbed=v=>{const o=three(v);return o.n>=0&&o.l.every(Boolean)&&new Set(o.l.map(hash)).size===3?o:null};
 const teller=(q,l)=>l.filter(e=>up(e)&&fibbed(e.v)).sort((a,b)=>hash(a.v+(q.t||''))<hash(b.v+(q.t||''))?-1:1)[0];
-kind({id:'fib',name:'Two truths and a fib',hint:'One team tells three things, the others spot the fib',group:'Everyone together',icon:pics.fib,secret:true,
+kind({id:'fib',parts:()=>12,name:'Two truths and a fib',hint:'One team tells three things, the others spot the fib',group:'Everyone together',icon:pics.fib,secret:true,
   // lacks: what an entry still needs before it counts. choose: its three lines when only the fib hasn't been named. fix: the entry with that one named
   lacks:v=>{const o=three(v);return!o.l.every(Boolean)?'Write all three things.':new Set(o.l.map(hash)).size<3?'Two of those are the same.':o.n<0?'Which one is the fib? Press Fib beside it.':''},
   choose:v=>{const o=three(v);return o.n<0&&o.l.every(Boolean)&&new Set(o.l.map(hash)).size===3?o.l:null},fix:(v,n)=>`${UP}${n}\n${three(v).l.join('\n')}`,auto:true,phases:['ask','vote'],make:()=>({x:{secret:'Write two true things about you, and one that isn’t'}}),
@@ -539,7 +539,7 @@ together({id:'show',name:'Show us',hint:'Take a photo of something at home, then
 
 const RACE=[['first','The first one back'],['all','Everyone who finds one'],['pick','The quizmaster’s choice']],raceWords={first:'First back wins',all:'Everyone who finds one scores',pick:'The quizmaster chooses the best'},race=q=>raceWords[X(q).win]?X(q).win:'first';
 const back1=l=>l.filter(e=>tidy(e.v)).sort((a,b)=>(a.at??1e12)-(b.at??1e12));
-kind({id:'hunt',name:'Treasure hunt',hint:'Find something at home and hold it up. First back wins',group:'Up on your feet',icon:pics.hunt,counts:true,phases:['ask'],make:()=>({x:{win:'first'}}),
+kind({id:'hunt',parts:()=>12,name:'Treasure hunt',hint:'Find something at home and hold it up. First back wins',group:'Up on your feet',icon:pics.hunt,counts:true,phases:['ask'],make:()=>({x:{win:'first'}}),
   edit(box,q,change){fields(box,q,change,x=>choice('Points go to','win',x.win,RACE)+help('Ask for things that could be within reach, so nobody has to run.'))},check:()=>[],words:q=>raceWords[race(q)],ask:q=>({win:race(q)}),
   tell:(q,l)=>({win:race(q),l:back1(l).map(e=>e.n).filter(Boolean)}),html:(d,r,ctx)=>r?r.l?.length?`${say(r.win==='first'?'Back in this order':'Found by')}<ol class="y-deck ${r.win==='first'?'y-race':''}">${r.l.map(n=>`<li>${esc(n)}</li>`).join('')}</ol>`:say('It stays lost'):say(raceWords[d?.win]||''),
   input:(box,d,value,set,ctx)=>pressed(box,value,set,{go:'Found it',v:'Found it',done:'Hold it up for everyone to see',no:'Not found yet'}),text:(d,v)=>v,
@@ -552,7 +552,7 @@ function pressed(box,value,set,o){
   let was=value||'';draw(was);return{update(v){v=v||'';if(v!==was){was=v;draw(v)}},stop(){}};
 }
 const DID='We did it',SKIP='Skip this one',did=l=>l.filter(e=>e.v===DID),dares=l=>did(l).map(e=>({k:hash(e.id+'|'+(e.n||'')),t:e.n||'A team',ids:[e.id],n:[e.n]}));
-kind({id:'dare',name:'Dare',hint:'Something silly on camera. Anyone can skip it',group:'Up on your feet',icon:pics.dare,phases:q=>voted(q)?['ask','vote']:['ask'],make:()=>({x:{by:'all'}}),
+kind({id:'dare',parts:()=>8,name:'Dare',hint:'Something silly on camera. Anyone can skip it',group:'Up on your feet',icon:pics.dare,phases:q=>voted(q)?['ask','vote']:['ask'],make:()=>({x:{by:'all'}}),
   edit(box,q,change){fields(box,q,change,x=>choice('Points go to','by',x.by,[['all','Everyone who does it'],BY[0],BY[2]])+help('Everyone gets a button to skip it, and nobody is told who did.'))},check:()=>[],words:q=>by(q)==='all'?'A point for doing it':byWords[by(q)],ask:q=>({by:by(q)}),
   gallery:(q,l,seed)=>({l:shuffled(dares(l).map(({k,t})=>({k,t})).sort((a,b)=>a.k<b.k?-1:1),'dare'+seed+(q.t||''))}),
   tell(q,l,votes=[]){const g=tally(dares(l),votes),most=Math.max(0,...g.map(i=>i.votes));return{l:g.sort((a,b)=>b.votes-a.votes).map(o=>({n:o.t,...(voted(q)&&most&&o.votes===most&&{top:1}),...(voted(q)&&o.votes&&{votes:o.votes})}))}},
@@ -563,7 +563,7 @@ kind({id:'dare',name:'Dare',hint:'Something silly on camera. Anyone can skip it'
   pretend:()=>DID,pretendVote:v=>v?.l?.length?v.l[Math.floor(Math.random()*v.l.length)].k:'',sheet:()=>'none',ideas:['Stand on one leg until somebody laughs','Say the alphabet backwards, as far as you can','Do your best impression of a kettle','Put something on your head and keep it there until the next round','Give a thirty-second weather forecast for your kitchen']});
 
 // Everyone answers about themselves. First without names, then with them. There are no points
-kind({id:'share',name:'All about us',hint:'Everyone answers about their own home. No points',group:'Everyone together',icon:pics.share,photo:false,pointless:true,phases:['ask','show'],make:()=>({x:{as:'words'}}),
+kind({id:'share',settles:d=>d?.as==='draw'?12000:0,parts:d=>d?.as==='words'?4:8,name:'All about us',hint:'Everyone answers about their own home. No points',group:'Everyone together',icon:pics.share,photo:false,pointless:true,phases:['ask','show'],make:()=>({x:{as:'words'}}),
   edit(box,q,change){fields(box,q,change,x=>choice('Teams send','as',x.as,[['words','A few words'],['photo','A photo'],['draw','A drawing']])+help('Answers go up without names, for everyone to guess whose is whose. Then the names appear.'))},check:()=>[],words:()=>'Everyone’s own answers',ask:q=>({as:X(q).as}),
   gallery,tell:(q,l)=>({l:shuffled(slim(made(l)).map(o=>({...bare(o),n:o.n.filter(Boolean)})),'share'+(q.t||''))}),
   html(d,r,ctx){const l=(r||ctx?.v)?.l;return r||ctx?.v?l?.length?`${r?'':say('Whose is whose?')}${wall(l,ctx,{plain:true,cls:r?'y-out':''})}`:say('Nobody sent one this time'):say('There’s no wrong answer')},

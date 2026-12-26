@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='2bb9382519'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='0e25a22eec'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('2bb9382519'));
+if(q===l.search)l.replace(to('0e25a22eec'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Kinds of question that are thought out or put together
@@ -119,7 +119,7 @@ function adder(b,tools,done){
 const file=t=>`<label class="y-file"><input type="file" accept="image/*"><span class="y-msg" role="status">${t}</span></label>`;
 
 // ---- Several right answers
-kind({id:'several',name:'Several right answers',hint:'Choose all that apply',group:CHOOSE,whole:true,full:true,
+kind({id:'several',left:(d,v)=>d.n?Math.max(0,d.n-words_(v).length):0,settles:d=>d.n?0:7000,name:'Several right answers',hint:'Choose all that apply',group:CHOOSE,whole:true,full:true,
   icon:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M4.5 6.5l1.5 1.5 2.5-3M14 6.5h7M14 17.5h7"/>',
   make:()=>({p:2,x:{l:[{},{},{},{}],say:true}}),
   edit(box,q,change){form(box,q,change,x=>`<div class="y-kwide"><p class="y-hint">Tick every one that’s right.</p><div data-rows="l"></div></div>${pick('part','Points for',PART,x.part)}${tick('say','Tell teams how many there are',x.say)}`,{rows:{l:{l:q.x.l,cols:[{k:'t'}],min:3,max:10,word:'Choice',pick:'many'}}})},
@@ -217,7 +217,7 @@ function sorter(b,done){
 }
 // Numbers that are put in order have no place beside them, which would be one number beside another
 const things=q=>got(q,'t').map(o=>o.t),sums=l=>l.some(t=>/^\d+([.,]\d+)?$/.test(t));
-kind({id:'order',name:'Put in order',hint:'Three to eight things to put in the right order',group:ARRANGE,whole:true,full:true,
+kind({id:'order',settles:()=>9000,parts:d=>d.l.length,name:'Put in order',hint:'Three to eight things to put in the right order',group:ARRANGE,whole:true,full:true,
   icon:'<path d="M4 5h9M4 12h9M4 19h9M18 4v16M15 17l3 3 3-3"/>',
   make:()=>({p:3,x:{l:[{},{},{},{}],top:'',end:'',part:''}}),
   edit(box,q,change){form(box,q,change,x=>`<div class="y-kwide"><p class="y-hint">Write them in the right order. Teams get them mixed up. A date or a figure beside one is shown with the answer.</p><div data-rows="l"></div></div>${text('top','The top one is',x.top,'Earliest',30).replace('y-kwide','')}${text('end','The bottom one is',x.end,'Latest',30).replace('y-kwide','')}${pick('part','Points for',[['','Each one in the right place'],['next','Each one followed by the right one'],['all','Only when all of it is right']],x.part)}`,{rows:{l:{l:q.x.l,cols:[{k:'t'},{k:'d',ph:'1969',label:'date or figure',max:24,small:true}],min:3,max:8,word:'Thing'}}})},
@@ -263,7 +263,7 @@ function slots(box,ctx,o,value,set){
 
 // ---- Match the pairs
 const couples=q=>got(q,'a','b');
-kind({id:'pairs',name:'Match the pairs',hint:'Two lists, and each thing belongs with one from the other',group:ARRANGE,whole:true,full:true,
+kind({id:'pairs',left:(d,v)=>d.a.length-new Set(pairs_(v).filter(([a,b])=>d.a.includes(a)&&b).map(p=>p[0])).size,name:'Match the pairs',hint:'Two lists, and each thing belongs with one from the other',group:ARRANGE,whole:true,full:true,
   icon:'<circle cx="4" cy="6" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="6" r="2"/><circle cx="20" cy="18" r="2"/><path d="M6 7l12 10M6 17L18 7"/>',
   make:()=>({p:4,x:{l:[{},{},{},{}],part:''}}),
   edit(box,q,change){form(box,q,change,x=>`<div class="y-kwide"><p class="y-hint">Write each pair on one line. Teams get the second list mixed up.</p><div data-rows="l"></div></div>${pick('part','Points for',PART,x.part)}`,{rows:{l:{l:q.x.l,cols:[{k:'a',ph:i=>i?'':'France',label:'first half'},{k:'b',ph:i=>i?'':'Paris',label:'second half'}],min:3,max:8,word:'Pair'}}})},
@@ -282,7 +282,7 @@ kind({id:'pairs',name:'Match the pairs',hint:'Two lists, and each thing belongs 
 
 // ---- Sort into groups
 const heaps=q=>(q.x?.g||[]).map(g=>({n:tidy(g.n),l:String(g.l||'').split(/\n/).map(tidy).filter(Boolean)})).filter(g=>g.n&&g.l.length);
-kind({id:'sort',name:'Sort into groups',hint:'Everything belongs in one of two, three or four groups',group:ARRANGE,whole:true,full:true,
+kind({id:'sort',left:(d,v)=>d.l.length-new Set(pairs_(v).filter(([t,g])=>d.l.includes(t)&&d.g.includes(g)).map(p=>p[0])).size,name:'Sort into groups',hint:'Everything belongs in one of two, three or four groups',group:ARRANGE,whole:true,full:true,
   icon:'<path d="M3 12v7a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2v-7M14 12v7a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2v-7M6.5 3v9M4 9.5L6.5 12 9 9.5M17.5 3v9M15 9.5l2.5 2.5L20 9.5"/>',
   make:()=>({p:4,x:{g:[{n:'',l:''},{n:'',l:''}],part:''}}),
   edit(box,q,change){
@@ -330,7 +330,7 @@ function hunt(box,d,value,set,ctx){
   if(over())setTimeout(()=>ctx.end?.(),0);return{offer,update(v){const had=g.length;g=list(v).filter(x=>Array.isArray(x)&&x.length===4);if(g.length!==had)tip='';on=on.filter(t=>!g.flat().includes(t));draw()}};
 }
 const wall=q=>(q.x?.g||[]).map(g=>({n:tidy(g.n),l:(g.l||[]).map(tidy).filter(Boolean)}));
-kind({id:'wall',name:'Wall of sixteen',hint:'Sixteen words that make four groups of four',group:ARRANGE,whole:true,full:true,
+kind({id:'wall',left:(d,v)=>4-list(v).filter(g=>Array.isArray(g)&&g.length===4).length,parts:()=>26,name:'Wall of sixteen',hint:'Sixteen words that make four groups of four',group:ARRANGE,whole:true,full:true,
   icon:'<path d="M3 3h18v18H3zM3 7.5h18M3 12h18M3 16.5h18M7.5 3v18M12 3v18M16.5 3v18"/>',
   make:()=>({p:4,x:{g:Array.from({length:4},()=>({n:'',l:['','','','']})),tries:4}}),
   edit(box,q,change){
@@ -370,7 +370,7 @@ function tally(answers,said,t){
   said.forEach((s,i)=>{if(to[i]>=0||!tidy(s))return;const l=answers.map((a,k)=>k).filter(k=>enough(s,answers[k]));if(l.length!==1)return;const k=left.findIndex(([,n])=>n===l[0]);if(k>=0)to[i]=left.splice(k,1)[0][1]});
   return to;
 }
-kind({id:'list',name:'Name as many as you can',hint:'A list of answers, and each one scores',group:ANSWER,whole:true,full:true,
+kind({id:'list',parts:d=>Math.round(d.max*1.6),name:'Name as many as you can',hint:'A list of answers, and each one scores',group:ANSWER,whole:true,full:true,
   icon:'<path d="M9 6h12M9 12h12M9 18h6M4 5v3M3 11h2l-2 3h2M18 16v6M15 19h6"/>',
   make:()=>({p:5,x:{l:[{},{},{},{},{}],max:5}}),
   edit(box,q,change){form(box,q,change,x=>`<div class="y-kwide"><p class="y-hint">Everything you’ll accept. Put a slash between two names for the same thing: UK / United Kingdom.</p><div data-rows="l"></div></div><label>How many a team can give <input data-f="max" type="number" min="1" max="30" value="${esc(x.max??5)}"></label><p class="y-hint y-kwide">The question’s points are shared between them, so 5 points for 5 is one each.</p>`,{rows:{l:{l:q.x.l,cols:[{k:'t'}],min:2,max:60,word:'Answer'}}})},
@@ -394,7 +394,7 @@ kind({id:'list',name:'Name as many as you can',hint:'A list of answers, and each
 // ---- Fill in the blanks. Blanks are written in square brackets
 const holes=q=>{const t=String(q.x?.t||'').split(/\[([^\]\n]*)\]/);return{t:t.filter((_,i)=>i%2===0),a:t.filter((_,i)=>i%2).map(tidy)}};
 const firsts=l=>l.map(a=>ways(a)[1]||a),also=q=>String(q.x.more||'').split(/[,\n]/).map(tidy).filter(Boolean);
-kind({id:'blanks',name:'Fill in the blanks',hint:'A passage with words missing',group:ANSWER,whole:true,full:true,
+kind({id:'blanks',left:(d,v)=>{const w=words_(v);return d.t.length-1-w.filter(t=>tidy(t)).length},name:'Fill in the blanks',hint:'A passage with words missing',group:ANSWER,whole:true,full:true,
   icon:'<path d="M3 6h18M3 12h4M17 12h4M3 18h11"/><rect x="9" y="9.5" width="6" height="5" rx="1"/>',
   make:()=>({p:3,x:{t:'',pick:'',more:''}}),
   edit(box,q,change){
@@ -525,7 +525,7 @@ const spot=v=>{const m=/^(\d*\.?\d+),(\d*\.?\d+)$/.exec(String(v||'').trim());re
 const gap=(q,[x,y])=>Math.hypot(x-q.x.x,(y-q.x.y)/(+q.x.r||1));
 const PIN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 23C7 16 4 12.5 4 9a8 8 0 0 1 16 0c0 3.5-3 7-8 14z"/><circle cx="12" cy="9" r="3"/></svg>';
 const at=(x,y)=>`left:${(x*100).toFixed(2)}%;top:${(y*100).toFixed(2)}%`;
-kind({id:'pin',name:'Pin on a picture',hint:'Where is it? Teams put a pin on your map or picture',group:LOOK,whole:true,full:true,counts:true,
+kind({id:'pin',settles:()=>5000,name:'Pin on a picture',hint:'Where is it? Teams put a pin on your map or picture',group:LOOK,whole:true,full:true,counts:true,
   icon:'<path d="M12 16c-3.5-4.5-5-6.5-5-9a5 5 0 0 1 10 0c0 2.5-1.5 4.5-5 9z"/><circle cx="12" cy="7" r="1.5"/><path d="M7 13l-4 1.5V21l6-2 6 2 6-2v-6.5L17 11"/>',
   make:()=>({p:2,x:{m:null,x:null,y:null,r:1,win:'close',by:.08,a:''}}),
   edit(box,q,change,tools){
@@ -567,7 +567,7 @@ kind({id:'pin',name:'Pin on a picture',hint:'Where is it? Teams put a pin on you
 
 // ---- Several quick choices between two things. The right one is written first
 const forks=q=>couples(q).map(o=>{const s=sorted([o.a,o.b]);return{o:shuffled(s,s.join('|')),a:o.a}});
-kind({id:'either',name:'This or that',hint:'A run of quick choices: which came first, which is bigger',group:CHOOSE,whole:true,full:true,
+kind({id:'either',left:(d,v)=>{const w=words_(v);return d.l.filter((p,i)=>!p.includes(w[i])).length},name:'This or that',hint:'A run of quick choices: which came first, which is bigger',group:CHOOSE,whole:true,full:true,
   icon:'<path d="M12 21v-7M12 14L5 7M12 14l7-7M5 12V7h5M19 12V7h-5"/>',
   make:()=>({p:4,x:{l:[{},{},{},{}],part:''}}),
   edit(box,q,change){form(box,q,change,x=>`<div class="y-kwide"><p class="y-hint">Write the right one first. Teams see each two either way round. Ask it as the question: which came first?</p><div data-rows="l"></div></div>${pick('part','Points for',PART,x.part)}`,{rows:{l:{l:q.x.l,cols:[{k:'a',ph:i=>i?'Right':'The fax machine',label:'the right one'},{k:'b',ph:i=>i?'Wrong':'The telephone',label:'the wrong one'}],min:2,max:8,word:'Choice'}}})},
@@ -639,7 +639,7 @@ kind({id:'glimpse',name:'Quick look',hint:'A picture for a few seconds, then gon
 });
 
 // ---- Free writing, marked by the quizmaster
-kind({id:'free',name:'In your own words',hint:'Teams write a sentence or two, and you decide what each is worth',group:ANSWER,single:false,whole:true,full:true,
+kind({id:'free',parts:()=>5,name:'In your own words',hint:'Teams write a sentence or two, and you decide what each is worth',group:ANSWER,single:false,whole:true,full:true,
   icon:'<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8"/>',
   make:()=>({p:2,x:{a:'',show:''}}),phases:q=>q.x?.show?['ask','show']:['ask'],
   edit(box,q,change){form(box,q,change,x=>`<label class="y-kwide">What a good answer says <textarea data-f="a" rows="2" maxlength="300" placeholder="Shown to everyone with the answer, and beside you while you mark">${esc(x.a||'')}</textarea></label>${tick('show','Put everyone’s answers on the screen before the points',x.show)}`)},
@@ -670,7 +670,7 @@ function opened(d,l){
   }
   return clues;
 }
-kind({id:'trail',name:'Trail',hint:'Each right answer opens the next clue',group:ANSWER,whole:true,full:true,auto:true,
+kind({id:'trail',left:(d,v)=>d.n-words_(v).length,parts:d=>d.n*3,name:'Trail',hint:'Each right answer opens the next clue',group:ANSWER,whole:true,full:true,auto:true,
   icon:'<path d="M4 18q4-8 8-4t8-8"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="6" r="2"/>',ideas:['Follow the trail','Find where it’s hidden'],
   make:()=>({p:5,x:{l:[{},{},{}]}}),
   edit(box,q,change){form(box,q,change,()=>`<div class="y-kwide"><p class="y-hint">Players see the first clue. Each right answer opens the next one on their own screen, so an answer can be something they have to go and look at.</p><div data-rows="l" class="y-tred"></div></div>`,{rows:{l:{l:q.x.l,cols:[{k:'t',ph:i=>i?'':'What’s under the kettle? The first word on the note',label:'clue',max:200},{k:'a',ph:i=>i?'':'Garden',label:'answer',max:60}],min:2,max:12,word:'Clue'}}})},
