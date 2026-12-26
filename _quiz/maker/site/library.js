@@ -72,8 +72,8 @@ function load(id){
   }
   return got.get(id).then(q=>({...p,q:copy(q).map(q=>({...q,pk:id}))}));
 }
-// A question as a quiz keeps it. pack: the round it came from. shut: whoever made the quiz hasn't seen its answer
-const clean=(q,open)=>{const o=QZ.typed.oneAnswer({t:'',a:'',n:'',...copy(q)});delete o.lv;delete o.in;delete o.age;delete o.f;delete o.u;delete o.x3;delete o.sum;delete o.was;delete o.pk;if(q.pk)o.pack=q.pk;if(o.y==='wall')o.x.tries??=4;if(o.y)o.a=answer(o);if(!open&&(o.a||o.n))o.shut=1;return o};
+// A question as a quiz keeps it. pack: the round it came from. shut: whoever made the quiz hasn't seen its answer. open: they looked at it
+const clean=(q,open)=>{const o=QZ.typed.oneAnswer({t:'',a:'',n:'',...copy(q)});delete o.lv;delete o.in;delete o.age;delete o.f;delete o.u;delete o.x3;delete o.sum;delete o.was;delete o.pk;if(q.pk)o.pack=q.pk;if(o.y==='wall')o.x.tries??=4;if(o.y)o.a=answer(o);if(open)o.open=1;else if(o.a||o.n)o.shut=1;return o};
 // A round made from a pack's questions
 const round=(p,q,open)=>({...QZ.blankR(0),name:p.name,art:p.art,c:p.c,show:p.show||(p.rules?'each':'theme'),...(p.rules?{rules:copy(p.rules)}:{}),q:q.map(x=>clean(x,open?.has(x)))});
 // n questions for a word, a pack or a mood, easiest first

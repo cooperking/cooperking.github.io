@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='69822823ed'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='2bb9382519'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('69822823ed'));
+if(q===l.search)l.replace(to('2bb9382519'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Kinds of question that people do together: drawing, bluffing, acting, voting, finding things and telling each other about themselves.
@@ -322,7 +322,7 @@ const pics={
 // First to buzz says it aloud. The page draws the buzzer, or this does when it is given ctx.buzz
 kind({id:'buzzer',name:'Buzzer',hint:'First to buzz says it aloud',group:'Answer',icon:pics.buzzer,buzz:true,make:()=>({x:{a:''}}),
   edit(box,q,change){fields(box,q,change,x=>field('Answer','a',x.a,'maxlength="200"'))},check:q=>tidy(X(q).a)?[]:['There’s no answer yet'],words:q=>tidy(X(q).a),
-  ask:()=>({}),tell:()=>({}),html:(d,r,ctx)=>r||ctx?.buzzed?'':say('First to buzz says it aloud'),
+  ask:()=>({}),tell:()=>({}),html:(d,r,ctx)=>r||ctx?.buzzed?'':say(ctx?.typed?'First to buzz types the answer':'First to buzz says it aloud'),
   input(box,d,value,set,ctx){if(typeof ctx.buzz!=='function'){box.innerHTML='';return{update(){},stop(){}}}box.innerHTML='<button type="button" class="y-buzz">Buzz</button>';box.firstChild.onclick=()=>{fx('buzz');ctx.buzz()};return{update(){},stop(){}}},
   text:(d,v)=>v,mark:()=>null,marks:(q,l)=>Object.fromEntries(l.map(e=>[e.id,e.v?null:0])),pretend:(q,right)=>right?X(q).a:'No idea',sheet:()=>'line',
   ideas:['What is the only letter that isn’t in the name of any American state?','How many sides has a fifty pence piece?']});

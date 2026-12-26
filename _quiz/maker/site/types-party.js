@@ -314,7 +314,7 @@ const pics={
 // First to buzz says it aloud. The page draws the buzzer, or this does when it is given ctx.buzz
 kind({id:'buzzer',name:'Buzzer',hint:'First to buzz says it aloud',group:'Answer',icon:pics.buzzer,buzz:true,make:()=>({x:{a:''}}),
   edit(box,q,change){fields(box,q,change,x=>field('Answer','a',x.a,'maxlength="200"'))},check:q=>tidy(X(q).a)?[]:['There’s no answer yet'],words:q=>tidy(X(q).a),
-  ask:()=>({}),tell:()=>({}),html:(d,r,ctx)=>r||ctx?.buzzed?'':say('First to buzz says it aloud'),
+  ask:()=>({}),tell:()=>({}),html:(d,r,ctx)=>r||ctx?.buzzed?'':say(ctx?.typed?'First to buzz types the answer':'First to buzz says it aloud'),
   input(box,d,value,set,ctx){if(typeof ctx.buzz!=='function'){box.innerHTML='';return{update(){},stop(){}}}box.innerHTML='<button type="button" class="y-buzz">Buzz</button>';box.firstChild.onclick=()=>{fx('buzz');ctx.buzz()};return{update(){},stop(){}}},
   text:(d,v)=>v,mark:()=>null,marks:(q,l)=>Object.fromEntries(l.map(e=>[e.id,e.v?null:0])),pretend:(q,right)=>right?X(q).a:'No idea',sheet:()=>'line',
   ideas:['What is the only letter that isn’t in the name of any American state?','How many sides has a fifty pence piece?']});

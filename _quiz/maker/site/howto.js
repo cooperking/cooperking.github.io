@@ -44,7 +44,7 @@ const EG={
   higher:()=>({t:'Which weighs more?',x:{l:[{t:'A cat',v:'4'},{t:'A cow',v:'600'},{t:'A dog',v:'20'}],unit:'kg'},f:[{v:'',stage:1},{v:'h1',stage:1},{v:'h1',stage:2},{v:'h1 l2',stage:2}]}),
   glimpse:s=>({t:s.two?'What has changed?':'How many balloons were there?',f:[{h:`<img class="h-pic" src="${PIC[id('f')]}" alt="">`},{h:'<p class="h-gone">Gone</p>'},{h:'<p class="h-gone">Gone</p>',type:s.two?'':'3',in:1}]}),
   free:()=>({t:'Why is the sky up?',x:{a:''},f:[{v:''},{v:'Because it got'},{v:'Because it got tired of being down.'}]}),
-  buzzer:()=>({t:'What is the capital of Italy?',f:[{buzz:'Buzz',c:'ready'},{buzz:'Buzz',c:'ready down'},{buzz:'You’re first',c:'first',h:'<p class="h-say">Rome</p>'}]}),
+  buzzer:s=>({t:'What is the capital of Italy?',f:[{buzz:'Buzz',c:'ready'},{buzz:'Buzz',c:'ready down'},...(s?.typed?[{type:'Ro'},{type:'Rome',in:1}]:[{buzz:'You’re first',c:'first',h:'<p class="h-say">Rome</p>'}])]}),
   draw:()=>({t:'Draw a cat',f:[1,3,4,6].map(n=>({art:cat(n)}))}),
   sketch:()=>({t:'What is it?',f:[{who:UPS,secret:'A cat'},{who:UPS,art:cat(1)},{who:REST,art:cat(4),type:'A c'},{who:REST,art:cat(6),type:'A cat',in:1}]}),
   bluff:()=>({t:'Snails can sleep for how long?',x:{a:'Three years',more:['A month']},f:[{v:'A whole'},{v:'A whole summer'},{vote:''},{vote:'Three years'}]}),

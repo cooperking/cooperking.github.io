@@ -1271,7 +1271,7 @@ export class Quiz extends DurableObject {
     }
     // A mark on a question to come back to is allowed wherever its answer is
     const o = (await this.store.get('open') || []).find(o => o.id === r.replace(/^f-/, '')); if (r.startsWith('f-') && !['', '1'].includes(t)) return false;
-    return !!o && !(await this.store.get('seal'))?.[me.dev || me.pid]?.[r.replace(/^f-/, '') + '/' + q] && !await this.own(me, await this.by(r)) && Number.isInteger(q) && q >= 0 && q < o.k && (o.only === undefined || o.only === q) && !(r.startsWith('s-') && !['', '1', '2', '3'].includes(t));
+    return !!o && (!o.to || o.to === me.team) && !(await this.store.get('seal'))?.[me.dev || me.pid]?.[r.replace(/^f-/, '') + '/' + q] && !await this.own(me, await this.by(r)) && Number.isInteger(q) && q >= 0 && q < o.k && (o.only === undefined || o.only === q) && !(r.startsWith('s-') && !['', '1', '2', '3'].includes(t));
   }
   async answer(ws, me, m) {
     const s = this.store, r = String(m.r), q = m.q, team = me.team, k = r + '/' + q, key = `l:${team}/${k}`, shut = more => ws.send(JSON.stringify({ shut: { r, q, ...more } }));

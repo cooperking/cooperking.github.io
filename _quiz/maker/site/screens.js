@@ -354,7 +354,7 @@ function insides(f,code){
   // A page with the controls says what to do beside them
   if(f.both&&!f.ans&&(f.phase||'ask')==='ask'&&QZ.guide&&['draw','line','show','bluff','likely','poll','rather','would'].includes(f.y))return{h:'',told:false};
   // f.ctx is what the page knows of its own team: whether its controls are on this screen, whether it is up, and the words it was sent
-  const phase=f.phase||'ask',base={tv:document.body.classList.contains('tv'),small:innerWidth<=700,code,phase,open:+f.at||undefined,teams:f.teams||[],act:f.act,buzzed:f.buzz?.who||'',v:own(f.v)||Array.isArray(f.v)?f.v:undefined,seed:f.rid,...(own(f.ctx)?f.ctx:{}),...(f.both?{both:true}:{}),...(f.voting?{voting:true}:{})};const d=f.d??{},v=base.v,/* A drawing doesn't say what it is */bare_=f.y==='sketch',r=f.ans?f.r??{}:undefined;
+  const phase=f.phase||'ask',base={tv:document.body.classList.contains('tv'),small:innerWidth<=700,code,phase,open:+f.at||undefined,teams:f.teams||[],act:f.act,buzzed:f.buzz?.who||'',typed:!!f.buzz?.typed,v:own(f.v)||Array.isArray(f.v)?f.v:undefined,seed:f.rid,...(own(f.ctx)?f.ctx:{}),...(f.both?{both:true}:{}),...(f.voting?{voting:true}:{})};const d=f.d??{},v=base.v,/* A drawing doesn't say what it is */bare_=f.y==='sketch',r=f.ans?f.r??{}:undefined;
   const draw=(r,x)=>attempt(()=>k.html?.(d,r,{...base,...x}));
   // What a team votes on is on its buttons, so the screen above them shows only what the buttons don't
   if(f.voting&&v&&!r){const less=draw(r,{v,small:true});if(!/<(svg|img|canvas)/.test(less))return{h:less,told:false}}
@@ -362,15 +362,19 @@ function insides(f,code){
   const h=draw(r,{});return{h,told:!!r&&!!h&&!bare_&&(!!k.full||h!==draw(undefined,{}))};
 }
 const HAND='<svg class="hand" viewBox="0 0 100 100" aria-hidden="true"><path d="M8 80h84v12H8zM18 74a32 32 0 0 1 64 0z" fill="currentColor"/><path d="M44 30h12v14H44zM30 20h40v10H30z" fill="currentColor"/><path d="M12 34 4 26M88 34l8-8M50 12V2" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>';
+// What somebody who buzzed first typed, when it was wrong or there was nothing
+const NOPE=(x,bare)=>(bare?'':x.n+' ')+(x.pass?'didn’t know.':x.v?`said “${x.v}”. Not that.`:'ran out of time.');
 // The strip where the answer goes also says who is to do something: who buzzed, whose turn it is, or that a stake is wanted
 const VOTE={bluff:'Which one is true?',fib:'Which one is the fib?',sketch:''};
 function calling(f,own){
   // A page with a buzzer or votes of its own says it there
   if(f.ans||f.voting||f.ctx&&f.buzz)return'';const b=f.buzz,a=f.act,say=(c,big,small,i='')=>`<div class="call ${c}" role="status">${i}<div><b>${esc(big)}</b>${small?`<span>${esc(small)}</span>`:''}</div></div>`;
-  if(b?.who)return say('who',b.who,'buzzed first',HAND);
+  if(b?.who)return say('who',b.who,b.type?'is typing the answer':'buzzed first',HAND);
   if(f.stake)return say('stake','Choose your stake','Get it right and it’s worth 1, 2 or 3 times the points. Get it wrong at 2 or 3 and you lose some.');
   if(a?.n&&f.y==='would')return'';if(a?.n&&!own)return say('act',`${a.n}, you’re up`,'The words are on your screens. Everyone else, guess.');
-  if(b?.on&&(!own||b.out?.length))return say('ready','Buzz when you know',b.out?.length?`${many(b.out.length,'team is','teams are')} out of this one`:'',HAND);
+  if(b?.on&&(!own||b.out?.length))return say('ready','Buzz when you know',b.said?NOPE(b.said):b.out?.length?`${many(b.out.length,'team is','teams are')} out of this one`:'',HAND);
+  // Nobody is left to buzz
+  if(b?.said&&!b.on)return say('who',b.said.n,NOPE(b.said,true),HAND);
   return f.phase==='vote'&&!f.quiet&&VOTE[f.y]!==''?say('vote',VOTE[f.y]||'Vote for your favourite',VOTE[f.y]?'':'Not your own'):'';
 }
 // How many had it right, and who was quickest
@@ -689,7 +693,7 @@ const looks={
     w.lastElementChild.onclick=()=>{delete z.look;change?.();looks.edit(box,z,change);box.querySelector('button')?.focus()};draw();
   }
 };
-window.QZ=Object.assign(window.QZ||{},{looks,THEMES,theme,wear,art,ART,ART_NAMES,esc,hue,id,blank,blankR,blankQ,media,filled,each,ruled,ready,src,pass,render,API,PLATE,REACT,qr,tones,shrink,contrast,mix,clear,cards,lookOf:sceneOf,LETTERS,scene:drawing,badge:(k,c)=>badge(sceneOf(k),c),toys:k=>TOYS[sceneOf(k)]});
+window.QZ=Object.assign(window.QZ||{},{looks,nope:NOPE,THEMES,theme,wear,art,ART,ART_NAMES,esc,hue,id,blank,blankR,blankQ,media,filled,each,ruled,ready,src,pass,render,API,PLATE,REACT,qr,tones,shrink,contrast,mix,clear,cards,lookOf:sceneOf,LETTERS,scene:drawing,badge:(k,c)=>badge(sceneOf(k),c),toys:k=>TOYS[sceneOf(k)]});
 // The opening show's clock, in seconds: PRE of quiet for words before the music, SHORT where the short one begins in it, END where the dancing does
 {const PRE=25.8,END=PRE+33.6,SHORT=17.6;
 // How long the opening words last: each line has time to be read, up to the music's own quiet start

@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='69822823ed'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='2bb9382519'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('69822823ed'));
+if(q===l.search)l.replace(to('2bb9382519'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -17,7 +17,7 @@ let ready_=false;const where=k=>F?.guest()&&/^quiz-(team|place|answers)-/.test(k
 
 let U=null,F=null,D=null,A=null,W=null;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=69822823ed';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=2bb9382519';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -212,7 +212,7 @@ const open=id=>barred()&&id.replace(/^[bvs]-/,'')===frame.rid?undefined:(frame?.
 // Whether one question can be answered now. only: the one that is open, in a round that goes one at a time
 // sealed: the questions that were open when this device changed teams. They stay as they are
 let sealed=new Set();
-const can=(id,q)=>{const o=open(id);return!!o&&!sealed.has(id+'/'+q)&&+q<o.k&&(o.only===undefined||o.only===null||o.only===+q)};
+const can=(id,q)=>{const o=open(id);return!!o&&!sealed.has(id+'/'+q)&&+q<o.k&&(o.only===undefined||o.only===null||o.only===+q)&&(!o.to||o.to===me?.id)};
 // Whether a question was written by whoever made the quiz, in this device's own team. An answer to it isn't needed, and isn't scored
 const hersQ=(r,q)=>{const h=frame?.hers;return!!h&&!!me&&h.t===me.id&&!!h.l?.[String(r).replace(/^[fvs]-/,'')]?.includes(+q)};
 // Choices and questions seen so far, for the boxes on every page
@@ -256,7 +256,7 @@ function tiles(f){
   const u=$('root').querySelector('.opts'),l=opts[f.rid]?.[f.i];if(!u||!l)return;const d=document.createElement('div');
   d.className=u.className+' choose';d.dataset.r=f.rid;d.dataset.q=f.i;d.setAttribute('role','group');d.setAttribute('aria-label',about(f.rid,f.i));d.innerHTML=l.map(choice).join('')+'<i></i>';u.replaceWith(d);
 }
-const field=(r,q,label)=>kindAt(r,q)?yinBox(r,q,label):opts[r]?.[q]?`<div class="choose" role="group" aria-label="${esc(about(r,q))}" data-r="${esc(r)}" data-q="${q}">${label?`<span>${label}</span>`:''}${label&&frame?.k==='title'&&texts[r]?.[q]?`<p class="cq">${esc(texts[r][q])}</p>`:''}<div class="n${opts[r][q].length} ${opts[r][q].some(t=>t.length>16)?'long':''}">${opts[r][q].map(choice).join('')}</div><i></i></div>`
+const field=(r,q,label)=>kindAt(r,q)&&!kindAt(r,q).buzz?yinBox(r,q,label):opts[r]?.[q]?`<div class="choose" role="group" aria-label="${esc(about(r,q))}" data-r="${esc(r)}" data-q="${q}">${label?`<span>${label}</span>`:''}${label&&frame?.k==='title'&&texts[r]?.[q]?`<p class="cq">${esc(texts[r][q])}</p>`:''}<div class="n${opts[r][q].length} ${opts[r][q].some(t=>t.length>16)?'long':''}">${opts[r][q].map(choice).join('')}</div><i></i></div>`
   :`<label class="af">${label?`<span>${label}</span>`:''}<input data-r="${esc(r)}" data-q="${q}" maxlength="200" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${frame?.k==='q'?'done':'next'}" aria-label="${esc(about(r,q))}"><i></i></label>`;
 function fill(box){
   box.querySelectorAll('input[data-r]').forEach(i=>{if(document.activeElement!==i||TV&&!$('pad')&&pen!==i.dataset.r+'/'+i.dataset.q)i.value=my[i.dataset.r]?.[i.dataset.q]||'';mark(i)});
@@ -370,7 +370,7 @@ function sheet(){
   // Each question in a list has its box under it. Otherwise the boxes are in a sheet under the screen
   const list=!!o&&f.k==='all',q=f.k==='q'&&!f.ans,k=q&&f.rid?kindAt(f.rid,f.i):null,voting=q&&f.phase==='vote'&&able()&&can('v-'+f.rid,f.i)&&!!kindAt('v-'+f.rid,f.i),act=q&&f.act&&joined?f.act:null,ours=!!act&&act.team===me?.id;document.body.classList.toggle('inline',list);
   if(list){document.querySelectorAll('#root .recap li').forEach((li,i)=>{if(can(o.id,i)&&!li.querySelector('.af,.choose,.yin,.jump'))li.insertAdjacentHTML('beforeend',inList(o.id,i,''))});mount('root');fill($('root'))}
-  const tile=$('root').querySelector('.opts.choose'),asks=!!o&&!list&&!tile&&(f.k==='title'?!!f.boxes:q&&can(f.rid,f.i)&&!(ours&&!k)&&!['show','vote'].includes(f.phase)&&(!k||takes(k))),one=asks&&f.k==='q';here=asks||list||!!tile||voting;if(tile)fill($('root'));
+  const tile=$('root').querySelector('.opts.choose'),asks=!!o&&!list&&!tile&&(f.k==='title'?!!f.boxes:q&&can(f.rid,f.i)&&!(ours&&!k)&&!['show','vote'].includes(f.phase)&&(!k||takes(k)||typesIt(f))),one=asks&&f.k==='q';here=asks||list||!!tile||voting;if(tile)fill($('root'));
   const parts=[harkPart(f),able()&&barred()&&!f.ans?['bar'+(f.bar.n||[]).join(),`<p class="acting">${f.bar.top?'This round is for':'You’re out of this round. Still in:'} ${esc(QZ.typed.some(f.bar.n||[]))}.</p>`]:null,lastPart(f),jokerPart(f),stakePart(f),buzzPart(f),act&&!(ours&&k?.input)&&!(!ours&&k?.secret&&!(only&&secret))?actPart(act,ours):ours&&f.y!=='would'&&innerWidth>=1000&&!matchMedia('(pointer:coarse)').matches?['mind','<p class="acting">If other teams can see this screen, use a phone for this one.</p>']:null,voting?['vote'+f.rid+f.i,field('v-'+f.rid,f.i,kindAt(f.rid,f.i)?.voteInput?'':'Your vote')]:null,!asks?null:one?[JSON.stringify([o.id,f.i,k?.id,opts[o.id]?.[f.i]]),field(o.id,f.i,'')]
     :[JSON.stringify([o.id,o.k,o.only,opts[o.id],Object.values(ks[o.id]||{}).map(x=>x.y)]),`<div class="many ${Object.keys({...opts[o.id],...ks[o.id]}).length?'with':''}" style="--n:${Math.ceil(o.k/2)}">${Array.from({length:o.k},(_,i)=>can(o.id,i)?inList(o.id,i,i+1):'').join('')}</div>`],F?.part(f)||null].filter(Boolean),show=parts.length>0;
   document.body.classList.toggle('boxes',asks&&!one);document.body.classList.toggle('picks',!!tile||one&&!k&&!!opts[o.id]?.[f.i]);
@@ -381,7 +381,7 @@ function sheet(){
   flush();drawn=now;$('sheet').hidden=!show;$('sheet').classList.toggle('one',one||!asks);document.body.classList.toggle('kinded',big);document.body.classList.toggle('tall',big&&one&&!!k?.tall);
   $('sheet').innerHTML=parts.map(p=>p[1]).join('');
   mount('sheet');easel();fill($('sheet'));buzzed();sweep();$('sheet').scrollTop=0;guide();callButtons();F?.bar();shareOut();fitBuzz();
-  letters();if(one&&!usesKeys&&matchMedia('(hover:hover) and (pointer:fine)').matches&&layer()===document.body&&$('ctl').hidden)$('sheet').querySelector('.af input,.yin input:not([type]),.yin input[type=text]')?.focus({preventScroll:true});
+  letters();if($('pre')&&typesIt(f))ready__();else if(one&&!usesKeys&&matchMedia('(hover:hover) and (pointer:fine)').matches&&layer()===document.body&&$('ctl').hidden)$('sheet').querySelector('.af input,.yin input:not([type]),.yin input[type=text]')?.focus({preventScroll:true});
 }
 // A round whose questions are only read out: players who can't hear them can ask to see them
 let asked_=0;
@@ -402,7 +402,7 @@ function shareOut(){
   if(!c.contains('split')||H>480)return;const over=()=>s.scrollHeight>s.clientHeight+2;if(over())c.add('wide');if((over()||s.querySelector('.y-sort'))&&c.contains('cams'))c.add('room');
 }
 // ---- Answering with a television's remote. The letters (tv.js) are up for one box at a time, the one that is being looked at, and never type anywhere else
-const PLACES=['ms','cs','sheet','root'],PUZZLE=['vowels','jumble','letters','clues','first','blanks','trail'],SELF=['number','vowels','first','letters','clues','list','free','bluff','line','poll'],MANY=/^(in )?(about |roughly |exactly )?(how (many|much|old|long|far|tall|high|deep|heavy|fast|big)|(what|which) (year|age|number|score))\b/i;
+const PLACES=['ms','cs','sheet','root'],PUZZLE=['vowels','jumble','letters','clues','first','blanks','trail'],SELF=['buzzer','number','vowels','first','letters','clues','list','free','bluff','line','poll'],MANY=/^(in )?(about |roughly |exactly )?(how (many|much|old|long|far|tall|high|deep|heavy|fast|big)|(what|which) (year|age|number|score))\b/i;
 // A question's box, wherever the page has drawn it by now
 function boxAt(i){
   const y=i.closest('.yin'),{r,q}=(y||i).dataset,place=PLACES.find(p=>$(p).contains(i));if(!r||!place)return{r:'',find:()=>i.isConnected?i:null};
@@ -581,20 +581,22 @@ const jokerLine=()=>{const n=jokerAt();return n?`<p class="jline">${HAT}<span>Yo
 document.addEventListener('click',e=>{const b=e.target.closest?.('.joker .card');if(b)QZ.fx?.('tada')});
 
 // ---- The buzzer. quick: whoever the service says was first, before the quizmaster's screen confirms it
-let quick=null,buzzId='',buzzSent=false,buzzWho='';
+let quick=null,buzzId='',buzzSent=false,buzzWho='',early_=false;
+// In a quiz that runs itself: whether this team was first to buzz, and is to type the answer
+const typesIt=f=>!!f.buzz?.type&&!f.ans&&!!me&&f.buzz.type===me.id;
 function buzzPart(f){
   const b=f.k==='q'&&!f.ans?f.buzz:null;if(!b){quick=null;buzzSent=false;buzzId=buzzWho='';return null}
   const id=[f.rid,f.i,b.id].join('/'),who=b.who||'';if(id!==buzzId||buzzWho&&!who){quick=null;buzzSent=false}buzzId=id;buzzWho=who;
   if(quick&&(b.out||[]).includes(quick.id)){quick=null;buzzSent=false}
-  if(!joined||!able())return null;
+  if(!joined||!able())return null;if(typesIt(f)){if(!early_){QZ.fx?.('tada');tellSr('You’re first. Type your answer')}early_=true;return['first'+b.id,'<p class="acting b-first">You’re first. Type your answer.</p>']}early_=false;
   return['buzz','<div class="buzz"><button type="button" id="buzz"><b></b></button><p role="status"></p></div>',true];
 }
 function buzzed(){
   const w=$('sheet').querySelector('.buzz'),b=frame?.buzz;if(!w||!b)return;
   const who=quick?.n||b.who||'',mine=!!who&&(quick?quick.id===me?.id:who===me?.n),out=(b.out||[]).includes(me?.id),took=quick?.ms>0?` in ${(quick.ms/1000).toFixed(1)} seconds`:'';
-  const [s,t,p]=mine?['first','You’re first','Say your answer out loud']:who?['beaten',who,`Buzzed first${took}`]:out?['out','You’ve had your go','The others can still buzz. Sit back and look wise.']:buzzSent?['sent','Buzzed','Seeing who was first']:b.on?['ready','Buzz',TV?'First to buzz answers. Press OK.':usesKeys||!matchMedia('(pointer:coarse)').matches?'First to buzz answers. The space bar works too.':'First to buzz answers']:['wait','Wait for it','The buzzer opens in a moment'];
-  if(w.dataset.s===s+t)return fitBuzz();const was=w.dataset.s;w.dataset.s=s+t;w.className='buzz '+s;const e=w.querySelector('#buzz b');e.textContent=t;w.querySelector('p').textContent=p;fitBuzz();w.querySelector('#buzz')?.setAttribute('aria-disabled',s!=='ready');
-  if(was&&(mine||who)){QZ.fx?.(mine?'tada':'buzz');tellSr(mine?'You’re first. Say your answer out loud':`${who} buzzed first`)}
+  const nope=b.said&&!who?`${QZ.nope(b.said)} `:'',[s,t,p]=mine?['first','You’re first',b.typed?'Now type your answer':'Say your answer out loud']:who?['beaten',who,b.type||b.typed?`Buzzed first${took}, and is typing the answer`:`Buzzed first${took}`]:out?['out',b.said?.v&&!b.said.pass&&b.said.n===me?.n?'Not that':'You’ve had your go',b.on?'The others can still buzz. Sit back and look wise.':'Nobody is left. Here comes the answer.']:buzzSent?['sent','Buzzed','Seeing who was first']:b.on?['ready','Buzz',nope?`${nope}Your turn, if you know it.`:TV?'First to buzz answers. Press OK.':usesKeys||!matchMedia('(pointer:coarse)').matches?'First to buzz answers. The space bar works too.':'First to buzz answers']:['wait','Wait for it','The buzzer opens in a moment'];
+  if(w.dataset.s===s+t){const e=w.querySelector('p');if(e.textContent!==p)e.textContent=p;return fitBuzz()}const was=w.dataset.s;if(who&&!mine)ready__();w.dataset.s=s+t;w.className='buzz '+s;const e=w.querySelector('#buzz b');e.textContent=t;w.querySelector('p').textContent=p;fitBuzz();w.querySelector('#buzz')?.setAttribute('aria-disabled',s!=='ready');if(TV&&s==='ready'&&layer()===document.body)w.querySelector('#buzz').focus({preventScroll:true});
+  if(was&&(mine||who)){QZ.fx?.(mine?'tada':'buzz');tellSr(mine?`You’re first. ${b.typed?'Type your answer':'Say your answer out loud'}`:`${who} buzzed first`)}
 }
 // The name on the buzzer, as large as it goes on without breaking a word
 function fitBuzz(){const b=$('buzz'),e=b?.firstChild;if(e&&b.clientWidth)QZ.shrink(e,()=>e.scrollWidth>e.clientWidth+1||e.offsetHeight>b.clientHeight*.8,16)}
@@ -605,7 +607,12 @@ function buzzNow(){
 }
 $('sheet').addEventListener('load',()=>shareOut(),true);
 $('sheet').addEventListener('pointerdown',e=>{if(e.target.closest('#buzz')){e.preventDefault();buzzNow()}});
-$('sheet').addEventListener('click',e=>{if(e.target.closest('#buzz'))buzzNow()});
+$('sheet').addEventListener('click',e=>{if(!e.target.closest('#buzz'))return;buzzNow();if(buzzSent&&frame?.buzz?.typed&&!TV)ready__(true)});
+// A phone brings its keyboard up only for a press, so the press on the buzzer brings it up, and what is typed goes into the box as soon as it is there. Without on: into the box if there is one, and away
+function ready__(on){
+  let e=$('pre');if(on){if(e)return;e=document.createElement('input');e.id='pre';e.autocomplete='off';e.setAttribute('aria-label','Your answer');e.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0';document.body.append(e);e.focus({preventScroll:true});setTimeout(()=>ready__(),6000);return}
+  if(!e)return;const i=typesIt(frame||{})&&$('sheet').querySelector('.af input'),t=e.value;if(i){i.focus({preventScroll:true});if(t&&!i.value){i.value=t;i.dispatchEvent(new Event('input',{bubbles:true}))}}e.remove();
+}
 
 // ---- A word or picture that only one team may see. It stays covered until someone asks for it
 let secret=null,bare_=false;
@@ -667,11 +674,11 @@ const backs=QuizBack({hers:hersQ,half:(r,q)=>!!half[r+'/'+q],$,esc,tv:TV,frame:(
 $('mya').onclick=()=>me?backs.open():pickTeam();
 $('mya2').onclick=()=>$('mya').onclick();$('hb2').onclick=()=>howdo(true);$('say2').onclick=()=>$('say').onclick();
 // A question that can be answered later can be marked while it is on the screen
-const markable=()=>{const f=frame;return!!f&&able()&&f.k==='q'&&!f.ans&&!!f.rid&&can(f.rid,f.i)&&takes(kindAt(f.rid,f.i))},returns=()=>open(frame.rid).only===undefined;
+const markable=()=>{const f=frame;return!!f&&able()&&f.k==='q'&&!f.ans&&!!f.rid&&can(f.rid,f.i)&&(takes(kindAt(f.rid,f.i))||typesIt(f))},returns=()=>open(frame.rid).only===undefined;
 // A question that can't be come back to is skipped instead: it stays as it is, and the others don't wait for this team
 function skipped_(on=!backs.flagged(frame.rid,frame.i),quiet){
   if(!markable())return;if(returns()){if(on!==backs.flagged(frame.rid,frame.i))backs.flag(frame.rid,frame.i);return}
-  answer('f-'+frame.rid,frame.i,on?'1':'',true);if(!quiet)U?.say(on?'Skipped. You can still answer until the quiz goes on':'Not skipped any more');backs.refresh();counted();callButtons();
+  answer('f-'+frame.rid,frame.i,on?'1':'',true);if(!quiet&&!typesIt(frame))U?.say(on?'Skipped. You can still answer until the quiz goes on':'Not skipped any more');backs.refresh();counted();callButtons();
 }
 $('later').onclick=()=>skipped_();
 // The last chance before answers: what this team still has to do
@@ -1330,12 +1337,12 @@ const choices=()=>[...(QZ.pad?.isOpen()?[...QZ.pad.box().querySelectorAll(docume
 let usesKeys=TV;
 // While there is nothing to do, a television shows only the quiz and the people. The first press after that brings the buttons back, with the highlight where it was
 let touched=Date.now(),used=null;
-const restless=()=>!joined||frame?.k==='hold'||frame?.k==='board'&&!!frame.last&&Date.now()-touched<60000||backs.count()>0||!only&&!!document.querySelector('.yin,.choose,.af')||!!document.querySelector('#u-after .u-ask')||layer()!==document.body||!$('front').hidden||!!QZ.pad?.isOpen()||!!$('spot')?.querySelector('button')||!!document.querySelector('#show .snd')||call?.state.deaf||!$('ask').hidden;
+const restless=()=>!joined||frame?.k==='hold'||frame?.k==='board'&&!!frame.last&&Date.now()-touched<60000||backs.count()>0||!only&&!!document.querySelector('.yin,.choose,.af,#buzz')||!!document.querySelector('#u-after .u-ask')||layer()!==document.body||!$('front').hidden||!!QZ.pad?.isOpen()||!!$('spot')?.querySelector('button')||!!document.querySelector('#show .snd')||call?.state.deaf||!$('ask').hidden;
 function calm(on){if(document.body.classList.contains('calm')===on)return;document.body.classList.toggle('calm',on);if(on){if(!$('tray').hidden)tray(false);document.activeElement?.blur()}else{const e=used;arrange();if(e?.isConnected&&choices().includes(e))e.focus();else choose()}arrange()}
 if(TV&&!preview){
   document.addEventListener('focusin',e=>{if(e.target.closest('#strip,#sheet,#root,#faces,#after'))used=e.target});
   setInterval(()=>calm(!restless()&&Date.now()-touched>12000),500);
-  addEventListener('keydown',e=>{touched=Date.now();if(!document.body.classList.contains('calm')||e.key==='Escape')return;calm(false);e.preventDefault();e.stopImmediatePropagation()},true);
+  addEventListener('keydown',e=>{touched=Date.now();if(!document.body.classList.contains('calm')||e.key==='Escape')return;calm(false);if($('buzz')?.getAttribute('aria-disabled')==='false'&&(e.key==='Enter'||e.keyCode===23))return;e.preventDefault();e.stopImmediatePropagation()},true);
   for(const t of ['pointermove','pointerdown'])addEventListener(t,()=>{touched=Date.now();calm(false)});
 }
 // Where the highlight starts on each screen: the thing there is to do, before the buttons that are always there
@@ -1370,6 +1377,8 @@ function step(k){
 addEventListener('keydown',e=>{
   if(preview||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='SELECT')return;
   const typing=['INPUT','TEXTAREA'].includes(e.target.tagName),bz=$('buzz');
+  // OK on a remote is the buzzer, wherever the frame was left, as long as the buzzer is open and nothing lies over it
+  if(TV&&bz&&!typing&&(e.key==='Enter'||e.keyCode===23)&&layer()===document.body&&bz.getAttribute('aria-disabled')==='false'&&(e.target===document.body||e.target===bz)){e.preventDefault();if(!e.repeat)buzzNow();return}
   // The space bar is a buzzer too
   if(bz&&!typing&&e.key===' '&&layer()===document.body&&!e.target.closest('button:not(#buzz),.yin')){e.preventDefault();if(!e.repeat)buzzNow();return}
   if(e.target.closest('.yin')&&(e.key==='Enter'||e.key===' '))return;

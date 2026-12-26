@@ -108,7 +108,7 @@ A kind is one object given to `QZ.kind()`. The pages use only the functions at t
 - `buzz`, `secret` (one team is shown the words), `photo`, `live`, `tall`, `whole`, `full`, `single`, `auto` and `pointless` say how the pages treat it.
 - `pretend`, `pretendUp` and `pretendVote` answer for the teams of a rehearsal.
 
-A question's screen carries `y`, `d`, `r`, `stage`, `phase`, `v` (the gallery), `buzz {on,who,id,out}` and `act {team,n}`.
+A question's screen carries `y`, `d`, `r`, `stage`, `phase`, `v` (the gallery), `buzz {on,who,id,out,typed,type,said}` and `act {team,n}`.
 
 ## Playing on your own
 
@@ -221,6 +221,7 @@ They are under the same switch as Play with friends, inside the same tenth. `KEP
 - **Near answers** are put to a quizmaster who plays while everyone looks at the answer, on a card over their own page (`nearly()`, `judge()`, `nearCard()`). One that nobody has looked at by the next question earns the fairest guess (`guess()`): right when it says enough to be the answer, half when it is close, otherwise nothing. The team and the scores say that it is a guess. It can be changed until the end, and after it. One word that begins like the answer and ends otherwise, French for France, is put to them as well, and so is Welsh for Wales, from a short list (`kin()`, `PEOPLE`).
 - **Nobody has won while an answer that could change the first three is unmarked** (`undecided()`). The last scores wait 40 seconds for the maker, or 8 when none of their pages is there, and then take the fairest guess and say so. When a quizmaster runs the quiz, they are asked before it goes on.
 - With "It runs itself and I play", Start opens the players' page (`goPlay()` in `run.js`, `goNow()` in `play.js`), with Pause and Skip at its foot. The controls stay in `#ctl` out of sight. The two talk by `postMessage`, on the same address only: `{do}` goes in (`pressed` in `run.js`) and `{running, run, open, shut}` comes out (`tellUp()`). `run` holds what the line at the foot says, never an answer; `near` in it is an answer to judge, once it has been shown.
+- **A buzzer question is typed** (`types_()`, `typing_()`), because nobody hears an answer that is said. The one who was first has the only box: its entry in `open` has `to`, a team's id, which `takes()` in the Worker and `can()` in `play.js` both keep to. It has `TYPING` seconds, and `letters_()` adds more while letters come, up to `MOST`. `judged()` marks it as `guess()` would, with near enough as right. After a wrong one, nothing, or Skip, `wrong()` opens the buzzer again for the rest, and `buzz.said` in the frame is what was said. When nobody is left the answer is shown.
 - `latecomers` on a quiz says what a team starts with that joins after a round's answers, when the quiz runs itself: 'avg', which new quizzes have, or 'zero'. When a quizmaster runs it they are asked, once for each. `latecomers()` in `union-run.js` does both.
 
 ## A television
@@ -496,6 +497,7 @@ Against a local copy only. Each takes part of a test's name to run just that one
 - `node maker/tests/docs.mjs`: the guide and the technical manual against the code: words that are on a screen, links, limits, every kind of question, and the worked example, which it runs. Run it after changing a word on a screen, a limit or a kind.
 - `python3 maker/tests/pictures.py`: takes the guide's pictures again.
 - `python3 maker/tests/writing.py`: answers that are being written, on a phone, a laptop and a television, in a quiz that runs itself and one run by hand.
+- `python3 maker/tests/buzz.py`: buzzers in a quiz that runs itself, on a phone, a laptop and a television.
 - `node maker/tests/joining.mjs`: joining a team takes its yes, and every way somebody might try to see a team's answers without one, asked of the service itself. `python3 maker/tests/joining.py` does the same in browsers. Run both, `door.mjs`, `run.mjs` and `own.py` after any change to joining. `mates.py` is what the browser tests use to be let into a team.
 - `python3 maker/tests/here.py`: the row of who is here, coming late and leaving.
 - `python3 maker/tests/everywhere.py`: every kind of question on the pages with many at once (All questions, My answers, the results), measured on five screens: nothing over an edge, cut off or left out.

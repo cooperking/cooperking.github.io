@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='69822823ed'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='2bb9382519'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('69822823ed'));
+if(q===l.search)l.replace(to('2bb9382519'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The "How it works" screen: up to four lines, and a small phone that shows the kind of question being answered.
@@ -52,7 +52,7 @@ const EG={
   higher:()=>({t:'Which weighs more?',x:{l:[{t:'A cat',v:'4'},{t:'A cow',v:'600'},{t:'A dog',v:'20'}],unit:'kg'},f:[{v:'',stage:1},{v:'h1',stage:1},{v:'h1',stage:2},{v:'h1 l2',stage:2}]}),
   glimpse:s=>({t:s.two?'What has changed?':'How many balloons were there?',f:[{h:`<img class="h-pic" src="${PIC[id('f')]}" alt="">`},{h:'<p class="h-gone">Gone</p>'},{h:'<p class="h-gone">Gone</p>',type:s.two?'':'3',in:1}]}),
   free:()=>({t:'Why is the sky up?',x:{a:''},f:[{v:''},{v:'Because it got'},{v:'Because it got tired of being down.'}]}),
-  buzzer:()=>({t:'What is the capital of Italy?',f:[{buzz:'Buzz',c:'ready'},{buzz:'Buzz',c:'ready down'},{buzz:'You’re first',c:'first',h:'<p class="h-say">Rome</p>'}]}),
+  buzzer:s=>({t:'What is the capital of Italy?',f:[{buzz:'Buzz',c:'ready'},{buzz:'Buzz',c:'ready down'},...(s?.typed?[{type:'Ro'},{type:'Rome',in:1}]:[{buzz:'You’re first',c:'first',h:'<p class="h-say">Rome</p>'}])]}),
   draw:()=>({t:'Draw a cat',f:[1,3,4,6].map(n=>({art:cat(n)}))}),
   sketch:()=>({t:'What is it?',f:[{who:UPS,secret:'A cat'},{who:UPS,art:cat(1)},{who:REST,art:cat(4),type:'A c'},{who:REST,art:cat(6),type:'A cat',in:1}]}),
   bluff:()=>({t:'Snails can sleep for how long?',x:{a:'Three years',more:['A month']},f:[{v:'A whole'},{v:'A whole summer'},{vote:''},{vote:'Three years'}]}),

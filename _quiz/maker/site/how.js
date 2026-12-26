@@ -47,7 +47,7 @@ const SAY={
   higher:()=>({do:'Press Higher or Lower.',tip:'You can’t change it once the figure is showing.',host:'Wait for everyone, then press Show the figure.'}),
   glimpse:s=>({do:'Look closely. The picture won’t stay.',tip:`${s.secs?`You have ${s.secs} seconds. `:''}${s.two?'Then spot what has changed.':'Then type what you remember.'}`,host:'Check that everyone is looking before you go on.'}),
   free:()=>({do:'Answer in your own words.',tip:'The quizmaster decides what it’s worth.',host:'Read the answers out, and give each one a mark.'}),
-  buzzer:(s,o)=>({do:o.tv?'Press OK the moment you know.':'Press the buzzer the moment you know.',tip:'Then say your answer out loud.',host:'Read it out, then press Open the buzzers.'}),
+  buzzer:(s,o)=>({do:o.tv?'Press OK the moment you know.':'Press the buzzer the moment you know.',tip:o.typed?'Then type your answer. If it’s wrong, the others can buzz.':'Then say your answer out loud.',host:'Read it out, then press Open the buzzers.'}),
   draw:s=>({do:'Draw it on your screen.',tip:BY[s.by]||'It doesn’t have to be good.',host:upTo[s.by]||upTo.vote}),
   sketch:(s,o)=>({do:o.role==='up'?'Draw your secret. No letters or numbers.':o.role==='rest'?'Type what it is as soon as you know.':`One ${o.one} draws a secret. Everyone else guesses.`,tip:'Guess it and you both score.',host:'Choose who draws and send them the words. Then start the countdown.'}),
   bluff:()=>({do:'Make up an answer that sounds true.',tip:'Then find the real one. You score for that, and for fooling people.',host:'When they’re in, press Start the vote.'}),
@@ -90,7 +90,7 @@ function how(q,o={}){
 const words=['no','one','two','three','four','five','six','seven','eight','nine','ten'],points=n=>`${n} ${n===1?'point':'points'}`;
 const staysOpen=r=>QZ.staysOpen?!!QZ.staysOpen(r):!!r?.late;
 function howRound(r,z={},o={}){
-  const Q=(r?.q||[]).filter(own),u=r?.rules||{},aloud=o.aloud??(z.answers==='aloud'),paper=!aloud&&(o.paper??(z.answers==='paper')),O={paper,aloud,exact:!!u.exact,alone:o.alone??z.sides==='people',tv:o.tv,solo:o.solo,round:true},l=[],add=(at,weight,t)=>{if(t&&!l.some(x=>x.t===t))l.push({at,weight,t})};
+  const Q=(r?.q||[]).filter(own),u=r?.rules||{},aloud=o.aloud??(z.answers==='aloud'),paper=!aloud&&(o.paper??(z.answers==='paper')),O={paper,aloud,typed:!!o.typed,exact:!!u.exact,alone:o.alone??z.sides==='people',tv:o.tv,solo:o.solo,round:true},l=[],add=(at,weight,t)=>{if(t&&!l.some(x=>x.t===t))l.push({at,weight,t})};
   const ids=[...new Set(Q.map(kindId))],each=safe(()=>QZ.each(r),true),one_=safe(()=>QZ.order.solo(r),each||!!(u.now||u.out||u.secs||u.speed||u.stake)),tight=safe(()=>QZ.order.tight(r),!!(u.now||u.out||u.secs||u.speed||u.stake)),straight=safe(()=>QZ.order.straight(r),!!(u.now||u.out)),all=Q.map(q=>how(q,O)),one=k=>new Set(all.map(h=>h[k])).size===1?all[0][k]:'';
   if(ids.length===1){
     add(1,9,ids[0]==='text'&&!one_&&!O.solo&&!aloud?paper?'Listen to each question, and write your answers on paper.':'Listen to each question, and type your answer beside its number.':one('do')||how(ids[0],O).do);
