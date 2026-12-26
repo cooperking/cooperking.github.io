@@ -2069,6 +2069,7 @@ async function gWeekly(env) {   // Monday morning: the week's Movies of the Day,
 // ---- Grifflix's members
 const G_INVITE_USES = 5, G_INVITE_DAYS = 30, G_ORIGIN = 'https://cooperking.github.io';
 const G_ORIGINS = ['https://grifflix.co.uk', 'https://admin.grifflix.co.uk', 'https://cooperking.github.io'], G_FROM = /^https:\/\/(cooperking\.github\.io|(admin\.)?grifflix\.co\.uk)(\/|$)/;
+const G_QUIZ = /^https:\/\/griffquiz\.com(\/|$)/;
 function gOrigin(request) { const o = request.headers.get('Origin') || ''; return G_ORIGINS.includes(o) ? o : G_ORIGIN; }   // (Grifflix's page on either address)
 // Grifflix on grifflix.co.uk: its pages from GitHub Pages (/grifflix/ there), at the root here: / the page, /admin its admin page,
 // /sw.js its service worker (so it covers the whole site), the rest as on the site (/grifflix/... as it is, else under /grifflix/)
@@ -2753,15 +2754,16 @@ async function gMusicGet(request, url, env) {
 }
 async function gFontGet(request, url, env) {   // /gf/<name>: only for Grifflix's own pages (and its apps, which show them)
   const name = url.pathname.slice(4).toLowerCase(), from = request.headers.get('Origin') || request.headers.get('Referer') || '';
-  if (from && !G_FROM.test(from)) return new Response('Not here.', { status: 403 });
+  const quiz = G_QUIZ.test(from), origin = quiz ? 'https://griffquiz.com' : gOrigin(request);   // (Griffquiz's pages have the two Futura files and nothing else)
+  if (from && !G_FROM.test(from) && !(quiz && /^futura-(book|bold)-webfont\.woff2?$/.test(name))) return new Response('Not here.', { status: 403 });
   if (name === 'list') {   // (the names of the fonts kept, so a page uses whichever were sent, however they're named: A24's, John, 20 Nov 2026)
     const list = await env.MEDIA.list({ prefix: 'grifflix/fonts/' }).catch(() => ({ objects: [] }));
     return new Response(JSON.stringify({ fonts: (list.objects || []).map(o => o.key.slice(15)) }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': gOrigin(request), Vary: 'Origin' } });
   }
   if (!/^[a-z0-9-]{1,60}\.(woff2|woff)$/.test(name)) return new Response('Not here.', { status: 404 });
   const o = await env.MEDIA.get('grifflix/fonts/' + name).catch(() => null);
-  if (!o) return new Response('Not here.', { status: 404, headers: { 'Access-Control-Allow-Origin': gOrigin(request), Vary: 'Origin' } });
-  return new Response(o.body, { headers: { 'Content-Type': name.endsWith('2') ? 'font/woff2' : 'font/woff', 'Cache-Control': 'public, max-age=2592000', 'Access-Control-Allow-Origin': gOrigin(request), Vary: 'Origin' } });
+  if (!o) return new Response('Not here.', { status: 404, headers: { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } });
+  return new Response(o.body, { headers: { 'Content-Type': name.endsWith('2') ? 'font/woff2' : 'font/woff', 'Cache-Control': 'public, max-age=2592000', 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } });
 }
 // Grifflix's link pages (a day's film, a month, the calendar, an invitation), in its own branding (John, 10 Nov 2026): the month's
 // colour, the GRIFFLIX logo in its ink, the title in Grifflix Display, a line of Caslon, the card, a square-edged button
