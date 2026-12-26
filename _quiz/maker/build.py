@@ -53,8 +53,9 @@ if new:
     for n in os.listdir(out):
         if n.endswith(('.js','.css','.json')):shutil.copy(os.path.join(out,n),far)
     rest(out,NEW,OLD,WHERE['service'],STEP)
+# The short address a television's Downloader is given. A television gets the app; a phone or a computer gets the steps
 os.makedirs(os.path.join(out,'tv'))
-open(os.path.join(out,'tv','index.html'),'w',encoding='utf-8').write('<!DOCTYPE html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quizzes for Fire TV</title><meta http-equiv="refresh" content="0;url=../tv.apk"><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#cf3219;color:#fff;font:700 22px/1.4 sans-serif;text-align:center"><p>Getting Quizzes for Fire TV…<br><a style="color:#fff" href="../tv.apk">Download it here</a> if it doesn’t start.</p></html>')
+open(os.path.join(out,'tv','index.html'),'w',encoding='utf-8').write(named('<!DOCTYPE html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>@SITE@ on a television</title><noscript><meta http-equiv="refresh" content="0;url=../tv.apk"></noscript><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#cf3219;color:#fff;font:700 22px/1.4 sans-serif;text-align:center"><p id="p">Getting the quiz for Fire TV…<br><a style="color:#fff" href="../tv.apk">Download it here</a> if it doesn’t start.<br><br><a style="color:#fff" href="../television.html">How to put it on a television</a></p><script>location.replace(/\\bAFT[A-Z0-9]|Android TV|Google ?TV|BRAVIA|Downloader/i.test(navigator.userAgent)||/Android/.test(navigator.userAgent)&&!navigator.maxTouchPoints?"../tv.apk":"../television.html")</script></html>'))
 for n in ('index.html','solo.html') if tv else ():
     t=open(os.path.join(out,n),encoding='utf-8').read()
     assert t.count('<meta charset="utf-8">')==1
