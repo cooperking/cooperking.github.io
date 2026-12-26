@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='f863cfa1be'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='73599cb550'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('f863cfa1be'));
+if(q===l.search)l.replace(to('73599cb550'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Opening words in silence, then the opening show: scenes and music run from one clock
@@ -60,7 +60,7 @@ const up=(f,s)=>f*2**(s/12);
 const CUP='<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M30 26H8q0 34 32 38M90 26h22q0 34-32 38" fill="none" stroke="#c98a0c" stroke-width="8"/><path d="M26 12h68q2 58-34 62-36-4-34-62z" fill="#f6b91c"/><path d="M76 12h18q2 58-34 62 20-14 16-62z" fill="#d9990f"/><path d="M36 20q0 28 10 40" stroke="#fff2c0" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="12" rx="34" ry="5" fill="#ffd968"/><path d="M54 72h12v16H54z" fill="#c98a0c"/><path d="M38 88h44l6 12H32z" fill="#f6b91c"/><path d="M26 100h68v14H26z" fill="#1c1420"/><path d="m60 26 5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#fff"/></svg>';
 function stop(){if(!run)return;run.quiet?.();run.dead=true;run.hush?.();run.el.remove();run=null}
 
-const MEDAL=(n,c,d)=>`<svg class="medal" viewBox="0 0 100 120" aria-hidden="true"><path fill="#cf3219" d="M22 2h24l12 44H36z"/><path fill="#fff" d="M78 2H54L42 46h22z"/><circle cx="50" cy="78" r="38" fill="${c}"/><circle cx="50" cy="78" r="29" fill="none" stroke="${d}" stroke-width="4"/><text x="50" y="93" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="42" fill="#1c1420">${n}</text></svg>`;
+const MEDAL=(n,c,d)=>`<svg class="medal" viewBox="0 0 100 120" aria-hidden="true"><path fill="#cf3219" d="M22 2h24l12 44H36z"/><path fill="#fff" d="M78 2H54L42 46h22z"/><circle cx="50" cy="78" r="38" fill="${c}"/><circle cx="50" cy="78" r="29" fill="none" stroke="${d}" stroke-width="4"/><text x="50" y="93" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="42" fill="#1c1420">${n}</text></svg>`;
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),QZ=window.QZ;
 const {lead,length}=QZ.opening;
 // The quiz this page is showing, from its address

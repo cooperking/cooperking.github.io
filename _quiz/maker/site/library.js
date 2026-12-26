@@ -142,21 +142,21 @@ async function make(id,title,again){
     const q=mine.length?mine:some(free.length<n?[...free,...mix(others).slice(0,n-free.length)]:free,n,had);had.push(...q);
     return{...round(ps[0],q),c:i%T,...(own.rules?{show:'each'}:{}),...copy(own)};
   });
-  if(s.order)z.order=copy(s.order).map(e=>e.k==='round'?{k:'round',id:z.rounds[e.r].id}:e.k==='answers'?{k:'answers',ids:e.r.map(r=>z.rounds[r].id)}:e.k==='interval'||e.k==='note'?{id:QZ.id(),...e}:e);
+  z.wrote='skip';if(s.order)z.order=copy(s.order).map(e=>e.k==='round'?{k:'round',id:z.rounds[e.r].id}:e.k==='answers'?{k:'answers',ids:e.r.map(r=>z.rounds[r].id)}:e.k==='interval'||e.k==='note'?{id:QZ.id(),...e}:e);
   return z;
 }
 
 // ---- The chooser
 const CSS=`
-.lib{display:grid;gap:14px;font:500 17px/1.4 Gabarito,"Trebuchet MS",sans-serif;color:#17213b;text-align:left}.lib *{box-sizing:border-box;min-width:0}.lib [hidden]{display:none!important}
+.lib{display:grid;gap:14px;font:500 17px/1.4 var(--ui);color:#17213b;text-align:left}.lib *{box-sizing:border-box;min-width:0}.lib [hidden]{display:none!important}
 .lib :is(h2,h3,p,ul,ol){margin:0;padding:0;border:0}.lib :is(ul,ol){list-style:none}.lib h2{font-size:28px;line-height:1.1;font-weight:800}.lib h2:focus{outline:0}
-.lib .lib-b{font:700 16px/1.15 Gabarito,"Trebuchet MS",sans-serif;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#17213b17;color:#17213b;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin:0;width:auto}
+.lib .lib-b{font:700 16px/1.15 var(--ui);min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#17213b17;color:#17213b;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin:0;width:auto}
 .lib .lib-b:focus-visible,.lib input:focus-visible,.lib .lib-card:focus-visible{outline:3px solid #2667ff;outline-offset:2px}
 .lib .lib-go{background:#f6b91c;color:#1c1420;min-height:50px;font-size:18px;padding:0 20px}.lib .lib-go:disabled{opacity:.45;cursor:default}.lib .lib-link{background:none;color:#1747c4;padding:0 10px}.lib .lib-link:hover{background:#1747c414}
 .lib-moods{display:flex;flex-wrap:wrap;gap:6px}.lib .lib-moods .lib-b[aria-pressed=true]{background:#17213b;color:#fff}
-.lib .lib-sel{display:none;width:100%;min-height:48px;font:700 17px/1.2 Gabarito,"Trebuchet MS",sans-serif;border:2px solid #17213b2e;border-radius:9px;background:#fff;color:#17213b;padding:8px 12px}.lib .lib-sel:focus-visible{outline:3px solid #2667ff;outline-offset:1px}
+.lib .lib-sel{display:none;width:100%;min-height:48px;font:700 17px/1.2 var(--ui);border:2px solid #17213b2e;border-radius:9px;background:#fff;color:#17213b;padding:8px 12px}.lib .lib-sel:focus-visible{outline:3px solid #2667ff;outline-offset:1px}
 .lib-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}
-.lib .lib-card{width:100%;height:100%;min-height:92px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;align-content:center;align-items:center;text-align:left;font:500 16px/1.3 Gabarito,"Trebuchet MS",sans-serif;padding:12px 14px;background:#fff;color:#17213b;border:2px solid #17213b2e;border-radius:12px;cursor:pointer;margin:0;transition:transform .2s}
+.lib .lib-card{width:100%;height:100%;min-height:92px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;align-content:center;align-items:center;text-align:left;font:500 16px/1.3 var(--ui);padding:12px 14px;background:#fff;color:#17213b;border:2px solid #17213b2e;border-radius:12px;cursor:pointer;margin:0;transition:transform .2s}
 .lib .lib-card:hover{border-color:#17213b}.lib .lib-card:active{transform:scale(.98)}.lib-card i{width:56px;height:56px;border-radius:12px;padding:7px;background:var(--lc);display:block}.lib-card svg{width:100%;height:100%;display:block}.lib-card b{display:block;font-size:19px;line-height:1.15;font-weight:800}.lib-card span span{display:block;color:#4a546d;margin-top:3px}
 .lib-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.lib-about{color:#4a546d}
 .lib-qs{border-bottom:1px solid #17213b2e}.lib-q{border-top:1px solid #17213b2e;padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:start}

@@ -9,14 +9,14 @@ globalThis.WebSocketRequestResponsePair ||= class {};
 const { Quiz } = await import('../worker/worker.js'); await import('../worker/controls.js');
 const settle = async () => { for (let i = 0; i < 12; i++) await new Promise(r => real.setImmediate(r)); };
 const Q = (t, a) => ({ t, a, n: '', p: 1 }), WORDS = ['Lima', 'Cardiff', 'Oslo', 'Rome', 'Paris', 'Quito', 'Delhi', 'Cairo'];
-async function evening({ teams, rounds, each, by, says = (i, q) => i % 3 ? WORDS[q] : 'Lyon', tie = i => String(20 + i * 7) }) {
+async function evening({ teams, rounds, each, by, says = (i, q) => i % 3 ? WORDS[q] : 'Lyon', tie = i => String(20 + i * 7), flag = () => false, dead = {} }) {
   const quiz = { title: 'Evening', me: 'Ivy', theme: 'party', answers: 'phones', how: false, wait: true, between: true, cams: false, after: 2, intro: { on: false }, interval: { on: true, mins: 5, after: 2 }, win: { on: false }, auto: { on: true, read: 5, think: 30, tell: 8 }, rounds: Array.from({ length: rounds }, (_, r) => ({ id: 'rnd0000' + r, name: 'Round ' + (r + 1), c: r, art: r, show: 'each', ask: '', eg: [], bonus: null, q: Array.from({ length: each }, (_, q) => Q(`Question ${r + 1}.${q + 1}?`, WORDS[q])) })) };
   const map = new Map([['quiz', quiz], ['rev', 1], ['lock', 'x']]), paid = { alarms: 0, messages: 0, wrote: 0, read: 0, awake: 0, woken: 0, set: 0 }, socks = [], waits = []; let alarm = null, it = null, last = T, from = T;
   const row = (k, n) => { paid[k] += n; }, storage = {
     get: async k => { if (Array.isArray(k)) { row('read', k.length); return new Map(k.filter(x => map.has(x)).map(x => [x, copy(map.get(x))])); } row('read', 1); return copy(map.get(k)); }, put: async (k, v) => { const l = typeof k === 'string' ? [[k, v]] : Object.entries(k); for (const [x, y] of l) map.set(x, copy(y)); row('wrote', l.length); },
     delete: async k => { for (const x of [k].flat()) map.delete(x); row('wrote', [k].flat().length); }, list: async ({ prefix }) => { const l = [...map].filter(([k]) => k.startsWith(prefix)); row('read', Math.max(1, l.length)); return new Map(copy(l)); }, getAlarm: async () => alarm, setAlarm: async t => { alarm = +t; paid.set++; row('wrote', 1); }, deleteAlarm: async () => { alarm = null; }
   };
-  const ctx = { storage, waitUntil: p => waits.push(p), getWebSockets: () => socks.filter(s => s.readyState === 1), setWebSocketAutoResponse() {}, getWebSocketAutoResponseTimestamp: () => new Date(T) };
+  const ctx = { storage, waitUntil: p => waits.push(p), getWebSockets: () => socks.filter(s => s.readyState === 1), setWebSocketAutoResponse() {}, getWebSocketAutoResponseTimestamp: s => new Date(s.quiet || T) };
   const sock = a => { let att = a; const s = { readyState: 1, got: [], send(t) { s.got.push(JSON.parse(t)); }, close() { s.readyState = 3; }, serializeAttachment(x) { att = copy(x); }, deserializeAttachment: () => copy(att) }; socks.push(s); return s; };
   const awake = () => { if (!it) { it = new Quiz(ctx, {}); paid.woken++; from = T; } last = T; }, sleep = () => { if (it && !timers.length && T - last >= 10000) { paid.awake += last + 10000 - from; it = null; } };
   const does = async f => { awake(); await f(it); await settle(); while (waits.length) await waits.shift(); await settle(); }, say = (s, m) => { paid.messages++; return does(o => o.webSocketMessage(s, JSON.stringify(m))); };
@@ -30,15 +30,16 @@ async function evening({ teams, rounds, each, by, says = (i, q) => i % 3 ? WORDS
   const host = sock({ at: T, pid: 'h', key: 'k', dev: 'h', host: true, role: 'main' }), l = []; for (let i = 0; i < teams; i++) l.push(sock({ at: T, pid: 'p' + i, key: 'k', dev: 'p' + i, v: 1 }));
   await say(host, { ops: [[['order'], []], [['pos'], 'hold'], [['who'], 'main']], n: 1 }); for (let i = 0; i < teams; i++) await say(l[i], { join: { n: 'Team ' + (i + 1) } });
   await say(host, { ops: [[['pos'], 'rrnd00000'], [['on'], T], [['auto'], { on: true, self: 1 }]], n: 2 }); host.readyState = 3; await does(o => o.webSocketClose(host));
-  const start = T, used = process.cpuUsage(); let screens = 0, was = '', asked = ''; const seen = new Set();
+  // log: every screen, and when it came. dead: the phones that say nothing more once a question is up, by its number
+  const log = [], start = T, used = process.cpuUsage(); let screens = 0, was = '', asked = ''; const seen = new Set();
   while (T - start < 3 * 36e5) {
-    if (!await next()) break; const f = map.get('frame'), k = f && JSON.stringify([f.k, f.rid, f.i, f.h, !!f.ans, f.t]); if (k !== was) { was = k; screens++; }
+    if (!await next()) break; const f = map.get('frame'), k = f && JSON.stringify([f.k, f.rid, f.i, f.h, f.p, !!f.ans, f.t]); if (k !== was) { was = k; screens++; log.push([T, f]); for (const i in dead) if (f?.k === 'q' && f.i === dead[i] && !l[i].quiet) l[i].quiet = T; }
     // Everybody answers, with one stop on the way, and a few leave one out
-    if (f?.k === 'q' && !f.ans && f.open?.some(o => o.id === f.rid) && asked !== f.rid + f.i) { asked = f.rid + f.i; seen.add(asked); l.forEach((s, i) => { const t = by(i, f.i); if (t === null) return; at(t - 1500, () => say(s, { ans: { r: f.rid, q: f.i, t: 'Li', w: 1 } })); at(t, () => say(s, { ans: { r: f.rid, q: f.i, t: /^rnd/.test(f.rid) ? says(i, f.i) : tie(i) } })); }); }
+    if (f?.k === 'q' && !f.ans && f.open?.some(o => o.id === f.rid) && asked !== f.rid + f.i) { asked = f.rid + f.i; seen.add(asked); l.forEach((s, i) => { const t = by(i, f.i); if (t === null || l[i].quiet) return; if (flag(i, f.i)) return at(t, () => say(s, { ans: { r: 'f-' + f.rid, q: f.i, t: '1' } })); at(t - 1500, () => say(s, { ans: { r: f.rid, q: f.i, t: 'Li', w: 1 } })); at(t, () => say(s, { ans: { r: f.rid, q: f.i, t: /^rnd/.test(f.rid) ? says(i, f.i) : tie(i) } })); }); }
     if (f?.k === 'board' && f.last && !plan.length && !timers.length) break;
   }
   if (it) { paid.awake += last + 10000 - from; it = null; } const y = map.get('sync'), u = process.cpuUsage(used); timers = [];
-  return { paid, cpu: (u.user + u.system) / 1e6, screens, asked: [...seen].filter(k => /^rnd/.test(k)).length, ties: [...seen].filter(k => !/^rnd/.test(k)).length, minutes: Math.round((T - start) / 6000) / 10, y, pts: Object.keys(y.tn).map(t => Object.values(y.pts).reduce((n, p) => n + (p[t] || 0), 0)), end: map.get('frame')?.last === true, went: y.auto };
+  return { log, waits: l.map(s => s.got.filter(m => 'waits' in m).map(m => m.waits)), paid, cpu: (u.user + u.system) / 1e6, screens, asked: [...seen].filter(k => /^rnd/.test(k)).length, ties: [...seen].filter(k => !/^rnd/.test(k)).length, minutes: Math.round((T - start) / 6000) / 10, y, pts: Object.keys(y.tn).map(t => Object.values(y.pts).reduce((n, p) => n + (p[t] || 0), 0)), end: map.get('frame')?.last === true, went: y.auto };
 }
 const show = r => { const p = r.paid; console.log(`   ${r.minutes} minutes, ${r.screens} screens. Alarms: ${p.alarms} went off, ${p.set} set. Woken ${p.woken} times, awake ${(p.awake / 6e4).toFixed(1)} minutes (${(p.awake / 1000 * .128).toFixed(0)} GB-seconds). Requests: ${(p.alarms + p.messages / 20).toFixed(0)}, of which ${p.messages} messages at twenty to one. Rows: ${p.wrote} written, ${p.read} read. Processor: about ${r.cpu.toFixed(1)} seconds here.`); };
 {
@@ -48,4 +49,21 @@ const show = r => { const p = r.paid; console.log(`   ${r.minutes} minutes, ${r.
 }
 { const r = await evening({ teams: 2, rounds: 1, each: 2, by: () => 8000, says: (i, q) => WORDS[q], tie: () => '7' }); show(r); ok(r.end && r.ties === 12, 'when no question settles a tie it stays one, and it still gets to the end', [r.end, r.ties]); }
 { const r = await evening({ teams: 1, rounds: 1, each: 4, by: () => null }); show(r); ok(r.end && r.paid.alarms <= r.screens, 'with nobody answering every question runs its time and it still gets to the end', [r.end, r.paid.alarms, r.screens]); }
+// How long each question stayed up, in seconds
+const stayed = r => r.log.flatMap(([t, f], i) => f?.k === 'q' && !f.ans && r.log[i + 1] ? [Math.round((r.log[i + 1][0] - t) / 1000)] : []);
+{
+  const r = await evening({ teams: 3, rounds: 1, each: 5, by: () => 8000, says: (i, q) => WORDS[q], flag: (i, q) => i === 1 && q === 2 }), s = stayed(r); ok(Math.max(...s) < 14, 'a team that wants to come back to a question holds nobody up', s);
+}
+{
+  const r = await evening({ teams: 3, rounds: 1, each: 6, by: () => 8000, says: (i, q) => WORDS[q], dead: { 2: 1 } }), s = stayed(r), said = r.waits[0].filter(m => m?.l.length === 1 && m.s); ok(s[1] > 14 && Math.max(...s.slice(2)) < 14, 'a phone that has gone is waited for in that question, and in none after it', s);
+  ok(said.length === 2 && !said[0].go && said[1].go === 1, 'the others hear whom they are waiting for, and after ten seconds that they can go on', said);
+}
+{
+  // The last question has an answer that is only close, from a team that could win with it
+  const r = await evening({ teams: 4, rounds: 1, each: 4, by: () => 8000, says: (i, q) => i === 0 && q === 3 ? 'Rome or Milan' : WORDS[q] }), at = r.log.findIndex(([, f]) => f?.p === 'A last look at the marks'), next = r.log[at + 1];
+  ok(at > 0 && next[0] - r.log[at][0] >= 7000 && !r.log.slice(0, at + 1).some(([, f]) => f?.last && f.k === 'board'), 'nobody has won while an answer that could change it is still to be marked', r.log.map(([t, f]) => f?.k + ' ' + (f?.p || f?.h || f?.t)).slice(-6)); ok(/One answer has the fairest guess/.test(next?.[1]?.p) && r.log.at(-1)[1].guess === 1, 'then the fairest guess is taken, and said to be so', next?.[1]);
+}
+{
+  const r = await evening({ teams: 5, rounds: 1, each: 4, by: () => 8000, says: (i, q) => i < 4 ? WORDS[q] : q === 3 ? 'Rome and Milan' : 'Lyon' }); ok(!r.log.some(([, f]) => f?.p === 'A last look at the marks') && r.end, 'an answer that can’t change the first three holds nothing up');
+}
 console.log(bad ? `${bad} failed` : 'All passed'); process.exit(bad ? 1 : 0);

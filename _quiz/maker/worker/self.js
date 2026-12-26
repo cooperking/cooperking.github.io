@@ -18,7 +18,7 @@ export class Self {
     const link = this.link = { readyState: 1, send: t => this.say(JSON.parse(t)), close() {} }, whole = async () => { const m = await o.store.get(['quiz', 'rev', 'sync']); return structuredClone({ quiz: m.get('quiz'), rev: m.get('rev') || 1, sync: m.get('sync') || null, state: null, role: 'main', files: {}, masters: await o.names('') }); };
     const answer = (x, status = 200) => ({ ok: status < 400, status, json: async () => x });
     this.c = await quizControls({
-      unseen: true, reading: () => this.until > Date.now() ? this.until : 0, again: () => this.again(),
+      unseen: true, reading: () => this.until > Date.now() ? this.until : 0, again: () => this.again(), glance: at => this.glance(at), heard: team => o.lately(team ? { team } : { maker: true }),
       document: { getElementById: el, createElement: blank, addEventListener: no, querySelectorAll: () => [], querySelector: () => null, body: blank(), hidden: true, referrer: '', activeElement: null },
       location: { search: '?in=1', hash: '#AAAAA-aaaa-aaaa-aaaa', pathname: '/', href: 'https://quiz/', origin: '', reload: () => { this.gone = true; }, replace: no }, localStorage: quiet, sessionStorage: quiet, navigator: {}, history: { replaceState: no }, addEventListener: no, matchMedia: () => ({ matches: false, addEventListener: no }),
       setTimeout: (f, ms) => setTimeout(() => { if (!me.gone) try { f(); me.again(); } catch (e) { console.error(e); } }, ms), clearTimeout: t => clearTimeout(t), setInterval: no,
@@ -58,7 +58,9 @@ export class Self {
   }
   // A page reads this screen aloud, for about ms, or has finished
   reading(ms) { this.until = ms > 0 ? Date.now() + Math.min(ms, 45000) : 0; if (!this.until) this.steer('read'); }
+  // Another look that nothing depends on, and that the alarm doesn't stand behind
+  glance(at) { clearTimeout(this.look); this.look = at < Infinity ? setTimeout(() => this.again(), Math.max(0, at - Date.now()) + 5) : 0; }
   steer(k, ...v) { this.c.steer(k, ...v); this.again(); }
-  close() { this.gone = true; clearTimeout(this.timer); this.c?.close(); }
+  close() { this.gone = true; clearTimeout(this.timer); clearTimeout(this.look); this.c?.close(); }
 }
 export { NEAR, RESCUE };

@@ -9,7 +9,7 @@ const day=ms=>new Date(ms).toLocaleDateString('en-GB',{weekday:'long',day:'numer
 const maker=()=>{try{return!!localStorage.getItem('quiz-who')}catch{return false}},num=n=>Math.round(n*100)/100,{listed,points}=story;
 // The keys on this device, for whoever ran one of these
 const KEYS=(()=>{try{return Object.fromEntries((JSON.parse(localStorage.getItem('quiz-maker-mine'))||[]).filter(q=>!q.n).map(q=>[q.code,q.key]))}catch{return{}}})();
-const winners=e=>{if(e.never)return[];const w=e.rows.filter(r=>r.x&&/^Won /.test(r.x)&&String(r.p)==='1');if(w.length)return w.map(r=>r.n);const m=Math.max(0,...e.rows.map(r=>r.s));return m?e.rows.filter(r=>r.s===m).map(r=>r.n):[]};
+const winners=e=>{if(e.never)return[];const w=e.rows.filter(r=>r.x&&/^Won /.test(r.x)&&String(r.p)==='1');if(w.length)return w.map(r=>r.n);const l=e.rows.filter(r=>r.p!==''),m=Math.max(0,...l.map(r=>r.s));return m?l.filter(r=>r.s===m).map(r=>r.n):[]};
 const runners=e=>[...new Set([e.me,...(e.rounds||[]).map(r=>r.by)].map(n=>String(n||'').trim()).filter(Boolean))];
 const icon=d=>`<svg class="e-ic" viewBox="0 0 48 48" aria-hidden="true">${d}</svg>`;
 const L=QZ.lately,CUP=L.CUP.replace('l-cup','e-cup');
@@ -26,7 +26,7 @@ function item(x){
 }
 // Whether a question's answer in words says how it is scored and not what it is
 const loose=q=>{if(!q.y)return false;try{const k=QZ.kindOf(q);return['Everyone together','Up on your feet'].includes(k.group)&&!k.secret}catch{return false}};
-const pips=q=>q.of?`<p class="q-got">${q.of<=12?`<span aria-hidden="true">${'<i class="on"></i>'.repeat(q.got)}${'<i></i>'.repeat(q.of-q.got)}</span>`:''}${q.got===q.of?q.of>1?'Everyone got it':'Got it':!q.got?'Nobody got it':q.only?`Only ${esc(q.only)} got it`:`${q.got} of ${q.of} got it`}</p>`:'';
+const pips=q=>q.of?`<p class="q-got">${q.of<=12?`<span aria-hidden="true">${'<i class="on"></i>'.repeat(q.got)}${'<i></i>'.repeat(q.of-q.got)}</span>`:''}${q.got===q.of?q.of>1?'Everyone got it':'Got it':!q.got?'Nobody got it':q.only?`Only ${esc(q.only)} got it`:`${q.got} of ${q.of} got it`}${q.wrote?` ${esc(q.wrote)} wrote it`:''}</p>`:'';
 const shot=(e,id)=>id?`<img class="q-pic" loading="lazy" src="${esc(QZ.src(e.code,{k:'pic',id}))}" alt="" onerror="this.remove()">`:'';
 const question=(e,q)=>`<li>${shot(e,q.m)}<div><p class="q-t">${esc(q.t||({sound:'A sound to name',video:'A clip to name',film:'A film clip to name'})[q.k]||'A picture to name')}</p>${loose(q)||!q.a?'':`<p class="q-a">${esc(q.a)}</p>`}${q.n?`<p class="q-n">${esc(q.n)}</p>`:''}${e.never?'':pips(q)}</div>${shot(e,q.am)}</li>`;
 // Every round in the order its answers were given: what it did to the scores, and inside it everyone's points and its questions

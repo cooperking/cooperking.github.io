@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='f863cfa1be'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='73599cb550'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('f863cfa1be'));
+if(q===l.search)l.replace(to('73599cb550'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Ready-made rounds and quizzes. Each pack is a file of its own, library-ID.json, fetched when it is chosen
@@ -75,7 +75,7 @@ const got=new Map();
 function load(id){
   const p=PACKS.find(p=>p.id===id);if(!p)return Promise.reject(new Error('no pack '+id));
   if(!got.has(id)){
-    const w=fetch(`library-${id}.json?v=f863cfa1be`).then(r=>{if(!r.ok)throw new Error('pack '+r.status);return r.json()}).then(o=>o.q.filter(q=>!q.y||known(q.y)));
+    const w=fetch(`library-${id}.json?v=73599cb550`).then(r=>{if(!r.ok)throw new Error('pack '+r.status);return r.json()}).then(o=>o.q.filter(q=>!q.y||known(q.y)));
     got.set(id,w);w.catch(()=>got.delete(id));
   }
   return got.get(id).then(q=>({...p,q:copy(q).map(q=>({...q,pk:id}))}));
@@ -99,7 +99,7 @@ async function other(q,have){
 // The round a question came from, as it is there: nothing for one that somebody wrote or has changed
 let index;
 async function packOf(q){
-  index??=fetch('library-all.json?v=f863cfa1be').then(r=>r.json()).then(o=>new Map(Object.entries(o).flatMap(([id,l])=>l.map(x=>[QZ.qid(x),id])))).catch(()=>{index=undefined;return new Map()});
+  index??=fetch('library-all.json?v=73599cb550').then(r=>r.json()).then(o=>new Map(Object.entries(o).flatMap(([id,l])=>l.map(x=>[QZ.qid(x),id])))).catch(()=>{index=undefined;return new Map()});
   return(await index).get(QZ.qid(q))||'';
 }
 const kindIn=q=>q.y||(q.o?'choice':'text');
@@ -150,21 +150,21 @@ async function make(id,title,again){
     const q=mine.length?mine:some(free.length<n?[...free,...mix(others).slice(0,n-free.length)]:free,n,had);had.push(...q);
     return{...round(ps[0],q),c:i%T,...(own.rules?{show:'each'}:{}),...copy(own)};
   });
-  if(s.order)z.order=copy(s.order).map(e=>e.k==='round'?{k:'round',id:z.rounds[e.r].id}:e.k==='answers'?{k:'answers',ids:e.r.map(r=>z.rounds[r].id)}:e.k==='interval'||e.k==='note'?{id:QZ.id(),...e}:e);
+  z.wrote='skip';if(s.order)z.order=copy(s.order).map(e=>e.k==='round'?{k:'round',id:z.rounds[e.r].id}:e.k==='answers'?{k:'answers',ids:e.r.map(r=>z.rounds[r].id)}:e.k==='interval'||e.k==='note'?{id:QZ.id(),...e}:e);
   return z;
 }
 
 // ---- The chooser
 const CSS=`
-.lib{display:grid;gap:14px;font:500 17px/1.4 Gabarito,"Trebuchet MS",sans-serif;color:#17213b;text-align:left}.lib *{box-sizing:border-box;min-width:0}.lib [hidden]{display:none!important}
+.lib{display:grid;gap:14px;font:500 17px/1.4 var(--ui);color:#17213b;text-align:left}.lib *{box-sizing:border-box;min-width:0}.lib [hidden]{display:none!important}
 .lib :is(h2,h3,p,ul,ol){margin:0;padding:0;border:0}.lib :is(ul,ol){list-style:none}.lib h2{font-size:28px;line-height:1.1;font-weight:800}.lib h2:focus{outline:0}
-.lib .lib-b{font:700 16px/1.15 Gabarito,"Trebuchet MS",sans-serif;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#17213b17;color:#17213b;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin:0;width:auto}
+.lib .lib-b{font:700 16px/1.15 var(--ui);min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#17213b17;color:#17213b;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin:0;width:auto}
 .lib .lib-b:focus-visible,.lib input:focus-visible,.lib .lib-card:focus-visible{outline:3px solid #2667ff;outline-offset:2px}
 .lib .lib-go{background:#f6b91c;color:#1c1420;min-height:50px;font-size:18px;padding:0 20px}.lib .lib-go:disabled{opacity:.45;cursor:default}.lib .lib-link{background:none;color:#1747c4;padding:0 10px}.lib .lib-link:hover{background:#1747c414}
 .lib-moods{display:flex;flex-wrap:wrap;gap:6px}.lib .lib-moods .lib-b[aria-pressed=true]{background:#17213b;color:#fff}
-.lib .lib-sel{display:none;width:100%;min-height:48px;font:700 17px/1.2 Gabarito,"Trebuchet MS",sans-serif;border:2px solid #17213b2e;border-radius:9px;background:#fff;color:#17213b;padding:8px 12px}.lib .lib-sel:focus-visible{outline:3px solid #2667ff;outline-offset:1px}
+.lib .lib-sel{display:none;width:100%;min-height:48px;font:700 17px/1.2 var(--ui);border:2px solid #17213b2e;border-radius:9px;background:#fff;color:#17213b;padding:8px 12px}.lib .lib-sel:focus-visible{outline:3px solid #2667ff;outline-offset:1px}
 .lib-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}
-.lib .lib-card{width:100%;height:100%;min-height:92px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;align-content:center;align-items:center;text-align:left;font:500 16px/1.3 Gabarito,"Trebuchet MS",sans-serif;padding:12px 14px;background:#fff;color:#17213b;border:2px solid #17213b2e;border-radius:12px;cursor:pointer;margin:0;transition:transform .2s}
+.lib .lib-card{width:100%;height:100%;min-height:92px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;align-content:center;align-items:center;text-align:left;font:500 16px/1.3 var(--ui);padding:12px 14px;background:#fff;color:#17213b;border:2px solid #17213b2e;border-radius:12px;cursor:pointer;margin:0;transition:transform .2s}
 .lib .lib-card:hover{border-color:#17213b}.lib .lib-card:active{transform:scale(.98)}.lib-card i{width:56px;height:56px;border-radius:12px;padding:7px;background:var(--lc);display:block}.lib-card svg{width:100%;height:100%;display:block}.lib-card b{display:block;font-size:19px;line-height:1.15;font-weight:800}.lib-card span span{display:block;color:#4a546d;margin-top:3px}
 .lib-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.lib-about{color:#4a546d}
 .lib-qs{border-bottom:1px solid #17213b2e}.lib-q{border-top:1px solid #17213b2e;padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:start}

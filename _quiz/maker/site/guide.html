@@ -3,7 +3,7 @@
 <title>Guide to @SITE@</title>
 <meta name="robots" content="noindex,nofollow"><meta name="description" content="How to play a quiz, and how to make and run one.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="type.css?v=@VERSION@">
 <link rel="stylesheet" href="docs.css?v=@VERSION@">
 </head><body>
 <a class="skip" href="#text">Go to the text</a>
@@ -100,7 +100,7 @@
 <p>The steps are the same. A computer has room for the question and everyone’s pictures side by side, so it suits a team that shares one screen. Letter keys <kbd>A</kbd> to <kbd>F</kbd> choose an answer, and the space bar presses the buzzer.</p>
 <h4 id="p-telly">On a television</h4>
 <ul>
-<li><strong>Fire TV:</strong> open the Quizzes app and put in the code with the remote. To get the app, follow the steps on <a href="television.html">On your television</a>. They take about five minutes, once. The newest Fire TV sticks can’t have it, and that page says which those are.</li>
+<li><strong>Fire TV:</strong> open the Griffquiz app and put in the code with the remote. To get the app, follow the steps on <a href="television.html">On your television</a>. They take about five minutes, once. Without the app, open the home page in Silk, Amazon’s own browser.</li>
 <li><strong>Any other television with a browser:</strong> open the home page and put in the code.</li>
 <li><strong>Any television:</strong> connect a computer with a cable, or show the computer’s screen on it.</li>
 </ul>
@@ -161,7 +161,7 @@
 <h3 id="p-team">Team talk, messages and reactions</h3>
 <ul>
 <li><strong>Team talk.</strong> When the quizmaster turns it on, you hear only your own team and the quizmaster, and the other teams can’t hear you. A green line above the buttons says <b>Only your team can hear you</b>. It goes when everyone can hear everyone again.</li>
-<li><strong>Messages.</strong> Press <b>Message everyone</b> or <b>Message your team</b>, choose <b>Everyone</b> or <b>My team</b>, type and press <b>Send</b>. The quizmaster can take a message down, and can turn messages off for the whole quiz.</li>
+<li><strong>Messages.</strong> Press <b>Message everyone</b> or <b>Message your team</b>, choose <b>Everyone</b> or <b>My team</b>, type and press <b>Send</b>. While a question can be answered, a message to everyone that could be somebody’s answer, right or wrong, waits until the question has closed. One to your team goes at once. The quizmaster can take a message down, and can turn messages off and on for everybody.</li>
 <li><strong>Reactions.</strong> Press <b>React</b> and pick one. It floats up on every screen with your name.</li>
 </ul>
 
@@ -190,7 +190,7 @@
 <tr><td>Pictures freeze or stop</td><td>A slow connection. Sound comes first, so pictures shrink and then stop.</td><td>They come back by themselves. <b>Hide everyone</b> also helps.</td></tr>
 <tr><td><b>The call is full. You can still play the quiz.</b></td><td>A call holds 40 devices.</td><td>Play without it, or share a screen with somebody.</td></tr>
 <tr><td>You have to go</td><td></td><td>Press <b>More</b>, then <b>Leave the quiz</b>. Your points stay, nobody waits for you, and the same link has the results afterwards.</td></tr>
-<tr><td>You’re in the wrong team</td><td>The name was typed differently.</td><td>Press <b>More</b>, then <b>Change team</b>. If others are in the team you choose, one of them presses <b>Yes</b>, or the quizmaster does. The question that’s open stays as it was, and you answer together from the next one.</td></tr>
+<tr><td>You’re in the wrong team</td><td>The name was typed differently.</td><td>Press <b>More</b>, then <b>Change team</b>. If others are in the team you choose, one of them presses <b>Yes</b>, or the quizmaster does. If nobody from that team is here, somebody in another team, in another home, can say that it’s you, and everybody is told who said so. The question that’s open stays as it was, and you answer together from the next one.</td></tr>
 <tr><td>A television is blank or very slow</td><td>Its browser is too old.</td><td>Connect a computer to it, or use a Fire TV stick.</td></tr></tbody></table></div>
 </section>
 
@@ -229,7 +229,7 @@
 <tr><td><b>Music or pictures</b></td><td>A music round and a picture round</td></tr>
 <tr><td><b>Just for talking</b></td><td>Questions with no scores and no winner</td></tr></tbody></table></div>
 <p>The last seven are under <b>More ideas</b>. Then give it a name, say whether you’re playing too, choose a look and press <b>Make it</b>.</p>
-<p><a id="q-play-too"></a><strong>Are you playing too?</strong> With <b>Yes</b>, the quiz runs itself and you answer like everybody else. The answers to ready-made questions stay covered while you make it. You can change it later at the top of <b>How it’s played</b>.</p>
+<p><a id="q-play-too"></a><strong>Are you playing too?</strong> With <b>Yes</b>, the quiz runs itself and you answer like everybody else. The answers to ready-made questions stay covered while you make it. Questions you wrote yourself don’t count for you: for those you get what the others got on average, so that the table is fair. You can change both later at the top of <b>How it’s played</b>.</p>
 <p>Three other ways to begin:</p>
 <ul>
 <li><b>Choose a ready-made quiz</b> comes with questions already written.</li>
@@ -374,7 +374,8 @@
 <div class="scroll"><table class="set"><thead><tr><th>Setting</th><th>What it does</th><th>At first</th><th>Needs</th></tr></thead><tbody>
 <tr><th scope="row"><b>Give everyone a joker</b></th><td>Each team can double its points in one round of the quiz, chosen before that round starts.</td><td>Off</td><td>Answers on phones, and scores</td></tr>
 <tr><th scope="row"><b>Team talk</b></th><td>While a round can be answered, each team hears only itself and the quizmaster.</td><td>Off</td><td>The call, and teams</td></tr>
-<tr><th scope="row"><b>Typed messages</b></th><td>Players can write to everyone or to their own team.</td><td>On</td><td></td></tr>
+<tr><th scope="row"><b>Typed messages</b></th><td>Players can write to everyone or to their own team. While the quiz is on, <b class="v">Turn messages off for everybody</b> is under the messages on the controls, and in <b>Messages</b> on your own page when you play.</td><td>On</td><td></td></tr>
+<tr><th scope="row"><b>Questions you wrote yourself</b></th><td>At the top of the page, when you play too. <b>Don’t count for you</b>: nobody waits for your answer, and you get what the others got on average. <b>Count for you too</b>: the same as anybody’s. <b>You play for fun, outside the table</b>: your score is shown under it. A ready-made question is yours once you’ve opened its answer. While you’re the only one playing, everything counts.</td><td><b>Don’t count for you</b></td><td>Playing too</td></tr>
 <tr><th scope="row"><b>Explain each new kind of round</b></th><td>A screen with up to four lines and an example, before the first round of each sort.</td><td>On</td><td></td></tr>
 <tr><th scope="row"><b>An invitation, and something to do while waiting</b></th><td>Before the day the link shows who’s coming. While waiting, players answer five questions with no right answers.</td><td>On</td><td>A date, for the invitation</td></tr>
 <tr><th scope="row"><b>What everyone knew between them</b></th><td>Each Scores screen counts the questions that at least one team got right.</td><td>On</td><td>Answers on phones</td></tr>
@@ -428,7 +429,7 @@
 <p>Put in the players’ code on the television and choose <b>I’m not answering, just watching</b>. Phones answer. Turn off the call: everybody can see each other already. With no phones in the room, teams can answer on the television itself.</p>
 <h4 id="q-self">Letting it run itself</h4>
 <p>On the holding page, under <b>Who runs the quiz?</b>, choose <b>It runs itself</b>, or <b>It runs itself and I play</b>. With the second, <b>Start the quiz</b> takes you to the players’ page. You join and answer there like everybody else, so one phone is enough.</p>
-<ul><li><b>Pause</b>, <b>Carry on</b> and <b>Skip</b> are at the foot of your page. <b>Mark</b> joins them when an answer needs you.</li><li>For anything else, press <b>More</b>, then <b>Open the controls</b>. They show the answers.</li><li>Once it has begun it needs no page of yours. Your phone can sleep, or be closed, and the quiz goes on for everyone, to the last leaderboard.</li><li>When you pause it, everybody sees that you have. The time that was left comes back when you press <b>Carry on</b>.</li><li>It goes on as soon as everybody has finished. If only one is still writing, the others see who, and most of them can press <b>Go on</b>.</li><li>An answer that’s nearly right is put to you while everyone looks at the answer: <b>Right</b>, <b>Half right</b> or <b>Wrong</b>. If you don’t look, it earns the fairest guess, and the team is told so. You can change it later, with <b>Mark</b>.</li><li>To keep this device as the one that shows the quiz, tick <b>I’ll play on another device, and leave this one showing the quiz</b>.</li></ul>
+<ul><li><b>Pause</b>, <b>Carry on</b> and <b>Skip</b> are at the foot of your page. <b>Mark</b> joins them when an answer needs you.</li><li>For anything else, press <b>More</b>, then <b>Open the controls</b>. They show the answers.</li><li>Once it has begun it needs no page of yours. Your phone can sleep, or be closed, and the quiz goes on for everyone, to the last leaderboard.</li><li>When you pause it, everybody sees that you have. The time that was left comes back when you press <b>Carry on</b>.</li><li>It goes on as soon as everybody has finished, or has pressed <b>Come back to this</b>. If somebody is still writing or hasn’t begun, the others see who, and most of them can press <b>Go on</b>. A phone that has gone isn’t waited for after that question.</li><li>An answer that’s nearly right is put to you while everyone looks at the answer: <b>Right</b>, <b>Half right</b> or <b>Wrong</b>. If you don’t look, it earns the fairest guess, and the team is told so. You can change it later, with <b>Mark</b>.</li><li>Before the winner is shown you have 40 seconds for any answer that could change who comes in the first three. <b>Skip</b> goes on without marking it.</li><li>To keep this device as the one that shows the quiz, tick <b>I’ll play on another device, and leave this one showing the quiz</b>.</li></ul>
 <p>It can read the questions out loud, in browsers that can speak.</p>
 
 <h3 id="q-ready">11. Getting ready</h3>

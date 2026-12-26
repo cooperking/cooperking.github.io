@@ -34,6 +34,7 @@ def named(t):
     if AS_NEW:t=t.replace(OLD['at'],NEW['at']).replace(bare(OLD['at']),bare(NEW['at']))
     if not new:return t
     t=t.replace("=u+'?v=@VERSION@'","='v/@VERSION@/'+u+'?v=@VERSION@'")
+    t=re.sub(r'url\((type-[\w-]+\.woff2)\?v=@VERSION@\)',r'url(/\1)',t)
     return re.sub(r'''(["'`])((?:[\w.-]|\$\{\w+\})+\?v=@VERSION@)''',r'\1v/@VERSION@/\2',t)
 from move.head import between,head,rest,script
 OTHER=OLD if new else NEW;YOU={**ME,'name':(NEW if AS_NEW else OLD)['name']}

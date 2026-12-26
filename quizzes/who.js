@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='f863cfa1be'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='73599cb550'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('f863cfa1be'));
+if(q===l.search)l.replace(to('73599cb550'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Who is here, in one slim row on a player's page: everybody without a picture of their own just now, televisions too, with this person first
@@ -15,7 +15,7 @@ window.quizWho=p=>{
   function list(){
     const s=p.call(),me=p.me(),own=p.person(),on_=(s?.people||[]).filter(x=>!x.tv),used=new Set(),l=folk.map(x=>{
       const t=teamOf(x.team),n=x.n||t,c=on_.find(c=>!used.has(c.id)&&(same(c.n,n)||same(c.n,t)||x.n&&t&&same(c.n,`${x.n}, ${t}`)));if(c)used.add(c.id);
-      return n&&{n,t:x.n&&t&&!same(x.n,t)&&!p.alone()?t:'',c,me:c?c.id===s.id:!!me&&x.team===me.id&&(!x.n||same(x.n,own))||!x.team&&same(x.n,own)};
+      return n&&{n,t:x.n&&t&&!same(x.n,t)&&!p.alone()?t:'',c,me:c?c.id===s.id:!!me&&x.team===me.id&&(!x.n||p.alone()||same(x.n,own))||!x.team&&same(x.n,own)};
     }).filter(Boolean);
     for(const c of on_)if(!used.has(c.id)&&!c.away)l.push({n:c.n,t:'',c,me:c.id===s.id});
     // Only one of them is this device

@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='f863cfa1be'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='73599cb550'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('f863cfa1be'));
+if(q===l.search)l.replace(to('73599cb550'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // On a player's page: one line that says what to do now, and "How do I…?", which answers for the moment the player is in.
@@ -18,7 +18,7 @@ const way=s=>s.k==='q'?QZ.how(s.y?{y:s.y,d:s.d}:s.o?'choice':'text',opts(s)):nul
 const left=s=>`You still have ${s.owed} ${s.owed===1?'question':'questions'} to finish.${s.k==='interval'?' There’s time now.':''} ${s.tv?`Go to “${s.owed} to finish” and press OK.`:`Press “${s.owed} to finish”.`}`;
 // What to do now. '' when the screen says it already
 function line(s){
-  if(!s.joined)return'';if(s.half&&s.able)return s.waited?'The others are waiting.':s.k==='q'?'You’re still writing.':'You’re still writing one.';
+  if(!s.joined)return'';if(s.wrote&&s.k==='q'&&!s.ans&&s.able)return'You wrote this one, so it doesn’t count for you. The others are answering.';if(s.half&&s.able)return s.waited?'The others are waiting.':s.k==='q'?'You’re still writing.':'You’re still writing one.';
   if(s.screen&&s.tv&&s.phones&&s.read)return`${s.read.i>=0?`Question ${s.read.i+1} is`:'The questions are'} being read out. Answer on your phones, or press OK to answer here.`;
   // Nothing on a screen of answers, where there is nothing to answer
   if(s.screen&&s.tv&&s.phones&&(s.k==='hold'||['title','all'].includes(s.k)&&(s.boxes||s.can)))return s.k==='hold'?'Answer on your phones: scan the square. Or press Answer here instead.':'Answer on your phones, or press OK to answer here.';

@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='f863cfa1be'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='73599cb550'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('f863cfa1be'));
+if(q===l.search)l.replace(to('73599cb550'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Play with friends on a player's page: the link to send and who has come, who has finished with a question and who hasn't, the scores and what people said after each one,
@@ -20,7 +20,7 @@ window.quizFriends=p=>{
   try{guest=sessionStorage.getItem('quiz-guest-'+code)||''}catch{}let near=null,found=()=>{};try{near=new BroadcastChannel('quiz-friends-'+code);near.onmessage=e=>{if(e.data.who&&p.joined()&&!guest&&p.me())near.postMessage({in:p.me().n});else if(e.data.in)found(e.data.in)}}catch{}
   const acts=()=>!!x&&(x.host||x.stand)&&!p.tv,people=()=>p.teams().filter(t=>t.n.trim()),many=n=>`${COUNT[n]||n} ${n===1?'question':'questions'}`,by=()=>x?.by||'Someone',boss=()=>x?.boss||by(),me=()=>p.me()?.id,nameOf=id=>people().find(t=>t.id===id)?.n||'';
   // What there is to choose from comes when it is wanted
-  let games_=null;const add=(t,k,u)=>new Promise((y,n)=>{const e=document.createElement(t);e[k]=u+'?v=f863cfa1be';if(t==='link')e.rel='stylesheet';e.onload=y;e.onerror=()=>{e.remove();n()};document.head.append(e)}),games=()=>games_||=add('link','href','friends-pick.css').then(()=>add('script','src','games.js')).then(()=>add('script','src','friends-pick.js')).catch(e=>{games_=null;throw e});
+  let games_=null;const add=(t,k,u)=>new Promise((y,n)=>{const e=document.createElement(t);e[k]=u+'?v=73599cb550';if(t==='link')e.rel='stylesheet';e.onload=y;e.onerror=()=>{e.remove();n()};document.head.append(e)}),games=()=>games_||=add('link','href','friends-pick.css').then(()=>add('script','src','games.js')).then(()=>add('script','src','friends-pick.js')).catch(e=>{games_=null;throw e});
   const game=id=>QZ.gameOf?.(id)?.name||'';setTimeout(()=>games().then(()=>all()).catch(()=>{}),900);
   const NO={off:'Games with friends have just been turned off.',month:'This month’s games have all been played.',today:'Today’s games have all been played. There are more tomorrow.',busy:'Every game is taken just now. Try again in a minute.',yours:'You’ve had all the games there are for you today. There are more tomorrow.',few:'That one needs three of you.'};
   const long=()=>x.mins?`, about ${x.mins} minutes`:'',title=()=>x.t+(/[?!]$/.test(x.t)?' ':', '),words=()=>`${by()} has a game for you: ${title()}${many(x.n)}${long()}. Open the link, type your name and you’re in.`;
@@ -219,7 +219,7 @@ window.quizFriends=p=>{
   }
   async function card(f){
     const t=QZ.theme(f.theme),fam=t.fam,W=1080,rows=f.rows||[],names=[...new Set([...rows,...people()].map(r=>String(r.n||'').trim()).filter(Boolean))].sort((a,b)=>b.length-a.length).map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),hide=s=>names.length?String(s||'').replace(new RegExp(`(^|[^\\p{L}\\p{N}])(?:${names.join('|')})(?![\\p{L}\\p{N}])`,'giu'),'$1somebody'):String(s||''),best=(f.best||[]).map(b=>({...b,q:hide(b.q),t:hide(b.t)})),c=document.createElement('canvas'),g=c.getContext('2d');try{await Promise.race([document.fonts.load(`800 60px ${fam}`,'Aa1'),new Promise(r=>setTimeout(r,2000))])}catch{}
-    const font=(z,own)=>{g.font=`800 ${z*(own?t.fs:1)}px ${own?fam+', ':''}Gabarito, "Trebuchet MS", sans-serif`},wrap=(s,w)=>{const l=[];let n='';for(const x of String(s).split(' ')){const m=n?n+' '+x:x;if(n&&g.measureText(m).width>w){l.push(n);n=x}else n=m}if(n)l.push(n);return l},cut=(s,w)=>{s=String(s);if(g.measureText(s).width<=w)return s;while(s.length>2&&g.measureText(s+'…').width>w)s=s.slice(0,-1);return s.trim()+'…'};
+    const font=(z,own)=>{g.font=`800 ${z*(own?t.fs:1)}px ${own?fam+', ':''}Jost, "Trebuchet MS", sans-serif`},wrap=(s,w)=>{const l=[];let n='';for(const x of String(s).split(' ')){const m=n?n+' '+x:x;if(n&&g.measureText(m).width>w){l.push(n);n=x}else n=m}if(n)l.push(n);return l},cut=(s,w)=>{s=String(s);if(g.measureText(s).width<=w)return s;while(s.length>2&&g.measureText(s+'…').width>w)s=s.slice(0,-1);return s.trim()+'…'};
     // Each line is measured first, so that the picture is as tall as what is in it
     const lines=best.map(b=>{font(54,1);const q=wrap(`“${b.t}”`,W-220).slice(0,3);font(30);const a=wrap(b.q,W-220).slice(0,3);return{b,q,a,h:60+q.length*62+(b.f?46:0)+a.length*38+26}}),H=330+lines.reduce((s,l)=>s+l.h+24,0)+(rows.length?90:0)+110;c.width=W;c.height=H;
     const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,t.sky[0]);sky.addColorStop(.5,t.sky[1]);sky.addColorStop(1,t.base);g.fillStyle=sky;g.fillRect(0,0,W,H);const ink=t.ink||'#fff',round=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};

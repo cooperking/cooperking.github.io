@@ -39,7 +39,7 @@ def rest(out,me,old,service,step):
     if os.path.exists(apk):shutil.copy(apk,out)
     # no-transform: whatever is between here and a browser leaves the pages as they were built
     # 'self' leaves out live links in older Safari, so those are written out
-    csp="; ".join(["default-src 'self'","script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:","worker-src 'self' blob:","style-src 'self' 'unsafe-inline' https://fonts.googleapis.com","font-src 'self' data: https://fonts.gstatic.com",f"img-src 'self' data: blob: {service}",f"media-src 'self' data: blob: {service} https://quiz-live.cooperking.workers.dev",
+    csp="; ".join(["default-src 'self'","script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:","worker-src 'self' blob:","style-src 'self' 'unsafe-inline' https://fonts.googleapis.com","font-src 'self' data: https://fonts.gstatic.com https://sotd-playlists.cooperking.workers.dev",f"img-src 'self' data: blob: {service}",f"media-src 'self' data: blob: {service} https://quiz-live.cooperking.workers.dev",
       f"connect-src 'self' blob: data: wss://{host} {service} wss://{s} {o} https://quiz-live.cooperking.workers.dev https://fonts.googleapis.com https://fonts.gstatic.com","frame-src 'self' blob:","object-src 'none'","base-uri 'self'","form-action 'self'","frame-ancestors 'self'"])
     # The front page is index.html, shown at the bare address. An address from the old folder, or the short one that a television's Downloader is given, goes to its page
     open(os.path.join(out,'_redirects'),'w').write('/ /index.html 200\n/tv /tv/ 301\n/tv/ /tv/index.html 200\n/quizzes / 301\n/quizzes/* /:splat 301\n')
@@ -53,6 +53,8 @@ def rest(out,me,old,service,step):
   Content-Security-Policy: {csp}
 {'' if step=='moved' else '  X-Robots-Tag: noindex, nofollow'+chr(10)}/v/*
   Cache-Control: public, max-age=31536000, immutable
+/type-*
+  Cache-Control: public, max-age=2592000
 '''+''.join(f'{p}\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n' for p in ('/','/tv/','/*.html'))+'''/carry.html
   Access-Control-Allow-Origin: *
 /moved.json

@@ -1,7 +1,7 @@
 /* How to join: on a screen by itself, on the holding page, and on paper */
 .j-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;gap:min(5vw,8vh);width:100%;max-width:1500px}
 .j-qr svg{display:block;width:100%;height:auto;max-height:78vh;border-radius:20px}
-.j-words{text-align:left}.j-words h1{font-family:var(--fam),Gabarito,sans-serif;font-size:calc(clamp(30px,min(5vw,9vh),88px)*var(--fs));margin-bottom:.5em;overflow-wrap:break-word}
+.j-words{text-align:left}.j-words h1{font-family:var(--fam),var(--title);font-size:calc(clamp(30px,min(5vw,9vh),88px)*var(--fs));margin-bottom:.5em;overflow-wrap:break-word}
 .j-words ol{list-style:none;padding:0;margin:0 0 3vh;display:grid;gap:1.8vh;font-size:clamp(19px,min(2.4vw,4.2vh),42px);font-weight:700;line-height:1.2}.j-words li{display:grid;grid-template-columns:2em minmax(0,1fr);gap:.6em;align-items:start}.j-words i{font-style:normal;text-align:center;background:var(--acc);color:var(--on);border-radius:.4em;padding:.05em 0 .1em}.j-or i{background:none;color:inherit}.j-words li b{overflow-wrap:anywhere}
 .j-words p{font-size:clamp(17px,min(1.9vw,3.3vh),32px);font-weight:700}.j-code{display:block;font-weight:800;font-size:clamp(54px,min(10vw,18vh),190px);line-height:1;letter-spacing:.08em}.j-words .j-when{margin-top:2vh}
 .j-page{background:linear-gradient(var(--s1),var(--s2),var(--s3));color:var(--skyink)}#join-page{flex:1;display:grid;place-items:center;padding:4vh 5vw}#j-print{position:fixed;right:16px;bottom:16px;padding:0 24px}
@@ -10,7 +10,7 @@
 /* On the holding page */
 #hold.joining{display:grid;place-items:center;padding:3vh 5vw;z-index:1}#hold.joining .j-in{position:relative;z-index:2}#hold.joining .scene{opacity:.5}
 /* The dialog for inviting people */
-dialog #j-text{display:block;width:100%;margin:6px 0 0;padding:12px 14px;border:2px solid #1c142066;border-radius:10px;font:500 17px/1.4 Gabarito,sans-serif;background:#fff;color:#1c1420;resize:vertical}dialog label[for=j-text]{font-weight:700}
+dialog #j-text{display:block;width:100%;margin:6px 0 0;padding:12px 14px;border:2px solid #1c142066;border-radius:10px;font:500 17px/1.4 var(--ui);background:#fff;color:#1c1420;resize:vertical}dialog label[for=j-text]{font-weight:700}
 .j-a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:#1c142014;color:#1c1420;font-weight:700;text-decoration:none}.j-a:focus-visible{outline:3px solid currentColor;outline-offset:-5px}
 @media print{@page{size:A4;margin:16mm}body.j-page{background:#fff!important;color:#000!important;display:block}#j-print{display:none}#join-page{display:block;padding:0}.j-in{display:block;text-align:center}.j-qr{width:110mm;margin:0 auto 10mm}.j-qr svg{max-height:none}.j-words{text-align:center}.j-words h1{font-size:34pt}.j-words ol{font-size:19pt;width:fit-content;margin:0 auto 8mm;text-align:left;gap:3mm}.j-words i{background:#000;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.j-or i{background:none;color:#000}.j-words p{font-size:17pt}.j-code{font-size:78pt}}
 body:has(#hold.joining) #scb{display:none}

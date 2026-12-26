@@ -55,7 +55,8 @@ function nothing(w, what, n = 0, card) {
 }
 // Everything that goes on in a quiz, so that anything told to the wrong screen shows
 async function busy(z, h, p) {
-  await z.show(h, 'SECRET next ' + Math.random()); await h.say({ secret: { to: z.store.get('teams')[0]?.id, h: 'SECRET', t: 'SECRET word' } }); await h.say({ buzzer: { on: true, id: String(Math.random()), out: [] } }); await p.say({ buzz: 1 }); await p.say({ react: 1 }); await p.say({ chat: { t: 'SECRET hello', to: 'all' } }); await p.say({ chat: { t: 'SECRET team', to: 'team' } });
+  // The message to everybody is sent while nothing can be answered, as it would wait otherwise
+  await z.show(h, 'SECRET pause ' + Math.random(), []); await p.say({ chat: { t: 'SECRET hello', to: 'all' } }); await z.show(h, 'SECRET next ' + Math.random()); await h.say({ secret: { to: z.store.get('teams')[0]?.id, h: 'SECRET', t: 'SECRET word' } }); await h.say({ buzzer: { on: true, id: String(Math.random()), out: [] } }); await p.say({ buzz: 1 }); await p.say({ react: 1 }); await p.say({ chat: { t: 'SECRET team', to: 'team' } });
   await p.say({ ans: { r: 'rnd00001', q: 1, t: 'SECRET answer' + Math.random() } }); await p.say({ rtc: { n: 1, op: 'join', name: 'SECRET p' } }); await p.say({ rtc: { n: 2, op: 'push', sdp: 'x', tracks: [{ mid: 0, k: 'a' }, { mid: 1, k: 'v' }] } }); await p.say({ rtc: { n: 3, op: 'live' } }); await h.say({ here: true }); await nap(480);
 }
 

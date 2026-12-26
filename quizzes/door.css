@@ -1,8 +1,8 @@
 /* What somebody sees while a quiz is locked, and the quizmaster's part of it */
 body.shut>:not(#door,script,style){display:none!important}
 #door{z-index:60;gap:16px;font-size:20px;overflow-wrap:anywhere}#door p{margin:0;max-width:30em;text-wrap:balance}#door .d-t{font-size:22px;font-weight:700}
-#door h1{font-family:var(--fam),Gabarito,sans-serif;font-size:calc(clamp(34px,min(8vw,10vh),72px)*var(--fs,1));line-height:1.05;text-wrap:balance;max-width:14em;margin:0;outline:none}
-#door form{display:grid;gap:10px;width:min(420px,100%);margin-top:8px}#door label{font-weight:700}#door input{height:60px;border:2px solid #1c142066;border-radius:12px;padding:0 16px;font:700 22px Gabarito,sans-serif;text-align:center;background:#fff;color:#1c1420;box-sizing:border-box;width:100%}
+#door h1{font-family:var(--fam),var(--title);font-size:calc(clamp(34px,min(8vw,10vh),72px)*var(--fs,1));line-height:1.05;text-wrap:balance;max-width:14em;margin:0;outline:none}
+#door form{display:grid;gap:10px;width:min(420px,100%);margin-top:8px}#door label{font-weight:700}#door input{height:60px;border:2px solid #1c142066;border-radius:12px;padding:0 16px;font:700 22px var(--ui);text-align:center;background:#fff;color:#1c1420;box-sizing:border-box;width:100%}
 #door .solid{min-height:60px;padding:0 26px;font-size:22px;border-radius:12px;background:var(--acc);color:var(--on);border:0}#door .d-w{font-size:18px;font-weight:700}#door .d-w:empty{display:none}
 .tv #door{font-size:26px}.tv #door p{font-size:26px}.tv #door .solid{font-size:28px;min-height:72px}
 @media(max-height:480px){#door{gap:9px;padding:10px 20px;font-size:18px}#door h1{font-size:32px}#door form{grid-template-columns:auto 1fr auto;align-items:center;width:min(640px,100%)}#door input{height:50px}#door .solid{min-height:50px;font-size:19px}#door .d-w{grid-column:1/-1}}

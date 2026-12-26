@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='f863cfa1be'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='73599cb550'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('f863cfa1be'));
+if(q===l.search)l.replace(to('73599cb550'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // What brings people together, on the controls: who's coming, someone who would like a team or came late, a team that has gone quiet, what everyone knew between them, and the page that is kept
@@ -76,7 +76,7 @@ window.quizTogether=c=>{
   }
   // The rounds in the order their answers were given: each one's points for every row, and how many got each question
   function chapters(){
-    const S=c.S(),l=c.ranked(),out=[],who=id=>nameOf(id),q_=(rid,n,ok)=>Array.from({length:n},(_,i)=>{if(!ok(i))return null;const h=S.hits[rid]?.[i];return h?[i,h[0],h[1],h[2]?who(h[2]):'']:[i]}).filter(Boolean);
+    const S=c.S(),l=c.ranked(),out=[],who=id=>nameOf(id),q_=(rid,n,ok)=>Array.from({length:n},(_,i)=>{if(!ok(i))return null;const h=S.hits[rid]?.[i];const w=c.wrote?.(rid,i);return h?[i,h[0],h[1],h[2]?who(h[2]):'',...(w?[w]:[])]:[i]}).filter(Boolean);
     R.forEach((r,i)=>{
       const g=c.given(i),col=c.COLS.find(x=>x.id===r.id),rv=c.at('reveal',i),b='b-'+r.id;
       if(r.q.length&&col&&g>=0&&S.p>g&&(S.reach[r.id]||S.fin[r.id]))out.push({at:g,id:r.id,of:c.most(col),...(c.decides(r)?{top:true}:{}),p:l.map(t=>c.cell(t,col)),q:q_(r.id,r.q.length,k=>S.fin[r.id]?.[k]||k<(S.reach[r.id]||0))});

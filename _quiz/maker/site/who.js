@@ -7,7 +7,7 @@ window.quizWho=p=>{
   function list(){
     const s=p.call(),me=p.me(),own=p.person(),on_=(s?.people||[]).filter(x=>!x.tv),used=new Set(),l=folk.map(x=>{
       const t=teamOf(x.team),n=x.n||t,c=on_.find(c=>!used.has(c.id)&&(same(c.n,n)||same(c.n,t)||x.n&&t&&same(c.n,`${x.n}, ${t}`)));if(c)used.add(c.id);
-      return n&&{n,t:x.n&&t&&!same(x.n,t)&&!p.alone()?t:'',c,me:c?c.id===s.id:!!me&&x.team===me.id&&(!x.n||same(x.n,own))||!x.team&&same(x.n,own)};
+      return n&&{n,t:x.n&&t&&!same(x.n,t)&&!p.alone()?t:'',c,me:c?c.id===s.id:!!me&&x.team===me.id&&(!x.n||p.alone()||same(x.n,own))||!x.team&&same(x.n,own)};
     }).filter(Boolean);
     for(const c of on_)if(!used.has(c.id)&&!c.away)l.push({n:c.n,t:'',c,me:c.id===s.id});
     // Only one of them is this device

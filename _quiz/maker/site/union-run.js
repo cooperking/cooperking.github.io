@@ -68,7 +68,7 @@ window.quizTogether=c=>{
   }
   // The rounds in the order their answers were given: each one's points for every row, and how many got each question
   function chapters(){
-    const S=c.S(),l=c.ranked(),out=[],who=id=>nameOf(id),q_=(rid,n,ok)=>Array.from({length:n},(_,i)=>{if(!ok(i))return null;const h=S.hits[rid]?.[i];return h?[i,h[0],h[1],h[2]?who(h[2]):'']:[i]}).filter(Boolean);
+    const S=c.S(),l=c.ranked(),out=[],who=id=>nameOf(id),q_=(rid,n,ok)=>Array.from({length:n},(_,i)=>{if(!ok(i))return null;const h=S.hits[rid]?.[i];const w=c.wrote?.(rid,i);return h?[i,h[0],h[1],h[2]?who(h[2]):'',...(w?[w]:[])]:[i]}).filter(Boolean);
     R.forEach((r,i)=>{
       const g=c.given(i),col=c.COLS.find(x=>x.id===r.id),rv=c.at('reveal',i),b='b-'+r.id;
       if(r.q.length&&col&&g>=0&&S.p>g&&(S.reach[r.id]||S.fin[r.id]))out.push({at:g,id:r.id,of:c.most(col),...(c.decides(r)?{top:true}:{}),p:l.map(t=>c.cell(t,col)),q:q_(r.id,r.q.length,k=>S.fin[r.id]?.[k]||k<(S.reach[r.id]||0))});

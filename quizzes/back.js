@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='f863cfa1be'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='73599cb550'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('f863cfa1be'));
+if(q===l.search)l.replace(to('73599cb550'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Coming back to questions: the button that says how many are left, and the list of every question that can still be answered
@@ -23,7 +23,7 @@ window.QuizBack=o=>{
     }
     return l;
   }
-  const waits=l=>o.able()?l.filter(x=>!shown(x.r,x.q)&&(!mine(x.r,x.q)||flagged(x.r,x.q)||o.half(x.r,x.q))):[];
+  const waits=l=>o.able()?l.filter(x=>!shown(x.r,x.q)&&!(o.hers?.(x.r,x.q)&&!flagged(x.r,x.q))&&(!mine(x.r,x.q)||flagged(x.r,x.q)||o.half(x.r,x.q))):[];
   // Only a question with nothing in it is still to finish. One that is answered and marked to come back to is said apart
   const blank=x=>!mine(x.r,x.q),count=()=>waits(items()).filter(blank).length,marked=()=>waits(items()).filter(x=>!blank(x)&&flagged(x.r,x.q)).length,any=()=>items().some(x=>!shown(x.r,x.q)),says=(n,m=marked())=>n?`${n} to finish`:m?`${m} to revisit`:'My answers';
   const isOpen=()=>!box.hidden,nameOf=r=>o.roundName(r)||'Questions',elsewhere=()=>items().filter(x=>!shown(x.r,x.q));
@@ -64,7 +64,7 @@ window.QuizBack=o=>{
     const {r,q}=x,on=o.able(),t=o.text(r,q),v=mine(r,q),f=flagged(r,q),part=!!v&&o.half(r,q),here=shown(r,q),m=o.media(r,q);
     if(key(x)!==at){
       const said=v?o.said(r,q):'';e.className=here?v?'here in':'here':on&&(!v||f||part)?'left':'';delete e.dataset.on;
-      return set(e,`<button type="button" class="bk-row" ${here?'data-back':`data-go="${esc(key(x))}"`} aria-expanded="false"><b>${+q+1}</b><span><span class="t">${esc(t||'Question '+(+q+1))}${m?` <i class="bk-m">${m.k==='pic'?'Picture':m.k==='sound'?'Sound':'Clip'}</i>`:''}</span>${on?`<span class="v">${v?`${said||'Answered'} <i class="bk-in">${part?'Not finished':'In'}</i>`:here?'':'Not answered yet'}${here?`<i class="bk-here">${v?'On the screen now':'On the screen now, not answered yet'}</i>`:''}${f?`<em>${FLAG}Come back to this</em>`:''}</span>`:''}</span>${GO}</button>`);
+      return set(e,`<button type="button" class="bk-row" ${here?'data-back':`data-go="${esc(key(x))}"`} aria-expanded="false"><b>${+q+1}</b><span><span class="t">${esc(t||'Question '+(+q+1))}${m?` <i class="bk-m">${m.k==='pic'?'Picture':m.k==='sound'?'Sound':'Clip'}</i>`:''}</span>${on?`<span class="v">${v?`${said||'Answered'} <i class="bk-in">${part?'Not finished':'In'}</i>`:here?'':o.hers?.(r,q)?'You wrote this one':'Not answered yet'}${here?`<i class="bk-here">${v?'On the screen now':'On the screen now, not answered yet'}</i>`:''}${f?`<em>${FLAG}Come back to this</em>`:''}</span>`:''}</span>${GO}</button>`);
     }
     if(e.dataset.on!=='1'){
       e.dataset.on='1';e.className='card_';e.h='';e.innerHTML=`<div class="bk-q"><b>${+q+1}</b><h4 tabindex="-1">${esc(t||'Question '+(+q+1))}</h4></div>${media(r,q)}${insides(r,q)}<div class="bk-a">${on?o.field(r,q,''):o.opts(r,q)?`<ol class="bk-o">${o.opts(r,q).map((c,i)=>`<li><b>${'ABCDEF'[i]}</b> ${esc(c)}</li>`).join('')}</ol>`:''}</div><div class="bk-b"></div>`;

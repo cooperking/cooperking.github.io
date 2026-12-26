@@ -129,6 +129,10 @@ function close(s,a){
     return!/\s/.test(n)&&m.split(' ').length>1&&m.split(' ').map(x=>x[0]).join('')===n;
   });
 }
+// Whether two single words begin alike and differ in how they end: French and France, Welsh and Wales. It is for a person to judge, and isn't enough to be right
+// PEOPLE has the peoples whose names begin otherwise than their country's, or are too short to tell by
+const PEOPLE=Object.entries({welsh:'wales',scottish:'scotland',scots:'scotland',irish:'ireland,northern ireland,republic of ireland',british:'britain,great britain,united kingdom,uk',dutch:'netherlands,holland',swiss:'switzerland',polish:'poland',pole:'poland',danish:'denmark',dane:'denmark',finnish:'finland',finn:'finland',american:'america,united states,united states of america,usa,us',burmese:'myanmar,burma'}).map(([p,l])=>[p,l.split(',')]),folk=(s,a)=>{const n=x=>plain(x).replace(/^the /,''),x=n(s),y=n(a);return PEOPLE.some(([p,l])=>[p,p+'s',p+' people'].includes(x)&&l.includes(y)||y===p&&l.includes(x))};
+const stem=w=>w.replace(/[aeiouy]+/g,'*'),kin=(s,a)=>{if(ways(a).some(w=>folk(s,w)))return true;const x=gist(plain(s));return x.length===1&&ways(a).some(w=>{const y=gist(plain(w));if(y.length!==1||unlike(x[0],y[0])||x[0].length<4||y[0].length<4||x[0].length+y[0].length<9||/\d/.test(x[0]+y[0]))return false;const p=stem(x[0]),q=stem(y[0]);let n=0;while(n<p.length&&p[n]===q[n])n++;return n>=3&&x[0][0]===y[0][0]&&p.length-n<4&&q.length-n<4&&p.replace(/\*/g,'').slice(0,3)===q.replace(/\*/g,'').slice(0,3)})};
 // Everything a question accepts. `or` has other ways of giving the answer, which mark it and are never shown to players
 const right=q=>q?.or?`${q.a} / ${q.or}`:q?.a||'';
 // A typed or buzzed question with several answers between slashes, with the first as its answer and the rest in `or`
@@ -390,5 +394,5 @@ function lonely(q){
 const sum=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}return(a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)};
 const sumOf=(l,rid,marks)=>{const o=[];for(const t in marks)for(const r of [rid,'b-'+rid])for(const q in marks[t]?.[r])if(marks[t][r][q]!==null&&marks[t][r][q]!==undefined)o.push(`${t}/${r}/${q}#${+marks[t][r][q]}`);for(const t in l)for(const r in l[t])if(!r.startsWith('f-')&&r.replace(/^[vs]-/,'').replace(/^b-/,'')===rid)for(const q in l[t][r])if(l[t][r][q])o.push(`${t}/${r}/${q}=${l[t][r][q]}`);return sum(o.sort().join('\n'))};
 // apart: a kind that only the games with friends have, which nobody chooses for a quiz
-Object.assign(QZ,{qid,sum,sumOf,kind,kinds:()=>[...KINDS.values()].filter(k=>!k.apart),kindOf,GROUPS,ask,tell,stages,phases,marks,points,alone,lonely,won,typed:{right,oneAnswer,plain,near,unlike,matches,perhaps,close,sense,enough,also,whole,typed,same,ways,number,readings,shuffled,digits,some,across,best}});
+Object.assign(QZ,{qid,sum,sumOf,kind,kinds:()=>[...KINDS.values()].filter(k=>!k.apart),kindOf,GROUPS,ask,tell,stages,phases,marks,points,alone,lonely,won,typed:{right,oneAnswer,plain,near,unlike,matches,perhaps,close,kin,sense,enough,also,whole,typed,same,ways,number,readings,shuffled,digits,some,across,best}});
 }

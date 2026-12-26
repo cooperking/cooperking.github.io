@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='f863cfa1be'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='73599cb550'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('f863cfa1be'));
+if(q===l.search)l.replace(to('73599cb550'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Playing on your own: today's quiz, a surprise, a subject, and a challenge sent as a link. The questions are the ready-made ones, and solo.js plays them
@@ -18,7 +18,7 @@ const idOf=QZ.qid;
 // ALL: the questions there are, {id, pack, q, lv, f, kin}. BY: the same by their ids, and with them the ones that were withdrawn and are still in a day gone by. KEPT: the days that are as the version before this one had them, which carry.mjs puts in days.json: {to: the last of them, ten: each day's, from the first, five: the children's, by their step, or the number of another step that has the same}
 let ALL=null,BY=null,KEPT=null;
 async function load(){
-  if(ALL)return ALL;const [o,kept]=await Promise.all(['library-all.json?v=f863cfa1be','days.json?v=f863cfa1be'].map(async f=>{const r=await fetch(f);if(!r.ok)throw new Error(r.status);return r.json()})),l=[],gone=[];BY=new Map();KEPT=kept;
+  if(ALL)return ALL;const [o,kept]=await Promise.all(['library-all.json?v=73599cb550','days.json?v=73599cb550'].map(async f=>{const r=await fetch(f);if(!r.ok)throw new Error(r.status);return r.json()})),l=[],gone=[];BY=new Map();KEPT=kept;
   for(const [pack,qs] of Object.entries(o))for(const q of qs)if(can(q)){const id=idOf(q);if(!BY.has(id)){const e={id,pack,q,lv:q.lv||2};BY.set(id,e);l.push(e)}}
   for(const {pack,q} of kept.gone){const id=idOf(q);if(!BY.has(id)){const e={id,pack,q,lv:q.lv||2};BY.set(id,e);gone.push(e)}}
   // Questions that ask the same fact, or give each other away, have a word in common in `f`

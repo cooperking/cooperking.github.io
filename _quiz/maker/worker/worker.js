@@ -5,6 +5,7 @@ import { friends, Purse, Room, videoGB } from './friends.js';
 export { Purse, Room };
 import * as Door from './door.js';
 import { trying, found } from './tries.js';
+import { answers_ } from './hush.js';
 import { Self, NEAR, RESCUE } from './self.js';
 
 const OWNER = '689cce617949e78265032dabf67aeb64323a4dfe1c757e1e9a31222239dbc656';
@@ -405,7 +406,7 @@ export class Quiz extends DurableObject {
     const sync = await s.get('sync'); let kept_ = 0;
     if (sync?.reach && !['hold', 'board'].includes(sync.pos) && Date.now() - (sync.on || 0) < 6 * 36e5) next.rounds = next.rounds.map(r => { const o = had.get(r.id), n = sync.reach[r.id] | 0; if (!o || !n || owner(o) !== role) return r; const x = steady(o, r, n); kept_ += x.n; return x.r; });
     await s.put({ quiz: next, [k]: now + 1 });
-    if ((next.chat === false) !== (old.chat === false)) this.tell(() => true, { typed: next.chat !== false });
+    if ((next.chat === false) !== (old.chat === false)) this.tell(() => true, { typed: await this.typed() });
     this.tell(w => w.host, { edited: role }); await this.anySaved(next);
     return { rev: now + 1, quiz: seenBy(next, role), ...(kept_ ? { kept: kept_ } : {}) };
   }
@@ -671,9 +672,9 @@ export class Quiz extends DurableObject {
     const m = await this.store.get(['sync', 'masters']), reach = m.get('sync')?.reach || {}, names = new Map((m.get('masters') || []).map(x => [x.id, x.n])), num = n => Math.round((+n || 0) * 100) / 100, count = n => Math.max(0, Math.min(200, Math.round(+n) || 0)); let size = 0;
     const rounds = (Array.isArray(b.rounds) ? b.rounds : []).slice(0, 200).map(x => {
       const r = (z.rounds || []).find(r => r.id === x?.id); if (!r) return null; const l = x.bonus ? [r.bonus].filter(full) : (r.q || []).filter(full), by = owner(r);
-      const q = (Array.isArray(x.q) ? x.q : []).slice(0, 200).map(([i, got, of, only] = []) => {
+      const q = (Array.isArray(x.q) ? x.q : []).slice(0, 200).map(([i, got, of, only, wrote] = []) => {
         // Another quizmaster's questions only as far as they have been asked
-        const o = l[i]; if (!o || by !== 'main' && !((reach[(x.bonus ? 'b-' : '') + r.id] || 0) > i)) return null; const pic = m => m?.k === 'pic' && /^[a-z0-9]{20}$/.test(m.id) ? m.id : '', it = { t: line(o.t || (x.bonus ? '' : r.ask), 300), a: line(o.a, 300), ...(o.n ? { n: line(o.n, 300) } : {}), ...(o.y ? { y: line(o.y, 20) } : {}), ...(pic(o.m) ? { m: pic(o.m) } : media(o) ? { k: o.m.k } : {}), ...(pic(o.am) ? { am: pic(o.am) } : {}), ...(+of > 0 ? { got: count(got), of: count(of) } : {}), ...(only ? { only: line(only, 40) } : {}) };
+        const o = l[i]; if (!o || by !== 'main' && !((reach[(x.bonus ? 'b-' : '') + r.id] || 0) > i)) return null; const pic = m => m?.k === 'pic' && /^[a-z0-9]{20}$/.test(m.id) ? m.id : '', it = { t: line(o.t || (x.bonus ? '' : r.ask), 300), a: line(o.a, 300), ...(o.n ? { n: line(o.n, 300) } : {}), ...(o.y ? { y: line(o.y, 20) } : {}), ...(pic(o.m) ? { m: pic(o.m) } : media(o) ? { k: o.m.k } : {}), ...(pic(o.am) ? { am: pic(o.am) } : {}), ...(+of > 0 ? { got: count(got), of: count(of) } : {}), ...(only ? { only: line(only, 40) } : {}), ...(wrote ? { wrote: line(wrote, 40) } : {}) };
         size += JSON.stringify(it).length; return size < 9e5 ? it : null;
       }).filter(Boolean);
       return { id: r.id, n: line(r.name, 80) || `Round ${z.rounds.indexOf(r) + 1}`, by: line(by === 'main' ? z.me : names.get(by), 30), c: r.c | 0, art: r.art | 0, ...(x.bonus ? { bonus: true } : {}), ...(x.top ? { top: true } : {}), of: num(x.of), p: Array.isArray(x.p) && x.p.length ? Array.from({ length: rows }, (_, i) => num(x.p[i])) : [], q };
@@ -783,7 +784,7 @@ export class Quiz extends DurableObject {
   }
   // The first message to a player's screen. near: somebody in the same home is in already, on something that isn't a television
   async welcome(w) {
-    const m = await this.store.get(['frame', 'teams', 'quiz', 'buzzer', 'chat:all']), typed = m.get('quiz').chat !== false, a = this.who(w), files = await this.ticket(a.dev || a.pid), party = await this.party();
+    const m = await this.store.get(['frame', 'teams', 'quiz', 'buzzer', 'chat:all']), typed = await this.typed(), a = this.who(w), files = await this.ticket(a.dev || a.pid), party = await this.party();
     // The quiz may have been locked in the meantime
     if (this.outside.has(w)) return;
     w.send(JSON.stringify({ frame: m.get('frame') || null, teams: (m.get('teams') || []).map(t => ({ id: t.id, n: t.n })), call: this.calls(), now: Date.now(), place: a.pid + '.' + a.key, files, typed, ...(typed && m.get('chat:all') ? { chats: plain(m.get('chat:all')) } : {}), ...(m.get('quiz').sides && m.get('quiz').sides !== 'teams' ? { sides: m.get('quiz').sides } : {}), people: this.folks(), ...(this.players().some(([o, x]) => o !== w && a.home && x.home === a.home && !x.tv && (x.team || x.n)) ? { near: 1 } : {}), ...party }));
@@ -792,8 +793,8 @@ export class Quiz extends DurableObject {
 
   // The first message to a control page, and what doesn't fit in it. runs: the service can run a quiz that runs itself
   async hello(role) {
-    const s = this.store, quiz = await s.get('quiz'), typed = quiz.chat !== false, chats = await s.get('chat:all'), more = { door: this.view(await this.door()), files: await this.ticket('q-' + role), res: await this.resultsFor(role), ...await this.party(role === '*' ? 'main' : role), teams: await s.get('teams') || [], frame: bare(await s.get('frame')), sync: await s.get('sync') || null }, { answers, times, half, rest } = await this.gather(role);
-    return { first: JSON.stringify({ host: true, runs: 1, role, answers, times, half, call: this.calls(), now: Date.now(), typed, ...(typed && chats ? { chats: plain(chats) } : {}), people: this.folks(), ...more }), rest };
+    const s = this.store, quiz = await s.get('quiz'), typed = await this.typed(), chats = await s.get('chat:all'), more = { door: this.view(await this.door()), files: await this.ticket('q-' + role), res: await this.resultsFor(role), ...await this.party(role === '*' ? 'main' : role), teams: await s.get('teams') || [], frame: bare(await s.get('frame')), sync: await s.get('sync') || null }, { answers, times, half, rest } = await this.gather(role);
+    return { first: JSON.stringify({ host: true, runs: 1, role, answers, times, half, maker: await s.get('maker') || '', call: this.calls(), now: Date.now(), typed, ...(typed && chats ? { chats: plain(chats) } : {}), people: this.folks(), ...more }), rest };
   }
 
   // ---- The second way in, for screens that can't open a WebSocket. Every request is a POST with the screen's token inside it
@@ -880,10 +881,12 @@ export class Quiz extends DurableObject {
   sweepLinks() {
     const now = Date.now(); if (now - this.swept < 20000) return; this.swept = now;
     for (const w of this.every()) {
-      const at = Math.max(this.who(w).at || 0, this.heard.get(w) || 0, w instanceof Stand ? (w.hold ? now : w.seen) : +this.ctx.getWebSocketAutoResponseTimestamp(w) || 0);
-      if (now - at > 150000) { try { w.close(4008, 'asleep'); } catch {} this.bye(w); }
+      if (now - this.heardAt(w) > 150000) { try { w.close(4008, 'asleep'); } catch {} this.bye(w); }
     }
   }
+  // When a screen last said anything, if only that it is there. team: any screen of a team. maker: any page of the main quizmaster
+  heardAt(w) { return Math.max(this.who(w).at || 0, this.heard.get(w) || 0, w instanceof Stand ? (w.hold ? Date.now() : w.seen) : +this.ctx.getWebSocketAutoResponseTimestamp(w) || 0); }
+  lately({ team, maker }) { return this.all().reduce((at, w) => { const a = this.who(w); return (maker ? a.host ? a.role === 'main' : a.as === 'main' : !a.host && a.team === team) ? Math.max(at, this.heardAt(w)) : at; }, 0); }
   // A page may send a burst of messages, then twenty a second
   spare(ws, most, rate, cost = 1) {
     const now = Date.now(), b = this.budget.get(ws) || { n: most, at: now };
@@ -926,7 +929,7 @@ export class Quiz extends DurableObject {
     // A quizmaster who is also playing on this device
     if (typeof m.as === 'string') {
       const role = await this.opens(m.as);
-      if (role) { this.patch(ws, { as: role }); await this.noted(ws); ws.send(JSON.stringify({ as: role, n: (await s.get('masters') || []).find(x => x.id === role)?.n || '' })); { const d = await this.door(); if (this.view(d).asks.length) this.doors(d); } await this.turn((await s.get('sync'))?.who || 'main', ws); await this.pair(ws); if (me.rtc) await this.people(); }
+      if (role) { this.patch(ws, { as: role }); if (role === 'main' && this.who(ws).team) await this.maker(this.who(ws).team); await this.noted(ws); ws.send(JSON.stringify({ as: role, n: (await s.get('masters') || []).find(x => x.id === role)?.n || '' })); { const d = await this.door(); if (this.view(d).asks.length) this.doors(d); } await this.turn((await s.get('sync'))?.who || 'main', ws); await this.pair(ws); if (me.rtc) await this.people(); }
       return;
     }
     if (m.rtc) return this.rtc(ws, m.rtc);
@@ -986,7 +989,7 @@ export class Quiz extends DurableObject {
           const open = (shown.open || []).map(({ id, k, only, late }) => ({ id, k, ...(only === undefined ? {} : { only }), ...(late ? { late } : {}) }));
           await s.put({ frame: shown, open, ...await this.opening(open) });
           this.tell(w => !w.host, { frame: shown }); this.tell(w => w.host, { frame: bare(shown) }, ws);
-          await this.stale(shown);
+          await this.stale(shown); await this.letOut();
           // Whoever was still typing the truth as the vote began hears of it now
           if (f.y && f.phase === 'vote' && !f.ans && f.rid) { const l = []; for (const team of await this.answered()) { const v = (await this.said(team))[f.rid]?.[f.i]; if (v) l.push([team, v]); } await this.truths(String(f.rid), +f.i, l); }
           // The buzzer is always the one on the screen, whichever of the quizmaster's pages opened it
@@ -997,8 +1000,9 @@ export class Quiz extends DurableObject {
       if (m.door && typeof m.door === 'object') return this.keeper(ws, me, m.door);
       if (m.party && me.role === 'main') return this.hosted(m.party);
       if (m.steer) return this.steer(me, m.steer);
+      if ('hush' in m) return me.role === ((await s.get('sync'))?.who || 'main') || me.role === 'main' ? this.hush(!!m.hush) : undefined;
       // The teams that everyone else is waiting for, from whoever has the controls
-      if ('waits' in m) { if (me.role === '*' || me.role === ((await s.get('sync'))?.who || 'main')) this.tell(w => !w.host, { waits: m.waits && Array.isArray(m.waits.l) ? { l: m.waits.l.slice(0, 200).map(x => String(x).slice(0, 12)), ...(m.waits.go ? { go: 1 } : {}), ...(m.waits.n > 0 ? { n: m.waits.n | 0 } : {}) } : null }); return; }
+      if ('waits' in m) { if (me.role === '*' || me.role === ((await s.get('sync'))?.who || 'main')) this.tell(w => !w.host || me.role === '*' && w.role !== '*', { waits: m.waits && Array.isArray(m.waits.l) ? { l: m.waits.l.slice(0, 200).map(x => String(x).slice(0, 12)), ...(Array.isArray(m.waits.s) && m.waits.s.length ? { s: m.waits.s.slice(0, 200).map(x => String(x).slice(0, 12)) } : {}), ...(Array.isArray(m.waits.a) && m.waits.a.length ? { a: m.waits.a.slice(0, 200).map(x => String(x).slice(0, 12)) } : {}), ...(m.waits.go ? { go: 1 } : {}), ...(m.waits.n > 0 ? { n: m.waits.n | 0 } : {}) } : null }); return; }
       if ('together' in m) { if (me.role === '*') { const t = await s.get('talk') || { quiet: false, held: [], hidden: [] }; if (!!t.team !== !!m.together) await this.teamTalk(t, !!m.together); } return; }
       // A control page asks whether it has every answer to a round, when it is about to be marked. s: the sum of those it has
       if (m.sure && typeof m.sure.r === 'string') {
@@ -1035,7 +1039,7 @@ export class Quiz extends DurableObject {
         // What was cleared is remembered as old, so a phone that was away can't bring it back
         for (const team of await this.answered()) { const a = await this.said(team), old = await s.get('h:' + team) || {}; for (const r in a) for (const q in a[r]) this.older(old, r + '/' + q, a[r][q]); await s.put('h:' + team, old); }
         await this.secret(null); this.race = null;
-        const gone = ['begun', 'asked', 'offer', 'opened', 'buzzer', 'may', 'asking', 'vol', 'page', 'seal', 'from'];
+        const gone = ['begun', 'asked', 'offer', 'opened', 'buzzer', 'may', 'asking', 'vol', 'page', 'seal', 'from', 'held', 'hush'];
         for (const prefix of ['a:', 'l:', 'w:', 't:', 'd:', 'r:', 'half:', 'chat:']) gone.push(...(await s.list({ prefix })).keys());
         await s.delete(gone); await this.dropPhotos([...(await s.list({ prefix: 'u:' })).keys()].map(k => k.slice(2)));
         const talk = await s.get('talk'); if (talk?.team) await this.teamTalk(talk, false);
@@ -1109,7 +1113,8 @@ export class Quiz extends DurableObject {
     // Four of sixteen words, to hear whether they belong together
     else if (m.try && me.team) return trying(this, (await import('./kinds.js')).default, ws, me, m.try);
     // From somebody in a team, about a person who would like to join it: {yes: id} or {no: id}. From that person, {off: 1}
-    else if (m.wants && typeof m.wants === 'object') { if (m.wants.off) { await this.unwish(me); return ws.send(JSON.stringify({ wait: null })); } return this.wished(m.wants, x => !!me.team && x.team === me.team); }
+    else if ('hush' in m && me.as === 'main') return this.hush(!!m.hush);
+    else if (m.wants && typeof m.wants === 'object') { if (m.wants.off) { await this.unwish(me); return ws.send(JSON.stringify({ wait: null })); } const n = me.n || (await s.get('teams') || []).find(t => t.id === me.team)?.n || '', own = Object.values(await s.get('wants') || {}).some(x => x.id === String(m.wants.yes || m.wants.no) && x.team === me.team); return own ? this.wished(m.wants, x => !!me.team && x.team === me.team) : this.wished(m.wants, x => this.vouchers(x).includes(ws), n); }
     // Leaves a team that was joined by mistake. One that nobody is in any more goes, unless it has answers or points
     else if (m.leave && me.team) {
       { const f = { ...await s.get('from') }; f[me.dev || me.pid] = me.team; await s.put('from', f); } this.patch(ws, { team: undefined }); if (me.lone) { this.patch(ws, { lone: undefined }); this.lonely(); } await s.put('folk', (await s.get('folk') || []).map(p => p.id === me.pid ? { ...p, team: '', from: undefined } : p)); await this.noted(ws);
@@ -1128,10 +1133,10 @@ export class Quiz extends DurableObject {
   // Puts a device in a team, with everything that team has said and its secret
   async enter(ws, t) {
     const me = this.who(ws), was = me.team || (await this.store.get('from'))?.[me.dev || me.pid]; if (was && was !== t.id) await this.sealed_(me, was, t.id);
-    this.patch(ws, { team: t.id }); await this.belongs(me, t.id); await this.noted(ws); await this.pair(ws);
+    this.patch(ws, { team: t.id }); if (me.as === 'main') await this.maker(t.id); await this.belongs(me, t.id); await this.noted(ws); await this.pair(ws);
     const seal = (await this.store.get('seal'))?.[me.dev || me.pid], mine = await this.said(t.id), hid = []; if (seal) for (const k in seal) { const x = k.lastIndexOf('/'), r = k.slice(0, x), q = k.slice(x + 1); if (await this.open_(r, +q)) { hid.push(k); if (mine[r]) delete mine[r][q]; } }
     ws.send(JSON.stringify({ team: { id: t.id, n: t.n }, ...(hid.length ? { sealed: hid } : {}), mine, half: await this.store.get('half:' + t.id) || {}, res: await this.store.get('r:' + t.id) || {} }));
-    const x = await this.store.get('secret'), chats = (await this.store.get('quiz')).chat !== false && await this.store.get('chat:' + t.id);
+    const x = await this.store.get('secret'), chats = await this.typed() && await this.store.get('chat:' + t.id);
     // Somebody who has come from another team hears what is said from now on, and no secret that is out already
     const moved = !!was && was !== t.id;
     ws.send(JSON.stringify({ secret: x?.to === t.id && !moved ? { h: x.h, t: x.t } : null }));
@@ -1161,17 +1166,25 @@ export class Quiz extends DurableObject {
     if (again && !had.no) return say({}); if (again && had.k >= 3) return say({ no: 1, over: 1 }); if (Object.keys(l).length >= 100) return say({ no: 1 });
     l[k] = { team: t.id, n: name, id: me.pid, from, at: Date.now(), k: again ? had.k + 1 : 1, ...(me.tv ? { tv: 1 } : {}) }; await s.put('wants', l); await this.later(); say({}); await this.wishes();
     // The quizmaster hears of it when nobody in the team has answered for a while
-    setTimeout(async () => this.doors(await this.door()), 20500);
+    setTimeout(() => this.wishes(), 20500);
+  }
+  // When nobody in a team is there to say yes, somebody in another team can say that it's them, and everybody is told who said so: at once when no quizmaster's controls are open, or after a while. It isn't asked of the team they came from, nor of anybody in the same home
+  vouchers(x) {
+    const l = this.players(), at = l.filter(([, a]) => a.pid === x.id), k = at[0]?.[1].dev || x.id; if (l.some(([, a]) => a.team === x.team && (a.dev || a.pid) !== k)) return [];
+    if (Date.now() - x.at < 20000 && this.all().some(w => this.who(w).host)) return [];
+    const home = at[0]?.[1].home; return home ? l.filter(([, a]) => a.team && a.team !== x.team && a.team !== x.from && a.home && a.home !== home).map(([w]) => w) : [];
   }
   async unwish(me) { const l = { ...await this.store.get('wants') }, k = me.dev || me.pid; if (!l[k]) return; delete l[k]; await this.store.put('wants', l); await this.wishes(); }
+  // The team that whoever made the quiz plays in, which every control page knows
+  async maker(team) { if (await this.store.get('maker') === team) return; await this.store.put('maker', team); this.tell(w => w.host, { maker: team }); }
   // What somebody in the team, or the quizmaster, has answered. may: whether it is theirs to say
-  async wished(m, may) {
-    const s = this.store, l = { ...await s.get('wants') }, id = String(m.yes || m.no || ''), k = Object.keys(l).find(k => l[k].id === id), x = l[k]; if (!x || x.no || !may(x)) return;
+  async wished(m, may, by) {
+    const s = this.store, l = { ...await s.get('wants') }, id = String(m.yes || m.no || ''), k = Object.keys(l).find(k => l[k].id === id), x = l[k]; if (!x || x.no || !may(x)) return; if (by && !m.yes) return;
     const t = (await s.get('teams') || []).find(t => t.id === x.team), on = this.players().filter(([, a]) => (a.dev || a.pid) === k);
     if (m.yes && t) {
       delete l[k]; await s.put('wants', l); const w = { ...await s.get('with') }; w[t.id] = { ...w[t.id], [k]: Date.now() }; await s.put('with', w); const left = new Set();
       for (const [w, a] of on) { if (a.lone) { this.patch(w, { lone: undefined }); this.lonely(); } if (a.team && a.team !== t.id) left.add(a.team); await this.enter(w, t); if (x.n && !a.n && (await s.get('quiz')).sides !== 'people') this.patch(w, { n: x.n }); await this.remember(w); }
-      if (left.size) await this.empty(left); this.gathered();
+      if (left.size) await this.empty(left); this.gathered(); if (by) this.tell(w => !w.tv || w.team, { vouched: { n: x.n || '', team: t.n, by } });
     } else { l[k] = { ...x, no: 1 }; await s.put('wants', l); for (const [w] of on) w.send(JSON.stringify({ wait: { id: x.team, n: t?.n || '', no: 1 } })); }
     await this.wishes();
   }
@@ -1179,7 +1192,7 @@ export class Quiz extends DurableObject {
   wishing(l) { const on = new Set(this.players().map(([, a]) => a.dev || a.pid)); return Object.entries(l || {}).filter(([k, x]) => !x.no && on.has(k)).map(([, x]) => x); }
   wishes_(l, team) { return this.wishing(l).filter(x => x.team === team).map(x => ({ id: x.id, n: x.n, ...(x.from ? { from: x.from } : {}), ...(x.tv ? { tv: 1 } : {}) })); }
   // Tells each team who would like to join it, and the quizmasters
-  async wishes() { const l = await this.store.get('wants') || {}; for (const [w, a] of this.players()) if (a.team) { const t = JSON.stringify({ wants: this.wishes_(l, a.team) }); if ((this.fresh.get(w)?.wants ?? '{"wants":[]}') !== t) { this.fresh.set(w, { ...this.fresh.get(w), wants: t }); w.send(t); } } this.doors(await this.door()); }
+  async wishes() { const l = await this.store.get('wants') || {}, teams = new Map((await this.store.get('teams') || []).map(t => [t.id, t.n])), ask = this.wishing(l).filter(x => teams.has(x.team)).map(x => [x, new Set(this.vouchers(x))]); for (const [w, a] of this.players()) if (a.team) { const t = JSON.stringify({ wants: [...this.wishes_(l, a.team), ...ask.filter(([, s]) => s.has(w)).map(([x]) => ({ id: x.id, n: x.n, to: teams.get(x.team), ...(x.tv ? { tv: 1 } : {}) }))] }); if ((this.fresh.get(w)?.wants ?? '{"wants":[]}') !== t) { this.fresh.set(w, { ...this.fresh.get(w), wants: t }); w.send(t); } } this.doors(await this.door()); }
   // Whether a question can be answered now, by anybody
   async open_(r, q) { const o = (await this.store.get('open') || []).find(o => o.id === r); return !!o && q < o.k && (o.only === undefined || o.only === q); }
   // A device that changes teams leaves what is open now as it is: whatever either team has answered is neither shown to it nor changed by it
@@ -1287,7 +1300,7 @@ export class Quiz extends DurableObject {
     if (!w_) await this.truths(r, q, [[team, t]]);
     const ans = { team, r, q, t, ...(w_ ? { w: w_ } : {}) }, at = w[r]?.[q], seal = await s.get('seal') || {}; this.tell(w => !w.host && w.team === team && !seal[w.dev || w.pid]?.[k.replace(/^f-/, '')], { ans }, ws);
     const sees = await this.reader(), full = { ans: { ...ans, ...(at === undefined ? {} : { at }) } };
-    if (!r.startsWith('f-')) this.tell(w => w.host && sees(w.role, r, t), full);
+    this.tell(w => w.host && sees(w.role, r, t), full);
     // A joker that has been moved is taken back from the quizmaster who had it
     if (r === 'joker' && was) this.tell(w => w.host && sees(w.role, r, was) && !sees(w.role, r, t), { ans: { ...ans, t: '' } });
   }
@@ -1358,19 +1371,39 @@ export class Quiz extends DurableObject {
   // ---- Typed messages, to a team or to everyone. The last fifty of each are kept
   async chat(ws, m) {
     const s = this.store, me = this.who(ws), quiz = await s.get('quiz'), t = said(m.t, 300), no = why => ws.send(JSON.stringify({ nochat: why })), now = Date.now();
-    if (!t) return; if (quiz.chat === false) return no('off');
+    if (!t) return; if (!await this.typed()) return no('off');
     const f = this.fresh.get(ws) || {}; this.fresh.set(ws, f); f.c = (f.c || []).filter(x => now - x < 10000); if (f.c.length >= 6) return no('fast');
     const teams = await s.get('teams') || [], all = m.to === 'all', team = all ? me.team : me.host ? teams.find(x => x.id === m.to)?.id : me.team;
     if (!all && !team) return no('team');
     const n = me.host ? (await s.get('masters') || []).find(x => x.id === me.role)?.n || quiz.me || 'Quizmaster' : me.n || teams.find(x => x.id === me.team)?.n; if (!n) return no('name');
     f.c.push(now); const k = 'chat:' + (all ? 'all' : team), c = { id: pick('abcdefghijkmnpqrstuvwxyz23456789', 10), n, t, to: all ? 'all' : 'team', at: now, ...(team ? { team } : {}), ...(me.host ? { qm: true } : {}) };
-    await s.put(k, [...await s.get(k) || [], { ...c, ...(me.dev && !me.host ? { w: me.dev } : {}) }].slice(-CHATS)); await this.later();
+    const kept = { ...c, ...(me.dev && !me.host ? { w: me.dev } : {}) };
+    // One to everybody that could be an answer to a question that is open now waits until it has closed. So does one with a wrong answer in it, so that waiting says nothing
+    if (all && !me.host) { const waits = await this.gives(t); if (waits.length) { await s.put('held', [...await s.get('held') || [], { ...kept, waits }].slice(-CHATS)); await this.later(); return ws.send(JSON.stringify({ chat: c })); } }
+    await s.put(k, [...await s.get(k) || [], kept].slice(-CHATS)); await this.later();
     this.tell(w => all || (w.host ? me.host && w.role === me.role : w.team === team), { chat: c });
+  }
+  async typed() { return (await this.store.get('quiz')).chat !== false && !await this.store.get('hush'); }
+  // Typed messages are turned off or on for everybody while the quiz is on, by whoever runs it
+  async hush(on) { if (on) await this.store.put('hush', 1); else await this.store.delete('hush'); this.tell(() => true, { typed: await this.typed() }); }
+  // The questions that a message could be answering, of those open now: [round/question]
+  async gives(t) {
+    const s = this.store, l = (await s.get('open') || []).filter(o => !EXTRA.test(o.id)); if (!l.length) return [];
+    const quiz = await s.get('quiz'), QZ = (await import('./kinds.js')).default, said = []; for (const team of await this.answered()) said.push(await this.said(team));
+    const out = []; for (const o of l) { const r = quiz.rounds.find(x => x.id === base(o.id)); for (let q = o.only ?? 0; q >= 0 && q < (o.only === undefined ? o.k : o.only + 1); q++) { const x = o.id.startsWith('b-') ? r?.bonus : r?.q?.filter(full)[q]; if (x && answers_(QZ, t, x, said.map(a => a[o.id]?.[q]).filter(Boolean))) out.push(o.id + '/' + q); } }
+    return out;
+  }
+  // Sends on what waited for questions that have closed
+  async letOut() {
+    const s = this.store, held = await s.get('held'); if (!held?.length) return; const stay = [], go = []; for (const c of held) { const still = []; for (const k of c.waits) { const i = k.lastIndexOf('/'); if (await this.open_(k.slice(0, i), +k.slice(i + 1))) still.push(k); } still.length ? stay.push({ ...c, waits: still }) : go.push(c); }
+    if (!go.length) { if (JSON.stringify(stay) !== JSON.stringify(held)) await s.put('held', stay); return; } stay.length ? await s.put('held', stay) : await s.delete('held'); if (!await this.typed()) return;
+    await s.put('chat:all', [...await s.get('chat:all') || [], ...go.map(({ waits, ...c }) => c)].sort((a, b) => a.at - b.at).slice(-CHATS)); for (const { waits, w, ...c } of go) this.tell(x => x.host || !w || x.dev !== w, { chat: c });
   }
   // Takes down a message or a player's picture, on every screen
   async unsay(id) {
     if (await this.store.get('u:' + id)) await this.dropPhotos([id]);
     else for (const [k, l] of await this.store.list({ prefix: 'chat:' })) if (l.some(c => c.id === id)) await this.store.put(k, l.filter(c => c.id !== id));
+    { const l = await this.store.get('held'); if (l?.some(c => c.id === id)) await this.store.put('held', l.filter(c => c.id !== id)); }
     this.tell(() => true, { unsay: id });
   }
 
@@ -1671,6 +1704,7 @@ export class Quiz extends DurableObject {
     for (const p of Object.values(seats)) if (p.dev && who.has(p.dev)) this.cutOff(p);
     if (Object.values(seats).some(p => who.has(p.dev))) await s.put('seats', Object.fromEntries(Object.entries(seats).filter(([, p]) => !who.has(p.dev))));
     // What they said goes with them, and pictures still on their way
+    { const l = await s.get('held'); if (l?.some(c => who.has(c.w))) await s.put('held', l.filter(c => !who.has(c.w))); }
     for (const [k, l] of await s.list({ prefix: 'chat:' })) { const bad = l.filter(c => who.has(c.w)); if (bad.length) { await s.put(k, l.filter(c => !who.has(c.w))); for (const c of bad) this.tell(() => true, { unsay: c.id }); } }
     await this.dropPhotos([...await s.list({ prefix: 'u:' })].filter(([, p]) => !p.size && who.has(p.dev)).map(([k]) => k.slice(2)));
     const vol = await s.get('vol'); if (vol?.some(x => pids.has(x.id))) { const l = vol.filter(x => !pids.has(x.id)); await s.put('vol', l); this.tell(w => w.host && w.role === 'main', { vol: l }); }

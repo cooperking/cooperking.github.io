@@ -179,7 +179,7 @@ function playToo(z,on){z.plays=!!on;if(on){z.auto={read:5,think:20,tell:7,...z.a
 // A new quiz for a plan, with nothing in it that belongs to any other. plays: whether its maker plays too, where that has been asked
 function begin(id,title,look,rounds,plays){
   const p=PLANS.find(p=>p.id===id)||PLANS[0],[,top='',rest='']=/^(.*?)\bquiz\b(.*)$/i.exec(title)||[,title],year=rest.trim().slice(0,12),z=QZ.blank(title,look||p.look),{intro=1,...set}=p.set;
-  Object.assign(z,{answers:'phones',cams:true,after:1,wait:true,between:true,latecomers:'avg'},copy(set));if(plays!==undefined)playToo(z,plays);if(p.rules)z.rules={...p.rules};
+  Object.assign(z,{answers:'phones',cams:true,after:1,wait:true,between:true,latecomers:'avg',wrote:'skip'},copy(set));if(plays!==undefined)playToo(z,plays);if(p.rules)z.rules={...p.rules};
   Object.assign(z.intro,{on:!!intro,names:[],quiet:[],late:'',n:'',what:'',top:top.trim(),year:year&&year[0].toUpperCase()+year.slice(1),end:'Good luck!'});
   Object.assign(z.interval,{on:false,title:'Interval',mins:10,pic:'tea',lines:['Time’s up.','Is everyone back?']});z.prank.on=false;z.win.on=true;
   z.rounds=rounds?.length?adopt(rounds,[]):planned(p);

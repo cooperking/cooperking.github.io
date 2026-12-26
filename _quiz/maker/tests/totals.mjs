@@ -29,11 +29,13 @@ const CODE = 'TOTAL', KEYS = { main: 'aaaa-bbbb-cccc', holly001: 'dddd-eeee-ffff
 const Q = [[['Capital of Peru?', 'Lima'], ['Capital of Wales?', 'Cardiff'], ['Capital of Norway?', 'Oslo']], [['Hummus?', 'Chickpeas'], ['Tofu?', 'Soya'], ['Guacamole?', 'Avocado']], [['Legs of a spider?', 'Eight'], ['What do bees make?', 'Honey']]];
 const random = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
+const SHUT = ['0/1', '2/0'];
 class Evening {
-  constructor(way, locked, seed) {
-    Object.assign(this, { way, locked, seed, r: random(seed * 7919 + way.length * 31 + (locked ? 5 : 0)), given: {}, marked: {}, tie: false, trail: [], bad: '' }); timers = []; wrongs.length = 0;
+  // wrote: what Noor's own questions are worth to her, where she plays. Two of them are ready-made ones that she hasn't seen the answers to
+  constructor(way, locked, seed, wrote) {
+    Object.assign(this, { way, locked, seed, wrote, r: random(seed * 7919 + way.length * 31 + (locked ? 5 : 0)), given: {}, marked: {}, tie: false, trail: [], bad: '' }); timers = []; wrongs.length = 0;
     const self = way.startsWith('itself'), two = way.endsWith('two'), lock = k => sha('quiz:' + k);
-    this.quiz = { v: 1, title: 'Totals', me: 'Noor', theme: 'party', answers: 'phones', how: false, wait: true, between: true, cams: false, after: 1, intro: { on: false }, interval: { on: false }, prank: { on: false }, win: { on: this.r() < .3 }, latecomers: 'zero', auto: { on: self, read: 2, think: 25, tell: 3 }, rounds: Q.map((q, i) => ({ id: RID[i], name: ['Towns', 'Food', 'Nature'][i], c: i, art: i, show: 'each', ask: '', late: false, eg: [], bonus: null, q: q.map(([t, a]) => ({ t, a, n: '', p: 1 })), ...(this.r() < .3 ? { rules: { now: true } } : {}), ...(two && i === 1 ? { by: 'holly001' } : {}) })) };
+    this.quiz = { v: 1, title: 'Totals', me: 'Noor', theme: 'party', answers: 'phones', how: false, wait: true, between: true, cams: false, after: 1, intro: { on: false }, interval: { on: false }, prank: { on: false }, win: { on: this.r() < .3 }, latecomers: 'zero', ...(wrote ? { wrote } : {}), auto: { on: self, read: 2, think: 25, tell: 3 }, rounds: Q.map((q, i) => ({ id: RID[i], name: ['Towns', 'Food', 'Nature'][i], c: i, art: i, show: 'each', ask: '', late: false, eg: [], bonus: null, q: q.map(([t, a], k) => ({ t, a, n: '', p: 1, ...(wrote && SHUT.includes(i + '/' + k) ? { shut: 1 } : {}) })), ...(this.r() < .3 ? { rules: { now: true } } : {}), ...(two && i === 1 ? { by: 'holly001' } : {}) })) };
     this.map = new Map([['quiz', this.quiz], ['rev', 1], ['lock', lock(KEYS.main)], ...(two ? [['masters', [{ id: 'holly001', n: 'Holly', key: KEYS.holly001, lock: lock(KEYS.holly001) }]]] : [])]); this.alarm = null; this.socks = []; this.it = null; this.last = T; this.sheets = [];
     const map = this.map, me = this, storage = { get: async k => Array.isArray(k) ? new Map(k.filter(x => map.has(x)).map(x => [x, copy(map.get(x))])) : copy(map.get(k)), put: async (k, v) => { for (const [x, y] of typeof k === 'string' ? [[k, v]] : Object.entries(k)) map.set(x, copy(y)); }, delete: async k => { for (const x of [k].flat()) map.delete(x); }, list: async ({ prefix }) => new Map([...map].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k, copy(v)])), getAlarm: async () => me.alarm, setAlarm: async t => { me.alarm = +t; }, deleteAlarm: async () => { me.alarm = null; } };
     this.ctx = { storage, waitUntil() {}, getWebSockets: () => this.socks.filter(s => s.readyState === 1), setWebSocketAutoResponse() {}, getWebSocketAutoResponseTimestamp: s => s.pinged && new Date(s.pinged), acceptWebSocket: s => { this.socks.push(s); } };
@@ -115,11 +117,13 @@ class Evening {
   }
   press(c, i, e = {}) { const f = c.$(i).onclick; if (!f) throw new Error('nothing to press: ' + i); as(c.d, () => f({ target: c.$(i), detail: 0, preventDefault() {}, ...e })); return settle(); }
   // ---- What is true
-  mark(n, r, q) { const k = n + '/' + r + '/' + q; if (k in this.marked) return this.marked[k]; const a = this.given[k]; return a ? a === Q[RID.indexOf(r)][q][1] ? 1 : 0 : null; }
+  hers(n, r, q) { return this.wrote === 'skip' && n === 'Noor' && !this.quiz.rounds[RID.indexOf(r)].by && !SHUT.includes(RID.indexOf(r) + '/' + q); }
+  mark(n, r, q) { if (this.hers(n, r, q)) return 0; const k = n + '/' + r + '/' + q; if (k in this.marked) return this.marked[k]; const a = this.given[k]; return a ? a === Q[RID.indexOf(r)][q][1] ? 1 : 0 : null; }
   // A round that gives each answer after its question counts the questions that have closed
-  points(n, r) { const now = this.quiz.rounds[RID.indexOf(r)].rules?.now, fin = this.map.get('sync')?.fin?.[r] || {}; return Q[RID.indexOf(r)].reduce((s, _, q) => s + (now && !fin[q] ? 0 : this.mark(n, r, q) || 0), 0); }
+  points(n, r) { const now = this.quiz.rounds[RID.indexOf(r)].rules?.now, fin = this.map.get('sync')?.fin?.[r] || {}; const l = Q[RID.indexOf(r)].map((_, q) => q).filter(q => !now || fin[q]), others = this.players.map(p => p.name).filter(x => x !== n);
+    return l.reduce((s, q) => s + (this.mark(n, r, q) || 0), 0) + Math.round(l.filter(q => this.hers(n, r, q)).reduce((s, q) => s + others.reduce((a, x) => a + (this.mark(x, r, q) || 0), 0) / others.length, 0) * 2) / 2; }
   // A tie-break settles who is first and adds no points
-  table() { return Object.fromEntries(this.players.map(p => [p.name, RID.reduce((s, r) => s + this.points(p.name, r), 0)])); }
+  table() { return Object.fromEntries(this.players.filter(p => this.wrote !== 'fun' || p.name !== 'Noor').map(p => [p.name, RID.reduce((s, r) => s + this.points(p.name, r), 0)])); }
   // What any page has that isn't so, or ''
   async wrong(end) {
     const y = this.map.get('sync') || {}, name = y.tn || {}, ids = Object.fromEntries(Object.entries(name).map(([k, n]) => [n, k])), asked = r => RID.includes(r);
@@ -189,10 +193,10 @@ class Evening {
   }
 }
 const many = +process.argv[2] || 3, first = +process.argv[3] || 1, part = process.argv[4] || ''; let bad = 0, all = 0, answers = 0, marks = 0;
-for (const way of ['itself', 'itself-two', 'hand', 'two']) for (const locked of [true, false]) {
-  const name = `${way}, ${locked ? 'locked' : 'open'}`; if (!name.includes(part)) continue; let no = 0;
+for (const [way, wrote] of [['itself'], ['itself-two'], ['hand'], ['two'], ['itself', 'skip'], ['itself-two', 'skip'], ['itself', 'fun']]) for (const locked of [true, false]) {
+  const name = `${way}, ${locked ? 'locked' : 'open'}${wrote ? { skip: ', her own questions don’t count', fun: ', she plays for fun' }[wrote] : ''}`; if (!name.includes(part)) continue; let no = 0;
   for (let seed = first; seed < first + many; seed++) {
-    const e = new Evening(way, locked, seed); all++; try { await e.play(); } catch (x) { e.bad = 'it broke: ' + String(x?.stack || x).slice(0, 700); } answers += Object.keys(e.given).length; marks += Object.keys(e.marked).length;
+    const e = new Evening(way, locked, seed, wrote); all++; try { await e.play(); } catch (x) { e.bad = 'it broke: ' + String(x?.stack || x).slice(0, 700); } answers += Object.keys(e.given).length; marks += Object.keys(e.marked).length;
     if (e.bad) { no++; bad++; if (no <= 3 || LOUD) console.log(`NO  ${name}, seed ${seed}: ${e.bad}`); if (LOUD) console.log(e.trail.map(([t, ...x]) => ((t - e.trail[0][0]) / 1000).toFixed(1) + ' ' + x.join(' ')).join('\n')); }
   }
   console.log(`${no ? 'NO ' : 'ok '} ${name}: ${many - no} of ${many}`);

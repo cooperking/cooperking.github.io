@@ -1,4 +1,4 @@
-#show{position:fixed;inset:0;overflow:hidden;background:#12090f;color:#fff;font-family:var(--fam),Gabarito,sans-serif;font-weight:800;text-align:center;line-height:1}
+#show{position:fixed;inset:0;overflow:hidden;background:#12090f;color:#fff;font-family:var(--fam),var(--title);font-weight:800;text-align:center;line-height:1}
 #show>*{position:absolute}
 #show canvas{inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
 #show .rays{left:50%;top:50%;width:260cqmax;height:260cqmax;margin:-130cqmax;background:repeating-conic-gradient(var(--a) 0 10deg,var(--b) 10deg 20deg);animation:turn 24s linear infinite}
@@ -75,7 +75,7 @@
 #hold h1{font-size:calc(min(14cqw,19cqh)*var(--fs));line-height:1;text-shadow:0 .05em 0 var(--glow,var(--s1))}
 #hold.timed h1{font-size:calc(min(10cqw,13cqh)*var(--fs))}
 #hold p{font-size:clamp(18px,min(5.4cqw,4.4cqh),38px);font-weight:500;margin:.5em auto 0;max-width:24em;line-height:1.25}
-.until{font-family:var(--fam),Gabarito,sans-serif;font-size:calc(min(16cqw,18cqh)*var(--fs));line-height:1;margin-top:.12em;color:var(--strong,var(--acc));font-variant-numeric:tabular-nums}.until.wordy{font-size:calc(min(9cqw,9cqh)*var(--fs))}
+.until{font-family:var(--fam),var(--title);font-size:calc(min(16cqw,18cqh)*var(--fs));line-height:1;margin-top:.12em;color:var(--strong,var(--acc));font-variant-numeric:tabular-nums}.until.wordy{font-size:calc(min(9cqw,9cqh)*var(--fs))}
 .joke{margin-top:3.2cqh;min-height:min(20cqw,14.5cqh)}#hold .joke p{font-weight:700;margin:0 auto;font-size:clamp(18px,min(5cqw,3.9cqh),34px)}#hold .joke .ja{font-weight:800;margin-top:.35em;color:var(--strong,var(--acc))}
 .joke .new{animation:arrive .35s ease-out}
 .scanme{display:none;background:#fff;color:#111;border-radius:18px;padding:1.6cqh 1.6cqh 2cqh;width:min(27cqw,44cqh);justify-self:end;text-align:center;font-weight:800}.scanme svg{display:block;width:100%;height:auto}
@@ -191,7 +191,7 @@ body.gal #interval h1{font-size:calc(min(7cqw,24cqh)*var(--fs))}body.gal #interv
 .tv .hal.c1 .brain svg,.tv .hal.c1 .brain p{filter:none}.tv #hold .lights i{box-shadow:none}
 #leave{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:40;background:#fff;color:var(--on);border-radius:10px;padding:14px 26px;font-weight:700;font-size:24px;white-space:nowrap}
 
-#show .say,#show .rnd p,#show .stat,#show .fin h1,#show .champ h3{font-family:var(--fam),Gabarito,sans-serif}
+#show .say,#show .rnd p,#show .stat,#show .fin h1,#show .champ h3{font-family:var(--fam),var(--title)}
 #show .fin h1.w{font-size:min(calc(100cqw / var(--l) * 1.25 * var(--fs)),31cqh)}#show .fin h1.noyear{top:9cqh}
 #show .fin h1 em.long{font-size:min(.3em,calc(150cqw / var(--e)))}
 .eq{width:min(60%,70cqh)!important;height:auto!important;visibility:visible!important}.eq rect{fill:var(--acc);transform-origin:50% 50%;transform:scaleY(.18)}.on .eq rect{animation:eq .5s ease-in-out calc(var(--i)*-.17s) infinite alternate}
@@ -230,4 +230,4 @@ body.gal .timed h1{white-space:nowrap}
 :is([data-theme=stadium],[data-theme=late],[data-theme=office],[data-theme=garden]) body.gal #hold .scene .g{opacity:.35}
 
 /* The people of a small game, dancing under the winner */
-#show .conga i.who{padding:0;display:grid;place-items:center;color:var(--i,#1c1420);font:800 min(11cqh,15cqw)/1 var(--fam),Gabarito,sans-serif}
+#show .conga i.who{padding:0;display:grid;place-items:center;color:var(--i,#1c1420);font:800 min(11cqh,15cqw)/1 var(--fam),var(--title)}
