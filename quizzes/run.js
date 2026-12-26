@@ -399,7 +399,9 @@ function outs(rid,upto){
   for(let i=0;i<upto;i++){if(!S.fin[rid]?.[i])continue;const still=named().filter(t=>!out.has(t.id)&&!isOwn(t,r)),gone=still.filter(t=>markOf(t,rid,i)===0);if(gone.length<still.length)for(const t of gone)out.add(t.id)}
   return[...out];
 }
-const isOwn=(t,r)=>many&&[r.was,r.by||'main'].some(x=>x&&S.mt[x]===t.id);
+// Whether quizmasters sit out their own rounds: only where there are several, and not while the quiz runs itself
+const sits=()=>many&&!S.auto?.on;
+const isOwn=(t,r)=>sits()&&[r.was,r.by||'main'].some(x=>x&&S.mt[x]===t.id);
 // Points for one question, after the rules of its round
 function pay(t,rid,i,q,out){
   const m=markOf(t,rid,i),r=R.find(r=>r.id===rid);if(!q.y&&!r?.rules)return(m||0)*worth(q);if(out?.includes(t.id))return 0;
@@ -450,7 +452,7 @@ function who(g,x){
   if(one>=0&&!voting&&!staking&&S.fin[rid]?.[one]){const gone_=shown?outs(rid,one+1):out;return gone_.length?`<section><h2>Out of the round</h2>${chips(l.filter(t=>gone_.includes(t.id)),t=>`<li>${esc(t.n)}</li>`)}</section>`:''}
   if(S.shut[rid])return `<section><h2>Answering is closed</h2><p>The answers have been given.</p><div class="acts"><button data-reopen="${rid}">Let ${TMS} answer again</button></div></section>`;
   if(!l.length)return`<section><h2>Answers</h2><p>${alone_?'Nobody has':'No teams have'} joined yet.</p></section>`;
-  const own=t=>many&&S.mt[role]===t.id,from=(voting?'v-':staking?'s-':'')+rid,verb=voting?'voted':staking?'chosen':'answered',done=t=>one>=0?+(voting?cast(t,rid,one):!!said(t,from,one)):QS(rid).filter((_,q)=>said(t,rid,q)).length,need=one>=0?1:n;
+  const own=t=>sits()&&S.mt[role]===t.id,from=(voting?'v-':staking?'s-':'')+rid,verb=voting?'voted':staking?'chosen':'answered',done=t=>one>=0?+(voting?cast(t,rid,one):!!said(t,from,one)):QS(rid).filter((_,q)=>said(t,rid,q)).length,need=one>=0?1:n;
   l=l.filter(t=>!out.includes(t.id)&&S.turns[rid]?.[one]!==t.id);const count=l.filter(t=>!own(t)||done(t)),inn=count.filter(t=>done(t)>=need).length,all=!!count.length&&inn===count.length;
   const h=all?(one>=0?`Everyone has ${verb}`:'Everyone has finished'):`${inn} of ${count.length} ${one>=0?`have ${verb}`:'have finished'}`;
   if(all&&heardAll!==from+one){heardAll=from+one;$('heard').textContent=h}else if(!all&&heardAll===from+one)heardAll='';
@@ -553,7 +555,7 @@ function count(){
   for(const r of R)for(const rid of [r.id,...(r.bonus?['b-'+r.id]:[])]){
     if(r.hid)continue;const own=rid===r.id&&straight(r),a=rid===r.id?given(R.indexOf(r)):at('reveal',R.indexOf(r));if(a<0||S.p<a)continue;
     const out=rid===r.id&&r.rules?.out?QS(rid).map((_,i)=>outs(rid,i)):[];
-    S.pts[rid]=Object.fromEntries(S.teams.filter(t=>t.n.trim()).map(t=>[t.id,many&&[r.was,r.by||'main'].some(x=>x&&S.mt[x]===t.id)&&!Object.values(answers[t.id]?.[rid]||{}).some(v=>v.trim())?'own':tidy(QS(rid).reduce((b,q,i)=>own&&!S.fin[rid]?.[i]?b:b+pay(t,rid,i,q,out[i]),0))]));
+    S.pts[rid]=Object.fromEntries(S.teams.filter(t=>t.n.trim()).map(t=>[t.id,sits()&&[r.was,r.by||'main'].some(x=>x&&S.mt[x]===t.id)&&!Object.values(answers[t.id]?.[rid]||{}).some(v=>v.trim())?'own':tidy(QS(rid).reduce((b,q,i)=>own&&!S.fin[rid]?.[i]?b:b+pay(t,rid,i,q,out[i]),0))]));
     S.left[rid]=unchecked(rid);
   }
 }
@@ -667,7 +669,7 @@ const onward=()=>!S.brk&&!hand&&!owed&&lastOf()&&!S.back&&(!many||mine());
 function hint(g,x){
   const l=onward()?closing(after_(S.p)):[];let t='';
   if(l.length){
-    const slow=l.filter(([id])=>known(id)).flatMap(([id])=>S.teams.filter(t=>t.n.trim()&&!(many&&S.mt[role]===t.id)&&QS(id).some((_,q)=>!said(t,id,q))).map(t=>t.n));
+    const slow=l.filter(([id])=>known(id)).flatMap(([id])=>S.teams.filter(t=>t.n.trim()&&!(sits()&&S.mt[role]===t.id)&&QS(id).some((_,q)=>!said(t,id,q))).map(t=>t.n));
     t=`Going on closes answers to ${l.map(c=>c[3]).join(' and ').replace(/[.?!]$/,'')}.${slow.length?(names_=>names_.length>2&&names_.length===S.teams.filter(t=>t.n.trim()).length?' No team has finished.':` Still going: ${names_.join(', ')}.`)([...new Set(slow)]):''}`;
   }
   else if((owed==='show'||owed==='vote')&&!S.phase&&!entriesOf(...spotOf(g,x)).length)t=`No ${TMS} have answered yet.`;

@@ -694,22 +694,24 @@ export class Quiz extends DurableObject {
     return { answers, times, rest };
   }
   async started(id) { return (await this.store.get('begun') || []).includes(id) || (await this.store.get('asked'))?.[id] > 0; }
+  // Whether a round is this player's own, to be sat out: only where several quizmasters each have their rounds, and not while the quiz runs itself
+  async own(me, role) { return !!me.as && me.as === role && !!(await this.store.get('masters'))?.length && !(await this.store.get('sync'))?.auto?.on; }
   // Whether an answer can be given now
   async takes(me, r, q, t, was) {
     const quiz = await this.store.get('quiz');
     if (r === 'joker') {
       const x = quiz.rounds.find(x => x.id === t);
-      return !!quiz.joker && q === 0 && !(was && await this.started(was)) && (!t || (!!x && !await this.started(t) && !(me.as && owner(x) === me.as)));
+      return !!quiz.joker && q === 0 && !(was && await this.started(was)) && (!t || (!!x && !await this.started(t) && !await this.own(me, owner(x))));
     }
     const o = (await this.store.get('open') || []).find(o => o.id === r);
-    return !!o && !(me.as && me.as === await this.by(r)) && Number.isInteger(q) && q >= 0 && q < o.k && (o.only === undefined || o.only === q) && !(r.startsWith('s-') && !['', '1', '2', '3'].includes(t));
+    return !!o && !await this.own(me, await this.by(r)) && Number.isInteger(q) && q >= 0 && q < o.k && (o.only === undefined || o.only === q) && !(r.startsWith('s-') && !['', '1', '2', '3'].includes(t));
   }
   async answer(ws, me, m) {
     const s = this.store, r = String(m.r), q = m.q, team = me.team, k = r + '/' + q, key = `l:${team}/${k}`, shut = more => ws.send(JSON.stringify({ shut: { r, q, ...more } }));
     // Only rounds with newer kinds of question take long answers
     const long = !EXTRA.test(r) && ((await s.get('quiz')).rounds.find(x => x.id === base(r)) || {}), t = String(m.t || '').slice(0, long && [...(long.q || []), long.bonus].some(x => x?.y) ? LONG : SHORT);
     const mine = await s.get('a:' + team) || {}, longs = await s.list({ prefix: 'l:' }), was = longs.get(key) ?? mine[r]?.[q];
-    if (!await this.takes(me, r, q, t, was)) return shut();
+    if (!await this.takes(me, r, q, t, was)) return shut(await this.own(me, await this.by(r)) ? { own: true } : undefined);
     const old = await s.get('h:' + team) || {}, w = await s.get('w:' + team) || {};
     // A phone that has been away sends what it had. If that has been changed since, it's told what is there now
     const f = this.fresh.get(ws), first = f?.sent && !f.sent.has(k); f?.sent?.add(k);
@@ -763,7 +765,7 @@ export class Quiz extends DurableObject {
   // Presses are held for the moment it could take one from a slower link to arrive, and the quickest wins
   async press(ws, id) {
     const b = await this.store.get('buzzer'), me = this.who(ws), no = why => ws.send(JSON.stringify({ nobuzz: why }));
-    if (!me.team) return no('team'); if (!b?.on || (id !== 1 && id !== true && String(id) !== b.id) || (me.as && me.as === b.role)) return no('shut'); if (b.out.includes(me.team)) return no('out');
+    if (!me.team) return no('team'); if (!b?.on || (id !== 1 && id !== true && String(id) !== b.id) || await this.own(me, b.role)) return no('shut'); if (b.out.includes(me.team)) return no('out');
     if (b.first) return ws.send(JSON.stringify(this.first(b)));
     const lag = me.lag || 0, l = this.race?.id === b.id ? this.race.list : [], now = Date.now();
     if (!l.some(p => p.team === me.team)) l.push({ team: me.team, who: me.n || '', at: now, lag });

@@ -231,12 +231,12 @@ function fill(box){
 const fillAll=()=>{for(const i of ['sheet','cs','ms','root'])fill($(i));nudge()};
 function mark(e){
   const {r,q}=e.dataset,v=(my[r]?.[q]||'').replace(/^▸$/,''),k=kept[r+'/'+q],all=e.matches('.choose,.yin'),s=e.matches('.yin')?e.lastElementChild:(all?e:e.parentNode).querySelector('i');if(!s)return;
-  const [c,w]=k==='shut'?['no','Too late']:v&&k===v?['in','In']:v?(late_.has(r+'/'+q)?['no','Not sent yet']:['go','Sending']):['',''];
+  const [c,w]=k==='shut'?['no',ownRound.has(r+'/'+q)?'You wrote this one':'Too late']:v&&k===v?['in','In']:v?(late_.has(r+'/'+q)?['no','Not sent yet']:['go','Sending']):['',''];
   if(s.dataset.c===c)return;const pop=c==='in'&&s.dataset.c==='go';s.dataset.c=c;s.className=c+(pop?' pop':'');s.textContent=w;
   (all?e:e.parentNode).classList.toggle('ok',c==='in');if(pop&&!heardIn.has(r+'/'+q)){heardIn.add(r+'/'+q);QZ.fx?.('in');tellSr('Your answer is in')}
 }
 // Answers whose arrival has been heard once: changing one is silent
-const late_=new Set(),heardIn=new Set();
+const late_=new Set(),ownRound=new Set(),heardIn=new Set();
 const waiting={};
 let renewed=0,renew=()=>{};
 function send(r,q){clearTimeout(waiting[r+'/'+q]);delete waiting[r+'/'+q];if(ws?.readyState===1&&me)ws.send(JSON.stringify({ans:{r,q:+q,t:my[r]?.[q]||''}}))}
@@ -693,10 +693,12 @@ function controls(open){
   if(open&&!$('ctl').querySelector('iframe')){const f=document.createElement('iframe');f.title='Quizmaster’s controls';f.src=`run.html?in=1#${code}-${myKey()}`;$('ctl').append(f)}else if(!running)$('ctl').querySelector('iframe')?.remove();
   mineBar();callButtons();sheet();if(!open)settleIn();
 }
+// Whether the controls of the one whose turn it is are open on some page
+let held=false;
 function mineBar(){$('qm').hidden=!as||TV||!!preview;$('qm').textContent=$('ctl').hidden?(as===who&&many||stalled?'Your turn: open the controls':'Controls'):'Back to the quiz';$('qm').classList.toggle('now',$('ctl').hidden&&(as===who&&many||stalled||!!as&&!frame));const w=$('wait');if(w&&as)w.textContent=TV?'Waiting for the quizmaster':'You’re the quizmaster. Press Controls to begin.'}
 // The controls open and close by themselves as turns change, unless they're open on another screen
 function turned(m){
-  const was=who;who=m.who;many=m.many;mineBar();
+  const was=who;who=m.who;many=m.many;held=!!m.open;mineBar();
   if(!as||!many||!joined||TV||was===who)return;
   if(who===as&&!m.open)controls(true);else if(who!==as&&was===as)controls(false);
 }
@@ -1066,7 +1068,7 @@ function play(c){
         }
       }
       if(m.kept){kept[m.kept.r+'/'+m.kept.q]=m.kept.t;fillAll()}
-      if(m.shut){kept[m.shut.r+'/'+m.shut.q]='shut';fillAll()}
+      if(m.shut){const id=m.shut.r+'/'+m.shut.q;kept[id]='shut';ownRound[m.shut.own?'add':'delete'](id);fillAll()}
       if(m.ans){(my[m.ans.r]||={})[m.ans.q]=m.ans.t;kept[m.ans.r+'/'+m.ans.q]=m.ans.t;store.set(`quiz-answers-${code}`,my);fillAll()}
       if(m.frame){const was=frame?.phones;const first=!was;put(m.frame);fresh=false;if(first||!asked)settleIn()}
     };
@@ -1083,7 +1085,7 @@ function play(c){
     if(!first){sheet();return}
     near.postMessage({joined:1});quizIntro.wake();unlock();try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{}
     if(!playing&&!app){vidFor='';vid.src='blank.mp4';vid.play().catch(()=>{}).then(()=>{if(!playing&&$('sc').hidden)clip(latest)})}
-    if(as&&many&&who===as){const w=who;who='';turned({who:w,many,open:false})}keepAwake();if(app)clip(latest);sheet();
+    if(as&&many&&who===as){const w=who;who='';turned({who:w,many,open:held})}keepAwake();if(app)clip(latest);sheet();
     if(callable()){asked=true;pickCall()}
   };
   document.addEventListener('click',()=>quizIntro.wake());
