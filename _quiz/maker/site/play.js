@@ -25,10 +25,12 @@ function put(f){
   if(TV&&document.activeElement?.closest(only?'#faces':'#strip,#faces'))document.activeElement.blur();
   checked=f.check;closeCheck();park();last=now;ended_=false;document.body.classList.remove('party');saving(f);
   clues(f.clues);$('scb').hidden=true;$('zoom').hidden=true;
+  if(Array.isArray(f.tunes))quizIntro.want?.(f.tunes.map(String).filter(n=>/^[a-z]{2,10}$/.test(n)));
   if(['intro','win','hal'].includes(f.k)){
     $('root').innerHTML='';document.body.style.cssText='';sheet();
     const age=Math.max(0,(Date.now()+skew-f.at)/1000),from=joining&&age>3?age:0;
-    if(f.k==='hal')return quizIntro.hal(Math.min(from,quizIntro.HALEND),String(f.name||''),String(f.want||''));
+    if(f.k==='hal')return quizIntro.again(f,from);
+    if(f.k==='intro'&&quizIntro.open({...f.cfg,theme:f.theme,title:f.title},from))return;
     return quizIntro.start({...f.cfg,theme:f.theme,title:f.title},f.k==='win'?Math.min(from,40):from?Math.min(from,quizIntro.END-quizIntro.PRE+quizIntro.lead(f.cfg).q+1):0,f.k==='win'?f.win:undefined);
   }
   quizIntro.stop();const back=holding();draw(f);
@@ -260,7 +262,7 @@ const fillAll=()=>{for(const i of ['sheet','cs','root'])fill($(i));backs.refresh
 function moment(){
   const f=frame||{},r=f.rid,q=+f.i,o=r?open(r):null,s=theCall(),list=f.k==='title'||f.k==='all',l=o&&list?Array.from({length:o.k},(_,i)=>i).filter(i=>can(o.id,i)&&takes(kindAt(o.id,i))):[],k=f.k==='q'&&f.y?QZ.kindOf(f):null;
   return{tv:TV,joined:joined&&!preview,able:able(),alone:people_(),phones:!!f.phones,paper:!f.phones&&!f.aloud,aloud:!!f.aloud,screen:TV&&only,free:!me&&!!f.phones&&!only,k:f.k,how:!!f.how,y:f.y,d:f.d,o:f.o,read:f.read&&!f.eg?f.read:null,eg:!!f.eg&&!/^b-/.test(r||''),ans:!!f.ans,phase:f.phase||'',boxes:!!f.boxes,buzz:!!f.buzz,taken:!!f.buzz?.who,clock:!!f.timer,
-    role:f.act?isUp(r||'',q)?'up':'rest':'',waits:!!k?.secret&&!f.act,can:list?l.length>0:!!r&&can(r,q),val:f.y==='higher'?/^[hl]/.test((my[r]?.[q]||'').split(' ')[(f.d?.s||1)-1]||''):!!filled(my[r]?.[q]),knew:!!r&&knows(r,q),left:l.filter(i=>!hersQ(r,i)&&(!(my[r]?.[i]||'').trim()||half[r+'/'+i])).length,wrote:!!r&&hersQ(r,q),maker:as==='main'&&!!frame_(),sealed:!!r&&sealed.has(r+'/'+q),half:!F&&!!r&&(list?l.some(i=>half[r+'/'+i]):!!half[(can('v-'+r,q)?'v-':'')+r+'/'+q]&&(can(r,q)||can('v-'+r,q))),waited:waitedFor(),voting:!!r&&can('v-'+r,q)&&!knows(r,q),vote:!!my['v-'+r]?.[q],togo:parted.get(r+'/'+q)?.n||0,sure:parted.has(r+'/'+q),closed:!!o||!!f.timer||kept[r+'/'+q]==='shut',
+    role:f.act?isUp(r||'',q)?'up':'rest':'',turn:f.act?.s||0,got:!!f.act?.g?.includes(me?.id),guesses:!!k?.hit,waits:!!k?.secret&&!f.act,can:list?l.length>0:!!r&&can(r,q),val:f.y==='higher'?/^[hl]/.test((my[r]?.[q]||'').split(' ')[(f.d?.s||1)-1]||''):!!filled(my[r]?.[q]),knew:!!r&&knows(r,q),left:l.filter(i=>!hersQ(r,i)&&(!(my[r]?.[i]||'').trim()||half[r+'/'+i])).length,wrote:!!r&&hersQ(r,q),maker:as==='main'&&!!frame_(),sealed:!!r&&sealed.has(r+'/'+q),half:!F&&!!r&&(list?l.some(i=>half[r+'/'+i]):!!half[(can('v-'+r,q)?'v-':'')+r+'/'+q]&&(can(r,q)||can('v-'+r,q))),waited:waitedFor(),voting:!!r&&can('v-'+r,q)&&!knows(r,q),vote:!!my['v-'+r]?.[q],togo:parted.get(r+'/'+q)?.n||0,over:over.has(r+'/'+q),sure:parted.has(r+'/'+q),closed:!!o||!!f.timer||kept[r+'/'+q]==='shut',
     rounds:(f.open||[]).some(o=>!/^([vs]-|joker$)/.test(o.id)&&Array.from({length:o.k},(_,i)=>i).some(i=>can(o.id,i)&&takes(kindAt(o.id,i)))),any:Object.keys(my).length>0,owed:able()?backs.count():0,last:!!f.last,call:callable()||!!s,live:!!s,has:!!s?.has,mic:!!s?.mic&&!s?.held,cam:!!s?.cam,team:talkTeam,muted,chat:maySay(),game:F?.help()||null};
 }
 function guide(){if(!preview)QZ.guide?.show(moment())}
@@ -269,9 +271,13 @@ $('hb').onclick=()=>howdo($('howdo').hidden);
 $('howdo').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=b.dataset.go;howdo(false);if(g)$(g).onclick?.()};
 // The button for coming back to questions, wherever it is
 function counted(){laterFace();const n=backs.count(),was=$('mya').dataset.n;if(me)for(const i of ['mya','mya2'])$(i).textContent=backs.says(n);$('mya').classList.toggle('owe',!!me&&n>0);document.body.classList.toggle('owes',!!me&&n>0);if(was!==String(n)){$('mya').dataset.n=n;if(ready_)callButtons()}}
+// Whether the step that is on the screen is still to be chosen, in a kind that asks for one at each stage
+const due_=(r,q)=>{const k=kindAt(r,q);return!!k?.step&&frame?.k==='q'&&frame.rid===r&&+frame.i===+q&&!k.step(my[r]?.[q]||'',frame.d?.s||1)};
+// A question that takes one guess after another now: nothing is in until one of them is right
+const guessesNow=(r,q)=>frame?.act?.s===2&&frame.rid===r&&+frame.i===+q&&!!kindAt(r,q)?.hit;
 function mark(e){
-  const {r,q}=e.dataset,open_=half[r+'/'+q],raw=my[r]?.[q]||'',v=raw&&kindAt(r,q)?.lacks?.(raw)?'':filled(raw)?raw:'',k=kept[r+'/'+q],all=e.matches('.choose,.yin'),s=e.matches('.yin')?e.lastElementChild:(all?e:e.parentNode).querySelector('i');if(!s)return;
-  const [c,w]=k==='shut'?['no',ownRound.has(r+'/'+q)?'You wrote this one':'Too late']:v&&open_&&!late_.has(r+'/'+q)?waitedFor()&&pen===r+'/'+q?['wait','The others are waiting']:['','']:v&&k===v?['in','In']:v?(late_.has(r+'/'+q)?['no','Not sent yet']:['go','Sending']):['',''];
+  const {r,q}=e.dataset,open_=half[r+'/'+q],raw=guessesNow(r,q)||frame?.act?.s===2&&kindAt(r,q)?.brief&&isUp(r,q)?'':my[r]?.[q]||'',v=raw&&kindAt(r,q)?.lacks?.(raw)?'':filled(raw)?raw:'',k=kept[r+'/'+q],all=e.matches('.choose,.yin'),s=e.matches('.yin')?e.lastElementChild:(all?e:e.parentNode).querySelector('i');if(!s)return;
+  const [c,w]=k==='shut'?['no',ownRound.has(r+'/'+q)?'You wrote this one':'Too late']:v&&open_&&!late_.has(r+'/'+q)?waitedFor()&&pen===r+'/'+q?['wait','The others are waiting']:['','']:v&&k===v?due_(r,q)?['','']:['in','In']:v?(late_.has(r+'/'+q)?['no','Not sent yet']:['go','Sending']):['',''];
   if(TV&&QZ.pad.isOpen()){const i=QZ.pad.at();if(i&&(e.contains(i)||e===i))QZ.pad.state(i,c,w)}const show=c==='wait'?'':w;
   if(s.dataset.c===c)return;const pop=c==='in'&&s.dataset.c==='go';s.dataset.c=c;s.className=c+(pop?' pop':'');s.textContent=show;
   (all?e:e.parentNode).classList.toggle('ok',c==='in');if(pop&&!heardIn.has(r+'/'+q)){heardIn.add(r+'/'+q);QZ.fx?.('in');tellSr('Your answer is in')}
@@ -311,12 +317,14 @@ setInterval(()=>{
   // The screen has moved on from under it
   const l=boxesOf(pen);if(!l.length)return cutShort();
   if(l.some(e=>e.contains(document.activeElement))&&document.hasFocus()&&keysUp()){alone=0;return}
-  if(!alone)alone=Date.now();else if(Date.now()-alone>REST)finish();
+  if(!alone)alone=Date.now();else if(Date.now()-alone>(waitedFor()?REST/3:REST))finish();
 },1000);
 // The question went while it was being written here. What there is counts as this team's answer, and can be changed later where the round stays open
 function cutShort(){const id=pen,[r,q]=id.split('/');if(!half[id]||!(my[r]?.[q]||'').trim()||/^[vs]-/.test(r)||!can(r,+q))return setPen('');finish(id);backs.refresh();counted();if(!TV)U?.say?.(`Question ${+q+1} is in as “${textOf(r,q)}”. You can still change it.`)}
 document.addEventListener('focusin',e=>{if(!pen||F)return;const b=e.target.closest?.('.yin,input[data-r]'),d=b?.dataset;if(d?.r&&d.r+'/'+d.q!==pen&&(b.matches('input')||e.target.matches('input,textarea')))finish()});
-document.addEventListener('click',e=>{if(!pen||F||!joined)return;const b=e.target.closest?.('button,a[href],summary,select');if(!b||b.closest('#pad')||b.id==='nudge'||boxesOf(pen).some(x=>x.contains(b)))return;finish(pen,b.id==='fin')},true);
+// A press inside the box finishes it as well where that is what it still lacked
+document.addEventListener('click',e=>{if(!pen||F||!joined)return;const b=e.target.closest?.('button,a[href],summary,select');if(!b||b.closest('#pad')||b.id==='nudge')return;
+  if(boxesOf(pen).some(x=>x.contains(b))){const id=pen,[r,q]=id.split('/'),k=kindAt(r,q);if(k?.lacks)setTimeout(()=>{if(pen===id&&!k.lacks(my[r]?.[q]||''))finish(id)});return}finish(pen,b.id==='fin')},true);
 // Enter in a box that has nothing after it. One that takes one thing after another isn't finished by it
 document.addEventListener('keydown',e=>{
   const y=e.key==='Enter'&&!F&&pen&&e.target.closest?.('.yin');if(!y||y.dataset.r+'/'+y.dataset.q!==pen||e.target.tagName!=='INPUT'||adds(e.target))return;
@@ -350,7 +358,7 @@ function answer(r,q,t,now){
   clearTimeout(lateT[id]);lateT[id]=setTimeout(()=>{if(kept[id]!=='shut'&&(my[r]?.[q]||'')!==(kept[id]||'')){late_.add(id);fillAll();if(ws?.readyState===1&&Date.now()-renewed>9000){renewed=Date.now();renew()}}},4500);
 }
 document.addEventListener('input',e=>{
-  const d=e.target.dataset,y=e.target.closest('.yin');if(y&&(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'&&!['range','checkbox','radio','file'].includes(e.target.type)))write(y.dataset.r,y.dataset.q);if(!d?.r||y)return;
+  if('own'in e.target.dataset)return;const d=e.target.dataset,y=e.target.closest('.yin');if(y&&(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'&&!['range','checkbox','radio','file'].includes(e.target.type)))write(y.dataset.r,y.dataset.q);if(!d?.r||y)return;
   write(d.r,d.q);answer(d.r,d.q,e.target.value);mark(e.target);nudge();backs.refresh();counted();
 });
 document.addEventListener('click',e=>{
@@ -368,10 +376,10 @@ function sheet(){
   $('tchange').hidden=!able();if(TV)$('tchange').hidden=!me||only;$('tchange').textContent=people_()?'Change name':'Change team';$('mleave').hidden=!joined||!!F||!!preview;
   if(tapped!==(able()&&!!o)&&(f.k==='q'&&f.o&&!f.ans||f.k==='all'&&f.items?.some(x=>x.o))&&!noisy()){last='';return put(f)}
   // Each question in a list has its box under it. Otherwise the boxes are in a sheet under the screen
-  const list=!!o&&f.k==='all',q=f.k==='q'&&!f.ans,k=q&&f.rid?kindAt(f.rid,f.i):null,voting=q&&f.phase==='vote'&&able()&&can('v-'+f.rid,f.i)&&!!kindAt('v-'+f.rid,f.i),act=q&&f.act&&joined?f.act:null,ours=!!act&&act.team===me?.id;document.body.classList.toggle('inline',list);
+  const list=!!o&&f.k==='all',q=f.k==='q'&&!f.ans,k=q&&f.rid?kindAt(f.rid,f.i):null,voting=q&&f.phase==='vote'&&able()&&can('v-'+f.rid,f.i)&&!!kindAt('v-'+f.rid,f.i),act=q&&f.act&&joined?f.act:null,ours=!!act&&act.team===me?.id;document.body.classList.toggle('inline',list);document.body.classList.toggle('sketched',q&&f.y==='sketch'&&f.act?.s===2);
   if(list){document.querySelectorAll('#root .recap li').forEach((li,i)=>{if(can(o.id,i)&&!li.querySelector('.af,.choose,.yin,.jump'))li.insertAdjacentHTML('beforeend',inList(o.id,i,''))});mount('root');fill($('root'))}
   const tile=$('root').querySelector('.opts.choose'),asks=!!o&&!list&&!tile&&(f.k==='title'?!!f.boxes:q&&can(f.rid,f.i)&&!(ours&&!k)&&!['show','vote'].includes(f.phase)&&(!k||takes(k)||typesIt(f))),one=asks&&f.k==='q';here=asks||list||!!tile||voting;if(tile)fill($('root'));
-  const parts=[harkPart(f),able()&&barred()&&!f.ans?['bar'+(f.bar.n||[]).join(),`<p class="acting">${f.bar.top?'This round is for':'You’re out of this round. Still in:'} ${esc(QZ.typed.some(f.bar.n||[]))}.</p>`]:null,lastPart(f),jokerPart(f),stakePart(f),buzzPart(f),act&&!(ours&&k?.input)&&!(!ours&&k?.secret&&!(only&&secret))?actPart(act,ours):ours&&f.y!=='would'&&innerWidth>=1000&&!matchMedia('(pointer:coarse)').matches?['mind','<p class="acting">If other teams can see this screen, use a phone for this one.</p>']:null,voting?['vote'+f.rid+f.i,field('v-'+f.rid,f.i,kindAt(f.rid,f.i)?.voteInput?'':'Your vote')]:null,!asks?null:one?[JSON.stringify([o.id,f.i,k?.id,opts[o.id]?.[f.i]]),field(o.id,f.i,'')]
+  const parts=[harkPart(f),able()&&barred()&&!f.ans?['bar'+(f.bar.n||[]).join(),`<p class="acting">${f.bar.top?'This round is for':'You’re out of this round. Still in:'} ${esc(QZ.typed.some(f.bar.n||[]))}.</p>`]:null,lastPart(f),jokerPart(f),stakePart(f),buzzPart(f),turnPart(f),act&&act.s!==1&&!(ours&&k?.input)&&!(!ours&&k?.secret&&!(only&&secret))?actPart(act,ours):ours&&f.y!=='would'&&innerWidth>=1000&&!matchMedia('(pointer:coarse)').matches?['mind','<p class="acting">If other teams can see this screen, use a phone for this one.</p>']:null,voting?['vote'+f.rid+f.i,field('v-'+f.rid,f.i,kindAt(f.rid,f.i)?.voteInput?'':'Your vote')]:null,!asks?null:one?[JSON.stringify([o.id,f.i,k?.id,opts[o.id]?.[f.i]]),field(o.id,f.i,'')]
     :[JSON.stringify([o.id,o.k,o.only,opts[o.id],Object.values(ks[o.id]||{}).map(x=>x.y)]),`<div class="many ${Object.keys({...opts[o.id],...ks[o.id]}).length?'with':''}" style="--n:${Math.ceil(o.k/2)}">${Array.from({length:o.k},(_,i)=>can(o.id,i)?inList(o.id,i,i+1):'').join('')}</div>`],F?.part(f)||null].filter(Boolean),show=parts.length>0;
   document.body.classList.toggle('boxes',asks&&!one);document.body.classList.toggle('picks',!!tile||one&&!k&&!!opts[o.id]?.[f.i]);
   const big=voting||one&&!!k||parts.some(p=>p[2]);
@@ -420,9 +428,9 @@ function bring(i,wait=0){
     if(!at.r)return i.getAttribute('aria-label')||'';if(F&&frame?.k==='q'&&at.r.replace(/^v-/,'')===frame.rid){if((my[at.r]?.[at.q]||'')[0]==='✓')return'That’s the truth! Now make one up. You score for knowing.';const t=QZ.guide?.line(moment()).replace(/ OK brings up the letters\./,'');if(t)return t}if(at.of>1){const e=at.find();return e?.closest('label')?.querySelector('span')?.textContent||e?.getAttribute('aria-label')||`${at.n+1} of ${at.of}`}
     if(over||at.place==='root'||at.y||frame?.k==='q'&&frame.rid===at.r)return'';return`${at.q+1}. ${t||(frame?.read?.i===at.q?'The question being read now':'Your answer')}`};
   skipped='';if(!QZ.pad.open({key:at.id,find:at.find,over,before:$('strip'),names:people,offer:!(frame?.ex||k&&PUZZLE.includes(k.id)),figures:MANY.test(t),unfinished:!!at.r&&(backs.flagged(at.r,at.q)||!!half[at.id]),name:head,finish:onFrom,
-    done:v=>{const e=at.find();if(!v)return e&&adds(e)&&(my[at.r]?.[at.q]||'')?'Done':at.y&&!at.r.startsWith('v-')&&F?.lends?.()?'Give me one':'Skip';if(adds(e))return'Add it';return at.place!=='ms'&&others(e,at).slice(at.y?at.n+1:0).some(x=>x!==e&&!x.value.trim())?'Next':'Done'}},wait))return;
+    done:v=>{const e=at.find();if(!v)return e&&adds(e)&&(my[at.r]?.[at.q]||'')?'Done':at.y&&!at.r.startsWith('v-')&&F?.lends?.()?'Give me one':'Skip';if(adds(e))return guessesNow(at.r,at.q)?'Guess':'Add it';return at.place!=='ms'&&others(e,at).slice(at.y?at.n+1:0).some(x=>x!==e&&!x.value.trim())?'Next':'Done'}},wait))return;
   // A box by itself is shown once, with the letters
-  document.body.classList.toggle('pad-alone',at.place==='sheet'&&(at.y?at.of===1&&['number','free','bluff','poll','line'].includes(k?.id):$('sheet').classList.contains('one')));
+  document.body.classList.toggle('pad-alone',at.place==='sheet'&&(at.y?at.of===1&&(['number','free','bluff','poll','line'].includes(k?.id)||guessesNow(at.r,at.q)):$('sheet').classList.contains('one')));
   shareOut();document.documentElement.style.setProperty('--padh',QZ.pad.box().offsetHeight+'px');here_(i);if(at.r)mark(at.y?i.closest('.yin'):i);
   if(!over)i.scrollIntoView({block:'nearest'});arrange();if(over){const c=i.closest('.card_');if(c)$(at.place).scrollTop=0}
 }
@@ -445,7 +453,7 @@ function putAway(moved){
 function letters(){
   if(!TV||only||preview||!joined)return;let wait=700;
   if(QZ.pad.isOpen()){if(QZ.pad.check()){const i=QZ.pad.at();if(!i.classList.contains('pad-at'))here_(i);return}const o=putAway(true);if(o?.ago<2500)wait=1600}
-  const f=frame||{},q=+f.i;if(f.k!=='q'||f.ans||!f.rid||skipped===f.rid+'/'+q||f.m||f.y&&!SELF.includes(f.y)||!able()||!can(f.rid,q)||['show','vote'].includes(f.phase)||layer()!==document.body||noisy()||(my[f.rid]?.[q]||'').trim())return;
+  const f=frame||{},q=+f.i,g=!!f.rid&&guessesNow(f.rid,q);if(f.k!=='q'||f.ans||!f.rid||skipped===f.rid+'/'+q||f.m||f.y&&!g&&!SELF.includes(f.y)||!able()||!can(f.rid,q)||['show','vote'].includes(f.phase)||layer()!==document.body||noisy()||!g&&(my[f.rid]?.[q]||'').trim())return;
   const i=[...$('sheet').querySelectorAll('.af input,.yin :is(input,textarea)')].find(i=>QZ.pad.takes(i)&&seen(i));if(i)bring(i,wait);
 }
 if(TV){
@@ -481,7 +489,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-j]');if(
 // When each question was first seen here, kept through a reload
 const openAt=(r,q)=>{const k=`quiz-open-${code}/${r}/${q}`;try{const t=+sessionStorage.getItem(k);if(t)return t;sessionStorage.setItem(k,Date.now())}catch{}return Date.now()};
 const isUp=(r,q)=>!!me&&!!frame?.act&&frame.act.team===me.id&&frame.rid===r.replace(/^v-/,'')&&+frame.i===+q;
-const ctxOf=(r,q)=>({both:true,voting:r.startsWith('v-'),open:openAt(r,q),v:frame?.rid===r.replace(/^v-/,'')&&+frame.i===+q?frame.v:undefined,teams,act:frame?.act,acting:frame?.act?isUp(r,q):undefined,secret:isUp(r,q)&&secret||undefined,buzz:buzzNow,label:about(r,q),tv:TV,small:phoneish(),code,phase:r.startsWith('v-')?'vote':'ask',mine:my[r.replace(/^v-/,'')]?.[q]||'',seed:`${code}/${r}/${q}`,me:me?.n||'',upload,...QZ.tries?.ctx(r,+q,ks[r]?.[q]?.d),...(k_=>k_?.id==='wall'&&!F?{end:()=>{const id=r+'/'+q;over.add(id);if(parted.has(id)||half[id])finish(id,true)}}:{})(kindAt(r,q))});
+const ctxOf=(r,q)=>({both:true,voting:r.startsWith('v-'),open:openAt(r,q),v:frame?.rid===r.replace(/^v-/,'')&&+frame.i===+q?frame.v:undefined,teams,act:frame?.act,acting:frame?.act?isUp(r,q):undefined,secret:isUp(r,q)&&secret||undefined,ready:readied===r+'/'+q,id:me?.id,buzz:buzzNow,label:about(r,q),tv:TV,small:phoneish(),code,phase:r.startsWith('v-')?'vote':'ask',mine:my[r.replace(/^v-/,'')]?.[q]||'',seed:`${code}/${r}/${q}`,me:me?.n||'',upload,...QZ.tries?.ctx(r,+q,ks[r]?.[q]?.d),...(k_=>k_?.id==='wall'&&!F?{end:()=>{const id=r+'/'+q;over.add(id);if(parted.has(id)||half[id])finish(id,true)}}:{})(kindAt(r,q))});
 if(QZ.tries)QZ.tries.send=o=>ws?.readyState===1&&me?(ws.send(JSON.stringify(o)),true):false;
 // In words, and as it was last put into words when the question itself isn't known here any more: {question: [answer as it is sent, in words]}
 let words_=null;const wordsKey=()=>`quiz-words-${code}`;
@@ -500,7 +508,8 @@ function mount(place){
     if(y&&(y.x!==x||y.sig!==sig)){const f=document.activeElement,l=y.box.contains(f)?[...y.box.querySelectorAll('input,textarea')]:[];if(l.includes(f))at=[l.indexOf(f),f.selectionStart];halt(id);y=null}
     if(y){if(!e.contains(y.box))e.querySelector('.yb').replaceWith(y.box);return}
     const vote=r.startsWith('v-');y={x,r,q,sig,v:own(r,q),box:document.createElement('div')};y.box.className='yb';yins.set(id,y);e.querySelector('.yb').replaceWith(y.box);const mine=y;
-    const set=v=>{v=String(v??'').slice(0,12000);if(v===mine.v||yins.get(id)!==mine&&!mine.ending)return;mine.v=v;if(!vote)partly(r,q,k,x.d,v);answer(r,q,v);freshen(document,r,q);nudge();if(place!=='ms')backs.refresh();else setTimeout(()=>{backs.refresh();counted()});counted()},go=f=>{y.h=f(y.box,vote?x.d.v:x.d,y.v,set,ctxOf(r,q))};
+    // done: there is no room for more, so whoever is writing it has finished
+    const set=(v,done)=>{v=String(v??'').slice(0,12000);if(done&&!vote)setTimeout(()=>{if(half[r+'/'+q])finish(r+'/'+q,true)});if(v===mine.v||yins.get(id)!==mine&&!mine.ending)return;mine.v=v;if(!vote)partly(r,q,k,x.d,v);answer(r,q,v);freshen(document,r,q);nudge();if(place!=='ms')backs.refresh();else setTimeout(()=>{backs.refresh();counted()});counted()},go=f=>{y.h=f(y.box,vote?x.d.v:x.d,y.v,set,ctxOf(r,q))};
     try{go(vote?k.voteInput?.bind(k)||voteList(r.slice(2),q):k.input?.bind(k)||photoInput)}catch(err){console.error(err);y.box.textContent='';go(plainInput)}
     if(!vote&&y.v&&half[r+'/'+q]&&!parted.has(r+'/'+q))partly(r,q,k,x.d,y.v);
     if(at){const f=y.box.querySelectorAll('input,textarea')[at[0]];f?.focus({preventScroll:true});try{f?.setSelectionRange(at[1],at[1])}catch{}}
@@ -510,7 +519,7 @@ function mount(place){
 function freshen(box,r,q){
   for(const y of yins.values()){
     if(!box.contains(y.box)||r!==undefined&&(y.r!==r||+y.q!==+q))continue;const v=own(y.r,y.q);
-    if(v!==y.v){y.v=v;try{y.h?.update?.(v,y.x.d)}catch(e){console.error(e)}}
+    if(v!==y.v){y.v=v;try{y.h?.update?.(v,y.x.d)}catch(e){console.error(e)}}if(y.h?.turn)try{y.h.turn(ctxOf(y.r,y.q))}catch(e){console.error(e)}
     if(y.box.parentNode)mark(y.box.parentNode);
   }
 }
@@ -615,6 +624,13 @@ function ready__(on){
   if(!e)return;const i=typesIt(frame||{})&&$('sheet').querySelector('.af input'),t=e.value;if(i){i.focus({preventScroll:true});if(t&&!i.value){i.value=t;i.dispatchEvent(new Event('input',{bubbles:true}))}}e.remove();
 }
 
+// ---- A turn in a quiz that runs itself: whoever is up says when they are ready, and has the words from then on, or passes the turn on. readied: the question this device said so for
+let readied='',asked2='';
+function turnPart(f){
+  const a=f.k==='q'&&!f.ans&&able()?f.act:null,k=a?.s===1&&QZ.kindOf(f);if(!k||k.first||a.team!==me?.id)return null;const id=f.rid+'/'+f.i,on=asked2===id+a.team;
+  return['turn'+id+on,`<div class="turn_"><h2>You’re up</h2><p>${esc(k.brief?.(f.d||{})||'')}</p><button type="button" id="ready" ${on?'disabled':''}>I’m ready. Show me</button><button type="button" id="notme" ${on?'disabled':''}>Somebody else can do this one</button></div>`,true];
+}
+$('sheet').addEventListener('click',e=>{const b=e.target.closest('#ready,#notme');if(!b||ws?.readyState!==1||!frame?.act)return;const id=frame.rid+'/'+frame.i;asked2=id+frame.act.team;if(b.id==='ready'){readied=id;QZ.fx?.('swap')}ws.send(JSON.stringify({onward:b.id==='ready'?1:'pass'}));sheet();setTimeout(()=>{if(asked2.startsWith(id)){asked2='';sheet()}},4000)});
 // ---- A word or picture that only one team may see. It stays covered until someone asks for it
 let secret=null,bare_=false;
 function actPart(act,ours){
@@ -637,9 +653,17 @@ const TICK='<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M4
 let res={};const RIGHT='Right',NOT='Not this time';
 const halves=n=>{const w=Math.trunc(Math.abs(n)),f=Math.abs(n)-w;return Math.abs(f-.5)<.001?`${w||''}½`:String(Math.round(Math.abs(n)*100)/100)},points=n=>`${halves(n)} ${Math.abs(n)<=1&&n?'point':'points'}`;
 // A mark in words: k is yes, some, no or wait, and w what to say. One with a 1 at its end is the fairest guess, which the quizmaster can still change
-function told_(v){
+// h: how each part of the answer went, from QZ.fared()
+function told_(v,h){
   if(!v)return null;const [m,p,g]=v;if(m===null)return{k:'wait',i:WAIT,w:'The quizmaster is looking at it'};
   if(g&&m>0)return{k:m>=1?'yes':'some',i:m===.5?'<b class="half" aria-hidden="true">½</b>':TICK,w:`Taken as ${m>=1?'right':'half right'}${p>0&&p!==1?`: ${points(p)}`:''}`};
+  const worth=p>0&&p!==1?`: ${points(p)}`:'',lost=p<0?`: ${points(p)} lost`:'';if(h?.at&&m>0&&m<=1)return{k:'yes',i:TICK,w:`${RIGHT} ${h.at}${p>0?`: ${points(p)}`:''}`};
+  if(h?.near&&(m===0||m>=1))return m?{k:'yes',i:TICK,w:h.near[0]+worth}:{k:'no',i:CROSS,w:h.near[1]+lost};
+  if(h?.of>1&&(h.no||h.all?m<=1:Math.abs(h.n/h.of-m)<.02)){
+    const what=h.what?` ${h.what}`:h.where?` ${h.where}`:' right',k=m>=1?'yes':m>0?'some':'no',i=m>=1?TICK:m>0?`<b class="half" aria-hidden="true">${h.n}/${h.of}</b>`:CROSS;
+    if(m>=1)return{k,i,w:`${h.of===2?'Both':`All ${h.of}`}${what}${worth}`};if(h.no)return{k,i:m>0?TICK:CROSS,w:`${h.n} right and ${h.no} wrong${m>0?`: ${points(p)}`:lost}`};
+    return{k,i:m>0?TICK:CROSS,w:!h.n?`None of the ${h.of}${what}${lost}`:`${h.n} of ${h.of}${what}${m>0?`: ${points(p)}`:h.all?'. It takes all of them':lost}`};
+  }
   if(m>=1)return{k:'yes',i:TICK,w:p===undefined||p===1?RIGHT:`${RIGHT}: ${points(p)}`};if(m>0)return{k:'some',i:m===.5?'<b class="half" aria-hidden="true">½</b>':TICK,w:(m===.5?'Half right':'Partly right')+(p>0?`: ${points(p)}`:'')};
   return{k:'no',i:CROSS,w:p<0?`${NOT}: ${points(p)} lost`:NOT};
 }
@@ -661,21 +685,22 @@ function marked(d){
 function yours(){
   const f=frame||{};if($('play')?.classList.contains('unfolds'))return;
   document.querySelectorAll('.mine').forEach(e=>{
-    const {r,q}=e.dataset,g=!my[r]?.[q]&&kindAt(r,q)?.guesses?'v-'+r:r,t=me&&f.phones?my[r]?.[q]||(kindAt(r,q)?.guesses?my[g]?.[q]||'':''):'',a=QZ.typed.right(f.k==='q'?f.ans:f.items?.[q]),tells=f.k==='q'?!!f.ans:!!f.items?.[q]?.a,yes=(!!t||!!res[r]?.[q])&&tells&&got(r,q,a,f.k==='q'?f.t:f.items?.[q]?.t),pic=!!t&&/<(svg|img)/.test(said(g,q)),own=t&&(x=>/<(svg|img)/.test(x)||x.replace(/<[^>]*>/g,'').trim()?x:'')(said(g,q)),k=(t||f.k==='q'&&f.r&&me&&f.phones&&kindAt(r,q)?.mine)&&kindAt(r,q),votes=!!k&&!k.guesses&&f.k==='q'&&(k.id==='describe'||(QZ.phases(f)||[]).includes('vote')),ruled=k?.id==='number'&&!!res[r]?.[q],taste=!!k?.counts&&!ruled,tale=k?.mine&&!ruled&&f.k==='q'&&f.r?k.mine(ks[r]?.[q]?.d,f.r,me?.n):null,up=pic&&f.k==='q'&&!!f.v,long=!!k&&!pic&&textOf(g,q).length>28,how=!tells||!me||hersQ(r,q)||!f.phones||only||taste||tale?null:told_(res[r]?.[q])||(yes?{k:'yes',i:TICK,w:votes?'Points for you':RIGHT}:F&&t&&!votes?{k:'no',i:CROSS,w:NOT}:null),
-      h=hersQ(r,q)&&tells?'<b>You wrote this one</b>':tale?tale.t?`${tale.yes?TICK:''}<b>${esc(tale.t)}</b>${stakeOf(r,q)}`:'':up?yes?`${TICK}<b>Most votes: yours</b>`:how&&res[r]?.[q]?`${how.i}<b>${how.w}</b>`:'':!own&&how?`${how.i}<b>${how.w}</b>${stakeOf(r,q)}`:!own&&tells&&f.k==='q'&&able()&&!barred()&&takes(k)&&!f.eg?.startsWith('Example')&&kept[r+'/'+q]!==undefined?'<span>You left this one blank</span>':own?`<span>${pic?'Your answer':yes&&long?'':`${t[0]==='▸'||k?.group==='Up on your feet'&&!k.photo&&!k.secret?'':'You said '}${own}`}</span>${pic?own:''}${how?`${how.i}<b>${how.w}</b>`:taste&&yes?`<b>${ks[r]?.[q]?.d?.win==='only'?'And nobody else did':frame?.r?.toss?'The coin chose yours':k?.id==='pin'?'Closest':'Most people said that'}</b>`:''}${stakeOf(r,q)}`:'',won=!hersQ(r,q)&&(tale?!!tale.yes:yes&&!taste);e.classList.toggle('tale',!!tale);e.classList.toggle('long',long&&!yes&&!tale);for(const c of ['some','no','wait'])e.classList.toggle(c,how?.k===c);
+    const {r,q}=e.dataset,g=!my[r]?.[q]&&kindAt(r,q)?.guesses?'v-'+r:r,t=me&&f.phones?my[r]?.[q]||(kindAt(r,q)?.guesses?my[g]?.[q]||'':''):'',a=QZ.typed.right(f.k==='q'?f.ans:f.items?.[q]),tells=f.k==='q'?!!f.ans:!!f.items?.[q]?.a,yes=(!!t||!!res[r]?.[q])&&tells&&got(r,q,a,f.k==='q'?f.t:f.items?.[q]?.t),pic=!!t&&/<(svg|img)/.test(said(g,q)),own=t&&(x=>/<(svg|img)/.test(x)||x.replace(/<[^>]*>/g,'').trim()?x:'')(kindAt(r,q)?.typed&&g===r?esc(kindAt(r,q).typed(t)):said(g,q)),k=(t||f.k==='q'&&f.r&&me&&f.phones&&kindAt(r,q)?.mine)&&kindAt(r,q),votes=!!k&&!k.guesses&&f.k==='q'&&(k.id==='describe'||(QZ.phases(f)||[]).includes('vote')),ruled=['number','pin'].includes(k?.id)&&!!res[r]?.[q],h_=k&&!votes?QZ.fared?.({y:k.id,d:ks[r]?.[q]?.d,r:f.k==='q'?f.r:undefined},t,me?.n):null,parted_=f.k==='q'&&!!f.r&&(!!h_?.of||k?.id==='pin'),taste=!!k?.counts&&!ruled,tale=k?.mine&&!ruled&&f.k==='q'&&f.r?k.mine(ks[r]?.[q]?.d,f.r,me?.n):null,up=pic&&k?.id!=='pin'&&f.k==='q'&&!!f.v,long=!!k&&!pic&&textOf(g,q).length>28,how=!tells||!me||hersQ(r,q)||!f.phones||only||taste||tale?null:told_(res[r]?.[q],h_)||(yes?{k:'yes',i:TICK,w:votes?'Points for you':RIGHT}:F&&t&&!votes?{k:'no',i:CROSS,w:NOT}:null),
+      acted=tells&&f.k==='q'&&isUp(r,q)&&!!kindAt(r,q)?.hit&&res[r]?.[q]?.[0]!==null?res[r]?.[q]?.[0]>0||(f.r?.s||[]).some(([n,m])=>n!==me?.n&&m>0)?1:2:0,
+      h=acted?acted===1?`${TICK}<b>They got it${res[r]?.[q]?.[1]>0?`: ${points(res[r][q][1])} for you`:''}</b>`:'<b>They didn’t get it this time</b>':hersQ(r,q)&&tells?'<b>You wrote this one</b>':tale?tale.t?`${tale.yes?TICK:''}<b>${esc(tale.t)}</b>${stakeOf(r,q)}`:'':up?yes?`${TICK}<b>Most votes: yours</b>`:how&&res[r]?.[q]?`${how.i}<b>${how.w}</b>`:'':(!own||parted_&&h_)&&how?`${how.i}<b>${how.w}</b>${stakeOf(r,q)}`:!own&&tells&&f.k==='q'&&able()&&!barred()&&takes(k)&&!f.eg?.startsWith('Example')&&kept[r+'/'+q]!==undefined?'<span>You left this one blank</span>':own?`<span>${pic?'Your answer':yes&&long?'':`${t[0]==='▸'||k?.group==='Up on your feet'&&!k.photo&&!k.secret?'':'You said '}${own}`}</span>${pic?own:''}${how?`${how.i}<b>${how.w}</b>`:taste&&yes?`<b>${ks[r]?.[q]?.d?.win==='only'?'And nobody else did':frame?.r?.toss?'The coin chose yours':k?.id==='pin'?'Closest':'Most people said that'}</b>`:''}${stakeOf(r,q)}`:'',won=!hersQ(r,q)&&(tale?!!tale.yes:yes&&!taste||how?.k==='yes');e.classList.toggle('tale',!!tale);e.classList.toggle('long',long&&!yes&&!tale);for(const c of ['some','no','wait'])e.classList.toggle(c,how?.k===c);
     if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;e.classList.toggle('yes',won);if(won&&f.k==='q'&&joined)setTimeout(()=>QZ.fx?.('right'),(parseFloat($('play')?.style.getPropertyValue('--beat'))||0)*1000+350)}
     if(f.k==='q')e.parentNode.classList.toggle('said',!!h);if(F&&f.k==='q'&&f.ans&&f.rid===r&&+f.i===+q)F.record(textOf(r,q)||textOf('v-'+r,q));
   });
 }
 // ---- Coming back to questions
 const backs=QuizBack({hers:hersQ,half:(r,q)=>!!half[r+'/'+q],$,esc,tv:TV,frame:()=>frame,my:()=>my,me:()=>me,able:()=>able(),can,takes,kindAt,kin:(r,q)=>ks[r]?.[q],ctx:(r,q)=>ctxOf(r,q),field,mount,fill,sweep,flush,answer,said:(r,q)=>F?.kept(r,q)?esc(F.kept(r,q)[0]):said(r,q),
-  how:(r,q)=>{const v=F?.kept(r,q);return v?{k:v[1],i:v[1]==='no'?CROSS:TICK,w:esc(v[2])}:told_(res[r]?.[q])},text:(r,q)=>texts[r]?.[q]||past[r]?.q?.[q]?.[0]||'',opts:(r,q)=>opts[r]?.[q],media:(r,q)=>medias[r]?.[q]||null,src:m=>src(code,m),names:()=>frame?.names||[],roundName:id=>(frame?.names||[]).find(r=>r.id===id)?.n||(frame?.rid===id?String(frame.top||'').replace(/^\d+\. /,''):''),joker:()=>jokerLine(),
+  how:(r,q)=>{const v=F?.kept(r,q);return v?{k:v[1],i:v[1]==='no'?CROSS:TICK,w:esc(v[2])}:told_(res[r]?.[q],ks[r]?.[q]?QZ.fared?.({y:ks[r][q].y,d:ks[r][q].d},my[r]?.[q]||'',me?.n):null)},text:(r,q)=>texts[r]?.[q]||past[r]?.q?.[q]?.[0]||'',opts:(r,q)=>opts[r]?.[q],media:(r,q)=>medias[r]?.[q]||null,src:m=>src(code,m),names:()=>frame?.names||[],roundName:id=>(frame?.names||[]).find(r=>r.id===id)?.n||(frame?.rid===id?String(frame.top||'').replace(/^\d+\. /,''):''),joker:()=>jokerLine(),
   say:t=>tellSr(t),noisy:()=>noisy()||appOn&&playing,muted:()=>muted,appPlay:app?appPlay:null,appStop,keys:()=>usesKeys,left:()=>timing&&!$('clock').hidden&&frame?.timer?Math.max(0,Math.ceil((timing.end-Date.now())/1000)):null,
   letters:i=>bring(i,400),changed(){backs.refresh();counted();callButtons()},closed(){$($('mya').hidden?'tools':'mya').focus({preventScroll:true})}});
 $('mya').onclick=()=>me?backs.open():pickTeam();
 $('mya2').onclick=()=>$('mya').onclick();$('hb2').onclick=()=>howdo(true);$('say2').onclick=()=>$('say').onclick();
 // A question that can be answered later can be marked while it is on the screen
-const markable=()=>{const f=frame;return!!f&&able()&&f.k==='q'&&!f.ans&&!!f.rid&&can(f.rid,f.i)&&(takes(kindAt(f.rid,f.i))||typesIt(f))},returns=()=>open(frame.rid).only===undefined;
+const markable=()=>{const f=frame;return!!f&&able()&&f.k==='q'&&!f.ans&&!!f.rid&&!(f.act?.s&&(isUp(f.rid,f.i)||f.y==='describe'))&&can(f.rid,f.i)&&(takes(kindAt(f.rid,f.i))||typesIt(f))},returns=()=>open(frame.rid).only===undefined;
 // A question that can't be come back to is skipped instead: it stays as it is, and the others don't wait for this team
 function skipped_(on=!backs.flagged(frame.rid,frame.i),quiet){
   if(!markable())return;if(returns()){if(on!==backs.flagged(frame.rid,frame.i))backs.flag(frame.rid,frame.i);return}
@@ -1119,14 +1144,14 @@ function halted(f){if(as)autoBar();
 }
 function slowly(){
   const p=frame?.paused,l=!p&&waits_?.l?.length&&!waitedFor()?waits_.l.map(id=>teams.find(t=>t.id===id)?.n).filter(Boolean):[],w=$('word'),b=$('goon'),mine_=p&&paused_;
-  const t=p?mine_?'You’ve paused the quiz':p.n?`${p.n} has paused the quiz`:'The quiz is paused':l.length?waits_.s?.length?`Waiting for ${QZ.typed.some(l)}`:`${QZ.typed.some(l)} ${l.length>1?'are':'is'} still writing`:'';if(w.textContent!==t)w.textContent=t;w.hidden=!t;$('clock').classList.toggle('slow',!!l.length);
-  const may=steers_();$('clock').classList.toggle('may',may);b.hidden=!may&&!(l.length&&waits_.go&&me&&!as);if(!l.length)went=false;b.disabled=went;b.textContent=may?'Carry on':went?'Asked':'Go on';if(l.length&&$('clock').hidden&&said_!==t)U?.say(t);said_=t;
+  const t=p?mine_?'You’ve paused the quiz':p.n?`${p.n} has paused the quiz`:'The quiz is paused':l.length?waits_.s?.length?`Waiting for ${QZ.typed.some(l)}`:`${QZ.typed.some(l)} ${l.length>1?'are':'is'} still ${QZ.kindOf(frame).group==='Answer'?'writing':'answering'}`:'';if(w.textContent!==t)w.textContent=t;w.hidden=!t;$('clock').classList.toggle('slow',!!l.length);
+  const may=steers_();$('clock').classList.toggle('may',may);b.hidden=!may&&!(l.length&&waits_.go&&me&&!as);if(!l.length)went=false;b.disabled=went;b.textContent=may?'Carry on':went?'Asked':'Go on';if(l.length&&$('clock').hidden&&said_!==t)U?.say(t);else if(!l.length&&said_&&$('u-say')?.textContent===said_)$('u-say').hidden=true;said_=t;
 }
 let went=false,said_='',paused_=false;
 $('goon').onclick=()=>{if(steers_())return steered('pause');if(ws?.readyState!==1)return;went=true;ws.send('{"onward":1}');slowly()};
 // While time is running, says quietly which questions this team hasn't answered
 function nudge(){
-  const n=$('nudge'),vote=frame?.phase==='vote',o=able()&&!(vote&&knows(frame.rid,frame.i))&&timing&&!$('clock').hidden&&frame?.rid&&!frame.ans&&!(frame.act?.team===me.id)?open((vote?'v-':'')+frame.rid):null,s=shownS;
+  const n=$('nudge'),vote=frame?.phase==='vote',o=able()&&!(vote&&knows(frame.rid,frame.i))&&timing&&!$('clock').hidden&&frame?.rid&&!frame.ans&&!(frame.act?.team===me.id)&&!guessesNow(frame.rid,frame.i)?open((vote?'v-':'')+frame.rid):null,s=shownS;
   const l=o?Array.from({length:o.k},(_,i)=>i).filter(i=>can(o.id,i)&&takes(kindAt(o.id,i))&&!hersQ(o.id,i)):[],gap=l.filter(i=>!filled(my[o.id]?.[i])),safe=!!l.length&&!gap.length&&l.every(i=>!half[o.id+'/'+i]&&kept[o.id+'/'+i]===my[o.id]?.[i]);
   n.hidden=!o||safe&&l.length<2||!(safe||gap.length&&s<=Math.max(10,timing.len/2));if(n.hidden)return;
   n.disabled=safe;n.dataset.r=o.id;n.dataset.q=gap.includes(frame.i)?frame.i:gap[0]??'';
@@ -1506,7 +1531,7 @@ function play(c){
       if(m.now&&!timing){const d=m.now-Date.now();QZ.skew=skew=Math.abs(d)>2000?d:0}
       if(m.near)near_=true;if('call'in m){canCall=m.call;lobby();if(!joined&&!TV&&starting()&&store.get(`quiz-team-${code}`)?.id)setTimeout(()=>{if(!joined)begin()})}
       if(m.teams){teams=m.teams;if(me){const t=teams.find(t=>t.id===me.id);if(t)me.n=t.n;else{was_=me.id;me=null;store.set(`quiz-team-${code}`,mixed()?{wait:1}:null);if(joined&&!mixed())pickTeam();else sheet()}}if(!me&&was_&&teams.some(t=>t.id===was_)){const id=was_;was_='';enter({id})}lobby();meet()}
-      if(m.cleared){my={};half={};words_={};store.set(wordsKey(),words_);setPen('');store.set(halfKey(),half);kept={};past={};res={};QZ.lately?.note({code,done:{at:0}});store.set(`quiz-told-${code}`,past);store.set(`quiz-answers-${code}`,my);drawn='-';sheet();yours()}
+      if(m.cleared){my={};half={};over.clear();parted.clear();words_={};store.set(wordsKey(),words_);setPen('');store.set(halfKey(),half);kept={};past={};res={};QZ.lately?.note({code,done:{at:0}});store.set(`quiz-told-${code}`,past);store.set(`quiz-answers-${code}`,my);drawn='-';sheet();yours()}
       if('team'in m){
         wants=null;sealed=new Set(m.sealed||[]);
         if(m.team){
@@ -1522,7 +1547,7 @@ function play(c){
       if(m.kept){kept[m.kept.r+'/'+m.kept.q]=m.kept.t;fillAll()}
       if('waits'in m){waits_=m.waits;fillAll();slowly();return}
       if(m.shut){const id=m.shut.r+'/'+m.shut.q;kept[id]='shut';unhalf(id);ownRound[m.shut.own?'add':'delete'](id);if(m.shut.sealed)sealed.add(id);fillAll()}
-      if(m.ans){(my[m.ans.r]||={})[m.ans.q]=m.ans.t;kept[m.ans.r+'/'+m.ans.q]=m.ans.t;{const id=m.ans.r+'/'+m.ans.q;if(m.ans.w)half[id]=m.ans.w;else delete half[id];if(pen===id)setPen('');store.set(halfKey(),half)}store.set(`quiz-answers-${code}`,my);fillAll()}
+      if(m.ans){(my[m.ans.r]||={})[m.ans.q]=m.ans.t;kept[m.ans.r+'/'+m.ans.q]=m.ans.t;{const id=m.ans.r+'/'+m.ans.q;if(m.ans.w)half[id]=m.ans.w;else{delete half[id];clearTimeout(parted.get(id)?.t);parted.delete(id)}if(pen===id)setPen('');store.set(halfKey(),half)}store.set(`quiz-answers-${code}`,my);fillAll()}
       if(m.frame&&m.frame.k==='board'&&m.frame.last&&!F&&!preview&&joined)over_note(m.frame);if(m.page!==undefined&&!F&&QZ.lately?.of(code)?.done?.at)QZ.lately.note({code,done:{page:m.page||undefined}});
       if(m.frame){if('typed'in m)noChat=m.typed===false&&m.frame.chat!==false;const was=frame?.phones;const first=!was;put(m.frame);fresh=false;if(first||!asked)settleIn()}
     };

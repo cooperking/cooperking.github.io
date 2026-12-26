@@ -12,7 +12,14 @@ const path=n=>files[n]||`music-${n}.mp3`;
 let loading=false;
 async function load(){
   if(loading)return;loading=true;
-  for(const n of ['intro','jingle','bell','hal','win'])for(let k=0;k<4&&!files[n];k++){
+  for(const n of ['intro','jingle','bell','hal','win'])await fetched(n);
+}
+// The music of the opening and the pretend restart that this quiz has, before the rest
+async function want(l){for(const n of l)if(n&&!files[n])await fetched(n)}
+const asked_=new Set();
+async function fetched(n){
+  if(asked_.has(n))return;asked_.add(n);
+  for(let k=0;k<4&&!files[n];k++){
     try{const r=await fetch(`music-${n}.mp3`);if(!r.ok)throw 0;files[n]=URL.createObjectURL(await r.blob())}
     catch{await new Promise(r=>setTimeout(r,1500*(k+1)))}
   }
@@ -90,11 +97,7 @@ function start(cfg,from,win){
   {let t=PRE-talkFirst.q+1;talkFirst.w.forEach((l,i)=>{const last=i===talkFirst.w.length-1,big=last&&l.t.length<9;quiet.push([t,()=>{line(esc(l.t),big?'fun':i?'':'name');if(big)cannons(60)}]);t+=l.d})}
   if(win||short)words.remove();else el.classList.add('hush');
 
-  // Confetti
-  const cv=el.querySelector('canvas'),g=cv.getContext('2d'),bits=[],cols=[...QZ.theme(cfg.theme).pal.map(p=>p[0]).slice(0,8),'#fff'];
-  const tv=document.body.classList.contains('tv'),px=tv?.5:1,size=()=>{cv.width=Math.round(innerWidth*px);cv.height=Math.round(innerHeight*px)};size();let clean=true;
-  const burst=(x,y,n,dir,pow)=>{if(tv)n=Math.ceil(n/3);for(let i=0;i<n&&bits.length<420;i++){const a=dir+(Math.random()-.5)*1.1,v=(.45+Math.random()*.75)*pow*innerHeight;bits.push({x:x*innerWidth,y:y*innerHeight,vx:Math.cos(a)*v,vy:Math.sin(a)*v,s:6+Math.random()*innerHeight*.014,r:Math.random()*6,w:(Math.random()-.5)*14,c:cols[i%cols.length]})}};
-  const cannons=(n=70)=>{burst(0,1,n,-1.05,1.5);burst(1,1,n,-2.09,1.5)};
+  const {burst,cannons,flutter}=paper(el.querySelector('canvas'),cfg.theme);
 
   // The look's own things, bouncing at the sides
   const toys=()=>`<div class="side">${[0,1,2,1,2,0].map((k,i)=>`<i style="--i:${i}"><svg viewBox="0 0 100 100" aria-hidden="true">${QZ.toys(look)[k]}</svg></i>`).join('')}</div>`;
@@ -153,11 +156,22 @@ function start(cfg,from,win){
   if(win){if(from>WIN){i=cues.findIndex(c=>c[0]===WIN);el.classList.add('open')}}
   else if(from>PRE+FIN){i=cues.findIndex(c=>c[0]===PRE+FIN);el.classList.add('open');el.classList.remove('hush');words.remove()}
   else if(from>opens)i=cues.findIndex(c=>c[0]===opens);
-  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const tick=()=>{
     if(me.dead)return;
     const t=now(),dt=Math.min(.05,t-prev);prev=t;
     while(i<cues.length&&cues[i][0]<=t)cues[i++][1]();
+    flutter(dt);requestAnimationFrame(tick);
+  };
+  tick();
+  if(from<(win?WIN+13:END))sound();
+}
+// Confetti on a canvas of its own. flutter draws it, dt seconds on
+function paper(cv,theme){
+  const g=cv.getContext('2d'),bits=[],cols=[...QZ.theme(theme).pal.map(p=>p[0]).slice(0,8),'#fff'],calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const tv=document.body.classList.contains('tv'),px=tv?.5:1,size=()=>{cv.width=Math.round(innerWidth*px);cv.height=Math.round(innerHeight*px)};size();let clean=true;
+  const burst=(x,y,n,dir,pow)=>{if(tv)n=Math.ceil(n/3);for(let i=0;i<n&&bits.length<420;i++){const a=dir+(Math.random()-.5)*1.1,v=(.45+Math.random()*.75)*pow*innerHeight;bits.push({x:x*innerWidth,y:y*innerHeight,vx:Math.cos(a)*v,vy:Math.sin(a)*v,s:6+Math.random()*innerHeight*.014,r:Math.random()*6,w:(Math.random()-.5)*14,c:cols[i%cols.length]})}};
+  const cannons=(n=70)=>{burst(0,1,n,-1.05,1.5);burst(1,1,n,-2.09,1.5)};
+  const flutter=dt=>{
     if(cv.width!==Math.round(innerWidth*px)||cv.height!==Math.round(innerHeight*px))size();
     if(calm)bits.length=0;
     if(!clean)g.clearRect(0,0,cv.width,cv.height);clean=!bits.length;
@@ -167,11 +181,30 @@ function start(cfg,from,win){
       {const f=Math.cos(b.r*2),c=Math.cos(b.r)*px,s=Math.sin(b.r)*px;g.setTransform(c,s,-s*f,c*f,b.x*px,b.y*px);g.fillStyle=b.c;g.fillRect(-b.s/2,-b.s/3,b.s,b.s*.66)}
     }
     g.setTransform(1,0,0,1,0,0);
-    requestAnimationFrame(tick);
+  };
+  return{burst,cannons,flutter};
+}
+// A stage for the shows in shows.js: one clock, the music on it and what happens when. o: cls, theme, html, file, len (of the music), words (opening words that come before it, in silence), cues(tools)
+function stage(from,o){
+  stop();const q=o.words?.q||0,el=document.createElement('div'),me=run={el};let t0=performance.now()-from*1000;const now=()=>(performance.now()-t0)/1000-q;
+  el.id='show';el.className=o.cls;document.body.append(el);el.innerHTML=`${o.html}${q?`<div class="words">${QZ.scene(o.theme)}<div></div></div>`:''}<canvas class="paper"></canvas>`;
+  const p=paper(el.querySelector('.paper'),o.theme),words=el.querySelector('.words'),snd=()=>{
+    if(now()<o.len)me.hush=track(o.file,now,d=>{t0-=d*1000},o.len,()=>{
+      if(me.dead||el.querySelector('.snd'))return;const b=document.createElement('button');b.className='snd';b.textContent='Tap for sound';el.append(b);b.onclick=()=>{b.remove();player.currentTime=Math.max(0,now());player.play().catch(()=>{})};
+    })};
+  // Lettering is measured with everything standing still
+  const fit=(e,test,min=14)=>{if(!e)return;el.classList.add('still');QZ.shrink(e,test,min);el.classList.remove('still')};
+  const cues=[...o.cues({el,$:s=>el.querySelector(s),fit,...p,now,say:t=>speak(t),dead:()=>me.dead}),[0,()=>{words?.remove();el.classList.remove('hush')}]].sort((a,b)=>a[0]-b[0]);
+  if(q){el.classList.add('hush');let t=1-q;o.words.w.forEach((l,i)=>{const big=i===o.words.w.length-1&&l.t.length<9;cues.push([t,()=>{if(!words.isConnected)return;words.lastElementChild.innerHTML=`<p class="${big?'fun':i?'':'name'}">${esc(l.t)}</p>`;if(big)p.cannons(60)}]);t+=l.d});cues.sort((a,b)=>a[0]-b[0])}
+  me.quiet=()=>{try{speechSynthesis.cancel()}catch{}};let i=0,prev=now(),on=false;
+  const tick=()=>{
+    if(me.dead)return;const t=now(),dt=Math.min(.05,t-prev);prev=t;if(!on&&t>=0){on=true;snd()}
+    while(i<cues.length&&cues[i][0]<=t)cues[i++][1](t);
+    p.flutter(dt);requestAnimationFrame(tick);
   };
   tick();
-  if(from<(win?WIN+13:END))sound();
 }
+const speak=t=>{if(player.muted)return;try{const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.82;u.pitch=.75;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}};
 // ---- The pretend restart: the computer refuses, sings and makes the screen malfunction
 const SONG=13.4,B=.36;
 // Each note: word, pitch, octave, beats, vowel, hiss at the start
@@ -190,7 +223,6 @@ function hal(from,name,want){
   el.id='show';el.className='hal';document.body.append(el);
   el.innerHTML=`<div class="desk"><div class="btn">Restart quiz</div><div class="load"><i></i></div><svg class="ptr" viewBox="0 0 24 30"><path d="M2 2v22l6-5 4 9 4-2-4-9h8z" fill="#fff" stroke="#1c1420" stroke-width="2"/></svg></div><div class="brain">${BRAIN}<p></p></div><canvas width="192" height="108"></canvas><div class="bars"><div>${['#c8c8c8','#c9b52b','#2fb5b0','#35a83a','#b23bb0','#c4302b','#2b3fc0'].map(c=>`<i style="background:${c}"></i>`).join('')}</div><b>Please stand by</b></div>`;
   const cap=el.querySelector('.brain p'),mouth=el.querySelector('.mouth');
-  const speak=t=>{if(player.muted)return;try{const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.82;u.pitch=.75;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}};
   me.quiet=()=>{try{speechSynthesis.cancel()}catch{}};
   const line=(a,b)=>{cap.innerHTML=TUNE.slice(a,b).map((n,i)=>`<span>${n[0]}${/^(Dai|an|cra|sty|mar)$/.test(n[0])?'':' '}</span>`).join('')};
   const cues=[
@@ -228,5 +260,5 @@ function above(n,people){
   const e=run?.el;if(!e||!run.refit||run.foot===n+'/'+people+innerWidth+'x'+innerHeight)return;run.foot=n+'/'+people+innerWidth+'x'+innerHeight;
   e.style.setProperty('--foot',n+'px');e.classList.toggle('people',!!people||n>innerHeight*.25);if(performance.now()-run.won>1200)e.classList.add('landed');run.refit();
 }
-window.quizIntro={above,length,setBusy(f){busy=f},active:()=>active,lead,PRE,player,files,jingle,bell,load,wake,hal,HALEND,start,stop,END};
+window.quizIntro={stage,want,CUP,above,length,setBusy(f){busy=f},active:()=>active,lead,PRE,player,files,jingle,bell,load,wake,hal,HALEND,start,stop,END};
 }

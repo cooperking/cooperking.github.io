@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='0e25a22eec'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='36cec5ebee'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('0e25a22eec'));
+if(q===l.search)l.replace(to('36cec5ebee'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Themes, pictures and the players' screens. Screens are drawn here from plain data, with every word escaped
@@ -362,12 +362,12 @@ function insides(f,code){
   // A page with the controls says what to do beside them
   if(f.both&&!f.ans&&(f.phase||'ask')==='ask'&&QZ.guide&&['draw','line','show','bluff','likely','poll','rather','would'].includes(f.y))return{h:'',told:false};
   // f.ctx is what the page knows of its own team: whether its controls are on this screen, whether it is up, and the words it was sent
-  const phase=f.phase||'ask',base={tv:document.body.classList.contains('tv'),small:innerWidth<=700,code,phase,open:+f.at||undefined,teams:f.teams||[],act:f.act,buzzed:f.buzz?.who||'',typed:!!f.buzz?.typed,v:own(f.v)||Array.isArray(f.v)?f.v:undefined,seed:f.rid,...(own(f.ctx)?f.ctx:{}),...(f.both?{both:true}:{}),...(f.voting?{voting:true}:{})};const d=f.d??{},v=base.v,/* A drawing doesn't say what it is */bare_=f.y==='sketch',r=f.ans?f.r??{}:undefined;
+  const phase=f.phase||'ask',base={tv:document.body.classList.contains('tv'),small:innerWidth<=700,code,phase,open:+f.at||undefined,teams:f.teams||[],act:f.act,buzzed:f.buzz?.who||'',typed:!!f.buzz?.typed,v:own(f.v)||Array.isArray(f.v)?f.v:undefined,seed:f.rid,...(own(f.ctx)?f.ctx:{}),...(f.both?{both:true}:{}),...(f.voting?{voting:true}:{})};const d=f.d??{},v=base.v,r=f.ans?f.r??{}:undefined;
   const draw=(r,x)=>attempt(()=>k.html?.(d,r,{...base,...x}));
   // What a team votes on is on its buttons, so the screen above them shows only what the buttons don't
   if(f.voting&&v&&!r){const less=draw(r,{v,small:true});if(!/<(svg|img|canvas)/.test(less))return{h:less,told:false}}
-  if(v&&(phase!=='ask'||r)){const with_=draw(r,{v}),bare=draw(undefined,r?{v:undefined,phase:'ask'}:{v:undefined});return k.full||with_!==bare?{h:with_,told:!!r&&!!with_&&!bare_}:{h:cards(k,v,r,base,d)||with_,told:!!r}}
-  const h=draw(r,{});return{h,told:!!r&&!!h&&!bare_&&(!!k.full||h!==draw(undefined,{}))};
+  if(v&&(phase!=='ask'||r)){const with_=draw(r,{v}),bare=draw(undefined,r?{v:undefined,phase:'ask'}:{v:undefined});return k.full||with_!==bare?{h:with_,told:!!r&&!!with_}:{h:cards(k,v,r,base,d)||with_,told:!!r}}
+  const h=draw(r,{});return{h,told:!!r&&!!h&&(!!k.full||h!==draw(undefined,{}))};
 }
 const HAND='<svg class="hand" viewBox="0 0 100 100" aria-hidden="true"><path d="M8 80h84v12H8zM18 74a32 32 0 0 1 64 0z" fill="currentColor"/><path d="M44 30h12v14H44zM30 20h40v10H30z" fill="currentColor"/><path d="M12 34 4 26M88 34l8-8M50 12V2" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>';
 // What somebody who buzzed first typed, when it was wrong or there was nothing
@@ -379,15 +379,17 @@ function calling(f,own){
   if(f.ans||f.voting||f.ctx&&f.buzz)return'';const b=f.buzz,a=f.act,say=(c,big,small,i='')=>`<div class="call ${c}" role="status">${i}<div><b>${esc(big)}</b>${small?`<span>${esc(small)}</span>`:''}</div></div>`;
   if(b?.who)return say('who',b.who,b.type?'is typing the answer':'buzzed first',HAND);
   if(f.stake)return say('stake','Choose your stake','Get it right and it’s worth 1, 2 or 3 times the points. Get it wrong at 2 or 3 and you lose some.');
-  if(a?.n&&f.y==='would')return'';if(a?.n&&!own)return say('act',`${a.n}, you’re up`,'The words are on your screens. Everyone else, guess.');
+  if(a?.n&&(f.y==='would'||a.s&&f.ctx))return'';if(a?.n&&!own)return say('act',`${a.n}, you’re up`,'The words are on your screens. Everyone else, guess.');
   if(b?.on&&(!own||b.out?.length))return say('ready','Buzz when you know',b.said?NOPE(b.said):b.out?.length?`${many(b.out.length,'team is','teams are')} out of this one`:'',HAND);
   // Nobody is left to buzz
   if(b?.said&&!b.on)return say('who',b.said.n,NOPE(b.said,true),HAND);
   return f.phase==='vote'&&!f.quiet&&VOTE[f.y]!==''?say('vote',VOTE[f.y]||'Vote for your favourite',VOTE[f.y]?'':'Not your own'):'';
 }
 // How many had it right, and who was quickest
-function tally(g){
+// topped: the kind's own part says who got it all
+function tally(g,topped){
   if(!g||!(+g.of>0))return'';const n=Math.max(0,+g.n||0),of=+g.of,q=g.first||g.fast,s=+g.ms>0?` in ${(g.ms/1000).toFixed(g.ms<9950?1:0)} seconds`:'';
+  if(topped)return q&&n?`<span class="got"><u>Quickest: ${esc(q)}${s}</u></span>`:'';
   return `<span class="got"><u>${n>=of&&of>1?'Everyone got it':n?`${n} of ${of} got it`:'Nobody got it'}</u>${q&&n?`<u>Quickest: ${esc(q)}${s}</u>`:''}</span>`;
 }
 // A title, message, picture or clip from the running order
@@ -480,7 +482,7 @@ function render(f,code,by){
     case'q':{
       const m=f.m,on=f.ans,show=on&&f.am?f.am:m,box=show&&show.k==='pic',clip=show&&!box,text=String(f.t||''),ch=choice(f.o),hit=!!ch&&!!on&&ch.some(x=>flat(x)===flat(on.a));
       const n=+f.i+1,head=f.eg?`<p class="n eg">${esc(f.eg)}</p>`:`<p class="n ${n>9?'two':''}">${badge(look)}<b>${n}</b></p>`;
-      const opened=box&&(fresh||(land&&f.am)),kind=f.y?insides(f,code):null,kh=kind?.h||'',call=calling(f,!!kh),g=!on?'':f.buzz?.who?`<span class="got"><u>${esc(f.buzz.who)} got it</u></span>`:tally(f.got);
+      const opened=box&&(fresh||(land&&f.am)),kind=f.y?insides(f,code):null,kh=kind?.h||'',call=calling(f,!!kh),g=!on?'':f.buzz?.who?`<span class="got"><u>${esc(f.buzz.who)} got it</u></span>`:tally(f.got,/y-topped/.test(kh));
       // A picture that comes clear is painted by effects.js until the answer
       const slow=box&&!on&&show===m&&m.fx?.k&&QZ.effects?.picture,shot=slow?`<figure class="slow" role="img" aria-label="Picture ${n}, coming clear"></figure>`:box?pic(U(show),show.alt||'Picture '+n).replace('<figure>',`<figure class="${opened||(land&&m?.fx?.k)?'opens':''}">`):'';
       if(slow)effect={u:U(show),fx:m.fx,at:+f.at||0,id:`${f.rid}/${f.i}/${m.id}`,hold:!!f.buzz?.who};
@@ -488,7 +490,7 @@ function render(f,code,by){
       // Between the last vote and the answer there is a moment's drum roll
       const slow_=unfolds(f,land&&!fresh&&old.phase==='vote');if(slow_){o.cls+=' unfolds';noise=''}const until=slow_?0:land&&!fresh&&(old.phase==='vote'||f.beat)&&!un&&!calm.matches?Date.now()+BEAT:on&&!fresh?old.until||0:0,rest=until-Date.now();if(rest>60){o.beat=(rest/1000).toFixed(2);if(f.y==='would'&&f.r?.n)o.drum=f.r.none?`Over to ${f.r.n}`:`${f.r.n} has chosen`;else if(f.beat&&old.phase!=='vote')o.drum=['likely','poll','rather'].includes(f.y)?'Most of you said…':'The\u00a0answer is…';if(land){noise='drum';setTimeout(()=>{if(was.until===until)QZ.fx?.('tada')},BEAT)}}
       Object.assign(was,{until,stage,phase:f.phase,who:f.buzz?.who,call});if(more)noise='pop';else if(turned)noise='swap';if(f.buzz?.who&&f.buzz.who!==old.who)noise='buzz';
-      return{h:page(f.top,`<div class="q ${show?'pic':''} ${clip?'bonus':''} ${ch?'pick':''} ${land?'told':''} ${kh?'kind':''}" style="--f:${size(text.length+(ch?12:0),!!show||!!kh)};--fl:${size(text.length*1.15,false)};--fp:${kh?24:show?26:ch?(text.length<60?32:26):text.length<30?46:text.length<90?36:text.length<150?30:25}px">${box?shot:clip?spot(show):''}<div class="qt">${head}<div class="tx"><h2>${esc(text)}</h2>${ch?opts(ch,on,land):''}</div></div>${kh?`<div class="kb"><div data-y="${esc(f.y)}" class="kf ${land?'land':fresh||turned?'come':more?'more':''}" data-stage="${stage}">${kh}</div>${land&&kind.told?fly(12):''}</div>`:''}</div>${call&&call===old.call&&!fresh?call.replace('class="call','class="call still'):call||band(on,land,on?!words:!!ch||!!kh,g,!kind?.told)}${on&&f.rid?mine(f.rid,f.i):''}`,o),css};
+      return{h:page(f.top,`<div class="q ${show?'pic':''} ${clip?'bonus':''} ${ch?'pick':''} ${land?'told':''} ${on?'given':''} ${kh?'kind':''} ${f.y==='sketch'&&f.act?.s===2&&!land?'live':''}" style="--f:${size(text.length+(ch?12:0),!!show||!!kh)};--fl:${size(text.length*1.15,false)};--fp:${kh?24:show?26:ch?(text.length<60?32:26):text.length<30?46:text.length<90?36:text.length<150?30:25}px">${box?shot:clip?spot(show):''}<div class="qt">${head}<div class="tx"><h2>${esc(text)}</h2>${ch?opts(ch,on,land):''}</div></div>${kh?`<div class="kb"><div data-y="${esc(f.y)}" class="kf ${land?'land':fresh||turned?'come':more?'more':''}" data-stage="${stage}">${kh}</div>${land&&kind.told?fly(12):''}</div>`:''}</div>${call&&call===old.call&&!fresh?call.replace('class="call','class="call still'):call||band(on,land,on?!words:!!ch||!!kh,g,!kind?.told)}${on&&f.rid?mine(f.rid,f.i):''}`,o),css};
     }
   }
   return{h:'',css:''};
@@ -547,10 +549,11 @@ function shrink(e,over,min){
 }
 // A kind's own part of the screen. It is given the space there really is as --room, its height, and sizes for its lettering,
 // which come down together until everything is in. What still doesn't fit is drawn smaller, or scrolls on a phone
-function roomy(q,tv){
+// Where an answer doesn't fit on a phone, the rows above it, the line about who got it and the note give it their room first (crowd)
+function roomy(q,tv,crowd){
   const h=$1('h2',q),qt=$1('.qt',q),kb=$1('.kb',q),kf=$1('.kf',q),phone=!tv&&innerWidth<=700,set=(e,n,v)=>e.style.setProperty(n,v),wide=()=>h.scrollWidth>h.clientWidth+1;
   q.classList.remove('spill','rolls','light','near','aside');kf.classList.remove('scaled');kf.style.transform=kf.style.width=h.style.width='';set(q,'--k',1);
-  const H=q.clientHeight,fig=$1('figure,#spot',q),aside=!fig&&H<340&&q.clientWidth>H*2.2;q.classList.toggle('aside',aside);const stacked=fig&&qt.offsetTop>fig.offsetTop+20,part=H*(stacked?.3:aside?1:$1('.y-lies',kf)&&!q.closest('.unfolds')?phone?.2:.27:.42),px=parseFloat(getComputedStyle(h).fontSize)||30,least=Math.min(1,(tv?24:18)/px);
+  const H=q.clientHeight,fig=$1('figure,#spot',q),aside=!fig&&H<340&&q.clientWidth>H*2.2&&!!$1('li,img,svg,.y-pass,.y-letters,.y-bones',kf);q.classList.toggle('aside',aside);const stacked=fig&&qt.offsetTop>fig.offsetTop+20,part=H*(stacked?.3:aside?1:$1('.y-lies',kf)&&!q.closest('.unfolds')?phone?.2:.27:.42),px=parseFloat(getComputedStyle(h).fontSize)||30,least=Math.min(1,(tv?24:18)/px);
   for(let k=1;k>least&&(qt.offsetHeight>part||wide());){k=Math.max(least,k*.93);set(q,'--k',k.toFixed(3))}
   const W=kb.clientWidth,R=kb.clientHeight;if(!W||R<20){q.classList.add('spill');return}
   const u=Math.min(W*(fig&&!stacked?.16:.1),R*.3,150),low=tv?22:16,over=()=>kf.scrollHeight>R+1||kf.scrollWidth>W+1;
@@ -575,6 +578,7 @@ function roomy(q,tv){
     }
     return snug();
   }
+  if(phone&&!crowd&&q.classList.contains('given')){document.body.classList.add('crowd');return roomy(q,tv,true)}
   snug();if(phone){q.classList.add('rolls');return}
   let z=1;kf.classList.add('scaled');do{z*=.95;kf.style.width=W/z+'px'}while(z>.4&&kf.scrollHeight*z>R);
   if(!tv&&z<.8){kf.classList.remove('scaled');kf.style.width='';q.classList.add('rolls');return}
@@ -594,7 +598,7 @@ function fitting(){
   const main=$1('#root>main');if(!main||!main.clientWidth)return;
   const tv=document.body.classList.contains('tv'),low=tv?22:17,narrow=innerWidth<=700,H=document.body.classList.contains('gal')?main.clientHeight:0;
   main.querySelectorAll('figure img').forEach(shape);main.classList.add('fitting');QZ.how?.fit?.(main);
-  const q=$1('.q',main);
+  const q=$1('.q',main);document.body.classList.remove('crowd');
   if(q?.classList.contains('kind'))roomy(q,tv);
   else if(q){
     const h=$1('h2',q),tx=$1('.qt',q),o=$1('.opts',q),fig=$1('figure,#spot',q),stacked=fig&&getComputedStyle(q).gridTemplateColumns.trim().split(' ').length<2;
@@ -655,7 +659,7 @@ function settle(){
   if(main!==watched){ro?.disconnect();watched=main;ro?.observe(main);fitting()}
   unfold(main);const slow=$1('figure.slow',main);QZ.effects?.picture?.(slow,slow&&effect);
   // What an answer has below the edge of a small screen comes into view by itself, unless what matters is at the top
-  const kb=$1('.q.kind.told.rolls>.kb',main);if(kb&&!$1('.y-lies,.y-clues,.y-toss',kb)&&!kb.dataset.seen){kb.dataset.seen=1;setTimeout(()=>{if(kb.isConnected)kb.scrollTo({top:kb.scrollHeight,behavior:calm.matches?'auto':'smooth'})},(parseFloat(main.style.getPropertyValue('--beat'))||0)*1000+1400)}
+  const kb=$1('.q.kind.told.rolls>.kb',main);if(kb&&!$1('.y-lies,.y-clues,.y-toss,.y-roll',kb)&&!kb.dataset.seen){kb.dataset.seen=1;setTimeout(()=>{if(kb.isConnected)kb.scrollTo({top:kb.scrollHeight,behavior:calm.matches?'auto':'smooth'})},(parseFloat(main.style.getPropertyValue('--beat'))||0)*1000+3500)}
   QZ.how?.play?.(main);
   const go=after,s=noise;after=null;noise='';go?.();if(s)QZ.fx?.(s);
 }
@@ -703,16 +707,18 @@ const looks={
 };
 window.QZ=Object.assign(window.QZ||{},{looks,nope:NOPE,THEMES,theme,wear,art,ART,ART_NAMES,esc,hue,id,blank,blankR,blankQ,media,filled,each,ruled,ready,src,pass,render,API,PLATE,REACT,qr,tones,shrink,contrast,mix,clear,cards,lookOf:sceneOf,LETTERS,scene:drawing,badge:(k,c)=>badge(sceneOf(k),c),toys:k=>TOYS[sceneOf(k)]});
 // The opening show's clock, in seconds: PRE of quiet for words before the music, SHORT where the short one begins in it, END where the dancing does
-{const PRE=25.8,END=PRE+33.6,SHORT=17.6;
+// The other openings, by the name kept in intro.show, and the pretend restarts, by the one in prank.show. n: its name. d: what it does. end: when it has finished, in seconds
+{const PRE=25.8,END=PRE+33.6,SHORT=17.6,SHOWS={launch:{n:'Lift-off',d:'Every round is checked, ten seconds are counted, and a rocket goes up.',end:42.5},film:{n:'Silent film',d:'A flickering film with a piano, and a card for every round.',end:38.5},news:{n:'The news',d:'Headlines about every round, then the weather.',end:41.4}},
+ AGAIN={daisy:{n:'It sings Daisy',d:'The computer refuses to go on, sings Daisy Bell and breaks down.',end:45.4},update:{n:'It installs updates',d:'One of 4,206. Then come the windows.',end:42},cat:{n:'A cat gets in the way',d:'It pushes the words off the screen one letter at a time, and goes to sleep.',end:36},rewind:{n:'It goes back too far',d:'The quiz rewinds to the start, and then to the start of everything.',end:36}};
 // How long the opening words last: each line has time to be read, up to the music's own quiet start
-const lead=cfg=>{
-  if(cfg.short)return{w:[],q:0};
+const brief=cfg=>!!cfg.short&&!SHOWS[cfg.show],lead=cfg=>{
+  if(brief(cfg))return{w:[],q:0};
   const w=(cfg.quiet||[]).map(t=>String(t).trim()).filter(Boolean).slice(0,6);if(!w.length)return{w:[],q:0};
   const need=w.map(t=>Math.max(2.6,1.8+t.length*.075)),all=need.reduce((a,b)=>a+b,0),k=Math.min(1,(PRE-1)/all);
   return{w:w.map((t,i)=>({t,d:need[i]*k})),q:Math.min(PRE,all*k+1)};
 };
 // How many seconds the opening show lasts, with its opening words. The short one starts later in the same music
-const length=cfg=>cfg.short?END-PRE-SHORT:END-PRE+lead(cfg).q;
-QZ.opening={PRE,END,SHORT,lead,length}}
+const length=cfg=>SHOWS[cfg.show]?SHOWS[cfg.show].end+lead(cfg).q:cfg.short?END-PRE-SHORT:END-PRE+lead(cfg).q;
+QZ.opening={PRE,END,SHORT,SHOWS,AGAIN,CURTAIN:{n:'Curtain up',d:'Curtains, a drum roll and every round’s name.'},lead,length}}
 QZ.edge=k=>edge(sceneOf(k));QZ.fly=(k,n)=>{look=sceneOf(k);return fly(n)};
 }

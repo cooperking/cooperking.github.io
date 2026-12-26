@@ -91,3 +91,5 @@ body.padded :is(#strip,#tray,#ears,#line,#after,#todo,#menu){display:none!import
 /* The last screen: everyone's place in sight, over one row of buttons */
 .tv #scores.last #lead{--rh:min(calc(84*var(--u)),calc(400*var(--u)/var(--rows)))}.tv #scores.last #lead div{height:max(calc(34*var(--u)),var(--rh))}.tv #scores .between{margin-bottom:calc(8*var(--u))}
 .tv #after #u-after .u-page{min-height:calc(66*var(--u));font-size:calc(28*var(--u));padding:0 calc(30*var(--u))}
+/* Guessing with the letters up: the drawing has all the room there is, and the guesses come before who is up */
+.padded.sketched #herenow{display:none}.padded.sketched.whos{padding-top:0}.padded.sketched #top,.padded.sketched #root .r{display:none}.padded.sketched #clock{min-height:calc(52*var(--u));padding-block:0}.padded.sketched #clock b{font-size:calc(40*var(--u))}.padded .y-upto{display:none}

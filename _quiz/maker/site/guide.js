@@ -10,7 +10,7 @@ const way=s=>s.k==='q'?QZ.how(s.y?{y:s.y,d:s.d}:s.o?'choice':'text',opts(s)):nul
 const left=s=>`You still have ${s.owed} ${s.owed===1?'question':'questions'} to finish.${s.k==='interval'?' There’s time now.':''} ${s.tv?`Go to “${s.owed} to finish” and press OK.`:`Press “${s.owed} to finish”.`}`;
 // What to do now. '' when the screen says it already
 function line(s){
-  if(!s.joined)return'';if(s.wrote&&s.k==='q'&&!s.ans&&s.able)return'You wrote this one, so it doesn’t count for you. The others are answering.';if(s.half&&s.able)return s.waited?`The others are waiting.${s.togo?` ${s.togo} still to do.`:''}`:s.togo?`${s.togo} still to do.`:s.sure?'You can still change it.':s.k==='q'?'You’re still writing.':'You’re still writing one.';
+  if(!s.joined)return'';if(s.wrote&&s.k==='q'&&!s.ans&&s.able&&!(s.turn&&s.role==='up'))return'You wrote this one, so it doesn’t count for you. The others are answering.';if(s.over&&s.k==='q'&&!s.ans&&s.able)return'That’s the end of this one for you.';if(s.half&&s.able)return s.waited?`The others are waiting.${s.togo?` ${s.togo} still to do.`:''}`:s.togo?`${s.togo} still to do.`:s.sure?'You can still change it.':s.k==='q'?'You’re still writing.':'You’re still writing one.';
   if(s.screen&&s.tv&&s.phones&&s.read)return`${s.read.i>=0?`Question ${s.read.i+1} is`:'The questions are'} being read out. Answer on your phones, or press OK to answer here.`;
   // Nothing on a screen of answers, where there is nothing to answer
   if(s.screen&&s.tv&&s.phones&&(s.k==='hold'||['title','all'].includes(s.k)&&(s.boxes||s.can)))return s.k==='hold'?'Answer on your phones: scan the square. Or press Answer here instead.':'Answer on your phones, or press OK to answer here.';
@@ -23,10 +23,13 @@ function line(s){
   if(s.eg)return'Just an example. Nothing to answer.';
   if(s.paper||s.aloud)return way(s).do;
   // A big screen: nothing once someone has buzzed or while a countdown needs the room, or for the kinds that are said out loud or that one team writes
+  if(s.screen&&s.turn&&s.turn<3&&s.phones)return s.turn===2&&s.guesses&&s.tv?'Guess on your phones, or press OK to guess here.':'';
   if(s.screen)return s.buzz&&s.taken?'':s.tv&&s.phones?!s.can&&!s.buzz&&!s.voting?'':`${s.buzz?'Buzz':'Answer'} on your phones, or press OK to answer here.`:s.clock?'':s.buzz?'Buzz on your phone.':s.can&&!s.phase&&!['describe','fib'].includes(s.y)?'Answer on your phone or laptop.':'';
   if(!s.able||s.buzz)return'';
   if(s.phase==='vote')return s.role==='up'&&s.y!=='would'?'':s.voting?s.y==='would'&&s.role!=='up'&&!s.vote?`Guess: which answer will ${s.game?.up||'that person'} choose?`:s.vote?'You can still change your vote.':s.y==='bluff'&&s.val?'Which one is true? Yours is left out.':VOTE[s.y]||'Vote for your favourite.':'';
   if(s.phase==='show')return'Have a look at everyone’s answers.';
+  // A turn in a quiz that runs itself: guesses are judged one by one
+  if(s.turn&&s.turn<3&&s.role==='rest'&&!s.can)return s.guesses?'Get ready to guess.':'';if(s.turn===2&&s.role==='rest'&&s.guesses)return s.tv&&!s.got?'Guess as often as you like. OK brings up the letters.':'';if(s.turn===2&&s.y==='describe')return'';
   // The card a team is given says what to do with it
   if(s.role==='up'||s.y==='fib'||s.y==='would'&&s.val)return'';
   if(!s.can)return s.sealed?'This one stays as it was. You answer again from the next question.':s.waits?'Wait to see who’s up.':s.val?'Your answer is in. Now wait and see.':s.closed?'This question is closed.':'';
@@ -58,7 +61,7 @@ function list(s){
 let e=null,said=null;
 function show(s){
   if(!e){e=document.createElement('p');e.id='todo';e.innerHTML='<span></span><button type="button" id="fin" hidden>I’ve finished</button><button type="button" id="counts" hidden>Count my own questions too</button>'}const t=line(s),[words,fin,counts]=e.children,sheet=$('sheet'),box=!sheet.hidden&&!sheet.querySelector('.buzz,.priv')?sheet:null;
-  const none=box?.querySelector('.yb>.y-note:only-child');e.hidden=!t||!!none&&s.phase==='vote';if(words.textContent!==t)words.textContent=t;fin.hidden=!(s.half&&s.able);counts.hidden=!(s.wrote&&s.k==='q'&&!s.ans&&s.able&&s.maker);e.classList.toggle('fins',!fin.hidden);e.classList.toggle('types',!!box&&s.k==='q'&&s.can&&!!box.querySelector('.af input,.yin :is(input:not([type=range]):not([type=file]),textarea)'));
+  const none=box?.querySelector('.yb>.y-note:only-child');e.hidden=!t||!!none&&s.phase==='vote';if(words.textContent!==t)words.textContent=t;fin.hidden=!(s.half&&s.able);counts.hidden=!(s.wrote&&!(s.turn&&s.role==='up')&&s.k==='q'&&!s.ans&&s.able&&s.maker);e.classList.toggle('fins',!fin.hidden);e.classList.toggle('types',!!box&&s.k==='q'&&s.can&&!!box.querySelector('.af input,.yin :is(input:not([type=range]):not([type=file]),textarea)'));
   if(box){if(box.firstElementChild!==e)box.prepend(e)}else if(e.nextElementSibling!==$('strip'))$('strip').before(e);
   e.classList.toggle('in-sheet',!!box);if(said!==null&&!$('howdo').hidden)panel(s);
 }

@@ -13,7 +13,7 @@ A live quiz that several homes play at once. Someone makes it, everyone joins wi
 | In `site/` | |
 |---|---|
 | `home.html`, `home.js`, `home.css`, `doors.css` | the home page, for everyone: playing on your own, joining with a code, making a quiz, signing in (`#signin`, `#make`) and the person's quizzes |
-| `index.html`, `front.js`, `play.js`, `show.js` | playing a quiz whose code is in the address, the opening and winners' shows, and a television's first page. Without a code it gives way to `home.html`, which shows the folder's own address, so there is one address to know |
+| `index.html`, `front.js`, `play.js`, `show.js`, `shows.js` | playing a quiz whose code is in the address, the opening and winners' shows, the pretend restarts, and a television's first page. Without a code it gives way to `home.html`, which shows the folder's own address, so there is one address to know |
 | `quizmasters.html` | sends older links on to the home page |
 | `edit.html` | the editor |
 | `run.html` | the controls |
@@ -205,6 +205,13 @@ They are under the same switch as Play with friends, inside the same tenth. `KEP
 - During a quiz a round can be passed on (`pass`), or offered to someone who is only playing (`offer`, `take`), which makes them a quizmaster. `was` keeps whose round it first was, for the running order and for their team's average.
 - Points are worked out by the page that knows the answers and shared as `pts`.
 - A quizmaster who is playing gets the controls inside the players' page (`#ctl`, `run.html?in=1`), opened and closed as turns change.
+
+### Openings and pretend restarts
+
+- The curtain show and Daisy are in `show.js`. The others are in `shows.js` and `shows.css`: each is a function that gives `html` and `cues`, a list of [second, what happens]. `stage()` in `show.js` runs one: a clock, its music on that clock, confetti, and the opening words before it. A device that comes late runs every cue that is past at once, so a cue sets how things are and doesn't count on the one before having been seen.
+- Their names, what they do and how long they last are `QZ.opening.SHOWS` and `AGAIN` in `screens.js`, which the service has as well: a quiz that runs itself goes on at `end`. A new one needs a line there, a function in `shows.js`, and `music-NAME.mp3`.
+- The music comes out of `python3 maker/music/make.py FOLDER [name]`, which needs numpy and ffmpeg. The seconds in it are the seconds of the cues.
+- A holding page and an interval carry `tunes`, the music that the quiz's own choices need, so that screens fetch it before the rest.
 
 ### A quiz that runs itself
 
@@ -497,6 +504,7 @@ Against a local copy only. Each takes part of a test's name to run just that one
 - `node maker/tests/docs.mjs`: the guide and the technical manual against the code: words that are on a screen, links, limits, every kind of question, and the worked example, which it runs. Run it after changing a word on a screen, a limit or a kind.
 - `python3 maker/tests/pictures.py`: takes the guide's pictures again.
 - `python3 maker/tests/writing.py`: answers that are being written, on a phone, a laptop and a television, in a quiz that runs itself and one run by hand.
+- `python3 maker/tests/shows.py`: the openings and pretend restarts, in the editor, on three sizes of screen, and in a quiz that runs itself.
 - `python3 maker/tests/buzz.py`: buzzers in a quiz that runs itself, on a phone, a laptop and a television.
 - `node maker/tests/joining.mjs`: joining a team takes its yes, and every way somebody might try to see a team's answers without one, asked of the service itself. `python3 maker/tests/joining.py` does the same in browsers. Run both, `door.mjs`, `run.mjs` and `own.py` after any change to joining. `mates.py` is what the browser tests use to be let into a team.
 - `python3 maker/tests/here.py`: the row of who is here, coming late and leaving.

@@ -26,6 +26,8 @@ const paper=l=>`<p>${l.map(x=>`<span style="display:inline-block;margin:0 1.6em 
 const size=(l,n=l.length)=>{const long=Math.max(0,...l.map(x=>String(x).length)),k=n*(1+long/26);return k<7?'y-s1':k<11?'y-s2':k<17?'y-s3':'y-s4'};
 // Who gave each answer, for the moment the answer is shown
 const who=(l,of)=>{const w={};for(const e of l){const k=e.v&&e.n?of(e.v):'';if(k)(w[k]=w[k]||[]).push(e.n)}return w};
+// On a player's own page each part of the answer says whether they had it. your: what they said instead
+const had=(ok,your='')=>`<i class="y-had ${ok?'':'y-not'}">${ok?TICK:CROSS}<span class="y-sr">${ok?'you had this':'you didn’t have this'}</span></i>${!ok&&your?`<small class="y-your">you said ${esc(your)}</small>`:''}`;
 const names=l=>l?.length?`<small class="y-who">${esc(l.length>6?`${l.slice(0,5).join(', ')} and ${l.length-5} more`:and(l))}</small>`:'';
 
 // ---- Shared by the controls on a player's page
@@ -111,7 +113,7 @@ function adder(b,tools,done){
 const file=t=>`<label class="y-file"><input type="file" accept="image/*"><span class="y-msg" role="status">${t}</span></label>`;
 
 // ---- Several right answers
-kind({id:'several',left:(d,v)=>d.n?Math.max(0,d.n-words_(v).length):0,settles:d=>d.n?0:7000,name:'Several right answers',hint:'Choose all that apply',group:CHOOSE,whole:true,full:true,
+kind({id:'several',left:(d,v)=>d.n?Math.max(0,d.n-words_(v).length):0,settles:d=>d.n?0:7000,did:(d,r,v)=>[words_(v).filter(t=>r.o.includes(t)).length,r.o.length,words_(v).filter(t=>!r.o.includes(t)).length],name:'Several right answers',hint:'Choose all that apply',group:CHOOSE,whole:true,full:true,
   icon:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M4.5 6.5l1.5 1.5 2.5-3M14 6.5h7M14 17.5h7"/>',
   make:()=>({p:2,x:{l:[{},{},{},{}],say:true}}),
   edit(box,q,change){form(box,q,change,x=>`<div class="y-kwide"><p class="y-hint">Tick every one that’s right.</p><div data-rows="l"></div></div>${pick('part','Points for',PART,x.part)}${tick('say','Tell teams how many there are',x.say)}`,{rows:{l:{l:q.x.l,cols:[{k:'t'}],min:3,max:10,word:'Choice',pick:'many'}}})},
@@ -119,7 +121,7 @@ kind({id:'several',left:(d,v)=>d.n?Math.max(0,d.n-words_(v).length):0,settles:d=
   words:q=>got(q,'t').filter(o=>o.r).map(o=>o.t).join(', '),
   ask(q){const l=got(q,'t');return{o:mixed(l.map(o=>o.t)),n:q.x.say?l.filter(o=>o.r).length:0}},
   tell:q=>({o:got(q,'t').filter(o=>o.r).map(o=>o.t)}),
-  html(d,r,ctx={}){if(ctx.both&&!r)return'';return`<ul class="y-tiles ${size(d.o)} y-n${d.o.length}">${d.o.map(t=>{const y=r?.o.includes(t);return`<li class="${r?y?'y-kyes':'y-kno':''}">${r?y?TICK:CROSS:'<i class="y-sq"></i>'}<span>${esc(t)}</span></li>`}).join('')}</ul>${r?best(r):`<p class="y-say">${d.n?`${d.n} of these ${d.n===1?'is':'are'} right`:'Choose all that apply'}</p>`}`},
+  html(d,r,ctx={}){if(ctx.both&&!r)return'';return`<ul class="y-tiles ${size(d.o)} y-n${d.o.length}">${d.o.map(t=>{const y=r?.o.includes(t),m=r&&words_(ctx.mine).includes(t);return`<li class="${r?y?'y-kyes':'y-kno':''} ${m?'y-chose':''}">${r?y?TICK:CROSS:'<i class="y-sq"></i>'}<span>${esc(t)}${m?'<span class="y-sr">, you chose this</span>':''}</span>${m?DOT:''}</li>`}).join('')}</ul>${r?best(r):`<p class="y-say">${d.n?`${d.n} of these ${d.n===1?'is':'are'} right`:'Choose all that apply'}</p>`}`},
   input(box,d,value,set,ctx){
     const {b,say}=shell(box,ctx);let v=words_(value);
     const draw=()=>paint(b,`<div class="y-opts y-n${d.o.length} ${narrow(d.o,ctx)}">${d.o.map(t=>btn(t,`<i class="y-sq">${v.includes(t)?DOT:''}</i><span>${esc(t)}</span>`,{on:v.includes(t)})).join('')}</div><p class="y-ktip">${d.n?`${v.length} of ${d.n} chosen`:v.length?`${v.length} chosen`:''}</p>`);
@@ -209,16 +211,16 @@ function sorter(b,done){
 }
 // Numbers that are put in order have no place beside them, which would be one number beside another
 const things=q=>got(q,'t').map(o=>o.t),sums=l=>l.some(t=>/^\d+([.,]\d+)?$/.test(t));
-kind({id:'order',settles:()=>9000,parts:d=>d.l.length,name:'Put in order',hint:'Three to eight things to put in the right order',group:ARRANGE,whole:true,full:true,
+kind({id:'order',settles:()=>9000,parts:d=>d.l.length,did:(d,r,v)=>r.next?[r.l.slice(1).filter(([t],i)=>words_(v).indexOf(t)===words_(v).indexOf(r.l[i][0])+1).length,r.l.length-1]:[r.l.filter(([t],i)=>words_(v)[i]===t).length,r.l.length],where:r=>r.next?'after the right one':'in place',name:'Put in order',hint:'Three to eight things to put in the right order',group:ARRANGE,whole:true,full:true,
   icon:'<path d="M4 5h9M4 12h9M4 19h9M18 4v16M15 17l3 3 3-3"/>',
   make:()=>({p:3,x:{l:[{},{},{},{}],top:'',end:'',part:''}}),
   edit(box,q,change){form(box,q,change,x=>`<div class="y-kwide"><p class="y-hint">Write them in the right order. Teams get them mixed up. A date or a figure beside one is shown with the answer.</p><div data-rows="l"></div></div>${text('top','The top one is',x.top,'Earliest',30).replace('y-kwide','')}${text('end','The bottom one is',x.end,'Latest',30).replace('y-kwide','')}${pick('part','Points for',[['','Each one in the right place'],['next','Each one followed by the right one'],['all','Only when all of it is right']],x.part)}`,{rows:{l:{l:q.x.l,cols:[{k:'t'},{k:'d',ph:'1969',label:'date or figure',max:24,small:true}],min:3,max:8,word:'Thing'}}})},
   check(q){const l=things(q),d=twice(l),e=[];if(l.length<3)e.push('It needs three things or more');if(d)e.push(`“${d}” is there twice`);return e},
   words:q=>things(q).join(', '),ask:q=>{const l=things(q);return{l:mixed(l,l),top:tidy(q.x.top),end:tidy(q.x.end)}},
-  tell:q=>({l:got(q,'t').map(o=>[o.t,tidy(o.d)])}),
+  tell:q=>({l:got(q,'t').map(o=>[o.t,tidy(o.d)]),...(q.x.part==='next'?{next:1}:{}),...(q.x.part==='all'?{all:1}:{})}),
   html(d,r,ctx={}){
-    if(ctx.both&&!r)return'';const end=t=>t?`<p class="y-end">${esc(t)}</p>`:'',low=t=>/^.[a-z]/.test(t)?t[0].toLowerCase()+t.slice(1):t;
-    return r?`<div class="y-ord ${size(d.l)}">${end(d.top)}<ol>${r.l.map(([t,n],i,a)=>`<li style="--i:${i}">${sums(a.map(x=>x[0]))?'':`<b class="y-let">${i+1}</b>`}<span>${esc(t)}</span>${n?`<em>${esc(n)}</em>`:''}</li>`).join('')}</ol>${end(d.end)}</div>${best(r)}`:`<ul class="y-tiles ${size(d.l)} y-n${d.l.length}">${d.l.map(t=>`<li><span>${esc(t)}</span></li>`).join('')}</ul>${d.top||d.end?`<p class="y-say">${esc(d.top&&d.end?`From ${low(d.top)} to ${low(d.end)}`:d.top?`Starting with ${low(d.top)}`:`Ending with ${low(d.end)}`)}</p>`:''}`;
+    if(ctx.both&&!r)return'';const end=t=>t?`<p class="y-end">${esc(t)}</p>`:'',low=t=>/^.[a-z]/.test(t)?t[0].toLowerCase()+t.slice(1):t,my=words_(ctx.mine),mark_=(t,i)=>!r||my.length!==r.l.length?'':had(my[i]===t,ctx.small?'':`${my.indexOf(t)+1}`),yours=my.length>0&&!!ctx.small;
+    return r?`<div class="y-ord ${size(d.l)}">${end(d.top)}<ol>${r.l.map(([t,n],i,a)=>`<li style="--i:${i}">${sums(a.map(x=>x[0]))?'':`<b class="y-let">${i+1}</b>`}<span>${esc(t)}${n&&yours?` <em>${esc(n)}</em>`:''}</span>${mark_(t,i)}${n&&!yours?`<em>${esc(n)}</em>`:''}</li>`).join('')}</ol>${end(d.end)}</div>${best(r)}`:`<ul class="y-tiles ${size(d.l)} y-n${d.l.length}">${d.l.map(t=>`<li><span>${esc(t)}</span></li>`).join('')}</ul>${d.top||d.end?`<p class="y-say">${esc(d.top&&d.end?`From ${low(d.top)} to ${low(d.end)}`:d.top?`Starting with ${low(d.top)}`:`Ending with ${low(d.end)}`)}</p>`:''}`;
   },
   input(box,d,value,set,ctx){
     // A press on a row picks it up. The two arrows under the list stay where they are and move whichever is picked up, and so do the arrow keys
@@ -255,14 +257,14 @@ function slots(box,ctx,o,value,set){
 
 // ---- Match the pairs
 const couples=q=>got(q,'a','b');
-kind({id:'pairs',left:(d,v)=>d.a.length-new Set(pairs_(v).filter(([a,b])=>d.a.includes(a)&&b).map(p=>p[0])).size,name:'Match the pairs',hint:'Two lists, and each thing belongs with one from the other',group:ARRANGE,whole:true,full:true,
+kind({id:'pairs',left:(d,v)=>d.a.length-new Set(pairs_(v).filter(([a,b])=>d.a.includes(a)&&b).map(p=>p[0])).size,did:(d,r,v)=>{const m=new Map(pairs_(v));return[r.l.filter(([a,b])=>m.get(a)===b).length,r.l.length]},name:'Match the pairs',hint:'Two lists, and each thing belongs with one from the other',group:ARRANGE,whole:true,full:true,
   icon:'<circle cx="4" cy="6" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="6" r="2"/><circle cx="20" cy="18" r="2"/><path d="M6 7l12 10M6 17L18 7"/>',
   make:()=>({p:4,x:{l:[{},{},{},{}],part:''}}),
   edit(box,q,change){form(box,q,change,x=>`<div class="y-kwide"><p class="y-hint">Write each pair on one line. Teams get the second list mixed up.</p><div data-rows="l"></div></div>${pick('part','Points for',PART,x.part)}`,{rows:{l:{l:q.x.l,cols:[{k:'a',ph:i=>i?'':'France',label:'first half'},{k:'b',ph:i=>i?'':'Paris',label:'second half'}],min:3,max:8,word:'Pair'}}})},
   check(q){const l=couples(q),d=twice(l.map(o=>o.a))||twice(l.map(o=>o.b)),e=[];if(l.length<3)e.push('It needs three pairs or more');if((q.x.l||[]).some(o=>!tidy(o.a)!==!tidy(o.b)))e.push('One pair has only one half');if(d)e.push(`“${d}” is there twice`);return e},
   words:q=>couples(q).map(o=>`${o.a}: ${o.b}`).join(', '),ask:q=>{const l=couples(q);return{a:l.map(o=>o.a),b:mixed(l.map(o=>o.b),l.map(o=>o.b))}},
-  tell:q=>({l:couples(q).map(o=>[o.a,o.b])}),
-  html(d,r,ctx={}){if(ctx.both&&!r)return'';const s=size([...d.a,...d.b],d.a.length*1.15);return r?`<ul class="y-pairs ${s}">${r.l.map(([a,b],i)=>`<li style="--i:${i}"><span>${esc(a)}</span><i></i><b>${esc(b)}</b></li>`).join('')}</ul>${best(r)}`:`<div class="y-cols ${s}"><ul>${d.a.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><ul>${d.b.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`},
+  tell:q=>({l:couples(q).map(o=>[o.a,o.b]),...(q.x.part==='all'?{all:1}:{})}),
+  html(d,r,ctx={}){if(ctx.both&&!r)return'';const s=size([...d.a,...d.b],d.a.length*1.15),m=r&&ctx.mine?new Map(pairs_(ctx.mine)):null;return r?`<ul class="y-pairs ${s}">${r.l.map(([a,b],i)=>`<li style="--i:${i}"><span>${esc(a)}</span><i></i><b>${esc(b)}${m?had(m.get(a)===b,m.get(a)):''}</b></li>`).join('')}</ul>${best(r)}`:`<div class="y-cols ${s}"><ul>${d.a.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><ul>${d.b.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`},
   input:(box,d,value,set,ctx)=>slots(box,ctx,{keys:d.a,tray:d.b,cls:'y-match',name:k=>k,tip:k=>`Which goes with ${k}?`,done:'All matched. Press one to change it.',
     read:v=>Object.assign(Object.create(null),Object.fromEntries(pairs_(v).filter(([a,b])=>d.a.includes(a)&&d.b.includes(b)))),write:v=>{const l=d.a.filter(a=>v[a]).map(a=>[a,v[a]]);return l.length?JSON.stringify(l):''},
     draw:(v,at)=>`<div class="y-slots">${d.a.map(a=>btn('p'+a,`<span>${esc(a)}</span><b class="${v[a]?'':'y-none'}">${v[a]?esc(v[a]):'?'}</b>`,{on:a===at,cls:'y-slot',label:`${a}: ${v[a]||'nothing yet'}`})).join('')}</div>`},value,set),
@@ -274,7 +276,7 @@ kind({id:'pairs',left:(d,v)=>d.a.length-new Set(pairs_(v).filter(([a,b])=>d.a.in
 
 // ---- Sort into groups
 const heaps=q=>(q.x?.g||[]).map(g=>({n:tidy(g.n),l:String(g.l||'').split(/\n/).map(tidy).filter(Boolean)})).filter(g=>g.n&&g.l.length);
-kind({id:'sort',left:(d,v)=>d.l.length-new Set(pairs_(v).filter(([t,g])=>d.l.includes(t)&&d.g.includes(g)).map(p=>p[0])).size,name:'Sort into groups',hint:'Everything belongs in one of two, three or four groups',group:ARRANGE,whole:true,full:true,
+kind({id:'sort',left:(d,v)=>d.l.length-new Set(pairs_(v).filter(([t,g])=>d.l.includes(t)&&d.g.includes(g)).map(p=>p[0])).size,did:(d,r,v)=>{const m=new Map(pairs_(v)),l=r.g.flatMap(([n,l])=>l.map(t=>[t,n]));return[l.filter(([t,n])=>m.get(t)===n).length,l.length]},name:'Sort into groups',hint:'Everything belongs in one of two, three or four groups',group:ARRANGE,whole:true,full:true,
   icon:'<path d="M3 12v7a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2v-7M14 12v7a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2v-7M6.5 3v9M4 9.5L6.5 12 9 9.5M17.5 3v9M15 9.5l2.5 2.5L20 9.5"/>',
   make:()=>({p:4,x:{g:[{n:'',l:''},{n:'',l:''}],part:''}}),
   edit(box,q,change){
@@ -284,8 +286,8 @@ kind({id:'sort',left:(d,v)=>d.l.length-new Set(pairs_(v).filter(([t,g])=>d.l.inc
   },
   check(q){const g=heaps(q),l=g.flatMap(x=>x.l),d=twice(l),e=[];if(g.length<2)e.push('It needs two groups with something in each');if(l.length<4)e.push('It needs four things or more');if(l.length>16)e.push('There are too many things. Sixteen is the most');if(d)e.push(`“${d}” is there twice`);if(twice(g.map(x=>x.n)))e.push('Two groups have the same name');return e},
   words:q=>heaps(q).map(g=>`${g.n}: ${g.l.join(', ')}`).join('; '),ask:q=>{const g=heaps(q);return{g:sorted(g.map(x=>x.n)),l:mixed(g.flatMap(x=>x.l))}},
-  tell(q){const g=heaps(q);return{g:sorted(g.map(x=>x.n)).map(n=>[n,g.find(x=>x.n===n).l])}},
-  html(d,r,ctx={}){if(ctx.both&&!r)return'';const s=size(d.l,d.l.length);return r?`<div class="y-heap ${s}" style="--g:${d.g.length}">${r.g.map(([n,l],i)=>`<div style="--i:${i}"><h3>${esc(n)}</h3><ul>${l.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div>${best(r)}`:`<ul class="y-chips ${s}">${d.l.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p class="y-say">${esc(d.g.join(' or '))}</p>`},
+  tell(q){const g=heaps(q);return{g:sorted(g.map(x=>x.n)).map(n=>[n,g.find(x=>x.n===n).l]),...(q.x.part==='all'?{all:1}:{})}},
+  html(d,r,ctx={}){if(ctx.both&&!r)return'';const s=size(d.l,d.l.length),m=r&&ctx.mine?new Map(pairs_(ctx.mine)):null;return r?`<div class="y-heap ${s}" style="--g:${d.g.length}">${r.g.map(([n,l],i)=>`<div style="--i:${i}"><h3>${esc(n)}</h3><ul>${l.map(t=>`<li>${m?`${had(m.get(t)===n)}<span>${esc(t)}</span>`:esc(t)}</li>`).join('')}</ul></div>`).join('')}</div>${best(r)}`:`<ul class="y-chips ${s}">${d.l.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p class="y-say">${esc(d.g.join(' or '))}</p>`},
   input(box,d,value,set,ctx){
     const {b,say}=shell(box,ctx),read=v=>new Map(pairs_(v).filter(([t,g])=>d.l.includes(t)&&d.g.includes(g)));let v=read(value),at=null;
     const next=()=>at!==null&&d.l.includes(at)?at:d.l.find(t=>!v.has(t));
@@ -305,7 +307,7 @@ const bulky=(l,n)=>l.some(t=>t.split(/[\s-]/).some(w=>w.length>n));
 function hunt(box,d,value,set,ctx){
   const {b,say}=shell(box,ctx),m=ctx.memo,key=l=>sorted(l).join('|');m.n||={};m.no||=[];m.slips||=0;let g=list(value).filter(x=>Array.isArray(x)&&x.length===4),on=[],tip='',busy=false;const wide=bulky(d.w,ctx.small||ctx.tv?8:14),over=()=>g.length===4||m.slips>=ctx.tries;
   const draw=f=>{
-    const used=g.flat(),left=ctx.tries-m.slips,ready=on.length===4&&!busy&&!over(),t=tip||(on.length&&on.length<4?`${on.length} of 4 chosen`:on.length?'':over()?g.length===4?'All four found.':'That was the last go.':m.slips||g.length?'Choose four that belong together.':'Choose four that belong together. Four wrong goes and it’s over.');paint(b,`${g.length?`<ol class="y-found">${g.map((l,i)=>`<li class="y-g${i+1}"><b>${esc(m.n[key(l)]||'')}</b> <span>${esc(l.join(', '))}</span></li>`).join('')}</ol>`:''}<div class="y-kwall ${wide?'y-klong':''}">${d.w.filter(t=>!used.includes(t)).map(t=>btn('w'+t,esc(t),{on:on.includes(t),cls:'y-brick'})).join('')}</div>${ctx.tell?'':`<p class="y-ktip">${esc(t)}</p>${over()?'':`<div class="y-hunt"><p class="y-lives" role="img" aria-label="${left} wrong ${left===1?'go':'goes'} left"><span aria-hidden="true">Wrong goes left</span> ${Array.from({length:ctx.tries},(_,i)=>`<i class="${i<left?'':'y-gone'}" aria-hidden="true"></i>`).join('')}</p>${btn('go','Check these four',{cls:'y-kgo',off:!ready})}</div>`}`}`,f);ctx.tell?.({tip:t,left,ready});
+    const used=g.flat(),left=ctx.tries-m.slips,ready=on.length===4&&!busy&&!over(),t=tip||(on.length&&on.length<4?`${on.length} of 4 chosen`:on.length?'':over()?g.length===4?'All four found.':'That was the last go.':m.slips||g.length?'Choose four that belong together.':`${ctx.small?'':'Choose four that belong together. '}Four wrong goes and it’s over.`);paint(b,`${g.length?`<ol class="y-found">${g.map((l,i)=>`<li class="y-g${i+1}"><b>${esc(m.n[key(l)]||'')}</b> <span>${esc(l.join(', '))}</span></li>`).join('')}</ol>`:''}<div class="y-kwall ${wide?'y-klong':''}">${d.w.filter(t=>!used.includes(t)).map(t=>btn('w'+t,esc(t),{on:on.includes(t),cls:'y-brick'})).join('')}</div>${ctx.tell?'':`${over()?`<p class="y-ktip">${esc(t)}</p>`:`<div class="y-hunt"><p class="y-ktip">${esc(t)}</p><p class="y-lives" role="img" aria-label="${left} wrong ${left===1?'go':'goes'} left"><span aria-hidden="true">Wrong goes left</span> ${Array.from({length:ctx.tries},(_,i)=>`<i class="${i<left?'':'y-gone'}" aria-hidden="true"></i>`).join('')}</p>${btn('go','Check these four',{cls:'y-kgo',off:!ready})}</div>`}`}`,f);ctx.tell?.({tip:t,left,ready});
   };
   async function offer(){
     if(on.length!==4||busy||over())return;const l=[...on];if(m.no.includes(key(l))){tip='You’ve tried those four.';draw();return say(tip)}
@@ -318,11 +320,12 @@ function hunt(box,d,value,set,ctx){
   }
   draw();press(b,f=>{if(over()||busy)return;if(f==='go')return offer();const t=f.slice(1);if(!on.includes(t)&&on.length===4){tip='Four are chosen. Press one to take it out.';draw();return say(tip)}on=on.includes(t)?on.filter(x=>x!==t):[...on,t];tip='';draw();say(on.length===4?'Four chosen. Check them.':`${on.length} of 4 chosen`)});
   // The others in the team are at it as well
-  ctx.listen?.(all=>{if(!b.isConnected)return false;if(busy)return;const had=g.length;g=all;on=on.filter(t=>!g.flat().includes(t));if(g.length!==had)tip='';draw()});
+  ctx.listen?.(all=>{if(!b.isConnected)return false;if(busy)return;const had=g.length;g=all;on=on.filter(t=>!g.flat().includes(t));if(g.length!==had)tip='';draw();if(over())ctx.end?.()});
   if(over())setTimeout(()=>ctx.end?.(),0);return{offer,update(v){const had=g.length;g=list(v).filter(x=>Array.isArray(x)&&x.length===4);if(g.length!==had)tip='';on=on.filter(t=>!g.flat().includes(t));draw()}};
 }
+const four_=l=>sorted(l.map(String)).join('|'),fours=v=>new Set(list(v).filter(Array.isArray).map(four_));
 const wall=q=>(q.x?.g||[]).map(g=>({n:tidy(g.n),l:(g.l||[]).map(tidy).filter(Boolean)}));
-kind({id:'wall',left:(d,v)=>4-list(v).filter(g=>Array.isArray(g)&&g.length===4).length,parts:()=>26,name:'Wall of sixteen',hint:'Sixteen words that make four groups of four',group:ARRANGE,whole:true,full:true,
+kind({id:'wall',left:(d,v)=>4-list(v).filter(g=>Array.isArray(g)&&g.length===4).length,parts:()=>50,did:(d,r,v)=>[r.g.filter(g=>fours(v).has(four_(g[1]))).length,4],what:'groups',name:'Wall of sixteen',hint:'Sixteen words that make four groups of four',group:ARRANGE,whole:true,full:true,
   icon:'<path d="M3 3h18v18H3zM3 7.5h18M3 12h18M3 16.5h18M7.5 3v18M12 3v18M16.5 3v18"/>',
   make:()=>({p:4,x:{g:Array.from({length:4},()=>({n:'',l:['','','','']})),tries:4}}),
   edit(box,q,change){
@@ -335,7 +338,7 @@ kind({id:'wall',left:(d,v)=>4-list(v).filter(g=>Array.isArray(g)&&g.length===4).
   four(q,l){const [n,k]=wall(q).map(g=>[g.n,l.filter(t=>g.l.includes(t)).length]).sort((a,b)=>b[1]-a[1])[0]||[];return k===undefined?null:{right:k===4,near:k===3,n:k===4?n:''}},
   rest(q,l){const g=wall(q).find(g=>!l.some(x=>x.includes(g.l[0])));return[g.n,g.l]},
   tell:q=>({g:wall(q).map(g=>[g.n,g.l])}),
-  html(d,r,ctx={}){if(ctx.both&&!r)return'';return r?`<ol class="y-found">${r.g.map(([n,l],i)=>`<li class="y-g${i+1}" style="--i:${i}"><b>${esc(n)}</b><span>${esc(l.join(', '))}</span></li>`).join('')}</ol>${best(r)}`:`<ul class="y-kwall ${d.w.some(t=>t.length>12)?'y-klong':''} ${bulky(d.w,8)?'y-kbulk':''}">${d.w.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`},
+  html(d,r,ctx={}){if(ctx.both&&!r)return'';return r?`<ol class="y-found">${r.g.map(([n,l],i)=>`<li class="y-g${i+1}" style="--i:${i}"><b>${ctx.mine?had(fours(ctx.mine).has(four_(l))):''}${esc(n)}</b><span>${esc(l.join(', '))}</span></li>`).join('')}</ol>${best(r)}`:`<ul class="y-kwall ${d.w.some(t=>t.length>12)?'y-klong':''} ${bulky(d.w,8)?'y-kbulk':''}">${d.w.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`},
   input(box,d,value,set,ctx){
     if(ctx.guess)return hunt(box,d,value,set,ctx);const {b,say}=shell(box,ctx),read=v=>{const used=new Set;return list(v).filter(g=>Array.isArray(g)&&g.length===4&&g.every(t=>d.w.includes(t)&&!used.has(t)&&used.add(t))).slice(0,4)};let g=read(value),on=[];const wide=bulky(d.w,ctx.small||ctx.tv?8:14);
     const draw=f=>{const used=g.flat(),rest=d.w.filter(t=>!used.includes(t));paint(b,`${g.length?`<ol class="y-found">${g.map((l,i)=>`<li class="y-g${i+1}">${btn('x'+i,`<span>${esc(l.join(', '))}</span><b aria-hidden="true">×</b>`,{label:`Group ${i+1}: ${l.join(', ')}. Take it apart`})}</li>`).join('')}</ol>`:''}<div class="y-kwall ${wide?'y-klong':''}">${rest.map(t=>btn('w'+t,esc(t),{on:on.includes(t),cls:'y-brick'})).join('')}</div><p class="y-ktip">${g.length===4?'All sixteen are placed. Press a group to take it apart.':on.length?`${on.length} of 4 chosen`:'Choose four that belong together'}</p>`,f)};
@@ -353,6 +356,8 @@ kind({id:'wall',left:(d,v)=>4-list(v).filter(g=>Array.isArray(g)&&g.length===4).
 });
 
 // ---- Name as many as you can
+// Which of the answers shown each thing is that a team said, or -1. The answers are shown in one form each, so one given in another is found by the marking alone
+const mine_=(r,v)=>tally(r.l.map(x=>r.w?.[x[0]]||x[0]),words_(v));
 const roll=q=>got(q,'t').map(o=>o.t),limit=q=>Math.max(1,Math.min(+q.x.max||5,roll(q).length||30,30));
 // Which of the answers each thing typed is. Exact ones are settled first, and nothing counts twice
 function tally(answers,said,t){
@@ -362,19 +367,20 @@ function tally(answers,said,t){
   said.forEach((s,i)=>{if(to[i]>=0||!tidy(s))return;const l=answers.map((a,k)=>k).filter(k=>enough(s,answers[k]));if(l.length!==1)return;const k=left.findIndex(([,n])=>n===l[0]);if(k>=0)to[i]=left.splice(k,1)[0][1]});
   return to;
 }
-kind({id:'list',parts:d=>Math.round(d.max*1.6),name:'Name as many as you can',hint:'A list of answers, and each one scores',group:ANSWER,whole:true,full:true,
+kind({id:'list',parts:d=>d.max*2,full_:(d,v)=>words_(v).length>=d.max,did:(d,r,v)=>[mine_(r,v).filter(k=>k>=0).length,d.max||r.l.length],name:'Name as many as you can',hint:'A list of answers, and each one scores',group:ANSWER,whole:true,full:true,
   icon:'<path d="M9 6h12M9 12h12M9 18h6M4 5v3M3 11h2l-2 3h2M18 16v6M15 19h6"/>',
   make:()=>({p:5,x:{l:[{},{},{},{},{}],max:5}}),
   edit(box,q,change){form(box,q,change,x=>`<div class="y-kwide"><p class="y-hint">Everything you’ll accept. Put a slash between two names for the same thing: UK / United Kingdom.</p><div data-rows="l"></div></div><label>How many a team can give <input data-f="max" type="number" min="1" max="30" value="${esc(x.max??5)}"></label><p class="y-hint y-kwide">The question’s points are shared between them, so 5 points for 5 is one each.</p>`,{rows:{l:{l:q.x.l,cols:[{k:'t'}],min:2,max:60,word:'Answer'}}})},
   check(q){const l=roll(q),d=twice(l),e=[];if(l.length<2)e.push('It needs two answers or more');else if((+q.x.max||5)>l.length)e.push(`Teams can give ${+q.x.max||5} but there are only ${l.length} answers`);if(d)e.push(`“${d}” is there twice`);return e},
   words:q=>roll(q).map(t=>ways(t)[1]||t).join(', '),ask:q=>({max:limit(q)}),
-  tell(q,l){const a=roll(q),n={};for(const e of l)for(const k of tally(a,words_(e.v),q.t))if(k>=0)n[k]=(n[k]||0)+1;return{l:a.map((t,i)=>[ways(t)[1]||t,n[i]||0])}},
-  html(d,r,ctx={}){return r?`<ul class="y-chips y-roll ${size(r.l.map(x=>x[0]),r.l.length*.8)}">${r.l.map(([t,n])=>`<li class="${n?'y-hit':''}">${esc(t)}${n?`<b aria-label="given ${n} times">${n}</b>`:''}</li>`).join('')}</ul>${best(r)}`:ctx.both?'':`<p class="y-say">${d.max>1?`Name ${d.max}`:'Name one'}</p>`},
+  tell(q,l){const a=roll(q),n={};for(const e of l)for(const k of tally(a,words_(e.v),q.t))if(k>=0)n[k]=(n[k]||0)+1;return{l:a.map((t,i)=>[ways(t)[1]||t,n[i]||0]),w:Object.fromEntries(a.filter(t=>ways(t).length>1).map(t=>[ways(t)[1]||t,t]))}},
+  html(d,r,ctx={}){const my=r&&ctx.mine?mine_(r,ctx.mine):null,no=my?words_(ctx.mine).filter((t,i)=>my[i]<0&&tidy(t)):[],l=r?my||ctx.small?r.l.map((x,i)=>[...x,i]).sort((a,b)=>(my?.includes(b[2])?1:0)-(my?.includes(a[2])?1:0)||b[1]-a[1]||a[2]-b[2]):r.l:[];
+    return r?`${no.length?`<p class="y-say y-off_">${CROSS} Not on the list: ${esc(and(no))}</p>`:''}<ul class="y-chips y-roll ${size(r.l.map(x=>x[0]),r.l.length*.8)}">${l.map(([t,n,i])=>`<li class="${n?'y-hit':''}">${my?.includes(i)?had(true):''}${esc(t)}${n?`<b aria-label="given ${n} times">${n}</b>`:''}</li>`).join('')}</ul>${best(r)}`:ctx.both?'':`<p class="y-say">${d.max>1?`Name ${d.max}`:'Name one'}</p>`},
   input(box,d,value,set,ctx){
     const {b,say}=shell(box,ctx);let v=words_(value).slice(0,d.max),wip=[];b.innerHTML='<div class="y-line"></div><div class="y-said"></div><p class="y-ktip"></p>';
     const line=b.children[0],said=b.children[1],i=typing(line,'',()=>{},ctx,{ph:'Type one, then Add',max:60});line.insertAdjacentHTML('beforeend',btn('add','Add',{cls:'y-kgo'}));const add=line.querySelector('button');
     const draw=()=>{paint(said,v.map((t,k)=>btn(String(k),`<span>${esc(t)}</span><b aria-hidden="true">×</b>`,{cls:'y-chip',label:`Take out ${t}`})).join(''));b.children[2].textContent=v.length>=d.max?`That’s all ${d.max}. Take one out to change it.`:`${v.length} of ${d.max}`;add.disabled=i.disabled=v.length>=d.max};
-    const put=()=>{const l=i.value.split(/[,;\n]/).map(tidy).filter(Boolean);if(!l.length)return i.focus();const old=[];for(const t of l){if(v.length>=d.max)break;if(v.some(x=>same(x,t)))old.push(t);else v.push(t.slice(0,60))}i.value='';wip=[];draw();set(v.length?JSON.stringify(v):'');say(old.length?`${old[0]} is there already`:`${v[v.length-1]} added, ${v.length} of ${d.max}`);if(old.length)b.children[2].textContent=`${old[0]} is there already.`;if(!i.disabled)i.focus()};
+    const put=()=>{const l=i.value.split(/[,;\n]/).map(tidy).filter(Boolean);if(!l.length)return i.focus();const old=[];for(const t of l){if(v.length>=d.max)break;if(v.some(x=>same(x,t)))old.push(t);else v.push(t.slice(0,60))}i.value='';wip=[];draw();set(v.length?JSON.stringify(v):'',v.length>=d.max);say(old.length?`${old[0]} is there already`:`${v[v.length-1]} added, ${v.length} of ${d.max}`);if(old.length)b.children[2].textContent=`${old[0]} is there already.`;if(!i.disabled)i.focus()};
     draw();across(b,ctx);i.oninput=()=>{wip=i.value.split(/[,;\n]/).map(tidy).filter(Boolean);const l=[...v,...wip].slice(0,d.max);set(l.length?JSON.stringify(l):'')};i.enterKeyHint='enter';i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();put()}});i.onblur=()=>{if(tidy(i.value)&&v.length<d.max)setTimeout(()=>{if(i.isConnected&&tidy(i.value))put()},250)};line.onclick=e=>{if(e.target.closest('button'))put()};
     press(said,f=>{v.splice(+f,1);draw();set(v.length?JSON.stringify(v):'');if(ctx.tv)(said.querySelectorAll('button')[Math.min(+f,v.length-1)]||i).focus()});return{update(n){v=words_(n).filter(t=>!wip.includes(t)).slice(0,d.max);draw()},stop(){if(tidy(i.value))put()}};
   },
@@ -385,8 +391,10 @@ kind({id:'list',parts:d=>Math.round(d.max*1.6),name:'Name as many as you can',hi
 
 // ---- Fill in the blanks. Blanks are written in square brackets
 const holes=q=>{const t=String(q.x?.t||'').split(/\[([^\]\n]*)\]/);return{t:t.filter((_,i)=>i%2===0),a:t.filter((_,i)=>i%2).map(tidy)}};
+// Whether what was put in a blank was right, for the answer as it is shown. r.w: the other forms it may have
+const filled_=(t,r,i)=>!!tidy(t)&&(matches(t,r.w?.[i]||r.a[i])||sense(t,r.w?.[i]||r.a[i]));
 const firsts=l=>l.map(a=>ways(a)[1]||a),also=q=>String(q.x.more||'').split(/[,\n]/).map(tidy).filter(Boolean);
-kind({id:'blanks',left:(d,v)=>{const w=words_(v);return d.t.length-1-w.filter(t=>tidy(t)).length},name:'Fill in the blanks',hint:'A passage with words missing',group:ANSWER,whole:true,full:true,
+kind({id:'blanks',left:(d,v)=>{const w=words_(v);return d.t.length-1-w.filter(t=>tidy(t)).length},parts:d=>(d.t.length-1)*(d.w?1:2),did:(d,r,v)=>{const w=words_(v);return[r.a.filter((x,i)=>filled_(w[i],r,i)).length,r.a.length]},name:'Fill in the blanks',hint:'A passage with words missing',group:ANSWER,whole:true,full:true,
   icon:'<path d="M3 6h18M3 12h4M17 12h4M3 18h11"/><rect x="9" y="9.5" width="6" height="5" rx="1"/>',
   make:()=>({p:3,x:{t:'',pick:'',more:''}}),
   edit(box,q,change){
@@ -397,8 +405,8 @@ kind({id:'blanks',left:(d,v)=>{const w=words_(v);return d.t.length-1-w.filter(t=
   },
   check(q){const h=holes(q),e=[];if(!h.a.length)e.push('There are no blanks yet. Put square brackets round a word');if(h.a.some(a=>!a))e.push('One blank has no word in it');if(h.a.length>10)e.push('Ten blanks is the most');const l=firsts(h.a),w=also(q);if(q.x.pick&&w.some(t=>l.some(a=>same(a,t))))e.push('A wrong word is the same as a right one');return e},
   words(q){const h=holes(q);return tidy(h.t.map((t,i)=>t+(i<h.a.length?ways(h.a[i])[1]||h.a[i]:'')).join(''))},
-  ask(q){const h=holes(q);return{t:h.t,...(q.x.pick?{w:mixed([...firsts(h.a),...also(q)])}:{})}},tell:q=>({a:firsts(holes(q).a)}),
-  html(d,r,ctx={}){if(ctx.both&&!r)return'';const n=d.t.join('').length+d.t.length*10;return`<p class="y-pass ${n<90?'y-s1':n<170?'y-s2':n<300?'y-s3':'y-s4'}">${d.t.map((t,i)=>`${esc(t)}${i<d.t.length-1?`<b class="${r?'y-fill':''}" style="--i:${i}">${r?esc(r.a[i]):`<span class="y-sr">blank ${i+1}</span>`}</b>`:''}`).join('')}</p>${r?best(r):''}${d.w&&!r?`<ul class="y-chips y-s2">${d.w.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}`},
+  ask(q){const h=holes(q);return{t:h.t,...(q.x.pick?{w:mixed([...firsts(h.a),...also(q)])}:{})}},tell:q=>({a:firsts(holes(q).a),...(holes(q).a.some(a=>ways(a).length>1)?{w:holes(q).a}:{}),...(q.x.part==='all'?{all:1}:{})}),
+  html(d,r,ctx={}){if(ctx.both&&!r)return'';const my=r&&ctx.mine?words_(ctx.mine):null,n=d.t.join('').length+d.t.length*10;return`<p class="y-pass ${n<90?'y-s1':n<170?'y-s2':n<300?'y-s3':'y-s4'}">${d.t.map((t,i)=>`${esc(t)}${i<d.t.length-1?`<b class="${r?'y-fill':''}" style="--i:${i}">${r?esc(r.a[i]):`<span class="y-sr">blank ${i+1}</span>`}</b>${my?had(filled_(my[i],r,i),tidy(my[i])):''}`:''}`).join('')}</p>${r?best(r):''}${d.w&&!r?`<ul class="y-chips y-s2">${d.w.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}`},
   input(box,d,value,set,ctx){
     const n=d.t.length-1,keys=Array.from({length:n},(_,i)=>String(i)),write=l=>l.some(t=>tidy(t))?JSON.stringify(l.map(t=>t||'')):'';
     if(d.w)return slots(box,ctx,{keys,tray:d.w,cls:'y-passage',name:k=>`Blank ${+k+1}`,tip:k=>`Choose a word for blank ${+k+1}`,done:'All filled. Press one to change it.',read:v=>{const o={};words_(v).slice(0,n).forEach((t,i)=>{if(d.w.includes(t))o[i]=t});return o},write:v=>write(keys.map(k=>v[k])),
@@ -481,7 +489,7 @@ puzzle({id:'first',name:'First letters',hint:'Only the first letter of each word
 });
 // The letters showing at each stage, and how many stages there are
 const cover=q=>{const l=letters(answer(q)),n=Math.max(1,Math.floor(l.length*.65));return{l,n,s:Math.max(1,Math.min(6,n))}};
-kind({id:'letters',name:'Letter by letter',hint:'The answer appears a few letters at a time. Quicker answers score more',group:ANSWER,whole:true,full:true,more:'Show more letters',
+kind({id:'letters',typed:v=>staged(v).t.trim(),at:(d,v)=>`at step ${staged(v,d.n).s}`,name:'Letter by letter',hint:'The answer appears a few letters at a time. Quicker answers score more',group:ANSWER,whole:true,full:true,more:'Show more letters',
   icon:'<path d="M3 18h4M10 18h4M17 18h4M10 14l2-7 2 7M10.7 11.5h2.6M3.5 7v7M3.5 7h3M3.5 10.5H6"/>',
   make:()=>({p:4,x:{a:''}}),
   edit(box,q,change){const show=()=>{const c=cover(q),p=box.querySelector('.y-made');p.textContent=c.l.length>3?`${c.s} stages. A right answer is worth ${scale(q,c.s)} points.`:''};asked(q,()=>{show();change()},box,'Hedgehog');show()},
@@ -498,7 +506,7 @@ kind({id:'letters',name:'Letter by letter',hint:'The answer appears a few letter
 
 // ---- Clues, one after another
 const clues=q=>got(q,'t').map(o=>o.t);
-kind({id:'clues',name:'One clue at a time',hint:'Two to six clues. The earlier you answer, the more it’s worth',group:ANSWER,whole:true,full:true,more:'Show next clue',
+kind({id:'clues',typed:v=>staged(v).t.trim(),at:(d,v)=>`at clue ${staged(v,d.n).s}`,name:'One clue at a time',hint:'Two to six clues. The earlier you answer, the more it’s worth',group:ANSWER,whole:true,full:true,more:'Show next clue',
   icon:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
   make:()=>({p:4,x:{l:[{},{},{},{}],a:''}}),
   edit(box,q,change){const show=()=>{const n=clues(q).length,p=box.querySelector('.y-made');p.textContent=n>1?`A right answer is worth ${scale(q,n)} points, clue by clue.`:''};
@@ -517,7 +525,7 @@ const spot=v=>{const m=/^(\d*\.?\d+),(\d*\.?\d+)$/.exec(String(v||'').trim());re
 const gap=(q,[x,y])=>Math.hypot(x-q.x.x,(y-q.x.y)/(+q.x.r||1));
 const PIN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 23C7 16 4 12.5 4 9a8 8 0 0 1 16 0c0 3.5-3 7-8 14z"/><circle cx="12" cy="9" r="3"/></svg>';
 const at=(x,y)=>`left:${(x*100).toFixed(2)}%;top:${(y*100).toFixed(2)}%`;
-kind({id:'pin',settles:()=>5000,name:'Pin on a picture',hint:'Where is it? Teams put a pin on your map or picture',group:LOOK,whole:true,full:true,counts:true,
+kind({id:'pin',settles:()=>5000,near:d=>d.win==='by'?['Near enough','Too far away']:['Closest','Not the closest'],name:'Pin on a picture',hint:'Where is it? Teams put a pin on your map or picture',group:LOOK,whole:true,full:true,counts:true,
   icon:'<path d="M12 16c-3.5-4.5-5-6.5-5-9a5 5 0 0 1 10 0c0 2.5-1.5 4.5-5 9z"/><circle cx="12" cy="7" r="1.5"/><path d="M7 13l-4 1.5V21l6-2 6 2 6-2v-6.5L17 11"/>',
   make:()=>({p:2,x:{m:null,x:null,y:null,r:1,win:'close',by:.08,a:''}}),
   edit(box,q,change,tools){
@@ -559,13 +567,13 @@ kind({id:'pin',settles:()=>5000,name:'Pin on a picture',hint:'Where is it? Teams
 
 // ---- Several quick choices between two things. The right one is written first
 const forks=q=>couples(q).map(o=>{const s=sorted([o.a,o.b]);return{o:shuffled(s,s.join('|')),a:o.a}});
-kind({id:'either',left:(d,v)=>{const w=words_(v);return d.l.filter((p,i)=>!p.includes(w[i])).length},name:'This or that',hint:'A run of quick choices: which came first, which is bigger',group:CHOOSE,whole:true,full:true,
+kind({id:'either',left:(d,v)=>{const w=words_(v);return d.l.filter((p,i)=>!p.includes(w[i])).length},did:(d,r,v)=>{const w=words_(v);return[r.l.filter((t,i)=>w[i]===t).length,r.l.length]},name:'This or that',hint:'A run of quick choices: which came first, which is bigger',group:CHOOSE,whole:true,full:true,
   icon:'<path d="M12 21v-7M12 14L5 7M12 14l7-7M5 12V7h5M19 12V7h-5"/>',
   make:()=>({p:4,x:{l:[{},{},{},{}],part:''}}),
   edit(box,q,change){form(box,q,change,x=>`<div class="y-kwide"><p class="y-hint">Write the right one first. Teams see each two either way round. Ask it as the question: which came first?</p><div data-rows="l"></div></div>${pick('part','Points for',PART,x.part)}`,{rows:{l:{l:q.x.l,cols:[{k:'a',ph:i=>i?'Right':'The fax machine',label:'the right one'},{k:'b',ph:i=>i?'Wrong':'The telephone',label:'the wrong one'}],min:2,max:8,word:'Choice'}}})},
   check(q){const l=couples(q),e=[];if(l.length<2)e.push('It needs two choices or more');if((q.x.l||[]).some(o=>!tidy(o.a)!==!tidy(o.b)))e.push('One choice has only one side');if(l.some(o=>plain(o.a)===plain(o.b)))e.push('One choice has the same thing on both sides');return e},
-  words:q=>couples(q).map(o=>o.a).join(', '),ask:q=>({l:forks(q).map(f=>f.o)}),tell:q=>({l:forks(q).map(f=>f.a)}),
-  html(d,r,ctx={}){if(ctx.both&&!r)return'';return`<ol class="y-forks ${size(d.l.flat(),d.l.length*1.05)}">${d.l.map((p,i)=>`<li>${p.map(t=>`<span class="${r?r.l[i]===t?'y-kyes':'y-kno':''}">${r&&r.l[i]===t?TICK:''}${esc(t)}</span>`).join('<i>or</i>')}</li>`).join('')}</ol>${r?best(r):''}`},
+  words:q=>couples(q).map(o=>o.a).join(', '),ask:q=>({l:forks(q).map(f=>f.o)}),tell:q=>({l:forks(q).map(f=>f.a),...(q.x.part==='all'?{all:1}:{})}),
+  html(d,r,ctx={}){if(ctx.both&&!r)return'';return`<ol class="y-forks ${size(d.l.flat(),d.l.length*1.05)}">${d.l.map((p,i)=>`<li>${p.map(t=>`<span class="${r?r.l[i]===t?'y-kyes':'y-kno':''} ${r&&words_(ctx.mine)[i]===t?'y-chose':''}">${r&&r.l[i]===t?TICK:''}${esc(t)}${r&&words_(ctx.mine)[i]===t?'<span class="y-sr">, you chose this</span>':''}</span>`).join('<i>or</i>')}</li>`).join('')}</ol>${r?best(r):''}`},
   input(box,d,value,set,ctx){
     const {b,say}=shell(box,ctx),read=v=>{const w=words_(v);return d.l.map((p,i)=>p.includes(w[i])?w[i]:'')};let v=read(value);
     const draw=()=>paint(b,`<ol class="y-forks">${d.l.map((p,i)=>`<li role="group" aria-label="Choice ${i+1}">${p.map((t,k)=>btn(`${i}.${k}`,`<span>${esc(t)}</span>${v[i]===t?DOT:''}`,{on:v[i]===t})).join('')}</li>`).join('')}</ol><p class="y-ktip">${v.filter(Boolean).length} of ${d.l.length} chosen</p>`);
@@ -579,16 +587,18 @@ kind({id:'either',left:(d,v)=>{const w=words_(v);return d.l.filter((p,i)=>!p.inc
 // ---- Higher or lower: each thing's figure is shown once the next step is asked. An answer holds each step's choice and the stage it was made at: 'h1 l2'
 const ladder=q=>got(q,'t','v').map(o=>({t:o.t,v:o.v,n:number(o.v)}));
 const steps=v=>String(v||'').split(' ').map(s=>/^([hl])(\d)$/.exec(s)).map(m=>m?{c:m[1],s:+m[2]}:null);
+// Whether a team said rightly how the thing in place i of the chain compares with the one before it
+const rose=(l,i,w)=>!!w[i-1]&&w[i-1].s<=i&&w[i-1].c===(number(l[i][1])>number(l[i-1][1])?'h':'l');
 // A figure with what it's counted in: £12, 95%, 40 metres
 const measured=(t,unit)=>unit&&unit.length<2&&!/[%°]/.test(unit)?unit+t:t+(unit?(/^[%°]/.test(unit)?'':' ')+unit:'');
-kind({id:'higher',name:'Higher or lower',hint:'A chain of things. Is the next one higher or lower than the last?',group:CHOOSE,whole:true,full:true,more:'Show the figure',
+kind({id:'higher',step:(v,s)=>!!steps(v)[s-1],did:(d,r,v)=>{const w=steps(v);return[r.l.slice(1).filter((x,i)=>rose(r.l,i+1,w)).length,r.l.length-1]},name:'Higher or lower',hint:'A chain of things. Is the next one higher or lower than the last?',group:CHOOSE,whole:true,full:true,more:'Show the figure',
   icon:'<path d="M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4"/>',
   make:()=>({p:4,x:{l:[{},{},{},{},{}],unit:''}}),
   edit(box,q,change){form(box,q,change,x=>`<div class="y-kwide"><p class="y-hint">In the order they’re asked. Each figure is shown before the next choice, and teams can’t go back.</p><div data-rows="l"></div></div>${text('unit','Counted in',x.unit,'metres, people, £',20).replace('y-kwide','')}`,{rows:{l:{l:q.x.l,cols:[{k:'t',ph:i=>i?'':'The Shard'},{k:'v',ph:i=>i?'':'310',label:'figure',max:20,small:true,num:true}],min:3,max:8,word:'Thing'}}})},
   check(q){const l=ladder(q),e=[];if(l.length<3)e.push('It needs three things with figures');if((q.x.l||[]).some(o=>!tidy(o.t)!==!tidy(o.v)))e.push('One thing has no name or no figure');if(l.some(o=>Number.isNaN(o.n)))e.push('One figure can’t be read as a number');else if(l.some((o,i)=>i&&o.n===l[i-1].n))e.push('Two in a row have the same figure');return e},
   words:q=>ladder(q).map(o=>`${o.t} ${o.v}`).join(', '),stages:q=>Math.max(1,ladder(q).length-1),
   ask(q,stage=1){const l=ladder(q),s=Math.max(1,Math.min(stage,l.length-1||1));return{l:l.slice(0,s+1).map((o,i)=>i<s?[o.t,o.v]:[o.t]),s,n:Math.max(1,l.length-1),unit:tidy(q.x.unit)}},tell:q=>({l:ladder(q).map(o=>[o.t,o.v])}),
-  html(d,r,ctx={}){if(ctx.both&&!r)return'';const l=r?r.l:d.l,u=t=>measured(t,d.unit);return`<ol class="y-chain ${size(l.map(x=>x[0]),Math.max(4,l.length))}">${l.map(([t,v],i)=>{const up=i&&v!==undefined&&number(v)>number(l[i-1][1]);return`<li class="${v===undefined?'y-latest':''}">${i&&v!==undefined?`<i class="${up?'y-kup':'y-down'}"><span class="y-sr">${up?'higher':'lower'}</span></i>`:'<i></i>'}<span>${esc(t)}</span><b>${v===undefined?'?':esc(u(v))}</b></li>`}).join('')}</ol>${r?best(r):''}`},
+  html(d,r,ctx={}){if(ctx.both&&!r)return'';const l=r?r.l:d.l,u=t=>measured(t,d.unit),w=r&&ctx.mine?steps(ctx.mine):null;return`<ol class="y-chain ${size(l.map(x=>x[0]),Math.max(4,l.length))}">${l.map(([t,v],i)=>{const up=i&&v!==undefined&&number(v)>number(l[i-1][1]);return`<li class="${v===undefined?'y-latest':''}">${i&&v!==undefined?`<i class="${up?'y-kup':'y-down'}"><span class="y-sr">${up?'higher':'lower'}</span></i>`:'<i></i>'}<span>${esc(t)}${w&&i?had(rose(l,i,w)):''}</span><b>${v===undefined?'?':esc(u(v))}</b></li>`}).join('')}</ol>${r?best(r):''}`},
   input(box,d,value,set,ctx){
     const {b,say}=shell(box,ctx),read=v=>{const l=steps(v);return Array.from({length:d.n},(_,i)=>l[i]&&l[i].s<=i+1?l[i]:null)};let v=read(value);const i=d.s-1,name=c=>c==='h'?'Higher':'Lower',cur=d.l[i+1]?.[0]||'',was=d.l[i]||['',''];
     const draw=()=>paint(b,`<p class="y-than"><b>${esc(cur)}</b><span>compared with ${esc(was[0].replace(/^(A|An|The) /,m=>m.toLowerCase()))}${was[1]?`, ${esc(measured(was[1],d.unit))}`:''}</span></p><div class="y-opts y-n2 y-big2">${['h','l'].map(c=>btn(c,`<i class="${c==='h'?'y-kup':'y-down'}"></i><b>${name(c)}</b>${v[i]?.c===c?DOT:''}`,{on:v[i]?.c===c})).join('')}</div>${i?`<ul class="y-past">${Array.from({length:i},(_,k)=>{const up=number(d.l[k+1][1])>number(d.l[k][1]),y=v[k]?.c===(up?'h':'l');return`<li class="${y?'y-ok':'y-bad'}">${y?TICK:CROSS}<span>${esc(d.l[k+1][0])}: ${v[k]?`you said ${name(v[k].c).toLowerCase()}`:'no answer'}</span></li>`}).join('')}</ul>`:''}<p class="y-ktip">${d.s} of ${d.n}</p>`);
@@ -609,7 +619,7 @@ const begin=id=>{const t=first(id)||Date.now();seenAt.set(id,t);try{sessionStora
 function hide(e){const o=e.closest('.y-look');if(!o)return;o.classList.add('y-gone');e.remove()}
 function look(e){const s=+e.dataset.secs,left=begin(e.dataset.look)+LEAD+s*1000-Date.now(),bar=e.closest('.y-look')?.querySelector('.y-fuse i');if(bar&&bar.animate)bar.animate([{transform:`scaleX(${Math.max(0,Math.min(1,left/s/1000))})`},{transform:'scaleX(0)'}],{duration:Math.max(1,Math.min(left,s*1000)),delay:Math.max(0,left-s*1000),fill:'both'});setTimeout(()=>{if(e.isConnected)hide(e)},Math.max(0,left))}
 document.addEventListener?.('load',e=>{if(e.target.dataset?.look)look(e.target)},true);
-kind({id:'glimpse',name:'Quick look',hint:'A picture for a few seconds, then gone: how many, what colour, what changed?',group:LOOK,full:true,
+kind({id:'glimpse',typed:v=>tidy(v),name:'Quick look',hint:'A picture for a few seconds, then gone: how many, what colour, what changed?',group:LOOK,full:true,
   icon:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 21L20 3"/>',
   make:()=>({x:{m:null,m2:null,secs:8,a:''}}),
   edit(box,q,change,tools){
@@ -662,7 +672,7 @@ function opened(d,l){
   }
   return clues;
 }
-kind({id:'trail',left:(d,v)=>d.n-words_(v).length,parts:d=>d.n*3,name:'Trail',hint:'Each right answer opens the next clue',group:ANSWER,whole:true,full:true,auto:true,
+kind({id:'trail',left:(d,v)=>d.n-words_(v).length,parts:d=>d.n*12,did:(d,r,v)=>[words_(v).length,r.l.length],what:'clues',name:'Trail',hint:'Each right answer opens the next clue',group:ANSWER,whole:true,full:true,auto:true,
   icon:'<path d="M4 18q4-8 8-4t8-8"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="6" r="2"/>',ideas:['Follow the trail','Find where it’s hidden'],
   make:()=>({p:5,x:{l:[{},{},{}]}}),
   edit(box,q,change){form(box,q,change,()=>`<div class="y-kwide"><p class="y-hint">Players see the first clue. Each right answer opens the next one on their own screen, so an answer can be something they have to go and look at.</p><div data-rows="l" class="y-tred"></div></div>`,{rows:{l:{l:q.x.l,cols:[{k:'t',ph:i=>i?'':'What’s under the kettle? The first word on the note',label:'clue',max:200},{k:'a',ph:i=>i?'':'Garden',label:'answer',max:60}],min:2,max:12,word:'Clue'}}})},
@@ -675,7 +685,7 @@ kind({id:'trail',left:(d,v)=>d.n-words_(v).length,parts:d=>d.n*3,name:'Trail',hi
   tell(q,l){return{l:steps_(q).map(r=>[r.t,ways(r.a)[1]||r.a]),w:l.map(e=>[e.n||'',this.far(q,e.v)]).filter(e=>e[0]).sort((a,b)=>b[1]-a[1]).slice(0,30)}},
   html(d,r,ctx={}){
     if(!r)return ctx.both?'':`<p class="y-pass y-s2">${esc(d.t)}</p><p class="y-say">The first of ${d.n} clues</p>`;const done=r.w.filter(e=>e[1]>=r.l.length).map(e=>e[0]);
-    return`<ol class="y-tr ${size(r.l.map(x=>x.join('')),r.l.length*1.6)}">${r.l.map(([t,a])=>`<li><span>${esc(t)}</span> <b>${esc(a)}</b></li>`).join('')}</ol>${r.w.length?`<p class="y-say">${done.length?`${esc(QZ.typed.some(done))} got to the end`:`Furthest: ${esc(r.w[0][0])}, ${r.w[0][1]} of ${r.l.length}`}</p>`:''}`;
+    const my=ctx.mine?words_(ctx.mine).length:-1;return`<ol class="y-tr ${size(r.l.map(x=>x.join('')),r.l.length*1.6)}">${r.l.map(([t,a],i)=>`<li><span>${esc(t)}</span> <b>${esc(a)}</b>${my<0?'':had(i<my)}</li>`).join('')}</ol>${r.w.length?`<p class="y-say">${done.length?`${esc(QZ.typed.some(done))} got to the end`:`Furthest: ${esc(r.w[0][0])}, ${r.w[0][1]} of ${r.l.length}`}</p>`:''}`;
   },
   input(box,d,value,set,ctx){
     const {b,say}=shell(box,ctx);let l=words_(value),n=0;

@@ -21,7 +21,7 @@ const NUM={'':'Type a number.',slide:'Move the slider to your answer.',year:'Typ
 const WIN={close:'The closest guess wins.',under:'The closest wins, but go over and you’re out.',exact:'It has to be exactly right.'};
 const UP={hum:'Hum it. No words.',la:'Sing it with no words.',back:'Say it backwards.',slow:'Say it very, very slowly.'};
 // One team is up and the others guess
-const perform=(does,act)=>(s,o)=>({do:o.role==='up'?act(s):o.role==='rest'?'Watch, then type your guess.':`One ${o.one} ${does(s)}. Everyone else types a guess.`,tip:'Guess it and you both score.',host:'Choose who’s up and send them the words. Then start the countdown.'});
+const perform=(does,act)=>(s,o)=>({do:o.role==='up'?act(s):o.role==='rest'?'Watch, then type your guess.':`One ${o.one} ${does(s)}. Everyone else types a guess.`,tip:o.typed?'Guess as often as you like. Get it and you both score.':'Guess it and you both score.',host:'Choose who’s up and send them the words. Then start the countdown.'});
 // Each kind. s: its settings, o: who is asking
 const SAY={
   text:()=>({do:'Type your answer.',tip:'A small spelling mistake is fine.',host:'Read the question out twice.'}),
@@ -49,7 +49,7 @@ const SAY={
   free:()=>({do:'Answer in your own words.',tip:'The quizmaster decides what it’s worth.',host:'Read the answers out, and give each one a mark.'}),
   buzzer:(s,o)=>({do:o.tv?'Press OK the moment you know.':'Press the buzzer the moment you know.',tip:o.typed?'Then type your answer. If it’s wrong, the others can buzz.':'Then say your answer out loud.',host:'Read it out, then press Open the buzzers.'}),
   draw:s=>({do:'Draw it on your screen.',tip:BY[s.by]||'It doesn’t have to be good.',host:upTo[s.by]||upTo.vote}),
-  sketch:(s,o)=>({do:o.role==='up'?'Draw your secret. No letters or numbers.':o.role==='rest'?'Type what it is as soon as you know.':`One ${o.one} draws a secret. Everyone else guesses.`,tip:'Guess it and you both score.',host:'Choose who draws and send them the words. Then start the countdown.'}),
+  sketch:(s,o)=>({do:o.role==='up'?'Draw your secret. No letters or numbers.':o.role==='rest'?'Type what it is as soon as you know.':`One ${o.one} draws a secret. Everyone else guesses.`,tip:o.typed?'Guess as often as you like. Get it and you both score.':'Guess it and you both score.',host:'Choose who draws and send them the words. Then start the countdown.'}),
   bluff:()=>({do:'Make up an answer that sounds true.',tip:'Then find the real one. You score for that, and for fooling people.',host:'When they’re in, press Start the vote.'}),
   line:s=>({do:{caption:'Write a funny caption.',finish:'Finish the sentence, and make it funny.'}[s.how]||'Write something funny.',tip:BY[s.by]||'One line is plenty.',host:upTo[s.by]||upTo.vote}),
   act:perform(()=>'acts it out',()=>'Act it out. No talking.'),

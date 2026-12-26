@@ -986,7 +986,7 @@ export class Quiz extends DurableObject {
             }
           }
           if (Array.isArray(f.open)) shown.open = await this.choices(f.open, me.role, begun, asked);
-          const open = (shown.open || []).map(({ id, k, only, late }) => ({ id, k, ...(only === undefined ? {} : { only }), ...(late ? { late } : {}) }));
+          const open = (shown.open || []).map(({ id, k, only, late, to }) => ({ id, k, ...(only === undefined ? {} : { only }), ...(late ? { late } : {}), ...(to ? { to } : {}) }));
           await s.put({ frame: shown, open, ...await this.opening(open) });
           this.tell(w => !w.host, { frame: shown }); this.tell(w => w.host, { frame: bare(shown) }, ws);
           await this.stale(shown); await this.letOut();
@@ -1052,7 +1052,7 @@ export class Quiz extends DurableObject {
     if (typeof m.name === 'string') return this.called(ws, m);
     // While the service runs the quiz: a quizmaster who plays on this page steers it, a team that has finished asks to go on without those still writing, and a screen says that what it was playing is over
     if (m.steer) return me.as ? this.steer(me, m.steer) : undefined;
-    if (m.onward || m.ended) { await this.runs(); if (!this.self) return; if (m.onward) { if (me.team) this.self.steer('onward', me.team); } else if (Number.isFinite(m.ended)) this.self.steer('ended', m.ended, me.pid, new Set(this.players().map(([, a]) => a.pid)).size); return; }
+    if (m.onward || m.ended) { await this.runs(); if (!this.self) return; if (m.onward) { if (me.team) this.self.steer('onward', me.team, m.onward); } else if (Number.isFinite(m.ended)) this.self.steer('ended', m.ended, me.pid, new Set(this.players().map(([, a]) => a.pid)).size); return; }
     if (m.party) return this.guest(ws, m.party);
     if (m.buzz) return this.press(ws, m.buzz);
     if (m.chat) return this.chat(ws, m.chat);
@@ -1413,12 +1413,12 @@ export class Quiz extends DurableObject {
   place_() { const l = 'abcdefghijklmnopqrstuvwxyz0123456789'; return { pid: pick(l, 8), key: pick(l, 16) }; }
   players() { return this.all().map(w => [w, this.who(w)]).filter(([, a]) => !a.host).sort(([, a], [, b]) => a.at - b.at); }
   everyone() { const seen = new Map(); for (const [, a] of this.players()) if (!seen.has(a.pid) && (a.n || a.team || (a.rtc && !a.rtc.tv))) seen.set(a.pid, { id: a.pid, n: a.n || a.rtc?.n || '', team: a.team || '', home: a.home || '', ...(a.rtc?.tv && !a.n ? { tv: true } : {}), ...(a.as ? { as: a.as } : {}) }); return [...seen.values()]; }
-  // Names and teams, for players' pages: one entry for each named person, and one for each team where nobody has given a name
+  // Names and teams, for players' pages: one entry for each named person, and one for each team where nobody has given a name. tv: a team that has only a television
   folks() {
-    const l = new Map(), named = new Set();
+    const l = new Map(), named = new Set(), near = new Set(this.players().filter(([, a]) => !a.tv && a.team).map(([, a]) => a.team));
     for (const [, a] of this.players()) if (a.n) { l.set(a.pid, { n: a.n, team: a.team || '' }); named.add(a.team); }
     for (const [, a] of this.players()) if (!a.n && a.team && !named.has(a.team)) l.set('t:' + a.team, { n: '', team: a.team });
-    return [...l.values()].slice(0, 150);
+    return [...l.values()].slice(0, 150).map(p => p.team && !near.has(p.team) ? { ...p, tv: 1 } : p);
   }
   // Tells everyone who is here when that has changed. Changes that come together are sent once
   gathered() { this.gathering ||= setTimeout(() => { this.gathering = null; const people = this.folks(), t = JSON.stringify(people); if (t !== this.toldPeople) { this.toldPeople = t; this.tell(() => true, { people }); } }, 400); }
@@ -1498,7 +1498,7 @@ export class Quiz extends DurableObject {
   async choices(open, role, begun, asked) {
     const rounds = (await this.store.get('quiz')).rounds;
     const l = open.slice(0, 130).filter(o => o && typeof o.id === 'string' && o.id.length <= 40), kept = await this.store.get(l.map(o => 'd:' + o.id));
-    return l.map(({ id, k, o, d, only, t, m, told, till, late }) => {
+    return l.map(({ id, k, o, d, only, t, m, told, till, late, to }) => {
       const x = base(id), r = rounds.find(r => r.id === x), n = Math.max(0, Math.min(200, k | 0)), extra = EXTRA.test(id), own = r && holds(role, r), known = kept.get('d:' + id) || [];
       // What a quizmaster's own page leaves out, and everything about another's round, is what was remembered from its quizmaster
       d = extra || !r ? [] : Array.from({ length: Math.min(n, own ? n : asked[id] || 0) }, (_, i) => (own && Array.isArray(d) ? d[i] : null) || known[i] || null);
@@ -1508,7 +1508,7 @@ export class Quiz extends DurableObject {
       if (extra) o = null;
       else if (r && !own) o = begun.includes(id) ? (id === x ? (r.q || []).filter(full) : [r.bonus]).slice(0, asked[id] ?? n).map(q => Array.isArray(q?.o) ? q.o : null) : null;
       o = Array.isArray(o) ? o.slice(0, n).map(l => Array.isArray(l) && l.length ? l.slice(0, 6).map(t => String(t).slice(0, 200)) : null) : [];
-      return { id, k: n, ...(only === undefined || only === null ? {} : { only: Number.isInteger(only) && only >= 0 && only < n ? only : -1 }), ...(o.some(Boolean) ? { o } : {}), ...(d.some(Boolean) ? { d } : {}), ...(t.some(Boolean) ? { t } : {}), ...(m.some(Boolean) ? { m } : {}), ...(['end', 'kept'].includes(till) ? { till } : {}), ...(late > 0 ? { late: Math.min(n, late | 0) } : {}) };
+      return { id, k: n, ...(only === undefined || only === null ? {} : { only: Number.isInteger(only) && only >= 0 && only < n ? only : -1 }), ...(o.some(Boolean) ? { o } : {}), ...(d.some(Boolean) ? { d } : {}), ...(t.some(Boolean) ? { t } : {}), ...(m.some(Boolean) ? { m } : {}), ...(['end', 'kept'].includes(till) ? { till } : {}), ...(late > 0 ? { late: Math.min(n, late | 0) } : {}), ...(to ? { to: String(to).slice(0, 12) } : {}) };
     });
   }
   // Makes changes to the shared state from here, and passes them to the control pages

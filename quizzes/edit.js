@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='0e25a22eec'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='36cec5ebee'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('0e25a22eec'));
+if(q===l.search)l.replace(to('36cec5ebee'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The editor: the quiz's settings, rounds and questions, saved as they're changed
@@ -151,7 +151,7 @@ function look(){
     const l=runs(),oi=seeing?seeAt:openEntry,e=seeing||l[openEntry]||(openOff?{k:openOff,...(openOff==='interval'?Z.interval:{})}:{}),x=e.k==='round'&&byId(e.id),i=x?Z.rounds.indexOf(x):0,R=QZ.ready(Z).rounds,cfg={...Z.intro,rounds:(R.length?R:Z.rounds).map((r,i)=>({n:r.name||`Round ${i+1}`,c:T.pal[(r.c|0)%10],a:r.art})),questions:R.reduce((n,r)=>n+r.q.length,0),clips:R.filter(r=>r.bonus).length},play=(k,t)=>`<button data-b="${k}">${showing===k?'Stop':t}</button>`;
     if(showing==='intro')see({k:'intro',at:showAt,cfg});
     else if(showing==='win')see({k:'win',at:showAt,win:[['The Winners'],['Runners-up'],['Third Place']],cfg});
-    else if(showing==='hal')see({k:'hal',at:showAt,name:Z.prank.name,want:Z.prank.want});
+    else if(showing==='hal')see({k:'hal',at:showAt,name:Z.prank.name,want:Z.prank.want,show:Z.prank.show,rounds:cfg.rounds});
     else if(e.k==='interval')see({k:'interval',title:e.title||'Interval',pic:e.pic,end:showing==='late'?showAt:Date.now()+(+e.mins||5)*60000,lines:timesUp(e)});
     else if(e.k==='note')see(noteFrame(e,T));
     else if(e.k==='scores'||e.k==='win')see({k:'board',h:l.slice(oi+1).some(y=>y.k==='scores')?'Scores':'Final scores',last:!l.slice(oi+1).some(y=>y.k==='scores'),rows:[['Team one',14],['Team two',11],['Team three',9],['Team four',6]].map(([n,s],i)=>({p:String(i+1),n,s}))});
@@ -416,7 +416,7 @@ function lineOf(e,i,l){
   if(e.k==='scores')return l.slice(i+1).some(x=>x.k==='scores')?['Scores','so far']:['Final scores',''];
   if(e.k==='interval'){const b=l.slice(0,i).filter(x=>x.k==='round').length;return[e.title||'Interval',`${b?`After round ${b}. `:''}${+e.mins||5} ${+e.mins===1?'minute':'minutes'}, with ${{tea:'tea and biscuits',cheese:'cheese and wine',popcorn:'popcorn'}[e.pic||'tea']||'a countdown'}`]}
   if(e.k==='note')return[e.h||e.p||'A message',e.m?`${{pic:'A picture',sound:'A sound',video:'A clip',film:'A film clip'}[e.m.k]}${e.h||e.p?' with a message':''}`:e.h||e.p?'A message on every screen':'Nothing in it yet'];
-  return e.k==='intro'?['Opening show',Z.intro.short?'The rounds’ names and the big word. 16 seconds':'Curtains, music and every round’s name. About 35 seconds']:['Winners’ show','Third, second, then the winners’ name in lights'];
+  return e.k==='intro'?['Opening show',(x=>x?`${x.n}. About ${Math.round(x.end/5)*5} seconds`:Z.intro.short?'Curtain up, the short one. 16 seconds':'Curtain up. About 35 seconds')(QZ.opening.SHOWS[Z.intro.show])]:['Winners’ show','Third, second, then the winners’ name in lights'];
 }
 // About how many seconds one line takes
 const lasts=e=>{const r=e.k==='round'&&byId(e.id);return r?(filled(r.bonus)||r.q.some(filled)?M.roundLength(r):0):e.k==='answers'?e.ids.reduce((n,id)=>n+(byId(id)?.q.filter(filled).length||0)*20,0):e.k==='interval'?(+e.mins||5)*60:e.k==='note'?+e.secs||20:60};
@@ -431,9 +431,9 @@ function lineSet(e,i,l){
 }
 // ---- The extras a quiz can have. Each has its line on the first page whether it is on or off. off: what it does, for somebody who has never seen it
 const EXTRA={
-  intro:{n:'Opening show',off:'Curtains go up, music plays and every round’s name flies in, before round 1.',see:'intro'},
+  intro:{n:'Opening show',off:'A show with music and every round’s name, before round 1. There are four to choose from.',see:'intro'},
   interval:{n:'Interval',off:'A break about halfway, with a countdown on every screen.'},
-  prank:{n:'Pretend restart',off:'When the interval ends, the quiz refuses to start again, sings Daisy Bell and breaks down.',see:'hal'},
+  prank:{n:'Pretend restart',off:'When the interval ends, something goes wrong with the quiz. Nothing really has. There are four to choose from.',see:'hal'},
   win:{n:'Winners’ show',off:'Third, second, then the winners’ name in lights, after the final scores.',see:'win'}
 };
 // openOff: the extra whose line is open and that has no place of its own in the list. seeing: the line that See it plays. backAt: where the interval was before it was switched off
@@ -451,7 +451,7 @@ const arrows=(i,l,t)=>`<button class="om" data-ou="${i}" ${i?'':'disabled'} aria
 // The line of an extra that is off, or of the pretend restart, which goes with the interval
 function extraLine(k,on){
   const x=EXTRA[k],open_=openOff===k,none=k==='win'&&Z.scores==='never',p=Z.prank;
-  return `<div class="card k-${k} ${on?'':'off'} ${open_?'open':''}" data-ex="${k}"><div class="ol"><span class="og"><i>${sign(k)}</i></span><button class="on" data-ox_="${k}" aria-expanded="${open_}"><span><b>${x.n}</b><small>${esc(on?`${p.name?`“I’m sorry, ${p.name}.” `:''}You press the button for it when the interval ends`:none?'Left out, as this quiz has no scores':k==='interval'&&longOne()?`${x.off} It’s about ${M.spell(M.length(Z))} long, so one would help.`:x.off)}</small></span></button><span class="oc">${none?'':toggle(k,on)}</span>${seeIt(k,x.n)}</div>${open_?`<div class="ox">${on?`<div class="two">${F('It says: I’m afraid I can’t do that,','prank.name',{v:p.name,max:30})}${F('Then it says','prank.want',{v:p.want,max:50})}</div><p class="hint">In the interval your controls have the button Pretend to restart the quiz.</p>`:none?'<p class="hint">Scores are set under How it’s played.</p>':`<div class="row"><button class="solid" data-sw_="${k}">Turn it on</button></div>`}</div>`:''}</div>`;
+  return `<div class="card k-${k} ${on?'':'off'} ${open_?'open':''}" data-ex="${k}"><div class="ol"><span class="og"><i>${sign(k)}</i></span><button class="on" data-ox_="${k}" aria-expanded="${open_}"><span><b>${x.n}</b><small>${esc(on?`${(QZ.opening.AGAIN[p.show]||QZ.opening.AGAIN.daisy).n}. ${Z.auto?.on?'It comes by itself when the interval ends':'You press the button for it when the interval ends'}`:none?'Left out, as this quiz has no scores':k==='interval'&&longOne()?`${x.off} It’s about ${M.spell(M.length(Z))} long, so one would help.`:x.off)}</small></span></button><span class="oc">${none?'':toggle(k,on)}</span>${seeIt(k,x.n)}</div>${open_?`<div class="ox">${on?`<fieldset><legend>What goes wrong</legend>${radio('prank.show',QZ.opening.AGAIN[p.show]?p.show:'daisy',Object.entries(QZ.opening.AGAIN).map(([k,x])=>[k,x.n,x.d]))}</fieldset><div class="two">${F(!QZ.opening.AGAIN[p.show]||p.show==='daisy'?'It says: I’m afraid I can’t do that,':'Whose name comes up in it','prank.name',{v:p.name,max:30})}${F('What the quiz wants','prank.want',{v:p.want,max:50})}</div><p class="hint">${Z.auto?.on?'The quiz goes on by itself afterwards.':'In the interval your controls have the button Pretend to restart the quiz.'}</p>`:none?'<p class="hint">Scores are set under How it’s played.</p>':`<div class="row"><button class="solid" data-sw_="${k}">Turn it on</button></div>`}</div>`:''}</div>`;
 }
 function orderPage(){
   const l=runs(),T=theme(wears()),lefts=new Map(),iv=l.findIndex(e=>e.k==='interval'),gap=iv<0?halfway(l):-1;let secs=0;for(const x of M.left(Z,role,people))if(x.q)lefts.set(x.at,(lefts.get(x.at)||0)+1);
@@ -616,14 +616,15 @@ function fromLibrary(into){
 }
 // The words of the opening show
 function introBox(){
-  const i=Z.intro,full=!i.short,more=full&&(introMore||(i.quiet||[]).some(x=>x.trim())||!!(i.late||i.what||i.pic));
-    return `${tick('intro.short',i.short,'Keep it short','Leaves out the rounds one by one and the count.')}
+  const i=Z.intro,other=!!QZ.opening.SHOWS[i.show],full=!i.short||other,more=full&&(introMore||(i.quiet||[]).some(x=>x.trim())||!!(i.late||i.what||i.pic));
+    return `<fieldset><legend>Which show</legend>${radio('intro.show',other?i.show:'curtain',[['curtain',QZ.opening.CURTAIN.n,QZ.opening.CURTAIN.d],...Object.entries(QZ.opening.SHOWS).map(([k,x])=>[k,x.n,x.d])])}</fieldset>
+${other?'':tick('intro.short',i.short,'Keep it short','Leaves out the rounds one by one and the count.')}
 ${F('Who’s here','intro.names',{area:1,rows:3,v:(i.names||[]).join('\n'),ph:'The upstairs flat,\nthe downstairs flat\nand Bristol',hint:'One on each line, and each pops up in turn. Leave it empty and it asks “Are you ready?” instead.'})}
-${F('First words','intro.hello',{v:i.hello||'',max:40,ph:(i.names||[]).length?'Ladies and gentlemen':'Are you ready?'})}
+${F('First words','intro.hello',{v:i.hello||'',max:40,ph:{launch:'Is everybody on board?',film:'The management is proud to present',news:'Quiz expected within the minute'}[i.show]||((i.names||[]).length?'Ladies and gentlemen':'Are you ready?')})}
 <div class="two">${F('Line above the big word','intro.top',{v:i.top,max:40})}${F('The big word','intro.word',{v:i.word,max:12})}${F('Line below the big word','intro.year',{v:i.year,max:12,ph:'2027'})}${F('Closing words','intro.end',{v:i.end,max:40})}</div>
-${full?`<details class="sec" id="imore" ${more?'open':''}><summary><h2>Add to it</h2><span class="hint">Words before the music, a picture, a count of your own</span></summary>${F('Words before the music','intro.quiet',{area:1,rows:4,v:(i.quiet||[]).join('\n'),ph:'Good evening.\nPhones out, answers in…\nfun!',hint:'One line for each screen, up to six. A short last line, such as “fun!”, bursts out in big letters.'})}
-<div class="f"><b>A picture</b><small>Someone’s birthday, the pub, the cup. It comes after the rounds’ names.</small><div class="row">${i.pic?`<button class="nm" data-pic aria-label="Change the picture"><img src="${QZ.src(CODE,i.pic)}" alt=""></button>`:''}<button data-pic>${i.pic?'Change it':'Add a picture'}</button></div></div>${i.pic?F('Words with the picture','intro.picline',{v:i.picline||'',max:40}):''}
-${F('Line after the names','intro.late',{v:i.late,max:60})}<div class="two">${F('A count of your own: how many','intro.n',{v:i.n,max:6,ph:'3'})}${F('Of what','intro.what',{v:i.what,max:26,ph:'biscuits left',hint:'It joins the count of rounds and questions.'})}</div></details>`:''}`;
+${full?`<details class="sec" id="imore" ${more?'open':''}><summary><h2>Add to it</h2><span class="hint">${other?'Words before the music, a count of your own':'Words before the music, a picture, a count of your own'}</span></summary>${F('Words before the music','intro.quiet',{area:1,rows:4,v:(i.quiet||[]).join('\n'),ph:'Good evening.\nPhones out, answers in…\nfun!',hint:'One line for each screen, up to six. A short last line, such as “fun!”, bursts out in big letters.'})}
+${other?'':`<div class="f"><b>A picture</b><small>Someone’s birthday, the pub, the cup. It comes after the rounds’ names.</small><div class="row">${i.pic?`<button class="nm" data-pic aria-label="Change the picture"><img src="${QZ.src(CODE,i.pic)}" alt=""></button>`:''}<button data-pic>${i.pic?'Change it':'Add a picture'}</button></div></div>${i.pic?F('Words with the picture','intro.picline',{v:i.picline||'',max:40}):''}
+${F('Line after the names','intro.late',{v:i.late,max:60})}`}<div class="two">${F('A count of your own: how many','intro.n',{v:i.n,max:6,ph:'3'})}${F('Of what','intro.what',{v:i.what,max:26,ph:'biscuits left',hint:'It joins the count of rounds and questions.'})}</div></details>`:''}`;
 }
 const PAGES={
   look:()=>{const n=firstEmpty();return `<h1>Name, date and look</h1>${F('Name of the quiz','title',{v:Z.title,max:60})}<fieldset class="f"><legend>When it starts</legend><div class="row when"><input type="date" id="wd" aria-label="Day" value="${Z.when?dateBox(Z.when):''}"><input type="time" id="wt" aria-label="Time" value="${Z.when?timeBox(Z.when):''}"><button id="wx" ${Z.when?'':'hidden'}>Clear</button></div><small id="ws" role="status">${esc(startSays())}</small></fieldset><fieldset><legend>Look</legend>${Z.look?'':`<div class="looks">${Object.entries(THEMES).map(([k,t])=>`<button data-theme-k="${k}" aria-pressed="${!Z.look&&Z.theme===k}" style="--a:${t.join[0]};--d:${t.join[1]}"><em style='font-family:${t.fam};font-size:${27*t.fs}px'>${t.n}</em><span>${t.pal.map(p=>`<i style="--c:${p[0]}"></i>`).join('')}</span></button>`).join('')}</div>`}<p class="hint" style="margin:10px 0">It sets the lettering and colours on every screen, the holding page and the opening show.</p>${QZ.looks?.edit?'<div id="lookbox"></div>':''}</fieldset>${n?`<div class="row"><button class="solid" data-to="${n.id}">${written(n).length?'Go to your rounds':`Write round ${Z.rounds.indexOf(n)+1}`}</button><button data-to="people">Invite a quizmaster</button><button data-to="share">Share the quiz</button></div>`:''}`},
@@ -774,8 +775,8 @@ $('main').addEventListener('input',e=>{
   if(f==='intro.names')v=v.split(/\n|\|/).map(x=>x.trim()).filter(Boolean);
     if(r){r[f]=v;if(f==='name'&&$('eve'))$('eve').innerHTML=evening(r)}else{const [a,b]=f.split('.');if(a==='auto'&&b!=='on'){v=Math.round(+v);if(!(v>=1&&v<=600))return}if(b)(Z[a]||={})[b]=v;else Z[a]=v;if(f==='plays')M.playToo(Z,v==='yes');if(f==='auto.on'){delete Z.plays;if(v){Z.auto={read:5,think:20,tell:7,...Z.auto,on:true};Z.answers='phones'}}if(f==='answers'&&v!=='phones'&&Z.auto?.on)Z.auto.on=false;if(f==='scores'&&!v)delete Z.scores}
   if(f==='title'){$('title').value=v;titled=true}
-  if(f==='intro.short')showing='';
-  changed();side();if(f!=='intro.quiet'||showing!=='intro')look();if(['auto.on','plays','wrote','sides','answers','scores','cams','joker','talk.team','chat','how','late','intro.short'].includes(f))redraw();
+  if(f==='intro.short')showing='';if(f==='intro.show'){showing='intro';showAt=Date.now()}if(f==='prank.show'){showing='hal';showAt=Date.now();seeing=null}
+  changed();side();if(f!=='intro.quiet'||showing!=='intro')look();if(['auto.on','plays','wrote','sides','answers','scores','cams','joker','talk.team','chat','how','late','intro.short','intro.show','prank.show'].includes(f))redraw(t.type==='radio'?`[data-f="${f}"]:checked`:undefined);
 });
 // The start time. A day on its own means half past seven in the evening
 $('main').addEventListener('change',e=>{
@@ -1119,7 +1120,7 @@ function pickMedia(p,key,want){
         try{
           let m;
           try{
-            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=0e25a22eec';s.onload=y;s.onerror=n;document.head.append(s)});
+            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=36cec5ebee';s.onload=y;s.onerror=n;document.head.append(s)});
             const blob=await QuizCut(file,k,from,len,p=>say(`Cutting out the piece: ${Math.round(p*100)}%`));say('Adding it…');m={k,id:await upload(blob)};
           }catch(x){
             // A browser that can't cut it: the whole file goes in, and only the piece is played
