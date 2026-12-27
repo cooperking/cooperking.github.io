@@ -1,6 +1,6 @@
 # Griffquiz on a Fire TV
 
-A small Android app that shows https://cooperking.github.io/quizzes/ full screen, worked by the remote, and plays clips itself (ExoPlayer, `Film.java`) behind the page. It starts at the box for a quiz's code.
+A small Android app that shows https://griffquiz.com/ full screen (pages of the older address, cooperking.github.io/quizzes, stay in it too), worked by the remote, and plays clips itself (ExoPlayer, `Film.java`) behind the page. It starts at the box for a quiz's code.
 
 **Install:** on the Fire TV, allow Downloader to install apps (Settings, My Fire TV, Developer options, Install unknown apps), then in Downloader go to `griffquiz.com/tv` (or `cooperking.github.io/quizzes/tv`). The steps for everybody are on the page `television.html`.
 

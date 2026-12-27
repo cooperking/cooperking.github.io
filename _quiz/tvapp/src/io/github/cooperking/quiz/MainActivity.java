@@ -52,8 +52,7 @@ import java.net.URL;
  * Updates: quizzes/tv.json names the newest build; a newer one is offered, downloaded and handed to the TV's installer.
  */
 public class MainActivity extends Activity {
-    static final String HOME = "https://cooperking.github.io/quizzes/";
-    static final String HOST = "cooperking.github.io";
+    static final String HOME = "https://griffquiz.com/";
     static final String TAG = "QUIZTV";
     static final String UPDATE_INFO = "https://cooperking.github.io/quizzes/tv.json";
     static final String UPDATE_APK = "https://cooperking.github.io/quizzes/tv.apk";
@@ -85,6 +84,12 @@ public class MainActivity extends Activity {
         new File(getCacheDir(), ApkProvider.NAME).delete();   // an update already installed (this is it)
     }
 
+    /** The quiz's own pages, at either address. They stay in the app. */
+    static boolean ours(Uri u) {
+        if (!"https".equals(u.getScheme()) || u.getHost() == null) return false;
+        return u.getHost().equals("griffquiz.com") || (u.getHost().equals("cooperking.github.io") && u.getPath() != null && u.getPath().startsWith("/quizzes"));
+    }
+
     void makeWeb() {
         web = new WebView(this);
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -97,7 +102,7 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setTextZoom(100);
         s.setSupportMultipleWindows(false);
-        s.setUserAgentString(s.getUserAgentString() + " QUIZTV/1");
+        s.setUserAgentString(s.getUserAgentString() + " QUIZTV/2");
         web.setBackgroundColor(GROUND);
         web.addJavascriptInterface(new Bridge(), "QUIZTV");
         web.setWebViewClient(new WebViewClient() {
@@ -105,7 +110,7 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 if (!req.isForMainFrame()) return false;
                 Uri u = req.getUrl();
-                if (HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith("/quizzes")) return false;
+                if (ours(u)) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
                 catch (ActivityNotFoundException e) { Toast.makeText(MainActivity.this, "Nothing on this TV opens that link", Toast.LENGTH_SHORT).show(); }
                 return true;
@@ -383,7 +388,7 @@ public class MainActivity extends Activity {
                     Log.w(TAG, "update download: " + e);
                     runOnUiThread(new Runnable() { public void run() {
                         updating = false;
-                        Toast.makeText(MainActivity.this, "Couldn't get the new version. It's at cooperking.github.io/quizzes/tv.apk", Toast.LENGTH_LONG).show();
+                        Toast.makeText(MainActivity.this, "Couldn't get the new version. It's at griffquiz.com/tv", Toast.LENGTH_LONG).show();
                     } });
                 }
             }
@@ -397,7 +402,7 @@ public class MainActivity extends Activity {
         try { startActivity(i); handedOver = true; }
         catch (ActivityNotFoundException e) {
             updating = false;
-            Toast.makeText(this, "This TV won't install it from here. It's at cooperking.github.io/quizzes/tv.apk", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "This TV won't install it from here. It's at griffquiz.com/tv", Toast.LENGTH_LONG).show();
         }
     }
 
