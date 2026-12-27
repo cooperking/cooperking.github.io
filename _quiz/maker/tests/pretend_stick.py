@@ -1,6 +1,7 @@
 # A stand-in for the app Griffquiz test on a Fire Stick, for tests/devices/stick.mjs: a browser here, with the television's page, that asks the same questions of devices/front.mjs and does the same things as the app (_quiz/tvapp/test).
 # python3 maker/tests/pretend_stick.py FOLDER [part…]: starts stick.mjs as well, against the copy that serve.sh FOLDER has started, and ends with its result
 import base64,json,os,subprocess,sys,time,urllib.error,urllib.request as U;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+import engine
 from kit import *
 AT='http://127.0.0.1:8530';H=os.path.dirname(os.path.abspath(__file__));OUT=sys.argv[1] if len(sys.argv)>1 else '/tmp/stick'
 def post(p,o):
@@ -36,7 +37,7 @@ class Pretend:
     def log(s,o):l=s.said[-400:];s.said=[];return{'said':l,'closed':s.closed}
 p=subprocess.Popen(['node',H+'/devices/stick.mjs','here',OUT,*sys.argv[2:]])
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS);c=b.new_context(viewport={'width':960,'height':540},user_agent='Mozilla/5.0 (Linux; Android 9; AFTMM) AppleWebKit/537.36 Chrome/120 QUIZTV/2');c.route(re.compile('fonts.g(oogleapis|static)'),lambda r:r.abort())
+    b=engine.launch(pw,args=CAMS);c=b.new_context(viewport={'width':960,'height':540},user_agent='Mozilla/5.0 (Linux; Android 9; AFTMM) AppleWebKit/537.36 Chrome/120 QUIZTV/2');c.route(re.compile('fonts.g(oogleapis|static)'),lambda r:r.abort())
     c.add_init_script("window.QUIZTV={nvOpen(u,a,p,n){setTimeout(()=>window.__nv&&__nv({e:'picture',n}),300);setTimeout(()=>window.__nv&&__nv({e:'ended',n}),3500)},nvPlay(){},nvPause(){},nvSeek(){},nvStop(){},nvVolume(){},nvRate(){},playing(){},keyboard(){},build(){return 4}}")
     s=Pretend(c.new_page());h=None
     for _ in range(60):

@@ -1,4 +1,4 @@
-# Tests the call in real browsers against a local copy with its stand-in for the video service. One command: python3 maker/tests/call.py [part of a test's name]
+# Tests the call in real browsers against a local copy with its stand-in for the video service. One command: python3 maker/tests/call.py [part of a test's name, or the tests' short names with commas between: basics,liveLink]
 # QUIZ_KIT: the folder of kit.py, which says where the local copy is (the one above maker/ if not given)
 import os,sys,time,json
 KIT=os.environ.get('QUIZ_KIT') or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));sys.path.insert(0,KIT)
@@ -249,7 +249,7 @@ def teamTv(b):
 want=sys.argv[1] if len(sys.argv)>1 else ''
 with sync_playwright() as p:
     for name,f in T.items():
-        if want not in name and want!=f.__name__:continue
+        if want not in name and f.__name__ not in want.split(','):continue
         n=len(bad);b=engine.launch(p,args=CAMS);engine.needs(b,'calls')
         try:f(b)
         except Exception as e:ok(False,str(e)[:500])

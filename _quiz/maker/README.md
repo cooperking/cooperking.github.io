@@ -568,6 +568,9 @@ Against a local copy only. Each takes part of a test's name to run just that one
 - `python3 maker/tests/maker.py`: the quizmaster who plays on one phone: Back, Pause, Next and Go to…, starting again, and time to type.
 - `python3 maker/tests/keyboard.py`: a phone's own keyboard over the page, with cameras and without: the box and its question stay in sight.
 - `node maker/tests/owner.mjs` and `python3 maker/tests/owner.py`: the owner's page, with made-up answers: what it says when an answer comes late or a press isn't taken, and how the switches and the pages that broke look.
+- `node maker/tests/empty.mjs`: an empty round: what the editor says of it and what the quiz does with it are the same, for every kind of question and of round.
+- `node maker/tests/standing.mjs`: which of somebody's quizzes comes first on the home page, and which are among the earlier ones.
+- `python3 maker/tests/newcomer.py [part of a name]`: somebody new on one phone, by invitation, making a quiz.
 - `python3 maker/tests/quick.py`: "A quick game now", which offers every ready-made round.
 - `python3 maker/tests/together.py [made|crowd|remote]`: the games everybody plays at once, in a quiz that runs itself.
 - `python3 maker/tests/hand.py`: drawing, two truths and a fib, and clues, in a quiz that a person runs from the controls on a phone.

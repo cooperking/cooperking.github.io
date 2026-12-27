@@ -65,7 +65,9 @@ async function fill(to,quiz,get,say){
   for(const r of quiz.rounds)for(const q of everyQ(r))for(const k of ['m','am'])if(q[k]&&q[k].k!=='film'){if(map[q[k].id])q[k].id=map[q[k].id];else delete q[k]}
   // Files anywhere else: in a kind of question's own part, or a note in the running order
   const more=JSON.stringify(quiz).replace(/"([a-z0-9]{20})"/g,(t,id)=>map[id]?`"${map[id]}"`:t);Object.assign(quiz,JSON.parse(more));
-  const w=await fetch(`${API}/api/quiz?code=${to.code}`,{method:'PUT',headers:{authorization:'Bearer '+to.key},body:JSON.stringify({quiz,rev:1})});if(!w.ok)throw 0;
+  const w=await fetch(`${API}/api/quiz?code=${to.code}`,{method:'PUT',headers:{authorization:'Bearer '+to.key},body:JSON.stringify({quiz,rev:1})});
+  // 409: it was saved on an earlier try whose answer didn't arrive
+  if(!w.ok&&w.status!==409)throw 0;
 }
 // A quiz with only the person's own rounds, ready to use again
 function again(quiz,role,title){
@@ -280,21 +282,33 @@ function lack(q,bonus){
   if(!k&&!a)return bonus?'The bonus question has no answer.':'No answer yet.';
   return!t&&!m?'There’s an answer but no question.':'';
 }
-// Everything left, in the order of the quiz: t the words, at the round, q the place in it. role: whose rounds are looked into. people: the other quizmasters
+// The rounds that a quiz plays, by their ids. blank: whether it would play this question although nothing has been put in it, as some kinds have their answer from the start
+const played=z=>new Set(ready(z).rounds.map(r=>r.id)),blank=x=>!!x?.y&&!begun(x)&&!!ready({rounds:[{q:[x]}]}).rounds.length;
+// The rounds of one person that the quiz leaves out, as nothing has been begun in them. leftOut() says so
+const empties=(z,role='main')=>{const on=played(z);return z.rounds.filter(r=>(r.by||'main')===role&&!r.hid&&!on.has(r.id)&&!r.q.some(begun))};
+const leftOut=z=>{const l=empties(z),n=l.map(r=>z.rounds.indexOf(r)+1);return!l.length?'':l.length===1?`${l[0].name||`Round ${n[0]}`} has no questions, so it’s left out`:`Rounds ${n.slice(0,-1).join(', ')} and ${n.at(-1)} have no questions, so they’re left out`};
+// Everything left, in the order of the quiz: t the words, at the round, q the place in it. role: whose rounds are looked into. people: the other quizmasters. A round that is left out is on the list only while there is nothing else to play, and one that would be played with a blank question always is
 function left(z,role='main',people=[]){
-  const l=[],low=t=>t[0].toLowerCase()+t.slice(1);
+  const l=[],low=t=>t[0].toLowerCase()+t.slice(1),some=z.rounds.some(r=>r.q.some(filled)||filled(r.bonus)),on=played(z);
   if(!z.rounds.length)l.push({t:'There are no rounds yet',at:''});
   z.rounds.forEach((r,i)=>{
     const n=`Round ${i+1}`,any=r.q.some(filled)||filled(r.bonus);
     if((r.by||'main')!==role){if(role==='main'&&!any)l.push({t:`${people.find(p=>p.id===r.by)?.n||'Someone else'} hasn’t written round ${i+1} yet`,at:r.id,by:r.by});return}
-    if(!r.q.some(begun)&&!any){l.push({t:`${n}${r.name?`, ${r.name},`:''} has no questions yet`,at:r.id,none:1});return}
+    if(!r.q.some(begun)&&!any){if(role!=='main'||!some||on.has(r.id))l.push({t:`${n}${r.name?`, ${r.name},`:''} has no questions yet`,at:r.id,none:1});return}
     let k=0;const all=[...r.eg.map((q,j)=>[`eg/${j}`,'the example',q]),...r.q.map((q,j)=>[`q/${j}`,`question ${begun(q)?++k:k+1}`,q]),...(r.bonus?[['bonus/0','the bonus question',r.bonus]]:[])];
-    for(const [q,w,x] of all){const m=lack(x,q[0]==='b');if(m)l.push({t:/no answer/i.test(m)?`${n}, ${w} has no answer`:`${n}, ${w}: ${low(m).replace(/\.$/,'')}`,at:r.id,q})}
+    for(const [q,w,x] of all){const m=lack(x,q[0]==='b')||(q[0]!=='b'&&blank(x)?'There’s no question yet.':'');if(m)l.push({t:/no answer/i.test(m)?`${n}, ${w} has no answer`:`${n}, ${w}: ${low(m).replace(/\.$/,'')}`,at:r.id,q})}
   });
   return l;
 }
 // When a quiz got to its end, who won and the first three. An older one only has the place it was left at
 const ended=y=>y?.done?.at?{w:[],l:[],...y.done}:y?.pos==='board'?{at:y.on||0,w:[],l:[]}:null;
-QZ.make={ended,same,untouched,begun,lack,left,length,roundLength,spell,secs,when,away,clock,sameAgain,choices,choose,shuffle,LET,teamSheet,ownSheet,poster,fill,fileIds,again,send,phone,inviteText,nudgeText,
+// Where somebody's quizzes stand on the home page. l: for each {done: when it got to its end, live: it has begun and isn't over, on: when it was last moved on, when: its date}, in the order that they are in otherwise. Gives the places in l of those in sight, the one to go on with first, and of the earlier ones
+// One that was moved on in the last twelve hours comes first, and then one that starts within four hours. Then the last one played, for a week, and then the others by their date. After a week the last one played is behind them. A date that is twelve hours past, or an earlier end, is among the earlier ones
+function standing(l,now=Date.now()){
+  const H=36e5,i=l.map((_,i)=>i),is=k=>l[k],going=k=>!!is(k).live&&now-(+is(k).on||0)<12*H,near=k=>+is(k).when&&is(k).when-now<4*H,gone=k=>!going(k)&&+is(k).when&&+is(k).when<now-12*H,by=(a,b)=>(+is(a).when||Infinity)-(+is(b).when||Infinity)||0;
+  const over=i.filter(k=>is(k).done).sort((a,b)=>is(b).done-is(a).done),last=over.slice(0,1),fresh=last.length&&now-is(last[0]).done<7*24*H,rest=i.filter(k=>!is(k).done&&!gone(k)).sort(by),first=[...rest.filter(going),...rest.filter(k=>!going(k)&&near(k))],then=rest.filter(k=>!first.includes(k));
+  return{now:[...first,...(fresh?[...last,...then]:[...then,...last])],old:[...i.filter(k=>!is(k).done&&gone(k)),...over.slice(1)].sort((a,b)=>(is(b).done||+is(b).when)-(is(a).done||+is(a).when))};
+}
+QZ.make={standing,ended,same,untouched,begun,lack,left,empties,leftOut,length,roundLength,spell,secs,when,away,clock,sameAgain,choices,choose,shuffle,LET,teamSheet,ownSheet,poster,fill,fileIds,again,send,phone,inviteText,nudgeText,
   ICON,icon,asks,rounds,kinds,roundKind,startAs,playing,playToo,picker,lately,PLANS,begin,settle,adopt,running,after,places,place,there,elsewhere,invite,calendar,zoneName};
 }

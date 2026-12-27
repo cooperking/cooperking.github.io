@@ -93,7 +93,7 @@ with sync_playwright() as pw:
         shot(p,'order');p.context.close();h.context.close()
         e=open_(f'edit.html?at=which002#{code}-{key}',1280,800);until(e,"()=>document.querySelectorAll('#main .q').length>2");e.locator('#main .q textarea').first.focus();shot(e,'edit',1280,78);e.context.close()
         # The first page on a phone: ready, with every extra on, and with two things left
-        R=[RD(f'whole{n:03}',t,n,a,'each',[Q(f'{t}, question {i}?','Yes') for i in range(1,9)]) for n,(t,a) in enumerate((('Around the house',14),('Which is it?',8),('In the right order',5),('Music from films',3)))];on={'on':True};L=json.loads(json.dumps(R));L[1]['q'][2]['a']='';L[3]['q']=[]
+        R=[RD(f'whole{n:03}',t,n,a,'each',[Q(f'{t}, question {i}?','Yes') for i in range(1,9)]) for n,(t,a) in enumerate((('Around the house',14),('Which is it?',8),('In the right order',5),('Music from films',3)))];on={'on':True};L=json.loads(json.dumps(R));L[1]['q'][2]['a']='';L[3]['q'][4]['a']=''
         for name,rs,extra in (('whole',R,dict(intro={**QUIZ['intro'],**on},prank={**on,'name':'Robin','want':'More quiz'},when=int(time.mktime((2026,12,31,19,30,0,0,0,-1))*1000))),('left',L,{})):
             c,k=newquiz(**{**QUIZ,'rounds':rs,**extra});e=open_(f'edit.html#{c}-{k}',390,844);e.wait_for_selector('#stand h2');e.wait_for_timeout(700);shot(e,name);e.context.close()
             if name=='whole':e=open_(f'edit.html#{c}-{k}',1280,800);e.wait_for_selector('#stand h2');e.wait_for_timeout(900);shot(e,'order-page',1280,78);e.context.close()
