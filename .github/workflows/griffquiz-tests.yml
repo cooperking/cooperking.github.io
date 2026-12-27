@@ -1,0 +1,46 @@
+name: Griffquiz tests
+run-name: ${{ inputs.note }}
+# Runs tests of Griffquiz side by side, each on a computer of its own, against a copy of the service that runs beside it. Nothing on griffquiz.com is touched
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "A name for this run"
+        default: "Griffquiz tests"
+      tests:
+        description: 'The tests, as a list: ["own.py", "tv.py 960x540", "proof going back"]'
+        required: true
+      patch:
+        description: "A change to _quiz/maker that isn't published yet (git diff, gzip, base64)"
+        default: ""
+permissions:
+  contents: read
+jobs:
+  test:
+    name: ${{ matrix.test }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        test: ${{ fromJSON(inputs.tests) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Put in the change that isn't published yet
+        env:
+          PATCH: ${{ inputs.patch }}
+        run: |
+          cp -R _quiz/maker /tmp/old
+          [ -z "$PATCH" ] || printf %s "$PATCH" | base64 -d | gunzip | git apply --directory=_quiz/maker --whitespace=nowarn
+      - name: Lay out the ground
+        run: bash _quiz/maker/tests/ground/ground.sh _quiz/maker /tmp/old
+      - name: Test
+        env:
+          TEST: ${{ matrix.test }}
+        run: bash _quiz/maker/tests/ground/one.sh "$TEST"
+      - name: What the service said
+        if: failure()
+        run: tail -c 3000 /home/claude/w4/g/wm.log
