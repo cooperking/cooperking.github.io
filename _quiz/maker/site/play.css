@@ -270,3 +270,5 @@ body.crowd:not(.tv) :is(#herenow,#top,.y-topped,.got){display:none}body.crowd.wh
 body.squeeze #sheet .yin:has(.y-hunt)>i{display:none}body.squeeze #sheet .y-kwall{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}body.squeeze #sheet .y-kwall button{min-height:44px;font-size:16px;padding-inline:4px;overflow-wrap:anywhere;line-height:1.05}
 
 #chat #hush{margin:0 12px 12px;min-height:44px;border-radius:10px;border:0;background:#1c14201a;color:#1c1420;font:700 16px var(--ui);cursor:pointer}#chat #hush[hidden]{display:none}
+/* Guessing at a drawing on a wide screen: the drawing has more of it than the box */
+body.sketched.split:not(.kb):not(.draws){grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}

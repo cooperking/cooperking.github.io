@@ -20,7 +20,7 @@ class Remote:
     def press(s,k,ms=70):s.x.keyboard.press(k);s.x.wait_for_timeout(ms)
     def ok(s):s.press('Enter',130)
     def go(s,sel,most=40,has=None):
-        find="""([sel,has])=>{const t=[...document.querySelectorAll(sel)].find(e=>e.getBoundingClientRect().width>0&&!e.disabled&&(has===null||e.innerText.replace(/\\s+/g,' ').trim()===has||(e.getAttribute('aria-label')||'')===has||e.dataset.k===has)),a=document.activeElement;if(!t)return'none';if(a===t||t.contains(a))return'';const r=a.getBoundingClientRect(),q=t.getBoundingClientRect(),dx=(q.left+q.right-r.left-r.right)/2,dy=(q.top+q.bottom-r.top-r.bottom)/2,row=Math.abs(dy)<Math.max(r.height,q.height)*.6,col=q.left<r.right-4&&q.right>r.left+4;return row?dx>0?'ArrowRight':'ArrowLeft':col||Math.abs(dy)>=Math.abs(dx)?dy>0?'ArrowDown':'ArrowUp':dx>0?'ArrowRight':'ArrowLeft'}"""
+        find="""([sel,has])=>{const t=[...document.querySelectorAll(sel)].find(e=>e.getBoundingClientRect().width>0&&!e.disabled&&(has===null||e.innerText.replace(/\\s+/g,' ').trim()===has||e.innerText.replace(/^[A-F]\\s+/,'').replace(/\\s+/g,' ').trim()===has||(e.getAttribute('aria-label')||'')===has||e.dataset.k===has)),a=document.activeElement;if(!t)return'none';if(a===t||t.contains(a))return'';const r=a.getBoundingClientRect(),q=t.getBoundingClientRect(),dx=(q.left+q.right-r.left-r.right)/2,dy=(q.top+q.bottom-r.top-r.bottom)/2,row=Math.abs(dy)<Math.max(r.height,q.height)*.6,col=q.left<r.right-4&&q.right>r.left+4;return row?dx>0?'ArrowRight':'ArrowLeft':col||Math.abs(dy)>=Math.abs(dx)?dy>0?'ArrowDown':'ArrowUp':dx>0?'ArrowRight':'ArrowLeft'}"""
         for _ in range(most):
             d=s.x.evaluate(find,[sel,has])
             if not d:return True
@@ -91,13 +91,16 @@ class Person:
                 l=now()
                 if l[i]==t[i]:return
                 s.tap_in('.yin .y-sort button','s'+t[i])
-                for _ in range(l.index(t[i])-i):s.tap('.yin [data-f=u]')
+                for _ in range(l.index(t[i])-i):s.r.press('ArrowUp',120) if s.tv else s.tap('.yin [data-f=u]')
                 s.tap_in('.yin .y-sort button','s'+t[i])
             return f
         return[*[one(i) for i in range(len(t)-1)],lambda:s.tap('.yin [data-f=ok]') if s.x.locator('.yin [data-f=ok]').count() else None,s.fin]
     def do_wall(s,q,x,r):
         g=[list(h['l']) for h in x['g']]
-        def four(l):return[*[lambda w=w:s.tap_in('.yin .y-brick','w'+w) for w in l],lambda:s.tap('.yin [data-f=go]') if s.x.locator('.yin [data-f=go]').count() else None]
+        # After a wrong go the four stay chosen, and are let go one by one
+        def let():
+            for w in s.x.evaluate("()=>[...document.querySelectorAll('.yin .y-brick[aria-pressed=true]')].map(e=>e.dataset.f)"):s.tap_in('.yin .y-brick',w)
+        def four(l):return[let,*[lambda w=w:s.tap_in('.yin .y-brick','w'+w) for w in l],lambda:s.tap('.yin [data-f=go]') if s.x.locator('.yin [data-f=go]').count() else None]
         return sum([four(l) for l in g[:3]],[]) if r else sum([four([g[i][0],g[(i+1)%4][1],g[(i+2)%4][2],g[(i+3)%4][3]]) for i in range(4)],[])
     def do_list(s,q,x,r):
         l=[way(o['t']) for o in x['l']][:int(x.get('max') or 5)];l=l if r else ['Banana split','Wellington boot'][:len(l)]
@@ -105,9 +108,9 @@ class Person:
     def do_blanks(s,q,x,r):
         a=[way(t) for t in re.findall(r'\[([^\]]*)\]',x['t'])]
         if x.get('pick'):return[lambda t=t:s.tap_in('.yin .y-tray button','t'+t) for t in (a if r else a[::-1])]
-        def one(i):return lambda:s.x.locator('.yin input').nth(i).fill(a[i] if r else 'eel') if not s.tv else (s.r.type(a[i] if r else 'eel'),s.r.done())
+        def one(i):return lambda:s.x.locator('.yin input').nth(i).fill(a[i] if r else 'eel') if not s.tv else (s.letters(f'.yin input[aria-label="Blank {i+1}"]'),s.r.type(a[i] if r else 'eel'),s.r.done())
         return[*[one(i) for i in range(len(a))],lambda:None if s.tv else s.x.locator('.yin input').last.press('Enter')]
-    def do_jumble(s,q,x,r):return s.typed(x['a'],r)
+    def do_jumble(s,q,x,r):return[lambda c=c:s.tap('.yin .y-key:not(.y-del)',c.upper()) for c in way(x['a']) if c!=' ']+[s.fin] if s.tv and r and q['y']=='jumble' else s.typed(x['a'],r)
     do_vowels=do_first=do_glimpse=do_jumble
     def do_clues(s,q,x,r):return s.typed(x['a'],r)
     do_letters=do_clues
@@ -132,7 +135,10 @@ class Person:
             if s.tv:s.tap('.yin [data-f=put]');[s.r.press('ArrowRight',30) for _ in range(4)];s.r.ok();return
             b=s.x.locator('.yin .y-map').bounding_box();k=(float(x['x']),float(x['y'])) if r else (.1,.1);s.x.mouse.click(b['x']+b['width']*k[0],b['y']+b['height']*k[1])
         return[f]
-    def do_trail(s,q,x,r):return[f for o in x['l'] for f in ((lambda a=way(o['a']):s.type(a if r else 'Banana','.yin input')),(lambda:s.r.done() if s.tv else s.tap('.yin [data-f=try]')))]
+    def letters(s,sel):
+        "With a remote, OK on a box brings its letters up"
+        if s.tv and not s.x.locator('#pad').is_visible():s.r.go(sel) and s.r.ok();s.x.wait_for_timeout(900)
+    def do_trail(s,q,x,r):return[f for o in x['l'] for f in ((lambda a=way(o['a']):(s.letters('.yin input'),s.type(a if r else 'Banana','.yin input'))),(lambda:s.r.done() if s.tv else s.tap('.yin [data-f=try]')))]
     def do_higher(s,q,x,r):
         l=[float(re.sub(r'[^\d.\-]','',str(o['v'])) or 0) for o in x['l']]
         def one():
@@ -152,7 +158,7 @@ class Family:
         s.run=page(s.b,'guide.html',800,600);s.run.evaluate("c=>localStorage.setItem('quiz-along-'+c+'-chosen','1')",s.code);s.run.goto(B+f'run.html#{s.code}-{s.key}');s.run.wait_for_selector('#next')
         s.p=[]
         for n,h,d in who:
-            x=page(s.b,'#'+s.code,*{'phone':(375,600),'laptop':(1280,720),'tv':(960,540),'wide':(844,390)}[d],tv=d=='tv',signed=False);join(x,n);x.set_default_timeout(20000);x.evaluate(LOG)
+            x=page(s.b,'#'+s.code,*{'phone':(375,600),'laptop':(1280,720),'tv':(960,540),'wide':(844,390)}[d],tv=d=='tv',signed=False);join(x,n);x.set_default_timeout(20000);x.evaluate(LOG);x.on('pageerror',lambda e,n=n:s.trouble.append(f'{n}: an error in the page: '+str(getattr(e,'stack',e))[:500]))
             if not s.p:s.follow(x,n)
             s.p.append(Person(x,n,h,d=='tv'))
         s.show=None

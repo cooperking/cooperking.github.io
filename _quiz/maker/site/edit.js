@@ -544,7 +544,7 @@ const sheetHTML=()=>sheet==='teams'?M.teamSheet(Z,CODE):M.ownSheet(Z,own,CODE);
 let introMore=false,moreSet=false,message=null;
 const moreSays=()=>{const l=[Z.joker?'jokers':'',Z.cams&&Z.talk?.team&&Z.sides!=='people'?'team talk':'',Z.chat===false?'no typed messages':''].filter(Boolean);return l.length?listed(l).replace(/^./,c=>c.toUpperCase()):Z.answers==='phones'&&Z.scores!=='never'?'Jokers, team talk and messages':'Team talk, messages and what players see'};
 // ---- Sharing: everything that brings people to the quiz
-const front=()=>new URL('./',location.href).href.split(/[?#]/)[0],players=()=>front()+'#'+CODE;
+const front=()=>QZ.home(),players=()=>front()+'#'+CODE;
 const anyway=QZ.anyMake({code:CODE,key:KEY,main,Z:()=>Z,own,radio,theme:()=>theme(wears()).join,phone:()=>M.phone(),change:(what,f)=>{step(what);f();changed();redraw()},draw:()=>{if(at==='share')redraw()}});
 function sharePage(){
   const u=players(),on=+Z.when>Date.now()-36e5,ps=Z.places||[],say=message??M.invite(Z,u,CODE),any=QZ.ready(Z).rounds.length;
@@ -556,7 +556,7 @@ function sharePage(){
 <ul class="pls">${ps.map((p,i)=>`<li><span>${esc(M.elsewhere(Z,p))}</span>${main?`<button data-px="${i}" aria-label="Take out ${esc(p.n)}">Take out</button>`:''}</li>`).join('')}</ul>
 ${main?`<form id="plf" class="f"><label for="pl">Someone joining from another country? Add where they are</label><div class="row"><input id="pl" list="pll" autocomplete="off" placeholder="New York"><button>Add</button></div><datalist id="pll">${M.places().map(p=>`<option value="${esc(p.n)}">`).join('')}</datalist><small id="plm" role="status">Their own time goes in the message.</small></form>`:''}
 <div class="row"><button id="ics">${canFile()?'Send it for calendars':'Get a calendar file'}</button></div><p class="hint">It opens in any calendar, at the right time for whoever opens it.</p>`:`<p class="hint">${main?'Choose a day and a time, and they go in the message, with a file for calendars.':'It has no date yet.'}</p>${main?'<div class="row"><button data-to="look" id="setwhen">Choose when</button></div>':''}`}</div>
-<div class="sec"><h2>On a television</h2><p class="hint">On a Fire TV, open the Griffquiz app and put in the code. On any other, open the address above in its browser, or connect a computer.</p></div>`;
+<div class="sec"><h2>On a television</h2><p class="hint">It shows the quiz and plays the sound, and everybody in the room answers on a phone. Open Griffquiz on the television, and send the quiz there from here.</p><div class="row"><button id="telly">Show it on a television</button><a class="btn" href="television.html" target="_blank" rel="noopener">How to open it there</a></div></div>`;
 }
 const icsFile=()=>new File([M.calendar(Z,players(),CODE)],`${(Z.title.replace(/[^\p{L}\d ._-]/gu,'').trim()||'Quiz')}.ics`,{type:'text/calendar'});
 const canFile=()=>M.phone()&&safe(()=>navigator.canShare({files:[icsFile()]}),false);
@@ -857,7 +857,7 @@ $('main').onclick=async e=>{
   else if(d.oout!==undefined)dropLine(+d.oout);else if(d.add)addLine(d.add);
   else if(b.id==='ousual'){step('going back to the usual order');Z.order=null;openEntry=null;changed();redraw();toast('It’s back to the usual order.')}
   else if(b.id==='cpl')clip(b,players(),true);else if(b.id==='sendit')clip(b,$('inv').value).then(()=>{if($('runit')&&!(+Z.when>Date.now()+4*36e5))$('runit').className='solid'});else if(b.id==='invx'){message=null;redraw('#inv')}
-  else if(b.id==='runit')$('run').click();
+  else if(b.id==='runit')$('run').click();else if(b.id==='telly')QZ.telly.ask(CODE,null,dlg);
   else if(b.id==='ics')giveIcs(b);else if(b.id==='poster')printThis(M.poster(Z,players(),CODE),`${Z.title}: poster`);
   else if(d.px!==undefined){step('taking out a place');Z.places=Z.places.filter((_,i)=>i!==+d.px);changed();message=null;redraw('#pl')}
   else if(b.id==='lib')fromLibrary(r);
@@ -929,7 +929,7 @@ async function clip(b,t,here){const was=b.textContent,o=here?await navigator.cli
 // ---- Other quizmasters
 const ask=async b=>{const r=await fetch(`${API}/api/masters?code=${CODE}`,{method:'POST',headers:auth,body:JSON.stringify(b)}),o=await r.json();if(!o.masters)throw 0;people=o.masters;rev=o.rev;settle(base,o.quiz);return o};
 const flush=async()=>{clearTimeout(timer);for(let i=0;i<40&&(saving||$('saved').textContent!=='Saved');i++){if(!saving)await push();else await new Promise(r=>setTimeout(r,150))}};
-const signIn=new URL('./',location.href).href.split('?')[0],linkOf=p=>`${signIn}#${CODE}-${p.key}`,mailbox=t=>/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(t);
+const signIn=QZ.home(),linkOf=p=>`${signIn}#${CODE}-${p.key}`,mailbox=t=>/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(t);
 // The controls ask for everything to be saved before they take the changes in
 window.finish=async()=>{document.activeElement?.blur();await flush();return $('saved').textContent==='Saved'};
 // What was said about each invitation, for the page of their round

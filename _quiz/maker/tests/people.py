@@ -19,6 +19,14 @@ def when(xs,iso):
     "Moves everybody's clock, and the service's, to a time in UTC"
     t=datetime.datetime.fromisoformat(iso).replace(tzinfo=datetime.timezone.utc);raw('/clock',{'at':int(t.timestamp()*1000)})
     for x in xs:x.context.clock.set_system_time(t)
+def typed(x,box,t):
+    "Fills a box in. A television has its letters up instead, and takes what is typed until OK"
+    if x.evaluate("()=>!!window.QZ?.pad?.isOpen?.()"):x.keyboard.type(t,delay=40);x.keyboard.press('Enter');x.wait_for_timeout(500);return
+    b=x.locator(box).first
+    if b.evaluate("e=>e.readOnly"):b.focus();x.keyboard.type(t)
+    else:b.fill(t)
+def check(x):
+    if x.locator('[data-a=check]').is_visible() and x.locator('[data-a=check]').is_enabled():x.click('[data-a=check]')
 def play(x,wrong=(),say={},stop=99):
     "Plays the quiz that is open by its own controls where an answer is pressed or typed, and leaves the rest to I don't know. wrong: the ones to get wrong, from 0. say: words to type or press for some of them. stop: leaves before that one. Gives the score it ends with"
     x.wait_for_selector('.s-play h2');lost=0
@@ -36,13 +44,14 @@ def play(x,wrong=(),say={},stop=99):
         if y in('choice','bluff'):
             l=x.locator('.s-a [data-v]');t=[e.get_attribute('data-v') for e in l.all()];l.nth(t.index(say[i]) if say.get(i) in t else next(k for k,v in enumerate(t) if (v==q['a'])!=(i in wrong))).click()
         elif i in say and y in('text','buzzer','vowels','first','jumble','number','clues'):
-            x.fill('.s-a input',say[i]);x.click('[data-a=check]');x.wait_for_timeout(250)
+            typed(x,'.s-a input',say[i]);check(x);x.wait_for_timeout(250)
             if y=='clues' and x.locator('.s-slip').count():say={k:v for k,v in say.items() if k!=i};wrong=(*wrong,i)
-        elif i not in wrong and y in('text','buzzer','vowels','first','jumble','number','clues'):x.fill('.s-a input',q['a'].split('|')[-1]);x.click('[data-a=check]')
+        elif i not in wrong and y in('text','buzzer','vowels','first','jumble','number','clues'):typed(x,'.s-a input',q['a'].split('|')[-1]);check(x)
         elif y in('truth','odd') and i not in wrong:
             r=x.evaluate("i=>{const T=QZ.aloneTest,q=T.BY.get(T.game.ids[i]).q;return q.y==='truth'?(q.x.w||['True','False'])[q.x.r]:q.x.l.find(o=>o.r).t}",i);x.locator('.s-a button',has_text=re.compile('^\\W*[A-F]?\\s*'+re.escape(r)+'$')).first.click()
         elif y=='pics':
             r=x.evaluate("i=>{const T=QZ.aloneTest;return T.BY.get(T.game.ids[i]).q.x.l.find(o=>o.r).id}",i);l=x.locator('.s-a [data-f]');t=[e.get_attribute('data-f') for e in l.all()];l.nth(next(k for k,v in enumerate(t) if (v!=r)==(i in wrong))).click()
+        elif x.evaluate("()=>!!window.QZ?.pad?.isOpen?.()"):x.evaluate("()=>QZ.pad.shut()");x.wait_for_timeout(200);x.locator('[data-a=skip]:visible,[data-a=aloud]:visible').first.click()
         elif x.locator('[data-a=show]:visible').count():x.click('[data-a=show]')
         elif x.locator('[data-a=aloud]').count():x.click('[data-a=aloud]')
         else:x.click('[data-a=skip]')

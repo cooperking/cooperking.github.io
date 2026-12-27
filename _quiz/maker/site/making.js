@@ -6,7 +6,7 @@ const secs=m=>!m||m.k==='pic'?0:+m.secs||+m.len||20;
 function length(z){
   let s=0;const R=ready(z).rounds,per=z.after>0?z.after:Math.max(1,R.length);
   // A quiz that runs itself keeps to its own times, unless a round has a time of its own
-  const u=z.auto?.on?z.auto:null,self=(r,q)=>(+u.read||5)+(+r.rules?.secs||+u.think||20)+(+u.tell||7)+secs(media(q))+extra(q);
+  const u=z.auto?.on?z.auto:null,self=(r,q)=>(+u.read||5)+(+r.rules?.secs||(+u.think||20)*(1+(QZ.partsOf(q)-1)*.08))+(+u.tell||7)+secs(media(q))+extra(q);
   for(const r of R)s+=u?20+[...r.q,...(r.bonus?[r.bonus]:[])].reduce((n,q)=>n+self(r,q),0):roundLength(r)+r.q.length*(r.rules?.now?8:each(r)?22:18)+(r.bonus?25:0);
   if(!R.length)return 0;
   s+=(u?20:Math.ceil(R.length/per)*120)+(z.intro?.on?60:0)+(z.win?.on?60:0)+(z.interval?.on?(+z.interval.mins||0)*60:0);
@@ -131,7 +131,7 @@ function startAs(r,id){
 const ASKS={number:'How many steps are there up the Eiffel Tower?',several:'Which of these are in Africa?',truth:'A tomato is a fruit',odd:'Which is the odd one out?',pics:'Which of these is a wombat?',order:'Put these inventions in order, earliest first',pairs:'Match each country to its capital',sort:'River or mountain?',wall:'Find the four groups of four',list:'Name the planets',blanks:'What’s missing?',jumble:'A place in London',vowels:'Something to eat',first:'What does this stand for?',letters:'Which animal is it?',clues:'Who am I?',pin:'Where is Machu Picchu?',either:'Which came first?',higher:'How tall is it?',glimpse:'How many sheep were there?',free:'Explain cricket to someone from space',buzzer:'What is the opposite of north-east?',act:'What are they doing?',hum:'What’s the tune?',noise:'What’s that noise?',sketch:'What is it?',describe:'Things in a kitchen'};
 const asks=k=>k?`Question, such as: ${ASKS[k.id]||k.ideas?.find(t=>typeof t==='string')||k.name}`:'';
 // Whether someone has to say who was right, as nothing on the page can tell
-const byHand=k=>!!k&&!k.auto&&!k.pointless&&(!!k.buzz||k.id==='free'||(['Everyone together','Up on your feet'].includes(k.group)&&Array.isArray(k.phases)&&k.phases.length<2));
+const byHand=k=>!!k&&!k.auto&&!k.pointless&&(!!k.buzz||(['Everyone together','Up on your feet'].includes(k.group)&&Array.isArray(k.phases)&&k.phases.length<2));
 // Whether a ready-made round can be played with nobody in charge of it
 const runsItself=p=>p.kinds.every(y=>{if(y==='choice')return true;const k=safe(()=>QZ.kinds().find(k=>k.id===y),null);return!!k&&y!=='text'&&!byHand(k)&&(!k.secret||!!k.auto)});
 // The kinds chosen lately on this device, latest first

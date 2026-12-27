@@ -11,8 +11,8 @@ const word=/[?&](moved|stay)=(\w*)/.exec(l.search)||[],parts=l.search.slice(1).s
 if(word[1])history.replaceState(history.state,'',l.pathname+ask(parts)+l.hash);
 // What stays here all the same gives people the other address (join.js)
 if(GO)window.QUIZ_HOME=OTHER;
-// A page inside another, the television apps, which can only open the address they were made for, and an icon on a home screen stay where they are
-let whole=false;try{whole=self===top}catch{}if(!whole||/QUIZTV|GRIFFLIXTV/.test(ua)||navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)return;
+// A page inside another, a television's app that can only open the address it was made for, and an icon on a home screen stay where they are. The app for quizzes keeps both addresses from its version 2
+let whole=false;try{whole=self===top}catch{}if(!whole||/QUIZTV(?!\/([2-9]|\d\d))|GRIFFLIXTV/.test(ua)||navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)return;
 let S,L;try{S=sessionStorage;L=localStorage;S.setItem('quiz-stay',word[1]==='stay'?Date.now():S.getItem('quiz-stay')||0)}catch{if(!GO)return}
 const resting=word[1]==='stay'||S&&Date.now()-S.getItem('quiz-stay')<6e5,stay=()=>l.replace(l.pathname+ask([...parts,'stay=1'])+l.hash);
 const there=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),@WAIT@);try{const r=await fetch(u,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:c.signal});return r.ok&&(await r.text()).includes(OTHER)}catch{return false}finally{clearTimeout(t)}};

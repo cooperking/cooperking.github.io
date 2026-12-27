@@ -3,7 +3,10 @@
 # python3 maker/tests/tv.py [WIDTHxHEIGHT]. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures of the screens
 import os,sys
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from kit import *;from mates import join
+from kit import *;from mates import join;from houses import house,at as lives
+def far(b,url,w,h,name='another house'):
+    "A screen in another house: one in the same house as a television is in the room with it"
+    x=page(b,'about:blank',w,h);lives(x.context,house(int(API.rsplit(':',1)[1]),name));x.goto(B+url);x.wait_for_timeout(700);return x
 SIZES=[tuple(map(int,a.split('x'))) for a in sys.argv[1:]] or [(960,540),(1280,720)];SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t):
     if not v:bad.append(t);print('   FAILED:',t,flush=True)
@@ -75,18 +78,20 @@ def nxt(run,ms=700):
     run.wait_for_timeout(ms)
 def evening(b,W,H):
     code,key=newquiz(cams=False,intro={'on':False},prank={'on':False});x=page(b,'',W,H,tv=True);walk(x,'the first page',W,H)
-    x.evaluate("document.querySelector('.own .big').focus()");x.keyboard.press('ArrowRight');ok(x.evaluate("!!document.activeElement.closest('#ckeys,#cf')"),'Right from playing alone goes to the letters')
-    ready(x);x.evaluate("document.getElementById('code').focus()");x.keyboard.press('ArrowLeft');ok(x.evaluate("!!document.activeElement.closest('.own')"),'Left from the box goes to playing alone')
+    ok(x.evaluate("document.activeElement.id")=='tgame','the first page starts on Start a game here');x.keyboard.press('ArrowRight');ok(x.evaluate("!!document.activeElement.closest('#ckeys,#cf')"),'Right from it goes to the letters')
+    ready(x);x.evaluate("document.getElementById('code').focus()");x.keyboard.press('ArrowLeft');ok(x.evaluate("document.activeElement.id")=='tgame','Left from the box goes back to it');x.keyboard.press('ArrowDown');ok(x.evaluate("!!document.activeElement.closest('.own')"),'and Down to playing alone');x.locator('#tgame').click();x.wait_for_selector('#tpick',state='visible');x.wait_for_timeout(300);walk(x,'the games',W,H);keys(x,'Escape');ok(x.locator('#front').is_visible(),'Back leaves the games')
     x.evaluate("window.QUIZTV.keyboard=()=>{window.asked=(window.asked||0)+1};document.getElementById('code').focus()");x.keyboard.press('Enter');ok(x.evaluate('window.asked')==1,'OK on the box asks for the TV’s own keyboard');x.keyboard.press('ArrowDown');ok(x.evaluate("!!document.activeElement.closest('#ckeys')"),'and without one, Down goes to the letters')
     for c in 'ZZZZZ':x.locator(f'#ckeys [data-k={c}]').click()
-    x.wait_for_function("document.getElementById('cm').textContent.includes('ZZZZZ')");walk(x,'a wrong code',W,H)
-    run=page(b,f'run.html#{code}-{key}',1100,760);run.wait_for_selector('#next');run.wait_for_timeout(600);other=page(b,'#'+code,390,844);join(other,'Leo and Dad')
+    x.wait_for_function("document.getElementById('cm').textContent.includes('television’s letters')")
+    for c in 'ZAZZZ':x.locator(f'#ckeys [data-k={c}]').click()
+    x.wait_for_function("document.getElementById('cm').textContent.includes('ZAZZZ')");walk(x,'a wrong code',W,H)
+    run=page(b,f'run.html#{code}-{key}',1100,760);run.wait_for_selector('#next');run.wait_for_timeout(600);other=far(b,'#'+code,390,844);join(other,'Leo and Dad')
     for c in code:x.locator(f'#ckeys [data-k={c}]').click()
     x.wait_for_selector('#tvway:not([hidden])');x.wait_for_timeout(400);walk(x,'how will you answer',W,H)
     # Watching along
-    keys(x,'Enter');x.wait_for_timeout(600);ok('phones' in x.inner_text('#todo'),'watching along: the screen says how to answer');walk(x,'watching the holding page',W,H)
+    keys(x,'Enter');x.wait_for_timeout(600);ok('Point a phone’s camera' in x.inner_text('#root') and code in x.inner_text('#root'),'watching along: the screen says how to join');walk(x,'watching the holding page',W,H)
     nxt(run);nxt(run);ok('press OK to answer here' in x.inner_text('#todo'),f"watching along: how to answer and how to change it: {x.inner_text('#todo')}")
-    x.locator('#here').focus();x.evaluate("quizPlay.rest()");x.wait_for_timeout(200);ok(x.locator('#here').is_hidden(),'the buttons go while there is nothing to do');keys(x,'Enter');ok(x.evaluate('document.activeElement.id')=='here','the first press lands on Answer here instead');walk(x,'watching a round',W,H)
+    x.locator('#here').focus();x.evaluate("quizPlay.rest()");x.wait_for_timeout(200);ok(x.locator('#here').is_hidden(),'the buttons go while there is nothing to do');keys(x,'Enter');ok(x.evaluate('document.activeElement.id')=='here','the first press lands on Play here, with the remote');walk(x,'watching a round',W,H)
     # Changing to answering here
     x.locator('#here').focus();keys(x,'Enter');x.wait_for_selector('#tkeys');walk(x,'a name, with a team there already',W,H);x.evaluate("document.querySelector('#tkeys button').focus()");spell(x,'MAIR');ok(x.input_value('#tname')=='Mair','a name typed with the arrows');x.locator('#tkeys [data-k=done]').click();x.wait_for_timeout(900)
     if x.locator('#hello').count():ok('Hello, Mair' in x.inner_text('#hello'),'hello by name');walk(x,'the welcome',W,H);keys(x,'Enter')
@@ -132,11 +137,11 @@ def george(b,W,H):
         ok(False,f'the screen with {t!r} never came{at}')
     for i,c in enumerate(code):m.go(f'#ckeys [data-k={c}]');m.ok()
     x.wait_for_selector('#tvway:not([hidden])');x.wait_for_timeout(500);ready(x)
-    ok(m.at('[data-w=here]'),'with nobody at home on a phone, the highlight starts on answering here'+at);m.ok(400);ready(x)
+    ok(m.at('[data-w=phones]'),'the highlight starts on watching'+at);m.go('[data-w=here]');m.ok(400);ready(x)
     for c in 'GEORGE':
         if x.locator('#tkeys .word[title=George]').count() and x.locator('#tkeys .word[title=George]').is_visible():m.go('#tkeys .word[title=George]');m.ok();break
         m.go(f'#tkeys [data-k={c}]');m.ok()
-    m.go('#tkeys [data-k=done]');m.ok(900);others=[page(b,'#'+code,390,700) for _ in range(2)]
+    m.go('#tkeys [data-k=done]');m.ok(900);others=[far(b,'#'+code,390,700,n) for n in ('Asha','Joan')]
     for p,t in zip(others,('Asha','Aunt Joan')):join(p,t)
     # Read out: only the box that is asked for has the letters
     to('How it works');ok(not x.evaluate(LINES),f"rules cut in half{at}: {x.evaluate(LINES)}");to('All questions');m.go('#root .af input');m.ok(300);ok(x.locator('#pad').is_visible(),'letters for the first clue'+at)

@@ -65,7 +65,7 @@ const SAY={
   fib:(s,o)=>({do:o.role==='up'?'Write two true things and one fib. Then press the fib.':o.role==='rest'?'Get ready to spot the fib.':`One ${o.one} says two true things and one fib. Spot the fib.`,tip:'Spot it and you score. Miss it and they do.',host:'Choose who’s up. When theirs is in, press Start the vote.'}),
   show:s=>({do:'Find it, and take a photo.',tip:BY[s.by]||'No camera? Say it in words.',host:upTo[s.by]||upTo.vote}),
   hunt:s=>({do:'Find one, press Found it, and hold it up.',tip:{first:'The first one back wins.',all:'Everyone who finds one scores.',pick:'The quizmaster chooses the best.'}[s.win]||'Walk, don’t run.',host:'Say go. Then look at what they’ve found.'}),
-  dare:s=>({do:'Do it, then press We did it.',tip:{vote:'Then everyone votes. You can skip it.',pick:'The quizmaster chooses the best. You can skip it.'}[s.by]||'A point for doing it. You can skip it.',host:'Watch them all. Nobody has to do it.'}),
+  dare:(s,o)=>({do:o.alone?'Do it, then press I did it.':'Do it, then press We did it.',tip:{vote:'Then everyone votes. You can skip it.',pick:'The quizmaster chooses the best. You can skip it.'}[s.by]||'A point for doing it. You can skip it.',host:'Watch them all. Nobody has to do it.'}),
   trail:()=>({do:'Answer the clue to open the next one.',tip:'Every right answer scores. Go at your own pace.',host:'Nothing to press. Watch how far everyone has got.'}),
   share:s=>({do:({photo:'Take a photo to show everyone.',draw:'Draw something to show everyone.'})[s.as]||'Tell everyone in a few words.',tip:'No points, and no wrong answers.',host:'When they’re in, press Show the answers. Ask for the story.'})
 };
@@ -73,7 +73,7 @@ const SAY={
 const PAPER={choice:'Write down the letter.',odd:'Write down the one that doesn’t belong.',pics:'Write down the letter of the right picture.',truth:s=>s.w?`Write down ${low(s.w[0])} or ${low(s.w[1])}.`:'Write down which one.',several:s=>s.n>1?`Write down ${s.n} answers.`:'Write down every right answer.',order:'Write them down in the right order.',pairs:'Write down what goes with each one.',sort:'Write each one under its group.',wall:'Write down four groups of four.',list:s=>s.max>1?`Write down ${words[+s.max]||s.max}.`:'Write down as many as you can.',blanks:'Write down the missing words.',either:'Write down one from each pair.',higher:'Write down higher or lower.',pin:'Put a cross on the picture.',draw:'Draw it on paper.',buzzer:'Shout out the moment you know.',hunt:'Find one, and hold it up.',show:'Find it, and hold it up.',dare:'Do it where everyone can see.',share:'Tell everyone in a few words.'};
 const SHOUT=['act','hum','noise','sketch','describe'],kindId=q=>typeof q==='string'?q:own(q)?q.y||(q.id&&q.hint?q.id:'')||(q.o?.length>1?'choice':'text'):'text';
 // On a television worked by its remote
-const KEYS={type:'OK brings up the letters.',pick:'Arrows move, OK chooses.'},TYPES=['text','vowels','first','letters','clues','list','jumble','free','bluff','line','poll','glimpse'];
+const KEYS={type:'OK brings up the letters.',pick:'Arrows move, OK chooses.'},TYPES=['text','vowels','first','letters','clues','list','trail','free','bluff','line','poll','glimpse'];
 function how(q,o={}){
   const id=kindId(q),s=setting(q),h=safe(()=>SAY[id](s,{...o,one:o.alone?'player':'team'}),null)||{do:'Answer on your own screen.',host:'Read the question out.'},out={do:h.do,tip:h.tip||'',host:h.host};
   if(o.paper){
@@ -84,7 +84,7 @@ function how(q,o={}){
     const p=PAPER[id];out.do=SHOUT.includes(id)?o.role==='up'?h.do:'Shout out what you think it is.':['hunt','show','dare','share','buzzer'].includes(id)&&typeof p==='string'?p:'Say your answer out loud.';out.tip='';out.host='Read it out, then press the name of whoever got it.';
   }
   if(o.exact&&['text','vowels','first','letters','clues','jumble','blanks','list'].includes(id))out.tip=id==='text'?'Spelling counts.':out.tip;
-  if(o.tv)out.keys=id==='buzzer'||id==='pin'?'':TYPES.includes(id)||(id==='number'&&s.as!=='slide')?KEYS.type:KEYS.pick;
+  if(o.tv)out.keys=id==='buzzer'||id==='pin'?'':TYPES.includes(id)||id==='number'&&s.as!=='slide'||id==='blanks'&&!s.w&&!s.pick?KEYS.type:KEYS.pick;
   return out;
 }
 const words=['no','one','two','three','four','five','six','seven','eight','nine','ten'],points=n=>`${n} ${n===1?'point':'points'}`;

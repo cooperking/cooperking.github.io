@@ -64,7 +64,7 @@ window.quizUnion=p=>{
   }
   // The part of the editor's own code that writes calendar files and passes messages on
   const help=()=>helper||=(async()=>{if(!QZ.make){await new Promise((y,n)=>{const s=document.createElement('script');s.src='making.js'+(document.querySelector('script[src^="play.js"]')?.getAttribute('src').replace(/^[^?]*/,'')||'');s.onload=y;s.onerror=()=>{helper=null;s.remove();n(new Error('load'))};document.head.append(s)})}return QZ.make})();
-  const link=()=>new URL('./',document.baseURI).href.split(/[?#]/)[0]+'#'+p.code(),quiz=()=>({title:about.t,when:about.when,rounds:[]});
+  const link=()=>QZ.home()+'#'+p.code(),quiz=()=>({title:about.t,when:about.when,rounds:[]});
   const saying=(b,t)=>{const was=b.dataset.was||=b.textContent;b.textContent=t;setTimeout(()=>{b.textContent=was},3000)};
   async function calendar(b){
     try{const M=await help(),f=new Blob([M.calendar(quiz(),link(),p.code())],{type:'text/calendar'}),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=`${about.t.replace(/[^\w ]+/g,'').trim()||'Quiz'}.ics`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000);saying(b,'Open the file to add it')}catch{saying(b,'That didn’t work. Try again')}
@@ -111,7 +111,7 @@ window.quizUnion=p=>{
   }
   let lone=false,mates=null,toast=0;
   // A line that comes and goes by itself, with a button when there is something to do about it
-  function say(t,b,go){let e=$('u-say');if(!e){e=document.createElement('p');e.id='u-say';e.setAttribute('role','status');document.body.append(e)}e.textContent=t;if(b){const x=document.createElement('button');x.type='button';x.textContent=b;x.onclick=()=>{e.hidden=true;go()};e.append(x)}e.hidden=false;clearTimeout(toast);toast=setTimeout(()=>{e.hidden=true},b?14000:7000)}
+  function say(t,b,go,low){let e=$('u-say');if(!e){e=document.createElement('p');e.id='u-say';e.setAttribute('role','status');document.body.append(e)}e.classList.toggle('low',!!low);{const f=low&&$('strip')?.getBoundingClientRect();e.style.bottom=f&&f.height&&f.top>innerHeight/2?innerHeight-f.top+12+'px':''}e.textContent=t;if(b){const x=document.createElement('button');x.type='button';x.textContent=b;x.onclick=()=>{e.hidden=true;go()};e.append(x)}e.hidden=false;clearTimeout(toast);toast=setTimeout(()=>{e.hidden=true},b?low?9000:14000:7000)}
   // One with a button closes when anything is opened over the page
   const opened=new MutationObserver(l=>{const e=$('u-say');if(e&&!e.hidden&&e.querySelector('button')&&l.some(m=>!m.target.hidden))e.hidden=true});
   for(const i of ['ms','menu','tray','chat','howdo','sc','cs','call'])if($(i))opened.observe($(i),{attributes:true,attributeFilter:['hidden']});
@@ -158,7 +158,7 @@ window.quizUnion=p=>{
   setInterval(()=>{if($('invite')||inn)invite()},20000);
   known=!!p.store.get(`quiz-team-${p.code()}`)?.id;
   return{
-    draw,alone,after,say,invited:invite,when:()=>+about?.when||0,page:()=>page,asks:()=>asking&&!!p.me()&&may===undefined,title:()=>about?.t||'',
+    draw,alone,after,say,invited:invite,when:()=>+about?.when||0,page:()=>page,asks:()=>asking&&!!p.me()&&may===undefined,title:()=>about?.t||'',look:()=>about?.look,
     // How the quiz is played, before its first screen has come
     sort:()=>about?.sides?{phones:about.phones,cams:about.cams,sides:about.sides}:null,
     // The team this device was in the last time this group played

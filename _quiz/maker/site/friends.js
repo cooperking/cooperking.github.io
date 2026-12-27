@@ -7,6 +7,9 @@ const f=$('f'),pick=QZ.gamePick($('games'),{last:get('quiz-friends-last')||{}});
 // A number that this device keeps, so that the service can count how many games it has begun today
 const device=()=>{let d=get('quiz-device');if(!/^[a-z0-9]{16}$/.test(d||'')){d=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>'abcdefghijklmnopqrstuvwxyz234567'[x%32]).join('');set('quiz-device',d)}return d};
 
+// Begun for a television, whose square was pointed at: the game goes there, and everybody in the room joins from it
+const telly=/^#tv=([A-Za-z]{5})$/.exec(location.hash)?.[1].toUpperCase()||'';if(telly){$('lead').textContent='It comes up on the television, and everybody in the room joins from there.';$('get').textContent='Put it on the television'}
+
 // ---- When none can start
 const month=()=>new Date(Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth()+1,1)).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});
 const WHY={off:['No games with friends just now','They’re turned off for the moment.'],month:['This month’s games have all been played',`There are more on ${month()}.`],today:['Today’s games have all been played','There are more tomorrow.'],busy:['Every game is taken','There are only so many at once. Try again in a few minutes.'],yours:['You’ve had today’s games','There are more tomorrow.']};
@@ -23,7 +26,7 @@ f.onsubmit=async e=>{
   busy=true;$('get').disabled=true;say('Getting it ready…');
   try{
     const r=await fetch(API+'/api/friends',{method:'POST',body:JSON.stringify({...want,name,device:device()})}),o=await r.json();if(o.no)return none(o.no);if(o.error==='name'){say('That name won’t do. Try another.');$('name').focus();return}if(!o.code)throw 0;
-    set('quiz-friends-me',name);set('quiz-friends-'+o.code,o.key);set('quiz-team-'+o.code,{n:name});try{sessionStorage.setItem('quiz-in',o.code)}catch{}location.href='./#'+o.code;return;
+    set('quiz-friends-me',name);set('quiz-friends-'+o.code,o.key);set('quiz-team-'+o.code,{n:name});if(telly){const x=await QZ.telly.send(telly,o.code);if(!x.ok)try{sessionStorage.setItem('quiz-telly-no',x.no)}catch{}}try{sessionStorage.setItem('quiz-in',o.code)}catch{}location.href='./#'+o.code;return;
   }catch{say('That didn’t get through. Check your connection and try again.')}finally{busy=false;$('get').disabled=false}
 };
 addEventListener('pageshow',e=>{if(e.persisted){busy=false;$('get').disabled=false;$('say').textContent=''}});

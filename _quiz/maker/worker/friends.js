@@ -5,6 +5,8 @@ import './page.js';
 import '../site/games.js';
 import { honest } from './any.js';
 import * as Door from './door.js';
+import { telly, wait, show } from './telly.js';
+import * as Rooms from './rooms.js';
 import { Leagues, leagues, fresh, KEPT } from './league.js';
 
 // ---- What it may cost. Every limit on these games is here
@@ -191,6 +193,8 @@ const words = t => String(t || '').split(/\s+/).filter(Boolean).length, THINK = 
 const SLOW = { text: 1.25, number: 1.25, list: 2.4, clues: 2.2, order: 1.7, pairs: 2, sort: 1.9, odd: 1.2, jumble: 1.7, vowels: 1.5, first: 1.6, poll: 1.2, bluff: 2, would: 2.1 };
 const reading = q => Math.min(9, Math.max(2, words([q.t, ...(q.o || []), ...(q.y === 'rather' ? q.x?.o || [] : [])].join(' ')) * .3)), thinking = q => THINK * (SLOW[kindId(q)] || 1), long = (q, slow) => Math.round(slow ? Math.min(110, reading(q) * 1.5 + thinking(q) * 2) : reading(q) + thinking(q));
 // Kinds that are answered with one press are finished at once. In the others somebody has finished when they press Done, when their page says they have stopped typing, or this many ms after the last change. 0: only with Done
+// SET: once every part of an answer has something, or a list is full
+const SET = 2000;
 const SETTLE = { list: 0, order: 9000, pairs: 7000, sort: 7000, bluff: 6000 }, PRESS = new Set(['choice', 'pics', 'truth', 'odd', 'likely', 'rather']), TYPED = new Set(['text', 'number', 'clues', 'jumble', 'vowels', 'first', 'poll', 'bluff', 'would']);
 // Once everyone has finished: ms before it moves on. VOTE: seconds to choose, and with plenty of time. GRACE_: ms somebody who is still typing gets when the time is up
 // Where one press is an answer, STAY is what everybody has to change it, whoever was last: in a game of speed, a little less
@@ -252,10 +256,10 @@ export class Room extends DurableObject {
   // Whether this game has had all it may
   spent() { const u = this.u; return u.joins > MOST.joins || u.messages > MOST.messages || u.steps > MOST.steps || u.rows > MOST.rows; }
   // until: when the allowance that was taken for it runs out
-  async begin({ code, until, by, want, left }) {
+  async begin({ code, until, by, want, left, telly }) {
     if (this.g) return null; const now = Date.now(), key = pick(LETTERS, 24); Object.assign(this, await load()); this.a = {}; this.h = {}; this.z = [];
     this.u = { from: until - MOST.life, last: now, joins: 0, messages: 0, steps: 0, rows: 0 };
-    this.g = { code, key, by, want, k: 0, phase: 'wait', until: Math.min(until, now + MOST.wait), end: until, teams: [], out: [], seen: [], wins: {}, pts: {}, was: {}, next: 0, empty: 0, no: '', quiet: {}, came: {}, likes: {}, best: [], also: {}, turns: {}, away: {}, reads: {}, did: {}, asked: {}, ...(left === undefined ? {} : { left }), lost: now, d: Door.fresh(pick(LETTERS, 32), KNOCKS) };
+    this.g = { code, key, by, want, k: 0, phase: 'wait', until: Math.min(until, now + MOST.wait), end: until, teams: [], out: [], seen: [], wins: {}, pts: {}, was: {}, next: 0, empty: 0, no: '', quiet: {}, came: {}, likes: {}, best: [], also: {}, turns: {}, away: {}, reads: {}, did: {}, asked: {}, ...(left === undefined ? {} : { left }), ...(telly ? { telly: 1 } : {}), lost: telly ? 1 : now, d: Door.fresh(pick(LETTERS, 32), KNOCKS) };
     this.g.frame = { ...this.top(), k: 'hold', join: true }; this.wake(); this.save('g', 'a', 'h', 'z'); return key;
   }
   // ---- What the people here have had. Each team's devices say which questions, as QZ.seen.pack() writes them, and this link's own games are added to that
@@ -280,8 +284,15 @@ export class Room extends DurableObject {
     const g = this.g, l = choose(this.QZ, this.packs, gameOf(g.want.quiz), this.many(), this.had(), g.want.lv, this.young()); this.z = l.map(e => ({ ...e.q, id: e.id, ...(TASTE.has(kindId(e.q)) ? { x: { ...e.q.x, coin: 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 997) } } : {}) })); this.new_.add('z');
   }
 
+  // A television's first page is sent a quiz to show (telly.js)
+  show(quiz, by) { return show(this.ctx, quiz, by); }
+  // For rooms.js
+  calledBy(a) { return this.team(a.team)?.n || ''; }
+  oneRoom(i) { if (i !== undefined) { this.g.one = i; this.new_.add('g'); } return this.g.one || ''; }
+
   // ---- Coming in
   async fetch(req) {
+    if (new URL(req.url).pathname === '/tv') return wait(this.ctx, new URL(req.url));
     const no = (status, why) => new Response(why, { status }), g = this.g; if (!g) return no(410, 'over');
     this.u.joins++; const home = req.headers.get('x-home') || '', now = Date.now(); if (this.spent() || now >= g.until) { await this.shut(now >= g.until ? 'over' : 'busy'); return no(410, 'over'); }
     if (g.out.includes(home)) { this.save(); return no(403, 'out'); }
@@ -298,7 +309,10 @@ export class Room extends DurableObject {
   welcome(w) {
     const g = this.g, a = this.who(w); if (g.empty) { g.empty = 0; this.wake(); this.new_.add('g'); }
     w.send(J({ frame: g.frame, teams: this.folk(), call: false, typed: false, sides: 'people', now: Date.now(), place: a.dev + '.' + a.key, friends: this.about(w), ...(g.phase === 'play' ? { pace: this.pacing(), ...(Object.keys(g.fun || {}).length ? { fun: this.laughs() } : {}) } : {}) }));
+    this.rooms(w).catch(e => console.error(e));
   }
+  // What a screen that has just come hears about the rooms there are
+  async rooms(w) { const r = await Rooms.first(this, w); if (r) try { w.send(J({ room: { first: r } })); } catch {} }
   who(w) { return w.deserializeAttachment() || {}; }
   patch(w, o) { w.serializeAttachment({ ...this.who(w), ...o }); }
   // Every screen there is, the ones that are in, and the ones waiting outside
@@ -323,7 +337,7 @@ export class Room extends DurableObject {
   // What a page is told about the game beside its screens. host: this one began it. stand: it has passed to this one. boss: who has the say
   about(w) {
     const g = this.g, a = this.who(w), game = gameOf(g.want.quiz), idle = g.phase !== 'play', many = idle ? this.many() : this.z.length, heir = this.heir(), acts = a.host || !!a.team && a.team === heir, boss = this.boss();
-    return { by: g.by, boss, t: game.name, quiz: g.want.quiz, lv: g.want.lv, n: many, mins: minutes(game, game.turns ? many : g.want.n, g.want.slow), had: 1, ...(g.want.slow ? { slow: true } : {}), ...(idle ? { up: [this.ahead(1), this.ahead(2)], kids: g.teams.filter(t => t.y && (acts || t.id === a.team)).map(t => t.id) } : {}), more: 2, ...(acts && g.teams.length > 1 ? { room: this.together() } : {}), ...(idle && g.left !== undefined ? { left: g.left } : {}), ...(idle && acts ? { fresh: this.new_ones() } : {}), phase: g.phase, k: g.k, ...(g.phase === 'wait' ? { until: g.until } : {}), ...(a.host ? { host: true } : acts ? { stand: true } : {}), ...(acts ? { door: this.view(), ...(g.free ? { free: true } : {}) } : {}), ...(game.least ? { least: game.least } : {}), ...(game.needs ? { needs: game.needs } : {}), ...(g.no && acts ? { no: g.no } : {}), ...(Object.keys(g.likes).length ? { likes: g.teams.filter(t => g.likes[t.id]).map(t => [t.n, g.likes[t.id], t.id]) } : {}) };
+    return { ...(g.telly ? { telly: 1, by: heir ? boss : '' } : { by: g.by }), boss: g.telly && !heir ? '' : boss, t: game.name, quiz: g.want.quiz, lv: g.want.lv, n: many, mins: minutes(game, game.turns ? many : g.want.n, g.want.slow), had: 1, ...(g.want.slow ? { slow: true } : {}), ...(idle ? { up: [this.ahead(1), this.ahead(2)], kids: g.teams.filter(t => t.y && (acts || t.id === a.team)).map(t => t.id) } : {}), more: 2, ...(acts && g.teams.length > 1 ? { room: this.together() } : {}), ...(idle && g.left !== undefined ? { left: g.left } : {}), ...(idle && acts ? { fresh: this.new_ones() } : {}), phase: g.phase, k: g.k, ...(g.phase === 'wait' ? { until: g.until } : {}), ...(a.host ? { host: true } : acts ? { stand: true } : {}), ...(acts ? { door: this.view(), ...(g.free ? { free: true } : {}) } : {}), ...(game.least ? { least: game.least } : {}), ...(game.needs ? { needs: game.needs } : {}), ...(g.no && acts ? { no: g.no } : {}), ...(Object.keys(g.likes).length ? { likes: g.teams.filter(t => g.likes[t.id]).map(t => [t.n, g.likes[t.id], t.id]) } : {}) };
   }
   // Whether they are in one room: what whoever has the say has told, or whether most of them come from one address
   together() { const g = this.g; if (typeof g.want.room === 'boolean') return g.want.room; const l = this.all().map(w => this.who(w)).filter(a => a.team), n = {}; for (const a of l) n[a.home] = (n[a.home] || 0) + 1; return l.length > 1 && Math.max(...Object.values(n)) > l.length / 2; }
@@ -331,7 +345,7 @@ export class Room extends DurableObject {
   news(acts) { for (const w of this.all()) if (!acts || this.says(this.who(w))) try { w.send(J({ friends: this.about(w) })); } catch {} }
 
   async webSocketMessage(ws, text) {
-    if (!this.g) return this.drop(ws, 4010, 'over'); const a = this.who(ws), now = Date.now(); this.u.messages++; a.n++;
+    if (this.who(ws).waits) return; if (!this.g) return this.drop(ws, 4010, 'over'); const a = this.who(ws), now = Date.now(); this.u.messages++; a.n++;
     if (this.spent() || now >= this.g.until) return this.shut(now >= this.g.until ? 'over' : 'busy');
     // A link that never stops is closed
     const p = this.pace.get(ws) || { n: 60, at: now }; p.n = Math.min(60, p.n + (now - p.at) / 200) - 1; p.at = now; this.pace.set(ws, p);
@@ -346,6 +360,7 @@ export class Room extends DurableObject {
   // What one screen says. Gives back what to play next when it asks for another game
   hear(ws, a, m) {
     const g = this.g, f = m.friends;
+    if ('room' in m) return void Rooms.hear(this, ws, m.room, this.says(a)).then(() => this.g && this.save());
     // There is no call in these games, whatever a page asks for
     if (m.rtc) return void ws.send(J({ rtc: { re: m.rtc.n, error: 'off' } }));
     if (m.door && typeof m.door === 'object') return void this.keeper(a, m.door);
@@ -457,7 +472,7 @@ export class Room extends DurableObject {
   async comes(ws, m) {
     const g = this.g, place = String(m.place || ''), old = await Door.signed(g.d, sha, 'place', place); if (this.g !== g || this.gone.has(ws)) return; const a = this.who(ws);
     if (old && old !== a.dev) this.patch(ws, { dev: old, key: place.split('.')[1] }); else if (place && !old) ws.send(J({ place: a.dev + '.' + a.key, keep: 1 })); if (m.on) this.patch(ws, { on: 1 });
-    const dev = old || a.dev; if (!a.host && g.d.out[dev]) { this.drop(ws, 4003, 'out'); return this.left(); }
+    if (m.tv) this.patch(ws, { tv: 1 }); const dev = old || a.dev; if (!a.host && g.d.out[dev]) { this.drop(ws, 4003, 'out'); return this.left(); }
     if (!a.host && !Door.may(g.d, dev)) return this.shutOut(ws); if (a.door) this.letIn(ws); this.noted(ws);
   }
   told(ws) { const a = this.who(ws); ws.send(J({ door: { ...Door.told(this.g.d, a.dev, gameOf(this.g.want.quiz).name, a.home), ...(this.g.phase === 'play' ? { on: 1 } : {}) } })); }
@@ -486,7 +501,7 @@ export class Room extends DurableObject {
   webSocketClose(ws) { this.gone.add(ws); try { ws.close(1000); } catch {} const a = this.who(ws), d = this.g?.d; if (a.door && d?.asks[a.dev] && !this.outside().some(w => this.who(w).dev === a.dev)) delete d.asks[a.dev]; if (this.g) { this.left(); this.save('g'); } }
   webSocketError(ws) { return this.webSocketClose(ws); }
   // With nobody here a game that has begun soon closes. One that hasn't waits for its people
-  left() { const g = this.g; if (!this.hosts().length) { if (!g.lost) { g.lost = Date.now(); this.new_.add('g'); this.wake(); } } if (!this.all().length && g.phase !== 'wait' && !g.empty) { g.empty = Math.max(Date.now(), g.paused?.until || 0) + MOST.empty; this.new_.add('g'); this.wake(); } else { this.news(); this.hurry(); } }
+  left() { const g = this.g; if (g) Rooms.tell(this).catch(e => console.error(e)); if (!this.hosts().length) { if (!g.lost) { g.lost = Date.now(); this.new_.add('g'); this.wake(); } } if (!this.all().length && g.phase !== 'wait' && !g.empty) { g.empty = Math.max(Date.now(), g.paused?.until || 0) + MOST.empty; this.new_.add('g'); this.wake(); } else { this.news(); this.hurry(); } }
 
   // ---- The running of it. g.plan: what comes, one screen after another. g.p: where it is. g.due: when that screen has had its time. g.next: when it goes
   start() {
@@ -623,6 +638,7 @@ export class Room extends DurableObject {
   // When a team has finished with its answer, in ms, or 0 when it has none and Infinity when only Done will say
   finished(id, x) {
     if (!this.has(id, x)) return 0; const e = this.a[id]?.[x.from + x.i]; if (!e) return this.g.open; if (e.sp) return Infinity; const at = this.g.open + e.at, y = kindId(this.z[x.i]); if (e.d || x.from || PRESS.has(y)) return at; if (this.QZ.toGo(this.z[x.i], e.t)) return Infinity;
+    if (!e.w && this.QZ.allSet(this.z[x.i], e.t)) return at + SET;
     return TYPED.has(y) && !e.w ? at : SETTLE[y] === 0 ? Infinity : at + (SETTLE[y] || 4000);
   }
   // Goes on as soon as everyone has finished. Whoever is still thinking has all the time there is
@@ -786,6 +802,7 @@ async function find(env, code) {
 
 // Answers a request about these games, or gives nothing when it is about something else. json makes an answer, ip is the address and owner() says whether the owner is asking
 export async function friends(req, env, u, { json, ip, owner }) {
+  { const t = await telly(req, env, u, { json, ip, often, shut: why => { const [client, server] = Object.values(new WebSocketPair()); server.accept(); server.close(4000, why); return new Response(null, { status: 101, webSocket: client }); } }); if (t) return t; }
   const p = u.pathname, live = /^\/live\/([A-Z]{5})$/.exec(p)?.[1] || (p === '/' && u.searchParams.get('live')) || '', code = (u.searchParams.get('code') || '').toUpperCase();
   if (mine(live) && /^websocket$/i.test(req.headers.get('Upgrade') || '')) {
     // A page can't read why a link was refused, so the reason goes in the closing message. 4000 is worth another try, and 4010 isn't
@@ -812,6 +829,6 @@ export async function friends(req, env, u, { json, ip, owner }) {
   if (still('yours ' + ip)) return json({ no: 'yours' }); if (often('start ' + ip, 6)) return json({ no: 'busy' });
   const o = await purse(env).open(ip, String(b.device || ip).slice(0, 40)); if (o.no) { if (o.no === 'yours') until('yours ' + ip, o.for); return learn(o); }
   // When this fails its allowance isn't given back, as the game may be there all the same. It says so itself when it closes
-  const key = await room(env, o.code).begin({ code: o.code, until: o.until, by, want, left: o.left }); if (!key) return json({ error: 'failed' }, 500);
+  const key = await room(env, o.code).begin({ code: o.code, until: o.until, by, want, left: o.left, telly: b.telly === true }); if (!key) return json({ error: 'failed' }, 500);
   know.rooms.set(o.code, o.until); return json({ code: o.code, key });
 }

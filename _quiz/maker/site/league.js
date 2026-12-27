@@ -69,7 +69,7 @@ const pickUp=(day,set)=>list().map(x=>x.v?.h).find(h=>h?.d===day&&h.q===set)?.m|
 function played(r){if(!taken(r.day))return Promise.resolve(false);const k=r.x?r.day+'/x':r.kid?`${r.day}/${r.kid}`:r.m.length===5?r.day+'/5':r.day,was=results()[k];if(was?.sent)return Promise.resolve(false);if(!was)store(k,r);return deliver()}
 // Beginning one or joining one takes along whatever has been played this week. A child who has a device of their own takes the five
 async function enter(op,o){const as=QZ.been.who(),n=o.c?5:10,l=Object.entries(results()).filter(([,r])=>!r.kid&&!r.x&&r.m.length===n&&taken(r.day)),x=await ask(op,{...o,...(op==='join'?{w:1}:{}),...(l.length?{rs:l.map(([,r])=>wire(r))}:{})});if(!x.no&&!x.waits)within(as,()=>{for(const [k,r] of l)store(k,{...r,had:1,sent:1})});return x}
-const HERE=()=>location.origin+new URL('.',location.href).pathname.replace('/grifflix/quizzes/','/quizzes/')+'solo.html',link=(l,v='')=>`${HERE()}#l=${l.id}${l.j}${v}`,site=()=>HERE().replace(/solo\.html$/,'');
+const HERE=()=>QZ.home()+'solo.html',link=(l,v='')=>`${HERE()}#l=${l.id}${l.j}${v}`,site=()=>HERE().replace(/solo\.html$/,'');
 // How a day went, as far as this person may know: {person: {s, m, q, a, r, w, b, l}}
 const dayIn=(v,d)=>v&&(d===v.day?v.got:v.days?.[d])||null;
 // This person's result of a day as it was counted, wherever they played it: the first go stands

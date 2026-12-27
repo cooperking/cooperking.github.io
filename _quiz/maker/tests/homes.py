@@ -2,7 +2,8 @@
 # One command: python3 maker/tests/homes.py. QUIZ_KIT: the folder with kit.py, which says where the local copy is. The stand-in for the video service has to be running. SHOTS: where to put pictures of every step, if anywhere
 import json,os,subprocess,sys,time
 KIT=os.environ.get('QUIZ_KIT') or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));sys.path.insert(0,KIT)
-from kit import *;from mates import join
+from kit import *;from mates import join;from houses import house,at
+PORT=int(API.rsplit(':',1)[1])
 SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t,more=''):
     print('ok ' if v else 'NO ',t,'' if v else more,flush=True)
@@ -30,14 +31,15 @@ code,key=newquiz(prank={'on':True,'name':'Alex','want':'I need a biscuit too.'})
 with sync_playwright() as pw:
     b=pw.chromium.launch(args=CAMS)
     # mine: the quizzes this browser has the keys of. beside: a page whose browser this is another tab of
-    def go(url,w,h,tv=False,mine=None,beside=None,signed=True):
+    def go(url,w,h,tv=False,mine=None,beside=None,signed=True,lives='the television’s'):
         if beside:x=beside.context.new_page();x.set_viewport_size({'width':w,'height':h});x.set_default_timeout(90000);x.on('pageerror',lambda e:ok(False,'no page has an error',str(e)[:300]))
         else:x=page(b,'about:blank',w,h,tv=tv,signed=signed)
         if mine:x.add_init_script("try{localStorage.getItem('quiz-maker-mine')||localStorage.setItem('quiz-maker-mine',%s)}catch{}"%json.dumps(json.dumps([{'code':mine[0],'key':mine[1],'title':'Mine'}])))
+        if not beside:at(x.context,house(PORT,lives))
         x.add_init_script(HOOK);x.goto(B+url);x.wait_for_timeout(800);x.on('dialog',lambda d:d.accept());return x
     # The Smiths are guests. The Joneses made the quiz, and play in another tab of the browser that has its controls. Taid is signed in and has made a quiz of his own
-    run=go(f'run.html#{code}-{key}',1280,800,mine=(code,key));homes={'Smiths':((390,844),{'signed':False}),'Joneses':((1280,800),{'beside':run}),'Taid':((820,1180),{'mine':newquiz(title='Another')})};P={}
-    for n,(s,o) in homes.items():P[n]=go('#'+code,*s,**o);join(P[n],n,True)
+    run=go(f'run.html#{code}-{key}',1280,800,mine=(code,key),lives='Joneses');homes={'Smiths':((390,844),{'signed':False}),'Joneses':((1280,800),{'beside':run}),'Taid':((820,1180),{'mine':newquiz(title='Another')})};P={}
+    for n,(s,o) in homes.items():P[n]=go('#'+code,*s,lives=n,**o);join(P[n],n,True)
     tv=go('#'+code,960,540,True);press(tv,'[data-w=here]:visible,#in:visible');said={};stood=0;last=None;seen=[];did=set()
     for n,x in P.items():everyone(x,2,f'{n}: hears and sees the other two homes before it starts')
     for step in range(120):

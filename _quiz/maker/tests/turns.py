@@ -118,7 +118,14 @@ def teams(b):
     # Everybody passes it on
     u=upnow(G);G[u].click('#notme');v=upnow(G,6000,u);G[v].click('#notme');until(a,'Swimming',9000);ok(True,'both teams pass it on: the answer, and on it goes');shot('teams3',P)
 
-TESTS=dict(drawing=drawing,two=two,about=about,teams=teams)
+def remotes(b):
+    "Two televisions with remotes and nobody on a phone: whoever is up draws with the arrows, and the other guesses with the letters"
+    code,key=quiz([Z('What are they drawing?','sketch',{'secret':'Snowman'}),Z('What are they doing?','act',{'secret':'Flying a kite'})],auto={'on':True,'read':3,'tell':3});r=page(b,'guide.html',1100,720);r.evaluate("c=>localStorage.setItem('quiz-along-'+c+'-chosen','1')",code);r.goto(B+f'run.html#{code}-{key}');r.wait_for_selector('#next');G=dict(Cat=phone(b,code,'Cat',True),Dan=phone(b,code,'Dan',True));r.click('#next')
+    u=upnow(G);o=next(w for w in G if w!=u);x=G[u];x.wait_for_timeout(500);ok(x.evaluate("document.activeElement.id")=='ready','the highlight is on I’m ready');shot('remotes1',G);x.keyboard.press('Enter');x.wait_for_selector('.y-paper');x.wait_for_timeout(600);ok(x.evaluate("document.activeElement.classList.contains('y-paper')"),'then on the paper');ok(x.evaluate("(()=>{const s=document.getElementById('sheet').getBoundingClientRect(),t=document.querySelector('.y-tools').getBoundingClientRect();return t.bottom<=s.bottom+2})()"),'with the colours in sight')
+    for k in ('Enter','Enter',*['ArrowRight']*9,*['ArrowDown']*6,'Enter'):x.keyboard.press(k)
+    G[o].wait_for_selector('#root .y-art path',timeout=6000);ok(True,'the other sees it');shot('remotes2',G);G[o].keyboard.type('snowman');G[o].keyboard.press('Enter');until(x,'Snowman',9000);u2=upnow(G);ok(u2==o,'then the other is up')
+
+TESTS=dict(drawing=drawing,two=two,about=about,teams=teams,remotes=remotes)
 if __name__=='__main__':
     with sync_playwright() as pw:
         for n in sys.argv[1:] or TESTS:

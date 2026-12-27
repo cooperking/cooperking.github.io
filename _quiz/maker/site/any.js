@@ -5,7 +5,7 @@ const {esc,API}=QZ,BOX=document.getElementById('solo'),[,CODE,KEY]=/^#?([A-Z]{5}
 const safe=(f,no)=>{try{return f()??no}catch{return no}},STORE='quiz-any-'+code,mine=()=>safe(()=>JSON.parse(localStorage.getItem(STORE)),null)||{},keep=o=>safe(()=>localStorage.setItem(STORE,JSON.stringify(o)));
 const num=n=>String(Math.round(n*10)/10).replace(/\.5$/,'½').replace(/^0½/,'½'),many=(n,a,b=a+'s')=>`${n} ${n===1?a:b}`,and=l=>l.length<2?l.join(''):`${l.slice(0,-1).join(', ')} and ${l[l.length-1]}`;
 const nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'),day=ms=>new Date(ms).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}),clock=ms=>new Date(ms).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true}).replace(':00','').replace(':','.').replace(/\s/,''),when=ms=>`${day(ms)} at ${clock(ms)}`;
-const home=()=>new URL('./',location.href).href.split(/[?#]/)[0],link=()=>`${home()}any.html#${code}`;
+const home=()=>QZ.home(),link=()=>`${home()}any.html#${code}`;
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 // Asks the service. Tries again twice before giving up; a refusal comes back as {error}
 async function ask(op,b={}){

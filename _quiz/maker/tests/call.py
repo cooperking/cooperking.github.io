@@ -151,9 +151,9 @@ def oldTv(b):
     t=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','site','call.js')).read()
     ok(not re.search(r"\.at\(|findLast|structuredClone|hasOwn|toSorted|toSpliced|toReversed|groupBy|AbortSignal\.|randomUUID|\bstatic\{|\bawait import",t),'newer methods')
     code,key,(a,c,d)=trio(b)
-    x=page(b,'about:blank',960,540,tv=True);x.add_init_script(HOOK+";delete Array.prototype.at;delete String.prototype.at;delete Object.hasOwn;delete window.structuredClone;delete HTMLMediaElement.prototype.setSinkId;delete navigator.audioSession");x.goto(B+'?tv=1#'+code);x.wait_for_timeout(900)
+    from houses import house,at;x=page(b,'about:blank',960,540,tv=True);at(x,house(int(API.rsplit(':',1)[1]),'the television’s'));x.add_init_script(HOOK+";delete Array.prototype.at;delete String.prototype.at;delete Object.hasOwn;delete window.structuredClone;delete HTMLMediaElement.prototype.setSinkId;delete navigator.audioSession");x.goto(B+'?tv=1#'+code);x.wait_for_timeout(900)
     x.locator('[data-w=here]:visible,#in:visible').first.click(force=True);x.wait_for_timeout(500)
-    if x.locator('#tname').is_visible():x.fill('#tname','Mair');x.press('#tname','Enter')
+    if x.locator('#tname').is_visible():x.focus('#tname');x.keyboard.type('Mair');x.click('#tkeys [data-k=done]')
     until(x,hears(3),'three voices on a TV');until(x,sees(3),'three pictures on a TV')
     a.evaluate("()=>CALL.mic()");x.wait_for_timeout(500);ok(x.evaluate("()=>CALL.state.people.some(p=>!p.mic)"),'a microphone off is shown')
 @test
@@ -180,13 +180,13 @@ def many(b):
 # Everyone in one page, each with a link, a call and pictures of their own, so that a busy computer can keep up. talk: whether the quiz says it uses team talk
 ROOM=r"""async([code,key,l])=>{
   const m=navigator.mediaDevices,g=m.getUserMedia.bind(m);window.room={};
-  // A small picture that changes twice a second, in place of the camera
+  // Whoever is in a team says yes to the next one who asks to join it. A small picture that changes twice a second is in place of the camera
   const small=()=>{const c=document.createElement('canvas');c.width=64;c.height=48;const x=c.getContext('2d');let k=0;setInterval(()=>{x.fillStyle=k++%2?'#a33':'#3a3';x.fillRect(0,0,64,48)},500);return c.captureStream(2).getVideoTracks()[0]};
   m.getUserMedia=async w=>{const s=w.audio?await g({audio:w.audio}):new MediaStream();if(w.video)s.addTrack(small());return s};
   window.enter=async(n,team,o={})=>{
     const me=room[n]={sent:[],log:[],team:''},w=me.ws=new WebSocket(QZ.API.replace(/^http/,'ws')+'/live/'+code);await new Promise(y=>{w.onopen=y});me.say=x=>w.send(JSON.stringify(x));
     me.box=document.createElement('div');document.body.append(me.box);const c=me.call=QuizCall({code:code+n,send:x=>{me.sent.push(x.rtc.op);me.say(x)},box:me.box,loud:()=>false,boss:()=>!!o.host});
-    const got=new Promise(y=>{w.onmessage=e=>{const x=JSON.parse(e.data);if(x.rtc)return c.hear(x.rtc);if(x.team)me.team=x.team.id;me.log.push(x);if(x.team||x.host)y()}});if(o.host)me.say({key});else if(team)me.say({join:{n:team}});if(o.host||team)await got;
+    const got=new Promise(y=>{w.onmessage=e=>{const x=JSON.parse(e.data);if(x.rtc)return c.hear(x.rtc);for(const p of x.wants||[])me.say({wants:{yes:p.id}});if(x.team)me.team=x.team.id;me.log.push(x);if(x.team||x.host)y()}});if(o.host)me.say({key});else if(team)me.say({join:{n:team}});if(o.host||team)await got;
     c.up(true);await c.start({name:n,media:!o.tv,tv:o.tv});
   };
   // Whose voices come out of someone's speakers. any: whatever reaches them at all, which is what a page that had been tampered with could listen to

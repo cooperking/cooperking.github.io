@@ -4,7 +4,7 @@ const {esc}=QZ,HOME='https://cooperking.github.io/quizzes/';
 // The address people type, without what a browser adds by itself. QUIZ_HOME, where a page has it, is the one to give them
 const short=u=>u.replace(/^https?:\/\//,'').replace(/[?#].*$/,'').replace(/\/$/,'');
 const site=()=>window.QUIZ_HOME||(/^https:/.test(location.protocol)&&!/^localhost|^127\./.test(location.hostname)?new URL('./',location.href).href.split(/[?#]/)[0].replace(/grifflix\/quizzes\/$/,'quizzes/'):HOME);
-const link=code=>site()+'#'+code;
+const link=(code,room)=>site()+(room?'?r='+room:'')+'#'+code;
 const time=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true}).replace(':00','').replace(':','.').replace(/\s/,'');
 const day=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
 // The clock's own name, so that people in other countries can work out theirs
@@ -15,6 +15,8 @@ const message=(z,code)=>`${z.title||'Quiz'}${+z.when>Date.now()?`: ${starts(+z.w
 const big=code=>`<b class="j-code" aria-label="${esc(code.split('').join(' '))}">${esc(code)}</b>`;
 // Fills a screen: scan, or type the address and the code. o: title, when, answers
 const screen=(code,o={})=>`<div class="j-in"><div class="j-qr">${QZ.qr(link(code))}</div><div class="j-words"><h1>${esc(o.title||'Join the quiz')}</h1><ol><li><i>1</i><span>Point a phone’s camera at the square${o.print?'':', and press the link'}</span></li><li class="j-or"><i>or</i><span>Go to <b>${esc(short(site()))}</b> and type the code</span></li><li><i>2</i><span>${o.sides?'Type your name':'Type a name for your team'}</span></li></ol><p>The code is</p>${big(code)}${+o.when>0&&o.when>Date.now()-36e5?`<p class="j-when">${esc(starts(+o.when))}</p>`:''}</div></div>`;
+// The same on a television that shows a quiz to the room it is in, for somebody across the room. note: words under it. Who is in goes into .j-here
+const tv=(code,o={})=>`<div class="j-in j-tv"><div class="j-qr">${QZ.qr(link(code,QZ.inRoom))}</div><div class="j-words"><h1>${esc(o.title||'Quiz')}</h1><p class="j-do">Point a phone’s camera at the square to play</p><p class="j-or_">or go to <b>${esc(short(site()))}</b> and type</p>${big(code)}<p class="j-note">${esc(String(o.note||'').trim())}</p><div class="j-here"></div></div></div>`;
 const page=(z,code,print)=>`join.html${print?'?print=1':''}#${code}${encodeURIComponent(JSON.stringify({title:z.title,when:+z.when||0,theme:QZ.looks?.of?.(z)??z.theme,sides:z.sides&&z.sides!=='teams'?1:0}))}`;
 // Everything for inviting people, in a dialog: the message, the page and the screen
 function panel(dlg,z,code){
@@ -24,5 +26,5 @@ function panel(dlg,z,code){
   on('#j-copy').onclick=copy(on('#j-copy'),()=>t.value);on('#j-link').onclick=copy(on('#j-link'),()=>link(code));if(share)on('#j-share').onclick=()=>navigator.share({text:t.value}).catch(()=>{});on('#j-no').onclick=()=>dlg.close();
   if(!dlg.open)dlg.showModal();on('#j-copy').focus();
 }
-QZ.join={link,site,short,message,screen,panel,page,starts};
+QZ.join={link,site,short,message,screen,tv,panel,page,starts};
 }

@@ -306,6 +306,8 @@ const O='https://quiz-maker.cooperking.workers.dev';
 const API=window.QUIZ_API||O;
 const FILM='https://quiz-live.cooperking.workers.dev/c/';
 const HOME='https://cooperking.github.io/quizzes/';
+// The address that people are given, whichever one this page is at: QUIZ_HOME, where a page has it, or the page's own folder
+const home=()=>window.QUIZ_HOME||new URL('./',document.baseURI).href.split(/[?#]/)[0].replace('/grifflix/quizzes/','/quizzes/');
 // The address of a picture, sound or clip. The pictures of the ready-made questions are files of the pages (build.py), and have pic- in front of their names. pass: what the service gave this page to open those of a quiz with
 const passes={},pass=(code,t)=>{if(t)passes[code]=t;return passes[code]};
 const src=(code,m)=>m.k==='pic'&&/^pic-[a-z0-9]+$/.test(m.id)?`pictures/${m.id}.svg`:m.k==='film'?(/^\d\d$/.test(m.id)?FILM+m.id+'.mp4':''):/^[A-Z]{5}$/.test(code)&&/^[a-z0-9]{20}$/.test(m.id)?`${API}/m/${code}/${m.id}${passes[code]?'?t='+passes[code]:''}`:'';
@@ -354,7 +356,7 @@ function insides(f,code){
   // A page with the controls says what to do beside them
   if(f.both&&!f.ans&&(f.phase||'ask')==='ask'&&QZ.guide&&['draw','line','show','bluff','likely','poll','rather','would'].includes(f.y))return{h:'',told:false};
   // f.ctx is what the page knows of its own team: whether its controls are on this screen, whether it is up, and the words it was sent
-  const phase=f.phase||'ask',base={tv:document.body.classList.contains('tv'),small:innerWidth<=700,code,phase,open:+f.at||undefined,teams:f.teams||[],act:f.act,buzzed:f.buzz?.who||'',typed:!!f.buzz?.typed,v:own(f.v)||Array.isArray(f.v)?f.v:undefined,seed:f.rid,...(own(f.ctx)?f.ctx:{}),...(f.both?{both:true}:{}),...(f.voting?{voting:true}:{})};const d=f.d??{},v=base.v,r=f.ans?f.r??{}:undefined;
+  const phase=f.phase||'ask',base={tv:document.body.classList.contains('tv'),small:innerWidth<=700,code,phase,open:+f.at||undefined,teams:f.teams||[],act:f.act,...(Array.isArray(f.back_)?{back:f.back_}:{}),buzzed:f.buzz?.who||'',typed:!!f.buzz?.typed,v:own(f.v)||Array.isArray(f.v)?f.v:undefined,seed:f.rid,...(own(f.ctx)?f.ctx:{}),...(f.both?{both:true}:{}),...(f.voting?{voting:true}:{})};const d=f.d??{},v=base.v,r=f.ans?f.r??{}:undefined;
   const draw=(r,x)=>attempt(()=>k.html?.(d,r,{...base,...x}));
   // What a team votes on is on its buttons, so the screen above them shows only what the buttons don't
   if(f.voting&&v&&!r){const less=draw(r,{v,small:true});if(!/<(svg|img|canvas)/.test(less))return{h:less,told:false}}
@@ -365,7 +367,7 @@ const HAND='<svg class="hand" viewBox="0 0 100 100" aria-hidden="true"><path d="
 // What somebody who buzzed first typed, when it was wrong or there was nothing
 const NOPE=(x,bare)=>(bare?'':x.n+' ')+(x.pass?'didn’t know.':x.v?`said “${x.v}”. Not that.`:'ran out of time.');
 // The strip where the answer goes also says who is to do something: who buzzed, whose turn it is, or that a stake is wanted
-const VOTE={bluff:'Which one is true?',fib:'Which one is the fib?',sketch:''};
+const VOTE={free:'Which is the best answer?',bluff:'Which one is true?',fib:'Which one is the fib?',sketch:''};
 function calling(f,own){
   // A page with a buzzer or votes of its own says it there
   if(f.ans||f.voting||f.ctx&&f.buzz)return'';const b=f.buzz,a=f.act,say=(c,big,small,i='')=>`<div class="call ${c}" role="status">${i}<div><b>${esc(big)}</b>${small?`<span>${esc(small)}</span>`:''}</div></div>`;
@@ -375,7 +377,8 @@ function calling(f,own){
   if(b?.on&&(!own||b.out?.length))return say('ready','Buzz when you know',b.said?NOPE(b.said):b.out?.length?`${many(b.out.length,'team is','teams are')} out of this one`:'',HAND);
   // Nobody is left to buzz
   if(b?.said&&!b.on)return say('who',b.said.n,NOPE(b.said,true),HAND);
-  return f.phase==='vote'&&!f.quiet&&VOTE[f.y]!==''?say('vote',VOTE[f.y]||'Vote for your favourite',VOTE[f.y]?'':'Not your own'):'';
+  // On a television the line at its foot says it, and what there is to choose from has the room
+  return f.phase==='vote'&&!f.quiet&&VOTE[f.y]!==''&&!document.body.classList.contains('tv')?say('vote',VOTE[f.y]||'Vote for your favourite',VOTE[f.y]?'':'Not your own'):'';
 }
 // How many had it right, and who was quickest
 // topped: the kind's own part says who got it all
@@ -404,7 +407,7 @@ let jokes=null;
 const pairs=l=>(Array.isArray(l)?l:[]).map(j=>Array.isArray(j)?j:[j?.q,j?.a]).filter(([q,a])=>q&&a).map(j=>j.map(String));
 function joke(){const all=jokes||JOKES.flatMap((j,i)=>OWNJOKES[look]?.[i]?[OWNJOKES[look][i],j]:[j]),n=Math.floor(Date.now()/18000),[q,a]=all[n%all.length];return{q,a:Date.now()%18000>7000?a:'',n}}
 function hold(f,code,o){
-  if(f.join==='big'&&QZ.join&&innerWidth>700&&/^[A-Z]{5}$/.test(code||''))return`<main id="hold" class="joining ${o.cls||''}">${o.wipe||''}${scene()}${QZ.join.screen(code,{title:f.title,when:f.when,sides:f.sides})}</main>`;
+  if(f.join==='big'&&QZ.join&&innerWidth>700&&/^[A-Z]{5}$/.test(code||''))return`<main id="hold" class="joining ${o.cls||''}">${o.wipe||''}${scene()}${f.tv?QZ.join.tv(code,{title:f.title,note:f.tv}):QZ.join.screen(code,{title:f.title,when:f.when,sides:f.sides})}</main>`;
   // A quiz with jokes of its own tells those
   {const l=pairs(f.jokes);jokes=l.length?l:null}
   const t=theme(f.theme),back=f.back,when=!back&&+f.when>0?+f.when:0,j=joke(),link=f.join&&/^[A-Z]{5}$/.test(code||''),c3=mix(t.sky[2],t.sky[0],.62);
@@ -415,7 +418,7 @@ ${t.lights.length?`<div class="lights" aria-hidden="true">${[0,1].map(k=>`<div>$
 ${scene()}<div class="hill"></div>
 <div class="toys" aria-hidden="true">${rep(6,i=>`<i style="--x:${[2,87,9,72,94,64][i]}%;--y:${[2,70,75,7,72,1][i]}%;--d:${17+i*5%11}s;--w:-${i*4+2}s"><svg viewBox="0 0 100 100">${toys[i%3]}</svg></i>`)}</div>
 <div class="hello"><div class="say"><h1>${back?'Back soon':'You’re in!'}</h1><p class="sub">${back?'We’re having a short break.':when?esc(starts(when)):'We’ll start when everyone’s here.'}</p>${when?`<div class="until ${/^[\d:]+$/.test(left(when))?'':'wordy'}" role="timer" data-when="${when}">${left(when)||'Any moment now'}</div>`:''}<div class="joke"><p class="jq">${esc(j.q)}</p><p class="ja">${esc(j.a)}</p></div></div>
-${link?`<aside class="scanme">${qr(HOME+'#'+code)}<p>Scan to join on a phone</p><b>${esc(code)}</b></aside>`:''}</div><p class="caught" aria-hidden="true">${caught?`${caught} popped`:''}</p></main>`;
+${link?`<aside class="scanme">${qr((window.QUIZ_HOME||HOME)+'#'+code)}<p>Scan to join on a phone</p><b>${esc(code)}</b></aside>`:''}</div><p class="caught" aria-hidden="true">${caught?`${caught} popped`:''}</p></main>`;
 }
 // The leaderboard. Rows carry where they were, so they can move from there
 function board(f,o){
@@ -545,7 +548,7 @@ function shrink(e,over,min){
 function roomy(q,tv,crowd){
   const h=$1('h2',q),qt=$1('.qt',q),kb=$1('.kb',q),kf=$1('.kf',q),phone=!tv&&innerWidth<=700,set=(e,n,v)=>e.style.setProperty(n,v),wide=()=>h.scrollWidth>h.clientWidth+1;
   q.classList.remove('spill','rolls','light','near','aside');kf.classList.remove('scaled');kf.style.transform=kf.style.width=h.style.width='';set(q,'--k',1);
-  const H=q.clientHeight,fig=$1('figure,#spot',q),aside=!fig&&H<340&&q.clientWidth>H*2.2&&!!$1('li,img,svg,.y-pass,.y-letters,.y-bones',kf);q.classList.toggle('aside',aside);const stacked=fig&&qt.offsetTop>fig.offsetTop+20,part=H*(stacked?.3:aside?1:$1('.y-lies',kf)&&!q.closest('.unfolds')?phone?.2:.27:.42),px=parseFloat(getComputedStyle(h).fontSize)||30,least=Math.min(1,(tv?24:18)/px);
+  const H=q.clientHeight,fig=$1('figure,#spot',q),aside=!fig&&H<340&&q.clientWidth>H*2.2&&!!$1('li,img,svg,.y-pass,.y-letters,.y-bones',kf)&&!$1('.y-wall.y-pics',kf);q.classList.toggle('aside',aside);const stacked=fig&&qt.offsetTop>fig.offsetTop+20,part=H*(stacked?.3:aside?1:$1('.y-lies',kf)&&!q.closest('.unfolds')?phone?.2:.27:.42),px=parseFloat(getComputedStyle(h).fontSize)||30,least=Math.min(1,(tv?24:18)/px);
   for(let k=1;k>least&&(qt.offsetHeight>part||wide());){k=Math.max(least,k*.93);set(q,'--k',k.toFixed(3))}
   const W=kb.clientWidth,R=kb.clientHeight;if(!W||R<20){q.classList.add('spill');return}
   const u=Math.min(W*(fig&&!stacked?.16:.1),R*.3,150),low=tv?22:16,over=()=>kf.scrollHeight>R+1||kf.scrollWidth>W+1;
@@ -596,6 +599,8 @@ function fitting(){
     const h=$1('h2',q),tx=$1('.qt',q),o=$1('.opts',q),fig=$1('figure,#spot',q),stacked=fig&&getComputedStyle(q).gridTemplateColumns.trim().split(' ').length<2;
     const room=()=>q.clientHeight*(stacked&&!q.classList.contains('bonus')?.62:1),wide=()=>!!h&&h.scrollWidth>h.clientWidth+1||(o&&[...o.querySelectorAll('span')].some(s=>s.scrollWidth>s.clientWidth+1));
     q.style.removeProperty('--k');const px=e=>e?parseFloat(getComputedStyle(e).fontSize):99,base=Math.min(px(h),px(o)),least=n=>Math.min(1,n/base);
+    // The badge with the number is never taller than there is room for
+    const no_=$1('.n:not(.eg)',q);if(no_){no_.style.fontSize='';const r=room()*.86;if(no_.offsetHeight>r&&r>30)no_.style.fontSize=(parseFloat(getComputedStyle(no_).fontSize)*r/no_.offsetHeight).toFixed(1)+'px'}
     const run=(over,min)=>{q.style.removeProperty('--k');for(let k=1;k>min&&over();){k*=.93;q.style.setProperty('--k',k.toFixed(3))}};
     run(()=>tx.offsetHeight>room()||wide(),least(tv?18:17));
     // Where there is room to spare the words take it, up to the size they have on a screen of their own
@@ -697,7 +702,7 @@ const looks={
     w.lastElementChild.onclick=()=>{delete z.look;change?.();looks.edit(box,z,change);box.querySelector('button')?.focus()};draw();
   }
 };
-window.QZ=Object.assign(window.QZ||{},{looks,nope:NOPE,THEMES,theme,wear,art,ART,ART_NAMES,esc,hue,id,blank,blankR,blankQ,media,filled,each,ruled,ready,src,pass,render,API,PLATE,REACT,qr,tones,shrink,contrast,mix,clear,cards,lookOf:sceneOf,LETTERS,scene:drawing,badge:(k,c)=>badge(sceneOf(k),c),toys:k=>TOYS[sceneOf(k)]});
+window.QZ=Object.assign(window.QZ||{},{looks,nope:NOPE,THEMES,theme,wear,art,ART,ART_NAMES,esc,hue,id,blank,blankR,blankQ,media,filled,each,ruled,ready,src,pass,render,API,home,PLATE,REACT,qr,tones,shrink,contrast,mix,clear,cards,lookOf:sceneOf,LETTERS,scene:drawing,badge:(k,c)=>badge(sceneOf(k),c),toys:k=>TOYS[sceneOf(k)]});
 // The opening show's clock, in seconds: PRE of quiet for words before the music, SHORT where the short one begins in it, END where the dancing does
 // The other openings, by the name kept in intro.show, and the pretend restarts, by the one in prank.show. n: its name. d: what it does. end: when it has finished, in seconds
 {const PRE=25.8,END=PRE+33.6,SHORT=17.6,SHOWS={launch:{n:'Lift-off',d:'Every round is checked, ten seconds are counted, and a rocket goes up.',end:42.5},film:{n:'Silent film',d:'A flickering film with a piano, and a card for every round.',end:38.5},news:{n:'The news',d:'Headlines about every round, then the weather.',end:41.4}},

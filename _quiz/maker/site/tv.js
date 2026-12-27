@@ -179,6 +179,13 @@ function towards(from,k,list){
   }
   return best;
 }
+// Among the things that belong together, such as the words to choose from: up and down go to the next row there is, wherever in it is nearest, and left and right go along the row and on to the next one. Nothing when there is no more that way
+function among(from,k,list){
+  const box=e=>e.getBoundingClientRect(),r=box(from),v=k==='ArrowUp'||k==='ArrowDown',s=k==='ArrowDown'||k==='ArrowRight'?1:-1,mid=q=>(q.left+q.right)/2,l=list.filter(b=>b!==from).map(b=>({b,q:box(b)})),row=(q,z)=>Math.min(q.bottom,z.bottom)-Math.max(q.top,z.top)>Math.min(q.height,z.height)*.5;
+  if(!v){const on=l.filter(x=>row(x.q,r)),to=on.filter(x=>(mid(x.q)-mid(r))*s>4).sort((a,b)=>(mid(a.q)-mid(b.q))*s)[0];if(to||!on.length)return to?.b||null}
+  const all=l.filter(x=>s>0?x.q.top>=r.bottom-6:x.q.bottom<=r.top+6);if(!all.length)return null;const edge=x=>s>0?x.q.top:-x.q.bottom,first=all.reduce((a,b)=>edge(b)<edge(a)-.5?b:a),next=all.filter(x=>row(x.q,first.q));
+  return next.sort(v?(a,b)=>Math.max(0,a.q.left-r.right,r.left-a.q.right)*4+Math.abs(mid(a.q)-mid(r))-Math.max(0,b.q.left-r.right,r.left-b.q.right)*4-Math.abs(mid(b.q)-mid(r)):(a,b)=>(a.q.left-b.q.left)*s)[0].b;
+}
 // Moves the page so that the highlight is on it, with room for its ring
 function sight(e){
   if(!e?.isConnected||e===document.body)return;const room=16;
@@ -205,5 +212,5 @@ function sofa(main,leave){
   addEventListener('scroll',end);main.addEventListener('toggle',()=>setTimeout(end),true);out.focus({preventScroll:true});scrollTo(0,0);setTimeout(end,300);
 }
 if(document.body.classList.contains('tv'))document.addEventListener('focusin',e=>{const t=e.target;sight(t);requestAnimationFrame(()=>{if(document.activeElement===t)sight(t)})});
-Object.assign(QZ,{pad:{keys,open,shut,finish,takes,own,check,state,still,move,words,start,lone,bring:(i,wait)=>!!bring_?.(i,wait),given:i=>i===given,isOpen:()=>!!box,box:()=>box,at:()=>at(),key:()=>now?.key,since:()=>Date.now()-last},towards,sight,sofa});
+Object.assign(QZ,{pad:{keys,open,shut,finish,takes,own,check,state,still,move,words,start,lone,bring:(i,wait)=>!!bring_?.(i,wait),given:i=>i===given,isOpen:()=>!!box,box:()=>box,at:()=>at(),key:()=>now?.key,since:()=>Date.now()-last},towards,among,sight,sofa});
 }

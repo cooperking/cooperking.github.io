@@ -1,6 +1,6 @@
 # Moving to griffquiz.com. python3 maker/tests/move.py [part of a proof's name]: both addresses under their real names (addresses.py), in a real browser
 import json,os,re,sys,time,urllib.parse;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from addresses import *
+from addresses import *;from houses import square
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,KIT)
 import kit   # waits for this test's turn on the machine
@@ -99,6 +99,34 @@ def ways(a,b):
     # The live link refused at griffquiz.com: the next try goes to the service's own name
     s2=Seen(b);q=s2.c.new_page();socks=[];q.on('websocket',lambda w:socks.append(w.url));q.add_init_script("const W=WebSocket;window.WebSocket=function(u,...x){if(/griffquiz/.test(u))u='wss://griffquiz.com/nothing-here';return new W(u,...x)};Object.assign(window.WebSocket,{prototype:W.prototype})")
     s2.go(NEW+'check.html',500,q);r=q.evaluate("c=>new Promise(y=>{const n=()=>{const l=QuizLink(QUIZ_API,c,'web');l.onmessage=()=>{y(l.way);l.close()};l.onclose=()=>setTimeout(n,200)};n();setTimeout(()=>y('nothing'),15000)})",c);ok(r=='web' and any('quiz-maker.cooperking.workers.dev/?live=' in u for u in socks),'when the live link is refused there, the service’s own name is tried',(r,socks[-4:]));s.c.close();s2.c.close()
+
+@proof('one address is given')
+def given(a,b):
+    c,k=quiz(a,wait=True);telly=Seen(b,960,540,'Mozilla/5.0 (Linux; Android 9; AFTMM) AppleWebKit/537.36 Chrome/120 QUIZTV/1');tv=telly.go(OLD,2500);t=tv.inner_text('body');ok('griffquiz.com' in t and 'cooperking' not in t,'the television app, which opens the old address, says griffquiz.com',t[:300]);u=square(tv);ok(re.fullmatch(re.escape(NEW)+'#tv=[A-Z]{5}',u),'and so does its square',u);telly.shot(tv,'given-tv')
+    one=Seen(b,390,844);p=one.go(u,1500);p.fill('.telly-p form input',c);p.click('.telly-p form button');tv.wait_for_selector('#hold.joining .j-qr svg',timeout=20000);tv.wait_for_timeout(500);v=square(tv);ok(re.fullmatch(re.escape(NEW)+r'\?r=\w{6}#'+c,v),'a phone at griffquiz.com sends it a quiz, and the square of that is at griffquiz.com as well',v);ok(tv.url.startswith(OLD) and 'cooperking' not in tv.inner_text('body'),'while the television’s own page stays where its app can open it',tv.url);telly.shot(tv,'given-tv-quiz')
+    two=Seen(b,390,844);q=two.go(v,1500);q.fill('#tname','Ann');q.click('#in:visible');q.wait_for_timeout(1500);three=Seen(b,390,844);r=three.go(f'{OLD}#{c}',1500);r.fill('#tname','Bob');r.click('#in:visible');tv.wait_for_function("()=>[...document.querySelectorAll('.j-here li')].map(e=>e.innerText).sort().join()==='Ann,Bob'",timeout=15000);ok(True,'somebody with a link from before, at the old address, is in the same quiz')
+    m=Seen(b);put(m,OLD,{'quiz-maker-mine':json.dumps([{'code':c,'key':k,'title':'The move'}])});p=None
+    for n in(f'edit.html?at=share#{c}-{k}',f'run.html#{c}-{k}',f'join.html#{c}','','solo.html','guide.html','television.html','quick-players.html','quick-quizmasters.html','technical.html'):
+        if p:p.goto('about:blank')
+        p=m.go(OLD+n,1500,p);t=p.evaluate("()=>document.body.innerText+' '+[...document.querySelectorAll('textarea,input')].map(e=>e.value).join(' ')");ok('cooperking' not in t,f'{n.split("#")[0] or "the home page"}, at the old address: the old one isn’t in its words',re.findall('.{40}cooperking.{40}',t));ok(p.url.startswith(OLD),'and it stays there',p.url)
+    p.goto(f'{OLD}edit.html?at=share#{c}-{k}');p.wait_for_timeout(1500);ok(f'{NEW}#{c}' in p.input_value('#inv') and square(p)==f'{NEW}#{c}','the message to send and its square have griffquiz.com',p.input_value('#inv'))
+    for s in(telly,one,two,three,m):ok(not s.wrong,'no page has an error',s.wrong);s.c.close()
+
+@proof('the television app at either address')
+def app(a,b):
+    # The app from before opens the old address and nothing else. The next one opens griffquiz.com, keeps both, and says 2
+    UA='Mozilla/5.0 (Linux; Android 9; AFTMM) AppleWebKit/537.36 Chrome/90.0 QUIZTV/';had={'quiz-last':'BADEN','quiz-telly':json.dumps('abc123'),'quiz-solo-leagues':json.dumps([{'id':'famfamfa','j':'secret','v':{'id':'famfamfa','p':[]}}])}
+    for v,at in((1,OLD),(2,NEW),(1,NEW)):
+        c,k=quiz(a,wait=True,plays=True);s=Seen(b,960,540,UA+str(v));put(s,OLD,had)
+        tv,w=follow(s,at);tv.wait_for_selector('.t-five b',timeout=20000);tv.wait_for_timeout(400);got=kept(tv);name=f'an app that says {v}, at {at.split("//")[1]}'
+        ok(tv.url==at and all(u.startswith((OLD,NEW)) for u in w),f'{name}: the first page, by way of the two addresses only',(tv.url,w))
+        ok((got.get('quiz-telly')==had['quiz-telly'] and 'quiz-solo-leagues' in got and got.get('quiz-last')=='BADEN')==(at==OLD or v>1),f'{name}: '+('it has what it had' if at==OLD or v>1 else 'it starts afresh, and works'),got)
+        u=square(tv);ok(re.fullmatch(re.escape(NEW)+'#tv=[A-Z]{5}',u),f'{name}: its square is at griffquiz.com',u);ok('cooperking' not in tv.inner_text('body'),f'{name}: and so are its words')
+        one=Seen(b,390,844);p=one.go(u,1500);p.fill('.telly-p form input',c);p.click('.telly-p form button');tv.wait_for_selector('#hold.joining .j-qr svg',timeout=20000);tv.wait_for_timeout(500);j=square(tv)
+        ok(re.fullmatch(re.escape(NEW)+r'\?r=\w{6}#'+c,j) and tv.url.startswith(at),f'{name}: a quiz comes to it, and it stays at its address',(j,tv.url));s.shot(tv,f'app-{v}-{"new" if at==NEW else "old"}')
+        tv.evaluate("quizPlay.leaves?.()");tv.wait_for_timeout(1500);ok(tv.url.startswith(at),f'{name}: leaving the quiz leads to the same address',tv.url)
+        for n in('solo.html','friends.html','television.html'):q=s.go(at+n,1200);ok(q.url.startswith(at) and 'cooperking' not in q.inner_text('body'),f'{name}: {n} is at that address too',q.url);q.close()
+        ok(not s.wrong,f'{name}: no page has an error',s.wrong);s.c.close();one.c.close()
 
 @proof('without a connection')
 def offline(a,b):
