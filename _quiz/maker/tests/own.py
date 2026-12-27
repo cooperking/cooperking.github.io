@@ -1,11 +1,12 @@
 # A quizmaster's own answers: alone with the quiz, and with other quizmasters, run by hand and running itself
 import sys,os,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *;from mates import join
+import engine
 def go(pw,label,way,other,want):
     code,key=newquiz(title='Own answers',cams=False,after=1,intro={'on':False},interval={'on':False},win={'on':False},auto={'on':way!='me','read':3,'think':12,'tell':3},
       rounds=[R('rnd00001','Food and drink',1,[('Where is halloumi from?','Cyprus'),('Main ingredient of hummus?','Chickpeas')],show='each')])
     if other:s,o=call('POST',f'/api/masters?code={code}',{'op':'add','n':'Holly','email':''},key);print('   Holly',s) if s!=200 else None
-    b=pw.chromium.launch(args=CAMS);a=b.new_context(viewport={'width':1280,'height':800});a.add_init_script("try{localStorage.setItem('quiz-who','x');localStorage.setItem('quiz-maker-mine',JSON.stringify([{code:%r,key:%r}]))}catch{}"%(code,key));a.route(re.compile('fonts.g(oogleapis|static)'),lambda r:r.abort())
+    b=engine.launch(pw,args=CAMS);a=b.new_context(viewport={'width':1280,'height':800});a.add_init_script("try{localStorage.setItem('quiz-who','x');localStorage.setItem('quiz-maker-mine',JSON.stringify([{code:%r,key:%r}]))}catch{}"%(code,key));a.route(re.compile('fonts.g(oogleapis|static)'),lambda r:r.abort())
     run=a.new_page();run.goto(B+f'run.html#{code}-{key}');run.wait_for_timeout(1500);run.click(f'[data-way={way}]:visible') if run.locator(f'[data-way={way}]:visible').count() else None
     x=a.new_page();x.set_viewport_size({'width':390,'height':844});x.goto(B+'#'+code);x.wait_for_timeout(1200);join(x,'John');run.bring_to_front();run.click('#next');st=''
     for i in range(60):
@@ -86,7 +87,7 @@ def play_here(b,label,phone=True,others=0,holly=False):
     for y in [x,*G,*([H] if H else [])]:y.context.close()
 HERE=[('phone-alone',True,0,False),('phone-with-others',True,2,False),('laptop-alone',False,0,False),('phone-with-holly',True,1,True)]
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=['--disable-gpu','--renderer-process-limit=2'])
+    b=engine.launch(pw,args=['--disable-gpu','--renderer-process-limit=2'])
     for a in HERE:
         if len(sys.argv)<2 or sys.argv[1] in a[0]:
             try:play_here(b,*a)

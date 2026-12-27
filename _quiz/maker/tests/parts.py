@@ -1,6 +1,7 @@
 # Answers with several parts, on two phones in a quiz that runs itself: a question isn't over until each part has something, I've finished is pressed, or the time is up. Every kind that has parts, or that only its writer knows is finished
 import sys,os,time,json;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 bad=[];SHOTS=os.environ.get('SHOTS')
 def ok(v,t,*m):
     print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True)
@@ -14,7 +15,7 @@ Q=[('sort','Cheese or dance?',{'g':[{'n':'Cheese','l':'Gouda\nManchego\nHalloumi
 PART={'sort':'.y-bin','either':'.y-forks button','pairs':'.y-tray button:not([disabled])','several':'.yin button','order':'.yin button'}
 root=lambda x:x.inner_text('#root')
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS);only=sys.argv[1:]
+    b=engine.launch(pw,args=CAMS);only=sys.argv[1:]
     qs=[q for q in Q if not only or q[0] in only]
     code,key=newquiz(title='Parts',cams=False,sides='people',after=1,how=False,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':True,'read':2,'think':16,'tell':3},rounds=[{**R('rnd00001','Several parts',1,[],show='each'),'q':[z(t,y,x) for y,t,x in qs]}])
     r=page(b,'guide.html',1100,720);r.evaluate("c=>localStorage.setItem('quiz-along-'+c+'-chosen','1')",code);r.goto(B+f'run.html#{code}-{key}');r.wait_for_selector('#next')

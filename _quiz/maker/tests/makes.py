@@ -2,6 +2,7 @@
 # python3 maker/tests/makes.py. QUIZ_KIT: the folder with kit.py. MAILS: the file that keeps the mail. SHOTS: where to put pictures
 import sys,os,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 SHOTS=os.environ.get('SHOTS');MAILS=os.environ.get('MAILS','/home/claude/mails.jsonl');PW=json.load(open('/home/claude/maker-secrets.json'))['password'];bad=[]
 def ok(v,t,*more):
     print('ok ' if v else 'NO ',t,*(more if not v else ()),flush=True)
@@ -14,7 +15,7 @@ def signin(x):
 def saved(x):x.wait_for_function("()=>/Saved/.test(document.body.innerText)",timeout=15000);code,key=x.url.split('#')[1].split('-',1);return code,key,call('GET',f'/api/quiz?code={code}',None,key)[1]['quiz']
 def answers(x):return x.evaluate("()=>document.querySelector('#main').innerText")
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS);x=page(b,'#signin',390,844,signed=False);signin(x);x.goto(B+'#make');x.wait_for_timeout(700)
+    b=engine.launch(pw,args=CAMS);x=page(b,'#signin',390,844,signed=False);signin(x);x.goto(B+'#make');x.wait_for_timeout(700)
     if x.locator('#pw').count() and x.locator('#pw').is_visible():x.fill('#pw',PW);x.locator('#pf .solid').click();x.wait_for_timeout(1000);x.goto(B+'#make');x.wait_for_timeout(700)
     # ---- Asked once, early
     ok('play too' in x.inner_text('[data-plan=night]'),'a quiz night says that she can play too');x.click('[data-plan=night]');x.wait_for_selector('#mplay',state='visible');shot(x,'asked',full_page=True);x.fill('#mt','New Year’s Eve');x.click('#mplay [value=yes]');x.click('#mf .solid');x.wait_for_url('**/edit.html*');x.wait_for_selector('#stand h2');t=x.inner_text('#stand');ok('Nothing written yet' in t and x.locator('[data-sw=intro]').is_checked() and x.locator('[data-sw=win]').is_checked() and not x.locator('[data-sw=interval]').is_checked(),'it opens on the whole quiz, with the opening show and the winners’ show on, and the interval there to be switched on',t);shot(x,'whole',full_page=True);x.click('#stand .solid');x.wait_for_selector('#lib');x.wait_for_timeout(500)

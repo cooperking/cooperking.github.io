@@ -3,6 +3,7 @@
 import sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from people import *
+import engine
 only=sys.argv[1] if len(sys.argv)>1 else ''
 def door(x):x.goto(B);x.wait_for_selector('#ownplay');x.wait_for_timeout(700);return x.inner_text('#family') if x.locator('#family').is_visible() else ''
 def first(x):x.goto(B+'solo.html');x.wait_for_selector('.a-more');x.wait_for_timeout(500)
@@ -221,7 +222,7 @@ def remote(b):
 sv=serve('2026-12-28T07:30:00Z')
 try:
     with sync_playwright() as pw:
-        b=pw.chromium.launch()
+        b=engine.launch(pw)
         for f in (week,links,screen,late,second,child,chances,reminder,people,away,half,aloud,without,everyone,remote):
             if any(o in f.__name__ for o in only.split(',')):print('--',f.__name__);f(b)
         b.close()

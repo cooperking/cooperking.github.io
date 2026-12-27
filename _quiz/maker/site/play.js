@@ -380,7 +380,7 @@ let drawn='',mineOn=false,here=false,asked1='';
 const inShow=()=>['intro','hal'].includes(frame?.k)||frame?.k==='win'&&!ended_;
 // The foot of the page. During a show it is there only for whoever can move the quiz on, with nothing but the buttons for that, or Controls where they run it by hand, and the show ends above it
 function footer(){
-  const s=inShow()&&$('ctl').hidden,row=!$('auto').hidden&&$('auto').classList.contains('stage')||!$('qm').hidden&&(as==='main'||as===who),off=!joined||!!preview||s&&!row;was=document.body.classList.contains('staged');$('strip').hidden=off;document.body.classList.toggle('staged',s&&!off);if(was&&!off&&!s)setTimeout(callButtons);
+  const s=inShow()&&$('ctl').hidden,row=!$('auto').hidden&&$('auto').classList.contains('stage')||!$('qm').hidden&&(as==='main'||as===who),off=!joined||!!preview||s&&!row,was=document.body.classList.contains('staged');$('strip').hidden=off;document.body.classList.toggle('staged',s&&!off);if(was&&!off&&!s)setTimeout(callButtons);
   if(off||s){$('menu').hidden=true;if(!$('tray').hidden)tray(false)}
 }
 // Whether a round that isn't on this screen, or in Look back, can be answered
@@ -1086,9 +1086,9 @@ $('auto').onclick=e=>{
 addEventListener('message',e=>{if(e.origin===location.origin&&e.source===$('ctl').querySelector('iframe')?.contentWindow&&e.data&&'running'in e.data){const was=running;running=!!e.data.running;if(e.data.run)run=e.data.run;lists_();if(was&&!running&&$('ctl').hidden&&!hosts()){stalled=true;mineBar()}if(!running&&!hosts()&&$('ctl').hidden)frame_()?.remove();autoBar();goNow()}if(e.origin===location.origin&&e.source===frame_()?.contentWindow&&e.data){if(e.data.open)controls(true);if(e.data.shut)controls(false)}});
 function controls(open){
   if(open===!$('ctl').hidden)return;stalled=false;
-  $('ctl').hidden=!open;document.body.classList.toggle('ctl',open);
+  $('ctl').hidden=!open;document.body.classList.toggle('ctl',open);partying();
   if(open&&!frame_())frameIn();else if(!open&&!running&&!hosts())frame_()?.remove();autoBar();
-  mineBar();callButtons();sheet();if(!open)settleIn();
+  mineBar();callButtons();sheet();if(!open)settleIn();arrange();
 }
 const owed_=()=>+frame?.marks?.[as]||0;
 // knocks: how many people are asking to come in
@@ -1343,9 +1343,11 @@ $('tools').onclick=()=>menu($('menu').hidden);
 document.addEventListener('click',e=>{if(!$('menu').hidden&&!e.target.closest('#menu,#tools'))menu(false);else if(e.target.closest('#menu')&&e.target.closest('button'))$('menu').hidden=true});
 // Once the winners' names are up, everyone's pictures take the dancers' place, with the buttons under them
 let ended_=false;
+// While the controls are open the pictures are where they are on every other screen
+function partying(){document.body.classList.toggle('party',ended_&&$('ctl').hidden)}
 setInterval(()=>{
   if(ended_||!joined||preview||frame?.k!=='win'||!document.querySelector('#show .champ'))return;
-  ended_=true;document.body.classList.add('party');sheet();arrange();
+  ended_=true;partying();sheet();arrange();
 },1500);
 
 // ---- A picture of the final results to keep

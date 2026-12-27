@@ -1,6 +1,7 @@
 # Whoever runs a quiz, on the controls and on one phone: starting it again, not going back out of it, and each screen from its top. python3 maker/tests/again.py [part of a name]. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures
 import sys,os;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 bad=[];SHOTS=os.environ.get('SHOTS');only=sys.argv[1] if len(sys.argv)>1 else ''
 def ok(v,t,*m):print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True);v or bad.append(t)
 Z=dict(title='Again',cams=False,sides='teams',after=2,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},rounds=[R('rnd00001','Read out',0,[('Largest planet?','Jupiter'),('Nearest the sun?','Mercury')]),R('rnd00002','One by one',5,[('Capital of France?','Paris'),('Capital of Italy?','Rome')],show='each')])
@@ -42,7 +43,7 @@ def top(b):
     goto(r,'Final scores');ok(r.locator('#grid').is_visible(),'the table of scores');press(r);r.wait_for_function("()=>!document.getElementById('desk').hidden");r.wait_for_timeout(300);shot(r,'top');y=r.evaluate("()=>document.getElementById('desk').scrollTop");ok(y==0,'what comes after it is at its top',y);r.context.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
-        b=pw.chromium.launch(args=CAMS)
+        b=engine.launch(pw,args=CAMS)
         for n,f in [(k,v) for k,v in list(globals().items()) if k in('again','stays','top') and only in k]:
             try:f(b)
             except Exception as e:ok(False,n+' stopped',str(e)[:600])

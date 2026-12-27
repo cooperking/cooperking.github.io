@@ -2,6 +2,7 @@
 # A first line or a first press ends nothing for the others, there is the time that the thing takes, and it says what happens when nobody votes, one person sends something, or nobody does
 import sys,os,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 from turns import Z,root,sheet,person,phone,quiz,until,stroke,heard
 import turns
 SHOTS=os.environ.get('SHOTS');bad=turns.bad;ok=turns.ok
@@ -66,7 +67,7 @@ TESTS=dict(made=made,crowd=crowd,remote=remote)
 if __name__=='__main__':
     with sync_playwright() as pw:
         for n in sys.argv[1:] or TESTS:
-            b=pw.chromium.launch(args=CAMS);print('--',n,flush=True)
+            b=engine.launch(pw,args=CAMS);print('--',n,flush=True)
             try:TESTS[n](b)
             except Exception as e:ok(False,n+' stopped: '+str(e)[:300]);[print('   ',re.sub(r'\s+',' ',x.inner_text('body'))[:260]) for c in b.contexts for x in c.pages]
             b.close()

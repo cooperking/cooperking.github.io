@@ -1,6 +1,7 @@
 # A quiz that runs itself, paused: whoever made it can always end the pause, however their controls or their own screen were opened
 import sys,os;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 import json
 BAR="(()=>{const v=s=>{const e=document.querySelector(s);return e&&e.getClientRects().length&&!e.hidden?e.innerText.replace(/\\n/g,' / '):''};return {page:location.pathname.split('/').pop()||'players',bar:v('#auto')||v('#self'),band:v('#clock'),join:v('#join'),q:(document.querySelector('#root h2')||{}).innerText,desk:v('#desk .say')}})()"
 bad=[]
@@ -30,7 +31,7 @@ def run(b,label,seed):
     x.click('#pause');x.wait_for_timeout(2500);r=s();ok(r['page'].startswith('run') and 'Pause' in r['bar'],'and stays there',r);x.reload();x.wait_for_timeout(2500);r=s();ok(r['page'].startswith('run'),'also when it is running',r)
     a.close();t.context.close()
 with sync_playwright() as p:
-    b=p.chromium.launch()
+    b=engine.launch(p)
     for l,s_ in (('listed',True),('unlisted',False)):
         try:run(b,l,s_)
         except Exception as e:ok(False,l+' stopped: '+str(e)[:300])

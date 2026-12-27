@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='37bc7023ad'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='072c3b09c1'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('37bc7023ad'));
+if(q===l.search)l.replace(to('072c3b09c1'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -17,7 +17,7 @@ let ready_=false;const where=k=>F?.guest()&&/^quiz-(team|place|answers)-/.test(k
 
 let U=null,F=null,D=null,A=null,W=null,R=null;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=37bc7023ad';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=072c3b09c1';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -388,7 +388,7 @@ let drawn='',mineOn=false,here=false,asked1='';
 const inShow=()=>['intro','hal'].includes(frame?.k)||frame?.k==='win'&&!ended_;
 // The foot of the page. During a show it is there only for whoever can move the quiz on, with nothing but the buttons for that, or Controls where they run it by hand, and the show ends above it
 function footer(){
-  const s=inShow()&&$('ctl').hidden,row=!$('auto').hidden&&$('auto').classList.contains('stage')||!$('qm').hidden&&(as==='main'||as===who),off=!joined||!!preview||s&&!row;was=document.body.classList.contains('staged');$('strip').hidden=off;document.body.classList.toggle('staged',s&&!off);if(was&&!off&&!s)setTimeout(callButtons);
+  const s=inShow()&&$('ctl').hidden,row=!$('auto').hidden&&$('auto').classList.contains('stage')||!$('qm').hidden&&(as==='main'||as===who),off=!joined||!!preview||s&&!row,was=document.body.classList.contains('staged');$('strip').hidden=off;document.body.classList.toggle('staged',s&&!off);if(was&&!off&&!s)setTimeout(callButtons);
   if(off||s){$('menu').hidden=true;if(!$('tray').hidden)tray(false)}
 }
 // Whether a round that isn't on this screen, or in Look back, can be answered
@@ -1094,9 +1094,9 @@ $('auto').onclick=e=>{
 addEventListener('message',e=>{if(e.origin===location.origin&&e.source===$('ctl').querySelector('iframe')?.contentWindow&&e.data&&'running'in e.data){const was=running;running=!!e.data.running;if(e.data.run)run=e.data.run;lists_();if(was&&!running&&$('ctl').hidden&&!hosts()){stalled=true;mineBar()}if(!running&&!hosts()&&$('ctl').hidden)frame_()?.remove();autoBar();goNow()}if(e.origin===location.origin&&e.source===frame_()?.contentWindow&&e.data){if(e.data.open)controls(true);if(e.data.shut)controls(false)}});
 function controls(open){
   if(open===!$('ctl').hidden)return;stalled=false;
-  $('ctl').hidden=!open;document.body.classList.toggle('ctl',open);
+  $('ctl').hidden=!open;document.body.classList.toggle('ctl',open);partying();
   if(open&&!frame_())frameIn();else if(!open&&!running&&!hosts())frame_()?.remove();autoBar();
-  mineBar();callButtons();sheet();if(!open)settleIn();
+  mineBar();callButtons();sheet();if(!open)settleIn();arrange();
 }
 const owed_=()=>+frame?.marks?.[as]||0;
 // knocks: how many people are asking to come in
@@ -1351,9 +1351,11 @@ $('tools').onclick=()=>menu($('menu').hidden);
 document.addEventListener('click',e=>{if(!$('menu').hidden&&!e.target.closest('#menu,#tools'))menu(false);else if(e.target.closest('#menu')&&e.target.closest('button'))$('menu').hidden=true});
 // Once the winners' names are up, everyone's pictures take the dancers' place, with the buttons under them
 let ended_=false;
+// While the controls are open the pictures are where they are on every other screen
+function partying(){document.body.classList.toggle('party',ended_&&$('ctl').hidden)}
 setInterval(()=>{
   if(ended_||!joined||preview||frame?.k!=='win'||!document.querySelector('#show .champ'))return;
-  ended_=true;document.body.classList.add('party');sheet();arrange();
+  ended_=true;partying();sheet();arrange();
 },1500);
 
 // ---- A picture of the final results to keep

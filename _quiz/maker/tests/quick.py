@@ -1,13 +1,14 @@
 # "A quick game now", from the list to the first answer: every ready-made round is offered, typed ones and games with one player up too, and the computer marks what is typed. "Play these" plays them, and the editor is there for whoever wants it. python3 maker/tests/quick.py
 import json,os,sys;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))));sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *;from room import signin
+import engine
 bad=[]
 def ok(v,t,*m):
     print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True)
     if not v:bad.append(t)
 SHOTS=os.environ.get('SHOTS');shot=lambda x,n:SHOTS and x.screenshot(path=f'{SHOTS}/quick-{n}.png')
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS);x=page(b,'about:blank',390,844,signed=False);x.set_default_timeout(20000);signin(x);x.goto(B+'#make');x.wait_for_selector('[data-plan=quick]');x.click('[data-plan=quick]');x.wait_for_selector('.lib-card');x.wait_for_timeout(400);shot(x,'1-list')
+    b=engine.launch(pw,args=CAMS);x=page(b,'about:blank',390,844,signed=False);x.set_default_timeout(20000);signin(x);x.goto(B+'#make');x.wait_for_selector('[data-plan=quick]');x.click('[data-plan=quick]');x.wait_for_selector('.lib-card');x.wait_for_timeout(400);shot(x,'1-list')
     got=set(x.evaluate("()=>[...document.querySelectorAll('.lib-card')].map(e=>e.dataset.pack)"));here=os.path.dirname(os.path.abspath(__file__));want=set(re.findall(r"\{id:'(\w+)',name:",open(here+'/../site/library.js',encoding='utf-8').read().split('const packs=')[0]))
     ok(want<=got,'every ready-made round can be chosen for a quick game',want-got)
     x.click('[data-pack=riddles]');x.wait_for_selector('.lib-q');shot(x,'2-pack');x.click('[data-add]');x.wait_for_selector('#qgo');shown=x.inner_text('.qcode');ok('edit.html' not in x.url and re.fullmatch('[A-Z]{5}',shown) and all(x.locator(i).is_visible() for i in ('.qin svg','#qsend','#qedit')),'Play these makes it, and says how the others come in: a square, the players’ code and a link to send',x.inner_text('#dlg'));shot(x,'2-who');x.click('#qgo');x.wait_for_selector('#tname',state='visible');code=x.url.split('#')[1];key=x.evaluate("c=>JSON.parse(localStorage.getItem('quiz-maker-mine')).find(q=>q.code===c).key",code);ok('edit.html' not in x.url and 'run.html' not in x.url,'Play these leads to where it is played, and not to the editor',x.url);ok(code==shown,'with that code',code,shown);shot(x,'3-join');o=call('GET',f'/api/quiz?code={code}',None,key)[1];z=o['quiz'];ok(z['auto']['on'] and all(not q.get('y') for q in z['rounds'][0]['q']),'riddles, which are typed, are made into a quiz that runs itself',z['auto'])

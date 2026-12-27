@@ -4,6 +4,7 @@
 import json,os,re,subprocess,sys,time
 here=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(here)))
 from kit import *;from mates import join
+import engine
 sys.path.insert(0,here)
 from local import free,child
 UP=API.rsplit(':',1)[1];O=os.path.join(os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(here)),'shots','');os.makedirs(O,exist_ok=True);bad=[];runs=[]
@@ -40,7 +41,9 @@ def ask(run,x,box='.af input:visible',ms=900):
     x.screenshot(path=O+'links-stuck.jpg',type='jpeg');run.screenshot(path=O+'links-stuck-run.jpg',type='jpeg');return False
 def evening(pw):
     "a whole evening: the quizmaster and some players without WebSockets, others with, and everyone's cameras"
-    hold,_=proxy('hold','noweb');noweb,_=proxy('noweb');b=pw.chromium.launch(args=CAMS);code,key=newquiz(rounds=RND,cams=True,**PLAIN)
+    hold,_=proxy('hold','noweb');noweb,_=proxy('noweb');b=engine.launch(pw,args=CAMS)
+    if not engine.has(b,'calls'):return b.close()
+    code,key=newquiz(rounds=RND,cams=True,**PLAIN)
     run=go(b,f'run.html#{code}-{key}',hold);P={'Smiths':go(b,f'#{code}',hold,390,844),'Jones':go(b,f'#{code}',noweb),'Taid':go(b,f'#{code}',API,820,1180)};tv=go(b,f'#{code}',noweb,960,540,True) if os.environ.get('QUIZ_TV') else None;T=[tv] if tv else []
     for n,x in P.items():
         x.set_default_timeout(90000);until(x,"()=>document.querySelector('#tname')?.offsetParent&&!document.querySelector('#in2').hidden",20000);x.fill('#tname',n);x.click('#in',force=True);x.wait_for_timeout(500)
@@ -72,14 +75,14 @@ def evening(pw):
     ok(len(a)>=2 and all(len(set(map(str,v.values())))==1 for k,v in a.items() if k!='rnd00003'),'the same answers earned the same points, whichever way they came');ok(not any(x.evaluate(SAID) for x in P.values()),'nobody was told of a gap',[x.evaluate(SAID) for x in P.values()]);n=[x.evaluate('()=>LINKS.map(l=>l.way+" "+(l.why||""))') for x in [run,*P.values(),*T]];ok(all(len(x)==1 for x in n),'one link each, all evening',n);b.close()
 def climb(pw):
     "a WebSocket that opens later is used without the page noticing"
-    b=pw.chromium.launch();code,key=newquiz(rounds=RND,cams=False,**PLAIN);late="{const W=WebSocket,t=Date.now();window.AFTER=[4000,1000];window.WebSocket=class extends W{constructor(u){if(Date.now()-t<6000)throw new Error('blocked');super(u)}}};"
+    b=engine.launch(pw);code,key=newquiz(rounds=RND,cams=False,**PLAIN);late="{const W=WebSocket,t=Date.now();window.AFTER=[4000,1000];window.WebSocket=class extends W{constructor(u){if(Date.now()-t<6000)throw new Error('blocked');super(u)}}};"
     run=go(b,f'run.html#{code}-{key}',more=late);first=[run.evaluate(WAY)];x=go(b,f'#{code}',w=390,h=844,more=late);first.append(x.evaluate(WAY));join(x,'Reds');
     ok(first==['stream1','stream1'],'by requests at first',first);ok(until(x,"()=>LINKS[0].way==='web'") and until(run,"()=>LINKS[0].way==='web'"),'then by WebSocket')
     ask(run,x);x.locator('.af input:visible').first.fill('Towy');x.wait_for_timeout(1500)
     ok('Towy' in json.dumps(x.evaluate(f"()=>JSON.parse(localStorage['quiz-answers-{code}'])")) and len(x.evaluate('()=>LINKS'))==1 and not x.evaluate(SAID),'answers go on, on the same link',x.inner_text('#sheet')[:80].replace('\n','|'));b.close()
 def broken(pw):
     "what people see when the connection goes: aeroplane mode, a dead network, a service that restarts, a computer that sleeps"
-    b=pw.chromium.launch()
+    b=engine.launch(pw)
     for way,more in [('web',''),('second',BLOCK)]:
         code,key=newquiz(rounds=RND,cams=False,**PLAIN);net,p=proxy();run=go(b,f'run.html#{code}-{key}');x=go(b,f'#{code}',net,390,844,more=more);join(x,'Reds')
         ask(run,x)
@@ -97,7 +100,7 @@ def answers(code,key):
     o=json.loads(subprocess.run(['node','-e',"const w=new WebSocket(process.argv[1]);w.onopen=()=>w.send(JSON.stringify({key:process.argv[2]}));w.onmessage=e=>{const m=JSON.parse(e.data);if(m.host){console.log(JSON.stringify(m.answers));process.exit()}}",API.replace('http','ws')+'/live/'+code,key],capture_output=True,text=True,timeout=10).stdout or '{}');return o
 def slow(pw):
     "a slow phone: 400 thousand bits a second, 200 ms each way"
-    b=pw.chromium.launch();img='/tmp/links-photo.jpg'
+    b=engine.launch(pw);img='/tmp/links-photo.jpg'
     from PIL import Image;im=Image.effect_noise((1600,1200),90).convert('RGB');im.save(img,quality=60)
     for way,args in [('web',()),('stream',('noweb',)),('poll',('noweb','hold'))]:
         rounds=[{**R('rnd00001','Photos',2,[]),'show':'each','q':[{'t':'Show us your tree','a':'','n':'','p':1,'y':'show','x':{}}]}];code,key=newquiz(rounds=rounds,cams=False,**PLAIN);net,p=proxy('rate',400,'lag',200,*args);run=go(b,f'run.html#{code}-{key}');t=time.time();x=go(b,f'#{code}',net,390,844);until(x,"()=>LINKS.at(-1)?.readyState===1",30000);print(f'  {way}: in after {time.time()-t:.1f} s',x.evaluate(WAY));join(x,'Reds')
@@ -109,13 +112,13 @@ def slow(pw):
     b.close()
 def big(pw):
     "a quizmaster on a slow connection sends a large screen without the link being taken for dead"
-    b=pw.chromium.launch();code,key=newquiz(rounds=RND,cams=False,**PLAIN)
+    b=engine.launch(pw);code,key=newquiz(rounds=RND,cams=False,**PLAIN)
     for args in [(),('noweb',)]:
         net,p=proxy('rate',400,'lag',100,*args);run=go(b,f'run.html#{code}-{key}',net);until(run,"()=>document.querySelector('#st').className==='on'",40000);run.evaluate("()=>LINKS.at(-1).send(JSON.stringify({n:9001,ops:[[['words','x'],'y'.repeat(600000)]]}))");run.click('#next');run.wait_for_timeout(16000);ok(len(run.evaluate('()=>LINKS'))==1 and not run.evaluate(SAID)[1:],f'{args or "web"}: one link throughout',run.evaluate(SAID));p.kill();run.context.close()
     b.close()
 def check(pw):
     "the page that checks a connection says what works, in words that can be copied"
-    b=pw.chromium.launch()
+    b=engine.launch(pw)
     for name,args in [('open',()),('blocked',('noweb',)),('held',('noweb','hold'))]:
         net,p=proxy(*args);x=go(b,'check.html',net,390,844);until(x,"()=>!document.querySelector('#copy').hidden",40000);t=x.inner_text('main');ok({'open':'You can play','blocked':'second way in by itself','held':'second way in by itself'}[name] in t or 'ready to play' in t and name=='open',f'{name}: '+x.inner_text('#say')+' '+x.inner_text('#do'));x.context.grant_permissions(['clipboard-read','clipboard-write']);x.click('#copy');x.wait_for_timeout(200);c=x.evaluate('()=>navigator.clipboard.readText()');l=x.inner_text('#l');ok(not re.search(r'\b(code|4000|404|1006|200)\b',l),'plain words on the page',l.replace('\n',' / '));ok('Second way in: yes' in c and f"Answers left open: {'no' if name=='held' else 'yes'}" in c,'copied',c.replace('\n',' / ')[:420]);x.screenshot(path=f'{O}check-{name}.jpg',type='jpeg',quality=70,full_page=True);p.kill()
     x=go(b,'check.html','http://localhost:9',390,844);until(x,"()=>!document.querySelector('#copy').hidden",60000);ok('can’t be reached' in x.inner_text('#say'),'nothing at all: '+x.inner_text('#say')+' '+x.inner_text('#do'));b.close()

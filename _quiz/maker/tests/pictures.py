@@ -4,6 +4,7 @@
 import io,os,sys,time
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..'))
 from kit import *;from mates import let_in
+import engine
 from PIL import Image
 OUT=os.environ.get('OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../site');did=[];HOME=['home','home-phone','home-in','tvfront','solo','subjects'];only=[n for a in sys.argv[1:] for n in (HOME if a=='home' else [a])];MAILS=os.environ.get('MAILS','/home/claude/mails.jsonl')
 Q=lambda t,a,**k:{'t':t,'a':a,'n':'','p':1,**k}
@@ -49,7 +50,7 @@ def home(b):
     x=page(b,'',1280,800,signed=False);x.evaluate("t=>localStorage.setItem('quiz-who',t)",token);x.goto(B);until(x,"()=>document.querySelectorAll('#ylist .go').length>1");x.evaluate("()=>{document.querySelector('#who').textContent='robin@example.com'}");shot(x,'home-in',1280,78);x.context.close()
 # No more than two pages are open at once: the controls, and one other
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS)
+    b=engine.launch(pw,args=CAMS)
     if not only or set(only)&set(HOME):home(b)
     if only and not set(only)-set(HOME):b.close()
     else:

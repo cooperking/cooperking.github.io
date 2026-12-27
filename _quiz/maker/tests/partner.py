@@ -1,5 +1,6 @@
 # Two phones that answer for one team: when somebody else has just put a thing where it goes and the next one is asked, a press that was meant for the one before does nothing; and each does half of an answer, and both see the whole. python3 maker/tests/partner.py
 from still import *;from family import Family,Person,clean,flat;import mates,sys
+import engine
 bad=[]
 def ok(v,t,*m):
     print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True)
@@ -7,7 +8,7 @@ def ok(v,t,*m):
 z=lambda y,t,x,**k:{'t':t,'a':'','n':'','p':4,'y':y,'x':x,**k};J=lambda v:json.dumps(v,ensure_ascii=False)
 SORT=z('sort','Fruit or clothes?',{'g':[{'n':'Fruit','l':'Apple\nPear\nPlum'},{'n':'Clothes','l':'Hat\nSock\nScarf'}],'part':''});PAIRS=z('pairs','Match each country to its capital.',{'l':[{'a':'France','b':'Paris'},{'a':'Italy','b':'Rome'},{'a':'Japan','b':'Tokyo'},{'a':'Peru','b':'Lima'}],'part':''})
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS);s=Still(b,'Ann');last=lambda:next((m['ans']['t'] for m in reversed(s.sent) if 'ans' in m),'')
+    b=engine.launch(pw,args=CAMS);s=Still(b,'Ann');last=lambda:next((m['ans']['t'] for m in reversed(s.sent) if 'ans' in m),'')
     s.ask(SORT);s.x.wait_for_selector('.yin .y-kcard b');now=s.x.inner_text('.yin .y-kcard b');s.sent.clear();s.said(J([[now,'Fruit']]));s.x.locator('.yin .y-bin').last.click();s.x.wait_for_timeout(300)
     ok(not last(),'sort: a press just after a partner’s goes nowhere',last());s.x.wait_for_timeout(700);n=s.x.inner_text('.yin .y-kcard b');s.x.locator('.yin .y-bin').last.click();s.x.wait_for_timeout(900);ok(n!=now and n in last() and now in last(),'and the next one puts the next thing in, beside the partner’s',last())
     s.ask(PAIRS);s.x.wait_for_selector('.yin .y-slot');s.sent.clear();s.said(J([['France','Paris']]));s.x.locator('.yin .y-tray button:not([disabled])').first.click();s.x.wait_for_timeout(300);ok(not last(),'pairs: a press just after a partner’s goes nowhere',last())

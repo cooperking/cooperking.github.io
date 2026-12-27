@@ -2,6 +2,7 @@
 # with Addresses(maker folder, step) as a: a.launch(playwright) gives a browser that goes nowhere else. Certificates are its own, storage is empty each time
 import asyncio,functools,http.client,http.server,json,os,re,shutil,signal,ssl,subprocess,sys,tempfile,threading,time,urllib.parse,urllib.request as U
 from local import free,child
+import engine
 here=os.path.dirname(os.path.abspath(__file__));KIT=os.path.abspath(os.environ.get('QUIZ_KIT') or os.path.join(here,'../..'))
 OLD='https://cooperking.github.io/quizzes/';NEW='https://griffquiz.com/';SERVICE='https://quiz-maker.cooperking.workers.dev'
 class Addresses:
@@ -75,7 +76,7 @@ class Addresses:
             x=await asyncio.start_server(door,'127.0.0.1',s.tls,ssl=c);await asyncio.start_server(way,'127.0.0.1',s.way)
             async with x:await x.serve_forever()
         threading.Thread(target=lambda:asyncio.run(main()),daemon=True).start()
-    def launch(s,pw,more=()):return pw.chromium.launch(proxy={'server':f'http://127.0.0.1:{s.way}'},args=['--ignore-certificate-errors',*more])
+    def launch(s,pw,more=()):return engine.launch(pw,proxy={'server':f'http://127.0.0.1:{s.way}'},args=['--ignore-certificate-errors',*more])
     def call(s,m,p,b=None,k=None,new=False):
         "A request to the service, straight to it or through griffquiz.com"
         r=U.Request(f'http://localhost:{s.site if new else s.quiz}{p}',data=json.dumps(b).encode() if b is not None else None,method=m,headers={'authorization':'Bearer '+k} if k else {})

@@ -2,6 +2,7 @@
 # python3 maker/tests/shows.py [choose|play|self]. SHOTS: a folder for pictures
 import sys,os,time,json;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 bad=[];SHOTS=os.environ.get('SHOTS');part=sys.argv[1] if len(sys.argv)>1 else ''
 def ok(v,t,*m):
     print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True)
@@ -38,7 +39,7 @@ def itself(b):
     ok(a.evaluate("()=>!!quizIntro.files.film&&!!quizIntro.files.cat"),'the music is there before the quiz begins');r.click('#next');s=time.time();a.wait_for_selector('#show.s-film',timeout=20000);a.wait_for_function("()=>!document.querySelector('#show')",timeout=60000);ok(38<time.time()-s<50,'the film runs to its end, and the quiz goes on',time.time()-s)
     a.wait_for_function("()=>/Peru/.test(document.querySelector('#root').innerText)",timeout=40000);a.wait_for_selector('#interval',timeout=90000);s=time.time();a.wait_for_selector('#show.s-cat',timeout=90000);ok(True,'the cat comes by itself when the interval is over');late=page(b,'#'+code,1280,720,signed=False);join(late,'Bob');late.wait_for_selector('#show.s-cat',timeout=9000);ok(True,'somebody who comes late sees it too');a.wait_for_function("()=>!document.querySelector('#show')",timeout=60000);a.wait_for_function("()=>/Two|Italy/.test(document.querySelector('#root').innerText)",timeout=30000);ok(True,'and the quiz goes on after it')
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS)
+    b=engine.launch(pw,args=CAMS)
     for n,f in (('choose',choose),('play',play),('self',itself)):
         if part in('',n):f(b)
     b.close()

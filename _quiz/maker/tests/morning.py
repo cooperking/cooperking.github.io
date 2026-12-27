@@ -3,6 +3,7 @@
 import os,sys,time
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 MAILS=os.environ.get('MAILS','/home/claude/mails.jsonl');SHOTS=os.environ.get('SHOTS');CAM=bool(os.environ.get('CAMERAS'));bad=[];n_=[0]
 def ok(v,t,*more):
     print('ok ' if v else 'NO ',t,*(more if not v else ()),flush=True)
@@ -32,7 +33,7 @@ SAID={'George':{'rnd00001':['M','Thames',''],'rnd00002':['Biscuit','3','Vase'],'
  'Asha':{'rnd00001':['broken egg','Thames','silent'],'rnd00002':['Biscit','3','cake stand'],'rnd00003':['Lima','Swansea']},'Aunt Joan':{'rnd00001':['','',''],'rnd00002':['Rex','3','a plate'],'rnd00003':['Bogotá','Cardiff']}}
 NOW="()=>document.querySelector('#now').textContent";NEXT="()=>document.querySelector('#next').textContent.trim()"
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS if CAM else ['--renderer-process-limit=2','--disable-gpu'])
+    b=engine.launch(pw,args=CAMS if CAM else ['--renderer-process-limit=2','--disable-gpu'])
     code,key=newquiz(title='The Marlow Quiz',me='Fay',rounds=RR,after=2,cams=CAM,intro={'on':False},interval={'on':False},win={'on':False},wait=True,between=True,how=True,theme='christmas')
     fay=page(b,'#signin',1366,768,signed=False);signin(fay);fay.wait_for_selector('#front',state='visible');fay.goto(B+f'quizmasters.html#{code}-{key}');fay.wait_for_selector('#ylist article .acts');fay.goto(B+f'run.html#{code}-{key}');until(fay,"()=>/on/.test(document.querySelector('#st')?.className)",'the controls')
     # ---- Joining while somebody else does

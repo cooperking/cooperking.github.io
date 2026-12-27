@@ -2,6 +2,7 @@
 # QUIZ_KIT: the folder with kit.py. The stand-in for the video service is started by kit.py. MAILS: the file that keeps the mail. SHOTS: where to put pictures
 import json,os,re,sys,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))));sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *;from houses import house,at,square
+import engine
 only=sys.argv[1] if len(sys.argv)>1 else '';SHOTS=os.environ.get('SHOTS');MAILS=os.environ.get('MAILS','/home/claude/mails.jsonl');SEC=json.load(open('/home/claude/maker-secrets.json'));PORT=int(API.rsplit(':',1)[1]);bad=[]
 def ok(v,t,*more):
     print('ok ' if v else 'NO ',t,*(more if not v else ()),flush=True)
@@ -180,12 +181,15 @@ def refused(b):
         t=c.new_page();t.goto(B+'?tv=1');until(t,"()=>/^[^AEIOU]{5}$/.test(document.querySelector('.t-five')?.textContent||'')",f'the television has its square, by {yes}',6000);n=t.evaluate('TRIED');ok(n in (['open'],['refused','open']),'at once',n)
         code,key=quiz(cams=False);p=c.new_page();p.goto(f'{B}#{code}');p.wait_for_selector('#tname',state='visible',timeout=20000);n=p.evaluate('TRIED');ok(n==['open'] if no==API else n[:1]==['refused'],'and a phone comes into a quiz'+(' by a live link, the first it tries' if no==API else ' by requests'),n);c.close()
 
+# Those in which people see and hear each other
+CALLS={'a quick game with cameras','a second house','without a television, and one that comes and goes','somebody elsewhere came first'}
 if __name__=='__main__':
     call('POST','/api/owner/friends',{'on':True},SEC['owner']);at_=time.time()
     with sync_playwright() as pw:
         for name,f in PROOFS:
             if only not in name:continue
-            print('==',name,flush=True);b=pw.chromium.launch(args=CAMS)
+            print('==',name,flush=True);b=engine.launch(pw,args=CAMS)
+            if name in CALLS and not engine.has(b,'calls'):b.close();continue
             try:f(b)
             except Exception as e:ok(False,name,'it stopped: '+str(e)[:1500]+' at line '+str(e.__traceback__.tb_next and e.__traceback__.tb_next.tb_lineno))
             b.close()

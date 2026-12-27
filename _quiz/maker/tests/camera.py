@@ -1,6 +1,7 @@
 # The camera's button is always there for whoever plays without one, and coming back in or changing a name offers it again. The calls use video.py, which kit.py starts
 import sys,os;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 bad=[]
 def ok(v,t,*m):
     print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True)
@@ -8,7 +9,7 @@ def ok(v,t,*m):
 V="s=>{const e=document.querySelector(s);return !!e&&!e.hidden&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'}"
 FIT="()=>{const s=document.querySelector('#strip'),l=[...s.children].filter(b=>!b.hidden&&b.getClientRects().length);return {w:s.scrollWidth-s.clientWidth,rows:new Set(l.map(b=>b.offsetTop)).size,l:l.map(b=>b.id+':'+Math.round(b.offsetWidth)+'x'+Math.round(b.offsetHeight)).join(' ')}}"
 with sync_playwright() as p:
-    b=p.chromium.launch(args=CAMS)
+    b=engine.launch(p,args=CAMS);engine.needs(b,'calls')
     code,key=newquiz(title='Cameras',me='Alex',cams=True,intro={'on':False});print(code);rr=page(b,f'run.html#{code}-{key}',1100,720);rr.wait_for_timeout(1500)
     for w,h in ((390,750),(360,640),(1100,720)):
         c=b.new_context(viewport={'width':w,'height':h},permissions=['camera','microphone'],**(dict(is_mobile=True,has_touch=True) if w<900 else {}));c.set_default_timeout(12000);x=c.new_page();x.on('pageerror',lambda e:ok(False,'error '+str(e)[:200]));v=lambda s:x.evaluate(V,s)

@@ -1,6 +1,7 @@
 # Whoever made a quiz and plays too: ready-made questions are theirs to answer, however the quiz was made, and the ones they wrote count as well once they say so, before the start or from a question. A mute can be ended from their own screen
 import sys,os;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 bad=[]
 def ok(v,t,*m):
     print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True)
@@ -21,7 +22,7 @@ def go(b,where):
         x.wait_for_function("()=>/Right/.test(document.querySelector('.mine')?.innerText||'')",timeout=25000);ok(True,'and his answer is right')
     x.wait_for_function("()=>(t=>/John/.test(t)&&/Ann/.test(t)&&/3/.test(t))(document.querySelector('#root').innerText)",timeout=120000);x.wait_for_timeout(2500);t=x.inner_text('#root');ok(len(re.findall(r'(?<!\d)3(?!\d)',t))>=2,'both have three points at the end',t[:200]);c.close();ann.context.close()
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS)
+    b=engine.launch(pw,args=CAMS)
     for w in sys.argv[1:] or ['before','question']:
         try:go(b,w)
         except Exception as e:ok(False,w+' stopped: '+str(e)[:300])

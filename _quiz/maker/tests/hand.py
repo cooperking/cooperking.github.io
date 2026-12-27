@@ -1,12 +1,13 @@
 # Kinds with turns and several parts in a quiz that a person runs from the controls, on a phone: drawing, two truths and a fib, clues. python3 maker/tests/hand.py. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures
 import sys,os;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from turns import *
+import engine
 def next_(r,t,ms=9000):
     "Presses the big button once it says this"
     r.wait_for_function("t=>document.getElementById('next').innerText.includes(t)",arg=t,timeout=ms);r.click('#next');r.wait_for_timeout(700)
 if __name__=='__main__':
     with sync_playwright() as pw:
-        b=pw.chromium.launch(args=CAMS);code,key=newquiz(title='By hand',me='John',cams=False,sides='people',after=1,how=False,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},rounds=[{**R('rnd00001','Together',1,[],show='each',rules={'now':True}),'q':[Z('Two truths and a fib about childhood','fib',{'top':''}),Z('What are they drawing?','sketch',{'secret':'Snowman'}),Z('Draw a bicycle from memory','draw',{'by':'vote'}),Z('What am I?','clues',{'a':'A penguin','l':[{'t':t} for t in('I’m a bird, but I’ve never flown','I live on fish','I look dressed for dinner')]})]}])
+        b=engine.launch(pw,args=CAMS);code,key=newquiz(title='By hand',me='John',cams=False,sides='people',after=1,how=False,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},rounds=[{**R('rnd00001','Together',1,[],show='each',rules={'now':True}),'q':[Z('Two truths and a fib about childhood','fib',{'top':''}),Z('What are they drawing?','sketch',{'secret':'Snowman'}),Z('Draw a bicycle from memory','draw',{'by':'vote'}),Z('What am I?','clues',{'a':'A penguin','l':[{'t':t} for t in('I’m a bird, but I’ve never flown','I live on fish','I look dressed for dinner')]})]}])
         r=page(b,'guide.html',390,750);r.evaluate("c=>localStorage.setItem('quiz-along-'+c+'-chosen','1')",code);r.goto(B+f'run.html#{code}-{key}');r.wait_for_selector('#next');r.set_default_timeout(9000);r.on('pageerror',lambda e:ok(False,'an error in the controls: '+str(e)[:300]));a=phone(b,code,'Ann');c=phone(b,code,'Bob');tv=phone(b,code,'tv',True);G={'Ann':a,'Bob':c};T=dict(run=r,**G,tv=tv)
         next_(r,'Start the quiz');next_(r,'Next');r.wait_for_function("()=>/Send the words to/.test(document.getElementById('next').innerText)");n=r.inner_text('#next').split()[-1];up,o=G[n],G['Bob' if n=='Ann' else 'Ann'];next_(r,'Send');up.wait_for_selector('#sheet input')
         for i,t in enumerate(('I was born at sea','I had a pet snake','I once met the Queen')):up.locator('#sheet input').nth(i).fill(t)

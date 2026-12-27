@@ -3,6 +3,7 @@
 import os,sys,re
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 bad=[];only=sys.argv[1] if len(sys.argv)>1 else ''
 def ok(v,t):
     print('ok ' if v else 'NO ',t)
@@ -184,7 +185,7 @@ def back(b):
     x.evaluate("()=>{const d=n=>{const t=new Date();t.setDate(t.getDate()-n);return QZ.been.dayId(t)};localStorage.setItem('quiz-solo-me',JSON.stringify({days:{[d(1)]:8,[d(3)]:6.5},best:{},games:2}))}");x.goto(B);x.wait_for_selector('#ownplay');t=x.inner_text('.door.own');ok('You got 8 yesterday' in t and x.locator('.door.own .been li').count()==2,'the home page remembers yesterday');ok(x.evaluate("()=>[...document.querySelectorAll('#ownplay,#code,.make .big')].every(e=>e.getBoundingClientRect().bottom<=innerHeight)"),'with all three ways in still in sight')
     x.goto(B+'solo.html');x.wait_for_selector('.a-been');ok(x.locator('.a-been .been li').count()==2 and 'Play' not in x.inner_text('.a-been'),'only the days that were played are in the row');x.click('.a-more li button');x.wait_for_selector('.a-step');ok('Children' in x.inner_text('.a-step') and x.evaluate("document.activeElement.innerText")=='Start','a subject asks how long and how hard, with Start ready');x.click('.a-step [data-x="5"]');x.keyboard.press('Enter') if False else x.click('.a-step .solid');x.wait_for_selector('.s-play h2');ok('of 5' in x.inner_text('.s-all'),'five of them');x.context.close()
 with sync_playwright() as pw:
-    b=pw.chromium.launch();new=b.new_context
+    b=engine.launch(pw);new=b.new_context
     # As it is while leagues and games with friends are off, whatever the local service says. tests/league.py has the other half
     def alone_(**k):c=new(**k);c.route('**/api/friends/door',lambda r:r.fulfill(json={'on':False}));return c
     b.new_context=alone_

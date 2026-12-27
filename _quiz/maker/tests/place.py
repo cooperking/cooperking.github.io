@@ -22,7 +22,7 @@ def stat(p):
     try:l=open(f'/proc/{p}/stat').read().rsplit(')',1)[1].split()
     except OSError:return[]
     return[] if l[0]=='Z' else l
-BOOT=next((int(l.split()[1]) for l in open('/proc/stat') if l.startswith('btime')),0)
+BOOT=next((int(l.split()[1]) for l in open('/proc/stat') if l.startswith('btime')),0) if os.path.exists('/proc/stat') else 0
 def start(p):
     "When a program began"
     l=stat(p);return BOOT+int(l[19])/os.sysconf('SC_CLK_TCK') if l else 0
@@ -102,7 +102,7 @@ def quiet():n=SEEN and idle();return bool(n is not None and n!=[] and n>QUIET[0]
 def take(who=None):
     "Waits for a place and gives it. It is let go when what is given is closed, or when this program ends, however it ends. None when a program above has one already"
     me_=who or os.getpid()
-    if not os.path.isdir(TOP) or {p for p,_ in have().values()}&set(above(me_)):return None
+    if not os.path.isdir(TOP) or not os.path.exists('/proc/locks') or {p for p,_ in have().values()}&set(above(me_)):return None
     kind,_,words_=(os.environ.get('QUIZ_FOR') or 'named: '+os.environ.get('QUIZ_FRONT','')).partition(':');kind,words_=kind.strip().lower(),' '.join(words_.split())[:200]
     if kind not in KINDS or not words_:
         if os.environ.get('QUIZ_FOR'):print('QUIZ_FOR says "named: THE JOB" or "safety: THE JOB". This waits with the rest',flush=True)
@@ -189,7 +189,8 @@ def for_kit():
 # QUIZ_OWN_RULE=1 goes by this copy, for trying one that isn't pushed
 if 'HUBS' not in globals() and not os.environ.get('QUIZ_OWN_RULE'):
     HUBS=hub('place.py')
-    if HUBS and HUBS!=open(__file__,encoding='utf-8').read():
+    # kit.py loads this from the hub's text, for a copy that may not have the file
+    if HUBS and os.path.exists(__file__) and HUBS!=open(__file__,encoding='utf-8').read():
         exec(compile(HUBS,__file__,'exec'),globals())
         if __name__=='__main__':sys.exit()
 if __name__=='__main__':

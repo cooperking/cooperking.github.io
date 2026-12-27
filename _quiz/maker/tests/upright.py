@@ -1,6 +1,7 @@
 # The controls inside the players' page, for somebody who plays and runs the quiz on one phone with a camera: everything in the row at the foot is in reach at every step, a question and its answer are in sight, so is the total, More can be read to its end, in one column while the phone is upright and in two on its side. python3 maker/tests/upright.py [390x664]. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures
 import sys,os;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 bad=[];SHOTS=os.environ.get('SHOTS');SIZES=[tuple(map(int,s.split('x'))) for s in sys.argv[1:]] or [(390,664),(375,553),(360,640),(844,390),(667,375)]
 def ok(v,t,more=''):print('  ok ' if v else '  NO ',t,'' if v else more,flush=True);v or bad.append(t)
 LOOK="""()=>{const W=innerWidth,H=innerHeight,n=e=>(e.innerText||e.id).trim().replace(/\\s+/g,' '),seen=e=>{const b=e.getBoundingClientRect();return b.width&&b.height&&getComputedStyle(e).visibility!=='hidden'};
@@ -12,11 +13,11 @@ CLIP={'k':'film','id':'99','name':'A clip'}
 Z=dict(cams=True,sides='teams',after=2,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},rounds=[R('rnd00001','Capitals of the world',0,[('The capital of France?','Paris'),('The capital of Italy?','Rome'),('The capital of Spain?','Madrid')],bonus={'t':'Name the film','a':'Unforgiven','n':'1992','m':CLIP}),R('rnd00002','Planets and their moons',1,[('Largest planet?','Jupiter'),('Nearest the sun?','Mercury')],show='each')])
 if __name__=='__main__':
     with sync_playwright() as pw:
-        b=pw.chromium.launch(args=CAMS)
+        b=engine.launch(pw,args=CAMS)
         for w,h in SIZES:
             up=h>w;code,key=newquiz(**Z);print(f'{w}x{h}',flush=True);c=b.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True)
             c.add_init_script("try{localStorage.setItem('quiz-who','x');localStorage.setItem('quiz-maker-mine',JSON.stringify([{code:'%s',key:'%s',title:'A quiz'}]))}catch{}"%(code,key));c.route('**/quiz-live.cooper*/**',lambda r:r.abort());c.route(re.compile('fonts.g(oogleapis|static)'),font);c.set_default_timeout(15000)
-            x=c.new_page();x.on('pageerror',lambda e:ok(False,'an error in the page',str(e)[:200]));x.goto(B+'#'+code);x.wait_for_selector('#tname');join(x,'Us',cam=True);k=[0];f=None
+            x=c.new_page();x.on('pageerror',lambda e:ok(False,'an error in the page',str(e)[:200]));x.goto(B+'#'+code);x.wait_for_selector('#tname');join(x,'Us',cam=engine.has(b,'calls'));k=[0];f=None
             def ctl():
                 "Opens the controls"
                 global f;x.locator('#qm').tap();f=x.wait_for_selector('#ctl iframe').content_frame();f.wait_for_selector('#next:not([disabled])')

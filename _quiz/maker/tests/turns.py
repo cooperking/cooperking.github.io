@@ -2,6 +2,7 @@
 # Whoever is up begins when they are ready, or passes it on. Guesses are judged as they come, as many as people like, and a wrong one ends nothing. No other screen is ever sent the secret
 import sys,os,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *;from mates import let_in
+import engine
 SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t,*m):
     print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True)
@@ -143,7 +144,7 @@ TESTS=dict(drawing=drawing,two=two,about=about,teams=teams,pens=pens,remotes=rem
 if __name__=='__main__':
     with sync_playwright() as pw:
         for n in sys.argv[1:] or TESTS:
-            b=pw.chromium.launch(args=CAMS);print('--',n,flush=True)
+            b=engine.launch(pw,args=CAMS);print('--',n,flush=True)
             try:TESTS[n](b)
             except Exception as e:
                 ok(False,n+' stopped: '+str(e)[:300]);[print('   ',re.sub(r'\s+',' ',x.inner_text('body'))[:300]) for c in b.contexts for x in c.pages];shot('stopped',{str(i):c.pages[0] for i,c in enumerate(b.contexts)})

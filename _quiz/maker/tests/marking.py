@@ -3,6 +3,7 @@
 import json,os,re,sys,time
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..'))
 from kit import *;from mates import join
+import engine
 bad=[]
 def ok(v,t,more=''):
     print('ok ' if v else 'NO ',t,'' if v else more)
@@ -38,7 +39,7 @@ def go(until,most=25):
         if run.locator('#dlg[open]').count():run.locator('#dlg .acts button').last.click();run.wait_for_timeout(300)
     ok(False,'getting there',now()+' / '+nxt())
 with sync_playwright() as pw:
-    b=pw.chromium.launch()
+    b=engine.launch(pw)
     FAM=[('What was our first dog called?','Biscuit'),('How many times has Rob moved house?','7'),('What colour was the car?','Red')]
     code,key=newquiz(**PLAIN,after=1,rounds=[R('rnd00001','Our family',1,FAM,show='each'),R('rnd00002','Hers',2,[('Her dish?','Toast')],show='each'),R('rnd00003','Last',3,[('One?','One')],show='each')])
     h=call('POST','/api/masters?code='+code,{'op':'add','n':'Holly','email':''},key)[1]['masters'][-1];call('POST','/api/masters?code='+code,{'op':'give','round':'rnd00002','to':h['id'],'id':h['id']},key)

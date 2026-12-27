@@ -1,6 +1,7 @@
 # The owner's page: what can be turned off everywhere, and the pages that broke, with answers made up in the shapes that README gives. No service and no owner's key. python3 maker/tests/owner.py
 import sys,os,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t,*m):
     print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True)
@@ -30,7 +31,7 @@ def opened(b,f,w=390,h=844):
 EVIL='"><img src=x onerror=window.hit=1><a href=//evil.example>press</a>'
 def breaks(v):return {'days':{'2026-12-26':4,'2026-12-27':9},'lost':3,'list':[{'what':'dead','page':'run','v':'0123456789','id':'next','n':7,'days':{'2026-12-26':7},'dev':{'android chrome 143':7},'size':{},'cam':0,'keys':0},{'what':'crash','page':'index','v':v,'kind':'TypeError','at':'play.js:120:33','screen':'q/draw','n':5,'days':{'2026-12-26':1,'2026-12-27':4},'dev':{'iphone safari 18':4,'mac chrome 143':1},'size':{'390x840':4},'cam':3,'keys':1},{'what':'empty','page':EVIL,'v':EVIL,'screen':EVIL,'n':1,'days':{'2026-12-27':1},'dev':{EVIL:1},'size':{},'cam':0,'keys':0},{'what':'empty','page':'constructor','v':'0123456789','n':1,'days':{},'dev':{}},{'what':'crash','page':'edit','v':'0123456789','kind':EVIL,'at':EVIL,'n':1,'days':{},'dev':{}}]}
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS);f=Fake();x=opened(b,f);v=x.evaluate("()=>new URL([...document.scripts].find(s=>/screens\\.js/.test(s.src)).src).searchParams.get('v')");r=x.evaluate("()=>[...document.querySelectorAll('#sl button')].map(b=>b.getBoundingClientRect()).map(r=>r.height>=44&&r.top>=0&&r.bottom<=innerHeight)");shot(x,'on',full_page=True)
+    b=engine.launch(pw,args=CAMS);f=Fake();x=opened(b,f);v=x.evaluate("()=>new URL([...document.scripts].find(s=>/screens\\.js/.test(s.src)).src).searchParams.get('v')");r=x.evaluate("()=>[...document.querySelectorAll('#sl button')].map(b=>b.getBoundingClientRect()).map(r=>r.height>=44&&r.top>=0&&r.bottom<=innerHeight)");shot(x,'on',full_page=True)
     ok(len(r)==3 and all(r) and x.evaluate("()=>document.querySelector('#own section')?.id")=='sw','three switches come first, all in sight on a phone',r);ok('Nothing has broken in the last thirty days' in x.inner_text('#br'),'one line when nothing has broken',x.inner_text('#br'))
     # Asked once, then done
     x.tap('[data-ask=cams]');x.wait_for_timeout(200);t=x.inner_text('#sl');shot(x,'ask');ok('Turn cameras off everywhere?' in t and not f.sent,'the first press asks, and sends nothing',t);x.tap('[data-no=cams]');ok('everywhere?' not in x.inner_text('#sl') and not f.sent,'Cancel sends nothing')

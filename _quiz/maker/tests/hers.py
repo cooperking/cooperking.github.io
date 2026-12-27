@@ -2,6 +2,7 @@
 # python3 maker/tests/hers.py. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures
 import sys,os,subprocess;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 from mates import join
 SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t,*more):
@@ -27,7 +28,7 @@ def say(x,t):
     if x.locator('#cto [data-to=all]').is_visible():x.click('#cto [data-to=all]')
     x.fill('#ct',t);x.press('#ct','Enter');x.wait_for_timeout(500);n=x.inner_text('#cn');x.evaluate("()=>document.querySelector('#chat header button').click()");return n
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS);code,key,P=evening(b,'skip');noor,sam,yus=P['Noor'],P['Sam'],P['Yusuf']
+    b=engine.launch(pw,args=CAMS);code,key,P=evening(b,'skip');noor,sam,yus=P['Noor'],P['Sam'],P['Yusuf']
     until(sam,ON,'the first question comes',arg='first car');noor.wait_for_timeout(900);t=noor.inner_text('body');ok('You wrote this one' in t,'her page says that she wrote it',t[:300]);shot(noor,'wrote');ok('to finish' not in noor.evaluate("()=>document.querySelector('#mya').textContent"),'and has nothing for her to finish')
     n=say(sam,'its the hillman imp everyone');ok('when the question has closed' in n,'Sam is told what happens to a message with an answer in it',n);yus.wait_for_timeout(700);ok('hillman' not in yus.inner_text('body').lower() and 'hillman' not in noor.evaluate("()=>document.querySelector('#chat ol').innerText").lower(),'and nobody else has it yet')
     sam.locator(BOX).first.fill('Hillman Imp');sam.locator(BOX).first.press('Enter')

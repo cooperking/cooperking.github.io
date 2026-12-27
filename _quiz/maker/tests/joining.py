@@ -2,6 +2,7 @@
 # python3 maker/tests/joining.py. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures of the screens
 import sys,os;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t,*more):
     print('ok ' if v else 'NO ',t,*(more if not v else ()),flush=True)
@@ -14,7 +15,7 @@ def see(x,s,t,ms=9000,has=''):
 BOX=':is(#root,#sheet) input[data-r]:visible'
 QS=[('In what year did they get married?','1969'),('Capital of Peru?','Lima'),('Capital of Wales?','Cardiff')]
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS);code,key=newquiz(title='New Year',me='Ivy',cams=False,after=1,how=False,intro={'on':False},interval={'on':False},win={'on':False},rounds=[R('rnd00001','The family',1,QS,show='each',open='end')])
+    b=engine.launch(pw,args=CAMS);code,key=newquiz(title='New Year',me='Ivy',cams=False,after=1,how=False,intro={'on':False},interval={'on':False},win={'on':False},rounds=[R('rnd00001','The family',1,QS,show='each',open='end')])
     c=page(b,f'run.html#{code}-{key}',1280,800)
     # Ivy made it, and plays in the same browser
     ivy=c.context.new_page();ivy.set_viewport_size({'width':390,'height':844});ivy.goto(B+'#'+code);ivy.wait_for_timeout(900);join(ivy,'Ivy');owen=page(b,'#'+code,390,844,signed=False);join(owen,'Owen');bet=page(b,'#'+code,1280,720,tv=True,signed=False);bet.wait_for_selector('#tvway',state='visible');bet.locator('[data-w=here]').click();bet.wait_for_selector('#tkeys');join(bet,'Bet')

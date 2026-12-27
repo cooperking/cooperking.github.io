@@ -8,6 +8,7 @@
 import os,sys,json,time,random
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..'))
 from kit import *
+import engine
 bad=[];SHOTS=os.environ.get('SHOTS')
 def ok(v,t):print('ok ' if v else 'NO ',t,flush=True);v or bad.append(t)
 def shot(x,n):SHOTS and x.screenshot(path=f'{SHOTS}/{n}.png')
@@ -164,7 +165,7 @@ def telly(b):
 call('POST','/api/owner/friends',{'on':True},OWN);time.sleep(1)
 with sync_playwright() as pw:
     for w in sys.argv[1:] or ['tabs','alone','guest','lies','around','help','telly','typing']:
-        b=pw.chromium.launch(args=CAMS);print(w,flush=True)
+        b=engine.launch(pw,args=CAMS);print(w,flush=True)
         try:{'tabs':tabs,'alone':alone,'guest':guest,'lies':lies,'around':around,'help':help_,'telly':telly,'typing':typing}[w](b)
         except Exception as e:ok(False,f'{w}: {str(e)[:900]}')
         finally:b.close()

@@ -1,6 +1,7 @@
 # Buzzers in a quiz that runs itself: whoever is first types the answer, on a phone or with a remote. It is right or wrong by itself, and after a wrong one, or none, the others can buzz, until somebody is right or nobody is left
 import sys,os,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t,*m):
     print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True)
@@ -13,7 +14,7 @@ GONE="()=>{window.sent=[];addEventListener('keydown',e=>{if(e.key!=='Enter')retu
 READY=".buzz.ready #buzz";body=lambda x:x.inner_text('body')
 def buzz(x,tv=False):x.wait_for_selector(READY,timeout=30000);x.wait_for_timeout(250);x.keyboard.press('Enter') if tv else x.click('#buzz')
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS);z=lambda t,a,**k:{'t':t,'a':'','n':'','p':2,'y':'buzzer','x':{'a':a},**k}
+    b=engine.launch(pw,args=CAMS);z=lambda t,a,**k:{'t':t,'a':'','n':'','p':2,'y':'buzzer','x':{'a':a},**k}
     code,key=newquiz(title='Buzzers',cams=False,sides='people',after=1,how=True,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':True,'read':2,'think':14,'tell':5},rounds=[{**R('rnd00001','On the buzzer',1,[],show='each',rules={'now':True}),'q':[z('Capital of Italy?','Rome'),z('Capital of Peru?','Lima'),z('Capital of Norway?','Oslo'),z('Capital of Greece?','Athens')],'bonus':z('Capital of Spain?','Madrid')}])
     r=page(b,'guide.html',1100,720);r.evaluate("c=>localStorage.setItem('quiz-along-'+c+'-chosen','1')",code);r.goto(B+f'run.html#{code}-{key}');r.wait_for_selector('#next')
     ann=page(b,'#'+code,390,750,signed=False);join(ann,'Ann');bob=page(b,'#'+code,1280,720,signed=False);join(bob,'Bob');tv=page(b,'#'+code,960,540,tv=True,signed=False);join(tv,'Cat');big=page(b,'#'+code,1280,720,tv=True,signed=False);big.click('#tvway [data-w=phones]');P={'ann':ann,'bob':bob,'tv':tv,'big':big}
@@ -37,7 +38,7 @@ with sync_playwright() as pw:
     # A bonus question on the buzzer. The quizmaster reveals while somebody is typing: nobody is given points for nothing
     ann.wait_for_function("()=>/Spain/.test(document.querySelector('#root').innerText)",timeout=60000);buzz(ann);f=ann.locator('#sheet .af input');f.wait_for();ok(not bob.locator('#sheet .af input').count(),'a bonus question: one box');f.fill('Lisbon');f.press('Enter');buzz(bob);f=bob.locator('#sheet .af input');f.wait_for();f.fill('Madrid');f.press('Enter');ann.wait_for_function("()=>/Madrid/.test(document.querySelector('.ans.on')?.innerText||'')");ok('Bob' in body(ann),'and right the second time');b.close()
     # Run by hand, it is said out loud as before
-    b=pw.chromium.launch(args=CAMS);code,key=newquiz(title='By hand',cams=False,sides='people',after=0,how=False,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},rounds=[{**R('rnd00001','On the buzzer',1,[],show='each',rules={'now':True}),'q':[z('Capital of Italy?','Rome'),z('Capital of Peru?','Lima')]}])
+    b=engine.launch(pw,args=CAMS);code,key=newquiz(title='By hand',cams=False,sides='people',after=0,how=False,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},rounds=[{**R('rnd00001','On the buzzer',1,[],show='each',rules={'now':True}),'q':[z('Capital of Italy?','Rome'),z('Capital of Peru?','Lima')]}])
     r=page(b,f'run.html#{code}-{key}',1100,720);r.wait_for_selector('#next');ann=page(b,'#'+code,390,750,signed=False);join(ann,'Ann');bob=page(b,'#'+code,1280,720,signed=False);join(bob,'Bob')
     for x in (r,ann,bob):x.set_default_timeout(20000)
     for _ in range(8):

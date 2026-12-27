@@ -2,6 +2,7 @@
 # QUIZ_KIT: the folder with kit.py. MAILS: the file that keeps the mail. SHOTS: where to put pictures
 import sys,os,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 SHOTS=os.environ.get('SHOTS');MAILS=os.environ.get('MAILS','/home/claude/mails.jsonl');only=sys.argv[1] if len(sys.argv)>1 else '';bad=[]
 def ok(v,t,*m):
     print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True)
@@ -50,7 +51,7 @@ def named(b):
     x.tap('#mplay label:has([value=yes])');made(x);z=quiz(x);ok(z['title']=='Boxing Day quiz' and z['plays'] and z['auto']['on'],'and the button makes it, as it was answered',z['title'],z.get('plays'));x.context.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
-        b=pw.chromium.launch(args=CAMS)
+        b=engine.launch(pw,args=CAMS)
         for n,f in (('lost',lost),('named',named)):
             if only not in n:continue
             try:f(b)

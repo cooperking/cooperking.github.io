@@ -6,6 +6,7 @@
 import sys,os,re,json,subprocess
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 LIVE=sys.argv[1:2]==['live']
 W,H=map(int,(sys.argv[1] if len(sys.argv)>1 and not LIVE else '360x640').split('x'));only=[k for k in (sys.argv[2] if len(sys.argv)>2 else '').split(',') if k]
 LOOK="""async ([ids,small])=>{const T=QZ.aloneTest,out=[],wait=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,12)));
@@ -32,7 +33,7 @@ def live():
         if of(q) not in l:l[of(q)]=[q]
     qs=[{'n':'','p':1,**q} for k in WANT for q in sorted(l.get(k,[]),key=lambda q:-len(json.dumps(q)))[:2]];qs=[q for q in qs if not q.get('m')]
     with sync_playwright() as p:
-        b=p.chromium.launch(args=CAMS);order(b);code,key=newquiz(cams=False,intro={'on':False},prank={'on':False},interval={'on':False},how=False,rounds=[{**R(f'rnd0000{n+1}',f'Part {n+1}',1,[]),'show':'each','q':qs[n*20:n*20+20]} for n in range(3) if qs[n*20:]]);run=page(b,f'run.html#{code}-{key}',1100,760);run.wait_for_selector('#next');x=page(b,'#'+code,W,H);join(x,'George');seen={};tiny=[]
+        b=engine.launch(p,args=CAMS);order(b);code,key=newquiz(cams=False,intro={'on':False},prank={'on':False},interval={'on':False},how=False,rounds=[{**R(f'rnd0000{n+1}',f'Part {n+1}',1,[]),'show':'each','q':qs[n*20:n*20+20]} for n in range(3) if qs[n*20:]]);run=page(b,f'run.html#{code}-{key}',1100,760);run.wait_for_selector('#next');x=page(b,'#'+code,W,H);join(x,'George');seen={};tiny=[]
         for _ in range(len(qs)*3+12):
             run.click('#next',force=True);run.wait_for_timeout(250)
             if run.locator('#dlg[open]').count():run.locator('#dlg button').last.click()
@@ -46,7 +47,7 @@ def ok(v,t):
     if not v:bad.append(t)
 if LIVE:live()
 with sync_playwright() as p:
-    b=p.chromium.launch();c=b.new_context(viewport={'width':W,'height':H},has_touch=True,is_mobile=W<700,reduced_motion='reduce');c.route(re.compile('fonts.g(oogleapis|static)'),lambda r:r.abort());c.route(re.compile('^'+re.escape(API)),lambda r:r.abort());c.add_init_script(f"localStorage.setItem('quiz-size','{os.environ.get('LETTERS','')}')");c.add_init_script("Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[{name:'Near',lang:'en-GB',localService:true}],speak(){},cancel(){},addEventListener(){}}})");x=c.new_page();x.on('pageerror',lambda e:ok(False,'an error in the page: '+str(e)[:300]));x.goto(B+'solo.html');x.wait_for_selector('.a-more')
+    b=engine.launch(p);c=b.new_context(viewport={'width':W,'height':H},has_touch=True,is_mobile=W<700,reduced_motion='reduce');c.route(re.compile('fonts.g(oogleapis|static)'),lambda r:r.abort());c.route(re.compile('^'+re.escape(API)),lambda r:r.abort());c.add_init_script(f"localStorage.setItem('quiz-size','{os.environ.get('LETTERS','')}')");c.add_init_script("Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[{name:'Near',lang:'en-GB',localService:true}],speak(){},cancel(){},addEventListener(){}}})");x=c.new_page();x.on('pageerror',lambda e:ok(False,'an error in the page: '+str(e)[:300]));x.goto(B+'solo.html');x.wait_for_selector('.a-more')
     l=x.evaluate("QZ.aloneTest.ALL.map(e=>[e.id,QZ.aloneTest.sort(e),QZ.aloneTest.YOUNG.includes(e.pack)?e.lv===1?1:2:0])");kinds=sorted({k for _,k,_ in l})
     for k in kinds:
         if only and not any(o in k for o in only):continue

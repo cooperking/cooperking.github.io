@@ -3,6 +3,7 @@
 import os,sys,time
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *;from mates import join
+import engine
 SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t):
     print('ok ' if v else 'NO ',t,flush=True)
@@ -61,7 +62,8 @@ def FIRST_QUIZ():
 which=sys.argv[1:] or ['quiz','call','friends']
 with sync_playwright() as pw:
     for w in which:
-        b=pw.chromium.launch(args=CAMS)
+        b=engine.launch(pw,args=CAMS)
+        if w=='call' and not engine.has(b,'calls'):b.close();continue
         try:{'quiz':quiz_,'call':call_,'friends':friends_}[w](b)
         except Exception as e:ok(False,f'{w}: {str(e)[:1600]}')
         finally:b.close()

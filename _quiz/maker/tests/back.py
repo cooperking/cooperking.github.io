@@ -3,6 +3,7 @@
 import os,sys,json,time
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..'))
 from kit import *;from mates import join
+import engine
 bad=[];PAGES=[];SHOTS=os.environ.get('SHOTS')
 def ok(v,t,most=25):
     "v: something to be true, looked at again for a while where the machine is slow"
@@ -166,7 +167,7 @@ want=sys.argv[1] if len(sys.argv)>1 else ''
 with sync_playwright() as pw:
     for f in (the_first_quiz,opened_again,two_quizmasters,mixed_teams,television,runs_itself,on_paper):
         if want not in f.__name__:continue
-        print(f.__name__);b=pw.chromium.launch()
+        print(f.__name__);b=engine.launch(pw)
         try:f(b)
         except Exception as e:ok(False,lambda:f'{f.__name__}: {str(e)[:600]}')
         b.close()

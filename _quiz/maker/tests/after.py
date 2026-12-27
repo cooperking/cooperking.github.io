@@ -2,6 +2,7 @@
 import os,sys,time
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 MAILS=os.environ.get('MAILS','/home/claude/mails.jsonl');bad=[]
 def ok(v,t,*more):
     print('ok ' if v else 'NO ',t,*(more if not v else ()),flush=True)
@@ -20,7 +21,7 @@ ANSWERS=('Rome','Cyprus','Kedgeree','Jupiter','halloumi','Fish pie','the hat')
 NEXT="()=>document.querySelector('#next').textContent.trim()";NOW="()=>document.querySelector('#now').textContent"
 OUT="()=>[...document.querySelectorAll('#after button,#after a')].filter(e=>e.offsetParent).map(e=>e.textContent.trim())"
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=['--renderer-process-limit=1','--disable-gpu'])
+    b=engine.launch(pw,args=['--renderer-process-limit=1','--disable-gpu'])
     # Signed in, with nothing there
     x=page(b,'#signin',signed=False);who=signin(x);x.wait_for_selector('#none',state='visible');t=x.inner_text('#front');ok('You’re signed in' in t and f'no quizzes for {who}' in t and 'Open the link you were given' in t,'signing in with no quizzes says so, and what to do');x.click('#other');x.wait_for_selector('#em',state='visible');ok(x.url.endswith('#signin'),'another address can be tried');x.context.close()
     code,key=newquiz(title='New Year 2027',me='Ben',rounds=RR,after=1,cams=False,intro={'on':False},interval={'on':False},win={'on':True},wait=True,between=True,how={'on':False},when=int(time.time()*1000)+6*864e5)

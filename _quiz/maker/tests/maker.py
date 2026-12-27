@@ -2,6 +2,7 @@
 # python3 maker/tests/maker.py [steer|time]
 import os,sys,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 only=sys.argv[1] if len(sys.argv)>1 else '';SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t,*m):
     print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True)
@@ -45,7 +46,7 @@ def timed(b):
     x.wait_for_selector('#root input[data-r]',timeout=20000);ok('halloumi' in root(x),'they come up under the questions',root(x)[:200]);x.context.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
-        b=pw.chromium.launch(args=CAMS)
+        b=engine.launch(pw,args=CAMS)
         for n,f in (('steer',steer),('time',timed)):
             if only not in n:continue
             try:f(b)

@@ -1,13 +1,14 @@
 # Skipping a question, with a remote and on a phone: nobody waits for whoever skipped, and a television's own keyboard stays away
 import sys,os,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 bad=[]
 def ok(v,t,*m):
     print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True)
     if not v:bad.append(t)
 Q=lambda x:x.evaluate("(document.querySelector('#root h2')||{}).innerText")
 with sync_playwright() as p:
-    b=p.chromium.launch()
+    b=engine.launch(p)
     for show in ('each','theme'):
         code,key=newquiz(title='Skipping',cams=False,after=1,how=False,intro={'on':False},interval={'on':False},win={'on':False},auto={'on':True,'read':1,'think':60,'tell':3},rounds=[R('rnd00001','Food',1,[('Where is halloumi from?','Cyprus'),('Which is a fruit?','Pear',['Pear','Leek','Kale']),('What is tofu made from?','Soya')],show=show)])
         r=page(b,'about:blank',1100,720);r.goto(B+'guide.html');r.evaluate("c=>localStorage.setItem('quiz-along-'+c+'-chosen','1')",code);r.goto(B+f'run.html#{code}-{key}');r.wait_for_selector('#next');t=page(b,'#'+code,960,540,tv=True,signed=False);t.set_default_timeout(15000);t.click('#tvway [data-w=here]');t.wait_for_timeout(400);t.focus('#tname');t.keyboard.type('Telly');t.click('#tkeys [data-k=done]');t.wait_for_timeout(500)

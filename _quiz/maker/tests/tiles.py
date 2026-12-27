@@ -1,5 +1,6 @@
 # No word is cut in two on a phone: the ready-made questions with the longest words in what there is to choose, sort, match or put in order, asked and answered on small phones. python3 maker/tests/tiles.py [packs, or every]. Four rounds with many of them, when none is named. ALL=1 asks the short ones too, SIZE is one size such as 375x600, SHOTS a folder for pictures of what is wrong
 from still import *;from family import SITE
+import engine
 import glob
 bad=[];SHOTS=os.environ.get('SHOTS');packs=sys.argv[1:] or ['first','little','school','hello']
 if packs==['every']:packs=sorted(re.sub('.*library-(.*).json',r'\1',f) for f in glob.glob(f'{SITE}/library-*.json'))
@@ -12,7 +13,7 @@ def words(q):
 Q=[(p,q) for p in packs for q in (json.load(open(f'{SITE}/library-{p}.json')).get('q') or []) if words(q)>=(1 if os.environ.get('ALL') else 9)]
 if __name__=='__main__':
     with sync_playwright() as pw:
-        b=pw.chromium.launch(args=CAMS);n=0
+        b=engine.launch(pw,args=CAMS);n=0
         for size in ([os.environ['SIZE']] if os.environ.get('SIZE') else ['375x600','360x640']):
             w,h=map(int,size.split('x'));s=Still(b,'Ann',w,h);seen=set()
             for p,q in Q:

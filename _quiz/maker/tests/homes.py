@@ -3,6 +3,7 @@
 import json,os,subprocess,sys,time
 KIT=os.environ.get('QUIZ_KIT') or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));sys.path.insert(0,KIT)
 from kit import *;from mates import join;from houses import house,at
+import engine
 PORT=int(API.rsplit(':',1)[1])
 SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t,more=''):
@@ -29,7 +30,7 @@ def press(x,sel):
             x.wait_for_timeout(500)
 code,key=newquiz(prank={'on':True,'name':'Alex','want':'I need a biscuit too.'})
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS)
+    b=engine.launch(pw,args=CAMS);engine.needs(b,'calls')
     # mine: the quizzes this browser has the keys of. beside: a page whose browser this is another tab of
     def go(url,w,h,tv=False,mine=None,beside=None,signed=True,lives='the television’s'):
         if beside:x=beside.context.new_page();x.set_viewport_size({'width':w,'height':h});x.set_default_timeout(90000);x.on('pageerror',lambda e:ok(False,'no page has an error',str(e)[:300]))

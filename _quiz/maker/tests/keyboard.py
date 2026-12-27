@@ -2,6 +2,7 @@
 # python3 maker/tests/keyboard.py [part of a name]
 import os,sys;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 only=sys.argv[1] if len(sys.argv)>1 else '';SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t,*m):
     print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True)
@@ -29,6 +30,8 @@ def play(b,name,cams,w,h,kb):
     c=b.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True);c.set_default_timeout(30000);c.add_init_script(KEYS%kb);c.add_init_script("try{localStorage.setItem('quiz-who','x')}catch{}");c.route(re.compile('fonts.g(oogleapis|static)'),font);x=c.new_page();x.on('pageerror',lambda e:ok(False,f'{name}: an error',str(e)[:200]))
     x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.click('[data-way=play]');x.wait_for_timeout(500);x.click('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','John');x.wait_for_timeout(200);x.tap('#in:visible' if cams else '#in2:visible');at=f'{name}, {w} by {h}, '+('with the camera on' if cams else 'without a camera')
     x.wait_for_function(f"()=>document.body.classList.contains('cams')==={'true' if cams else 'false'}")
+    # Whoever pressed Start on the controls sees this button for a moment, until the quiz begins by itself
+    x.wait_for_timeout(1000)
     if x.locator('#auto [data-do=start]').is_visible():x.tap('#auto [data-do=start]')
     BOX=':is(#sheet,#root) :is(input[data-r],.yin input):visible';n=2 if name=='the bonus question' else 1
     for k in range(n):
@@ -41,10 +44,11 @@ def play(b,name,cams,w,h,kb):
     c.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
-        b=pw.chromium.launch(args=CAMS)
+        b=engine.launch(pw,args=CAMS)
         for name in ROUNDS:
             if only not in name:continue
             for cams,w,h,kb in ((True,390,664,336),(False,390,664,336),(True,375,553,260)):
+                if cams and not engine.has(b,'calls'):continue
                 try:play(b,name,cams,w,h,kb)
                 except Exception as e:ok(False,f'{name} {cams} {w} stopped',str(e)[:400])
         b.close()

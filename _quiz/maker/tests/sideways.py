@@ -1,5 +1,6 @@
 # A phone held on its side: everything there is to press is in sight at once and nothing lies over anything else, and the whole answer is in sight without a scroll, for the kinds with several things to do. A question that is typed is in sight above its box. python3 maker/tests/sideways.py [kinds, clues, text]. SHOTS is a folder for pictures
 from still import *;from family import pack;from tiles import CUT
+import engine
 bad=[];SHOTS=os.environ.get('SHOTS');only=sys.argv[1:];J=lambda v:json.dumps(v,ensure_ascii=False)
 def ok(v,t,*m):
     print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True)
@@ -14,7 +15,7 @@ Q=[('pairs',P,J([[a['a'],b] for a,b in zip(P['x']['l'],two([o['b'] for o in P['x
 UNDER="""()=>{const s=document.querySelector('#sheet').getBoundingClientRect();return[...document.querySelectorAll('.yin button:not([disabled])')].filter(b=>{const r=b.getBoundingClientRect();return r.bottom>s.bottom+1||r.top<s.top-1||[...b.querySelectorAll('span,b')].some(e=>{const q=e.getBoundingClientRect();if(!q.width||getComputedStyle(e).clipPath!=='none')return false;const t=document.elementFromPoint(q.x+q.width/2,q.y+q.height/2);return!b.contains(t)})}).map(b=>b.innerText.replace(/\\s+/g,' '))}"""
 HID="""()=>{const k=document.querySelector('#root .kpart').getBoundingClientRect(),a=document.querySelector('#root .ans.on')?.getBoundingClientRect(),end=Math.min(k.bottom,a?a.top+8:1e4);return[...document.querySelectorAll('#root .kpart li')].filter(e=>e.getBoundingClientRect().bottom>end+2||e.getBoundingClientRect().top<k.top-2).map(e=>e.innerText.replace(/\\s+/g,' '))}"""
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS);s=Still(b,'Ann',844,390,others=('Bob','Cat'))
+    b=engine.launch(pw,args=CAMS);s=Still(b,'Ann',844,390,others=('Bob','Cat'))
     for k,q,v in Q:
         if only and k not in only:continue
         q={**q,'n':q.get('n','')};s.ask(q,secs=30);s.x.wait_for_timeout(500);l=s.x.evaluate(UNDER);SHOTS and s.shot(f'{SHOTS}/side-{k}-1.png');ok(not l,f'{k}: all there is to press is in sight',l)

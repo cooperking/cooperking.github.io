@@ -2,6 +2,7 @@
 # python3 maker/tests/everywhere.py [part of a screen's name]. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures
 import sys,os,io,json,subprocess;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 from mates import join
 from PIL import Image,ImageDraw
 HERE=os.path.dirname(os.path.abspath(__file__));SHOTS=os.environ.get('SHOTS');ONLY=sys.argv[1] if len(sys.argv)>1 else '';bad=[]
@@ -38,7 +39,7 @@ return[...new Set(o)]}"""
 def measure(x,name,sel,low=16):
     o=x.evaluate(LOOK,[sel,low]);ok(not o,name,f'{len(o)}:',*o[:9]);return not o
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS);code,key=newquiz(title='New Year’s Eve at Noor’s',me='Noor',cams=False,after=99,how=False,theme='party',intro={'on':False},interval={'on':False},win={'on':False},prank={'on':False})
+    b=engine.launch(pw,args=CAMS);code,key=newquiz(title='New Year’s Eve at Noor’s',me='Noor',cams=False,after=99,how=False,theme='party',intro={'on':False},interval={'on':False},win={'on':False},prank={'on':False})
     ids=[upload(code,key,picture(w,*s)) for w,s in (('A',(900,600,'#2a6fb0')),('B',(500,900,'#7a3b8f')),('C',(800,800,'#2f7a43')),('D',(1200,500,'#a0522d')))]
     plain,kinds,pics=questions(ids);kinds=[q for q in kinds if q['y']!='truth']+[{'t':'How long is the Great Wall of China, all its branches counted, and in which century was most of what stands today put up?','a':'13,171 miles, in the fourteenth','n':'','p':2}];parts=[('Odds and ends',plain)]+[(f'Every kind, part {n//6+1}',kinds[n:n+6]) for n in range(0,len(kinds),6)]+[('Pictures',pics)]
     o=call('GET',f'/api/quiz?code={code}',None,key)[1];z=o['quiz'];z['rounds']=[{**R(f'rnd{n+1:05}',t,n%8,[]),'q':q,'ask':'Where is this?' if t=='Pictures' else ''} for n,(t,q) in enumerate(parts)];s=call('PUT',f'/api/quiz?code={code}',{'quiz':z,'rev':o['rev']},key);z=call('GET',f'/api/quiz?code={code}',None,key)[1]['quiz'];ok(len(z['rounds'])==len(parts),'the quiz is made',s)

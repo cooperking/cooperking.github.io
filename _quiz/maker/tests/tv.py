@@ -4,6 +4,7 @@
 import os,sys
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *;from mates import join;from houses import house,at as lives
+import engine
 def far(b,url,w,h,name='another house'):
     "A screen in another house: one in the same house as a television is in the room with it"
     x=page(b,'about:blank',w,h);lives(x.context,house(int(API.rsplit(':',1)[1]),name));x.goto(B+url);x.wait_for_timeout(700);return x
@@ -229,7 +230,7 @@ def alone(b,W,H):
     x.context.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
-        b=pw.chromium.launch()
+        b=engine.launch(pw)
         for W,H in SIZES:evening(b,W,H);george(b,W,H);typed(b,W,H);alone(b,W,H)
         b.close()
     print(f'{len(bad)} FAILED' if bad else 'All right');sys.exit(1 if bad else 0)

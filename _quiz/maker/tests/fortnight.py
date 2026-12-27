@@ -3,6 +3,7 @@
 import sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from people import *
+import engine
 D0=datetime.date(2026,12,21);iso=lambda n:(D0+datetime.timedelta(n)).isoformat();NUM=lambda t:float(t.replace('½','.5')) if t!='½' else .5
 def invite(x,n):
     "A link for one person, from the box that asks who it is for"
@@ -23,7 +24,7 @@ S={};caught=set()
 sv=serve('2026-12-20T23:30:00Z')
 try:
     with sync_playwright() as pw:
-        b=pw.chromium.launch();H=person(b,'Huw',zone='Australia/Perth');G=person(b,'Gwen');M=person(b,'Mari',360,740);P=[H,G,M];who={'Huw':H,'Gwen':G,'Mari':M}
+        b=engine.launch(pw);H=person(b,'Huw',zone='Australia/Perth');G=person(b,'Gwen');M=person(b,'Mari',360,740);P=[H,G,M];who={'Huw':H,'Gwen':G,'Mari':M}
         def done(n,day,s):S[(n,day)]=NUM(s)
         def total(n,week):l=sorted((v for (p,d),v in S.items() if p==n and week*7<=d<week*7+7),reverse=True)[:5];return sum(l)
         def table(x,me,week,upto=99):

@@ -4,6 +4,7 @@
 import os,sys,json
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..'))
 from kit import *
+import engine
 SHOTS=os.environ.get('SHOTS');bad=0;seen=0;SIZES=[(360,640),(375,553),(820,1180),(1280,720)];TELLY=[(960,540),(1280,720)]
 OWN=json.load(open('/home/claude/maker-secrets.json'))['owner'];call('POST','/api/owner/friends',{'on':True},OWN)
 NAMES=['Agnieszka','Paul the Great','alfie da best','Edna','Inês','Sue','Christopher','Mum','Uncle Gwilym','Zoë','Tomasz']
@@ -59,7 +60,7 @@ def game(b,n,quiz):
     x.wait_for_function("document.body.classList.contains('f-end')",timeout=60000);t.wait_for_function("document.body.classList.contains('f-end')",timeout=60000);x.wait_for_timeout(1800);look(x,'Bronwen',False,True,f'{quiz}-{n}-end',SIZES);look(t,'Grandad Bill',True,True,f'{quiz}-{n}-end',TELLY)
     for z in (x,t):z.context.close()
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS)
+    b=engine.launch(pw,args=CAMS)
     for n in [int(a) for a in sys.argv[1:] if a.isdigit()] or [2,3,4,5,6,8,10,12]:
         for quiz in ([a for a in sys.argv[1:] if not a.isdigit()] or ['bluff','hard']):
             try:game(b,n,quiz);print('   ',quiz,'with',n,flush=True)

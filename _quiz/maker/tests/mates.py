@@ -1,10 +1,10 @@
 # For the tests: joining a team that is there already takes a yes from somebody in it. join() here is the one in kit.py with that yes pressed, on whichever page of the test has been asked
-import kit
+import kit,engine
 def let_in(x,t=20):
     "Presses Yes for this page on any other page of the same browser, or on the controls"
     for _ in range(t*4):
         if x.evaluate("()=>{const e=document.getElementById('wants');return !e||e.hidden||!/has been asked/.test(e.textContent)}"):return True
-        for c in x.context.browser.contexts:
+        for c in engine.contexts(x.context.browser):
             for y in c.pages:
                 if y==x or y.is_closed():continue
                 for f in y.frames:

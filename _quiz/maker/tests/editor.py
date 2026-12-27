@@ -2,6 +2,7 @@
 # python3 maker/tests/editor.py [first: only the first page]. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures of the screens
 import sys,os,subprocess,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t,*more):
     print('ok ' if v else 'NO ',t,*(more if not v else ()),flush=True)
@@ -66,7 +67,7 @@ def first(b):
     # The pretend restart alone brings the interval with it. Nothing is saved by looking
     c,k=quiz(interval=no,prank=no);was=read(c,k);x=op(c,k,1280,800);x.wait_for_timeout(1200);ok(read(c,k)==was,'opening it changes nothing');pic(x,'laptop');x.locator('[data-sw=prank]').check(force=True);x.wait_for_timeout(900);saved(x);z=read(c,k);ok(z['prank']['on'] and z['interval']['on'],'the pretend restart brings the interval it needs',z['interval']);x.context.close()
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=CAMS);first(b)
+    b=engine.launch(pw,args=CAMS);first(b)
     if 'first' in sys.argv[1:]:b.close();print('All passed' if not bad else 'FAILED: '+'; '.join(bad));sys.exit(1 if bad else 0)
     twice=[json.loads(json.dumps(q)) for q in Q for _ in (0,1)]
     code,key=newquiz(title='Every kind',cams=False,rounds=[{**R('rnd00001','Every kind',1,[]),'q':twice[i:i+24]} if not i else {**R(f'rnd{i:05d}',f'Every kind {i}',1,[]),'q':twice[i:i+24]} for i in range(0,len(twice),24)])

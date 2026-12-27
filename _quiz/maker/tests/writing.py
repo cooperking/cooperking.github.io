@@ -2,6 +2,7 @@
 # python3 maker/tests/writing.py [part of a name]. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures of the screens
 import sys,os,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *;from mates import join
+import engine
 SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t,*more):
     print('ok ' if v else 'NO ',t,*(more if not v else ()),flush=True)
@@ -75,7 +76,7 @@ def lists(b):
 if __name__=='__main__':
     want=sys.argv[1] if len(sys.argv)>1 else ''
     with sync_playwright() as pw:
-        b=pw.chromium.launch(args=CAMS)
+        b=engine.launch(pw,args=CAMS)
         for f in (itself,rest,stays,lists):
             if want in f.__name__:print('--',f.__name__,flush=True);f(b)
         b.close()

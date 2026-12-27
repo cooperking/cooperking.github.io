@@ -3,6 +3,7 @@
 import os,sys,time,json,re,random
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))));sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *
+import engine
 SITE=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'site')
 def pack(id):
     "The questions of a ready-made pack"
@@ -152,7 +153,7 @@ def sheetq(x):return x.evaluate("()=>{const r=document.getElementById('root');re
 class Family:
     """who: [(name, habit, 'phone'|'laptop'|'tv')]. show: a television that only shows it. The first one made the quiz and plays on that device where maker is set"""
     def __init__(s,pw,qs,who,show=False,rounds=None,shots=None,auto=None,launch=None,**over):
-        s.b=pw.chromium.launch(args=launch or CAMS);s.qs=qs=clean(s.b,qs);s.shots=shots;s.asked=[];s.trouble=[]
+        s.b=engine.launch(pw,args=launch or CAMS);s.qs=qs=clean(s.b,qs);s.shots=shots;s.asked=[];s.trouble=[]
         rounds=[{**r,'q':clean(s.b,r['q'])} for r in rounds] if rounds else [{**R('rnd00001','A round',1,[],show='each'),'q':qs}]
         s.code,s.key=newquiz(**{**dict(title='Family',cams=False,sides='people',plays=True,after=1,how=True,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},rules={'now':True},auto=auto or {'on':True,'read':5,'think':20,'tell':7},rounds=rounds),**over})
         s.run=page(s.b,'guide.html',800,600);s.run.evaluate("c=>localStorage.setItem('quiz-along-'+c+'-chosen','1')",s.code);s.run.goto(B+f'run.html#{s.code}-{s.key}');s.run.wait_for_selector('#next')

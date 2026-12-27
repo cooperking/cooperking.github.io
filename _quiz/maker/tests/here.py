@@ -2,6 +2,7 @@
 # python3 maker/tests/here.py. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures of the screens
 import sys,os;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *;from mates import join
+import engine
 SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t,*more):
     print('ok ' if v else 'NO ',t,*(more if not v else ()),flush=True)
@@ -27,7 +28,7 @@ def evening(b,late):
         kit.click('#tools');kit.click('#mleave');kit.wait_for_timeout(300);ok('stay' in kit.inner_text('#sure') and 'results' in kit.inner_text('#sure'),'Leave says that the points stay, and where the results will be',kit.inner_text('#sure'));shot(kit,'leave');kit.click('#sure [data-k=no]');ok(kit.locator(BOX).count()==1,'Stay stays');kit.click('#tools');kit.click('#mleave');kit.click('#sure [data-k=go]');kit.wait_for_selector('#byebye');ok('Goodbye, Kit' in kit.inner_text('#byebye'),'and Leave says goodbye');shot(kit,'bye');until(ivy,"()=>/Kit has gone. Goodbye!/.test(document.body.innerText)",'the others hear it',5);ivy.wait_for_timeout(900);ok('Kit' not in who(ivy),'and he isn’t in the row any more',who(ivy))
         t=time.time();bet.keyboard.type('avocado',delay=300);bet.wait_for_timeout(500);bet.keyboard.press('Enter');until(ivy,"()=>!/guacamole/.test(document.querySelector('#root').innerText)||document.querySelector('.ans.on')",'with Kit gone, the quiz goes on once the others have answered',9);ok(time.time()-t<11,'without waiting for him','%.1f'%(time.time()-t));kit.click('#byebye [data-b=back]');kit.wait_for_selector('#in',state='visible');kit.click('#in',force=True);kit.wait_for_timeout(900);ok('Kit (you)' in who(kit) and kit.evaluate("()=>JSON.parse(localStorage.getItem('quiz-team-%s')).n"%code)=='Kit','he can come back as he was',who(kit))
     until(lap,"()=>/first car/.test(document.querySelector('#root').innerText)",'the second round',120)
-    dev=page(b,'#'+code,1280,800,signed=False);join(dev,'Dev and Lin',cam=True);p={}
+    dev=page(b,'#'+code,1280,800,signed=False);join(dev,'Dev and Lin',cam=engine.has(b,'calls'));p={}
     for _ in range(12):
         dev.wait_for_timeout(700);y=state();i=next((k for k,n in y['tn'].items() if n=='Dev and Lin'),'');p=(y.get('tp') or {}).get(i) or {}
         if p:break
@@ -51,5 +52,5 @@ def asked(b):
 import time
 if __name__=='__main__':
     with sync_playwright() as pw:
-        b=pw.chromium.launch(args=CAMS);evening(b,'avg');evening(b,'zero');asked(b);b.close()
+        b=engine.launch(pw,args=CAMS);evening(b,'avg');evening(b,'zero');asked(b);b.close()
     print('All passed' if not bad else 'FAILED: '+'; '.join(bad));sys.exit(1 if bad else 0)

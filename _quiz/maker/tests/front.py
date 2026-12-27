@@ -2,6 +2,7 @@
 import os,sys,time,urllib.request
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
+import engine
 MAILS=os.environ.get('MAILS','/home/claude/mails.jsonl');bad=[]
 def ok(v,t):
     print('ok ' if v else 'NO ',t)
@@ -12,7 +13,7 @@ def signin(x):
 SEEN="s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return r.height>20&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1}"
 code,key=newquiz()
 with sync_playwright() as pw:
-    b=pw.chromium.launch()
+    b=engine.launch(pw)
     for w,h in ((390,844),(844,390),(820,1180),(1280,720),(1440,900)):
         x=page(b,'',w,h,signed=False);x.wait_for_selector('#front',state='visible');ok(x.url==B and all(x.evaluate(SEEN,s) for s in ('#ownplay','#code','[data-friends="1"] .iffriends .big,[data-friends="0"] .ifnot .big')) and x.evaluate('document.scrollingElement.scrollWidth<=innerWidth'),f'{w}x{h}: playing alone, joining and making are all in sight at the one address');x.context.close()
     x=page(b,'',signed=False);x.click('#ownplay');x.wait_for_selector('#solo button');ok('solo.html' in x.url,'one press and a question is up');x.go_back();x.wait_for_selector('#front',state='visible');ok('Carry on' in x.inner_text('#ownplay') or 'today' in x.inner_text('#ownplay'),'back home')
@@ -34,7 +35,7 @@ OWNER=os.environ.get('OWNER')
 if OWNER:
     turn=lambda on:urllib.request.urlopen(urllib.request.Request(API+'/api/owner/friends',data=json.dumps({'on':on}).encode(),headers={'authorization':'Bearer '+OWNER,'content-type':'application/json'})).read()
     with sync_playwright() as pw:
-        b=pw.chromium.launch()
+        b=engine.launch(pw)
         for on in (False,True):
             turn(on);x=page(b,'',signed=False);x.wait_for_selector('#front',state='visible');x.wait_for_timeout(1500)
             ok(x.locator('.iffriends .big').first.is_visible()==on and x.locator('.ifnot .big').first.is_visible()!=on,f"games with friends {'on' if on else 'off'}: the third door says so");x.context.close()

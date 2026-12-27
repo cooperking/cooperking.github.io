@@ -3,6 +3,7 @@
 import os,sys,time,json
 KIT=os.environ.get('QUIZ_KIT') or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));sys.path.insert(0,KIT)
 from kit import *;from mates import join
+import engine
 # Keeps hold of the call each page makes
 HOOK="""(()=>{let q;Object.defineProperty(window,'QuizCall',{configurable:true,get:()=>q,set(f){q=o=>{const send=o.send;window.sent=[];return window.CALL=f({...o,send:m=>{sent.push(m.rtc?.op);send(m)}})}}})
 const W=WebSocket;window.socks=[];window.WebSocket=class extends W{constructor(...a){super(...a);socks.push(this)}};
@@ -247,7 +248,7 @@ want=sys.argv[1] if len(sys.argv)>1 else ''
 with sync_playwright() as p:
     for name,f in T.items():
         if want not in name and want!=f.__name__:continue
-        n=len(bad);b=p.chromium.launch(args=CAMS)
+        n=len(bad);b=engine.launch(p,args=CAMS);engine.needs(b,'calls')
         try:f(b)
         except Exception as e:ok(False,str(e)[:500])
         b.close();print('NO ' if len(bad)>n else 'ok ',name,flush=True)
