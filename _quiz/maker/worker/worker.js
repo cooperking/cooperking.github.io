@@ -160,6 +160,8 @@ export class Desk extends DurableObject {
 // ---- Rounds that belong to different quizmasters. 'main' is the one who made the quiz
 const media = q => q && q.m && ['pic', 'sound', 'video', 'film'].includes(q.m.k), full = q => !!(q && ((q.t || '').trim() || (q.a || '').trim() || media(q)));
 const owner = r => r?.by || 'main';
+// Whether a quiz is set up without typed messages, or is for children, where there are none
+const mute = q => q?.chat === false || !!q?.young;
 // How a quiz is run: 0 by hand, 1 by itself from the page of whoever's turn it is, 2 by itself from here, as long as it is between its start and its last screen
 // What is worked out from the answers and marks. Whoever sends it says which ones it had
 const COUNTED = new Set(['pts', 'left', 'hits', 'wit', 'done']);
@@ -449,7 +451,7 @@ export class Quiz extends DurableObject {
     const sync = await s.get('sync'); let kept_ = 0;
     if (sync?.reach && !['hold', 'board'].includes(sync.pos) && Date.now() - (sync.on || 0) < 6 * 36e5) next.rounds = next.rounds.map(r => { const o = had.get(r.id), n = sync.reach[r.id] | 0; if (!o || !n || owner(o) !== role) return r; const x = steady(o, r, n); kept_ += x.n; return x.r; });
     await s.put({ quiz: next, [k]: now + 1 });
-    if ((next.chat === false) !== (old.chat === false)) this.tell(() => true, { typed: await this.typed() });
+    if (mute(next) !== mute(old)) this.tell(() => true, { typed: await this.typed() });
     this.tell(w => w.host, { edited: role }); await this.anySaved(next);
     return { rev: now + 1, quiz: seenBy(next, role), ...(kept_ ? { kept: kept_ } : {}) };
   }
@@ -827,10 +829,10 @@ export class Quiz extends DurableObject {
   }
   // The first message to a player's screen. near: somebody in the same home is in already, on something that isn't a television
   async welcome(w) {
-    const m = await this.store.get(['frame', 'teams', 'quiz', 'buzzer', 'chat:all']), typed = await this.typed(), a = this.who(w), files = await this.ticket(a.dev || a.pid), party = await this.party(), room = await Rooms.first(this, w);
-    // The quiz may have been locked in the meantime
+    const m = await this.store.get(['frame', 'teams', 'quiz', 'buzzer', 'chat:all']), typed = await this.typed(), a = this.who(w), files = await this.ticket(a.dev || a.pid), party = await this.party(), room = await Rooms.first(this, w), place = await this.placeOf(a);
+    // The quiz may have been locked in the meantime. Nothing is waited for from here on
     if (this.outside.has(w)) return;
-    w.send(JSON.stringify({ frame: m.get('frame') || null, teams: (m.get('teams') || []).map(t => ({ id: t.id, n: t.n })), call: this.calls(), ...(Object.keys(this.offNow()).length ? { off: this.offNow() } : {}), now: Date.now(), place: a.pid + '.' + a.key, files, typed, ...(m.get('quiz').sides && m.get('quiz').sides !== 'teams' ? { sides: m.get('quiz').sides } : {}), ...(this.players().some(([o, x]) => o !== w && a.home && x.home === a.home && !x.tv && (x.team || x.n)) ? { near: 1 } : {}), ...(room ? { room: { first: room } } : {}), ...party }));
+    w.send(JSON.stringify({ frame: m.get('frame') || null, teams: (m.get('teams') || []).map(t => ({ id: t.id, n: t.n })), call: this.calls(), ...(Object.keys(this.offNow()).length ? { off: this.offNow() } : {}), now: Date.now(), place, files, typed, ...(m.get('quiz').sides && m.get('quiz').sides !== 'teams' ? { sides: m.get('quiz').sides } : {}), ...(this.players().some(([o, x]) => o !== w && a.home && x.home === a.home && !x.tv && (x.team || x.n)) ? { near: 1 } : {}), ...(room ? { room: { first: room } } : {}), ...party }));
     const b = this.first(m.get('buzzer')); if (b.buzz) w.send(JSON.stringify(b)); this.patch(w, { told: undefined }); if (this.settled(a)) await this.greet(w);
   }
   // Who is here and what has been said to everybody, for a screen that has come in. One that has only opened the page hears neither. The first list a page gets is, for the page, whoever was here before
@@ -1451,7 +1453,7 @@ export class Quiz extends DurableObject {
     await s.put(k, [...await s.get(k) || [], kept].slice(-CHATS)); await this.later();
     this.tell(w => all ? this.in_(w) : (w.host ? me.host && w.role === me.role : w.team === team), { chat: c });
   }
-  async typed() { return !this.offs?.chat && (await this.store.get('quiz')).chat !== false && !await this.store.get('hush'); }
+  async typed() { return !this.offs?.chat && !mute(await this.store.get('quiz')) && !await this.store.get('hush'); }
   // Typed messages are turned off or on for everybody while the quiz is on, by whoever runs it
   async hush(on) { if (on) await this.store.put('hush', 1); else await this.store.delete('hush'); this.tell(() => true, { typed: await this.typed() }); }
   // The questions that a message could be answering, of those open now: [round/question]
@@ -1650,6 +1652,8 @@ export class Quiz extends DurableObject {
   async lockedNow() { const m = await this.store.get(['door', 'sync']), on = m.get('door')?.on; return !!on && Date.now() - Math.max(on, m.get('sync')?.on || 0) < Door.RECENT; }
   // A place for a new screen, signed so that it is known again
   async placed() { const { pid } = this.place_(); return { pid, key: await Door.sign(await this.door(), sha, 'place', pid) }; }
+  // The place that a page is given to keep: its device's own, signed, whoever it is taken for in the list of people
+  async placeOf(a) { const dev = a.dev || a.pid; return dev + '.' + await Door.sign(await this.door(), sha, 'place', dev); }
   // What a page puts on the addresses of pictures and clips
   async ticket(id) { return id + '.' + await Door.sign(await this.door(), sha, 'files', id); }
   // Whether pictures and clips can be fetched. While the quiz is locked, or somebody's visit has been ended, only with the pass of someone who is in
@@ -1679,7 +1683,7 @@ export class Quiz extends DurableObject {
     if (old && old !== a.dev) this.patch(ws, { dev: old, pid: old, key }); if (m.on || m.tv) this.patch(ws, { ...(m.on ? { on: 1 } : {}), ...(m.tv ? { tv: 1 } : {}) });
     const dev = old || a.dev || a.pid;
     // A place that was never kept here is replaced
-    if (place && !old) ws.send(JSON.stringify({ place: a.pid + '.' + a.key, keep: 1 }));
+    if (place && !old) ws.send(JSON.stringify({ place: await this.placeOf(this.who(ws)), keep: 1 }));
     if (!Door.may(d, dev) && !this.who(ws).as) return this.shutOut(ws, d.out[dev] ? 'out' : 'new');
     if (this.outside.has(ws)) await this.letIn(ws); { const now = this.who(ws); if (!now.told && this.settled(now) && !this.outside.has(ws)) await this.greet(ws); } await this.noted(ws);
   }

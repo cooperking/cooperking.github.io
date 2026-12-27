@@ -25,6 +25,14 @@ async function world(change = {}) {
 }
 const asks = s => s.find('door')?.asks.map(x => x.n);
 const TESTS = {
+  async 'a page is only ever given its own place'() {
+    const places = s => s.got.map(m => m.place).filter(Boolean), wait = () => nap(450);
+    for (const how of ['answers aloud, in her team', 'on phones, in her team', 'put in a team while she was away']) {
+      const w = await world(how[0] === 'a' ? { answers: 'aloud' } : how[0] === 'p' ? { sides: 'mix' } : {}), h = await w.host(), mari = await w.person('mari', 'Mari', how[0] === 'p' ? undefined : 'The Hills'); await w.person('gran', 'Gran'); await h.say({ ops: [[['pos'], 'rrnd00001'], [['on'], T]] }); await wait(); const hers = places(mari).at(-1); mari.close(); await w.q.bye(mari); await wait(); if (how[0] === 'p') { await h.say({ sides: [{ n: 'The Hills', who: [hers.split('.')[0]] }] }); await wait(); }
+      const eve = await w.screen('stranger'); await eve.on(); const own = eve.got[0].place; if (how[0] !== 'p') await eve.say({ join: { n: 'The Hills' } }); await eve.say({ name: 'Mari' }); await wait(); for (const place of ['abcdefgh.0123456789abcdef', 'x', own.split('.')[0] + '.0123456789abcdef']) await eve.say({ in: { place, on: 1 } }); await h.say({ door: { lock: true } }); await h.say({ door: { lock: false } }); await wait(); same([places(eve).length > 1, [...new Set(places(eve))]], [true, [own]], `${how}: with her name and a place that was made up`);
+      const old = await w.screen('stranger', 0); await old.say({ name: 'Mari' }); await wait(); await h.say({ door: { lock: true } }); await h.say({ door: { lock: false } }); await wait(); same([...new Set(places(old))].includes(hers), false, 'nor by a page that doesn’t say who it is'); const back = await w.screen('mari'); await back.say({ in: { place: hers, on: 1 } }); await back.say({ name: 'Mari' }); await wait(); same(places(back).length, 1, 'and she is known by hers');
+    }
+  },
   async 'a page that has only been opened'() {
     const w = await world(), h = await w.host(), mari = await w.person('mari', 'Mari', 'The Hills'); await mari.say({ chat: { t: 'Hello Gran', to: 'all' } }); same((await mari.join({ name: 'Mari' })).ok, true, 'somebody who has joined is on the call');
     const x = await w.screen('stranger'); same([(await x.join()).error, (await x.tv()).error, (await x.join({ name: 'Mari' })).error], ['name', 'name', 'name'], 'it is refused, whatever it calls itself'); await mari.say({ chat: { t: 'Are you there', to: 'all' } }); await mari.say({ react: 1 }); await mari.say({ wave: 'Ivy' }); await mari.say({ chat: { t: 'Me again', to: 'all' } }); await w.person('gran', 'Gran'); await nap(500);

@@ -66,8 +66,8 @@ export class Any {
   // o: the quiz's object. kit: said, sha and pick from the service
   constructor(o, kit) { this.o = o; Object.assign(this, kit); this.memo = new Map(); this.starts = new Map(); this.busy = new Map(); this.version = 0; this.table = null; }
   get s() { return this.o.store; }
-  // Whether what people type for others to read is turned off for everybody
-  get quiet() { return !!this.o.offs?.chat; }
+  // Whether nothing is taken that people type for others to read: it is turned off for everybody, or this quiz has no typed messages as it is stored now, whatever the copy says that is played. play() and host() read it first
+  get quiet() { const q = this.s.map.get('quiz'); return !!this.o.offs?.chat || !q || q.chat === false || !!q.young; }
   forget() { this.memo.clear(); this.table = null; this.starts.clear(); this.version++; }
   // Called after the quiz is saved. Turning it on or off takes effect at once; a change to a question goes in when the typing has stopped
   async saved(quiz) {
@@ -100,6 +100,7 @@ export class Any {
 
   // ---- What players ask for
   async play(b, home) {
+    await this.s.get('quiz');
     const QZ = await load(), any = await this.refresh(), p = await this.player(b.me);
     if (!any?.quiz) return { error: 'none' };
     // Someone with a key that opens nothing is held to the same pace as a player
@@ -223,7 +224,7 @@ export class Any {
     const hard = b.done.length > 1 && fair.length > 1 && fair[0].share < fair.at(-1).share ? fair[0] : null, easy = hard ? fair.at(-1) : null;
     // A wrong answer several people gave comes first, then the ones to the easier questions
     const wrong = b.qs.filter(q => q.wrong).sort((a, b) => b.wrong.k - a.wrong.k || b.share - a.share).slice(0, 5).map(q => ({ q: name(q), t: q.wrong.t, a: q.a, k: q.wrong.k }));
-    return { of: b.of, table: b.done.map(p => ({ no: p.no, n: p.n, points: p.points, ...(p.wait ? { wait: p.wait } : {}), ...(p.say && !this.quiet ? { say: p.say } : {}), ...(p.same ? { same: p.same.slice(0, 5) } : {}), ...(p.id === id ? { you: true } : {}) })), playing: b.on.map(p => p.n).slice(0, 40), hard: show(hard), easy: show(easy), wrong, until: any.until || 0, shut: !!this.shut(any) };
+    return { of: b.of, table: b.done.map(p => ({ no: p.no, n: p.n, points: p.points, ...(p.wait ? { wait: p.wait } : {}), ...(p.say && !this.quiet ? { say: p.say } : {}), ...(p.same ? { same: p.same.slice(0, 5) } : {}), ...(p.id === id ? { you: true } : {}) })), playing: b.on.map(p => p.n).slice(0, 40), hard: show(hard), easy: show(easy), wrong, until: any.until || 0, shut: !!this.shut(any), ...(this.quiet ? { typed: false } : {}) };
   }
 
   // ---- What quizmasters ask for. Each sees the questions and answers of their own rounds only
