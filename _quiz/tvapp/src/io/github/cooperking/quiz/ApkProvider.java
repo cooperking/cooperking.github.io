@@ -16,7 +16,6 @@ import java.io.FileNotFoundException;
  * Only ever that one file, read-only, and only to the installer it's granted to (not exported).
  */
 public class ApkProvider extends ContentProvider {
-    static final String AUTHORITY = "io.github.cooperking.quiz.apk";
     static final String NAME = "update.apk";
 
     File file() { return new File(getContext().getCacheDir(), NAME); }

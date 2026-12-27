@@ -1,0 +1,64 @@
+name: Griffquiz test app
+# Builds the app Griffquiz test (_quiz/tvapp with WHAT=test) and puts it on the site at quizzes/test.apk. It is only for trying the quiz on the owner's own Fire Stick, and has a name of its own beside the app that people use.
+# Signed with the same key as that one, made anew each time from the YT_CLIENT_SECRET secret, so that each build installs over the last. Started by hand.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: quiz-stick
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build
+        env:
+          SEED: ${{ secrets.YT_CLIENT_SECRET }}
+          VERSION_CODE: ${{ github.run_number }}
+          WHAT: test
+        run: |
+          if [ -n "$SEED" ]; then
+            pip install --quiet "cryptography>=44"
+            export KS_PASS="$(openssl rand -hex 16)" KEYSTORE="$RUNNER_TEMP/tv.p12"
+            python _quiz/tvapp/make_key.py "$KEYSTORE"
+          fi
+          set -o pipefail
+          bash _quiz/tvapp/build.sh 2>&1 | tee "$RUNNER_TEMP/build-log.txt"
+          rm -f "$RUNNER_TEMP/tv.p12"
+      - name: The app that people use still builds from the same sources
+        run: WHAT=app VERSION_CODE=1 bash -c 'cp -R _quiz/tvapp "$RUNNER_TEMP/app" && bash "$RUNNER_TEMP/app/build.sh"' | tail -5
+      - name: Keep the error, if it failed
+        if: failure()
+        run: |
+          { echo "build ${{ github.run_number }} FAILED"; tail -60 "$RUNNER_TEMP/build-log.txt"; } > _quiz/tvapp/test/last-build.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add _quiz/tvapp/test/last-build.txt && git commit -m "Griffquiz test app, build ${{ github.run_number }} failed" && git pull --rebase --quiet && git push
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quiz-test
+          path: _quiz/tvapp/build/quiz-test.apk
+      - name: Put it on the site
+        run: |
+          cp _quiz/tvapp/build/quiz-test.apk quizzes/test.apk
+          printf '{"build": %s, "apk": "https://cooperking.github.io/quizzes/test.apk"}\n' "${{ github.run_number }}" > quizzes/test.json   # the test app looks here for a newer one
+          { echo "build ${{ github.run_number }}"; cat _quiz/tvapp/build/info.txt _quiz/tvapp/build/badging.txt _quiz/tvapp/build/verify.txt; } > _quiz/tvapp/test/last-build.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add quizzes/test.apk quizzes/test.json _quiz/tvapp/test/last-build.txt
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Griffquiz test app, build ${{ github.run_number }}"
+          for i in 1 2 3 4 5; do git pull --rebase --quiet && git push && exit 0; sleep 5; done
+          exit 1

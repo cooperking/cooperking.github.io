@@ -1,0 +1,74 @@
+name: Griffquiz on a Fire Stick
+# Plays quizzes on a television with nothing but its remote, against a copy of the pages and the service that runs beside this. Nothing on griffquiz.com is touched.
+# emulator: the test app (quizzes/test.apk) in an Android television's emulator here. real: the owner's Fire Stick, when the app Griffquiz test is open on it. Both are called in the same way: one commit on the branch griffquiz-stick, which holds nothing but an address that lasts as long as this.
+# What was seen goes to the branch griffquiz-stick-emulator or griffquiz-stick-real, each holding the last run only.
+on:
+  workflow_dispatch:
+    inputs:
+      where:
+        description: "emulator or real"
+        default: emulator
+      parts:
+        description: "Only these parts: front game play watch. Empty for all"
+        default: ""
+      sound:
+        description: "1: with sound. The app is silent otherwise"
+        default: ""
+      wait:
+        description: "How many seconds the Stick has to come"
+        default: "240"
+      api:
+        description: "The emulator's Android version (API level)"
+        default: "34"
+      patch:
+        description: "A change to _quiz/maker that isn't published yet (git diff, gzip, base64)"
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: griffquiz-stick
+  cancel-in-progress: false
+jobs:
+  stick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      TOKEN: ${{ github.token }}
+      PARTS: ${{ inputs.parts }}
+      SOUND: ${{ inputs.sound }}
+      WAIT: ${{ inputs.wait }}
+      APK: ${{ github.workspace }}/quizzes/test.apk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Put in the change that isn't published yet
+        if: inputs.patch != ''
+        env:
+          PATCH: ${{ inputs.patch }}
+        run: printf %s "$PATCH" | base64 -d | gunzip | git apply --directory=_quiz/maker --whitespace=nowarn
+      - name: On the owner's Stick
+        if: inputs.where == 'real'
+        run: bash _quiz/maker/tests/devices/run.sh stick "$RUNNER_TEMP/seen"
+      - name: Let the emulator use KVM
+        if: inputs.where != 'real'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: In an emulator
+        if: inputs.where != 'real'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api }}
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash _quiz/maker/tests/devices/run.sh stick-emulator "$RUNNER_TEMP/seen"
+      - name: Keep what it saw
+        if: always()
+        run: bash _quiz/maker/tests/devices/keep.sh "$RUNNER_TEMP/seen" griffquiz-stick-${{ inputs.where == 'real' && 'real' || 'emulator' }}

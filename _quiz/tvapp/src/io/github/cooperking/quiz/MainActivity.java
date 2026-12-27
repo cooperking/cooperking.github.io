@@ -68,6 +68,7 @@ public class MainActivity extends Activity {
     String pendingApk;
     volatile boolean updating;
     boolean handedOver, offering;
+    AlertDialog offered;   // the question whether to install a new version
     long lastCheck;
     final Runnable autoCheck = new Runnable() { public void run() { checkForUpdate(false); } };
 
@@ -80,7 +81,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         makeWeb();
         web.requestFocus();
-        if (saved != null) web.restoreState(saved); else web.loadUrl(HOME);
+        begin(saved);
         new File(getCacheDir(), ApkProvider.NAME).delete();   // an update already installed (this is it)
     }
 
@@ -89,6 +90,30 @@ public class MainActivity extends Activity {
         if (!"https".equals(u.getScheme()) || u.getHost() == null) return false;
         return u.getHost().equals("griffquiz.com") || (u.getHost().equals("cooperking.github.io") && u.getPath() != null && u.getPath().startsWith("/quizzes"));
     }
+
+    // ---- What the test app (test/) does in its own way
+    /** The first page. */
+    void begin(Bundle saved) { if (saved != null) web.restoreState(saved); else web.loadUrl(HOME); }
+    /** Whether a page stays in the app. */
+    boolean stays(Uri u) { return ours(u); }
+    /** The page has begun to load, or has loaded. */
+    void started(String url) { }
+    void loaded(String url) { }
+    /** Something the page or the app said. */
+    void told(String level, String text) { }
+    /** Back, with nothing on the page left to close. */
+    void close() { finish(); }
+    /** Whether the screen stays on. */
+    void awake(boolean on) {
+        if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+    /** How loud clips are at most, from 0 to 1. */
+    double loud() { return 1; }
+    /** The app's name, where people find it, and where its newest version is named. */
+    String name() { return "Griffquiz"; }
+    String place() { return "griffquiz.com/tv"; }
+    String updateInfo() { return UPDATE_INFO; }
 
     void makeWeb() {
         web = new WebView(this);
@@ -110,15 +135,22 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 if (!req.isForMainFrame()) return false;
                 Uri u = req.getUrl();
-                if (ours(u)) return false;
+                if (stays(u)) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
                 catch (ActivityNotFoundException e) { Toast.makeText(MainActivity.this, "Nothing on this TV opens that link", Toast.LENGTH_SHORT).show(); }
                 return true;
             }
 
             @Override
+            public void onPageStarted(WebView view, String url, Bitmap icon) { if (view == web) MainActivity.this.started(url); }
+
+            @Override
+            public void onPageFinished(WebView view, String url) { if (view == web) MainActivity.this.loaded(url); }
+
+            @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail d) {   // the page's process stopped: a new view, not a closed app
                 if (view != web) return true;
+                told("app", "the page's process stopped" + (d != null && Build.VERSION.SDK_INT >= 26 ? d.didCrash() ? ": it crashed" : ": the TV took its memory" : ""));
                 if (film != null) film.stop();
                 String url = view.getUrl();
                 root.removeView(view);
@@ -131,6 +163,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
+                told("load", err.getErrorCode() + " " + err.getDescription() + " " + req.getUrl());
                 if (!req.isForMainFrame()) return;
                 String back = req.getUrl().toString().replace("'", "%27");
                 view.loadDataWithBaseURL(null,
@@ -155,6 +188,7 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean onConsoleMessage(ConsoleMessage m) {
+                told(m.messageLevel().name().toLowerCase(java.util.Locale.ROOT), m.message() + " (" + m.sourceId() + ":" + m.lineNumber() + ")");
                 if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR || m.messageLevel() == ConsoleMessage.MessageLevel.WARNING)
                     Log.w(TAG, "page: " + m.message() + " (" + m.sourceId() + ":" + m.lineNumber() + ")");
                 return true;
@@ -175,7 +209,7 @@ public class MainActivity extends Activity {
         web.requestFocus();
     }
 
-    Film film() { if (film == null) film = new Film(this, root); return film; }
+    Film film() { if (film == null) { film = new Film(this, root); film.volume(loud()); } return film; }
 
     /** Called by the page. */
     class Bridge {
@@ -196,7 +230,7 @@ public class MainActivity extends Activity {
         public void nvSeek(final double secs) { runOnUiThread(new Runnable() { public void run() { if (film != null) film.seek(secs); } }); }
 
         @JavascriptInterface
-        public void nvVolume(final double v) { runOnUiThread(new Runnable() { public void run() { film().volume(v); } }); }
+        public void nvVolume(final double v) { runOnUiThread(new Runnable() { public void run() { film().volume(v * loud()); } }); }
 
         @JavascriptInterface
         public void nvRate(final double r) { runOnUiThread(new Runnable() { public void run() { film().rate(r); } }); }
@@ -207,10 +241,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void playing(final boolean on) {   // the screen stays on while a film plays
             runOnUiThread(new Runnable() {
-                public void run() {
-                    if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                    else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                }
+                public void run() { awake(on); }
             });
         }
 
@@ -242,7 +273,7 @@ public class MainActivity extends Activity {
                         public void onReceiveValue(String r) {
                             if ("\"done\"".equals(r)) return;
                             String u = web.getUrl();
-                            if (u != null && u.matches(".*#[A-Za-z]{5}$")) leave(); else finish();
+                            if (u != null && u.matches(".*#[A-Za-z]{5}$")) leave(); else close();
                         }
                     });
                 }
@@ -278,7 +309,7 @@ public class MainActivity extends Activity {
         final boolean tex = prefs.getBoolean("texture", false);
         String[] items = { "Put in another code", "Reload", "Check for a new version", tex ? "Clips: the usual way" : "Clips show no picture: try the other way" };
         new AlertDialog.Builder(this)
-            .setTitle("Griffquiz · build " + myBuild())
+            .setTitle(name() + " · build " + myBuild())
             .setItems(items, new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface d, int which) {
                     if (which == 0) leave();
@@ -313,7 +344,7 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             public void run() {
                 try {
-                    HttpURLConnection c = (HttpURLConnection) new URL(UPDATE_INFO + "?t=" + System.currentTimeMillis()).openConnection();
+                    HttpURLConnection c = (HttpURLConnection) new URL(updateInfo() + "?t=" + System.currentTimeMillis()).openConnection();
                     c.setConnectTimeout(10000); c.setReadTimeout(10000); c.setUseCaches(false);
                     if (c.getResponseCode() != 200) return;
                     JSONObject j = new JSONObject(readAll(c.getInputStream()));
@@ -334,9 +365,9 @@ public class MainActivity extends Activity {
     void offerUpdate(final int latest, final String apk) {
         if (isFinishing() || updating || offering) return;
         offering = true;
-        new AlertDialog.Builder(this)
+        offered = new AlertDialog.Builder(this)
             .setOnDismissListener(new DialogInterface.OnDismissListener() { public void onDismiss(DialogInterface d) { offering = false; } })
-            .setTitle("A new version of Griffquiz")
+            .setTitle("A new version of " + name())
             .setMessage("Build " + latest + " is ready (this is build " + myBuild() + "). Install it now?")
             .setPositiveButton("Install", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { startUpdate(apk); } })
             .setNegativeButton("Later", new DialogInterface.OnClickListener() {
@@ -353,11 +384,11 @@ public class MainActivity extends Activity {
             prefs.edit().putString("pendingApk", apk).putLong("pendingUntil", System.currentTimeMillis() + 30L * 60 * 1000).apply();
             try {
                 startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
-                Toast.makeText(this, "Turn Griffquiz on, then open Griffquiz again", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Turn " + name() + " on, then open " + name() + " again", Toast.LENGTH_LONG).show();
             } catch (ActivityNotFoundException e) {
                 new AlertDialog.Builder(this)
                     .setTitle("Let the app install its update")
-                    .setMessage("In Settings, go to My Fire TV → Developer options → Install unknown apps, and turn on Griffquiz. Then open Griffquiz again.")
+                    .setMessage("In Settings, go to My Fire TV → Developer options → Install unknown apps, and turn on " + name() + ". Then open " + name() + " again.")
                     .setPositiveButton("OK", null)
                     .show();
             }
@@ -388,7 +419,7 @@ public class MainActivity extends Activity {
                     Log.w(TAG, "update download: " + e);
                     runOnUiThread(new Runnable() { public void run() {
                         updating = false;
-                        Toast.makeText(MainActivity.this, "Couldn't get the new version. It's at griffquiz.com/tv", Toast.LENGTH_LONG).show();
+                        Toast.makeText(MainActivity.this, "Couldn't get the new version. It's at " + place(), Toast.LENGTH_LONG).show();
                     } });
                 }
             }
@@ -397,12 +428,12 @@ public class MainActivity extends Activity {
 
     void install() {
         Intent i = new Intent(Intent.ACTION_VIEW);
-        i.setDataAndType(Uri.parse("content://" + ApkProvider.AUTHORITY + "/" + ApkProvider.NAME), "application/vnd.android.package-archive");
+        i.setDataAndType(Uri.parse("content://" + getPackageName() + ".apk/" + ApkProvider.NAME), "application/vnd.android.package-archive");
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
         try { startActivity(i); handedOver = true; }
         catch (ActivityNotFoundException e) {
             updating = false;
-            Toast.makeText(this, "This TV won't install it from here. It's at griffquiz.com/tv", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "This TV won't install it from here. It's at " + place(), Toast.LENGTH_LONG).show();
         }
     }
 
