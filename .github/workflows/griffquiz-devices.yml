@@ -1,0 +1,74 @@
+name: Griffquiz on phones
+# Plays a whole quiz on a simulated iPhone (Safari) and in an Android phone's emulator (Chrome), against a copy of the service that runs beside them. Nothing on griffquiz.com is touched.
+# What they saw goes to the branches griffquiz-iphone and griffquiz-android, each holding the last run only.
+on:
+  workflow_dispatch:
+    inputs:
+      where:
+        description: "iphone, android or both"
+        default: both
+      patch:
+        description: "A change to _quiz/maker that isn't published yet (git diff, gzip, base64)"
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: griffquiz-devices-${{ inputs.where }}
+  cancel-in-progress: true
+jobs:
+  iphone:
+    if: inputs.where != 'android'
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Put in the change that isn't published yet
+        if: inputs.patch != ''
+        env:
+          PATCH: ${{ inputs.patch }}
+        run: printf %s "$PATCH" | base64 -d | gunzip | git apply --directory=_quiz/maker --whitespace=nowarn
+      - name: Play a quiz
+        run: bash _quiz/maker/tests/devices/run.sh iphone "$RUNNER_TEMP/seen"
+      - name: Keep what it saw
+        if: always()
+        run: bash _quiz/maker/tests/devices/keep.sh "$RUNNER_TEMP/seen" griffquiz-iphone
+        env:
+          TOKEN: ${{ github.token }}
+  android:
+    if: inputs.where != 'iphone'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Put in the change that isn't published yet
+        if: inputs.patch != ''
+        env:
+          PATCH: ${{ inputs.patch }}
+        run: printf %s "$PATCH" | base64 -d | gunzip | git apply --directory=_quiz/maker --whitespace=nowarn
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Play a quiz
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-front emulated -camera-back none
+          script: bash _quiz/maker/tests/devices/run.sh android "$RUNNER_TEMP/seen"
+      - name: Keep what it saw
+        if: always()
+        run: bash _quiz/maker/tests/devices/keep.sh "$RUNNER_TEMP/seen" griffquiz-android
+        env:
+          TOKEN: ${{ github.token }}
