@@ -101,6 +101,8 @@ $('toast').lastElementChild.onclick=()=>$('undo').click();
 const path=s=>`${s.g}/${s.i}`,written=r=>r.q.filter(has);
 // A newer kind of question holds what is its own in `x`. Untouched, it is as its kind first makes it
 const newKind=q=>q?.y?QZ.kinds().find(k=>k.id===q.y):null,made=k=>safe(()=>copy(k.make?.()||{}),{}),untouched=M.untouched,has=M.begun;
+// Whether somebody has put something in a question, a note to its answer included, and in a round: its questions, examples, bonus question, and a question for pictures that isn't its kind's own
+const noted=q=>has(q)||!!q?.n?.trim(),holds=r=>[...r.q,...r.eg,r.bonus].some(noted)||!!r.ask?.trim()&&r.ask!==(M.roundKind(r)?.set.ask||'');
 const setWords=q=>{q.a=untouched(q)?'':String(safe(()=>newKind(q).words?.(q),'')).slice(0,400)};
 const ofKind=id=>{const k=QZ.kinds().find(k=>k.id===id);return k?{...QZ.blankQ(),...made(k),y:id}:QZ.blankQ()};
 const waiting=r=>r.kind==='tf'?{...QZ.blankQ(),mc:{l:['True','False'],i:-1}}:r.kind==='mc'?{...QZ.blankQ(),mc:{l:['','','',''],i:-1}}:r.kind?.startsWith('y:')?ofKind(r.kind.slice(2)):QZ.blankQ();
@@ -330,7 +332,7 @@ const example=r=>{
   if(!k.eg)return `<div class="good line"><i>${M.icon(k)}</i><p><b>${esc(k.name)}</b><br>${esc(k.hint||'')}</p>${other}</div>`;const [q,a,o]=k.eg;
   return `<div class="good"><b>A good one looks like this</b><p class="gq">${typeof q==='number'?`<i>${art(q)}</i>${esc(k.set.ask)}`:esc(q)}</p>${o?`<p class="go">${o.map((x,i)=>`<span class="${x===a?'yes':''}">${M.LET[i]}. ${esc(x)}</span>`).join('')}</p>`:`<p class="ga">${esc(a)}</p>`}<p>${esc(k.tip)}</p>${other}</div>`};
 function setKind(r,k){
-  step('choosing a kind of round');const was=kindOf(r);r.q=r.q.filter(has);M.startAs(r,k);const open=kindOf(r)?.open;if(open)QZ.closing.put(r,open,Z);else if(was?.open&&r.open===was.open)QZ.closing.put(r,'',Z);changed();redraw();
+  step('choosing a kind of round');const was=kindOf(r);r.q=r.q.filter(noted);M.startAs(r,k);const open=kindOf(r)?.open;if(open)QZ.closing.put(r,open,Z);else if(was?.open&&r.open===was.open)QZ.closing.put(r,'',Z);changed();redraw();
   if(k&&k!=='pic'&&k!=='music')go(`q/${last(r)}`);
 }
 // Rounds that people come back to all evening: what that means, and the offer of it for a round that looks like one
@@ -616,8 +618,8 @@ const ownName=r=>r.name.trim()===(M.roundKind(r)?.as||'')?'':r.name.trim();
 // Rounds from the library. A round with something in it stays as it is: they go into the next empty one, or after it. For somebody who isn't the main quizmaster, their questions go after the ones in it
 function fromLibrary(into){
   dialog('<div id="libbox"></div><div class="row"><button data-close>Cancel</button></div>',()=>{dlg.classList.add('wide');QZ.library.pick($('libbox'),x=>{
-    const l=[x].flat().filter(r=>r?.q?.length);dlg.close();if(!l.length)return;step('adding ready-made rounds');const at_=into?byId(into.id):null,holds=r=>r.q.some(has)||r.eg.some(has)||!!r.bonus&&has(r.bonus),full=at_&&holds(at_);
-    if(full&&!main){const q=l.flatMap(r=>r.q);at_.q=[...at_.q.filter(has),...q];changed();redraw();return toast(`${q.length} ${q.length===1?'question is':'questions are'} added after yours.`)}
+    const l=[x].flat().filter(r=>r?.q?.length);dlg.close();if(!l.length)return;step('adding ready-made rounds');const at_=into?byId(into.id):null,full=at_&&holds(at_);
+    if(full&&!main){const q=l.flatMap(r=>r.q);at_.q=[...at_.q.filter(noted),...q];changed();redraw();return toast(`${q.length} ${q.length===1?'question is':'questions are'} added after yours.`)}
     if(at_)into=full?Z.rounds.slice(Z.rounds.indexOf(at_)+1).find(r=>own(r)&&!r.name&&!r.kind&&!holds(r)):at_;const i=into?Z.rounds.indexOf(into):-1,got=M.adopt(l,Z.rounds.filter(r=>r!==into)),mine=Z.rounds.filter(r=>r!==into&&own(r)&&r.kind&&written(r).length&&!QZ.staysOpen(r,Z)),aloud=mine.length>0&&mine.every(r=>!each(r));for(const x of got)if(x.show==='theme'&&!aloud)x.show='each';
     if(i>=0){got[0]={...got[0],id:into.id,by:into.by,c:into.c,name:ownName(into)||got[0].name,rules:got[0].rules||into.rules};Z.rounds.splice(i,1,...got)}else Z.rounds.splice(at_?Z.rounds.indexOf(at_)+1:Z.rounds.length,0,...got);
     if(Z.order)inStep();changed();if(at===got[0].id)redraw();else open(got[0].id);toast(got.length>1?`${got.length} rounds are added.`:full?`It’s round ${roundNo(got[0])}. ${nameOf(at_)} is as you left it.`:'The round is added.')},{covers:M.playing(Z)})});
@@ -811,12 +813,12 @@ $('main').addEventListener('keydown',e=>{
 });
 // Moves a question to the end of another round
 function moveTo(p,id){
-  const r=roundOf(),to=Z.rounds.find(x=>x.id===id),{i}=spot(p);if(!to||to===r)return;step('moving a question to another round');to.q=[...to.q.filter(has),...r.q.splice(i,1)];sel=null;openMore='';changed();redraw();toast(`It’s now at the end of ${nameOf(to)}.`);
+  const r=roundOf(),to=Z.rounds.find(x=>x.id===id),{i}=spot(p);if(!to||to===r)return;step('moving a question to another round');to.q=[...to.q.filter(noted),...r.q.splice(i,1)];sel=null;openMore='';changed();redraw();toast(`It’s now at the end of ${nameOf(to)}.`);
 }
 // Puts the settings of one of the plans on this quiz. Its rounds stay, unless none has been started
 function setUp(){
   dialog(`<h2>Set it up for…</h2><p class="hint">This changes how it’s played. Questions you’ve written stay as they are.</p><div class="plans_">${M.PLANS.map(p=>`<button data-plan="${p.id}">${M.icon(p)}<span><b>${p.name}</b><small>${p.hint}</small></span></button>`).join('')}</div><div class="row"><button data-close>Cancel</button></div>`,()=>{dlg.classList.add('wide');dlg.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{
-    step('setting it up');const p=M.PLANS.find(p=>p.id===b.dataset.plan);M.settle(Z,p,!Z.rounds.some(r=>!own(r)||has(r.bonus)||r.q.some(has)||r.name));changed();dlg.close();redraw();toast(`It’s set up for: ${p.name.toLowerCase()}.`);
+    step('setting it up');const p=M.PLANS.find(p=>p.id===b.dataset.plan);M.settle(Z,p,!Z.rounds.some(r=>!own(r)||holds(r)||r.name));changed();dlg.close();redraw();toast(`It’s set up for: ${p.name.toLowerCase()}.`);
   })});
 }
 function shift(r,i,j){step('moving a question');r.q.splice(j,0,...r.q.splice(i,1));if(sel?.g==='q')sel={g:'q',i:sel.i===i?j:sel.i};openMore=openMore===`q/${i}`?`q/${j}`:'';changed();redraw()}
@@ -1001,7 +1003,7 @@ function takeIn(r,l,said){
   step('adding questions');const x=Z.rounds.find(x=>x.id===r.id)||r,all=n=>l.reduce((a,p)=>a+p.q.length,0);
   if(l.length>1&&!main)l=[{name:l[0].name,q:l.flatMap(p=>p.q)}];
   for(const p of l)if(x.kind?.startsWith('y:'))p.q=p.q.map(q=>asKind(q,x.kind.slice(2)));
-  const [p,...rest]=l,had=x.q.filter(has);if(!had.length&&p.name&&!x.name)x.name=p.name;x.q=[...had,...p.q];if(!x.kind){x.kind='screen';x.show='each'}
+  const [p,...rest]=l,had=x.q.filter(noted);if(!had.length&&p.name&&!x.name)x.name=p.name;x.q=[...had,...p.q];if(!x.kind){x.kind='screen';x.show='each'}
   if(['read','screen'].includes(x.kind)&&x.q.every(q=>M.choices(q))){x.kind='mc';x.show='each'}
   let i=Z.rounds.indexOf(x);for(const p of rest)Z.rounds.splice(++i,0,QZ.paste.made(p,Z.rounds.length));if(rest.length&&Z.order)inStep();
   changed();dlg.close();redraw();toast(said||(rest.length?`${l.length} rounds are added.`:`${all()} ${all()===1?'question is':'questions are'} added.`));
@@ -1039,7 +1041,7 @@ function fromMine(r){
         try{let k=0;for(const id of ids){S.textContent=`Copying pictures and clips: ${++k} of ${ids.length}`;const f=await fetch(QZ.src(q.code,{id}));if(f.ok)map[id]=await upload(await f.blob())}}catch(e){S.textContent=e.message||'That didn’t get through. Try again.';$('yes').disabled=false;return}
         const here_=JSON.parse(JSON.stringify(got).replace(/"([a-z0-9]{20})"/g,(t,id)=>map[id]?`"${map[id]}"`:t)),x=Z.rounds.find(y=>y.id===r.id)||r;
         // Into an empty round, whole rounds come as they are. Into one that has been started, only the questions
-        if(x.q.some(has)||!main)return takeIn(x,[{name:here_.length===1?here_[0].name:'',q:here_.flatMap(p=>p.q)}]);
+        if(holds(x)||!main)return takeIn(x,[{name:here_.length===1?here_[0].name:'',q:here_.flatMap(p=>p.q)}]);
         step('adding rounds');const i=Z.rounds.indexOf(x),l=M.adopt(here_,Z.rounds.filter(y=>y!==x)).map(p=>{delete p.spot;delete p.of;return p});l[0]={...l[0],id:x.id,c:x.c,name:ownName(x)||l[0].name};Z.rounds.splice(i,1,...l);if(Z.order)inStep();changed();dlg.close();redraw();toast(l.length>1?`${l.length} rounds are added.`:'The round is added.');
       };
     });
@@ -1067,7 +1069,7 @@ async function picture(file){
 const plain=n=>n.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/^\d{1,2}[\s.)-]+/,'').trim();
 $('main').addEventListener('change',async e=>{
   if(e.target.id!=='manyf')return;const files=[...e.target.files],r=roundOf();if(!files.length||!r)return;
-  step('adding pictures');const id=r.id,now=()=>Z.rounds.find(x=>x.id===id);let n=0,bad=0;r.q=r.q.filter(has);
+  step('adding pictures');const id=r.id,now=()=>Z.rounds.find(x=>x.id===id);let n=0,bad=0;r.q=r.q.filter(noted);
   for(const f of files){$('manym')&&($('manym').textContent=`Adding ${++n} of ${files.length}…`);try{const id=await picture(f),r=now();if(!r)return;r.q.push({t:'',a:/^(img|dsc|image|photo|screenshot|pxl)?[\s_-]*\d*$/i.test(plain(f.name))?'':plain(f.name),n:'',m:{k:'pic',id}})}catch{bad++}}
   if(!now()?.kind&&now())now().kind='pic';changed();if(at===id)redraw();if(bad&&$('manym'))$('manym').textContent=`${bad} couldn’t be added`;
 });

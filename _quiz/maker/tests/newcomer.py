@@ -1,4 +1,4 @@
-# Somebody new, on one phone, by invitation: makes a quiz, and loses nothing on the way. python3 maker/tests/newcomer.py [lost|named|empty|done|form|first|begin|again|middle|tidy]
+# Somebody new, on one phone, by invitation: makes a quiz, and loses nothing on the way. python3 maker/tests/newcomer.py [lost|named|empty|done|form|first|begin|again|middle|tidy|kept]
 # QUIZ_KIT: the folder with kit.py. MAILS: the file that keeps the mail. SHOTS: where to put pictures
 import sys,os,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
@@ -16,10 +16,14 @@ def sixes(to):
             m=json.loads(l)
             if m['to']==to:return re.search(r'\b\d{6}\b',m['text']).group(0)
         time.sleep(.2)
+INVITER=[]
 def invitation():
-    "The link that somebody who makes quizzes already sends"
-    code,key=newquiz(title='A friend’s quiz');host=f'host{time.time_ns()}@example.com';call('POST','/api/signin',{'email':host});tok=call('POST','/api/signin',{'email':host,'code':sixes(host)})[1]['token']
-    call('POST','/api/new',{'quiz':{**SAMPLE,'title':'One of theirs'},'from':[{'code':code,'key':key}]},tok);return call('POST','/api/invite',{'page':B},tok)[1]['link']
+    "The link that somebody who makes quizzes already sends. One person sends them all, as the service lets so many sign in and begin in an hour"
+    if not INVITER:
+        host=f'host{time.time_ns()}@example.com';call('POST','/api/signin',{'email':host});tok=call('POST','/api/signin',{'email':host,'code':sixes(host)})[1]['token'];call('POST','/api/new',{'password':json.load(open('/home/claude/maker-secrets.json'))['password']},tok);INVITER.append(tok)
+    s,o=call('POST','/api/invite',{'page':B},INVITER[0])
+    if 'link' not in o:raise SystemExit(f'The service gives no invitation: {s} {o}. Its limits are by the hour')
+    return o['link']
 def phone(b,h=844):
     c=b.new_context(viewport={'width':390,'height':h},is_mobile=True,has_touch=True);c.set_default_timeout(20000);c.route(re.compile('fonts.g(oogleapis|static)'),font);c.route(re.compile(r'cooperking\.workers\.dev'),lambda r:r.abort())
     x=c.new_page();x.on('pageerror',lambda e:ok(False,'an error in the page',str(e)[:300]));return x
@@ -140,10 +144,19 @@ def tidy(b):
     import io;from PIL import Image
     x=phone(b);x.goto(B+'#make');x.wait_for_selector('#em',state='visible');ok('need an invitation' in x.inner_text('#signin .lead'),'signed out, what is needed is said first');x.fill('#em',f'tidy{time.time_ns()}@example.com');x.tap('#ef .solid');x.wait_for_selector('#kc',state='visible');shot(x,'code');ok(not x.locator('#signin .lead').is_visible(),'while the six numbers are asked for it isn’t said any more');x.tap('#again');ok(x.locator('#signin .lead').is_visible(),'with another address it is');x.context.close()
     x=new(b);x.wait_for_selector('#mplay',state='visible');x.wait_for_timeout(400);r=x.evaluate("()=>{const r=document.querySelector('#mf .solid').getBoundingClientRect();return[r.left,r.top,r.right,r.bottom]}");m=Image.open(io.BytesIO(x.screenshot())).convert('RGB');seen={m.getpixel((int(a),y)) for a in (r[0]-4,r[2]+3) for y in range(int(r[1])+4,int(r[3])-4,4)};shot(x,'foot');ok(seen=={(243,245,250)},'beside Make it there is only the page',seen);x.context.close()
+def kept(b):
+    "What is in a round besides whole questions stays: an example, a note to an answer, a bonus question, a question for pictures. The quiz set up for something else, and rounds taken from another quiz"
+    BL={'t':'','a':'','n':'','p':1};EX={'t':'An example?','a':'Like this','n':'','p':1};BO={'t':'Name the tune','a':'Daisy','n':'','p':1};KEEPS=[('an example',{'eg':[EX]},lambda r:r['eg'] and r['eg'][0]['t']==EX['t']),('a note to an answer',{'q':[{**BL,'n':'Ask Gran first'}]},lambda r:any(q.get('n')=='Ask Gran first' for q in r['q'])),('a bonus question',{'bonus':BO},lambda r:(r['bonus'] or {}).get('t')==BO['t']),('a question for pictures',{'ask':'Whose nose is this?'},lambda r:r['ask']=='Whose nose is this?')]
+    c2,k2=newquiz(title='The other one',rounds=[R('rnd00001','Theirs',1,OWN,show='each')]);mine=[];x=phone(b)
+    for w,has,there in KEEPS:
+        code,key=newquiz(**{**QS,'title':'Half begun','plays':False,'rounds':[{**R('rnd00001','',0,[]),**has}]});mine=[{'code':code,'key':key,'title':'Half begun'},{'code':c2,'key':k2,'title':'The other one'}];x.goto(B+'check.html');x.evaluate("l=>localStorage.setItem('quiz-maker-mine',JSON.stringify(l))",mine);x.goto(B+f'edit.html?at=how#{code}-{key}');x.wait_for_selector('#idea');x.tap('#idea');x.tap('#dlg [data-plan=work]');x.wait_for_timeout(300);r=quiz(x)['rounds'];ok(len(r)==1 and there(r[0]),f'set up for an office, a round with only {w} in it stays',r)
+        code,key=newquiz(**{**QS,'title':'Half begun','plays':False,'rounds':[{**R('rnd00001','',0,[]),**has}]});mine[0]={'code':code,'key':key,'title':'Half begun'};x.goto(B+'check.html');x.evaluate("l=>localStorage.setItem('quiz-maker-mine',JSON.stringify(l))",mine);x.goto(B+f'edit.html?at=rnd00001#{code}-{key}');x.wait_for_selector('#mine_');x.tap('#mine_');x.tap('#dlg [data-mq="0"]');x.locator('#dlg [data-tr="0"]').check();x.tap('#yes');x.wait_for_function("()=>!document.getElementById('dlg').open");x.wait_for_timeout(300);r=quiz(x)['rounds'][0];ok(there(r) and [q['t'] for q in r['q'] if q['t']]==[q for q,_ in OWN],f'questions from another quiz come beside {w}',r)
+    # A quiz with nothing in it takes the plan's rounds, and an empty round the whole of another
+    code,key=newquiz(**{**QS,'title':'Empty','plays':False,'rounds':[R('rnd00001','',0,[])]});mine[0]={'code':code,'key':key,'title':'Empty'};x.goto(B+'check.html');x.evaluate("l=>localStorage.setItem('quiz-maker-mine',JSON.stringify(l))",mine);x.goto(B+f'edit.html?at=how#{code}-{key}');x.wait_for_selector('#idea');x.tap('#idea');x.tap('#dlg [data-plan=media]') if x.locator('#dlg [data-plan=media]').count() else None;x.wait_for_timeout(300);r=quiz(x)['rounds'];ok([y['name'] for y in r]==['Music round','Picture round'],'one with nothing in it takes the rounds of the plan',[y['name'] for y in r]);x.tap('#idea');x.tap('#dlg [data-plan=work]');x.wait_for_timeout(300);r=quiz(x)['rounds'];ok(len(r)==2,'as they have names, they stay with the next',[y['name'] for y in r]);x.context.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
         b=engine.launch(pw,args=CAMS)
-        for n,f in (('lost',lost),('named',named),('empty',empty),('done',done),('form',form),('first',first),('begin',begin),('again',again),('middle',middle),('tidy',tidy)):
+        for n,f in (('lost',lost),('named',named),('empty',empty),('done',done),('form',form),('first',first),('begin',begin),('again',again),('middle',middle),('tidy',tidy),('kept',kept)):
             if only not in n:continue
             try:f(b)
             except Exception as e:ok(False,n+' stopped',str(e)[:700])
