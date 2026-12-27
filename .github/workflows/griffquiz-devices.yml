@@ -10,6 +10,9 @@ on:
       mac:
         description: "The kind of Mac for the iPhone: macos-26, macos-15, macos-26-intel, macos-15-intel"
         default: macos-26
+      ios:
+        description: "Which iOS, by how it begins: 18, 26, 26.2. Empty for the newest"
+        default: ""
       patch:
         description: "A change to _quiz/maker that isn't published yet (git diff, gzip, base64)"
         default: ""
@@ -22,7 +25,7 @@ jobs:
   iphone:
     if: inputs.where != 'android'
     runs-on: ${{ inputs.mac }}
-    timeout-minutes: 40
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,6 +37,8 @@ jobs:
           PATCH: ${{ inputs.patch }}
         run: printf %s "$PATCH" | base64 -d | gunzip | git apply --directory=_quiz/maker --whitespace=nowarn
       - name: Play a quiz
+        env:
+          IOS: ${{ inputs.ios }}
         run: bash _quiz/maker/tests/devices/run.sh iphone "$RUNNER_TEMP/seen"
       - name: Keep what it saw
         if: always()
