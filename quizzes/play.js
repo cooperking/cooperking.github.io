@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c577a37f4d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='20296f32c1'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c577a37f4d'));
+if(q===l.search)l.replace(to('20296f32c1'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -17,7 +17,7 @@ let ready_=false;const where=k=>F?.guest()&&/^quiz-(team|place|answers)-/.test(k
 
 let U=null,F=null,D=null,A=null,W=null,R=null;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=c577a37f4d';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=20296f32c1';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -384,11 +384,18 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('focusout',e=>{const d=(e.target.closest('.yin')||e.target).dataset;if(!d?.r)return;const id=d.r+'/'+d.q;if(F&&writing[id]&&QZ.pad?.key()!==id)wrote(d.r,d.q);else if(waiting[id])send(d.r,d.q)});
 let drawn='',mineOn=false,here=false,asked1='';
+// Whether a show has the whole screen: the opening, the pretend restart, or the winners' until their names are up
+const inShow=()=>['intro','hal'].includes(frame?.k)||frame?.k==='win'&&!ended_;
+// The foot of the page. During a show it is there only for whoever can move the quiz on, with nothing but the buttons for that, or Controls where they run it by hand, and the show ends above it
+function footer(){
+  const s=inShow()&&$('ctl').hidden,row=!$('auto').hidden&&$('auto').classList.contains('stage')||!$('qm').hidden&&(as==='main'||as===who),off=!joined||!!preview||s&&!row;was=document.body.classList.contains('staged');$('strip').hidden=off;document.body.classList.toggle('staged',s&&!off);if(was&&!off&&!s)setTimeout(callButtons);
+  if(off||s){$('menu').hidden=true;if(!$('tray').hidden)tray(false)}
+}
 // Whether a round that isn't on this screen, or in Look back, can be answered
 const elsewhere=()=>backs.any();
 function sheet(){
   const f=frame||{},o=able()&&f.rid?open(f.rid):null;
-  $('strip').hidden=!joined||!!preview||['intro','hal'].includes(f.k)||(f.k==='win'&&!ended_);if($('strip').hidden){$('menu').hidden=true;if(!$('tray').hidden)tray(false)}
+  if(as)autoBar();footer();
   // On a television the reactions make room for whatever comes next, which then has the highlight
   if(TV&&!$('tray').hidden&&trayAt!==onNow()){tray(false);put_=$('react')}
   const free=!me&&f.phones&&!only&&!as&&(!mixed()||teams.some(t=>t.n.trim()));mineOn=able()||free;if(free)$('mya').textContent=people_()?'Join in':'Join a team';counted();
@@ -899,7 +906,7 @@ function arrange(){
 // The winners' show keeps to the space above the pictures and the buttons
 function foot(){
   const s=document.documentElement.style,strip=$('strip').offsetHeight,tray=$('tray').offsetHeight;s.setProperty('--strip',strip+'px');s.setProperty('--lift',strip+tray+'px');
-  const p=document.body.classList.contains('cams')&&$('faces').children.length>0;quizIntro.above(strip+tray+(p?$('faces').offsetHeight:0),p);
+  const p=document.body.classList.contains('cams')&&$('faces').children.length>0;quizIntro.above((document.body.classList.contains('staged')?0:strip)+tray+(p?$('faces').offsetHeight:0),p);
 }
 {const o=new ResizeObserver(()=>arrange());for(const i of ['faces','strip','tray'])o.observe($(i));new ResizeObserver(()=>document.documentElement.style.setProperty('--bar',$('strip').offsetHeight+'px')).observe($('strip'))}{let was=phoneish();addEventListener('resize',()=>{callButtons();if(was!==(was=phoneish())){for(const i of ['sheet','root','ms'])mount(i);fillAll()}shareOut()})}
 const ICON=(d,off)=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}${off?'<path d="M3 3l18 18"/>':''}</svg>`;
@@ -1041,7 +1048,8 @@ let since=0;
 function autoBar(){
   const e=$('auto'),r=run,b=(k,t,c='')=>`<button type="button" data-do="${k}" class="${c}">${t}</button>`;let h='',c='';
   // What moves the quiz: back a screen, stop and go on, on a screen, and to any part of it. n: the seconds until it goes on by itself
-  const four=(p,n,mine)=>`${b('prev','Back')}${b('pause',p?'Carry on':'Pause',p?'go':'')}${b('skip','Next',!p&&mine?'go':'')}<span aria-hidden="true">${p||!n?'':n>90?`in ${Math.ceil(n/60)} min`:`in ${n}`}</span>${b('places','Go to…')}`;
+  // A show plays on whatever is pressed, so it has no Pause: only the way on from one that was there already
+  const stage=inShow(),four=(p,n,mine)=>stage?`${b('prev','Back')}${p?b('pause','Carry on','go'):''}${b('skip',`Next<small>${frame.k==='intro'?'skips the opening':frame.k==='win'?'skips the show':'skips this'}</small>`)}${b('places','Go to…')}`:`${b('prev','Back')}${b('pause',p?'Carry on':'Pause',p?'go':'')}${b('skip','Next',!p&&mine?'go':'')}<span aria-hidden="true">${p||!n?'':n>90?`in ${Math.ceil(n/60)} min`:`in ${n}`}</span>${b('places','Go to…')}`;
   const by=selfrun===2&&frame&&!['hold','board'].includes(frame.k);
   if((joined||by&&frame.paused)&&$('ctl').hidden&&(hosts()&&frame_()||by&&!TV&&!preview&&as&&(as==='main'||as===who))){
     const p=by?!!frame.paused:r?.paused;
@@ -1052,12 +1060,12 @@ function autoBar(){
     else if(r.at==='brk'){c='full';h=`<span>Players see the holding page</span>${b('back','Carry on','go')}`}
     else if(r.at==='board'){c='full';h=mine_?'':`${nearCard(r.near)}<span>That’s the quiz</span>${r.mark?b('mark',`Mark ${r.mark}`):''}${frame?.k==='board'&&U?.page?.()?b('open','The next quiz'):b('results','See the results','go')}`}
     else if(r.who&&!by){c='full';h=`<span>${esc(held?`It’s ${whose_(`${r.who}’s`)} turn`:`Waiting for ${r.who}. Open the controls to run it yourself`)}</span>`}
-    else if(r.on||by){c='four';h=nearCard(r.near)+four(p,r.n,r.say==='Waiting for you')+(r.mark?b('mark',`${r.mark} ${r.mark===1?'answer':'answers'} to mark`,'wide'):'')}
+    else if(r.on||by){c='four';h=nearCard(r.near)+four(p,r.n,r.say==='Waiting for you')+(r.mark&&!stage?b('mark',`${r.mark} ${r.mark===1?'answer':'answers'} to mark`,'wide'):'')}
   }
   // Everybody else is told when the page that runs the quiz has gone quiet
   else if(selfrun===1&&!held&&joined&&!preview&&!as&&frame&&!['hold','board','win'].includes(frame.k)){if(!since)since=Date.now();if(Date.now()-since>3500){c='quiet';h='<span role="status">The quiz has stopped for a moment: the screen it runs from is away. It goes on when that’s back.</span>'}else setTimeout(autoBar,3600)}
-  if(!(selfrun===1&&!held))since=0;
-  setTimeout(laterFace);document.body.classList.toggle('auto',!!h);e.className=c;const was_=e.hidden;e.hidden=!h;if(was_!==!h)mineBar();
+  if(!(selfrun===1&&!held))since=0;if(stage&&c==='four')c='four stage';
+  setTimeout(laterFace);document.body.classList.toggle('auto',!!h);e.className=c;const was_=e.hidden;e.hidden=!h;if(was_!==!h)mineBar();if(stage||document.body.classList.contains('staged'))footer();
   if(e.dataset.h!==h){const on=e.contains(document.activeElement)&&document.activeElement.dataset.do;e.dataset.h=h;
     // The words change every second, and the buttons are left alone while they are the same
     const was=e.querySelector(':scope>span'),d=document.createElement('div');d.innerHTML=h;const now=d.querySelector(':scope>span'),rest=x=>[...x.querySelectorAll('button')].map(b=>b.outerHTML).join('');
@@ -1097,7 +1105,7 @@ let knocks=0;
 let held=false;
 function mineBar(){
   // While the quiz runs itself from here its line has what is wanted, and the controls are under More
-  const auto=!$('auto').hidden&&$('ctl').hidden&&!knocks&&!owed_();$('qm2').hidden=!auto||!as||TV||!!preview;$('qm').hidden=!as||TV||!!preview||auto;$('qm').textContent=$('ctl').hidden?(as===who&&many&&!hosts()||stalled?'Your turn: open the controls':knocks?knocks===1?'Someone wants to come in':`${knocks} people want to come in`:owed_()?`${owed_()} ${owed_()===1?'answer':'answers'} to mark`:'Controls'):'Back to the quiz';$('qm').classList.toggle('now',$('ctl').hidden&&(as===who&&many&&!hosts()||stalled||knocks>0||owed_()>0||!!as&&!frame));const w=$('wait');if(w&&as)w.textContent=TV?'Waiting for the quizmaster':'You’re the quizmaster. Press Controls to begin.'}
+  const auto=!$('auto').hidden&&$('ctl').hidden&&!knocks&&!owed_();$('qm2').hidden=!auto||!as||TV||!!preview;$('qm').hidden=!as||TV||!!preview||auto;$('qm').textContent=$('ctl').hidden?(as===who&&many&&!hosts()||stalled?'Your turn: open the controls':knocks?knocks===1?'Someone wants to come in':`${knocks} people want to come in`:owed_()?`${owed_()} ${owed_()===1?'answer':'answers'} to mark`:'Controls'):'Back to the quiz';$('qm').classList.toggle('now',$('ctl').hidden&&(as===who&&many&&!hosts()||stalled||knocks>0||owed_()>0||!!as&&!frame));const w=$('wait');if(w&&as)w.textContent=TV?'Waiting for the quizmaster':'You’re the quizmaster. Press Controls to begin.';if(inShow())footer()}
 // The controls open and close by themselves as turns change, unless they're open on another screen
 function turned(m){
   const was=who;who=m.who;many=m.many;held=!!m.open;mineBar();
@@ -1235,6 +1243,7 @@ function chatButton(){
 // Where the buttons don't fit in one line, React loses its word, then How do I…? and Messages go into More, and Quiet loses its word last. say: whether Messages is wanted. Measured again only when something about the line has changed
 let line_={k:''};
 function oneLine(say){
+  if(document.body.classList.contains('staged'))return;
   const s=$('strip'),tight=s.classList.contains('tight'),put=(b,hide)=>{if($(b).hidden!==hide)$(b).hidden=hide},lay=o=>{s.classList.toggle('least',o.least);s.classList.toggle('mute',!!o.mute);put('hb',!o.hb);put('hb2',o.hb);put('say',!(say&&o.say));put('say2',!say||o.say)};
   const k=JSON.stringify([s.hidden,s.clientWidth,tight,say,unread,document.fonts?.status,[...s.children].map(b=>['hb','say','auto'].includes(b.id)?0:b.hidden?1:[b.className,b.textContent])]);if(k===line_.k)return lay(line_);
   const o=line_={k,least:tight&&(s.clientWidth||innerWidth)<388,hb:true,say:true};lay(o);if(!tight||s.hidden)return;
