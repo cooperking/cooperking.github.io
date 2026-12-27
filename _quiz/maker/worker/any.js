@@ -66,6 +66,8 @@ export class Any {
   // o: the quiz's object. kit: said, sha and pick from the service
   constructor(o, kit) { this.o = o; Object.assign(this, kit); this.memo = new Map(); this.starts = new Map(); this.busy = new Map(); this.version = 0; this.table = null; }
   get s() { return this.o.store; }
+  // Whether what people type for others to read is turned off for everybody
+  get quiet() { return !!this.o.offs?.chat; }
   forget() { this.memo.clear(); this.table = null; this.starts.clear(); this.version++; }
   // Called after the quiz is saved. Turning it on or off takes effect at once; a change to a question goes in when the typing has stopped
   async saved(quiz) {
@@ -104,7 +106,7 @@ export class Any {
     if (b.op === 'look') return b.me && !p && this.slow('home ' + home) ? { error: 'fast' } : this.look(QZ, any, p);
     if (b.op === 'start') return this.start(any, b, home);
     if (!p) return { error: 'who' }; if (this.slow(p.id)) return { error: 'fast' };
-    if (b.op === 'say') { if (!p.done) return { error: 'op' }; await this.s.put('y:p:' + p.id, { ...p, say: this.said(b.t, 140) }); this.version++; return this.results(QZ, any, p.id); }
+    if (b.op === 'say') { if (!p.done || this.quiet) return { error: this.quiet ? 'off' : 'op' }; await this.s.put('y:p:' + p.id, { ...p, say: this.said(b.t, 140) }); this.version++; return this.results(QZ, any, p.id); }
     if (b.op === 'results') return p.done ? this.results(QZ, any, p.id) : { error: 'first' };
     if (b.op === 'done') return this.done(QZ, any, p);
     if (!['next', 'more', 'answer', 'guess'].includes(b.op)) return { error: 'op' };
@@ -138,7 +140,7 @@ export class Any {
     if (p) for (const r of z.rounds) for (const [i, q] of r.q.entries()) { const x = mine[q.id]; if (x?.v === undefined) continue; const { r: how, am, ...o } = any.show === 'each' ? await this.told(QZ, r, q, p, x) : {}; (locked[r.id] ||= {})[i] = { t: q.t || '', v: x.v, said: this.wordsOf(QZ, q, x.v), ...o }; }
     return { title: z.title, theme: z.theme, by: z.me, show: any.show, until: any.until || 0, shut: !!this.shut(any), n: z.rounds.reduce((n, r) => n + r.q.length, 0), played: done.map(x => x.n).slice(-60), more: Math.max(0, done.length - 60),
       rounds: z.rounds.map(r => ({ id: r.id, name: r.name, c: r.c, art: r.art, n: r.q.length, ...(p ? { ask: r.ask, rules: r.rules, ids: r.q.map(q => q.id), of: r.q.map(q => worthOf(r, q)) } : {}) })),
-      ...(p ? { you: { id: p.id, n: p.n, done: !!p.done, say: p.say || '', locked } } : {}) };
+      ...(p ? { you: { id: p.id, n: p.n, done: !!p.done, say: this.quiet ? '' : p.say || '', locked } } : {}) };
   }
   async start(any, b, home) {
     if (this.shut(any)) return { error: 'shut' }; const wanted = this.said(b.n, 30); if (!wanted) return { error: 'name' };
@@ -221,7 +223,7 @@ export class Any {
     const hard = b.done.length > 1 && fair.length > 1 && fair[0].share < fair.at(-1).share ? fair[0] : null, easy = hard ? fair.at(-1) : null;
     // A wrong answer several people gave comes first, then the ones to the easier questions
     const wrong = b.qs.filter(q => q.wrong).sort((a, b) => b.wrong.k - a.wrong.k || b.share - a.share).slice(0, 5).map(q => ({ q: name(q), t: q.wrong.t, a: q.a, k: q.wrong.k }));
-    return { of: b.of, table: b.done.map(p => ({ no: p.no, n: p.n, points: p.points, ...(p.wait ? { wait: p.wait } : {}), ...(p.say ? { say: p.say } : {}), ...(p.same ? { same: p.same.slice(0, 5) } : {}), ...(p.id === id ? { you: true } : {}) })), playing: b.on.map(p => p.n).slice(0, 40), hard: show(hard), easy: show(easy), wrong, until: any.until || 0, shut: !!this.shut(any) };
+    return { of: b.of, table: b.done.map(p => ({ no: p.no, n: p.n, points: p.points, ...(p.wait ? { wait: p.wait } : {}), ...(p.say && !this.quiet ? { say: p.say } : {}), ...(p.same ? { same: p.same.slice(0, 5) } : {}), ...(p.id === id ? { you: true } : {}) })), playing: b.on.map(p => p.n).slice(0, 40), hard: show(hard), easy: show(easy), wrong, until: any.until || 0, shut: !!this.shut(any) };
   }
 
   // ---- What quizmasters ask for. Each sees the questions and answers of their own rounds only
@@ -240,7 +242,7 @@ export class Any {
     }
     const o = { plan: pl, on: !!any?.on, shut: this.shut(any), show: any?.show, until: any?.until || 0, behind: !!any?.behind, stay: STAY / DAY }; if (!any?.quiz) return o;
     const t = await this.board(QZ, any), res = await this.results(QZ, any), own = q => q.by === role, seen = x => x && t.qs.some(q => own(q) && q.id === x.id) ? x : null;
-    const row = p => ({ id: p.id, n: p.n, points: p.points, no: p.no, wait: p.wait, k: p.k, done: p.at, ...(p.say ? { say: p.say } : {}), ...(p.same ? { same: p.same.slice(0, 5), knew: p.knew } : {}) }), at = b.op === 'person' && typeof b.p === 'string' ? await s.get('y:p:' + b.p) : null;
+    const row = p => ({ id: p.id, n: p.n, points: p.points, no: p.no, wait: p.wait, k: p.k, done: p.at, ...(p.say && !this.quiet ? { say: p.say } : {}), ...(p.same ? { same: p.same.slice(0, 5), knew: p.knew } : {}) }), at = b.op === 'person' && typeof b.p === 'string' ? await s.get('y:p:' + b.p) : null;
     return { ...o, of: t.of, total: t.total, done: t.done.map(row), playing: t.on.map(row), hard: seen(res.hard), easy: seen(res.easy),
       wrong: t.qs.filter(q => own(q) && q.wrong).sort((a, b) => b.wrong.k - a.wrong.k || b.share - a.share).slice(0, 12).map(q => ({ q: q.t, a: q.a, t: q.wrong.t, k: q.wrong.k, key: q.wrong.key })),
       qs: t.qs.map(q => ({ r: q.r, round: q.round, i: q.i, n: q.n, share: Math.round(q.share * 100), ...(own(q) ? { id: q.id, t: q.t, a: q.a } : { hid: true }) })),

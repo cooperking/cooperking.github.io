@@ -1,5 +1,6 @@
 // Tests playing any time, against a local copy of the service. One command: node maker/tests/any.mjs [part of a test's name]
 // QUIZ_API and QUIZ_KIT as in run.mjs
+import './place.mjs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';

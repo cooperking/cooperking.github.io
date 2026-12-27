@@ -1,6 +1,6 @@
 # Plays an evening in real browsers where some, the quizmaster too, can't open a WebSocket, then breaks connections in every way and reads what people are told.
 # QUIZ_TV=1 adds a television to the evening.
-# One command: python3 maker/tests/links.py [part of a test's name]. QUIZ_KIT: the folder with kit.py. It starts tests/slow.py itself; the video stand-in (video.py) has to be running
+# One command: python3 maker/tests/links.py [part of a test's name]. QUIZ_KIT: the folder with kit.py. It starts tests/slow.py itself; kit.py starts the video stand-in (video.py)
 import json,os,re,subprocess,sys,time
 here=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(here)))
 from kit import *;from mates import join

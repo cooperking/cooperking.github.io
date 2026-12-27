@@ -2,6 +2,7 @@
 // QUIZ_WAY: how screens join, 'stream' or 'poll' for the second way in, 'mix' for every other one, WebSockets if not given
 // QUIZ_API: the service's address (http://localhost:8251 if not given)
 // A quiz is made with QUIZ_PASSWORD if it is set, or else by the newquiz of the kit.py in the folder QUIZ_KIT (the one above maker/ if not given)
+import './place.mjs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';

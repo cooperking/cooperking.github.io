@@ -1,6 +1,7 @@
-# Stand-in for Cloudflare Realtime: the same requests and answers, for tests on this computer. One command: python3 maker/tests/video.py [port, or 8790]
+# Stand-in for Cloudflare Realtime: the same requests and answers, for tests on this computer. One command: python3 maker/tests/video.py [port, or 8790 [FILE]]
+# FILE: it ends when nobody has had this file locked for ten seconds
 # The local service finds it at REALTIME_BASE in the .dev.vars beside its wrangler.toml
-import asyncio,uuid,json,sys
+import asyncio,uuid,json,sys,os,fcntl
 from aiohttp import web
 from aiortc import RTCPeerConnection,RTCSessionDescription,RTCConfiguration
 from aiortc.contrib.media import MediaRelay
@@ -65,4 +66,16 @@ app=web.Application(client_max_size=10**7)
 app.router.add_get('/apps/{a}/sessions/{s}',state);app.router.add_post('/apps/{a}/sessions/new',new);app.router.add_post('/apps/{a}/sessions/{s}/tracks/new',tracks);app.router.add_put('/apps/{a}/sessions/{s}/renegotiate',reneg);app.router.add_put('/apps/{a}/sessions/{s}/tracks/close',close)
 async def log(q):return web.json_response(LOG)
 app.router.add_get('/log',log)
+async def needed(f):
+    n=0
+    while n<10:
+        await asyncio.sleep(1);h=open(f,'a')
+        try:fcntl.flock(h,fcntl.LOCK_EX|fcntl.LOCK_NB);n+=1
+        except OSError:n=0
+        # The last time the lock is kept, so that whoever comes now waits until this has ended
+        if n<10:h.close()
+    os._exit(0)
+async def begun(a):
+    if len(sys.argv)>2:asyncio.ensure_future(needed(sys.argv[2]))
+app.on_startup.append(begun)
 web.run_app(app,port=int(sys.argv[1]) if len(sys.argv)>1 else 8790,print=None)

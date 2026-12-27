@@ -1,5 +1,6 @@
 // Joining a team takes a yes from it, and a team's answers can't be had without one: every way somebody might try, asked of the service itself
 // node maker/tests/joining.mjs [part of a name]. QUIZ_API: its address. QUIZ_KIT: the folder with kit.py
+import './place.mjs';
 import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { execFileSync } from 'node:child_process';
 const API = process.env.QUIZ_API || 'http://localhost:8251', KIT = process.env.QUIZ_KIT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), nap = ms => new Promise(r => setTimeout(r, ms));
 if (!/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(API + '/')) { console.error('These tests are only for a local copy.'); process.exit(2); }

@@ -1,6 +1,7 @@
 // Tests leagues and how everyone did, and above all that they can't cost more than their part of the month. One command: node maker/tests/league.mjs [part of a test's name]
 // The service's own code runs here with a pretend Cloudflare whose clock is moved by hand, and which counts everything that would be charged for.
 // node maker/tests/league.mjs serve PORT [ISO time]: the same as a service for real pages, for league.py. POST /clock {at} moves its clock
+import './place.mjs';
 import './cloudflare.mjs';
 const real = Date.now, T0 = Date.UTC(2026, 11, 28, 9); let T = T0; Date.now = () => T;
 const HOUR = 36e5, DAY = 24 * HOUR, copy = x => x === undefined ? undefined : structuredClone(x);

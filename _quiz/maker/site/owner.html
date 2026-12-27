@@ -5,10 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="type.css?v=@VERSION@">
 <link rel="stylesheet" href="edit.css?v=@VERSION@">
-<style>body{display:block;padding:28px max(20px,5vw)}section{max-width:760px;margin-top:30px}td:last-child{text-align:right}progress{width:100%;max-width:420px;height:18px;accent-color:#1b7a43}#fr h2+p{margin-top:4px}#fr .use+h2{margin-top:26px}#fs{font-weight:700}</style>
+<style>body{display:block;padding:28px max(20px,5vw)}section{max-width:760px;margin-top:30px}td:last-child{text-align:right}progress{width:100%;max-width:420px;height:18px;accent-color:#1b7a43}#fr h2+p{margin-top:4px}#fr .use+h2{margin-top:26px}#fs{font-weight:700}
+.off_{border:2px solid #17213b26;border-radius:14px;padding:12px 16px;margin-top:12px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.off_ div{flex:1 1 240px}.off_ b{display:block;font-size:20px}.off_ button{min-height:52px;padding:0 20px;font-size:18px}.off_.out{border-color:#b3261e;background:#fdeceb}.off_.out .now{font-weight:700;color:#8c1d18}#sm:empty,#wq:empty{display:none}
+#bl{list-style:none;margin:12px 0 0;padding:0}#bl li{border-top:1px solid #17213b26;padding:12px 0;overflow-wrap:anywhere}#bl b{display:block;font-size:18px}#wq{margin-top:12px}#bl small{display:block;font-size:16px;color:#4a546d}#bv{font-weight:700}</style>
 </head><body>
 <h1>All quizzes</h1><p id="m" role="status">Opening…</p>
 <div id="own" hidden>
+<section id="sw" hidden><h2>Turn off everywhere</h2><p class="hint">For every quiz at once, also those that are being played now. Quizzes and answers carry on.</p><div id="sl"></div><p id="wq" role="status"></p><p id="sm" class="say" role="status"></p></section>
+<section id="br" hidden><h2>Pages that broke</h2><p id="bv"></p><p class="hint" id="bd"></p><ul id="bl"></ul><p><button id="bm" hidden></button></p></section>
 <section id="fr"><h2>Play with friends, and leagues</h2><p class="hint">Lets anyone start a small game of ready-made questions with a link, or play today’s quiz with somebody every day, without an invitation. No cameras.</p>
 <p id="fs" role="status"></p><p><button class="solid" id="ft" hidden></button></p>
 <div class="use" id="fu" hidden><p id="fl"></p><p id="fg"></p><progress id="fp" max="100"></progress><p class="hint" id="fh"></p></div>
@@ -41,6 +45,50 @@ function games(o){
 }
 const games_=async b=>{const r=await call('friends',b===undefined?{}:{method:'POST',body:JSON.stringify({on:b})});if(!r.ok)throw 0;games(await r.json())};
 $('ft').onclick=()=>{$('ft').disabled=true;games_(!on).catch(()=>{$('fs').textContent='That didn’t get through. Try again.'}).finally(()=>{$('ft').disabled=false})};
+// What can be turned off for every quiz at once: how each is called, what stops, and what goes on
+const OFF=[['cams','cameras','Every call ends, and none begins.'],['chat','typed messages','Messages stop. Names, team names and answers that others see go on.'],['pics','players’ pictures','No photo that a player sends is taken in, and none is shown. Drawings go on.']],Cap=t=>t[0].toUpperCase()+t.slice(1),HOUR=36e5;
+let offs={},asks='',waits=0,changed=0;
+const long=ms=>{const m=Math.max(0,Math.round((Date.now()-ms)/6e4)),h=Math.floor(m/60),d=Math.floor(h/24),n=(k,w)=>`${k} ${w}${k===1?'':'s'}`;return m<1?'Turned off just now.':`Off for ${d>1?n(d,'day'):h?`${n(h,'hour')}${m%60&&h<6?` and ${n(m%60,'minute')}`:''}`:n(m,'minute')}.`};
+function switches(){
+  const on_=document.activeElement?.closest?.('#sl button')?.dataset,at_=on_&&Object.entries(on_)[0];
+  $('sl').innerHTML=OFF.map(([k,n,t])=>{const at=+offs[k]||0,ask=asks===k;return `<div class="off_ ${at?'out':''}"><div><b>${Cap(n)}</b>${ask?`<span class="now">Turn ${n} ${at?'on again':'off'} everywhere?</span>`:at?`<span class="now">${long(at)}</span> <span>${t}</span>`:`<span>On. If you turn them off: ${t[0].toLowerCase()+t.slice(1)}</span>`}</div>${ask?`<button class="solid" data-yes="${k}">${at?'Turn them on':'Turn them off'}</button><button data-no="${k}">Cancel</button>`:`<button data-ask="${k}" aria-label="Turn ${n} ${at?'on':'off'}">Turn ${at?'on':'off'}</button>`}</div>`}).join('');
+  if(at_)$('sl').querySelector(`[data-${at_[0]}="${at_[1]}"]`)?.focus();
+  // The service tells them again and again for an hour after a change. From then on each hears when it asks by itself, which it does every three hours
+  const n=+offs.waiting||0,last=changed||Math.max(0,...OFF.map(([k])=>+offs[k]||0)),late=last&&Date.now()-last>HOUR;
+  $('wq').textContent=n?`${n.toLocaleString('en-GB')} ${n===1?'quiz hasn’t':'quizzes haven’t'} heard yet.${late?' It’s over an hour since the change, so each hears when it next asks by itself, within three hours.':''}`:changed?'Every quiz has heard.':'';
+  clearTimeout(waits);if(n)waits=setTimeout(()=>off().catch(()=>{waits=setTimeout(()=>off().catch(()=>{}),15000)}),late?60000:5000);
+}
+// Each request has a number. What the service says to one that was sent before a press had its answer may be from before the press, and isn't believed. Gives whether it was
+let sent=0,old=0,press=false;
+async function off(m){
+  const n=++sent;if(m)press=true;
+  try{
+    const r=await call('off',m?{method:'POST',body:JSON.stringify(m)}:{});if(!m&&r.status===404)return;if(!r.ok)throw 0;const o=await r.json();if(!o||!('waiting' in o)){if(m)throw 0;return}
+    if(!m&&(press||n<=old))return;offs=o;$('sw').hidden=false;if(!m)switches();return true;
+  }finally{if(m){press=false;old=sent}}
+}
+$('sl').onclick=async e=>{
+  const d=e.target.closest('button')?.dataset;if(!d)return;$('sm').textContent='';
+  if(d.ask||d.no){asks=d.ask||'';switches();return $('sl').querySelector(d.ask?`[data-yes="${d.ask}"]`:`[data-ask="${d.no}"]`)?.focus()}
+  // What is said after a press is what the service has now, and not what was asked for
+  const k=d.yes,out=!offs[k],Name=Cap(OFF.find(x=>x[0]===k)[1]),now=()=>`${Name} are ${offs[k]?'off':'on'}.`;$('sl').querySelectorAll('button').forEach(b=>{b.disabled=true});$('sm').textContent=out?'Turning them off…':'Turning them on…';let said='';
+  try{await off({[k]:out});if(!!offs[k]!==out)said=`The service didn’t do it. ${now()} Try again.`}
+  catch{const seen=await off().catch(()=>false);said=!seen?`That didn’t get through, and the service isn’t answering. ${Name} may be on or off. Reload the page to see.`:!!offs[k]===out?'':`That didn’t get through. ${now()} Try again.`}
+  if(!said){asks='';changed=Date.now();said=now()}switches();$('sm').textContent=said;
+};
+// What pages have said about themselves in thirty days, the most first. All of it comes from outside, and is shown as plain words
+const PAGE_={index:'Where a quiz is played',home:'The home page',run:'The controls',edit:'The editor',solo:'Playing on your own',friends:'Play with friends',any:'Playing any time',join:'Joining',evenings:'The results page',television:'A television',check:'Check your connection',owner:'This page',guide:'The guide',technical:'The manual'},most=(o,n=2)=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k])=>k).join(', ');
+const MINE='@VERSION@';
+let every=false;
+async function broke(){
+  const r=await call('broke');if(r.status===404)return;if(!r.ok)throw 0;const o=await r.json(),l=Array.isArray(o?.list)?o.list:null;if(!l)return;const sum=l=>l.reduce((n,x)=>n+(+x.n||0),0),all=sum(l)+(+o.lost||0),now=l.filter(x=>x.v===MINE),day=k=>new Date(k+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short'}),times=n=>`${n.toLocaleString('en-GB')} ${n===1?'time':'times'}`;
+  $('br').hidden=false;$('bv').textContent=!all?'Nothing has broken in the last thirty days.':now.length?`The version that is out now has broken ${times(sum(now))}.`:'Nothing has broken in the version that is out now.';$('bd').textContent=all?`${times(all)} in all, in thirty days.${o.lost?` ${(+o.lost).toLocaleString('en-GB')} of them couldn’t be told apart.`:''}`:'';
+  const line=x=>{const last=Object.keys(x.days||{}).sort().at(-1),what=x.what==='crash'?`An error${x.at?` at ${x.at}`:''}${x.kind?` (${x.kind})`:''}`:x.what==='empty'?'An empty screen':`A button that did nothing${x.id?` (${x.id})`:''}`;return `<li><b>${times(+x.n||0)}: ${esc(Object.keys(PAGE_).includes(x.page)?PAGE_[x.page]:String(x.page||''))}</b><span>${esc(what)}</span><small>${esc([x.v===MINE?'The version that is out now':`An earlier version, ${x.v}`,last?`Last on ${day(last)}`:'',x.screen?`Screen: ${x.screen}`:'',x.dev&&Object.keys(x.dev).length?`On: ${most(x.dev)}`:''].filter(Boolean).join('. '))}</small></li>`};
+  // Those of the version that is out now come before the others
+  const L=[...now,...l.filter(x=>x.v!==MINE)],n=every?L.length:5;$('bl').innerHTML=L.slice(0,n).map(line).join('');$('bm').hidden=L.length<=n;$('bm').textContent=`Show the other ${L.length-n}`;$('bm').onclick=()=>{every=true;broke().catch(()=>{})};
+}
+off().catch(()=>{$('sw').hidden=false;$('sm').textContent='The service didn’t answer about the switches. Reload the page to try again.'});
+broke().catch(()=>{$('br').hidden=false;$('bv').textContent='The list didn’t load. Reload the page to try again.'});
 games_().catch(()=>{$('fs').textContent='The service didn’t answer about this. Reload the page to try again.'});
 list().catch(()=>{$('m').textContent='That didn’t get through. Check your connection and reload the page.'});
 }

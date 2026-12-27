@@ -1,5 +1,6 @@
 // Tests Play with friends, and above all that it can't cost more than its part of the month. One command: node maker/tests/friends.mjs [part of a test's name]
 // The service's own code runs here with a pretend Cloudflare: a clock that is moved by hand, objects with storage, alarms and WebSockets, and a count of everything that would be charged for
+import './place.mjs';
 import './cloudflare.mjs';
 const only = process.argv[2] || '', T0 = Date.UTC(2026, 11, 3, 12); let T = T0; Date.now = () => T;
 const MIN = 60000, HOUR = 36e5, copy = x => x === undefined ? undefined : structuredClone(x);
@@ -338,6 +339,14 @@ const TESTS = {
         if (x.ans && !x.y && x.said?.length === 4 && last(a, 'game')?.count === undefined) { await out(w, a); const had = g().pts[id(b)] || 0; await w.say(b, { friends: { mine: g().p } }); const c = a.log.filter(m => m.game?.count).at(-1)?.game.count; same([c?.n, c?.t, last(b, 'pace').hold], ['Paul', 'nearly it', 'Sam'], 'who asks, and the game waits'); const n = a.log.filter(m => m.game?.count).length; await w.say(b, { friends: { mine: g().p } }); same(a.log.filter(m => m.game?.count).length, n, 'once a question'); await w.say(a, { friends: { right: c.k, p: g().p } }); ok((g().pts[id(b)] || 0) > had, 'counted'); asked++; } await w.go(500); }
       const e = f().each; same(e.length, 5, 'something for each: ' + JSON.stringify(e)); ok(new Set(e.map(x => x[1])).size >= 4, 'the same for two: ' + JSON.stringify(e)); said++; if (!r) console.log('     ' + e.map(x => x[0] + ' ' + x[1]).join('; ')); for (const s of l) await w.hang(s); await w.go(HOUR);
     } ok(asked && said, 'not everything was seen');
+  },
+  async 'new ready-made questions: a game under way keeps the ones it has, with their answers, and the next one has the new ones'() {
+    const every = Object.values(packs).flatMap(p => p.q || []), was = every.map(copy), text = l => JSON.stringify(l.map(m => m.frame).filter(Boolean));
+    for (const quiz of ['mix', GAMES.subjects[0].id]) try {
+      const w = await world(), p = await party(w, ['Sam', 'Jo'], { quiz, n: 5 }); await w.say(p.l[0], { friends: { start: 1 } }); await w.go(4000); const r = w.room(p.code), had = JSON.stringify(r.map.get('z')); ok(p.g().phase === 'play' && had.length > 200, 'it hasn’t begun');
+      for (const q of every) { q.t = 'CHANGED ' + q.t; if (typeof q.a === 'string') q.a = 'CHANGED ' + q.a; if (q.o) q.o = q.o.map(o => 'CHANGED ' + o); } w.restart(r); await w.say(p.l[0], { react: 0 }); await p.play(); same(r.map.get('g').phase, 'end', 'it reached the end'); same(JSON.stringify(r.map.get('z')), had, 'its questions'); ok(p.l.every(s => !text(s.log).includes('CHANGED')), 'a new question came into it'); ok(/"ans":/.test(text(p.l[1].log)), 'no answer was seen');
+      const n = await party(w, ['Sam', 'Jo'], { quiz, n: 5 }, 1); await w.say(n.l[0], { friends: { start: 1 } }); await w.go(9000); ok(text(n.l[1].log).includes('CHANGED'), 'the next game has the old questions');
+    } finally { every.forEach((q, i) => { for (const k in q) delete q[k]; Object.assign(q, copy(was[i])); }); }
   },
   async 'whoever starts it can be away, and can take someone out'() {
     const w = await world(), o = await w.start(), a = await w.join(o.code), b = await w.join(o.code, { ip: '81.0.0.1' }), c = await w.join(o.code, { ip: '82.0.0.1' }), id = s => last(s, 'team').id, g = () => w.room(o.code).it.g; await w.say(a, { friends: { key: o.key } }); for (const [s, n] of [[a, 'Sam'], [b, 'Jo'], [c, 'Pest']]) await w.say(s, { join: { n } });

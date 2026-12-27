@@ -13,17 +13,20 @@ function view(o, l, i, all) {
   const host = home && l.map(([, a]) => a).find(a => a.host && a.rtc && a.home === home);
   return { i, s: in_.filter(a => a.rm.s).map(one), ...(host ? { m: { id: dev(host), n: host.rtc.n || '', host: 1 } } : m ? { m: one(m) } : {}), on: [...in_, ...(host ? [host] : [])].filter(a => a.rtc).map(a => a.rtc.id).sort(), n: new Set(in_.filter(a => !a.rm.s).map(dev)).size, w: [...new Set(in_.filter(a => !a.rm.s).map(a => o.calledBy(a)).filter(Boolean))].slice(0, 6), ...(all === i ? { all: 1 } : {}) };
 }
+// The same without anybody's name, for a page on which Join hasn't been pressed
+const nameless = v => ({ ...v, s: v.s.map(x => ({ ...x, n: '' })), ...(v.m ? { m: { ...v.m, n: '' } } : {}), w: [] }), knows = a => !!a.host || inside(a);
 // Tells every room how it stands, when that has changed
 export async function tell(o) {
   const l = each(o), all = await o.oneRoom(), was = o.roomsTold ||= new WeakMap(), views = new Map();
-  for (const [w, a] of l) { const i = a.rm?.i; if (!i) continue; if (!views.has(i)) views.set(i, view(o, l, i, all)); const t = JSON.stringify({ room: { ...views.get(i), me: dev(a) } }); if (was.get(w) !== t) { was.set(w, t); try { w.send(t); } catch {} } }
+  for (const [w, a] of l) { const i = a.rm?.i; if (!i) continue; if (!views.has(i)) views.set(i, view(o, l, i, all)); const v = views.get(i), t = JSON.stringify({ room: { ...(knows(a) ? v : nameless(v)), me: dev(a) } }); if (was.get(w) !== t) { was.set(w, t); try { w.send(t); } catch {} } }
 }
-// What a screen that has just come hears of the rooms there are. near: a room at the same address, here: somebody at the same address who is in no room, tv: the one television there is anywhere else. mic: that room has a microphone, far: there are people on the call who aren't in it
+// What a screen that has just come hears of the rooms there are. near: a room at the same address, here: somebody at the same address who is in no room, tv: the one television there is anywhere else. mic: that room has a microphone, far: there are people on the call who aren't in it. Names are only for whoever has pressed Join
 export async function first(o, ws) {
   const l = each(o).filter(([w]) => w !== ws), me = o.who(ws), all = await o.oneRoom(), rooms = [...new Set(l.map(([, a]) => a.rm?.i).filter(Boolean))], of = i => l.filter(([, a]) => a.rm?.i === i).map(([, a]) => a);
   const near = me.home && rooms.find(i => of(i).some(a => a.home === me.home && a.rm.s)), tvs = rooms.filter(i => of(i).some(a => a.rm.t)), here = !near && me.home && l.map(([, a]) => a).filter(a => inside(a) && !a.tv && !a.rm && a.home === me.home).sort((a, b) => a.at - b.at)[0];
   const i = all || near || (tvs.length === 1 ? tvs[0] : ''), s = i && of(i).find(a => a.rm.s); if (!i && !here) return null;
-  return { ...(all ? { all } : near ? { near } : i ? { tv: i } : {}), ...(s ? { by: s.rm.t ? '' : o.calledBy(s) || '', screen: s.rm.t ? 1 : 0 } : {}), ...(i && of(i).some(a => a.rm.m) ? { mic: 1 } : {}), ...(l.some(([, a]) => a.rtc && !a.rtc.tv && (i ? a.rm?.i !== i : a.home !== me.home)) ? { far: 1 } : {}), ...(!i && here ? { here: o.calledBy(here) || '' } : {}) };
+  const name = a => knows(me) && o.calledBy(a) || '';
+  return { ...(all ? { all } : near ? { near } : i ? { tv: i } : {}), ...(s ? { by: s.rm.t ? '' : name(s), screen: s.rm.t ? 1 : 0 } : {}), ...(i && of(i).some(a => a.rm.m) ? { mic: 1 } : {}), ...(l.some(([, a]) => a.rtc && !a.rtc.tv && (i ? a.rm?.i !== i : a.home !== me.home)) ? { far: 1 } : {}), ...(!i && here ? { here: name(here) || 'somebody who’s playing' } : {}) };
 }
 // What a screen says. null: it is in no room. {i, s, t}: it is in that one. m 1: its microphone, taken from whoever had it, 'free': only when nobody has, 0: no longer. with: the first of the others at this address plays the sound. may: whether it can speak for everybody: {all: true or false}
 export async function hear(o, ws, m, may) {

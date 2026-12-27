@@ -8,6 +8,7 @@ import * as Door from './door.js';
 import { telly, wait, show } from './telly.js';
 import * as Rooms from './rooms.js';
 import { Leagues, leagues, fresh, KEPT } from './league.js';
+import { Broken } from './broke.js';
 
 // ---- What it may cost. Every limit on these games is here
 // What the Workers Paid plan includes in a month: for Durable Objects gb-seconds, requests and rows written, for the Worker requests and milliseconds of processor time
@@ -47,6 +48,8 @@ export const limit = k => PLAN[k] * SHARE - KEPT[k];
 // It is counted over the last DAYS days, so that it holds whichever day a month is charged from
 // The variable VIDEO_GB can make it smaller, not larger
 export const VIDEO = 1000, STOP = .8, END = .9, DAYS = 31, videoGB = env => Math.min(VIDEO, +env.VIDEO_GB || VIDEO);
+// How long a quiz is told of what the owner turns off after it has said that it is in use, and after how long it says so again, in ms
+export const HEARS = 5 * 36e5, SAYS = 3 * 36e5;
 
 // ---- Codes. The first letter is one that no other quiz's code has
 const START = 'CJSW', VOWELS = 'AEIOU', REST = 'BDGHKLMNPRTVZ', RUDE = /^(SEMEN|JIHAD|SATAN|SODOM)$/;
@@ -65,7 +68,7 @@ export const wanted = b => { const g = typeof b?.quiz === 'string' && gameOf(b.q
 
 // ---- The month's allowance. A game takes the most it could use before it starts, and what it didn't use comes back when it has closed
 export class Purse extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); this.leagues = new Leagues(ctx.storage); ctx.blockConcurrencyWhile(async () => { this.b = await ctx.storage.get('book') || { on: false, month: '', day: '', used: none(), today: 0, games: 0, gamesToday: 0, wrong: 0, rooms: {}, use: {}, salt: pick(LETTERS, 32) }; }); }
+  constructor(ctx, env) { super(ctx, env); this.leagues = new Leagues(ctx.storage); this.broken = new Broken(ctx.storage); ctx.blockConcurrencyWhile(async () => { this.b = await ctx.storage.get('book') || { on: false, month: '', day: '', used: none(), today: 0, games: 0, gamesToday: 0, wrong: 0, rooms: {}, use: {}, salt: pick(LETTERS, 32) }; }); }
   // The book as it is now. A new month or day starts from nothing, apart from the games that are still going: each of those counts in full. A clock that goes back changes nothing
   now() {
     const b = this.b; b.use ||= {}; delete b.who; const at = Date.now(), day = new Date(at).toISOString().slice(0, 10), month = day.slice(0, 7);
@@ -124,7 +127,31 @@ export class Purse extends DurableObject {
   // Leagues are under the same switch, and count what they cost by themselves. They are tidied once a night
   async league(b, who, ip) { if (!this.b.on) return { no: 'off', for: MIN }; return this.leagues.run(b, who, (await sha(this.b.salt + ip)).slice(0, 12)); }
   async leagueList() { return this.b.on ? this.leagues.list() : { no: 'off', for: MIN }; }
-  async alarm() { await this.leagues.tidy(); }
+  // One alarm for three jobs. Each has its turn, also when one before it fails, and a failure is passed on, so that the alarm comes again
+  async alarm() { let bad; for (const f of [() => this.leagues.tidy(), () => this.broken.tidy(), () => this.passOn()]) try { await f(); } catch (e) { bad = e; } if (bad) throw bad; }
+  // ---- What the owner has turned off for everybody: cams (cameras and the call), chat (typed messages) and pics (photos and pictures that players send), each the time it was turned off, or null. v counts the changes.
+  // 'q:' and a code: a quiz that is in use, at when it last said so, and v the change it has heard of
+  async switches() { return { cams: null, chat: null, pics: null, v: 0, at: 0, ...await this.ctx.storage.get('off') }; }
+  // A quiz says that it is in use, and hears how things are. For some hours it is told of every change
+  async hears(code) { const o = await this.switches(); await this.ctx.storage.put('q:' + code, { at: Date.now(), v: o.v }); return o; }
+  // From the owner's page: true turns one off, false on again. waiting: how many quizzes haven't heard of it yet
+  async turn(m) {
+    const o = await this.switches(), was = JSON.stringify(o); for (const k of ['cams', 'chat', 'pics']) if (typeof m?.[k] === 'boolean') o[k] = m[k] ? o[k] || Date.now() : null;
+    if (JSON.stringify(o) !== was) { o.v++; o.at = Date.now(); await this.ctx.storage.put('off', o); } return { cams: o.cams, chat: o.chat, pics: o.pics, waiting: await this.passOn() };
+  }
+  // Tells the quizzes that haven't heard of the last change, many at a time, and again after twenty seconds those that didn't answer, for an hour. Gives how many are left
+  async passOn() {
+    const s = this.ctx.storage, o = await this.switches(), now = Date.now(), old = [], l = []; for (const [k, x] of await s.list({ prefix: 'q:' })) if (now - x.at > HEARS) old.push(k); else if (x.v !== o.v) l.push([k, x]);
+    for (let i = 0; i < old.length; i += 100) await s.delete(old.slice(i, i + 100)); if (!l.length || now - o.at > HOUR) return l.length; let left = l.length;
+    for (let i = 0; i < Math.min(l.length, 900); i += 60) {
+      const done = {}; await Promise.all(l.slice(i, i + 60).map(async ([k, x]) => { let t; try { if (await Promise.race([this.env.QUIZ.get(this.env.QUIZ.idFromName(k.slice(2))).turned(o), new Promise(r => { t = setTimeout(r, 4000); })])) done[k] = { ...x, v: o.v }; } catch {} clearTimeout(t); }));
+      if (Object.keys(done).length) { await s.put(done); left -= Object.keys(done).length; }
+    }
+    if (left) { const at = await s.getAlarm(); if (!at || at > now + 20000) await s.setAlarm(now + 20000); } return left;
+  }
+  // What pages say when something in them has broken, and the list of it for the owner
+  async breaks(o) { return this.broken.add(o); }
+  async breakages() { return this.broken.list(); }
   // For the owner's page
   async owner(on) {
     const b = this.now(); if (typeof on === 'boolean') b.on = on; await this.save(); const n = this.held();
@@ -292,7 +319,7 @@ export class Room extends DurableObject {
 
   // ---- Coming in
   async fetch(req) {
-    if (new URL(req.url).pathname === '/tv') return wait(this.ctx, new URL(req.url));
+    if (new URL(req.url).pathname === '/tv') return wait(this.ctx, new URL(req.url), req.headers.get('x-home') || '');
     const no = (status, why) => new Response(why, { status }), g = this.g; if (!g) return no(410, 'over');
     this.u.joins++; const home = req.headers.get('x-home') || '', now = Date.now(); if (this.spent() || now >= g.until) { await this.shut(now >= g.until ? 'over' : 'busy'); return no(410, 'over'); }
     if (g.out.includes(home)) { this.save(); return no(403, 'out'); }

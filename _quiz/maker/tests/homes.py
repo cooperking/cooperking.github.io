@@ -1,5 +1,5 @@
 # A whole evening for three homes with their cameras on, in real browsers: the opening show, every sort of round, the interval, a home whose connection drops, a phone that is reloaded, a camera turned off and on, a television, and the results.
-# One command: python3 maker/tests/homes.py. QUIZ_KIT: the folder with kit.py, which says where the local copy is. The stand-in for the video service has to be running. SHOTS: where to put pictures of every step, if anywhere
+# One command: python3 maker/tests/homes.py. QUIZ_KIT: the folder with kit.py, which says where the local copy is. The stand-in for the video service is started by kit.py. SHOTS: where to put pictures of every step, if anywhere
 import json,os,subprocess,sys,time
 KIT=os.environ.get('QUIZ_KIT') or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));sys.path.insert(0,KIT)
 from kit import *;from mates import join;from houses import house,at

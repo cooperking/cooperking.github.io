@@ -84,7 +84,7 @@ export class Leagues {
     if (!b.as && b.rs.length) this.count(b.rs, a, put); const r = b.as ? null : b.rs.find(r => r.day === b.day) || b.rs.at(-1);
     // Every league that was asked for, as it is now and as far as this person may see it
     if (!o.no && b.op !== 'look') { o.leagues = (o.id ? [o.id] : ids).map(i => this.view(put['l:' + i] || at(i), i, k, b.day)); if (r || b.all) o.all = this.everyone(r?.day || b.day, r?.set || b.set, r ? halves(r.m) : b.s); }
-    if (!this.t.alarm && (this.n.size || Object.keys(this.e).length)) { this.t.alarm = 1; await this.store.setAlarm(Date.parse(add(t.day, 1)) + 3 * HOUR); }
+    if (!this.t.alarm && (this.n.size || Object.keys(this.e).length)) { this.t.alarm = 1; await this.wake(Date.parse(add(t.day, 1)) + 3 * HOUR); }
     await this.save(put); if (this.drop) { await this.store.delete(this.drop); this.drop = ''; } return o;
   }
   // The person this device belongs to, and whether it's the device of whoever began the league. A second device plays for its person, and does nothing to the league
@@ -291,9 +291,11 @@ export class Leagues {
   async tidy() {
     await this.ready(); const now = dayOf(Date.now()); let after, n = 0;
     for (;;) { const m = await this.store.list({ prefix: 'l:', limit: 100, ...(after ? { startAfter: after } : {}) }); for (const [k, l] of m) { after = k; if (l.last < add(now, -(this.all(l).length > 1 ? TOP.idle : TOP.lonely))) { await this.store.delete(k); this.n.delete(l.id); n++; } } if (m.size < 100) break; }
-    for (const d of Object.keys(this.e)) if (d < add(now, -4)) delete this.e[d]; this.t.n++; const more = this.n.size || Object.keys(this.e).length; if (more) await this.store.setAlarm(Date.parse(add(now, 1)) + 3 * HOUR); this.t.alarm = more ? 1 : 0;
+    for (const d of Object.keys(this.e)) if (d < add(now, -4)) delete this.e[d]; this.t.n++; const more = this.n.size || Object.keys(this.e).length; if (more) await this.wake(Date.parse(add(now, 1)) + 3 * HOUR); this.t.alarm = more ? 1 : 0;
     await this.save({ le: this.e, ...(n ? { ln: [...this.n] } : {}) });
   }
+  // The purse has one alarm, for more than leagues. One that comes sooner stays
+  async wake(at) { const is = await this.store.getAlarm(); if (!is || is > at) await this.store.setAlarm(at); }
   async owner() { await this.ready(); return { n: this.n.size, today: this.t.n, most: TOP.all }; }
 }
 

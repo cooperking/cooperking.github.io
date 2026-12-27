@@ -6,6 +6,7 @@ import http.server,json,os,re,shutil,signal,subprocess,sys,tempfile,threading,ti
 here=os.path.dirname(os.path.abspath(__file__));KIT=os.path.abspath(os.environ.get('QUIZ_KIT') or os.path.join(here,'../..'));only=sys.argv[1] if len(sys.argv)>1 else ''
 sys.path.insert(0,here)
 from local import free,child
+import place;HELD=place.take()
 API,WEB,VIDEO,LOOK=free(4);TOP=tempfile.mkdtemp(prefix='quiz-cameras-');runs={}
 class Mailer(http.server.BaseHTTPRequestHandler):
     def do_POST(s):s.rfile.read(int(s.headers['content-length']));s.send_response(200);s.end_headers();s.wfile.write(b'{"ok":true}')
@@ -36,7 +37,7 @@ def begin():
     start('pages',[sys.executable,'-m','http.server',str(WEB)],TOP+'/web',WEB);video();start('service',[w+'/node_modules/.bin/wrangler','dev','--port',str(API),'--inspector-port',str(LOOK),'--local'],w,API,{'CI':'1','WRANGLER_SEND_METRICS':'false'})
 def test(cmd,most):
     "Runs one test to its end and prints what it says. True if all of it passed"
-    p=subprocess.Popen([sys.executable,*cmd],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,**child,env={**os.environ,'QUIZ_KIT':TOP+'/kit','HAVE_SLOT':'1','PYTHONUNBUFFERED':'1'});t=threading.Timer(most,lambda:os.killpg(p.pid,signal.SIGKILL));t.start()
+    p=subprocess.Popen([sys.executable,*cmd],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,**child,env={**os.environ,'QUIZ_KIT':TOP+'/kit','QUIZ_VIDEO':str(VIDEO),'PYTHONUNBUFFERED':'1'});t=threading.Timer(most,lambda:os.killpg(p.pid,signal.SIGKILL));t.start()
     for l in p.stdout:print('  ',l.rstrip()[:700],flush=True)
     p.wait();t.cancel()
     if p.returncode==-9:print(f'   stopped after {most} seconds')

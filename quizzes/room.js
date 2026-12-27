@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='aa14995988'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='2fae6b26a0'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('aa14995988'));
+if(q===l.search)l.replace(to('2fae6b26a0'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Several screens of a quiz in one room: this screen's part (worker/rooms.js has the service's). In a room one screen plays the sound, a television wherever there is one, and the others are quiet, so that nothing is heard twice.
@@ -90,7 +90,7 @@ window.quizRoom=p=>{
   // ---- The buttons at the foot: Quiet, which gives this phone its sound back, and the microphone, only while there is somebody to hear it
   function button(){
     const q=$('quiet'),m=$('mroom');if(!q)return;const none=quiet()&&p.joined()&&!!view&&!view.s.length&&gone,small=document.body.classList.contains('slim');q.hidden=!quiet()||!p.joined();q.classList.toggle('none',!!none);
-    const t=none?small?'No sound':`Nothing plays the sound here. Play it on this ${THIS}`:small?'Quiet':`${screen()} has the sound`;if(q.dataset.t!==t){q.dataset.t=t;q.innerHTML=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${none?'<path d="M17 8v5M17 16.500v.5"/>':'<path d="M16.500 9.500l5 5M21.500 9.500l-5 5"/>'}</svg><span>${esc(t)}</span>`;q.setAttribute('aria-label',none?`Nothing plays the sound in this room. Play it on this ${THIS}`:`This ${THIS} is quiet, because ${screen().replace(/^The/,'the')} plays the sound. Turn it on here`)}
+    const t=none?small?'No sound':`Nothing plays the sound here. Play it on this ${THIS}`:small?'Quiet':`${screen()} has the sound`;const says=none?`Nothing plays the sound in this room. Play it on this ${THIS}`:`This ${THIS} is quiet, because ${screen().replace(/^The/,'the')} plays the sound. Turn it on here`;if(q.dataset.t!==t){q.dataset.t=t;q.innerHTML=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${none?'<path d="M17 8v5M17 16.500v.5"/>':'<path d="M16.500 9.500l5 5M21.500 9.500l-5 5"/>'}</svg><span>${esc(t)}</span>`;}if(q.getAttribute('aria-label')!==says)q.setAttribute('aria-label',says)
     const n=p.tv||!p.joined()?'':!inside()&&(last||info?.near||info?.tv)?'I’m in the room with the television':p.main()?all()?'We’re not all in one room':'We’re all in one room':'';m.hidden=!n;if(m.textContent!==n)m.textContent=n;
   }
   $('quiet').onclick=()=>{if(view&&!view.s.length&&gone)return sound();leave()};

@@ -1,6 +1,7 @@
 // Whole quizzes in which phones go off and on, answers come late and marks are changed: locked and open, run by the service, by hand, and by two quizmasters. After every step the points, marks, answers and winner that every page has are compared with ones worked out here from what was typed and pressed.
 // node maker/tests/totals.mjs [quizzes of each sort] [first seed] [part of a sort's name]. It needs no server. A seed plays the same quiz again. MAKER: the maker folder of another version
 // The service, the quizmasters' controls and the pages' link are the real ones, each page on a device of its own, with a pretend clock and a pretend network
+import './place.mjs';
 import './cloudflare.mjs';
 import fs from 'node:fs';
 import path from 'node:path';

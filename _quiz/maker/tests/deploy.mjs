@@ -1,10 +1,12 @@
 // Tests putting this version of the service in place of the one before, and its requests to the video service, on a copy started and stopped here.
 // One command: QUIZ_OLD=worker-before.js node maker/tests/deploy.mjs [part of a test's name]
 // QUIZ_PORT: where the copy listens, 8391 if not given. QUIZ_KIT: the folder with kit.py and wm/ (the one above maker/ if not given). QUIZ_OLD: the version before; without it only the video requests are tested
+import './place.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import './cloudflare.mjs';
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -51,8 +53,9 @@ const quiz = { v: 1, title: 'Test', theme: 'party', me: 'Alex', answers: 'phones
 const make = (change = {}) => JSON.parse(execFileSync('python3', ['-c', 'import sys,json\nsys.path.insert(0,sys.argv[1])\nimport kit\nkit.API=sys.argv[3]\nprint(json.dumps(kit.newquiz(**json.loads(sys.argv[2]))))', KIT, JSON.stringify({ ...quiz, ...change }), API], { encoding: 'utf8', timeout: 60000 }).trim().split('\n').at(-1));
 // Somebody who asks to join a team that others are in is let in: by whichever of its screens hears of it, or by the controls when nobody is there
 const welcome = (m, s) => { for (const x of m.wants || []) s.send({ wants: { yes: x.id } }); for (const x of m.door?.asks || []) if (x.to) s.send({ door: { let: x.id } }); };
-function screen(code) {
-  const w = new WebSocket(`ws://localhost:${PORT}/live/${code}`), s = { w, log: [], shut: false, send: m => w.send(JSON.stringify(m)), close: () => w.close() };
+// ip: the address of its home, as Cloudflare would give it. v: its page says by itself that it has joined
+function screen(code, ip, v) {
+  const w = new WebSocket(`ws://localhost:${PORT}/live/${code}${v ? '?v=1' : ''}`, ip ? { headers: { 'cf-connecting-ip': ip } } : undefined), s = { w, log: [], shut: false, send: m => w.send(JSON.stringify(m)), close: () => w.close() };
   w.onmessage = e => { if (e.data !== 'pong') { const m = JSON.parse(e.data); s.log.push(m); welcome(m, s); } }; w.onclose = () => { s.shut = true; };
   s.open = new Promise((y, n) => { w.onopen = y; w.onerror = () => n(new Error('link refused')); });
   s.until = async (f, what, ms = 5000, from = 0) => { for (const end = Date.now() + ms; Date.now() < end; await nap(5)) { const m = s.log.slice(from).find(f); if (m) return m; } throw new Error('never came: ' + what); };
@@ -62,6 +65,8 @@ function screen(code) {
 const control = async (code, key) => { const s = screen(code); await s.open; s.send({ key }); s.hello = await s.until(m => m.host, 'control page let in'); return s; };
 // place: the one this device was given before, as its page says when it comes back
 const player = async (code, team, place) => { const s = screen(code); await s.open; s.hello = await s.until(m => 'frame' in m, 'first screen'); const n = s.log.length; if (place) s.send({ in: { place, on: 1 } }); s.send({ join: team }); const m = await s.until(m => m.team, 'team', 26000, n); s.team = m.team; s.mine = m.mine; return s; };
+// A television that only shows the quiz, alone in its home. It asks for a place on the call
+const telly = async (code, place, token) => { const s = screen(code, '203.0.113.7', 1); await s.open; s.hello = await s.until(m => 'frame' in m, 'first screen'); s.send({ in: { place: place || s.hello.place, on: 1, tv: 1 } }); s.call = await s.ask('join', { name: 'TV', tv: true, ...(token ? { token } : {}) }); return s; };
 const player2 = async code => { const s = screen(code); await s.open; s.hello = await s.until(m => 'frame' in m, 'first screen'); return s; };
 const frame = (t, o = {}) => ({ v: 1, k: 'q', title: 'Test', theme: 'party', t, i: 0, open: [], ...o });
 const code6 = () => /\d{6}/.exec(mails.at(-1).subject)[0], invited = t => /#in=([a-z0-9]{40})/.exec(t)[1];
@@ -93,9 +98,10 @@ const TESTS = {
     let h = await control(code, key), s = await control(code, sam.key), p = await player(code, { n: 'Reds' });
     h.send({ ops: [[['order'], [p.team.id]], [['tn', p.team.id], 'Reds'], [['who'], 'main'], [['pos'], 'rrnd00001'], [['i'], 1]], frame: frame('Q1', { rid: 'rnd00001', open: [{ id: 'rnd00001', k: 1, o: [['x', 'y', 'A1']] }] }) }); await p.until(m => m.frame?.t === 'Q1', 'screen');
     p.send({ ans: { r: 'rnd00001', q: 0, t: 'x' } }); await nap(100); h.send({ ops: [[['who'], sam.id], [['pos'], 'rrnd00002']], frame: frame('over', { k: 'card' }) }); await nap(80); s.send({ frame: frame('Q3', { rid: 'rnd00002', open: [{ id: 'rnd00001', k: 2 }, { id: 'rnd00002', k: 1 }] }) }); await p.until(m => m.frame?.t === 'Q3', 'Sam’s screen');
-    const j = await p.ask('join', { name: 'Reds' }); await p.ask('me', { mic: true, cam: true, name: 'Reds' }).catch(() => {}); await h.ask('talk', { held: j.id, on: true });
+    const j = await p.ask('join', { name: 'Reds' }); await p.ask('me', { mic: true, cam: true, name: 'Reds' }).catch(() => {}); await h.ask('talk', { held: j.id, on: true }); let tv = await telly(code); const had = tv.call;
 
-    await start(NEW); for (const x of [h, s, p]) ok(x.shut || x.w.readyState > 1, 'a link outlived the service');
+    await start(NEW); for (const x of [h, s, p, tv]) ok(x.shut || x.w.readyState > 1, 'a link outlived the service');
+    if (had.token) { tv = await telly(code, tv.hello.place, had.token); same([tv.call.ok, tv.call.id], [true, had.id], 'a television that shows the pictures, alone in its home, keeps its place'); tv.close(); } { const x = await telly(code); same(x.call.error, 'name', 'one that comes now waits'); x.close(); }
     // Pages come back in any order, the way the version before joined the call
     p = await player(code, { id: p.team.id, n: 'Reds' }, p.hello.place); same(p.hello.frame.t, 'Q3', 'the screen'); same(p.mine, { rnd00001: { 0: 'x' } }, 'the team’s answers'); const j2 = await p.ask('join', { name: 'Reds', token: j.token, tv: false }); same([j2.id, j2.token], [j.id, j.token], 'the same place on the call');
     ok((await p.until(m => m.rtc?.people, 'who is on the call')).rtc.talk.held.includes(j2.id), 'still muted'); p.send({ ans: { r: 'rnd00002', q: 0, t: 'o1' } }); await p.until(m => m.kept?.t === 'o1', 'an answer stored');
@@ -127,6 +133,20 @@ const TESTS = {
     lost = true; [s, o] = await call('POST', '/api/invite', { page, name: 'Alex', email: 'sam@example.com' }, alex); same([s, Object.keys(o), o.sent], [200, ['sent', 'link'], false], 'a link to pass on when the email couldn’t be sent'); same(await opens(o), [], 'whom that answer signs in'); const x = await who(invited(o.link)); same([x.email, x.maker, x.quizzes], ['', true, []], 'it signs in somebody new'); const [, m] = await call('POST', '/api/masters?code=' + code, { op: 'add', n: 'Sam', email: 'sam@example.com', page }, key); same(await opens(m), [], 'whom the answer about a new quizmaster signs in'); lost = false;
     const [, l] = await call('POST', '/api/invite', { page }, alex); same((await who(invited(l.link))).email, '', 'a link for no address'); same((await call('POST', '/api/invite', { page, email: 'sam@example.com' }))[0], 403, 'somebody who isn’t signed in'); same((await call('GET', '/api/me', undefined, sam))[1].email, 'sam@example.com', 'whoever was signed in still is');
     await call('POST', '/api/masters?code=' + code, { op: 'add', n: 'Kit', email: 'kit@example.com', page }, key); same(mails.at(-1).to, 'kit@example.com', 'the email to a new quizmaster'); same((await who(invited(mails.at(-1).text))).email, 'kit@example.com', 'signs them in');
+  },
+  async 'a quiz sent to a television from another connection: it gets on the call'() {
+    await start(NEW); const [code, key] = make(), h = await control(code, key), PHONE = '198.51.100.4', TV = '203.0.113.7', mari = screen(code, PHONE, 1); await mari.open; mari.hello = await mari.until(m => 'frame' in m, 'first screen'); mari.send({ in: { place: mari.hello.place, on: 1 } }); mari.send({ name: 'Mari' });
+    // The television waits with its letters, and somebody else's in another home has the code alone
+    const w = new WebSocket(`ws://localhost:${PORT}/live/screen?r=abc123`, { headers: { 'cf-connecting-ip': TV } }), got = []; w.onmessage = e => got.push(JSON.parse(e.data)); for (let i = 0; i < 100 && !got.length; i++) await nap(50); const letters = got[0]?.screen; ok(letters, 'the letters'); let tv = await telly(code); same(tv.call.error, 'name', 'before it was sent there'); tv.close();
+    const r = await fetch(API + '/api/screen', { method: 'POST', headers: { 'cf-connecting-ip': PHONE }, body: JSON.stringify({ code: letters, quiz: code, by: 'Mari' }) }); same(await r.json(), { ok: true, room: 'abc123' }, 'what the phone is told'); await nap(300); same(got.at(-1).show, code, 'the television is told which quiz'); tv = await telly(code); same(tv.call.ok, true, 'and it is on the call');
+    const other = screen(code, '192.0.2.9', 1); await other.open; other.hello = await other.until(m => 'frame' in m, 'first screen'); other.send({ in: { place: other.hello.place, on: 1, tv: 1 } }); same((await other.ask('join', { name: 'TV', tv: true })).error, 'name', 'and no other'); for (const x of [h, mari, tv, other, w]) x.close();
+  },
+  async 'what the owner turns off: a quiz under way hears of it at once'() {
+    // The service with an owner's key that is only for this test
+    const own = top + '/own.js', sum = createHash('sha256').update('owner:for-this-test').digest('hex'); fs.writeFileSync(own, fs.readFileSync(NEW, 'utf8').replace(/const OWNER = '[0-9a-f]{64}'/, `const OWNER = '${sum}'`)); await start(own); const off = async b => (await call(b ? 'POST' : 'GET', '/api/owner/off', b, 'for-this-test'))[1];
+    const [code, key] = make(), h = await control(code, key), p = await player(code, { n: 'Reds' }), two = make()[0], q = await player(two, { n: 'Blues' }); same((await p.ask('join', { name: 'Reds' })).ok, true, 'on the call'); p.send({ chat: { t: 'hello', to: 'all' } }); await h.until(m => m.chat?.t === 'hello', 'a message'); same((await call('GET', '/api/owner/off'))[0], 403, 'somebody else');
+    let n = p.log.length, k = q.log.length; const at = Date.now(), o = await off({ cams: true, chat: true }), ms = Date.now() - at; ok(o.cams > 0 && o.chat > 0 && o.pics === null && o.waiting === 0, 'the answer: ' + JSON.stringify(o)); await p.until(m => m.off?.cams && m.off.chat, 'the player is told', 2000, n); await q.until(m => m.off?.cams, 'and in another quiz', 2000, k); await p.until(m => m.typed === false, 'no messages', 2000, n); ok(ms < 4000, `it took ${ms} ms`); n = p.log.length; p.send({ chat: { t: 'after', to: 'all' } }); await p.until(m => m.nochat === 'off', 'a message is refused', 3000, n); await p.ask('join', { name: 'Reds' }).then(o => same([o.error, o.why], ['off', 'owner'], 'joining the call'));
+    await start(own); same((await off()).cams, o.cams, 'the service starts again: it is still off'); const late = await player2(code); same(late.hello.off, { cams: 1, chat: 1 }, 'and a page that opens is told'); n = late.log.length; await off({ cams: false, chat: false }); await late.until(m => m.off && !m.off.cams, 'on again', 2000, n); for (const x of [h, p, q, late]) x.close();
   },
   async 'a restart in the middle of a question: nothing is lost or let out'() {
     await start(NEW); const [code, key] = make({ rounds: [R('rnd00001', 'One', [{ ...Q('Draw', 'a cat'), y: 'draw', x: {} }, { ...Q('Draw', 'a dog'), y: 'draw', x: {} }])] }); let h = await control(code, key), p = await player(code, { n: 'Reds' }), b = await player(code, { n: 'Blues' }); const jpg = Buffer.concat([Buffer.from([255, 216, 255, 192, 0, 10, 8, 1, 0, 1, 0, 3, 0, 0, 255, 218, 0, 5, 1, 2, 3]), Buffer.alloc(300, 7)]), big = 'M1,2'.repeat(2500), d = { y: 'draw', d: { say: 'this' } };

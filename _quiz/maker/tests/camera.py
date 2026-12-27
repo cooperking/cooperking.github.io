@@ -1,4 +1,4 @@
-# The camera's button is always there for whoever plays without one, and coming back in or changing a name offers it again. The calls need video.py
+# The camera's button is always there for whoever plays without one, and coming back in or changing a name offers it again. The calls use video.py, which kit.py starts
 import sys,os;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
 bad=[]

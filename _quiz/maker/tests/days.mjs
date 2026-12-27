@@ -1,5 +1,6 @@
 // Days that have begun stay as they were when a new version is published: node maker/tests/days.mjs [LIVE, the maker/ of the published version]
 // With LIVE it compares this version, as it is now, with that one. Without, or after that, it publishes three times on a made-up calendar, with questions added, corrected and withdrawn each time, and compares what people with the old pages and the new have
+import './place.mjs';
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {execFileSync,spawnSync} from 'node:child_process';import {fileURLToPath} from 'node:url';import {open,carry,differ,lastDay} from '../carry.mjs';
 process.on('unhandledRejection',e=>{console.error(e);process.exit(1)});
 const here=path.dirname(path.dirname(fileURLToPath(import.meta.url))),DAY=864e5,iso=t=>new Date(t).toISOString().slice(0,10),from=(d,n)=>Array.from({length:n},(_,i)=>iso(Date.parse(d)+i*DAY));let n=0,bad=0;const ok=(v,t)=>{n++;if(!v)bad++;if(!v||!/^ /.test(t))console.log(v?'ok ':'NO ',t.trim())};

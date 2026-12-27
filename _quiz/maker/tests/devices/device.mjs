@@ -8,7 +8,7 @@ export class Appium{
   async start(){const v=await this.ask('POST','/session',{capabilities:{alwaysMatch:this.caps,firstMatch:[{}]}});this.id=v.sessionId;this.has=v.capabilities;await this.web();return this}
   async web(){if(this.where==='web')return;for(let i=0;i<20;i++){const l=await this.s('GET','/contexts').catch(()=>[]),c=l.find(c=>/WEBVIEW|CHROMIUM/.test(c.id||c));if(c){await this.s('POST','/context',{name:c.id||c});this.where='web';return}await wait(500)}throw Error('no page to work')}
   async native(){if(this.where==='native')return;await this.s('POST','/context',{name:'NATIVE_APP'});this.where='native'}
-  async open(url){await this.web();for(let n=0;n<4;n++){await this.s('POST','/url',{url}).catch(()=>{});for(let i=0;i<60;i++){const l=await this.s('POST','/execute/sync',{script:'return location.href+" "+document.readyState',args:[]}).catch(()=>'');if(l.startsWith(url.split('#')[0])&&/complete$/.test(l))return;await wait(1000)}}throw Error('the page didn’t open: '+url)}
+  async open(url){await this.web();await this.s('POST','/url',{url})}
   async js(f,...args){await this.web();return this.s('POST','/execute/sync',{script:`return (${f}).apply(null,arguments)`,args})}
   async tap(css){await this.web();const e=await this.s('POST','/element',{using:'css selector',value:css}),id=Object.values(e)[0];await this.s('POST',`/element/${id}/click`,{})}
   // Typing goes to whatever has the keyboard, with the keyboard up

@@ -9,7 +9,7 @@ John's arrangement (27 December 2026): developers who each look after their own 
 | Head agent | What John asked for, what goes live, what he is told | the three managers | John |
 | Manager, the live quiz | playing, running, television | those three developers | the head agent |
 | Manager, questions and games | questions, making | those two developers | the head agent |
-| Manager, service and release | service; the proof, the tests, publishing; that reviews are done | that developer | the head agent |
+| Manager, service and release | service, proof; the tests, publishing; that reviews are done | those two developers | the head agent |
 | Reviewer | reading every change before it goes live, and going through the whole for security, privacy, and use by everybody; has written none of it | the developers and managers | the head agent |
 | Creative lead | games and moments that bring people together; everybody's ideas | everybody | the head agent |
 | Planner | the business, the apps, the law, what it costs | everybody | the head agent |
@@ -67,4 +67,7 @@ John, 27 December 2026: "we also need to do performance reviews, regular catch-u
 - One name for each thing. Plain words on the screen and in reports.
 - Real use before new features. No new feature without a job on the board.
 - Four ways to test anything: a guest; the person who made the quiz, on the same browser; one phone only, with a camera and a keyboard; a television. What happened on 27 December is why: every typed answer on a phone with its camera on showed an empty screen, and no test had both.
-- The machine has two processors. Browser tests go through the queue in `kit.py`: leave `HAVE_SLOT` unset. Nothing is left running.
+- The machine has two processors. Every browser script, every large node test and each part of the long proof takes a place, two at a time and a third while the machine is quiet. `python3 tests/place.py` says who has them and who waits. The order: a fault John named, then safety, then the rest, and the short before the long in each. To say which it is: `QUIZ_FOR="named: THE JOB" python3 tests/X.py`, or `python3 tests/place.py --safety "THE JOB" COMMAND`. One test, one place: a list of tests in one script holds everybody up. Nothing is left running, a copy's own service least of all (`bash stop.sh`).
+- The tag `live` on the hub is what is published. `git fetch --tags -f` before comparing with it: without `-f` it stays where it was.
+- What is on main may be published at any time. What waits for the proof goes on a branch.
+- Look at the process, or at what it has written, before saying that something runs or has passed. A test that prints nothing hasn't passed.
