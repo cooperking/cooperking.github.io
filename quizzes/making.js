@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='eaa84ea0a4'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='78891dbf73'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('eaa84ea0a4'));
+if(q===l.search)l.replace(to('78891dbf73'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Shared by the editor and the quizmasters' page: starting a quiz, kinds of round, the running order as a list, multiple choice, how long a quiz takes, dates and places, sheets to print and copying a quiz
@@ -169,7 +169,7 @@ const PLANS=[
   {id:'each',name:'Everyone writes a round',hint:'You invite people, and they take turns to run it',title:'Our quiz',look:'seventies',icon:'<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.500"/><path d="M2 20q0-7 6-7t6 7M15 14q6-1 7 5"/>',rounds:()=>[''],set:{},go:'people'},
   {id:'quick',name:'A quick game now',hint:'It runs itself, so you can play too',title:'Quick quiz',look:'space',icon:'<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>',rounds:()=>['mc'],set:{sides:'people',plays:true,auto:{on:true,read:5,think:20,tell:7},intro:0},rules:{now:true},go:'play'},
   {id:'party',name:'A party',hint:'Drawing, guessing and dares',title:'Party games',look:'party',icon:'<path d="M4 21L9 8l7 7zM14 4q2 2 0 4M20 10q-2-2-4 0M18 3l1 1M21 6l.5.5"/>',rounds:()=>{const l=like(/draw/,/\b(act|mime|charade)|describe/,/dare|photo|show/,/vote|bluff|likely|caption/);return l.length?l:['quote','mc']},set:{sides:'mix'},rules:{now:true}},
-  {id:'kids',name:'Something for children',hint:'Pictures and choices, no typing and no rush',title:'Children’s quiz',look:'summer',icon:'<circle cx="12" cy="12" r="9"/><path d="M8.500 14.500q3.500 3.500 7 0M9 9.500v.5M15 9.500v.5"/>',rounds:()=>['mc',newer().some(k=>k.id==='truth')?'y:truth':'tf',...(like(/match|pair|memory/).slice(0,1))],set:{young:true,chat:false,intro:1},rules:{now:true}},
+  {id:'kids',name:'Something for children',hint:'Pictures and choices, no typing and no rush',title:'Children’s quiz',look:'summer',icon:'<circle cx="12" cy="12" r="9"/><path d="M8.500 14.500q3.500 3.500 7 0M9 9.500v.5M15 9.500v.5"/>',rounds:()=>['mc',newer().some(k=>k.id==='truth')?'y:truth':'tf',...(like(/match|pair|memory/).slice(0,1))],set:{young:true,chat:false,cams:false,intro:1},rules:{now:true}},
   {id:'work',name:'An office',hint:'Everyone for themselves, against the clock',title:'Quiz',look:'classic',icon:'<path d="M3 5h18v11H3zM8 20h8M12 16v4M7 12l3-3 3 2 4-4"/>',rounds:()=>['mc'],set:{sides:'people',cams:false,intro:0},rules:{secs:30,speed:true,now:true}},
   {id:'class',more:1,name:'A class on one screen',hint:'They answer out loud, and you press the names',title:'Class quiz',look:'classic',icon:'<path d="M3 4h18v11H3zM7 20q0-3 2-3t2 3M13 20q0-3 2-3t2 3"/>',rounds:()=>['read'],set:{sides:'people',answers:'aloud',cams:false,chat:false,intro:0}},
   {id:'learn',more:1,name:'Revision or a language',hint:'The ones people miss come round again',title:'Revision',look:'classic',icon:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/>',rounds:()=>['screen'],set:{sides:'people',cams:false,chat:false,intro:0},rules:{now:true,again:true}},
@@ -195,11 +195,11 @@ function begin(id,title,look,rounds,plays){
 const planned=p=>p.rounds().map((x,i)=>{const o=typeof x==='string'?{k:x}:x,r={...QZ.blankR(i),q:[]};if(o.k){startAs(r,o.k);const k=roundKind(r);if(k?.open){r.open=k.open;r.late=k.open==='end'}}if(o.name)r.name=o.name;if(o.rules)r.rules={...o.rules};return r});
 // A quiz for children has no typed messages. Turned off, it stays without them until they are turned on
 const forYoung=(z,on)=>{if(on){z.young=true;z.chat=false}else delete z.young;return z};
-// Puts a plan's settings on a quiz there is already. One that is for children stays so. fresh: none of its rounds has been started, so they can be the plan's as well
+// Puts a plan's settings on a quiz there is already. One that is for children stays so, and no plan turns its call on. fresh: none of its rounds has been started, so they can be the plan's as well
 function settle(z,p,fresh){
-  const {intro=1,...set}=p.set;for(const k of ['sides','auto','chat','talk','scores','rules','joker','plays'])delete z[k];
+  const {intro=1,...set}=p.set,off=z.young&&!z.cams;for(const k of ['sides','auto','chat','talk','scores','rules','joker','plays'])delete z[k];
   Object.assign(z,{answers:'phones',cams:true},copy(set));if(p.rules)z.rules={...p.rules};if(!z.order){z.intro={...z.intro,on:!!intro}}
-  if(z.young)forYoung(z,true);if(fresh){const l=planned(p);if(l.length){z.rounds=l;delete z.order}}return z;
+  if(z.young)forYoung(z,true);if(off)z.cams=false;if(fresh){const l=planned(p);if(l.length){z.rounds=l;delete z.order}}return z;
 }
 const copy=o=>JSON.parse(JSON.stringify(o));
 // Rounds from somewhere else, with ids of their own and a colour that isn't next to it already
@@ -313,10 +313,10 @@ function left(z,role='main',people=[]){
 // When a quiz got to its end, who won and the first three. An older one only has the place it was left at
 const ended=y=>y?.done?.at?{w:[],l:[],...y.done}:y?.pos==='board'?{at:y.on||0,w:[],l:[]}:null;
 // Where somebody's quizzes stand on the home page. l: for each {done: when it got to its end, live: it has begun and isn't over, on: when it was last moved on, when: its date}, in the order that they are in otherwise. Gives the places in l of those in sight, the one to go on with first, and of the earlier ones
-// One that was moved on in the last twelve hours comes first, and then one that starts within four hours. Then the last one played, for a week, and then the others by their date. After a week the last one played is behind them. A date that is twelve hours past, or an earlier end, is among the earlier ones
+// One that was moved on in the last twelve hours comes first, then one that starts within four hours, and then one that was left in the middle in the last two days, unless another has been played since. Then the last one played, for a week, and then the others by their date. After a week the last one played is behind them. A date that is twelve hours past, or an earlier end, is among the earlier ones
 function standing(l,now=Date.now()){
-  const H=36e5,i=l.map((_,i)=>i),is=k=>l[k],going=k=>!!is(k).live&&now-(+is(k).on||0)<12*H,near=k=>+is(k).when&&is(k).when-now<4*H,gone=k=>!going(k)&&+is(k).when&&+is(k).when<now-12*H,by=(a,b)=>(+is(a).when||Infinity)-(+is(b).when||Infinity)||0;
-  const over=i.filter(k=>is(k).done).sort((a,b)=>is(b).done-is(a).done),last=over.slice(0,1),fresh=last.length&&now-is(last[0]).done<7*24*H,rest=i.filter(k=>!is(k).done&&!gone(k)).sort(by),first=[...rest.filter(going),...rest.filter(k=>!going(k)&&near(k))],then=rest.filter(k=>!first.includes(k));
+  const H=36e5,i=l.map((_,i)=>i),is=k=>l[k],going=k=>!!is(k).live&&now-(+is(k).on||0)<12*H,near=k=>+is(k).when&&is(k).when-now<4*H,since=Math.max(0,...l.map(x=>+x.done||0)),left=k=>!going(k)&&!!is(k).live&&now-(+is(k).on||0)<48*H&&since<is(k).on&&(!+is(k).when||near(k)),gone=k=>!going(k)&&!left(k)&&+is(k).when&&+is(k).when<now-12*H,by=(a,b)=>(+is(a).when||Infinity)-(+is(b).when||Infinity)||0;
+  const over=i.filter(k=>is(k).done).sort((a,b)=>is(b).done-is(a).done),last=over.slice(0,1),fresh=last.length&&now-is(last[0]).done<7*24*H,rest=i.filter(k=>!is(k).done&&!gone(k)).sort(by),first=[...rest.filter(going),...rest.filter(k=>!going(k)&&!left(k)&&near(k)),...rest.filter(left)],then=rest.filter(k=>!first.includes(k));
   return{now:[...first,...(fresh?[...last,...then]:[...then,...last])],old:[...i.filter(k=>!is(k).done&&gone(k)),...over.slice(1)].sort((a,b)=>(is(b).done||+is(b).when)-(is(a).done||+is(a).when))};
 }
 QZ.make={standing,ended,same,untouched,begun,lack,left,empties,leftOut,length,roundLength,spell,secs,when,away,clock,sameAgain,choices,choose,shuffle,LET,teamSheet,ownSheet,poster,fill,fileIds,again,send,phone,inviteText,nudgeText,

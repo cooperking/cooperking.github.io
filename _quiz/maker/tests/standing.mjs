@@ -9,7 +9,9 @@ const left=(ago,o={})=>({live:true,on:now-ago,...o}),at=ms=>({when:now+ms}),over
 see('left in the middle an hour ago, it comes before tonight’s and before one played today',{tonight:at(H),played:over(3*H),left:left(H)},['left','tonight','played']);
 see('left three weeks ago, it is behind tonight’s',{old:left(21*D),tonight:at(H)},['tonight','old']);
 see('so is one for next month whose controls were opened once, days ago',{month:left(2*D,at(30*D)),tonight:at(H)},['tonight','month']);
-see('left at eleven hours, and at thirteen',{a:left(11*H),b:at(2*D)},['a','b']);see('and at thirteen',{a:left(13*H),b:at(2*D)},['b','a']);
+see('left eleven hours ago, it comes before one that starts within four hours',{soon:at(3*H),left:left(11*H)},['left','soon']);see('left yesterday, it comes after that one, and before the others',{later:at(2*D),plain,soon:at(3*H),left:left(25*H)},['soon','left','later','plain']);
+see('left yesterday, it comes before one that was played before it',{played:over(26*H),left:left(25*H)},['left','played']);see('and not before one that has been played since',{left:left(25*H),played:over(24*H)},['played','left']);
+see('left three days ago, it is one of the others',{played:over(4*D),left:left(3*D)},['played','left']);see('last night’s, left in the middle',{next:at(6*D),last:left(20*H,at(-22*H))},['last','next']);
 see('one that starts within four hours comes before the last one played',{played:over(D),tonight:at(3*H),later:at(5*H)},['tonight','played','later']);
 see('one that has started and nobody has opened still does',{played:over(D),late:at(-2*H)},['late','played']);
 see('played this week, it comes before those that are still to come',{next:at(5*D),plain,played:over(2*D)},['played','next','plain']);

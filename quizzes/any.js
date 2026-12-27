@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='eaa84ea0a4'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='78891dbf73'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('eaa84ea0a4'));
+if(q===l.search)l.replace(to('78891dbf73'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Play any time. any.html#CODE is for players: a front page, the quiz itself drawn by solo.js, and everyone's results.
@@ -54,7 +54,7 @@ ${y?`<p class="n-big">You’ve answered ${k} of ${l.n}, ${esc(y.n)}.</p><div cla
     x.preventDefault();const n=i.value.trim(),b=f.querySelector('button');if(!n){s.textContent='Type a name first.';return i.focus()}
     b.disabled=true;let o;try{o=await ask('start',{n,was:mine().was})}catch{b.disabled=false;s.textContent='That didn’t get through. Check your connection and try again.';return}
     if(o.me){safe(()=>localStorage.setItem('quiz-any-name',n));keep({me:o.me,was:mine().was});try{LOOK=await ask('look')}catch{return lost(boot)}if(LOOK.you)return play();return boot()}
-    b.disabled=false;s.textContent=({name:'That name can’t be used. Try another.',fast:'A lot of people have just started from here. Try again in ten minutes.',full:'This quiz is full: 300 people are playing.',shut:'It has just closed.',locked:'The quiz is locked just now. Try again when it’s over.'})[o.error]||'That didn’t work. Try again.';
+    b.disabled=false;if(o.error==='month')return void(s.textContent=`New quizzes can’t begin until ${new Date(o.until).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})}: this month’s allowance is used up. Quizzes that have begun go on.`);s.textContent=({name:'That name can’t be used. Try another.',fast:'A lot of people have just started from here. Try again in ten minutes.',full:'This quiz is full: 300 people are playing.',shut:'It has just closed.',locked:'The quiz is locked just now. Try again when it’s over.'})[o.error]||'That didn’t work. Try again.';
   };
 }
 // Ends the quiz where it is, for someone who hasn't finished, and shows how they did

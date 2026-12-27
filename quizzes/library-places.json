@@ -126,5 +126,8 @@
 {"lv":3,"t":"What is at the place where the Equator crosses the line through Greenwich?","a":"A buoy","o":["An oil rig","A sandbank","A buoy","A lighthouse"],"n":"Computers send things there when they’ve lost the address. It’s known as Null Island."},
 {"was":114737,"lv":3,"t":"What is the largest country in the world with no river in it?","a":"Saudi Arabia / Saudi","n":"There are valleys that fill up when it rains, and are dry again soon after."},
 {"lv":3,"t":"Which of these cities is the furthest west?","a":"Edinburgh","o":["Edinburgh","Bristol","Manchester","Liverpool"],"n":"Britain leans over more than most people think."},
-{"lv":3,"t":"In which country do people speak about 800 different languages?","a":"Papua New Guinea / PNG","n":"Some of them have fewer than a hundred speakers, all in one village."}
+{"lv":3,"t":"In which country do people speak about 800 different languages?","a":"Papua New Guinea / PNG","n":"Some of them have fewer than a hundred speakers, all in one village."},
+{"lv":2,"t":"Which of these is a village?","a":"Great Snoring","o":["Stinking Bishop","Chicken of the woods","The Uncertain","Great Snoring"],"n":"It’s in Norfolk, and probably named after somebody called Snear."},
+{"lv":2,"t":"Which of these countries has no wild snakes on land?","a":"New Zealand","o":["Australia","Greece","New Zealand","India"],"n":"Now and then a sea snake drifts in from warmer water."},
+{"lv":2,"t":"Which of these countries has a building on its flag?","a":"Cambodia","o":["Cambodia","Jamaica","Kenya","Nepal"],"n":"It’s the temple of Angkor Wat, which was built in the 1100s."}
 ]}

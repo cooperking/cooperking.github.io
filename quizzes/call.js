@@ -1,15 +1,15 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='eaa84ea0a4'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='78891dbf73'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('eaa84ea0a4'));
+if(q===l.search)l.replace(to('78891dbf73'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Cameras and microphones for one quiz. send: puts a message on the quiz's live link. box: where the pictures go.
 // call.talk({team:true}) starts team talk, talk({visit:team id}) takes the quizmaster to one team and talk({visit:''}) back.
-// loud: whether this page is playing music or a clip. boss: tells whether this page is always heard, whatever is muted
-window.QuizCall=function({code,send,box,loud,boss,changed,buttons,only}){
+// loud: whether this page is playing music or a clip. boss: tells whether this page is always heard, whatever is muted. led: whether a person runs the quiz, who is called Quizmaster on their picture
+window.QuizCall=function({code,send,box,loud,boss,led=()=>true,changed,buttons,only}){
   const esc=QZ.esc,ICE={iceServers:[{urls:'stun:stun.cloudflare.com:3478'}],bundlePolicy:'max-bundle'};
   const mark='quiz-token-'+code;let on=false,linked=false,name='',token='';try{token=sessionStorage.getItem(mark)||''}catch{}
   let id='',people=[],talk={quiet:false,held:[],hidden:[]},tvs={},mic=true,cam=true,pics=true,downAt=0;
@@ -346,7 +346,7 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons,only}){
       v.hidden=away||!s;f.classList.toggle('self',mine);f.classList.toggle('apart',!mine&&!!talk.team&&!hears(self(),p));f.classList.toggle('front',p.id===front);
       const g=f.querySelector('.big'),t=p.id===front?'Put this picture back':`Bring ${mine?'your picture':p.n} forward`;if(g.title!==t){g.title=t;g.setAttribute('aria-label',t)}
       f.querySelector('b').textContent=p.n.replace(/^the /i,'').slice(0,1).toUpperCase();
-      const label=`${icon(hush||!p.mic)}${p.q&&talk.visit&&self().t===talk.visit?'<i class="qm">With your team</i>':p.qm&&p.n!=='Quizmaster'?'<i class="qm">Quizmaster</i>':''}${esc(mine?'You':p.n)}`;if(f.dataset.l!==label){f.dataset.l=label;f.querySelector('span').innerHTML=label}
+      const label=`${icon(hush||!p.mic)}${p.q&&talk.visit&&self().t===talk.visit?'<i class="qm">With your team</i>':p.qm&&led()&&p.n!=='Quizmaster'?'<i class="qm">Quizmaster</i>':''}${esc(mine?'You':p.n)}`;if(f.dataset.l!==label){f.dataset.l=label;f.querySelector('span').innerHTML=label}
       if(buttons){const h=buttons(p,mine,talk);const b=f.querySelector('p');if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}}
     }
     box.classList.toggle('one',!!front);changed?.();
@@ -450,6 +450,8 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons,only}){
       if(m.people){const was=dry;dry=!!m.dry;if(on&&dry&&!was)setTimeout(()=>changed?.('dry'));people=m.people;talk=m.talk;tvs=m.tvs||{};apply();if(on){widen();sync()}draw()}
     },
     // Lets go of everything being received, and asks for it again afterwards
+    // Writes the names on the pictures again
+    names:()=>draw(),
     rest(v){if(resting===v)return;resting=v;if(v){dropSub();draw()}else if(on)sync()},
     rename(v){name=v;tellMe()},
     mic(){if(lost.mic||unasked&&!micTrack()){refused.mic=0;unasked=false;mic=true;alone(openMic).catch(no('mic',2))}else mic=!mic;apply();tellMe();draw()},

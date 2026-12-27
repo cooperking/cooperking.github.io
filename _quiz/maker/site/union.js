@@ -51,15 +51,15 @@ window.quizUnion=p=>{
     // The question waits until there is a name to put beside the answer
     fill(e.querySelector('.u-ice'),y?iceHtml():'');return true;
   }
-  // ---- A quiz that has been played: who won, the way to its results, and a way in for anyone who wants one
+  // ---- A quiz that has been played: who won, the way to its results, a way in for anyone who wants one, and the way home. On a device of whoever made it, the results open from the controls until they have a page, and it can be played again
   let gone=false;
   const results=()=>`evenings.html#${esc(page.group)}${page.id?'/'+esc(page.id):''}`;
   function ended(){
     const d=about?.done,on=!!d&&!p.preview&&!TVS&&!p.joined()&&!gone;let e=$('ended');if(!on){e?.remove();return false}
     if(!e){e=document.createElement('div');e.id='ended';e.className='flow';$('join').before(e);e.onclick=x=>{if(!x.target.closest('[data-i=in]'))return;gone=true;invite();p.lobby?.();$('in')?.focus()}}
     const day=new Date(d.at).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',...(Date.now()-d.at>150*864e5?{year:'numeric'}:{})}).replace(',',''),w=d.w||[];
-    const L=QZ.lately,own=L?.of(p.code()),you=L?.did(own?.done?.you),won=/^you (won|shared)/.test(you||'');
-    const h=`<p class="i-by">Played on ${esc(day)}</p><h1>${esc(about.t||'Quiz')}</h1>${you?`<p class="i-when">${esc(L.person()||own.done.you.n)}, ${esc(you)}</p>`:''}${w.length&&!won?`<p class="${you?'i-by':'i-when'}">${esc(QZ.typed.some(w))} won</p>`:''}<div class="i-do">${page?`<a class="solid" href="${results()}">See the results</a>`:''}${d.any?`<a class="${page?'':'solid'}" href="any.html#${esc(p.code())}">Missed it? Play it on your own</a>`:''}</div>${page?'':`<p>Its results aren’t on a page yet. ${esc(about.me||'Whoever ran it')} can put them up.</p>`}${L?.next(d.next||about.next)||''}<p class="i-foot"><button type="button" data-i="in">Go in, to talk or look round</button></p>`;
+    const L=QZ.lately,own=L?.of(p.code()),you=L?.did(own?.done?.you),won=/^you (won|shared)/.test(you||''),key=p.maker?.()||'';
+    const h=`<p class="i-by">Played on ${esc(day)}</p><h1>${esc(about.t||'Quiz')}</h1>${you?`<p class="i-when">${esc(L.person()||own.done.you.n)}, ${esc(you)}</p>`:''}${w.length&&!won?`<p class="${you?'i-by':'i-when'}">${esc(QZ.typed.some(w))} won</p>`:''}<div class="i-do">${page||key?`<a class="solid" href="${page?results():`run.html?results=1#${esc(p.code())}-${esc(key)}`}">See the results</a>${key?`<a href="home.html?again=${esc(p.code())}">Play it again</a>`:''}`:''}${d.any?`<a class="${page?'':'solid'}" href="any.html#${esc(p.code())}">Missed it? Play it on your own</a>`:''}</div>${page||key?'':`<p>Its results aren’t on a page yet. ${esc(about.me||'Whoever ran it')} can put them up.</p>`}${L?.next(d.next||about.next)||''}<p class="i-foot"><button type="button" data-i="in">Go in, to talk or look round</button><a href="./">Home</a></p>`;
     if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}return true;
   }
   // The part of the editor's own code that writes calendar files and passes messages on

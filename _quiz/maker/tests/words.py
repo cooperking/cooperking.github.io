@@ -22,8 +22,10 @@ with sync_playwright() as pw:
     # Safari's engine on Linux has no call, so whoever made the quiz is alone there
     for people in(1,)if os.environ.get('ENGINE')=='webkit'and sys.platform=='linux'else(1,2,4):
         code,key=newquiz(title='Words',me='Alex',cams=True,plays=True,wrote='count',how=False,after=9,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':True,'read':1,'think':600,'tell':600},rounds=[R('rnd00001','Rivers and gods',1,[(SHORT,'Towy'),(LONG,'Ambrosia')],show='each')])
-        x=phone(b,1);x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(500);x.tap('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.wait_for_timeout(200);x.tap('#in:visible');G=[]
+        x=phone(b,1);x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(500);G=[]
+        # Whoever comes after the first question has no camera until a yes, so the guests are there before it
         for n in['Ann','Bob','Cat'][:people-1]:g=phone(b);g.goto(B+'#'+code);join(g,n,True);G.append(g)
+        x.tap('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.wait_for_timeout(200);x.tap('#in:visible')
         x.wait_for_selector(':is(#sheet,#root) input[data-r]:visible',timeout=60000)
         try:x.wait_for_function(f"()=>document.querySelectorAll('#faces .face').length>={people}",timeout=30000)
         except Exception:ok(False,f'{people} on camera',x.evaluate(SEE))

@@ -62,5 +62,9 @@
 {"lv":3,"t":"What does a vexillologist study?","a":"Flags","o":["Flags","Riddles","Horses’ teeth","Curses"],"n":"The Romans carried a flag called a vexillum."},
 {"lv":3,"t":"In the Greek story, which nymph faded away until there was nothing left of her but her voice?","a":"Echo","n":"She was in love with Narcissus, and he was in love with himself."},
 {"lv":3,"t":"What is kintsugi, in Japan?","a":"Mending a broken pot with gold","o":["Wrapping a present in cloth","Sweeping a path in silence","Serving tea to a stranger","Mending a broken pot with gold"],"n":"The cracks are meant to show. They’re part of its story."},
-{"lv":3,"t":"Name the Four Horsemen of the Apocalypse, as most people know them.","p":4,"y":"list","x":{"l":[{"t":"War"},{"t":"Famine"},{"t":"Death"},{"t":"Pestilence / Conquest / Plague"}],"max":4},"n":"In the Bible, Death is the only one with a name."}
+{"lv":3,"t":"Name the Four Horsemen of the Apocalypse, as most people know them.","p":4,"y":"list","x":{"l":[{"t":"War"},{"t":"Famine"},{"t":"Death"},{"t":"Pestilence / Conquest / Plague"}],"max":4},"n":"In the Bible, Death is the only one with a name."},
+{"lv":3,"t":"Which of these is a knot?","a":"The monkey’s fist","o":["The monkey’s fist","The sarcastic fringehead","Mind-your-own-business","Great Snoring"],"n":"Sailors tie it at the end of a rope. The weight helps them to throw it a long way."},
+{"lv":2,"t":"Which of these could you wear?","a":"A sporran","o":["A saveloy","A sextant","A sardine","A sporran"],"n":"It’s the pouch in front of a kilt. A traditional kilt has no pockets."},
+{"lv":3,"t":"Which of these is the smallest number?","a":"Seconds in a day","o":["Minutes in a year","Hours in a century","Seconds in a day","Days in a thousand years"],"n":"There are 86,400 of them. A century has about ten times as many hours."},
+{"lv":3,"t":"Which of these is the shortest?","a":"Ten thousand minutes","o":["Ten thousand minutes","A fortnight","A million seconds","Three hundred hours"],"n":"It’s just under a week. A million seconds is eleven and a half days."}
 ]}

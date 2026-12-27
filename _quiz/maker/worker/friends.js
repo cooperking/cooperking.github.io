@@ -129,17 +129,22 @@ export class Purse extends DurableObject {
   async league(b, who, ip) { if (!this.b.on) return { no: 'off', for: MIN }; return this.leagues.run(b, who, (await sha(this.b.salt + ip)).slice(0, 12)); }
   async leagueList() { return this.b.on ? this.leagues.list() : { no: 'off', for: MIN }; }
   // One alarm for four jobs. Each has its turn, also when one before it fails, and a failure is passed on, so that the alarm comes again
-  async alarm() { let bad; for (const f of [() => this.leagues.tidy(), () => this.broken.tidy(), () => this.month.tidy(), () => this.passOn()]) try { await f(); } catch (e) { bad = e; } if (bad) throw bad; }
+  async alarm() { let bad; for (const f of [() => this.leagues.tidy(), () => this.broken.tidy(), () => this.month.tidy(), async () => this.lapse(await this.switches()), () => this.passOn()]) try { await f(); } catch (e) { bad = e; } if (bad) throw bad; }
   // ---- What the owner has turned off for everybody: cams (cameras and the call), chat (typed messages) and pics (photos and pictures that players send), each the time it was turned off, or null, and open: the time the owner let quizzes begin whatever the month has left. v counts the changes.
   // 'q:' and a code: a quiz that is in use, at when it last said so, and v the change it has heard of
   async switches() { return { cams: null, chat: null, pics: null, open: null, v: 0, at: 0, ...await this.ctx.storage.get('off') }; }
   // A quiz says that it is in use, and hears how things are. For some hours it is told of every change. gbs: what it has used of the month since it last said so. full: why it can't begin now
   async hears(code, gbs) {
     const o = await this.switches(); await this.ctx.storage.put('q:' + code, { at: Date.now(), v: o.v }); if (gbs === undefined) return o;
-    try { const full = await this.month.add(gbs); return { ...o, ...(full ? { full } : {}) }; } catch (e) { console.error(e); return o; }
+    try { const full = await this.month.add(gbs), now = await this.lapse(o); return { ...now, ...(full ? { full } : {}) }; } catch (e) { console.error(e); return o; }
+  }
+  // What the owner has let go past the month's limit ends by itself (over() in month.js). Gives how things are after that. The other quizzes hear of it from the alarm, so that nobody waits for them
+  async lapse(o) {
+    if (!o.open) return o; const s = this.ctx.storage, was = await s.get('lifted'), { over, top } = await this.month.over(o.open, was); if (!over) { if (top !== (was?.open === o.open ? was.top : 0)) await s.put('lifted', { open: o.open, top }); return o; }
+    await s.delete('lifted'); const now = Date.now(), at = await s.getAlarm(), n = { ...o, open: null, v: o.v + 1, at: now }; await s.put('off', n); if (!at || at > now + 1000) await s.setAlarm(now + 1000); return n;
   }
   // For the owner's page: what quizzes have used of the month, and whether they may begin whatever is left
-  async ofMonth(on) { if (typeof on === 'boolean') await this.turn({ open: on }); return { ...await this.month.owner(), open: (await this.switches()).open }; }
+  async ofMonth(on) { if (typeof on === 'boolean') await this.turn({ open: on }); return { ...await this.month.owner(), open: (await this.lapse(await this.switches())).open }; }
   // From the owner's page: true turns one off, false on again. waiting: how many quizzes haven't heard of it yet
   async turn(m) {
     const o = await this.switches(), was = JSON.stringify(o); for (const k of ['cams', 'chat', 'pics', 'open']) if (typeof m?.[k] === 'boolean') o[k] = m[k] ? o[k] || Date.now() : null;

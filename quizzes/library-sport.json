@@ -158,5 +158,7 @@
 {"lv":2,"t":"What does a triathlete do first?","p":3,"y":"order","x":{"l":[{"t":"Swim"},{"t":"Cycle"},{"t":"Run"}],"top":"First","end":"Last","part":""}},
 {"lv":1,"t":"Match each sport to the place where it’s played.","p":4,"y":"pairs","x":{"l":[{"a":"Tennis","b":"Court"},{"a":"Cricket","b":"Pitch"},{"a":"Golf","b":"Course"},{"a":"Ice hockey","b":"Rink"},{"a":"Boxing","b":"Ring"}],"part":""}},
 {"lv":1,"t":"Racket or bat?","p":2,"y":"sort","x":{"g":[{"n":"Racket","l":"Tennis\nBadminton\nSquash"},{"n":"Bat","l":"Cricket\nBaseball\nTable tennis"}],"part":""}},
-{"lv":1,"t":"Which game am I?","p":4,"y":"clues","x":{"l":[{"t":"You stand behind a line called the oche."},{"t":"You start with a big number and work down to nothing."},{"t":"You have to finish on a double."},{"t":"You throw at a round board on the wall."}],"a":"Darts"}}
+{"lv":1,"t":"Which game am I?","p":4,"y":"clues","x":{"l":[{"t":"You stand behind a line called the oche."},{"t":"You start with a big number and work down to nothing."},{"t":"You have to finish on a double."},{"t":"You throw at a round board on the wall."}],"a":"Darts"}},
+{"lv":1,"t":"Which of these is a sport?","a":"Bog snorkelling","o":["Stinking Bishop","Bog snorkelling","Mind-your-own-business","Pink Fir Apple"],"n":"At the world championship, in Wales, you swim two lengths of a trench cut through a bog."},
+{"lv":2,"t":"Which of these is played on the biggest pitch?","a":"Polo","o":["Football","Rugby","Hockey","Polo"],"n":"It can be 300 yards long and 200 wide, but the players have horses."}
 ]}

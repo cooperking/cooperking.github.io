@@ -16,6 +16,12 @@ export class Month {
   async full() {
     const l = await this.days(), most = ALL * STOP; let n = l.reduce((n, [, x]) => n + x, 0); if (n < most) return null; for (const [d, x] of l) { n -= x; if (n < most) return { no: 'month', until: dayOf(Date.parse(d) + DAYS * DAY) }; } return null;
   }
+  // What the owner has let go past the limit since `open` holds again: once there is room after it had been reached, once less has been used than the owner's page warns of after it had been more, and after as many days as count at the latest.
+  // was: {open, top: 2 once the limit was reached since then, 1 once it was warned of}, or the time alone where it was reached. Gives {over, top}
+  async over(open, was) {
+    const n = (await this.days()).reduce((n, [, x]) => n + x, 0), full = n >= ALL * STOP, near = n >= ALL * WARN, had = was === open ? 2 : was?.open === open ? was.top : 0, top = Math.max(had, full ? 2 : near ? 1 : 0);
+    return { top, over: Date.now() - open >= DAYS * DAY || top > 1 && !full || top > 0 && !near };
+  }
   // For the owner's page
   async owner() { const l = await this.days(); return { used: Math.round(l.reduce((n, [, x]) => n + x, 0)), of: ALL, warns: ALL * WARN, stops: ALL * STOP, days: Object.fromEntries(l.map(([d, x]) => [d, Math.round(x)])), until: (await this.full())?.until || null }; }
   // Days that are over go. The alarm comes again while there are any left

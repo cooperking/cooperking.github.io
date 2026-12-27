@@ -62,6 +62,11 @@ with sync_playwright() as pw:
         looked(x,g,'winners','skips the show');until(x,"()=>!!document.querySelector('#show .champ')",'the winners’ names');shot(x,'winners-named');s=x.evaluate(SEE);ok(s['bottom']<=s['top']+1 or s['party'],'winners: their names are above the foot',s);until(x,"()=>document.body.classList.contains('party')",'the pictures');x.wait_for_timeout(700);shot(x,'winners-party');s=x.evaluate(SEE);ok({'Back','Go to…'}<=set(s['on']) and len(s['on'])>4,'winners: then the whole foot is back',s['on'])
         was=party(x,'winners-before');x.tap('#auto [data-do=places]');until(x,"()=>!document.querySelector('#ctl').hidden",'winners: Go to… opens the list');under(x,'winners-go-to');x.tap('#qm');ok(party(x,'winners-after')==was,'winners: and back at the show they are in the same place',was)
         x.tap('#auto [data-do=skip]');ok(until(x,"()=>!document.querySelector('#show')&&/leaderboard/i.test(document.querySelector('#root').innerText)",'winners: Next leads to the leaderboard',8000),'winners: Next leads to the leaderboard')
+        # From the last page the quiz can be started again
+        x.wait_for_timeout(1500);s=x.evaluate(SEE);shot(x,'last-page');ok('Go to…' in s['on'] and s['foot']<135,'the last page has Go to…, in two rows',s)
+        if 'Go to…' in s['on']:
+            x.tap('#auto [data-do=places]');f=x.frame_locator('#ctl iframe');f.locator('#g-again').wait_for(state='visible');x.wait_for_timeout(500);shot(x,'last-page-go-to');f.locator('#g-again').tap();x.wait_for_timeout(500);f.locator('#dlg #yes').tap()
+            ok(until(x,"()=>document.querySelector('#ctl').hidden&&/Start the quiz/.test(document.querySelector('#auto').innerText)",'starting again from the last page',12000),'Start the quiz again leads to the page it starts from');shot(x,'again');x.tap('#auto [data-do=start]');ok(until(x,SHOW,'the opening again',9000),'and it starts from the beginning')
     x.context.close();g.context.close()
     # Run by hand on the phone it is played on: Controls under the show, and Back to the quiz under the controls
     code,key=newquiz(title='By hand',me='Alex',cams=False,plays=True,how=False,after=1,intro={**SAMPLE['intro'],'on':True,'quiet':[]},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':False},rounds=[R('rnd00001','Rivers',1,Q('Longest river in Wales?','Towy'),show='each')])

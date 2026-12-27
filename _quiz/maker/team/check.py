@@ -3,6 +3,7 @@
 #   --only TEST…   those tests and no others, by name. It never says that the change can go out
 #   --list         says what it would do, and does nothing
 #   --there        gives the command that runs all of it on GitHub's computers, side by side, for the head agent to start; or says why it has to run here
+#   --daily        gives the command that runs every test there is on what is live, for the head agent to start; with --from FOLDER it says what came of it
 #   --from FOLDER  takes what came of that run instead of running those tests here. The small ones still run here
 # Each test is by itself: a copy of the pages, a service with storage, a mailbox and ports of its own, made when it has its place and gone when it ends. So any two can run side by side, and several people can run this at once. Two run at a time at most, each in a place of its own (tests/place.py); those that take little of the machine run beside them without one.
 # A test that fails, runs out of time, can't start, or says neither ok nor how many things it looked at hasn't passed. It is run on what is live too, to tell whether this change did it.
@@ -72,7 +73,7 @@ def judged(o):
 if sys.argv[1:2]==['--one']:one(sys.argv[2],sys.argv[3],int(sys.argv[4]));sys.exit()
 
 # ---- The change
-a=sys.argv[1:];there='--there' in a;a=[x for x in a if x!='--there'];given=a[a.index('--from')+1] if '--from' in a[:-1] else '';a=[x for x in a if x not in('--from',given)] if given else a;only=a[a.index('--only')+1:] if '--only' in a else [];a=a[:a.index('--only')] if '--only' in a else a;proof,just='--proof' in a,'--list' in a
+a=sys.argv[1:];every_='--daily' in a;a=[x for x in a if x!='--daily'];there='--there' in a;a=[x for x in a if x!='--there'];given=a[a.index('--from')+1] if '--from' in a[:-1] else '';a=[x for x in a if x not in('--from',given)] if given else a;only=a[a.index('--only')+1:] if '--only' in a else [];a=a[:a.index('--only')] if '--only' in a else a;proof,just='--proof' in a,'--list' in a
 if [x for x in a if x not in('--proof','--list')]:print(''.join(l[2:] for l in open(__file__,encoding='utf-8') if l.startswith('#   ')),end='');sys.exit(2)
 TOP=tempfile.mkdtemp(prefix='quiz-check-');began=time.time();NOW,LIVE=TOP+'/now',TOP+'/live';runs=[]
 def files(d):return{os.path.relpath(os.path.join(at,f),d):hashlib.sha256(open(os.path.join(at,f),'rb').read()).hexdigest() for at,_,fs in os.walk(d) for f in fs}
@@ -81,6 +82,32 @@ def end():
         try:os.killpg(p.pid,signal.SIGTERM);p.wait(20)
         except Exception:pass
     shutil.rmtree(TOP,ignore_errors=True)
+def there_(given):
+    "What came of a run on GitHub's computers: its commit, and {name: (whether it is right, how much it looked at, what isn't right, why, seconds)}"
+    note=json.load(open(given+'/in.json'))['inputs'];came={}
+    if note.get('engine','chromium')!='chromium':raise ValueError('it was in WebKit')
+    for _,end_,secs,name in[z.rstrip('\n').split('\t') for z in open(given+'/jobs')]:
+        try:t=open(f"{given}/{re.sub('[^A-Za-z0-9.]','-',name)}.txt",encoding='utf-8',errors='replace').read()
+        except OSError:t=''
+        had=len(re.findall(r'(?m)^\s*ok\b',t)) or next((int(m) for m in re.findall(r'(?m)^.*?\b([1-9]\d*) (?:checks|of|things|pairs|lists|rounds|passed)\b',t)),0);no=re.findall(r'(?m)^\s*(?:NO|FAILED|NOT RIGHT)\b.*',t) or (re.findall(r'(?m)^\s*[\w.]*(?:Error|Exception)\b.*',t)[-1:] if end_!='success' else []);same='Left out, as both versions make the same pages: a page kept' in t
+        came[name]=(end_=='success' and(same or had>0 and not no and 'LEFT OUT' not in t),had,no,'it ran out of time' if end_=='cancelled' else 'it says nothing that it looked at' if end_=='success' and not had else f'{len(no)} things aren’t right' if len(no)>1 else 'it failed',int(secs))
+    return note['note'].split()[0],came
+def daily():
+    "Every test there is, on what is live"
+    git('fetch','-q','-f','origin','refs/tags/live:refs/tags/live');live=git('rev-parse','--short','live^{commit}').stdout.strip();c,came=there_(given) if given else (live,{});every=[t.split('/')[1] for t in git('ls-tree','--name-only',c,'tests/').stdout.split() if t.endswith(('.py','.mjs'))];h=set(json.loads(git('show',c+':team/owners.json').stdout).get('helpers',[]))|set(who.ALL['helpers'])
+    # places.py is about this machine, and cameras.py runs others that are in the list themselves
+    light=[t for t in every if t.endswith('.mjs') and "import './place.mjs'" not in git('show',f'{c}:tests/{t}').stdout and t not in h];l=[{'tv.py':'tv.py 960x540','foot.py':'foot.py 375 553'}.get(t,t) for t in every if t not in h and t not in light and t not in('places.py','cameras.py')]
+    if not given:return print(f'Every test, on what is live, {live}: {len(l)} there, and {len(light)} small ones here when it is read back. For the head agent to start:\n'+shlex.join([f'{place.TOP}/cloud.sh',live,*l])+'\nAnd then: python3 team/check.py --daily --from FOLDER')
+    bad=[]
+    if c!=live:print(f'That run was of {c}. What is live now is {live}')
+    top=TOP+'/live';os.makedirs(top);subprocess.run(['tar','x','-C',top],input=git('archive',c,text=False).stdout,check=True)
+    for t in light:
+        r=subprocess.run(['timeout','-k','5','120','node','tests/'+t],cwd=top,capture_output=True,text=True,env={**os.environ,'QUIZ_KIT':KIT,'QUIZ_OLD':top+'/worker/worker.js'});good,had,no,why,said=judged({'code':r.returncode,'said':r.stdout+r.stderr+('\nIt ran out of time, after 120 seconds' if r.returncode==124 else '')});came[t]=(good,had,no or said[-1:],why,0)
+    for t in[*l,*light]:
+        v=came.get(t)
+        if not v or not v[0]:bad.append(t);print(f"NO  {t}: "+(v[3] if v else 'it wasn’t run'),*(f'\n    {z.strip()[:300]}' for z in (v[2][:6] if v else [])))
+    print('Seconds, with about 45 for setting up each: '+', '.join(f'{t} {came[t][4]}' for t in sorted((t for t in l if t in came),key=lambda t:-came[t][4])))
+    return print(f'{len(l)+len(light)-len(bad)} of {len(l)+len(light)} tests are right on what is live, {c}'+('. Not right: '+', '.join(bad) if bad else '')) or bool(bad)
 def go():
     git('fetch','-q','-f','origin','refs/tags/live:refs/tags/live','+refs/heads/main:refs/remotes/origin/main');live=git('rev-parse','--short','live^{commit}').stdout.strip()
     if not live:return print('IT CAN’T GO OUT: this copy’s hub has no tag live to set it beside') or 1
@@ -107,14 +134,9 @@ def go():
         return print('For the head agent to start:\n'+shlex.join([f'{place.TOP}/cloud.sh',c,*heavy,*parts])+'\nAnd then, with the folder that it names at its end: python3 team/check.py --from FOLDER')
     came={}
     if given:
-        try:note=json.load(open(given+'/in.json'))['inputs'];c=note['note'].split()[0];l=[z.rstrip('\n').split('\t') for z in open(given+'/jobs')]
-        except Exception as e:return print(f'IT CAN’T GO OUT: {given} has no run in it that is done ({type(e).__name__}: {e})') or 1
-        if note.get('engine','chromium')!='chromium':return print('IT CAN’T GO OUT: that run was in WebKit') or 1
+        try:c,came=there_(given)
+        except Exception as e:return print(f'IT CAN’T GO OUT: {given} can’t be used ({type(e).__name__}: {e})') or 1
         if dirty or git('rev-parse',c+'^{tree}').stdout!=git('rev-parse','HEAD^{tree}').stdout:return print(f'IT CAN’T GO OUT: that run was of {c}, and this copy isn’t the same') or 1
-        for _,end_,secs,name in l:
-            try:t=open(f"{given}/{re.sub('[^A-Za-z0-9.]','-',name)}.txt",encoding='utf-8',errors='replace').read()
-            except OSError:t=''
-            had=len(re.findall(r'(?m)^\s*ok\b',t)) or next((int(m) for m in re.findall(r'(?m)^.*?\b([1-9]\d*) (?:checks|of|things|pairs|lists|rounds|passed)\b',t)),0);no=re.findall(r'(?m)^\s*(?:NO|FAILED|NOT RIGHT)\b.*',t);same='Left out, as both versions make the same pages: a page kept' in t;came[name]=(end_=='success' and(same or had>0 and not no and 'LEFT OUT' not in t),had,no,'it ran out of time' if end_=='cancelled' else 'it says nothing that it looked at' if end_=='success' and not had else f'{len(no)} things aren’t right' if no else 'it failed',int(secs))
         print(f'From GitHub’s computers, {c}, {len(came)} at once, the longest {max(v[4] for v in came.values())} s:')
         for t in [*heavy,*parts]:
             v=came.get(t);print(f"{'ok ' if v and v[0] else 'NO '} {t}: "+('it wasn’t run there' if not v else f'{v[1]} right, {v[4]} s' if v[0] and v[1] else 'left out, as both versions make the same pages' if v[0] else v[3]),*(f'\n    {z.strip()[:300]}' for z in (v[2][:6] if v and not v[0] else [])))
@@ -145,7 +167,7 @@ def go():
         if not os.path.exists(f'{LIVE}/tests/{t.split()[0]}'):bad.append(f'{t}: {why}');print('    What is live has no such test');continue
         *_,s,p=begin(LIVE,t);p.wait();q=judged(result(s));mark=lambda l:{re.sub(r'\d+','',z)[:90] for z in l}
         if q[0]:bad.append(f'{t}: {why}');print('    It passes on what is live')
-        elif no and mark(no)<=mark(q[2]):notes.append(f'{t} fails on what is live too, in the same way');print('    It fails on what is live too, in the same way')
+        elif mark(no or said[-1:])<=mark(q[2] or q[4][-1:]):notes.append(f'{t} fails on what is live too, in the same way');print('    It fails on what is live too, in the same way')
         else:bad.append(f'{t}: {why}');print(f'    It fails on what is live too, but not in the same way: {q[3]}',*(f'\n      {z[:200]}' for z in (q[2][:4] or q[4][-3:])))
     if x['needs'] and not given:
         key=who.key(old,new);f=f'{place.TOP}/proofs/safe-{key}'
@@ -158,6 +180,6 @@ def go():
     if only:return print('That was only a part, so it says nothing of whether the change can go out'+('. Not right: '+'; '.join(bad) if bad else '')) or bool(bad)
     if bad:return print('IT CAN’T GO OUT: '+'; '.join(bad)) or 1
     print('IT CAN GO OUT'+(', with the Worker' if inside else '')+('. But '+'; '.join(notes) if notes else ''));return 0
-try:c=go()
+try:c=daily() if every_ else go()
 finally:end()
 sys.exit(c)

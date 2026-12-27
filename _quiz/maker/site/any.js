@@ -46,7 +46,7 @@ ${y?`<p class="n-big">You’ve answered ${k} of ${l.n}, ${esc(y.n)}.</p><div cla
     x.preventDefault();const n=i.value.trim(),b=f.querySelector('button');if(!n){s.textContent='Type a name first.';return i.focus()}
     b.disabled=true;let o;try{o=await ask('start',{n,was:mine().was})}catch{b.disabled=false;s.textContent='That didn’t get through. Check your connection and try again.';return}
     if(o.me){safe(()=>localStorage.setItem('quiz-any-name',n));keep({me:o.me,was:mine().was});try{LOOK=await ask('look')}catch{return lost(boot)}if(LOOK.you)return play();return boot()}
-    b.disabled=false;s.textContent=({name:'That name can’t be used. Try another.',fast:'A lot of people have just started from here. Try again in ten minutes.',full:'This quiz is full: 300 people are playing.',shut:'It has just closed.',locked:'The quiz is locked just now. Try again when it’s over.'})[o.error]||'That didn’t work. Try again.';
+    b.disabled=false;if(o.error==='month')return void(s.textContent=`New quizzes can’t begin until ${new Date(o.until).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})}: this month’s allowance is used up. Quizzes that have begun go on.`);s.textContent=({name:'That name can’t be used. Try another.',fast:'A lot of people have just started from here. Try again in ten minutes.',full:'This quiz is full: 300 people are playing.',shut:'It has just closed.',locked:'The quiz is locked just now. Try again when it’s over.'})[o.error]||'That didn’t work. Try again.';
   };
 }
 // Ends the quiz where it is, for someone who hasn't finished, and shows how they did

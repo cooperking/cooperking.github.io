@@ -12,6 +12,7 @@
 <h1>All quizzes</h1><p id="m" role="status">Opening…</p>
 <div id="own" hidden>
 <section id="sw" hidden><h2>Turn off everywhere</h2><p class="hint">For every quiz at once, also those that are being played now. Quizzes and answers carry on.</p><div id="sl"></div><p id="wq" role="status"></p><p id="sm" class="say" role="status"></p></section>
+<section id="mo" hidden><h2>What quizzes use of the month</h2><div id="ml"></div><p id="mm" class="say" role="status"></p></section>
 <section id="br" hidden><h2>Pages that broke</h2><p id="bv"></p><p class="hint" id="bd"></p><ul id="bl"></ul><p><button id="bm" hidden></button></p></section>
 <section id="fr"><h2>Play with friends, and leagues</h2><p class="hint">Lets anyone start a small game of ready-made questions with a link, or play today’s quiz with somebody every day, without an invitation. No cameras.</p>
 <p id="fs" role="status"></p><p><button class="solid" id="ft" hidden></button></p>
@@ -76,6 +77,27 @@ $('sl').onclick=async e=>{
   catch{const seen=await off().catch(()=>false);said=!seen?`That didn’t get through, and the service isn’t answering. ${Name} may be on or off. Reload the page to see.`:!!offs[k]===out?'':`That didn’t get through. ${now()} Try again.`}
   if(!said){asks='';changed=Date.now();said=now()}switches();$('sm').textContent=said;
 };
+// What people's quizzes have used of the month. 100% is where no new one can begin. The limit can be lifted once most of it is used. It holds again by itself when there is room again, and can be put back before that. While no new quiz can begin this comes before everything else
+let mon=null,sure_=false;
+const date_=(d,k)=>new Date(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',...k}).replace(',','');
+function month(){
+  const o=mon,n=o.used/o.stops*100,used=n<1&&o.used?'Less than 1%':Math.floor(n).toLocaleString('en-GB')+'%',up=!!o.open,full=!!o.until&&!up,near=o.used>=o.warns,room=o.until&&`There’s room again on ${date_(o.until,{timeZone:'UTC'})} at the earliest.`;
+  $('ml').innerHTML=`<div class="off_ ${up||full?'out':''}"><div><b>${up?'The limit is lifted':full?'No new quiz can begin':`${used} of the month’s allowance is used`}</b>${sure_?`<span class="now">${up?`Put the limit back?${o.until?` No new quiz can begin then. ${room}`:''}`:'Let new quizzes begin until there is room again, whatever has been used? What goes over your Cloudflare plan is charged to you.'}</span>`
+    :up?`<span class="now">Since ${date_(+o.open)}. ${used} of the month’s allowance is used.</span> <span>New quizzes can begin until there is room again, and what goes over your Cloudflare plan is charged to you. Then the limit holds again by itself.${o.until?` ${room}`:near?'':' There’s room now, so you can put it back.'}</span>`
+    :full?`<span class="now">The month’s allowance is used up. ${room}</span> <span>Quizzes that have begun go on. You can lift the limit until there is room again.</span>`
+    :`<span>At 100% no new quiz can begin. Those that have begun go on.${near?' You can lift the limit until there is room again.':' Before that happens, a button to lift the limit comes here.'}</span>`}</div>${sure_?`<button class="solid" data-m="${up?'back':'lift'}">${up?'Put it back':'Lift the limit'}</button><button data-m="no">Cancel</button>`:up||near?`<button data-m="ask">${up?'Put the limit back':'Lift the limit'}</button>`:''}</div>`;
+  if(full)$('own').prepend($('mo'));$('mo').hidden=false;
+}
+async function month_(open){const r=await call('month',open===undefined?{}:{method:'POST',body:JSON.stringify({open})});if(r.status===404&&open===undefined)return false;if(!r.ok)throw 0;const o=await r.json();if(!(o?.stops>0))throw 0;mon=o;return true}
+$('ml').onclick=async e=>{
+  const d=e.target.closest('button')?.dataset.m;if(!d)return;const say=t=>{$('mm').textContent=t};say('');
+  if(d==='ask'||d==='no'){sure_=d==='ask';month();return $('ml').querySelector('button')?.focus()}
+  // What is said after a press is what the service has now, and not what was asked for
+  const lift=d==='lift',now=()=>mon.open?'The limit is lifted.':'The limit is in place.';$('ml').querySelectorAll('button').forEach(b=>{b.disabled=true});let said='';
+  try{await month_(lift);if(!!mon.open!==lift)said=`The service didn’t do it. ${now()} Try again.`}
+  catch{const seen=await month_().catch(()=>false);said=!seen?'That didn’t get through, and the service isn’t answering. Reload the page to see whether the limit is lifted.':!!mon.open===lift?'':`That didn’t get through. ${now()} Try again.`}
+  if(!said){sure_=false;said=now()}month();say(said);
+};
 // What pages have said about themselves in thirty days, the most first. All of it comes from outside, and is shown as plain words
 const PAGE_={index:'Where a quiz is played',home:'The home page',run:'The controls',edit:'The editor',solo:'Playing on your own',friends:'Play with friends',any:'Playing any time',join:'Joining',evenings:'The results page',television:'A television',check:'Check your connection',owner:'This page',guide:'The guide',technical:'The manual'},most=(o,n=2)=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k])=>k).join(', ');
 const MINE='@VERSION@';
@@ -88,6 +110,7 @@ async function broke(){
   const L=[...now,...l.filter(x=>x.v!==MINE)],n=every?L.length:5;$('bl').innerHTML=L.slice(0,n).map(line).join('');$('bm').hidden=L.length<=n;$('bm').textContent=`Show the other ${L.length-n}`;$('bm').onclick=()=>{every=true;broke().catch(()=>{})};
 }
 off().catch(()=>{$('sw').hidden=false;$('sm').textContent='The service didn’t answer about the switches. Reload the page to try again.'});
+month_().then(x=>x&&month()).catch(()=>{$('mo').hidden=false;$('mm').textContent='The service didn’t answer about the month. Reload the page to try again.'});
 broke().catch(()=>{$('br').hidden=false;$('bv').textContent='The list didn’t load. Reload the page to try again.'});
 games_().catch(()=>{$('fs').textContent='The service didn’t answer about this. Reload the page to try again.'});
 list().catch(()=>{$('m').textContent='That didn’t get through. Check your connection and reload the page.'});
