@@ -297,6 +297,8 @@ async function make(quiz){
   if(b.code){me.quizzes=[{code:b.code,key:b.key,role:'main',title:quiz.title},...me.quizzes];keepList([{code:b.code,key:b.key,title:quiz.title},...list()]);return b}
   say('mm','That didn’t work. Try again.');return null;
 }
+// Enter in the name goes on to the next question, and leaves making the quiz to the button
+$('mt').onkeydown=e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();const n=$('mplay').hidden?$('mf').querySelector('.solid'):$('mplay').querySelector(':checked');n.focus({preventScroll:true});($('mplay').hidden?n:$('mplay')).scrollIntoView({block:'center'})};
 let making=false;
 // A whole quiz from the library, ready to share as it is
 $('mready').hidden=!QZ.library?.pickQuiz;

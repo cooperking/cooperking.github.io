@@ -601,12 +601,14 @@ function setRule(k,v){
 const one=u=>!!(u?.secs||u?.speed||u?.stake||u?.out||u?.now);
 // The name a round has of its own, and not only from the kind it was begun as
 const ownName=r=>r.name.trim()===(M.roundKind(r)?.as||'')?'':r.name.trim();
-// Rounds from the library
+// Rounds from the library. A round with something in it stays as it is: they go into the next empty one, or after it. For somebody who isn't the main quizmaster, their questions go after the ones in it
 function fromLibrary(into){
   dialog('<div id="libbox"></div><div class="row"><button data-close>Cancel</button></div>',()=>{dlg.classList.add('wide');QZ.library.pick($('libbox'),x=>{
-    const l=[x].flat().filter(r=>r?.q?.length);dlg.close();if(!l.length)return;step('adding ready-made rounds');const i=into?Z.rounds.indexOf(into):-1,got=M.adopt(l,Z.rounds.filter(r=>r!==into)),mine=Z.rounds.filter(r=>r!==into&&own(r)&&r.kind&&written(r).length&&!QZ.staysOpen(r,Z)),aloud=mine.length>0&&mine.every(r=>!each(r));for(const x of got)if(x.show==='theme'&&!aloud)x.show='each';
-    if(i>=0){got[0]={...got[0],id:into.id,by:into.by,c:into.c,name:ownName(into)||got[0].name,rules:got[0].rules||into.rules};Z.rounds.splice(i,1,...got)}else Z.rounds.push(...got);
-    changed();if(at===got[0].id)redraw();else open(got[0].id);toast(got.length>1?`${got.length} rounds are added.`:'The round is added.')},{covers:M.playing(Z)})});
+    const l=[x].flat().filter(r=>r?.q?.length);dlg.close();if(!l.length)return;step('adding ready-made rounds');const at_=into?byId(into.id):null,holds=r=>r.q.some(has)||r.eg.some(has)||!!r.bonus&&has(r.bonus),full=at_&&holds(at_);
+    if(full&&!main){const q=l.flatMap(r=>r.q);at_.q=[...at_.q.filter(has),...q];changed();redraw();return toast(`${q.length} ${q.length===1?'question is':'questions are'} added after yours.`)}
+    if(at_)into=full?Z.rounds.slice(Z.rounds.indexOf(at_)+1).find(r=>own(r)&&!r.name&&!r.kind&&!holds(r)):at_;const i=into?Z.rounds.indexOf(into):-1,got=M.adopt(l,Z.rounds.filter(r=>r!==into)),mine=Z.rounds.filter(r=>r!==into&&own(r)&&r.kind&&written(r).length&&!QZ.staysOpen(r,Z)),aloud=mine.length>0&&mine.every(r=>!each(r));for(const x of got)if(x.show==='theme'&&!aloud)x.show='each';
+    if(i>=0){got[0]={...got[0],id:into.id,by:into.by,c:into.c,name:ownName(into)||got[0].name,rules:got[0].rules||into.rules};Z.rounds.splice(i,1,...got)}else{Z.rounds.splice(at_?Z.rounds.indexOf(at_)+1:Z.rounds.length,0,...got);if(Z.order)inStep()}
+    changed();if(at===got[0].id)redraw();else open(got[0].id);toast(got.length>1?`${got.length} rounds are added.`:full?`It’s round ${roundNo(got[0])}. ${nameOf(at_)} is as you left it.`:'The round is added.')},{covers:M.playing(Z)})});
 }
 // The words of the opening show
 function introBox(){

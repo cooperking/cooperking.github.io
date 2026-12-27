@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='098dbd54aa'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='c577a37f4d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('098dbd54aa'));
+if(q===l.search)l.replace(to('c577a37f4d'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The editor: the quiz's settings, rounds and questions, saved as they're changed
@@ -609,12 +609,14 @@ function setRule(k,v){
 const one=u=>!!(u?.secs||u?.speed||u?.stake||u?.out||u?.now);
 // The name a round has of its own, and not only from the kind it was begun as
 const ownName=r=>r.name.trim()===(M.roundKind(r)?.as||'')?'':r.name.trim();
-// Rounds from the library
+// Rounds from the library. A round with something in it stays as it is: they go into the next empty one, or after it. For somebody who isn't the main quizmaster, their questions go after the ones in it
 function fromLibrary(into){
   dialog('<div id="libbox"></div><div class="row"><button data-close>Cancel</button></div>',()=>{dlg.classList.add('wide');QZ.library.pick($('libbox'),x=>{
-    const l=[x].flat().filter(r=>r?.q?.length);dlg.close();if(!l.length)return;step('adding ready-made rounds');const i=into?Z.rounds.indexOf(into):-1,got=M.adopt(l,Z.rounds.filter(r=>r!==into)),mine=Z.rounds.filter(r=>r!==into&&own(r)&&r.kind&&written(r).length&&!QZ.staysOpen(r,Z)),aloud=mine.length>0&&mine.every(r=>!each(r));for(const x of got)if(x.show==='theme'&&!aloud)x.show='each';
-    if(i>=0){got[0]={...got[0],id:into.id,by:into.by,c:into.c,name:ownName(into)||got[0].name,rules:got[0].rules||into.rules};Z.rounds.splice(i,1,...got)}else Z.rounds.push(...got);
-    changed();if(at===got[0].id)redraw();else open(got[0].id);toast(got.length>1?`${got.length} rounds are added.`:'The round is added.')},{covers:M.playing(Z)})});
+    const l=[x].flat().filter(r=>r?.q?.length);dlg.close();if(!l.length)return;step('adding ready-made rounds');const at_=into?byId(into.id):null,holds=r=>r.q.some(has)||r.eg.some(has)||!!r.bonus&&has(r.bonus),full=at_&&holds(at_);
+    if(full&&!main){const q=l.flatMap(r=>r.q);at_.q=[...at_.q.filter(has),...q];changed();redraw();return toast(`${q.length} ${q.length===1?'question is':'questions are'} added after yours.`)}
+    if(at_)into=full?Z.rounds.slice(Z.rounds.indexOf(at_)+1).find(r=>own(r)&&!r.name&&!r.kind&&!holds(r)):at_;const i=into?Z.rounds.indexOf(into):-1,got=M.adopt(l,Z.rounds.filter(r=>r!==into)),mine=Z.rounds.filter(r=>r!==into&&own(r)&&r.kind&&written(r).length&&!QZ.staysOpen(r,Z)),aloud=mine.length>0&&mine.every(r=>!each(r));for(const x of got)if(x.show==='theme'&&!aloud)x.show='each';
+    if(i>=0){got[0]={...got[0],id:into.id,by:into.by,c:into.c,name:ownName(into)||got[0].name,rules:got[0].rules||into.rules};Z.rounds.splice(i,1,...got)}else{Z.rounds.splice(at_?Z.rounds.indexOf(at_)+1:Z.rounds.length,0,...got);if(Z.order)inStep()}
+    changed();if(at===got[0].id)redraw();else open(got[0].id);toast(got.length>1?`${got.length} rounds are added.`:full?`It’s round ${roundNo(got[0])}. ${nameOf(at_)} is as you left it.`:'The round is added.')},{covers:M.playing(Z)})});
 }
 // The words of the opening show
 function introBox(){
@@ -1122,7 +1124,7 @@ function pickMedia(p,key,want){
         try{
           let m;
           try{
-            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=098dbd54aa';s.onload=y;s.onerror=n;document.head.append(s)});
+            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=c577a37f4d';s.onload=y;s.onerror=n;document.head.append(s)});
             const blob=await QuizCut(file,k,from,len,p=>say(`Cutting out the piece: ${Math.round(p*100)}%`));say('Adding it…');m={k,id:await upload(blob)};
           }catch(x){
             // A browser that can't cut it: the whole file goes in, and only the piece is played
