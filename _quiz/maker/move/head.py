@@ -34,15 +34,16 @@ def rest(out,me,old,service,step):
     # An address on a home screen opens in the browser, which is where a device keeps what is its own
     json.dump({'name':me['name'],'short_name':me['name'],'id':'/','start_url':'/','scope':'/','display':'browser','background_color':'#1c1420','theme_color':'#1c1420','icons':[{'src':f'/icon-{n}.png','sizes':f'{n}x{n}','type':'image/png','purpose':'any'} for n in (192,512)]},open(os.path.join(out,'manifest.webmanifest'),'w'),ensure_ascii=False)
     open(os.path.join(out,'robots.txt'),'w').write('User-agent: *\n'+''.join(f'Disallow: /{p}\n' for p in ('api/','live/','link/','m/','kept/','up/')))
-    # The Fire TV app's file, put beside the old pages by its own workflow
-    apk=os.path.join(here,'../../../quizzes/tv.apk')
-    if os.path.exists(apk):shutil.copy(apk,out)
+    # The files of the Fire TV app and of the test app, put beside the old pages by their own workflows
+    for n in ('tv.apk','test.apk'):
+        apk=os.path.join(here,'../../../quizzes',n)
+        if os.path.exists(apk):shutil.copy(apk,out)
     # no-transform: whatever is between here and a browser leaves the pages as they were built
     # 'self' leaves out live links in older Safari, so those are written out
     csp="; ".join(["default-src 'self'","script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:","worker-src 'self' blob:","style-src 'self' 'unsafe-inline' https://fonts.googleapis.com","font-src 'self' data: https://fonts.gstatic.com https://sotd-playlists.cooperking.workers.dev",f"img-src 'self' data: blob: {service}",f"media-src 'self' data: blob: {service} https://quiz-live.cooperking.workers.dev",
       f"connect-src 'self' blob: data: wss://{host} {service} wss://{s} {o} https://quiz-live.cooperking.workers.dev https://fonts.googleapis.com https://fonts.gstatic.com","frame-src 'self' blob:","object-src 'none'","base-uri 'self'","form-action 'self'","frame-ancestors 'self'"])
     # The front page is index.html, shown at the bare address. An address from the old folder, or the short one that a television's Downloader is given, goes to its page
-    open(os.path.join(out,'_redirects'),'w').write('/ /index.html 200\n/tv /tv/ 301\n/tv/ /tv/index.html 200\n/quizzes / 301\n/quizzes/* /:splat 301\n')
+    open(os.path.join(out,'_redirects'),'w').write('/ /index.html 200\n/test /test.apk 302\n/tv /tv/ 301\n/tv/ /tv/index.html 200\n/quizzes / 301\n/quizzes/* /:splat 301\n')
     open(os.path.join(here,'names.toml'),'w').write(open(os.path.join(here,'wrangler.toml'),encoding='utf-8').read().replace('[assets]',f'[[routes]]\npattern = "{host}"\ncustom_domain = true\n\n[[routes]]\npattern = "www.{host}"\ncustom_domain = true\n\n[assets]',1))
     hide=lambda p:f'{p}\n  X-Robots-Tag: noindex, nofollow\n'
     open(os.path.join(out,'_headers'),'w').write(f'''/*

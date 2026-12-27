@@ -26,8 +26,8 @@ fresh=open(os.path.join(here,'fresh.js'),encoding='utf-8').read().split('\n',1)[
 # What the new address adds to the pages, and how
 for d,n in [(here,'build.py'),(here,'where.json'),*((os.path.join(here,'move'),n) for n in sorted(os.listdir(os.path.join(here,'move'))) if os.path.isfile(os.path.join(here,'move',n)) and n!='names.toml')]:h.update(open(os.path.join(d,n),'rb').read())
 v=h.hexdigest()[:10]
-# The TV app's own files are written by its workflow and stay
-kept={n:open(os.path.join(out,n),'rb').read() for n in ('tv.apk','tv.json') if os.path.exists(os.path.join(out,n))}
+# The files of the TV app and of the test app are written by their workflows and stay
+kept={n:open(os.path.join(out,n),'rb').read() for n in ('tv.apk','tv.json','test.apk','test.json') if os.path.exists(os.path.join(out,n))}
 # On the new address a version's own scripts and styles are at v/VERSION/, where a browser can keep them for a year
 far=os.path.join(out,'v',v)
 for d in (out,tv,new and far):
