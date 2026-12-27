@@ -5,9 +5,11 @@ KIT=os.environ.get('QUIZ_KIT') or os.path.abspath(os.path.join(os.path.dirname(o
 from kit import *;from mates import join
 import engine
 # Keeps hold of the call each page makes
-HOOK="""(()=>{let q;Object.defineProperty(window,'QuizCall',{configurable:true,get:()=>q,set(f){q=o=>{const send=o.send;window.sent=[];return window.CALL=f({...o,send:m=>{sent.push(m.rtc?.op);send(m)}})}}})
+HOOK="""(()=>{let q;Object.defineProperty(window,'QuizCall',{configurable:true,get:()=>q,set(f){q=o=>{const send=o.send;window.sent=[];return window.CALL=f({...o,send:m=>{sent.push(m.rtc?.op);TELL(m.rtc?.op);send(m)}})}}});
+// The test's own names are in capitals, which the pages leave free: TOLD is everything that happens to the call, with the milliseconds since the page began
+window.TOLD=[];window.TELL=t=>TOLD.push([Math.round(performance.now()),t])
 const W=WebSocket;window.socks=[];window.WebSocket=class extends W{constructor(...a){super(...a);socks.push(this)}};
-const P=RTCPeerConnection;window.pcs=[];window.RTCPeerConnection=class extends P{constructor(...a){super(...a);pcs.push(this)}}})()"""
+const P=RTCPeerConnection;window.pcs=[];window.RTCPeerConnection=class extends P{constructor(...a){super(...a);const n=pcs.push(this);TELL('connection '+n);const shut=this.close.bind(this);this.close=()=>{TELL(`connection ${n} closed`);shut()};this.addEventListener('connectionstatechange',()=>TELL(`connection ${n} ${this.connectionState}`))}}})()"""
 bad=[]
 def ok(v,t):
     if not v:bad.append(t);print('   FAILED:',t)
@@ -60,18 +62,18 @@ def basics(b):
 def liveLink(b):
     "the live link dropping doesn't touch sound or pictures"
     code,key,(a,c,d)=trio(b);i=a.evaluate("()=>CALL.state.id")
-    for x in (a,c):x.evaluate("()=>{window.was=[CALL.debug.pub,CALL.debug.sub]}")
+    for x in (a,c):x.evaluate("()=>{TELL('looked at');window.HELD=[CALL.debug.pub,CALL.debug.sub]}")
     n=a.evaluate(bytes_);a.evaluate("()=>{sent.length=0;socks[socks.length-1].close()}");a.wait_for_timeout(300);until(a,"()=>sent.includes('join')&&sent.includes('me')",'joining again')
-    a.wait_for_timeout(2500);ok(a.evaluate("()=>CALL.state.id")==i,'the same place');ok(a.evaluate("()=>was[0]===CALL.debug.pub&&was[1]===CALL.debug.sub"),'the same connections');ok(a.evaluate("()=>!sent.includes('push')&&!sent.includes('pull')"),'nothing sent or asked for again: %s'%a.evaluate('()=>sent'))
-    ok(c.evaluate("()=>was[1]===CALL.debug.sub")and c.evaluate(moving,i),'others still see the person moving');ok(a.evaluate(bytes_)-n>100,'sound kept coming')
+    a.wait_for_timeout(2500);ok(a.evaluate("()=>CALL.state.id")==i,'the same place');ok(a.evaluate("()=>HELD[0]===CALL.debug.pub&&HELD[1]===CALL.debug.sub"),'the same connections: sending %s, receiving %s, the page %s'%tuple(a.evaluate("()=>[HELD[0]===CALL.debug.pub,HELD[1]===CALL.debug.sub,TOLD]")));ok(a.evaluate("()=>!sent.includes('push')&&!sent.includes('pull')"),'nothing sent or asked for again: %s'%a.evaluate('()=>sent'))
+    ok(c.evaluate("()=>HELD[1]===CALL.debug.sub")and c.evaluate(moving,i),'others still see the person moving');ok(a.evaluate(bytes_)-n>100,'sound kept coming')
 @test
 def oneFails(b):
     "a connection that fails is made again without touching the other"
-    code,key,(a,c,d)=trio(b);i=a.evaluate("()=>CALL.state.id");a.evaluate("()=>{window.was=[CALL.debug.pub,CALL.debug.sub];sent.length=0;const p=CALL.debug.pub;Object.defineProperty(p,'connectionState',{get:()=>'failed'});p.dispatchEvent(new Event('connectionstatechange'))}")
-    until(a,"()=>CALL.debug.pub!==was[0]&&CALL.debug.pub?.connectionState==='connected'&&sent.includes('live')",'sending again');ok(a.evaluate("()=>was[1]===CALL.debug.sub&&!sent.includes('subscribe')"),'receiving was left alone')
+    code,key,(a,c,d)=trio(b);i=a.evaluate("()=>CALL.state.id");a.evaluate("()=>{window.HELD=[CALL.debug.pub,CALL.debug.sub];sent.length=0;const p=CALL.debug.pub;Object.defineProperty(p,'connectionState',{get:()=>'failed'});p.dispatchEvent(new Event('connectionstatechange'))}")
+    until(a,"()=>CALL.debug.pub!==HELD[0]&&CALL.debug.pub?.connectionState==='connected'&&sent.includes('live')",'sending again');ok(a.evaluate("()=>HELD[1]===CALL.debug.sub&&!sent.includes('subscribe')"),'receiving was left alone')
     c.wait_for_timeout(2500);until(c,sees(2),'the picture again');ok(c.evaluate(moving,i),'the picture moves')
-    a.evaluate("()=>{window.was=[CALL.debug.pub,CALL.debug.sub];sent.length=0;const p=CALL.debug.sub;Object.defineProperty(p,'connectionState',{get:()=>'failed'});p.dispatchEvent(new Event('connectionstatechange'))}")
-    until(a,"()=>CALL.debug.sub!==was[1]",'receiving again');until(a,hears(2),'voices again');until(a,sees(2),'pictures again');ok(a.evaluate("()=>was[0]===CALL.debug.pub&&!sent.includes('push')"),'sending was left alone')
+    a.evaluate("()=>{window.HELD=[CALL.debug.pub,CALL.debug.sub];sent.length=0;const p=CALL.debug.sub;Object.defineProperty(p,'connectionState',{get:()=>'failed'});p.dispatchEvent(new Event('connectionstatechange'))}")
+    until(a,"()=>CALL.debug.sub!==HELD[1]",'receiving again');until(a,hears(2),'voices again');until(a,sees(2),'pictures again');ok(a.evaluate("()=>HELD[0]===CALL.debug.pub&&!sent.includes('push')"),'sending was left alone')
 @test
 def taken(b):
     "a camera or microphone taken away comes back, and others are told meanwhile"
@@ -84,8 +86,8 @@ def taken(b):
 def devices(b):
     "changing the camera and microphone during the call, and trying them before it"
     code,key,(a,c,d)=trio(b);i=a.evaluate("()=>CALL.state.id");l=a.evaluate("()=>CALL.devices()");ok(l['mics']and l['cams'],'devices are listed: %s'%l)
-    a.evaluate("async l=>{window.was=CALL.debug.pub;await CALL.use({mic:l.mics.at(-1).id,cam:l.cams.at(-1).id});await CALL.use({speaker:''})}",l);a.wait_for_timeout(800)
-    now=a.evaluate("()=>CALL.devices()");ok(now['mic']==l['mics'][-1]['id'],'the chosen microphone is used: %s %s'%(now,l));ok(a.evaluate("()=>was===CALL.debug.pub"),'the same connection');ok(c.evaluate(moving,i),'others see the person moving')
+    a.evaluate("async l=>{window.HELD=CALL.debug.pub;await CALL.use({mic:l.mics.at(-1).id,cam:l.cams.at(-1).id});await CALL.use({speaker:''})}",l);a.wait_for_timeout(800)
+    now=a.evaluate("()=>CALL.devices()");ok(now['mic']==l['mics'][-1]['id'],'the chosen microphone is used: %s %s'%(now,l));ok(a.evaluate("()=>HELD===CALL.debug.pub"),'the same connection');ok(c.evaluate(moving,i),'others see the person moving')
     top=0
     for _ in range(25):top=max(top,a.evaluate("()=>CALL.level()"));a.wait_for_timeout(80)
     ok(top>.02,'the level meter moves: %s'%top)
@@ -162,11 +164,11 @@ def iphone(b):
     "on an iPhone, a microphone that can't be changed or stays silent after a phone call comes back"
     code,key=fresh(b);c=b.new_context(viewport={'width':390,'height':844},user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1');c.add_init_script(HOOK+";delete HTMLMediaElement.prototype.setSinkId");x=c.new_page();x.on('pageerror',lambda e:ok(False,str(e)[:300]));x.goto(B+'#'+code);x.wait_for_timeout(700);join(x,'Ann',True);until(x,"()=>window.CALL?.state.on&&CALL.debug.pub?.connectionState==='connected'",'joining')
     d=person(b,code,'Bob');until(d,hears(1),'Ann');l=x.evaluate("()=>CALL.devices()")
-    x.evaluate("""async id=>{const g=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);let n=0;navigator.mediaDevices.getUserMedia=async w=>{if(n++<1)throw new DOMException('busy','NotReadableError');return g(w)};window.was=CALL.debug.stream;await CALL.use({mic:id}).catch(()=>{})}""",l['mics'][-1]['id'])
-    until(x,"()=>CALL.debug.stream&&CALL.debug.stream!==was&&CALL.debug.stream.getAudioTracks()[0].readyState==='live'",'the microphone after a change that failed',6000)
-    x.evaluate("()=>{const t=CALL.debug.stream.getAudioTracks()[0];window.was=CALL.debug.stream;Object.defineProperty(t,'muted',{value:true});t.dispatchEvent(new Event('mute'))}")
+    x.evaluate("""async id=>{const g=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);let n=0;navigator.mediaDevices.getUserMedia=async w=>{if(n++<1)throw new DOMException('busy','NotReadableError');return g(w)};window.HELD=CALL.debug.stream;await CALL.use({mic:id}).catch(()=>{})}""",l['mics'][-1]['id'])
+    until(x,"()=>CALL.debug.stream&&CALL.debug.stream!==HELD&&CALL.debug.stream.getAudioTracks()[0].readyState==='live'",'the microphone after a change that failed',6000)
+    x.evaluate("()=>{const t=CALL.debug.stream.getAudioTracks()[0];window.HELD=CALL.debug.stream;Object.defineProperty(t,'muted',{value:true});t.dispatchEvent(new Event('mute'))}")
     until(d,"()=>CALL.state.people.some(p=>p.n==='Ann'&&!p.mic)",'others being told',5000);x.evaluate("()=>document.dispatchEvent(new Event('visibilitychange'))")
-    until(x,"()=>CALL.debug.stream&&CALL.debug.stream!==was&&CALL.state.heard",'the microphone after a phone call',8000);until(d,"()=>CALL.state.people.some(p=>p.n==='Ann'&&p.mic)",'others being told',5000)
+    until(x,"()=>CALL.debug.stream&&CALL.debug.stream!==HELD&&CALL.state.heard",'the microphone after a phone call',8000);until(d,"()=>CALL.state.people.some(p=>p.n==='Ann'&&p.mic)",'others being told',5000)
 @test
 def many(b):
     "twelve people, one joining while everyone is being muted"

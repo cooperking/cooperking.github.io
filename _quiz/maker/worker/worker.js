@@ -356,14 +356,21 @@ export class Quiz extends DurableObject {
   }
   async exists() { return !!await this.store.get('lock'); }
   // ---- What the owner has turned off for everybody: cams, chat and pics (friends.js, Purse). A quiz asks the purse when it is first used and every few hours after that, keeps what it hears, and is told when something changes.
-  // When the purse can't be reached it goes on with what it heard last, and one that has never heard begins without cameras and typed messages. It asks again after twenty seconds
+  // When the purse can't be reached it goes on with what it heard last. One that has never heard begins without cameras and typed messages, unless they were in use just before (assumed()). It asks again after twenty seconds, and until then somebody who wants to be on the call hears 'wait', at which a page tries again
   async switches(code) {
     const had = this.offs ||= await this.store.get('off'), now = Date.now(), name = code || had?.code || ''; if (had && now - had.at < SAYS || !name || !this.env.PURSE) return; if (this.asking) return had ? undefined : this.asking;
     const go = async () => {
-      let o, t; try { o = await Promise.race([this.env.PURSE.get(this.env.PURSE.idFromName('purse')).hears(name), new Promise(r => { t = setTimeout(r, 3000); })]); } catch (e) { if (/does not implement/.test(e?.message)) o = had?.v ? { ...had } : {}; } clearTimeout(t);
-      if (o) await this.turned(o, name); else this.offs = { ...(had || { cams: 1, chat: 1 }), at: Date.now() - SAYS + 20000, code: name };
+      // A request that fails at once is made a second time, as the purse may just be starting again. Pages wait for three seconds at the most
+      let o, t; const late = new Promise(r => { t = setTimeout(r, 3000, 'late'); }), ask = () => this.env.PURSE.get(this.env.PURSE.idFromName('purse')).hears(name).catch(e => /does not implement/.test(e?.message) ? had?.v ? { ...had } : {} : null);
+      o = await Promise.race([ask(), late]) || await Promise.race([new Promise(r => setTimeout(r, 200)).then(ask), late]); clearTimeout(t);
+      if (o && o !== 'late') return this.turned(o, name); this.offs = { ...(had || await this.assumed()), at: Date.now() - SAYS + 20000, code: name };
     };
     this.asking = go().catch(e => console.error(e)).finally(() => { this.asking = null; }); if (!had) await this.asking;
+  }
+  // What a quiz that has never heard takes as turned off while the purse can't be reached (guess: it is only taken so). Somebody who left the call in the last ten minutes, or was on it when what it sends was last counted, not long ago, or a message in the last three hours, can't have come about while they were off
+  async assumed() {
+    const m = await this.store.get(['seats', 'chat:all', 'flow']), now = Date.now(), last = m.get('flow')?.at || 0, on = Object.values(m.get('seats') || {}).some(p => (p.live || p.sub) && (p.off ? now - p.off < 6e5 : now - last < TELL_MS + 6e5)), said = m.get('chat:all')?.at(-1)?.at > now - 108e5;
+    return { guess: 1, ...(on ? {} : { cams: 1 }), ...(said ? {} : { chat: 1 }) };
   }
   // From the purse: how things are now. Whoever is here hears of a change, and a call that may not go on ends. True when it has been taken in
   async turned(o, code) {
@@ -1967,7 +1974,7 @@ export class Quiz extends DurableObject {
         return answer({ ok: true });
       }
       if (m.op === 'join') {
-        if (!this.calls() || !(await s.get('quiz'))?.cams) return answer({ error: 'off', ...(this.offs?.cams ? { why: 'owner' } : {}) });
+        if (!this.calls() || !(await s.get('quiz'))?.cams) return answer(this.offs?.guess && this.offs.cams ? { error: 'wait' } : { error: 'off', ...(this.offs?.cams ? { why: 'owner' } : {}) });
         // A device that lost its link takes its own place again, with the connections it says still work
         if (!await this.mayCall(ws, m)) { this.patch(ws, { waits: 1 }); return answer({ error: 'name' }); }
         const known = typeof m.token === 'string' && m.token.length === 24, old = known ? this.peers(ws).find(w => this.who(w).rtc.token === m.token) : null;

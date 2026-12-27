@@ -291,7 +291,7 @@ export class Leagues {
   async tidy() {
     await this.ready(); const now = dayOf(Date.now()); let after, n = 0;
     for (;;) { const m = await this.store.list({ prefix: 'l:', limit: 100, ...(after ? { startAfter: after } : {}) }); for (const [k, l] of m) { after = k; if (l.last < add(now, -(this.all(l).length > 1 ? TOP.idle : TOP.lonely))) { await this.store.delete(k); this.n.delete(l.id); n++; } } if (m.size < 100) break; }
-    for (const d of Object.keys(this.e)) if (d < add(now, -4)) delete this.e[d]; this.t.n++; const more = this.n.size || Object.keys(this.e).length; if (more) await this.wake(Date.parse(add(now, 1)) + 3 * HOUR); this.t.alarm = more ? 1 : 0;
+    for (const d of Object.keys(this.e)) if (d < add(now, -4)) delete this.e[d]; if (Date.now() - (this.tidied || 0) > HOUR) this.t.n++; this.tidied = Date.now(); const more = this.n.size || Object.keys(this.e).length; if (more) await this.wake(Date.parse(add(now, 1)) + 3 * HOUR); this.t.alarm = more ? 1 : 0;
     await this.save({ le: this.e, ...(n ? { ln: [...this.n] } : {}) });
   }
   // The purse has one alarm, for more than leagues. One that comes sooner stays

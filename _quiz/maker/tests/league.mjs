@@ -15,7 +15,7 @@ async function world(copies = 1, on = true) {
   const w = { map: new Map(), alarm: null, paid: { req: 0, rows: 0 }, most: 0, isolates: [], it: null };
   const row = n => { w.paid.rows += n; w.now = (w.now || 0) + n; }, storage = {
     get: async k => Array.isArray(k) ? new Map(k.filter(x => w.map.has(x)).map(x => [x, copy(w.map.get(x))])) : copy(w.map.get(k)), put: async (k, v) => { const l = typeof k === 'string' ? [[k, v]] : Object.entries(k); for (const [x, y] of l) { ok(JSON.stringify(y ?? null).length < 2e6, x + ' is too large to store'); w.map.set(x, copy(y)); } row(l.length); },
-    delete: async k => { w.map.delete(k); row(1); }, list: async ({ prefix, limit = 1e9, startAfter = '' }) => new Map([...w.map].filter(([k]) => k.startsWith(prefix) && k > startAfter).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(0, limit).map(copy)), setAlarm: async t => { w.alarm = +t; row(1); }
+    delete: async k => { w.map.delete(k); row(1); }, list: async ({ prefix, limit = 1e9, startAfter = '' }) => new Map([...w.map].filter(([k]) => k.startsWith(prefix) && k > startAfter).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(0, limit).map(copy)), getAlarm: async () => w.alarm, setAlarm: async t => { w.alarm = +t; row(1); }
   };
   const purse = async () => { if (!w.it) { let ready; w.it = new w.isolates[0].Purse({ storage, blockConcurrencyWhile: f => (ready = f()) }, {}); await ready; } return w.it; };
   w.env = { PURSE: { idFromName: n => n, get: () => new Proxy({}, { get: (_, m) => m === 'then' ? undefined : async (...a) => { w.paid.req++; w.now = 0; const r = copy(await (await purse())[m](...copy(a))); if (m === 'league') w.most = Math.max(w.most, w.now); return r; } }) } };
