@@ -163,7 +163,7 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons,only}){
   function letGo(){turn++;trying=false;micRun++;camRun++;clearTimeout(regaining);lost={mic:false,cam:false};quiet();stream?.getTracks().forEach(t=>t.stop());camTrack?.stop();stream=camTrack=null;pair();blank?.end();blank=null}
 
   // ---- Joining. The sending and receiving connections are looked after separately: one that fails is made again without touching the other
-  let run=0,again,tries=0;
+  let run=0,again,tries=0,waits=0;
   async function link(){
     clearTimeout(again);if(!on||!linked)return;const me=++run;
     try{
@@ -173,6 +173,8 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons,only}){
     }catch(e){
       if(me!==run||!on)return;
       if(['off','full'].includes(e.message)){on=false;drop();letGo();window.quizCalling=false;draw();changed?.(e.why==='month'?'month':e.message);return}
+      // A television that is still not let in after twenty seconds says so once
+      if(tv&&e.message==='name'){waits||=Date.now();if(waits>1&&Date.now()-waits>=20000){waits=1;changed?.('name')}}
       if(linked)again=setTimeout(link,Math.min(20000,1500*2**tries++));
     }
     draw();
@@ -456,4 +458,4 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons,only}){
   };
 };
 // What is said when the month's share of what the call can send is used up, or nearly
-QuizCall.why={month:'Cameras are off for now: this month’s allowance is used up. The quiz carries on without them.',dry:'Pictures are off for now: this month’s allowance is nearly used up. You can still hear each other.'};
+QuizCall.why={name:'Pictures come once this television is let in.',month:'Cameras are off for now: this month’s allowance is used up. The quiz carries on without them.',dry:'Pictures are off for now: this month’s allowance is nearly used up. You can still hear each other.'};

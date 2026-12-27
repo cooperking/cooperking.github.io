@@ -1,6 +1,6 @@
 # What browser tests use: newquiz(), page(), join(), call(), font(), SAMPLE and CAMS. It is loaded by the kit.py of a copy's folder, which has the addresses of that copy's pages (B) and service (API) and nothing else:
 #   B='http://localhost:8490/quizzes/';API='http://localhost:8491'
-#   import os;at=os.path.join(os.path.dirname(os.path.abspath(__file__)),'maker/tests/kit.py');exec(compile(open(at,encoding='utf-8').read(),at,'exec'))
+#   import os;at=os.path.join(os.path.dirname(os.path.abspath(__file__)),'maker/tests/kit-all.py');exec(compile(open(at,encoding='utf-8').read(),at,'exec'))
 # Loading it waits for a place on the machine (place.py). from kit import *
 import base64,json,os,re,sys,urllib.request as U
 from playwright.sync_api import sync_playwright

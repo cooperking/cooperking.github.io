@@ -1,6 +1,6 @@
 {
   "about": "Who owns which file. One owner for each; the first pattern that fits decides. tests: what an owner runs before a push that touches their files. python3 team/who.py FILE… says whose a file is and which tests go with it, and python3 team/check.py runs them. instead: files whose tests are these and not their owner's, the first that fits. also: tests that go with a file beside its owner's. Every test that needs neither a browser nor a server goes with any page and any part of the service. helpers: files in tests/ that hold no test",
-  "helpers": ["addresses.py", "engine.py", "pretend_stick.py", "family.py", "houses.py", "kit.py", "local.py", "mates.py", "people.py", "pictures.py", "place.py", "slow.py", "still.py", "video.py", "cloudflare.mjs", "place.mjs", "changeover.py"],
+  "helpers": ["kit-all.py", "addresses.py", "engine.py", "pretend_stick.py", "family.py", "houses.py", "local.py", "mates.py", "people.py", "pictures.py", "place.py", "slow.py", "still.py", "video.py", "cloudflare.mjs", "place.mjs", "changeover.py"],
   "instead": [
     {"files": ["site/library-hownum.json"], "tests": ["library.mjs", "spelling.mjs", "days.mjs", "run.mjs", "friends.mjs", "evening.mjs"], "why": "As for the rest of the ready-made questions, and evening.mjs settles a tie with these"},
     {"files": ["site/library-*.json", "site/days.json"], "tests": ["library.mjs", "spelling.mjs", "days.mjs", "run.mjs", "friends.mjs"], "why": "Ready-made questions: nothing but their words has changed, and a game under way keeps its own"},

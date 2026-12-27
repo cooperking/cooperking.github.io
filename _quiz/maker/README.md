@@ -474,6 +474,21 @@ A page says so with `POST /api/broke` (`broke.js` in `worker/`), and the answer 
 - `GET /api/owner/broke`, with the owner's key: `{days: {date: how many}, lost, list: [{what, page, v, kind, at, id, screen, n, days, dev, size, cam, keys}]}`, the most first. `lost` weren't told apart, as there were too many kinds. What is in the list came from outside: a page that shows it escapes it.
 - `node maker/tests/broke.mjs` tests all this, and fails when a page or a file gets a name that doesn't fit.
 
+## Newcomers to a quiz with cameras
+
+Until the first question everybody who joins has cameras and typed messages. Then both close to newcomers, and the quiz itself stays open (`circle` in storage, `circle()`, `isNew()` and `tellNew()` in the Worker).
+
+- **Who is in**: every device that had come in by the first question, in the six hours before, asleep or not. It goes by the device's signed place, never by a name. Somebody let in once stays in, also after a reload. A device where nobody had given a name or a team is in for messages only, until somebody does.
+- **A newcomer** plays, answers, reacts and is in the list of people like everybody. Their page hears `{newcomer: {wait: 1}, typed: false, call: false}` right after the first message, once it has said which device it is on. A television without a name isn't told `call: false`, as it asks for the call by itself. The service takes no message from them, to all or to the team, and sends them none; joining the call is answered with `name`.
+- **After a yes** they get `{newcomer: null, typed, call}` and what has been said (`chats`), without a reload. **After a no** they hear nothing, and nobody is asked again. It lasts until there is a yes, also when the quiz is started again.
+- **Who is asked**: whoever runs the quiz and whoever made it, on the controls and on the page they play on: `{newcomers: {l: [{id, n, tv}]}}`, whenever it changes. Thirty seconds after the last of them has gone (`keyless`), everybody who was in from the start gets it, with `first: 1`. The answer is `{newcomers: {yes: [ids], no: [ids]}}`. Somebody who was let in later can't answer, and whoever answers second changes nothing. Only whoever runs the quiz or made it can undo a no.
+- In `people` a newcomer has `new: 1`. In the controls' list of who is in (`inside`) too, with `dev`, the device's id that a yes takes: `id` there is the person's, and somebody who comes back by name on another device has the one of before.
+- A yes to a screen without a name is for that screen as it is. Whoever gives a name on it later waits for a yes of their own.
+- A screen without a name that comes after the first question waits for a yes, a television too, also in the home of somebody who is in or when the quiz was sent to it: many people can share an address. Whoever is asked hears of it when it has waited twenty seconds. One that was there before the first question is as it was.
+- A device that was in without a name and then gives one is somebody new, and loses its place on the call until a yes.
+- Somebody let in at the lock is in here too. Starting the quiz again keeps who is in and opens it for newcomers until the first question, but not for those who had a no. After six hours without use it is open again.
+- `node maker/tests/oncall.mjs` tests this.
+
 ## The call
 
 `call.js`, and `rtc` in the Worker, use Cloudflare Realtime. The Worker needs two secrets, set in the Cloudflare dashboard and kept across deploys: `REALTIME_APP_ID` and `REALTIME_APP_SECRET`. Without them, quizzes run as they do with cameras turned off.

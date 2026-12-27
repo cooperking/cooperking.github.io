@@ -2,6 +2,10 @@
 // The service's own code runs here with a pretend Cloudflare: a clock that is moved by hand, objects with storage, alarms and WebSockets, and a count of everything that would be charged for
 import './place.mjs';
 import './cloudflare.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import { execSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 const only = process.argv[2] || '', T0 = Date.UTC(2026, 11, 3, 12); let T = T0; Date.now = () => T;
 const MIN = 60000, HOUR = 36e5, copy = x => x === undefined ? undefined : structuredClone(x);
 globalThis.Response = class { constructor(body, o = {}) { this.body = body; this.status = o.status || 200; this.headers = new Headers(o.headers); this.webSocket = o.webSocket; this.ok = this.status < 300; } async text() { return String(this.body ?? ''); } async json() { return JSON.parse(this.body); } };
@@ -13,7 +17,10 @@ class Sock {
 globalThis.WebSocketPair = function () { const a = new Sock(), b = new Sock(); a.other = b; b.other = a; return { 0: a, 1: b }; };
 
 // ---- The pretend Cloudflare. paid: what it charges for. Each object is charged from the moment something is stored in it until everything in it is deleted, as if it never slept
-function world(copies = 1) {
+// Each version has a QZ of its own, and whichever runs has it in place. dir: the address of its worker folder
+const versions = new Map(), HERE = new URL('../worker', import.meta.url).href, use = async dir => { if (versions.has(dir)) globalThis.QZ = versions.get(dir); else { await import(dir + '/friends.js'); await import(dir + '/kinds.js'); versions.set(dir, globalThis.QZ); } return import(`${dir}/friends.js?${++world.n}`); };
+// from: the version whose code runs
+function world(copies = 1, from = HERE) {
   const w = { objects: new Map(), paid: { gbs: 0, req: 0, rows: 0, purse: 0, rooms: 0 }, isolates: [] };
   const make = async (kind, name) => {
     const key = kind + '/' + name; let o = w.objects.get(key); if (o?.it) return o; o ||= { key, kind, map: new Map(), alarm: null, socks: [], later: [], since: 0, last: 0 }; w.objects.set(key, o);
@@ -34,6 +41,8 @@ function world(copies = 1) {
   w.go = async ms => { const to = T + ms; for (;;) { const o = [...w.objects.values()].filter(o => o.alarm !== null && o.alarm <= to).sort((a, b) => a.alarm - b.alarm)[0]; if (!o) break; T = Math.max(T, o.alarm); o.alarm = null; if (!o.it) await make(o.kind, o.key.split('/')[1]); w.paid.req++; await run(o, i => i.alarm()); } T = to; };
   // An object is put away and made again from what it stored. cut: its links go as well
   w.restart = (o, cut) => { o.it = null; if (cut) for (const s of o.socks) if (s.readyState === 1) { s.readyState = s.other.readyState = 3; s.other.shut = { code: 1006, why: '' }; } if (cut) o.socks = []; };
+  // Another version takes the place of the one that runs, as when it is put in place: every object is made again from what it stored, and links stay open
+  w.change = async to => { w.isolates = [await use(to)]; w.code = w.isolates[0]; for (const o of w.objects.values()) o.it = null; };
   w.room = c => w.objects.get('Room/' + c); w.book = () => w.objects.get('Purse/purse')?.map.get('book');
   w.ask = async (method, path, body, { ip = '1.1.1.1', at = 0, owner = false, ws = false } = {}) => w.isolates[at].friends({ method, url: 'https://x' + path, headers: new Headers(ws ? { Upgrade: 'websocket' } : {}), text: async () => typeof body === 'string' ? body : JSON.stringify(body), json: async () => body }, w.env, new URL('https://x' + path), { json: (o, status = 200) => new Response(JSON.stringify(o), { status }), ip, owner: async () => owner });
   w.json = async (...a) => { const r = await w.ask(...a); return r && [r.status, await r.json()]; };
@@ -41,7 +50,7 @@ function world(copies = 1) {
   w.start = async (o = {}) => (await w.json('POST', '/api/friends', { quiz: 'mix', n: 5, name: 'Sam', device: 'd', ...o.b }, o))[1];
   // What has been charged so far, with the games that are still there counted up to now
   w.bill = () => ({ ...w.paid, gbs: w.paid.gbs + [...w.objects.values()].filter(o => o.kind === 'Room' && o.since).reduce((s, o) => s + (T - o.since) / 1000 * .128, 0) });
-  return (async () => { for (let i = 0; i < copies; i++) w.isolates.push(await import(`../worker/friends.js?${++world.n}`)); w.code = w.isolates[0]; await w.json('POST', '/api/owner/friends', { on: true }, { owner: true }); return w; })();
+  return (async () => { for (let i = 0; i < copies; i++) w.isolates.push(await use(from)); w.code = w.isolates[0]; await w.json('POST', '/api/owner/friends', { on: true }, { owner: true }); return w; })();
 }
 world.n = 0;
 const { PLAN, SHARE, DAY, MOST, WORST, limit, named, wanted, mine, fits, choose, VIDEO, STOP, END, DAYS } = await import('../worker/friends.js'), QZ = (await import('../worker/kinds.js')).default, packs = { ...(await import('../worker/packs.js')).default, would: (await import('../worker/would.js')).default, young: (await import('../worker/young.js')).default }, GAMES = QZ.GAMES, ALL = [...GAMES.quizzes, ...GAMES.subjects];
@@ -339,6 +348,22 @@ const TESTS = {
         if (x.ans && !x.y && x.said?.length === 4 && last(a, 'game')?.count === undefined) { await out(w, a); const had = g().pts[id(b)] || 0; await w.say(b, { friends: { mine: g().p } }); const c = a.log.filter(m => m.game?.count).at(-1)?.game.count; same([c?.n, c?.t, last(b, 'pace').hold], ['Paul', 'nearly it', 'Sam'], 'who asks, and the game waits'); const n = a.log.filter(m => m.game?.count).length; await w.say(b, { friends: { mine: g().p } }); same(a.log.filter(m => m.game?.count).length, n, 'once a question'); await w.say(a, { friends: { right: c.k, p: g().p } }); ok((g().pts[id(b)] || 0) > had, 'counted'); asked++; } await w.go(500); }
       const e = f().each; same(e.length, 5, 'something for each: ' + JSON.stringify(e)); ok(new Set(e.map(x => x[1])).size >= 4, 'the same for two: ' + JSON.stringify(e)); said++; if (!r) console.log('     ' + e.map(x => x[0] + ' ' + x[1]).join('; ')); for (const s of l) await w.hang(s); await w.go(HOUR);
     } ok(asked && said, 'not everything was seen');
+  },
+  async 'another version put in place in the middle of a game, and withdrawn again: the points, the people and the questions stay, nobody is cut off, and it gets to its end'() {
+    const was = process.env.QUIZ_OLD?.replace(/\/worker\/worker\.js$/, '') || (() => { const d = fs.mkdtempSync(os.tmpdir() + '/friends-'); process.on('exit', () => fs.rmSync(d, { recursive: true, force: true })); try { execSync(`git archive live site worker | tar -x -C ${d}`, { cwd: new URL('..', import.meta.url), stdio: ['ignore', 'ignore', 'ignore'], shell: '/bin/bash' }); } catch { } return d; })();
+    ok(fs.existsSync(was + '/worker/friends.js'), 'the version that is live now isn’t here: no QUIZ_OLD, and no tag `live`');
+    const old = pathToFileURL(was + '/worker').href, G = (await use(old), globalThis.QZ.GAMES); let n = 0, middle = 0, scored = 0;
+    for (const g of [...G.quizzes, ...G.subjects]) {
+      const w = await world(1, old), p = await party(w, ['Sam', 'Jo', 'Kit'], { quiz: g.id, n: 5 }, ++n), r = w.room(p.code), is = `${g.id}: `; await w.say(p.l[0], { friends: { start: 1 } });
+      // The first change comes at another moment in every game, and in every other game the new version is withdrawn a while later
+      const at = [3 + n * 5 % 37, ...(n % 2 ? [12 + n * 5 % 37] : [])], seen = new Set(), held = () => { const m = r.map.get('g'); return [m.pts, m.teams.map(t => t.n), r.map.get('z').map(q => q.t)]; };
+      let shown = 0; for (let k = 0; k < 1500 && r.map.get('g')?.phase !== 'end'; k++) {
+        if (at.includes(k)) { const had = held(), f = last(p.l[1], 'frame'), said = p.l.map(s => s.log.length); if (r.map.get('g').phase === 'play') middle++; if (JSON.stringify(had[0]).match(/[1-9]/)) scored++; await w.change(k === at[0] ? HERE : old); await w.say(p.l[1], { react: 0 }); same(held(), had, is + 'what was stored'); ok(p.l.every(s => s.readyState === 1), is + 'somebody was cut off'); const now = last(p.l[1], 'frame'); same([now.k, now.i, now.t], [f.k, f.i, f.t], is + 'the screen'); }
+        const f = last(p.l[1], 'frame'), id = JSON.stringify([f.k, f.i, f.stage, f.phase, !!f.ans]); if (!seen.has(id)) { seen.add(id); if (f.ans) shown++; else if (f.open?.length) for (const s of p.l) { const m = reply(last(s, 'frame')), a = r.map.get('z')[f.i]?.a; if (m && s === p.l[0] && typeof a === 'string') m.ans.t = a.split(' / ')[0]; await w.say(s, m); } } for (const s of p.l) await w.say(s, 'ping'); await w.go(1000);
+      }
+      const end = last(p.l[2], 'frame'); ok(end.k === 'board' && end.last && end.rows.length === 3, `${is}it ended with ${end.k}`); same(shown, g.turns ? 3 : 5, is + 'answers shown');
+    }
+    ok(middle > n && scored > n / 2, `only ${middle} changes in ${n} games came while they were played, ${scored} with points already`); console.log(`     ${n} games, ${middle} changes in the middle of one, ${scored} when there were points already`); await use(HERE);
   },
   async 'new ready-made questions: a game under way keeps the ones it has, with their answers, and the next one has the new ones'() {
     const every = Object.values(packs).flatMap(p => p.q || []), was = every.map(copy), text = l => JSON.stringify(l.map(m => m.frame).filter(Boolean));
