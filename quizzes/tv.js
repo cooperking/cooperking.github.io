@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='20296f32c1'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='85acbb14e4'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('20296f32c1'));
+if(q===l.search)l.replace(to('85acbb14e4'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A television worked by a remote: letters and figures on the page that the arrows and OK type with, for any box, and what every arrow press does.
@@ -30,7 +30,7 @@ function after_(v,k,set,most=12000,fresh=false){
   if(fresh)v+=' ';return v+(!v||/[ \-]$/.test(v)?k.toUpperCase():k.toLowerCase());
 }
 // ---- Whole words that begin with what is typed: the names of the people here, then the list in words.js. Nothing about the question is looked at
-let asked=false;const list=()=>{if(QZ.words||asked)return;asked=true;const s=document.createElement('script');s.src='words.js?v=20296f32c1';s.onload=()=>show();s.onerror=()=>{asked=false;s.remove()};document.head.append(s)};
+let asked=false;const list=()=>{if(QZ.words||asked)return;asked=true;const s=document.createElement('script');s.src='words.js?v=85acbb14e4';s.onload=()=>show();s.onerror=()=>{asked=false;s.remove()};document.head.append(s)};
 const SMALL=/^(of|the|and|in|a|on|with|da|de|le|by)$/,LOUD=/^(bbc|nasa|et|u2)$/,titled=t=>t.split(' ').map((w,i)=>LOUD.test(w)?w.toUpperCase():i&&SMALL.test(w)?w:w.replace(/^.|-./g,c=>c.toUpperCase())).join(' ');
 const bare=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'');
 let flat_=null;const flat=()=>flat_||=!QZ.words?null:[...QZ.words.flatMap(l=>l.map((t,i)=>({t,b:bare(t),i}))).reduce((m,x)=>{const y=m.get(x.b);if(!y||y.i>x.i)m.set(x.b,x);return m},new Map()).values()];
@@ -91,17 +91,19 @@ function open(o,wait=0){
   box=make('div');box.id='pad';box.setAttribute('role','dialog');box.setAttribute('aria-label','Your answer');box.innerHTML='<div class="pad-top"><p class="pad-of"></p><div class="pad-box"><div class="pad-text"><span></span><b></b><i></i><span></span></div><em role="status"></em><input autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div></div>';if(now.set==='words'&&now.offer!==false)$q('.pad-top').classList.add('two'),$q('.pad-top').append(offers());
   box.addEventListener('click',press);$q('input').inputMode=k==='words'||k==='clock'?'text':'decimal';$q('input').setAttribute('aria-label',i.getAttribute('aria-label')||'Your answer');
   box.classList.toggle('over',!!o.over);box.append(make('div'));if(o.over)document.body.append(box);else o.before.before(box);document.body.classList.add('padded');document.body.classList.toggle('pad-over',!!o.over);list();
-  draw();if(wait)still(wait);start();return true;
+  {const f=first_();if(f)f.style.visibility=''}draw();if(wait)still(wait);start();return true;
 }
 // For a moment after they come up by themselves the letters take no presses, so that one meant for something else isn't typed
 function still(ms){hold=Date.now()+ms;box?.classList.add('wait');setTimeout(()=>{if(Date.now()>=hold-20)box?.classList.remove('wait')},ms)}
 function draw(k){
   const e=board(now.set,{done:'Done',back:kindOf(at())==='words',own:native(),skip:now.skip});if(native()){const b=key('own','TV keyboard','side pad-own');b.style.gridArea=FIGURES[now.set]?`4/${now.set==='year'?6:5}`:'4/9';e.append(b)}box.lastElementChild.replaceWith(e);show();if(k)$q(`[data-k="${k}"]`)?.focus();
 }
+// What the page says over the box for whoever was first to buzz. It stands over the letters while they are up, and goes when the answer does
+const first_=()=>{const i=at();return i?.closest('#sheet')?document.querySelector('#sheet .b-first'):null};
 // The highlight starts on Done when there is an answer already, so that a press too many changes nothing. An answer that was left half typed is gone on with
 function start(){(at()?.value.trim()&&!now.unfinished?$q('[data-k=done]'):$q(FIGURES[now.set]?FIGURES[now.set].ages?'[data-k="19_"]':'[data-k="5"]':'[data-k=L]'))?.focus({preventScroll:true})}
 function show(){
-  const i=at();if(!box||!i)return;const v=i.value,k=now.set,p=FIGURES[k]?.pick,c=p&&parts(v,k).p,b=$q('.pad-box b'),n=now.name?.()||'',d=$q('[data-k=done]'),t=now.done?.(v.trim())||(v.trim()?'Done':'Skip');
+  const i=at();if(!box||!i)return;const v=i.value,k=now.set,p=FIGURES[k]?.pick,c=p&&parts(v,k).p,b=$q('.pad-box b'),n=now.name?.()||first_()?.textContent||'',d=$q('[data-k=done]'),t=now.done?.(v.trim())||(v.trim()?'Done':'Skip');
   if(b.textContent!==v){b.textContent=v;$q('.pad-text').scrollLeft=1e6}if($q('input')!==document.activeElement||$q('input').value!==v)$q('input').value=v;
   const [pre,,,post]=$q('.pad-text').children;pre.textContent=i.dataset.pre||'';post.textContent=i.dataset.post||'';const of=$q('.pad-of');if(of.textContent!==n)of.textContent=n;of.hidden=!n;
   if(p)for(const x of $q('.pad-pick').children)x.setAttribute('aria-pressed',c?x.dataset.k===c:k==='year'&&x.dataset.k==='AD');if(d.textContent!==t)d.textContent=t;d.classList.toggle('none',!v.trim());
@@ -129,7 +131,7 @@ const ahead=()=>{const p=$q('.pad-pick');return p&&now.set==='clock'&&!p.querySe
 function shut(){
   if(!box)return null;const o={i:at(),now,ago:Date.now()-last,by:typedBy};box.remove();box=now=null;fresh=false;hold=0;last=0;typedBy='';document.body.classList.remove('padded','pad-over','pad-alone');return o;
 }
-function finish(){const o=shut();if(o?.i)o.now.finish?.(o.i,!!o.i.value.trim())}
+function finish(){const f=first_(),o=shut();if(f&&o?.i)f.style.visibility='hidden';if(o?.i)o.now.finish?.(o.i,!!o.i.value.trim())}
 // Whether the box they are for is still there to be typed in
 function check(){if(!box)return false;if(!at())return false;show();return true}
 // For a page with one question and no quiz round it: OK in a box brings the letters up over the page, and the arrows keep to them. o: then() what has the highlight afterwards, last(box, what is in it) the last button's words, ended(box, whether there is anything in it) true when it has seen to what comes next, skip() the words on the button for the next question and skipped() what that does

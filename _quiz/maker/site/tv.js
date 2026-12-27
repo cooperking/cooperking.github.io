@@ -83,17 +83,19 @@ function open(o,wait=0){
   box=make('div');box.id='pad';box.setAttribute('role','dialog');box.setAttribute('aria-label','Your answer');box.innerHTML='<div class="pad-top"><p class="pad-of"></p><div class="pad-box"><div class="pad-text"><span></span><b></b><i></i><span></span></div><em role="status"></em><input autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div></div>';if(now.set==='words'&&now.offer!==false)$q('.pad-top').classList.add('two'),$q('.pad-top').append(offers());
   box.addEventListener('click',press);$q('input').inputMode=k==='words'||k==='clock'?'text':'decimal';$q('input').setAttribute('aria-label',i.getAttribute('aria-label')||'Your answer');
   box.classList.toggle('over',!!o.over);box.append(make('div'));if(o.over)document.body.append(box);else o.before.before(box);document.body.classList.add('padded');document.body.classList.toggle('pad-over',!!o.over);list();
-  draw();if(wait)still(wait);start();return true;
+  {const f=first_();if(f)f.style.visibility=''}draw();if(wait)still(wait);start();return true;
 }
 // For a moment after they come up by themselves the letters take no presses, so that one meant for something else isn't typed
 function still(ms){hold=Date.now()+ms;box?.classList.add('wait');setTimeout(()=>{if(Date.now()>=hold-20)box?.classList.remove('wait')},ms)}
 function draw(k){
   const e=board(now.set,{done:'Done',back:kindOf(at())==='words',own:native(),skip:now.skip});if(native()){const b=key('own','TV keyboard','side pad-own');b.style.gridArea=FIGURES[now.set]?`4/${now.set==='year'?6:5}`:'4/9';e.append(b)}box.lastElementChild.replaceWith(e);show();if(k)$q(`[data-k="${k}"]`)?.focus();
 }
+// What the page says over the box for whoever was first to buzz. It stands over the letters while they are up, and goes when the answer does
+const first_=()=>{const i=at();return i?.closest('#sheet')?document.querySelector('#sheet .b-first'):null};
 // The highlight starts on Done when there is an answer already, so that a press too many changes nothing. An answer that was left half typed is gone on with
 function start(){(at()?.value.trim()&&!now.unfinished?$q('[data-k=done]'):$q(FIGURES[now.set]?FIGURES[now.set].ages?'[data-k="19_"]':'[data-k="5"]':'[data-k=L]'))?.focus({preventScroll:true})}
 function show(){
-  const i=at();if(!box||!i)return;const v=i.value,k=now.set,p=FIGURES[k]?.pick,c=p&&parts(v,k).p,b=$q('.pad-box b'),n=now.name?.()||'',d=$q('[data-k=done]'),t=now.done?.(v.trim())||(v.trim()?'Done':'Skip');
+  const i=at();if(!box||!i)return;const v=i.value,k=now.set,p=FIGURES[k]?.pick,c=p&&parts(v,k).p,b=$q('.pad-box b'),n=now.name?.()||first_()?.textContent||'',d=$q('[data-k=done]'),t=now.done?.(v.trim())||(v.trim()?'Done':'Skip');
   if(b.textContent!==v){b.textContent=v;$q('.pad-text').scrollLeft=1e6}if($q('input')!==document.activeElement||$q('input').value!==v)$q('input').value=v;
   const [pre,,,post]=$q('.pad-text').children;pre.textContent=i.dataset.pre||'';post.textContent=i.dataset.post||'';const of=$q('.pad-of');if(of.textContent!==n)of.textContent=n;of.hidden=!n;
   if(p)for(const x of $q('.pad-pick').children)x.setAttribute('aria-pressed',c?x.dataset.k===c:k==='year'&&x.dataset.k==='AD');if(d.textContent!==t)d.textContent=t;d.classList.toggle('none',!v.trim());
@@ -121,7 +123,7 @@ const ahead=()=>{const p=$q('.pad-pick');return p&&now.set==='clock'&&!p.querySe
 function shut(){
   if(!box)return null;const o={i:at(),now,ago:Date.now()-last,by:typedBy};box.remove();box=now=null;fresh=false;hold=0;last=0;typedBy='';document.body.classList.remove('padded','pad-over','pad-alone');return o;
 }
-function finish(){const o=shut();if(o?.i)o.now.finish?.(o.i,!!o.i.value.trim())}
+function finish(){const f=first_(),o=shut();if(f&&o?.i)f.style.visibility='hidden';if(o?.i)o.now.finish?.(o.i,!!o.i.value.trim())}
 // Whether the box they are for is still there to be typed in
 function check(){if(!box)return false;if(!at())return false;show();return true}
 // For a page with one question and no quiz round it: OK in a box brings the letters up over the page, and the arrows keep to them. o: then() what has the highlight afterwards, last(box, what is in it) the last button's words, ended(box, whether there is anything in it) true when it has seen to what comes next, skip() the words on the button for the next question and skipped() what that does
