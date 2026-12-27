@@ -10,6 +10,9 @@ John's arrangement (27 December 2026): developers who each look after their own 
 | Manager, the live quiz | playing, running, television | those three developers | the head agent |
 | Manager, questions and games | questions, making | those two developers | the head agent |
 | Manager, service and release | service; the proof, the tests, publishing; that reviews are done | that developer | the head agent |
+| Reviewer | reading every change before it goes live, and going through the whole for security, privacy, and use by everybody; has written none of it | the developers and managers | the head agent |
+| Creative lead | games and moments that bring people together; everybody's ideas | everybody | the head agent |
+| Planner | the business, the apps, the law, what it costs | everybody | the head agent |
 | Developer | the files `owners.json` gives them, and no others | | their manager |
 
 `python3 team/who.py FILE…` says whose a file is, which tests go with it and whether it needs the long proof. With no names it takes whatever your copy has changed.
@@ -22,9 +25,14 @@ John's arrangement (27 December 2026): developers who each look after their own 
 4. A change in somebody else's file is asked for, through the managers: what is needed, why, and by when. The owner makes it, or says yes to yours.
 5. The developer pushes to the hub, small and whole, and reports to the manager.
 6. The manager checks the report against the change (the test fails without it, the picture shows it), and tells the head agent it is ready.
-7. The manager for service and release says whether it can go out. The head agent publishes, looks at the live page, and tells John.
+7. The reviewer reads the change: is it right, is it plain, can it be used to do harm, does it lose anything? Notes go to the developer, who mends or answers them. A fault John reported, in pages only, may go live first and be read straight after.
+8. The manager for service and release says whether it can go out. The head agent publishes, looks at the live page, and tells John.
 
 **A now job goes live by itself**, as soon as it is proved: not with a batch, and not behind tests that have nothing to do with it. Pages only: the tests `who.py` names. With the long proof: start the proof first and do the rest while it runs.
+
+## Ideas
+
+Everybody has part of each round for their own ideas, about a fifth of it, once their job is done. An idea goes to the creative lead in three lines: what happens, who smiles, what it would take. It carries the name of whoever had it, and they lead the work if John chooses it. A small one that makes a screen warmer or plainer needs no permission but the owner's and the reviewer's.
 
 ## The committee
 
@@ -32,12 +40,14 @@ The three managers keep one board. They write to each other when a job touches t
 
 ## Reviews
 
-At the end of every round, in `REVIEWS.md`: each manager reviews their developers, and the head agent the managers. Four things are measured, from the board and the git log and not from impressions:
+At the end of every round, in `REVIEWS.md`: each manager reviews their developers, and the head agent the managers. Five things are measured, from the board and the git log and not from impressions:
 
 1. **Faults that got to John** in their area since the last review, and which test should have caught each.
 2. **Fixes that lasted**: did any come back, or break something else?
 3. **Time** from being given a job to its being ready, against what was said.
 4. **Whether their report was true**: what was said to be tested was tested, and what wasn't is said.
+
+5. **What they gave beyond the job**: an idea, help to somebody else, a fault found outside their own files.
 
 Each review ends with one thing to do differently, and the next review begins by saying whether it was done. The same thing missed twice: the brief is rewritten, or the area goes to somebody else. The head agent is reviewed too, by the committee.
 
@@ -46,7 +56,7 @@ Each review ends with one thing to do differently, and the next review begins by
 John, 27 December 2026: "we also need to do performance reviews, regular catch-ups and generally have an understanding that we are on the same page for ambitions of what we are producing and the future of this work".
 
 - After each round of work, a catch-up: what went live, what didn't, what he is asked to decide. Short.
-- Every Sunday, a longer one: he reviews the head agent by the same four measures, and what comes next is agreed. It is written in `REVIEWS.md`.
+- Every Sunday, a longer one: he reviews the head agent by the same measures, and what comes next is agreed. It is written in `REVIEWS.md`.
 - `AMBITION.md` says what is being made and for whom: his words, kept apart from what is only inferred. Every brief is held against it, and it changes only when he says so.
 
 ## What everybody keeps to
