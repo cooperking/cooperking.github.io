@@ -1,0 +1,41 @@
+// A quizmaster's own link opens the quiz it is for, and nothing else that quizmaster has: node maker/tests/ownlink.mjs [part of a name]. The service's own code with objects and storage that are only here. It needs no server
+import './cloudflare.mjs';
+import fs from 'node:fs';
+let bad = 0; const same = (a, b, t) => { const v = JSON.stringify(a) === JSON.stringify(b); console.log(v ? 'ok ' : 'NO ', t, v ? '' : `${JSON.stringify(a)} and not ${JSON.stringify(b)}`); if (!v) bad++; };
+globalThis.WebSocketRequestResponsePair ||= class {};
+const { default: worker, Desk, Quiz } = await import('data:text/javascript;base64,' + Buffer.from(fs.readFileSync(new URL('../worker/worker.js', import.meta.url), 'utf8').replace(/'\.\/([\w-]+)\.js'/g, (m, n) => `'${new URL(`../worker/${n}.js`, import.meta.url)}'`)).toString('base64'));
+function world() {
+  const objects = new Map(), env = {}, space = Kind => ({ idFromName: n => n, get: n => { const k = Kind.name + n; if (!objects.has(k)) { const map = new Map(); objects.set(k, Object.assign(new Kind({ storage: { async get(k) { return Array.isArray(k) ? new Map(k.filter(x => map.has(x)).map(x => [x, structuredClone(map.get(x))])) : structuredClone(map.get(k)); }, async put(k, v) { for (const [x, y] of typeof k === 'string' ? [[k, v]] : Object.entries(k)) map.set(x, structuredClone(y)); }, async delete(k) { for (const x of [k].flat()) map.delete(x); }, async list({ prefix }) { return new Map([...map].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k, structuredClone(v)])); }, async getAlarm() { return 1; }, async setAlarm() {}, async deleteAlarm() {}, async deleteAll() { map.clear(); } }, getWebSockets: () => [], setWebSocketAutoResponse() {}, getWebSocketAutoResponseTimestamp: () => null, waitUntil() {} }, env), { map })); } return objects.get(k); } });
+  env.DESK = space(Desk); env.QUIZ = space(Quiz);
+  const ask = async (method, p, body, key) => { const r = await worker.fetch(new Request('https://x.example' + p, { method, headers: { 'cf-connecting-ip': '1.1.1.1', ...(key ? { authorization: 'Bearer ' + key } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }), env, { waitUntil() {} }); return [r.status, await r.json().catch(() => null)]; };
+  const w = { ask, desk: env.DESK.get('desk'), quiz: t => ({ title: t, me: 'Ivy', theme: 'party', rounds: [{ id: 'rnd00001', name: 'One', q: [{ t: 'Q of ' + t, a: 'SECRET ' + t, p: 1 }] }] }) };
+  // A device that has opened its home page: signed in, with the keys it holds sent along, as the page does
+  w.home = async (d, link) => { if (link) { const [, o] = await ask('POST', '/api/signin', { quiz: link.code, key: link.key }); d.token = o.token; } const [, me] = await ask('POST', '/api/me', { add: [...(link ? [link] : []), ...(d.keys || [])] }, d.token); d.keys = me.quizzes.map(q => ({ code: q.code, key: q.key })); return me.quizzes.map(q => [q.title, q.role === 'main' ? 'main' : 'round']); };
+  w.make = async (d, t) => { const [s, o] = await ask('POST', '/api/new', { quiz: w.quiz(t) }, d.token); d.keys = [{ code: o.code, key: o.key }, ...(d.keys || [])]; return o; };
+  w.maker = async n => { const d = { token: (await w.desk.admit(n)).token, keys: [] }; await w.desk.keep(n, { maker: true }); return d; };
+  w.guest = async (q, n) => { const [, o] = await ask('POST', '/api/masters?code=' + q.code, { op: 'add', n, email: '' }, q.key), m = o.masters.at(-1); await ask('POST', '/api/masters?code=' + q.code, { op: 'give', round: 'rnd00001', to: m.id }, q.key); return { code: q.code, key: m.key }; };
+  return w;
+}
+const TESTS = {
+  async 'somebody makes a quiz after coming by their link, and whoever gave it tries every key and token there is'() {
+    const w = world(), ivy = await w.maker('ivy@example.com'), q = await w.make(ivy, 'Ivy’s'), link = await w.guest(q, 'Sam'), sam = {}; same(await w.home(sam, link), [['Ivy’s', 'round']], 'Sam opens his link and sees the round he was given'); const own = await w.make(sam, 'Sam’s'); same((await w.home(sam)).sort(), [['Ivy’s', 'round'], ['Sam’s', 'main']], 'he makes one of his own, and his page has both');
+    const spy = {}; same(await w.home(spy, link), [['Ivy’s', 'round']], 'Ivy opens the link she gave him: only the round'); const l = [ivy.token, spy.token, q.key, link.key, ...ivy.keys.map(k => k.key), ...spy.keys.map(k => k.key)], got = []; for (const k of l) { got.push((await w.ask('GET', '/api/quiz?code=' + own.code, null, k))[0]); got.push(JSON.stringify((await w.ask('GET', '/api/me', null, k))[1]).includes(own.code)); } same([...new Set(got)], [403, false], 'and nothing she holds opens his quiz or shows it');
+    same((await w.home({}, link)), [['Ivy’s', 'round']], 'on another device his link opens the round'); same((await w.ask('GET', '/api/quiz?code=' + own.code, null, own.key))[1].quiz.rounds[0].q[0].a, 'SECRET Sam’s', 'his own quiz is as he made it');
+  },
+  async 'the other way round: whoever made the quiz opens the link first, with her own keys on that device'() {
+    const w = world(), ivy = await w.maker('ivy@example.com'), q = await w.make(ivy, 'Ivy’s'), two = await w.make(ivy, 'Another'), link = await w.guest(q, 'Sam'); await w.home({ keys: ivy.keys }, link); const sam = {}; same(await w.home(sam, link), [['Ivy’s', 'round']], 'Sam gets his round, and not the quiz itself or her others'); same([sam.keys.some(k => k.key === q.key || k.key === two.key), (await w.ask('GET', '/api/quiz?code=' + two.code, null, sam.token))[0]], [false, 403], 'nor any key of hers');
+  },
+  async 'what the version before stored under a link'() {
+    const w = world(), ivy = await w.maker('ivy@example.com'), q = await w.make(ivy, 'Ivy’s'), link = await w.guest(q, 'Sam'), m = (await w.ask('GET', '/api/quiz?code=' + q.code, null, q.key))[1].masters[0], sam = {}; await w.home(sam, link); const other = await w.maker('x@example.com'), own = await w.make(other, 'Sam’s');
+    // His own quiz, and the main key of hers, as they lie there. His device has the keys that its page wrote down
+    await w.desk.keep(`link:${q.code}:${m.id}`, { add: { code: own.code, key: own.key } }); await w.desk.keep(`link:${q.code}:${m.id}`, { add: { code: q.code, key: q.key } }); sam.keys.push({ code: own.code, key: own.key });
+    const spy = {}, first = await w.home(spy, link); same(first, [['Ivy’s', 'round']], 'the link shows the round and nothing else that lies there'); const mine = await w.make(spy, 'Bait'); same((await w.home(spy)).sort(), [['Bait', 'main'], ['Ivy’s', 'round']], 'nor does it come along when that sign-in makes a quiz of its own'); same([(await w.ask('GET', '/api/me', null, spy.token))[1].quizzes.some(x => x.code === own.code), mine.code !== own.code], [false, true], 'whatever is tried');
+    same((await w.home(sam)).sort(), [['Ivy’s', 'round'], ['Sam’s', 'main']], 'the device that has the keys has both, with nothing to press'); same((await w.home(sam)).sort(), [['Ivy’s', 'round'], ['Sam’s', 'main']], 'and the next time');
+  },
+  async 'two links on one device, and coming back'() {
+    const w = world(), ivy = await w.maker('ivy@example.com'), a = await w.make(ivy, 'First'), b = await w.make(ivy, 'Second'), la = await w.guest(a, 'Sam'), lb = await w.guest(b, 'Sam'), sam = {}; await w.home(sam, la); same((await w.home(sam, lb)).sort(), [['First', 'round'], ['Second', 'round']], 'a second link adds its round to the first'); same((await w.home(sam)).sort(), [['First', 'round'], ['Second', 'round']], 'the next time too'); same([await w.home({}, la), await w.home({}, lb)], [[['First', 'round']], [['Second', 'round']]], 'and each link opens its own');
+    const mari = await w.maker('mari@example.com'), own = await w.make(mari, 'Mari’s'); mari.keys.push(la); same((await w.home(mari)).sort(), [['First', 'round'], ['Mari’s', 'main']], 'somebody with an address is as before'); same((await w.ask('GET', '/api/me', null, mari.token))[1].email, 'mari@example.com', 'and stays who she is');
+  }
+};
+for (const [n, f] of Object.entries(TESTS)) if (n.includes(process.argv[2] || '')) { console.log('--', n); try { await f(); } catch (e) { same(String(e.stack || e).slice(0, 600), '', 'it stopped'); } }
+console.log(bad ? `FAILED: ${bad}` : 'All passed'); process.exit(bad ? 1 : 0);

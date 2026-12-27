@@ -12,6 +12,8 @@ import * as Rooms from './rooms.js';
 const OWNER = '689cce617949e78265032dabf67aeb64323a4dfe1c757e1e9a31222239dbc656';
 const FIRST = { salt: 'aecd9b84eac3da347295e7a0f20277c3', hash: 'df216d7252dd5ca3e6c6c32b5d5012814a0ae8313e84124e525624cb652d027a' };
 const FILMS = 'W1siMDEiLCAiUm9hZCB0byBQZXJkaXRpb24iLCAyMDAyLCAiSW4gdGhlIHJhaW46IOKAnEnigJltIGdsYWQgaXTigJlzIHlvdeKAnSJdLCBbIjAyIiwgIlNhdmluZyBQcml2YXRlIFJ5YW4iLCAxOTk4LCAiVGhlIGxhbmRpbmcgY3JhZnQ6IENhcHRhaW4gTWlsbGVy4oCZcyBzaGFraW5nIGhhbmQiXSwgWyIwMyIsICJNYW5jaGVzdGVyIGJ5IHRoZSBTZWEiLCAyMDE2LCAiUmFuZGkgYW5kIExlZSBpbiB0aGUgc3RyZWV0Il0sIFsiMDQiLCAiTWlzc2lzc2lwcGkgQnVybmluZyIsIDE5ODgsICJBbmRlcnNvbiB0YWtlcyBvdmVyIHRoZSBzaGF2ZSBhdCB0aGUgYmFyYmVy4oCZcyJdLCBbIjA1IiwgIlRvIEtpbGwgYSBNb2NraW5nYmlyZCIsIDE5NjIsICLigJxNaXNzIEplYW4gTG91aXNlLCBzdGFuZCB1cC4gWW91ciBmYXRoZXLigJlzIHBhc3Npbmcu4oCdIl0sIFsiMDYiLCAiVW5mb3JnaXZlbiIsIDE5OTIsICLigJxJdOKAmXMgYSBoZWxsIG9mIGEgdGhpbmcsIGtpbGxpbmcgYSBtYW7igJ0iXSwgWyIwNyIsICJXaXRuZXNzIiwgMTk4NSwgIlRoZSBiYXJuIHJhaXNpbmciXSwgWyIwOCIsICJBIE1hbiBmb3IgQWxsIFNlYXNvbnMiLCAxOTY2LCAi4oCc4oCmYnV0IGZvciBXYWxlcyHigJ0iXSwgWyIwOSIsICJTdGFybWFuIiwgMTk4NCwgIuKAnFJlZCBsaWdodCBzdG9wLCBncmVlbiBsaWdodCBnbywgeWVsbG93IGxpZ2h0IGdvIHZlcnkgZmFzdOKAnSJdLCBbIjEwIiwgIlBsYWNlcyBpbiB0aGUgSGVhcnQiLCAxOTg0LCAiVGhlIGxhc3Qgc2NlbmU6IGNvbW11bmlvbiBpbiBjaHVyY2giXSwgWyIxMSIsICJPZiBHb2RzIGFuZCBNZW4iLCAyMDEwLCAiVGhlIGxhc3Qgc3VwcGVyLCB0byBTd2FuIExha2UiXSwgWyIxMiIsICJUaGUgR29kZmF0aGVyIiwgMTk3MiwgIuKAnEnigJltIGdvaW5nIHRvIG1ha2UgaGltIGFuIG9mZmVyIGhlIGNhbuKAmXQgcmVmdXNlLuKAnSJdLCBbIjEzIiwgIlRoZSBTaGF3c2hhbmsgUmVkZW1wdGlvbiIsIDE5OTQsICJBbmR5IHBsYXlzIE1vemFydCBvdmVyIHRoZSBsb3Vkc3BlYWtlcnMiXSwgWyIxNCIsICJPbmx5IFR3byBDYW4gUGxheSIsIDE5NjIsICJBdCB0aGUgbGlicmFyeSwgd2l0aCBMaXogaW4gdGhlIGZsb3dlcmVkIGhhdCJdLCBbIjE1IiwgIlRoZSBOdW7igJlzIFN0b3J5IiwgMTk1OSwgIkRyIEZvcnR1bmF0aTog4oCcWW914oCZbGwgbmV2ZXIgYmUgdGhlIGtpbmQgb2YgbnVuIHlvdXIgY29udmVudCBleHBlY3Rz4oCdIl0sIFsiMTYiLCAiUHN5Y2hvIiwgMTk2MCwgIlRoZSBzaG93ZXIiXSwgWyIxNyIsICJIZWxsIG9yIEhpZ2ggV2F0ZXIiLCAyMDE2LCAiVGhlIFQtQm9uZSBDYWbDqSB3YWl0cmVzcyJdLCBbIjE4IiwgIlRoZSBHcmVlbiBNaWxlIiwgMTk5OSwgIuKAnEnigJltIHRpcmVkLCBib3Nz4oCdIl0sIFsiMTkiLCAiTm8gQ291bnRyeSBmb3IgT2xkIE1lbiIsIDIwMDcsICJUaGUgY29pbiB0b3NzIl0sIFsiMjAiLCAiR29vZEZlbGxhcyIsIDE5OTAsICJJbnRvIHRoZSBDb3BhY2FiYW5hIHRocm91Z2ggdGhlIGtpdGNoZW4iXSwgWyIyMSIsICJUaGUgUmVtYWlucyBvZiB0aGUgRGF5IiwgMTk5MywgIk1pc3MgS2VudG9uIHRha2VzIHRoZSBib29rIGZyb20gU3RldmVucyJdXQ==';
+// Signs out, once, everybody who signed in before a time: address for those who gave one, link for those who came by a link and never did. Each a time in ms, such as Date.UTC(2026, 11, 28), or 0 for nobody. It counts from that time on. A sign-in that doesn't say when it began is from before
+const SIGNED_IN_SINCE = { address: Date.UTC(2026, 12 - 1, 27, 12, 12), link: 0 }, ended = (i, now) => { const t = SIGNED_IN_SINCE[String(i.email).includes('@') ? 'address' : 'link']; return t > 0 && now >= t && !(i.from >= t); };
 const CHUNK = 1500000, FILE_MAX = 40e6, QUIZ_MAX = 300e6, TEXT_MAX = 600000;
 // Limits on what is said and shown during a quiz, in characters or bytes. SHORT: an answer longer than this is stored on its own
 const SHORT = 200, LONG = 12000, TEAM_LONG = 2e6, ALL_LONG = 30e6, FIRST_MAX = 700000, FRAME_MAX = 900000;
@@ -31,6 +33,8 @@ const CORS = {
 };
 // A group's address, how many evenings it keeps, how many questions there are while waiting, and how many names an invitation takes
 const GROUP = /^[a-z0-9]{20}$/, EVENINGS = 60, ICE = 5, GUESTS = 150;
+// The one answer for a picture that isn't there, one that somebody may not see, and one of a quiz that doesn't exist
+const notHere = () => new Response('Not here', { status: 404, headers: { ...CORS, 'cache-control': 'no-store' } });
 const enc = new TextEncoder();
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const sha = async t => hex(await crypto.subtle.digest('SHA-256', enc.encode(t)));
@@ -62,7 +66,7 @@ export class Desk extends DurableObject {
   async later() { if (!await this.ctx.storage.getAlarm()) await this.ctx.storage.setAlarm(Date.now() + 864e5); }
   async alarm() {
     const s = this.ctx.storage, now = Date.now(), hour = Math.floor(now / 36e5), live = new Set(); let more = false;
-    for (const [prefix, old] of [['try:', v => now - v.at > 600000], ['n:', v => v.hour < hour], ['mail:', v => v.until < now], ['in:', v => v.until < now], ['inv:', v => v.until < now || v.left < 1]]) {
+    for (const [prefix, old] of [['try:', v => now - v.at > 600000], ['n:', v => v.hour < hour], ['mail:', v => v.until < now], ['in:', v => v.until < now || ended(v, now)], ['inv:', v => v.until < now || v.left < 1]]) {
       const gone = [];
       for (const [k, v] of await s.list({ prefix })) if (old(v)) gone.push(k); else { more = true; live.add(v.email || v.who); }
       for (let i = 0; i < gone.length; i += 100) await s.delete(gone.slice(i, i + 100));
@@ -103,9 +107,10 @@ export class Desk extends DurableObject {
     return this.admit(email);
   }
   // who: an email address, or 'link:…' for someone who came by a link and hasn't given one
-  async admit(who) {
+  // own: the quiz that a quizmaster's own link is for, with its key
+  async admit(who, own) {
     const token = pick('abcdefghijklmnopqrstuvwxyz0123456789', 40);
-    await this.ctx.storage.put('in:' + await sha(token), { email: who, until: Date.now() + 180 * 864e5 }); await this.later();
+    await this.ctx.storage.put('in:' + await sha(token), { email: who, from: Date.now(), until: Date.now() + 180 * 864e5, ...(own ? { own } : {}) }); await this.later();
     return { token };
   }
   // An invitation signs in whoever opens it, on a few devices, for thirty days. v: 2 for one that is sent to its address and shown to nobody else. One for an address without it isn't taken
@@ -124,7 +129,7 @@ export class Desk extends DurableObject {
   async pause(email) { const m = await this.ctx.storage.get('mail:' + email), now = Date.now(); return { at: (Math.floor(now / 36e5) + 1) * 36e5, ...(m && m.tries < 5 && this.codes(m).some(c => c.until > now + 20000) ? { live: true } : {}) }; }
   async who(token) {
     const s = this.ctx.storage, k = 'in:' + await sha(String(token || '')), i = await s.get(k), now = Date.now();
-    if (!i) return null; if (i.until < now) { await s.delete(k); return null; }
+    if (!i) return null; if (i.until < now || ended(i, now)) { await s.delete(k); return null; }
     // Half a year from the last time it was used, written down once in a while
     if (i.until < now + 150 * 864e5) await s.put(k, { ...i, until: now + 180 * 864e5 });
     return { email: i.email, maker: false, quizzes: [], asked: [], ...await s.get('user:' + i.email) };
@@ -138,6 +143,14 @@ export class Desk extends DurableObject {
     if (change.ask) { u.maker = true; u.asked = [change.ask, ...u.asked.filter(a => a.code !== change.ask.code || a.id !== change.ask.id)].slice(0, 200); }
     await this.ctx.storage.put(k, u);
   }
+  // Puts quizzes in the list of whoever has this sign-in: [{code, key, role: whose key it is}]. A quizmaster's own link ('link:CODE:id') signs in for that quiz alone, so with any other key among them the sign-in becomes a person of its own, with these and the quiz of the link, and nothing else that is stored under it
+  async adds(token, l) {
+    const s = this.ctx.storage, k = 'in:' + await sha(String(token || '')), i = await s.get(k); if (!i) return; const m = this.linked(i.email);
+    if (m && !l.every(q => q.code === m.code && q.role === m.role)) { i.email = 'link:' + pick('abcdefghijklmnopqrstuvwxyz0123456789', 12); await s.put({ [k]: i, ['user:' + i.email]: { maker: true, quizzes: i.own ? [i.own] : [], asked: [] } }); await this.later(); }
+    for (const q of l) await this.keep(i.email, { maker: true, add: { code: q.code, key: q.key } });
+  }
+  // The quiz and the quizmaster that a sign-in by such a link is for
+  linked(who) { const m = /^link:([A-Z]{5}):(.+)$/.exec(who || ''); return m && { code: m[1], role: m[2] }; }
   async note(code, title) { await this.ctx.storage.put('quiz:' + code, { code, title, at: Date.now() }); }
   async drop(code) { await this.ctx.storage.delete('quiz:' + code); }
   async all() { return [...(await this.ctx.storage.list({ prefix: 'quiz:' })).values()].sort((a, b) => b.at - a.at); }
@@ -539,7 +552,7 @@ export class Quiz extends DurableObject {
   }
   async showPhoto(id) {
     const p = await this.store.get('u:' + id), b = p?.size && await this.ctx.storage.get('ub:' + id);
-    if (!b) return new Response('Not here', { status: 404, headers: { ...CORS, 'cache-control': 'no-store' } });
+    if (!b) return notHere();
     return new Response(b, { headers: { ...CORS, 'content-type': p.type, 'cache-control': 'private, max-age=300', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" } });
   }
   async dropPhotos(ids) { if (ids.length) await this.store.delete(ids.flatMap(i => ['u:' + i, 'ub:' + i])); }
@@ -744,7 +757,7 @@ export class Quiz extends DurableObject {
   async one(ev) { const e = (await this.evenings()).find(e => e.id === ev); return e ? { evening: await this.whole(e) } : null; }
   async kept(id) {
     const p = await this.store.get('pt:' + id), b = p && await this.ctx.storage.get('pp:' + id);
-    if (!b) return new Response('Not here', { status: 404, headers: { ...CORS, 'cache-control': 'no-store' } });
+    if (!b) return notHere();
     return new Response(b, { headers: { ...CORS, 'content-type': p.type, 'cache-control': 'private, max-age=300', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" } });
   }
 
@@ -769,7 +782,7 @@ export class Quiz extends DurableObject {
     if (u.pathname === '/keep') return this.keep(req);
     if (u.pathname.startsWith('/kept/')) return this.kept(u.pathname.slice(6));
     if (u.pathname.startsWith('/up/')) return this.keepPhoto(u.pathname.slice(4), req.headers.get('x-token') || '', req);
-    if (!await this.opened_(u.searchParams.get('t'), req.headers.get('x-home'))) return new Response('Not here', { status: 403, headers: { ...CORS, 'cache-control': 'no-store' } });
+    if (!await this.exists() || !await this.opened_(u.searchParams.get('t'), req.headers.get('x-home'))) return notHere();
     return this.give(u.pathname.slice(1), req.headers.get('range'));
   }
   // A link has opened. later: a WebSocket that will take over from a screen already here, and says nothing until then. v: its page says who it is by itself
@@ -2029,7 +2042,7 @@ export default {
         const b = await req.json(), email = mailbox(b.email);
         if (b.invite) { const o = await desk.accept(b.invite); return json(o, o.error ? 403 : 200); }
         // A quizmaster's own link opens without an email. The main quizmaster's doesn't
-        if (b.key) { if (!await desk.few('key:' + ip, 60)) return json({ error: 'wait' }, 429); const role = CODE.test(b.quiz) && await quiz(b.quiz).opens(b.key); return role && role !== 'main' ? json(await desk.admit(`link:${b.quiz}:${role}`)) : json({ error: 'email' }, 403); }
+        if (b.key) { if (!await desk.few('key:' + ip, 60)) return json({ error: 'wait' }, 429); const role = CODE.test(b.quiz) && await quiz(b.quiz).opens(b.key); return role && role !== 'main' ? json(await desk.admit(`link:${b.quiz}:${role}`, { code: b.quiz, key: String(b.key).toLowerCase() })) : json({ error: 'email' }, 403); }
         if (!email) return json({ error: 'email' }, 400);
         if (b.code) { const o = await desk.enter(email, b.code); return json(o, o.error ? 403 : 200); }
         const c = await desk.code(email, ip); if (!c) return json({ error: 'wait', ...await desk.pause(email).catch(() => ({})) }, 429);
@@ -2039,11 +2052,11 @@ export default {
       if (p === '/api/me') {
         const me = await desk.who(key); if (!me) return json({ error: 'in' }, 401);
         if (req.method === 'DELETE') { await desk.leave(key); return json({ ok: true }); }
-        if (req.method === 'POST') for (const q of ((await req.json()).add || []).slice(0, 50)) if (CODE.test(q.code) && await quiz(q.code).opens(q.key)) { await desk.keep(me.email, { maker: true, add: { code: q.code, key: String(q.key).toLowerCase() } }); }
+        if (req.method === 'POST') { const l = []; for (const q of ((await req.json()).add || []).slice(0, 50)) { const role = CODE.test(q.code) && await quiz(q.code).opens(q.key); if (role) l.push({ code: q.code, key: String(q.key).toLowerCase(), role }); } if (l.length) await desk.adds(key, l); }
         const now = await desk.who(key), out = [], card = (c, ...a) => quiz(c).card(...a).catch(() => 'later');
         const [mine, asked] = await Promise.all([Promise.all(now.quizzes.map(q => card(q.code, q.key))), Promise.all(now.asked.map(a => card(a.code, null, a.id, me.email)))]);
-        now.quizzes.forEach((q, i) => { if (mine[i]?.key) out.push({ code: q.code, ...mine[i] }); });
-        if (mine.some(c => !c)) await desk.keep(me.email, { only: now.quizzes.filter((q, i) => mine[i]).map(q => q.key) });
+        const link = /^link:([A-Z]{5}):(.+)$/.exec(now.email); now.quizzes.forEach((q, i) => { if (mine[i]?.key && (!link || q.code === link[1] && mine[i].role === link[2])) out.push({ code: q.code, ...mine[i] }); });
+        if (mine.some(c => !c)) await desk.keep(now.email, { only: now.quizzes.filter((q, i) => mine[i]).map(q => q.key) });
         now.asked.forEach((a, i) => { const c = asked[i]; if (c?.key && !out.some(q => q.code === a.code && q.key === c.key)) out.push({ code: a.code, ...c }); });
         return json({ email: me.email.startsWith('link:') ? '' : me.email, name: out.find(q => q.n)?.n || '', maker: now.maker, quizzes: out });
       }
@@ -2072,7 +2085,7 @@ export default {
         if (typeof b.quiz !== 'object' || (b.quiz.rounds || []).some?.(bent)) return json({ error: 'quiz' }, 400);
         for (let i = 0; i < 20; i++) {
           const c = [0, 1, 2, 3, 4].map(n => pick(n % 2 ? 'AEIOU' : 'BDGHKLMNPRTVZ', 1)).join(''), k = await quiz(c).create(b.quiz);
-          if (k) { const when = +b.quiz.when || 0; if (when && GROUP.test(b.quiz.group)) try { await quiz('group:' + b.quiz.group).coming({ code: c, t: line(b.quiz.title, 80), when, at: Date.now() }); } catch {} if (me) await desk.keep(me.email, { add: { code: c, key: k } }); await desk.note(c, String(b.quiz.title || '').slice(0, 80)); return json({ code: c, key: k }); }
+          if (k) { const when = +b.quiz.when || 0; if (when && GROUP.test(b.quiz.group)) try { await quiz('group:' + b.quiz.group).coming({ code: c, t: line(b.quiz.title, 80), when, at: Date.now() }); } catch {} if (me) await desk.adds(key, [{ code: c, key: k, role: 'main' }]); await desk.note(c, String(b.quiz.title || '').slice(0, 80)); return json({ code: c, key: k }); }
         }
         return json({ error: 'codes' }, 500);
       }

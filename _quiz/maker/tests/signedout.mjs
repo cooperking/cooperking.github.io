@@ -1,0 +1,20 @@
+// The two times that sign people out, once: node maker/tests/signedout.mjs. The service's own Desk with storage that is only here, and a clock that is moved by hand. It needs no server
+import './cloudflare.mjs';
+import fs from 'node:fs';
+let T = Date.UTC(2026, 11, 27, 12), bad = 0; Date.now = () => T; const DAY = 864e5;
+const same = (a, b, t) => { const v = JSON.stringify(a) === JSON.stringify(b); console.log(v ? 'ok ' : 'NO ', t, v ? '' : `${JSON.stringify(a)} and not ${JSON.stringify(b)}`); if (!v) bad++; };
+const text = fs.readFileSync(new URL('../worker/worker.js', import.meta.url), 'utf8').replace(/'\.\/([\w-]+)\.js'/g, (m, n) => `'${new URL(`../worker/${n}.js`, import.meta.url)}'`), OFF = 'const SIGNED_IN_SINCE = { address: 0, link: 0 },';
+// The Desk with the times given, on what was stored before. since: nothing for the file as it is
+const desk = async (map, since, link = 0) => { const { Desk } = await import('data:text/javascript;base64,' + Buffer.from(since === undefined ? text : text.replace(OFF, `const SIGNED_IN_SINCE = { address: ${since}, link: ${link} },`)).toString('base64')); return new Desk({ storage: { async get(k) { return structuredClone(map.get(k)); }, async put(k, v) { for (const [x, y] of typeof k === 'string' ? [[k, v]] : Object.entries(k)) map.set(x, structuredClone(y)); }, async delete(k) { for (const x of [k].flat()) map.delete(x); }, async list({ prefix }) { return new Map([...map].filter(([k]) => k.startsWith(prefix))); }, async getAlarm() { return 1; }, async setAlarm() {} } }, {}); };
+const enter = async (d, email) => (await d.enter(email, await d.code(email, '1.1.1.1'))).token, who = async (d, l) => { const o = []; for (const t of l) o.push((await d.who(t))?.email?.replace(/^link:.*/, 'link') || null); return o; };
+same(text.includes(OFF), true, 'both are off in the file');
+const map = new Map(); let d = await desk(map), l = [await enter(d, 'gran@example.com'), await enter(d, 'mari@example.com'), (await d.admit('link:abcdefghijkl')).token]; await d.keep('gran@example.com', { maker: true, add: { code: 'BABAB', key: 'k' } });
+// One as the version before stored it: it doesn't say when it began
+for (const [k, v] of map) if (v.email === 'mari@example.com' && k.startsWith('in:')) { delete v.from; map.set(k, v); }
+T += 40 * DAY; same(await who(await desk(map), l), ['gran@example.com', 'mari@example.com', 'link'], 'while it is off everybody stays signed in, also those who began before the service wrote down when');
+const S = T + DAY; d = await desk(map, S); same(await who(d, l), ['gran@example.com', 'mari@example.com', 'link'], 'a time that is still to come signs nobody out'); const eve = await enter(d, 'eve@example.com');
+T = S + 1000; same(await who(d, [...l, eve]), [null, null, 'link', null], 'from that time on everybody with an address is out, and somebody who came by a link without one is in'); same(await who(await desk(map), l), [null, null, 'link'], 'and they stay out when the value is taken away again');
+const again = await enter(d, 'gran@example.com'); same([(await d.who(again)).email, (await d.who(again)).quizzes.map(q => q.code)], ['gran@example.com', ['BABAB']], 'signing in again with a code works, and her quizzes are there'); T += 200 * DAY - 60 * DAY; same((await d.who(again)).email, 'gran@example.com', 'a hundred and forty days later too');
+T += 20 * DAY; const m2 = new Map(map); m2.set('in:old', { email: 'joe@example.com', until: T + DAY }); await (await desk(m2, S)).alarm(); same(m2.has('in:old'), false, 'the daily clean-up takes away what no longer counts'); same([...m2.keys()].some(k => k === 'user:gran@example.com'), true, 'and nobody’s quizzes');
+{ const m = new Map(), a = await desk(m), l = [await enter(a, 'gran@example.com'), (await a.admit('link:abcdefghijkl')).token]; const t = T + DAY; T = t + 1; same(await who(await desk(new Map(m), 0, t), l), ['gran@example.com', null], 'the other time is for those who came by a link'); same(await who(await desk(new Map(m), t, t), l), [null, null], 'and both together are for everybody'); }
+console.log(bad ? `FAILED: ${bad}` : 'All passed'); process.exit(bad ? 1 : 0);
