@@ -1114,7 +1114,7 @@ let srT,srL=[];function tellSr(t){if(!t)return;clearTimeout(srT);srL.push(t);$('
 // A new screen in words: the question, its answer and how this team did, or the heading
 function announce(f){
   if(!joined||preview||backs.isOpen()||$('play')?.classList.contains('unfolds'))return;const end=t=>String(t||'').trim();
-  if(f.k==='q'&&f.ans){const crowd=/^(draw|line|likely|poll|rather|knows|fib|show|hunt|dare|share)$/.test(f.y||''),shown=end($('root').querySelector('.kb')?.innerText).replace(/\s*\n\s*/g,', ').slice(0,300),a=crowd?'':end(f.ans.a)||shown,m=end($('root').querySelector('.mine')?.innerText).replace(/\s*\n\s*/g,', ');return tellSr([a?`The answer: ${a.replace(/\.$/,'')}`:shown,m].filter(Boolean).join('. '))}
+  if(f.k==='q'&&f.ans){const crowd=/^(draw|line|likely|poll|rather|knows|fib|show|hunt|dare|share)$/.test(f.y||''),shown=end($('root').querySelector('.kpart')?.innerText).replace(/\s*\n\s*/g,', ').slice(0,300),a=crowd?'':end(f.ans.a)||shown,m=end($('root').querySelector('.mine')?.innerText).replace(/\s*\n\s*/g,', ');return tellSr([a?`The answer: ${a.replace(/\.$/,'')}`:shown,m].filter(Boolean).join('. '))}
   if(f.k==='q')return tellSr(`${f.eg?end(f.eg):`Question ${+f.i+1}`}: ${end(f.t)}${f.m?` (with a ${f.m.k==='pic'?'picture':f.m.k==='sound'?'sound':'clip'})`:''}`);
   if(['intro','win','hal'].includes(f.k))return;tellSr([...$('root').querySelectorAll('h1,h2')].slice(0,2).map(e=>end(e.textContent)).filter(Boolean).join(': '));
 }

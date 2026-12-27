@@ -485,7 +485,7 @@ function render(f,code,by){
       // Between the last vote and the answer there is a moment's drum roll
       const slow_=unfolds(f,land&&!fresh&&old.phase==='vote');if(slow_){o.cls+=' unfolds';noise=''}const until=slow_?0:land&&!fresh&&(old.phase==='vote'||f.beat)&&!un&&!calm.matches?Date.now()+BEAT:on&&!fresh?old.until||0:0,rest=until-Date.now();if(rest>60){o.beat=(rest/1000).toFixed(2);if(f.y==='would'&&f.r?.n)o.drum=f.r.none?`Over to ${f.r.n}`:`${f.r.n} has chosen`;else if(f.beat&&old.phase!=='vote')o.drum=['likely','poll','rather'].includes(f.y)?'Most of you said…':'The\u00a0answer is…';if(land){noise='drum';setTimeout(()=>{if(was.until===until)QZ.fx?.('tada')},BEAT)}}
       Object.assign(was,{until,stage,phase:f.phase,who:f.buzz?.who,call});if(more)noise='pop';else if(turned)noise='swap';if(f.buzz?.who&&f.buzz.who!==old.who)noise='buzz';
-      return{h:page(f.top,`<div class="q ${show?'pic':''} ${clip?'bonus':''} ${ch?'pick':''} ${land?'told':''} ${on?'given':''} ${kh?'kind':''} ${f.y==='sketch'&&f.act?.s===2&&!land?'live':''}" style="--f:${size(text.length+(ch?12:0),!!show||!!kh)};--fl:${size(text.length*1.15,false)};--fp:${kh?24:show?26:ch?(text.length<60?32:26):text.length<30?46:text.length<90?36:text.length<150?30:25}px">${box?shot:clip?spot(show):''}<div class="qt">${head}<div class="tx"><h2>${esc(text)}</h2>${ch?opts(ch,on,land):''}</div></div>${kh?`<div class="kb"><div data-y="${esc(f.y)}" class="kf ${land?'land':fresh||turned?'come':more?'more':''}" data-stage="${stage}">${kh}</div>${land&&kind.told?fly(12):''}</div>`:''}</div>${call&&call===old.call&&!fresh?call.replace('class="call','class="call still'):call||band(on,land,on?!words:!!ch||!!kh,g,!kind?.told)}${on&&f.rid?mine(f.rid,f.i):''}`,o),css};
+      return{h:page(f.top,`<div class="q ${show?'pic':''} ${clip?'bonus':''} ${ch?'pick':''} ${land?'told':''} ${on?'given':''} ${kh?'kind':''} ${f.y==='sketch'&&f.act?.s===2&&!land?'live':''}" style="--f:${size(text.length+(ch?12:0),!!show||!!kh)};--fl:${size(text.length*1.15,false)};--fp:${kh?24:show?26:ch?(text.length<60?32:26):text.length<30?46:text.length<90?36:text.length<150?30:25}px">${box?shot:clip?spot(show):''}<div class="qt">${head}<div class="tx"><h2>${esc(text)}</h2>${ch?opts(ch,on,land):''}</div></div>${kh?`<div class="kpart"><div data-y="${esc(f.y)}" class="kf ${land?'land':fresh||turned?'come':more?'more':''}" data-stage="${stage}">${kh}</div>${land&&kind.told?fly(12):''}</div>`:''}</div>${call&&call===old.call&&!fresh?call.replace('class="call','class="call still'):call||band(on,land,on?!words:!!ch||!!kh,g,!kind?.told)}${on&&f.rid?mine(f.rid,f.i):''}`,o),css};
     }
   }
   return{h:'',css:''};
@@ -548,7 +548,7 @@ function shrink(e,over,min){
 // which come down together until everything is in. What still doesn't fit is drawn smaller, or scrolls on a phone
 // Where an answer doesn't fit on a phone, upright or on its side, the rows above it, the line about who got it and the note give it their room first (crowd)
 function roomy(q,tv,crowd){
-  const h=$1('h2',q),qt=$1('.qt',q),kb=$1('.kb',q),kf=$1('.kf',q),phone=!tv&&innerWidth<=700,set=(e,n,v)=>e.style.setProperty(n,v),wide=()=>h.scrollWidth>h.clientWidth+1;
+  const h=$1('h2',q),qt=$1('.qt',q),kb=$1('.kpart',q),kf=$1('.kf',q),phone=!tv&&innerWidth<=700,set=(e,n,v)=>e.style.setProperty(n,v),wide=()=>h.scrollWidth>h.clientWidth+1;
   q.classList.remove('spill','rolls','light','near','aside');kf.classList.remove('scaled');kf.style.transform=kf.style.width=h.style.width='';set(q,'--k',1);
   const H=q.clientHeight,fig=$1('figure,#spot',q),aside=!fig&&H<340&&q.clientWidth>H*2.2&&!!$1('li,img,svg,.y-pass,.y-letters,.y-bones',kf)&&!$1('.y-wall.y-pics',kf);q.classList.toggle('aside',aside);const stacked=fig&&qt.offsetTop>fig.offsetTop+20,part=H*(stacked?.3:aside?1:$1('.y-lies',kf)&&!q.closest('.unfolds')?phone?.2:.27:.42),px=parseFloat(getComputedStyle(h).fontSize)||30,least=Math.min(1,(tv?24:18)/px);
   for(let k=1;k>least&&(qt.offsetHeight>part||wide());){k=Math.max(least,k*.93);set(q,'--k',k.toFixed(3))}
@@ -667,7 +667,7 @@ function settle(){
   if(main!==watched){ro?.disconnect();watched=main;ro?.observe(main);fitting()}
   unfold(main);const slow=$1('figure.slow',main);QZ.effects?.picture?.(slow,slow&&effect);
   // What an answer has below the edge of a small screen comes into view by itself, unless what matters is at the top
-  const kb=$1('.q.kind.told.rolls>.kb',main);if(kb&&!$1('.y-lies,.y-clues,.y-toss,.y-roll',kb)&&!kb.dataset.seen){kb.dataset.seen=1;setTimeout(()=>{if(kb.isConnected)kb.scrollTo({top:kb.scrollHeight,behavior:calm.matches?'auto':'smooth'})},(parseFloat(main.style.getPropertyValue('--beat'))||0)*1000+3500)}
+  const kb=$1('.q.kind.told.rolls>.kpart',main);if(kb&&!$1('.y-lies,.y-clues,.y-toss,.y-roll',kb)&&!kb.dataset.seen){kb.dataset.seen=1;setTimeout(()=>{if(kb.isConnected)kb.scrollTo({top:kb.scrollHeight,behavior:calm.matches?'auto':'smooth'})},(parseFloat(main.style.getPropertyValue('--beat'))||0)*1000+3500)}
   QZ.how?.play?.(main);
   const go=after,s=noise;after=null;noise='';go?.();if(s)QZ.fx?.(s);
 }

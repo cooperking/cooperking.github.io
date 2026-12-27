@@ -539,6 +539,7 @@ Against a local copy only. Each takes part of a test's name to run just that one
 - `python3 maker/tests/sideways.py [kinds, clues, text]`: a phone held on its side: everything to press, the whole answer and the question above a box are in sight.
 - `still.py` is a player's page that a test feeds itself, without a service, to look at any kind of question in any state and at any size.
 - `python3 maker/tests/turns.py [drawing|two|about|teams|pens|remotes]`: one player up and the others guessing, in a quiz that runs itself, and that nobody else is sent the secret.
+- `python3 maker/tests/keyboard.py`: a phone's own keyboard over the page, with cameras and without: the box and its question stay in sight.
 - `python3 maker/tests/quick.py`: "A quick game now", which offers every ready-made round.
 - `python3 maker/tests/together.py [made|crowd|remote]`: the games everybody plays at once, in a quiz that runs itself.
 - `python3 maker/tests/hand.py`: drawing, two truths and a fib, and clues, in a quiz that a person runs from the controls on a phone.

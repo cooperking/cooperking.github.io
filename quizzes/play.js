@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='99fd128218'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='15e88304a7'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('99fd128218'));
+if(q===l.search)l.replace(to('15e88304a7'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -17,7 +17,7 @@ let ready_=false;const where=k=>F?.guest()&&/^quiz-(team|place|answers)-/.test(k
 
 let U=null,F=null,D=null,A=null,W=null,R=null;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=99fd128218';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=15e88304a7';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -1122,7 +1122,7 @@ let srT,srL=[];function tellSr(t){if(!t)return;clearTimeout(srT);srL.push(t);$('
 // A new screen in words: the question, its answer and how this team did, or the heading
 function announce(f){
   if(!joined||preview||backs.isOpen()||$('play')?.classList.contains('unfolds'))return;const end=t=>String(t||'').trim();
-  if(f.k==='q'&&f.ans){const crowd=/^(draw|line|likely|poll|rather|knows|fib|show|hunt|dare|share)$/.test(f.y||''),shown=end($('root').querySelector('.kb')?.innerText).replace(/\s*\n\s*/g,', ').slice(0,300),a=crowd?'':end(f.ans.a)||shown,m=end($('root').querySelector('.mine')?.innerText).replace(/\s*\n\s*/g,', ');return tellSr([a?`The answer: ${a.replace(/\.$/,'')}`:shown,m].filter(Boolean).join('. '))}
+  if(f.k==='q'&&f.ans){const crowd=/^(draw|line|likely|poll|rather|knows|fib|show|hunt|dare|share)$/.test(f.y||''),shown=end($('root').querySelector('.kpart')?.innerText).replace(/\s*\n\s*/g,', ').slice(0,300),a=crowd?'':end(f.ans.a)||shown,m=end($('root').querySelector('.mine')?.innerText).replace(/\s*\n\s*/g,', ');return tellSr([a?`The answer: ${a.replace(/\.$/,'')}`:shown,m].filter(Boolean).join('. '))}
   if(f.k==='q')return tellSr(`${f.eg?end(f.eg):`Question ${+f.i+1}`}: ${end(f.t)}${f.m?` (with a ${f.m.k==='pic'?'picture':f.m.k==='sound'?'sound':'clip'})`:''}`);
   if(['intro','win','hal'].includes(f.k))return;tellSr([...$('root').querySelectorAll('h1,h2')].slice(0,2).map(e=>end(e.textContent)).filter(Boolean).join(': '));
 }

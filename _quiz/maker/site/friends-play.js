@@ -145,7 +145,7 @@ window.quizFriends=p=>{
   // then a television leaves out the ones that fooled nobody and says how many, and any other screen scrolls. The truth, one's own and the ones that fooled somebody come first
   let fitted='',watched=null;const sizes=window.ResizeObserver?new ResizeObserver(()=>{fit();tight()}):null,watch=q=>{if(watched!==q&&sizes){sizes.disconnect();sizes.observe(watched=q)}};
   function fit(){
-    const l=document.querySelector('#root .y-lies'),kb=l?.closest('.kb');if(!kb||hush())return;const q=kb.closest('.q'),li=[...l.children].filter(e=>!e.matches('.y-hush,.f-n,.f-rest')),B=document.body.classList.contains('f-big'),id=[q.clientWidth,q.clientHeight,innerWidth,li.map(e=>e.textContent).join().length,B].join();if(id===fitted&&l.style.getPropertyValue('--fs'))return;fitted=id;watch(q);
+    const l=document.querySelector('#root .y-lies'),kb=l?.closest('.kpart');if(!kb||hush())return;const q=kb.closest('.q'),li=[...l.children].filter(e=>!e.matches('.y-hush,.f-n,.f-rest')),B=document.body.classList.contains('f-big'),id=[q.clientWidth,q.clientHeight,innerWidth,li.map(e=>e.textContent).join().length,B].join();if(id===fitted&&l.style.getPropertyValue('--fs'))return;fitted=id;watch(q);
     const tv=p.tv,phone=innerWidth<=700,least=(tv?28:phone?17:20)*(B?1.2:1),low=least,most=Math.max(least,Math.min(tv?44:34,innerWidth*.045)),put=(c,s)=>{l.style.setProperty('--fc',c);l.style.setProperty('--fs',Math.round(s)+'px')},in_=()=>kb.scrollHeight<=kb.clientHeight+2;
     q.classList.add('f-lies');q.classList.remove('f-dense','f-more');l.querySelector('.f-rest')?.remove();
     for(const e of li){e.classList.remove('f-gone');e.classList.toggle('f-did',!!e.querySelector('em'));e.classList.toggle('f-wide',phone&&(!!e.querySelector('em')||e.querySelector('b').textContent.length>15))}
@@ -168,7 +168,7 @@ window.quizFriends=p=>{
   // What was said takes the room there is, and the scores and Next stay in sight under it
   function tight(){
     const l=document.querySelector('#f-bar .f-said ul'),s=$('sheet'),q=document.querySelector('#root .q');if(!l)return;if(q)watch(q);l.style.maxHeight='';const least=Math.max(48,(l.querySelector('.f-me')?.offsetHeight||0)+(l.children.length>1?20:2)),low=over=>{if(over>1)l.style.maxHeight=Math.max(least,l.offsetHeight-over)+'px'};
-    low(s.scrollHeight-s.clientHeight);if(q&&innerWidth<=700)low(Math.max(q.scrollHeight-q.clientHeight,q.querySelector('.kb')?q.querySelector('.kb').scrollHeight-q.querySelector('.kb').clientHeight:0));
+    low(s.scrollHeight-s.clientHeight);if(q&&innerWidth<=700)low(Math.max(q.scrollHeight-q.clientHeight,q.querySelector('.kpart')?q.querySelector('.kpart').scrollHeight-q.querySelector('.kpart').clientHeight:0));
   }
   addEventListener('resize',()=>{for(const t of [80,350])setTimeout(()=>{fit();tight()},t)});
   // Whether a line has the most laughs, which earns its writer a point
