@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='d1e980b417'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='aa14995988'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('d1e980b417'));
+if(q===l.search)l.replace(to('aa14995988'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The quizmaster's controls: they move through the running order, and send players one screen at a time.
@@ -962,7 +962,9 @@ function draw(){
   fill('pips',!off&&!hand&&!S.brk&&!S.again.id&&!S.last.ids&&r&&st.some(s=>s.k==='q')&&x.k!=='title'&&x.k!=='ready'?r.q.map((_,i)=>`<button data-q="${i}" aria-label="Question ${i+1}" ${x.k==='q'&&x.i===i?'aria-current="true"':''}>${i+1}</button>`).join(''):'');
   document.body.classList.toggle('roomy',['q','eg','bonus','reveal','stake'].includes(x.k)||['hold','intro','win','board','note','interval'].includes(g.t)||(g.t==='scores'&&lead));
   const grid=g.t==='scores'&&!lead&&!S.brk&&!off&&!S.again.id&&!S.last.ids&&!(hidden_()&&phones);
-  $('grid').hidden=!grid;$('desk').hidden=grid;if(grid)table(g);
+  const other=$('grid').hidden===grid;$('grid').hidden=!grid;$('desk').hidden=grid;if(grid)table(g);
+  // What takes the place of the table, and the table itself, begins at its top
+  if(other)$('grid').scrollTop=$('desk').scrollTop=0;
   fill('who',(S.brk||g.t==='hold'?K.section()+who(g,x):who(g,x)+K.section())+(U?.side(g)||''));
   $('peek').textContent=owed==='right'?'Wrong':owed?'Skip':slimPage.matches&&/^Hide (answer|result)$/.test(peek)?'Hide':peek;$('peek').hidden=!owed&&!peek;$('peek').setAttribute('aria-label',owed?{right:'Wrong',play:`Go on without playing the ${kind(m)}`,reveal:'Go on without revealing',lead:'Go on without the leaderboard'}[owed]||`Skip: ${DO[owed]?.(g,x)||''}`:peek);
   let ex='';
@@ -984,7 +986,7 @@ function draw(){
   $('prank').hidden=busy||g.t!=='interval'||!z.prank?.on;$('prank').textContent=hal?'Fix the screen':'Pretend to restart the quiz';
   $('brk').hidden=!boss||S.brk||g.t==='hold';$('trybtn').hidden=trial||S.p>0;$('whoin').hidden=!K.able;K.line();
   $('pass').hidden=S.brk||g.r===undefined||trial;$('howb').hidden=busy||x.k==='how'||!howFor(g,x,true)||g.t!=='round'&&g.t!=='bonus';$('hows').hidden=off;$('hows').textContent=howsOn()?'Stop explaining each new round':'Explain each new round';
-  $('prev').hidden=S.brk;$('prev').disabled=off||(!S.brk&&!lay&&(S.p===0&&S.i===0||(!boss&&!trial&&S.i===0&&whose(z,P[before_(S.p)])!==role)));
+  $('prev').hidden=S.brk;$('prev').disabled=off||(!S.brk&&!lay&&(first_()||(!boss&&!trial&&S.i===0&&whose(z,P[before_(S.p)])!==role)));
   const to=x.k==='how'?(S.how==='again'?'Back to the question':nx.k==='q'?`Question ${nx.i+1}`:nx.k==='title'?'Start the round':nx.k==='eg'?'Example':nx.k==='stake'?'Choose stakes':'All the questions'):nx&&x.k!=='ready'&&howFor(g,nx)?'How it works':nx?(nx.k==='stake'||nx.k==='q'?`Question ${nx.i+1}`:nx.k==='title'?x.k==='ready'?'Start the round':rname(r):nx.k==='eg'?'Example':nx.k==='all'?'All the questions':'Answers list'):ng?name(ng):'';
   const pass=!trial&&!nx&&ng&&whose(z,ng)!==role;
   const label=owed==='play'?`Play ${kind(m)}`:owed==='reveal'?peek:owed==='lead'?'Show leaderboard':DO[owed]?DO[owed](g,x):g.t==='hold'&&to?'Start the quiz':pass?`Hand over to ${called(whose(z,ng))}`:['Start the round','Back to the question'].includes(to)?to:to?`Next: ${to.length>26?to.slice(0,25)+'…':to}`:trial?'End rehearsal':'The end';
@@ -1136,7 +1138,7 @@ function levelled(g){
 let spares=null;
 async function tieBreak(){
   const l=levelled(P[S.p]);if(!l)return draw();const had=new Set(raw.rounds.flatMap(r=>(r.q||[]).map(q=>q.t)));let i=0;
-  try{spares||=(await(await fetch('library-hownum.json?v=d1e980b417')).json()).q.filter(q=>q.x?.win==='close'&&!q.in).map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}catch{spares=null}
+  try{spares||=(await(await fetch('library-hownum.json?v=aa14995988')).json()).q.filter(q=>q.x?.win==='close'&&!q.in).map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}catch{spares=null}
   // After rounds for children it is one of the easy ones, and not a year
   const kids=l_=>l_.length&&l_.every(r=>(r.q||[]).length&&r.q.every(q=>['zoo','little','school'].includes(q.pack))),easy_=kids(raw.rounds.filter(r=>r.spot!=='tie')),of_=(spares||[]).filter(q=>!had.has(q.t)),plain_=of_.filter(q=>q.lv===1&&q.x.as!=='year'),from=easy_&&plain_.length?plain_:of_,clean_=({lv,...q})=>({n:'',...copy(q),a:safe(()=>kindOf(q).words(q),'')});
   const put_=q=>{const r={...QZ.blankR(R.length),name:'Tie-break',spot:'tie',show:'each',c:4,art:19,q:[q],rules:{now:true,secs:0,speed:false,stake:false,out:false,minus:0,top:l.length}};putIn(r,[{k:'scores',spot:1}],()=>{S.only[r.id]=l.map(t=>t.id)})};
@@ -1474,7 +1476,7 @@ function goPlay(start){save();try{if(start)sessionStorage.setItem('quiz-start-'+
 let toldUp='',waitsFor='';
 function tellUp(){
   if(!inside||parent===window)return;const [g]=here(),a=S.auto,on_=!!a.on&&mine()&&!S.brk&&g.t!=='hold'&&g.t!=='board';
-  const m={running:on_,run:{on:!!a.on,keep:playsHere(),serves,at:S.brk?'brk':['hold','board'].includes(g.t)?g.t:'',paused:!!a.paused,say:on_?$('when').textContent:'',n:on_&&!a.paused&&a.next?Math.max(0,Math.ceil((a.next-tnow())/1000)):0,who:mine()?'':called(turn()),mark:!!a.on&&phones?owing().reduce((n,[id])=>n+unchecked(id),0):0,ready,mix:owed==='mix'?1:0,near:nearly()}},t=JSON.stringify(m);
+  const m={running:on_,run:{on:!!a.on,...(first_()?{first:1}:{}),keep:playsHere(),serves,at:S.brk?'brk':['hold','board'].includes(g.t)?g.t:'',paused:!!a.paused,say:on_?$('when').textContent:'',n:on_&&!a.paused&&a.next?Math.max(0,Math.ceil((a.next-tnow())/1000)):0,who:mine()?'':called(turn()),mark:!!a.on&&phones?owing().reduce((n,[id])=>n+unchecked(id),0):0,ready,mix:owed==='mix'?1:0,near:nearly()}},t=JSON.stringify(m);
   if(t!==toldUp){toldUp=t;parent.postMessage(m,location.origin)}
 }
 const pressed={
@@ -1767,7 +1769,9 @@ function go(p,i=0,fresh){
   // Going on from the last chance closes everything it named
   if(S.last.ids&&p>S.p)for(const id of S.last.ids)S.keep[id]=0;
   if(p<S.p&&phones)R.forEach((r,i)=>{if(S.shut[r.id]===2&&p<at('answers',i))delete S.shut[r.id];if(S.shut['b-'+r.id]===2&&p<at('reveal',i))delete S.shut['b-'+r.id]});
-  if(trial&&!practising&&P[p].r!==undefined)setFlag(TRIED,true);clear();S.on=tnow();const was=S.p,before=turn(),g=P[p];if(P[was].t==='hold'&&p>was)K.started();else K.moved();S.p=S.num=p;S.i=i;S.brk=false;if(was!==p){intro=0;if(S.end<tnow())S.end=0}
+  if(trial&&!practising&&P[p].r!==undefined)setFlag(TRIED,true);clear();S.on=tnow();const was=S.p,before=turn(),g=P[p];
+  // Nothing is paused on the holding page, nor when a quiz begins
+  if(S.auto.paused&&(g.t==='hold'||P[was].t==='hold'))S.auto=own_({key:''});if(P[was].t==='hold'&&p>was)K.started();else K.moved();S.p=S.num=p;S.i=i;S.brk=false;if(was!==p){intro=0;if(S.end<tnow())S.end=0}
   hand=many&&was!==p&&g.r!==undefined&&whose(z,g)!==before?1:0;if(was!==p&&mine()&&plainly(g))lead=true;
   if(many&&!mine()){save();tell({frame:{...top_(),...over(g)}})}
   if(fresh&&!hand&&mine())explain();if(was!==p&&['answers','reveal'].includes(g.t))makeSure(ridOf(g));
@@ -1800,7 +1804,12 @@ function on(sured){
     if(n)return sure(`${n} ${n===1?'answer':'answers'} still to mark`,`${n===1?'It counts':'They count'} as 0 until you’ve marked ${n===1?'it':'them'}. You can also do it later.`,'Mark them now',markOpen,'Hand over anyway','solid',()=>on(true));
   }
   if(S.brk){S.brk=false;return draw()}if(!lastOf())go(S.p,S.i+1,true);else if(S.p<P.length-1)go(after_(S.p),startOf(after_(S.p)),true)}
-function prev(){if($('prev').disabled||ask_('prev'))return;if(S.brk){S.brk=false;return draw()}if(S.how==='again'){S.how='';return draw()}if(S.again.id)return unask();if(S.last.ids){clear();passed.add('last');return draw()}if(S.i>0)go(S.p,S.i-1);else if(S.p>0){const p=before_(S.p);go(p,steps(P[p]).length-1)}}
+// The first screen of a quiz that has begun, which Back doesn't lead out of
+const first_=()=>!S.brk&&S.how!=='again'&&!S.again.id&&!S.last.ids&&!list&&S.i===0&&(S.p===0||P[before_(S.p)].t==='hold');
+function prev(){if($('prev').disabled||first_()||ask_('prev'))return;if(S.brk){S.brk=false;return draw()}if(S.how==='again'){S.how='';return draw()}
+  // From the questions of a round to its title. What has been typed stays, and it is still open. Where the quiz runs itself they have their whole time again when they come back
+  if(list&&!S.again.id&&!S.last.ids){list=false;if(S.auto.on){S.tend=S.tlen=S.tlead=0;S.tfor=''}return draw()}
+  if(S.again.id)return unask();if(S.last.ids){clear();passed.add('last');return draw()}if(S.i>0)go(S.p,S.i-1);else if(S.p>0){const p=before_(S.p);go(p,steps(P[p]).length-1)}}
 let owed='',moved=0,canShow=false;
 function reveal(){const [g,x]=here();if(!canShow||hand||(many&&!mine())||ask_('reveal'))return;disarm();if(x.k==='list'){shown=shown<R[g.r].q.length?shown+1:0}else{shown=shown?0:1;clipAt=0;if(shown&&g.t==='round')shutNow(ridOf(g),x.i)}draw();if(x.k==='list')$('desk').scrollTop=0}
 function extra(){
@@ -1914,7 +1923,7 @@ function choosePerson(here){
 }
 $('pass').onclick=()=>tell({here:true});
 const sure=(h,t,yes,then,no='Cancel',cls='solid',other)=>{$('dlg').innerHTML=`<h2>${h}</h2>${t?`<p>${t}</p>`:''}<div class="acts"><button id="yes" class="${cls}">${yes}</button><button id="no">${no}</button></div>`;$('yes').onclick=()=>{$('dlg').close();then()};$('no').onclick=()=>{$('dlg').close();other?.()};$('dlg').showModal();$(other?'yes':'no').focus()};
-$('reset').onclick=()=>sure('Start the quiz again?','This deletes every score, mark and phone answer. Team names stay.','Delete scores and start again',()=>{S.teams.forEach(t=>{t.p={}});S.marks={};S.reach={};S.pts={};S.left={};S.shut={};S.opts={};S.led={};S.fin={};S.off={};S.words={};S.turns={};S.joker={};S.auto={};S.drop={};S.same={};S.extra={};S.only={};S.on=0;S.keep={};S.again={};S.last={};S.hits={};S.wit={};S.picks={};S.done={};S.seen={};S.tfor='';toldRes={};answers={};times={};tell({clear:true});$('goto').hidden=true;go(0);tidyUp();backUp()},'Cancel','del');
+$('reset').onclick=()=>sure('Start the quiz again?','This deletes every score, mark and phone answer. Team names stay.','Delete scores and start again',()=>{S.teams.forEach(t=>{t.p={}});S.marks={};S.reach={};S.pts={};S.left={};S.shut={};S.opts={};S.led={};S.fin={};S.off={};S.words={};S.turns={};S.joker={};S.auto=S.auto.on===undefined?{}:S.auto.on?own_({key:''}):{on:false};S.drop={};S.same={};S.extra={};S.only={};S.on=0;S.keep={};S.again={};S.last={};S.hits={};S.wit={};S.picks={};S.done={};S.seen={};S.tfor='';toldRes={};answers={};times={};tell({clear:true});$('goto').hidden=true;go(0);tidyUp();backUp()},'Cancel','del');
 // The way home. In the middle of a quiz it first says what happens to the players
 $('home').onclick=e=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey||S.p===0||['win','board'].includes(P[S.p].t)||!mine()||served())return;e.preventDefault();
