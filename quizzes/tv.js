@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='36cec5ebee'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='54a435c888'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('36cec5ebee'));
+if(q===l.search)l.replace(to('54a435c888'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A television worked by a remote: letters and figures on the page that the arrows and OK type with, for any box, and what every arrow press does.
@@ -30,7 +30,7 @@ function after_(v,k,set,most=12000,fresh=false){
   if(fresh)v+=' ';return v+(!v||/[ \-]$/.test(v)?k.toUpperCase():k.toLowerCase());
 }
 // ---- Whole words that begin with what is typed: the names of the people here, then the list in words.js. Nothing about the question is looked at
-let asked=false;const list=()=>{if(QZ.words||asked)return;asked=true;const s=document.createElement('script');s.src='words.js?v=36cec5ebee';s.onload=()=>show();s.onerror=()=>{asked=false;s.remove()};document.head.append(s)};
+let asked=false;const list=()=>{if(QZ.words||asked)return;asked=true;const s=document.createElement('script');s.src='words.js?v=54a435c888';s.onload=()=>show();s.onerror=()=>{asked=false;s.remove()};document.head.append(s)};
 const SMALL=/^(of|the|and|in|a|on|with|da|de|le|by)$/,LOUD=/^(bbc|nasa|et|u2)$/,titled=t=>t.split(' ').map((w,i)=>LOUD.test(w)?w.toUpperCase():i&&SMALL.test(w)?w:w.replace(/^.|-./g,c=>c.toUpperCase())).join(' ');
 const bare=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'');
 let flat_=null;const flat=()=>flat_||=!QZ.words?null:[...QZ.words.flatMap(l=>l.map((t,i)=>({t,b:bare(t),i}))).reduce((m,x)=>{const y=m.get(x.b);if(!y||y.i>x.i)m.set(x.b,x);return m},new Map()).values()];
@@ -187,6 +187,13 @@ function towards(from,k,list){
   }
   return best;
 }
+// Among the things that belong together, such as the words to choose from: up and down go to the next row there is, wherever in it is nearest, and left and right go along the row and on to the next one. Nothing when there is no more that way
+function among(from,k,list){
+  const box=e=>e.getBoundingClientRect(),r=box(from),v=k==='ArrowUp'||k==='ArrowDown',s=k==='ArrowDown'||k==='ArrowRight'?1:-1,mid=q=>(q.left+q.right)/2,l=list.filter(b=>b!==from).map(b=>({b,q:box(b)})),row=(q,z)=>Math.min(q.bottom,z.bottom)-Math.max(q.top,z.top)>Math.min(q.height,z.height)*.5;
+  if(!v){const on=l.filter(x=>row(x.q,r)),to=on.filter(x=>(mid(x.q)-mid(r))*s>4).sort((a,b)=>(mid(a.q)-mid(b.q))*s)[0];if(to||!on.length)return to?.b||null}
+  const all=l.filter(x=>s>0?x.q.top>=r.bottom-6:x.q.bottom<=r.top+6);if(!all.length)return null;const edge=x=>s>0?x.q.top:-x.q.bottom,first=all.reduce((a,b)=>edge(b)<edge(a)-.5?b:a),next=all.filter(x=>row(x.q,first.q));
+  return next.sort(v?(a,b)=>Math.max(0,a.q.left-r.right,r.left-a.q.right)*4+Math.abs(mid(a.q)-mid(r))-Math.max(0,b.q.left-r.right,r.left-b.q.right)*4-Math.abs(mid(b.q)-mid(r)):(a,b)=>(a.q.left-b.q.left)*s)[0].b;
+}
 // Moves the page so that the highlight is on it, with room for its ring
 function sight(e){
   if(!e?.isConnected||e===document.body)return;const room=16;
@@ -213,5 +220,5 @@ function sofa(main,leave){
   addEventListener('scroll',end);main.addEventListener('toggle',()=>setTimeout(end),true);out.focus({preventScroll:true});scrollTo(0,0);setTimeout(end,300);
 }
 if(document.body.classList.contains('tv'))document.addEventListener('focusin',e=>{const t=e.target;sight(t);requestAnimationFrame(()=>{if(document.activeElement===t)sight(t)})});
-Object.assign(QZ,{pad:{keys,open,shut,finish,takes,own,check,state,still,move,words,start,lone,bring:(i,wait)=>!!bring_?.(i,wait),given:i=>i===given,isOpen:()=>!!box,box:()=>box,at:()=>at(),key:()=>now?.key,since:()=>Date.now()-last},towards,sight,sofa});
+Object.assign(QZ,{pad:{keys,open,shut,finish,takes,own,check,state,still,move,words,start,lone,bring:(i,wait)=>!!bring_?.(i,wait),given:i=>i===given,isOpen:()=>!!box,box:()=>box,at:()=>at(),key:()=>now?.key,since:()=>Date.now()-last},towards,among,sight,sofa});
 }

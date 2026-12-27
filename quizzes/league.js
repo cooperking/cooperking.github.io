@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='36cec5ebee'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='54a435c888'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('36cec5ebee'));
+if(q===l.search)l.replace(to('54a435c888'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Leagues: people who play today's quiz each day, wherever they are, and see how the others did. QZ.league keeps what this device knows of them, asks the service about them, and draws them.
@@ -77,7 +77,7 @@ const pickUp=(day,set)=>list().map(x=>x.v?.h).find(h=>h?.d===day&&h.q===set)?.m|
 function played(r){if(!taken(r.day))return Promise.resolve(false);const k=r.x?r.day+'/x':r.kid?`${r.day}/${r.kid}`:r.m.length===5?r.day+'/5':r.day,was=results()[k];if(was?.sent)return Promise.resolve(false);if(!was)store(k,r);return deliver()}
 // Beginning one or joining one takes along whatever has been played this week. A child who has a device of their own takes the five
 async function enter(op,o){const as=QZ.been.who(),n=o.c?5:10,l=Object.entries(results()).filter(([,r])=>!r.kid&&!r.x&&r.m.length===n&&taken(r.day)),x=await ask(op,{...o,...(op==='join'?{w:1}:{}),...(l.length?{rs:l.map(([,r])=>wire(r))}:{})});if(!x.no&&!x.waits)within(as,()=>{for(const [k,r] of l)store(k,{...r,had:1,sent:1})});return x}
-const HERE=()=>location.origin+new URL('.',location.href).pathname.replace('/grifflix/quizzes/','/quizzes/')+'solo.html',link=(l,v='')=>`${HERE()}#l=${l.id}${l.j}${v}`,site=()=>HERE().replace(/solo\.html$/,'');
+const HERE=()=>QZ.home()+'solo.html',link=(l,v='')=>`${HERE()}#l=${l.id}${l.j}${v}`,site=()=>HERE().replace(/solo\.html$/,'');
 // How a day went, as far as this person may know: {person: {s, m, q, a, r, w, b, l}}
 const dayIn=(v,d)=>v&&(d===v.day?v.got:v.days?.[d])||null;
 // This person's result of a day as it was counted, wherever they played it: the first go stands

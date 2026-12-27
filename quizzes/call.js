@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='36cec5ebee'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='54a435c888'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('36cec5ebee'));
+if(q===l.search)l.replace(to('54a435c888'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Cameras and microphones for one quiz. send: puts a message on the quiz's live link. box: where the pictures go.
@@ -13,6 +13,10 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons,only}){
   const esc=QZ.esc,ICE={iceServers:[{urls:'stun:stun.cloudflare.com:3478'}],bundlePolicy:'max-bundle'};
   const mark='quiz-token-'+code;let on=false,linked=false,name='',token='';try{token=sessionStorage.getItem(mark)||''}catch{}
   let id='',people=[],talk={quiet:false,held:[],hidden:[]},tvs={},mic=true,cam=true,pics=true,downAt=0;
+  // shut: the microphone stays closed, as somebody in this room is heard through another phone, or needn't be. unasked: it hasn't been opened, and its button does that
+  let shut=false,unasked=false;
+  // beside: the people in this room, on their places on the call. Nobody's voice is played to somebody who sits next to them
+  let beside=new Set();
   // dry: the month's pictures are nearly used up, so there are voices only. tv: a television, which only watches. silent: its voices come from another device in the room. resting: nothing is received while a clip plays
   let dry=false,tv=false,silent=false,resting=false,muffled=false,n=0;
   const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
@@ -35,7 +39,7 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons,only}){
   const held=()=>!lead()&&(talk.quiet||talk.held.includes(id));
   // While the live link is down a mute can't arrive, so after a few seconds nobody hears this device
   const reach=()=>linked||Date.now()-downAt<8000;
-  const lead=()=>boss()||!!people.find(p=>p.id===id)?.host,heard=()=>mic&&reach()&&!held()&&(boss()||!loud());
+  const lead=()=>boss()||!!people.find(p=>p.id===id)?.host,heard=()=>mic&&!shut&&reach()&&!held()&&(boss()||!loud());
   // ---- Team talk. t: a person's team. q: they are the quizmaster whose turn it is. talk.visit: the team that quizmaster is with
   const self=()=>people.find(p=>p.id===id)||{id,t:tvs[id]||'',tv};
   const hears=(l,s)=>s.q?!!l.q||!talk.visit||l.t===talk.visit:l.tv&&!l.t?false:l.q&&talk.visit?s.t===talk.visit:(s.t||'')===(l.t||'');
@@ -59,7 +63,7 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons,only}){
   async function media(){
     const video=wants.video(chosen.cam),audio=wants.audio(chosen.mic);
     let why;
-    for(const w of [{audio,video},{audio},{video}])try{return await open(w)}catch(e){why=e;if(e.name==='NotAllowedError')break}
+    for(const w of shut?[{video}]:[{audio,video},{audio},{video}])try{return await open(w)}catch(e){why=e;if(e.name==='NotAllowedError')break}
     throw why;
   }
   // Follows a track that is taken away, falls silent or comes back
@@ -254,7 +258,7 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons,only}){
       for(const k of ['a','v','t'])if(g[k]){
         // The service itself takes away a team voice that is no longer for this device
         const lost=k==='t'&&p&&!old&&!shares(p);if(lost){g.t=null;hush(g,'t');continue}
-        if(!p||old||g.dead?.[k]||(k==='v'&&(!pic||!show.has(g.id)))){bye.push(g[k]);g[k]=null;if(k==='v')g.stream=null;else hush(g,k)}
+        if(!p||old||g.dead?.[k]||(k==='v'?!pic||!show.has(g.id):silent||beside.has(g.id))){bye.push(g[k]);g[k]=null;if(k==='v')g.stream=null;else hush(g,k)}
       }
       if(g.dead)g.dead=null;if(!p||old){free(g);got.delete(g.id)}
     }
@@ -263,8 +267,8 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons,only}){
     // What failed before waits its turn, unless its owner has started sending afresh. What isn't missing any more is forgotten
     const short=new Set(),ready=(p,k)=>{short.add(p.id+k);const f=failing.get(p.id+k);return!f||f.at<=now||f.g!==(p.g||0)};
     for(const p of others){const g=got.get(p.id)||{};
-      if(!silent&&talk.ready&&p.live.includes('t')&&!g.t&&shares(p)&&ready(p,'t'))want.push({id:p.id,k:'t',g:p.g||0});
-      if(!silent&&p.live.includes('a')&&!g.a&&(!talk.team||p.live.includes('t')||hears(self(),p))&&ready(p,'a'))want.push({id:p.id,k:'a',g:p.g||0});
+      if(!silent&&!beside.has(p.id)&&talk.ready&&p.live.includes('t')&&!g.t&&shares(p)&&ready(p,'t'))want.push({id:p.id,k:'t',g:p.g||0});
+      if(!silent&&!beside.has(p.id)&&p.live.includes('a')&&!g.a&&(!talk.team||p.live.includes('t')||hears(self(),p))&&ready(p,'a'))want.push({id:p.id,k:'a',g:p.g||0});
       if(pic&&show.has(p.id)&&!g.v&&ready(p,'v'))want.push({id:p.id,k:'v',g:p.g||0,rid:size(p)});
     }
     for(const k of [...failing.keys()])if(!short.has(k))failing.delete(k);
@@ -425,12 +429,12 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons,only}){
   addEventListener('pageshow',e=>{if(e.persisted&&on&&linked){dropPub();dropSub();link()}});
 
   return{
-    // media: with camera and microphone. Without, this device only watches and listens
+    // media: with camera and microphone. Without, this device only watches and listens. shut: the camera alone. silent: the voices come from another screen in the room
     async start(o){
-      name=o.name;tv=!!o.tv;silent=!!o.silent;prime();const me=++turn;
+      name=o.name;tv=!!o.tv;silent=!!o.silent;shut=!!o.shut;unasked=shut;prime();const me=++turn;
       if(o.media){
         // A microphone turned off while the browser is still asking stays off
-        if(!trying||!(stream||camTrack)){trying=false;mic=true;const s=await media();if(me!==turn){s.getTracks().forEach(t=>t.stop());return}take(s)}trying=false;window.quizCalling=true;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch{}usualMic().then(u=>{usual=u});
+        if(!trying||!(stream||camTrack)){trying=false;mic=!shut;const s=await media();if(me!==turn){s.getTracks().forEach(t=>t.stop());return}take(s)}trying=false;window.quizCalling=true;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch{}usualMic().then(u=>{usual=u});
       }else letGo();
       on=true;tries=pubTries=subTries=low=upLow=0;looked=Date.now();await link();
     },
@@ -446,11 +450,16 @@ window.QuizCall=function({code,send,box,loud,boss,changed,buttons,only}){
     // Lets go of everything being received, and asks for it again afterwards
     rest(v){if(resting===v)return;resting=v;if(v){dropSub();draw()}else if(on)sync()},
     rename(v){name=v;tellMe()},
-    mic(){if(lost.mic){refused.mic=0;mic=true;alone(openMic).catch(no('mic',2))}else mic=!mic;apply();tellMe();draw()},cam(){return setCam(!(cam&&camTrack))},pictures(){if(pics&&low>1){low=1;bad=good=0}else pics=!pics;sync();draw()},muffle(v){muffled=v;apply()},
+    mic(){if(lost.mic||unasked&&!micTrack()){refused.mic=0;unasked=false;mic=true;alone(openMic).catch(no('mic',2))}else mic=!mic;apply();tellMe();draw()},
+    // In a room with other screens of the quiz: whether the voices come from another one, whether this microphone has to be closed, and who else is in it
+    room(o){
+      const by=(o.beside||[]).join(),was=[...beside].join();if(!!o.silent!==silent||by!==was){silent=!!o.silent;beside=new Set(o.beside);if(on)sync()}
+      if(!!o.shut!==shut){shut=!!o.shut;if(shut){micRun++;stream?.getTracks().forEach(t=>t.stop());stream=null;lost.mic=false;mic=false;unasked=true;mute()}if(on){apply();tellMe();draw()}}
+    },cam(){return setCam(!(cam&&camTrack))},pictures(){if(pics&&low>1){low=1;bad=good=0}else pics=!pics;sync();draw()},muffle(v){muffled=v;apply()},
     talk:o=>ask('talk',o),draw,
     // Trying devices, choosing them, and bringing someone forward
     preview,unpreview(){if(!on)letGo()},level,devices,use,forward,wake:wakeUp,
-    get state(){const slow=low>1;return{on,mic,cam:seen(),held:held(),quiet:talk.quiet,team:!!talk.team,visit:talk.visit||'',mine:self().t||'',visited:!!talk.team&&!!talk.visit&&self().t===talk.visit&&!self().q,heard:heard()&&!!stream,has:!!stream||lost.mic,pics:pics&&!slow,slow,people,talk,id,quality,simple:low===1,lost:{...lost},deaf,front,speaking,previewing:trying}},
+    get state(){const slow=low>1;return{on,mic,cam:seen(),held:held(),quiet:talk.quiet,team:!!talk.team,visit:talk.visit||'',mine:self().t||'',visited:!!talk.team&&!!talk.visit&&self().t===talk.visit&&!self().q,heard:heard()&&!!stream,has:!shut&&(!!stream||lost.mic||unasked),shut,silent,pics:pics&&!slow,slow,people,talk,id,quality,simple:low===1,lost:{...lost},deaf,front,speaking,previewing:trying}},
     get debug(){return{got,pub,sub,stream,low,upLow,layered,twin:twin?.t,teamLive}}
   };
 };

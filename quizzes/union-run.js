@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='36cec5ebee'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='54a435c888'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('36cec5ebee'));
+if(q===l.search)l.replace(to('54a435c888'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // What brings people together, on the controls: who's coming, someone who would like a team or came late, a team that has gone quiet, what everyone knew between them, and the page that is kept
@@ -91,7 +91,7 @@ window.quizTogether=c=>{
     const every=R.some(r=>r.hid)||qs.length<5?[]:l.filter(t=>qs.every(x=>plain(c.answers()[t.id]?.[x.r.id]?.[x.k]))).map(t=>t.n.trim());return{...(quick?{quick}:{}),...(every.length&&every.length<l.length?{every}:{})};
   }
   const body=()=>({rows:c.rows().map(({n,s,p,x})=>({n,s,p,...(x?{x}:{})})),rounds:chapters(),...facts(),best:choices().filter(x=>x.on).slice(0,MOST).map(x=>({team:x.t.id,q:x.q?.t||'',r:x.rid,i:x.k,...(pic(x.v)?{pic:pic(x.v)}:art(x.v)?{art:x.v}:{v:x.v})}))});
-  const link=()=>new URL('evenings.html',location.href).href.split(/[?#]/)[0]+`#${page.group}/${page.id}`,home=()=>new URL('home.html',location.href).href.split(/[?#]/)[0],alone=z.sides==='people';
+  const link=()=>`${QZ.home()}evenings.html#${page.group}/${page.id}`,home=()=>QZ.home()+'home.html',alone=z.sides==='people';
   const asks=(n,said)=>!n?'':said?`${n} ${alone?n===1?'player':'players':n===1?'team':'teams'} still to say whether ${n===1&&!alone?'its':'their'} answers can go on it.`:'Everyone has been asked whether their answers can go on it.';
   function board(){
     if(!on||!able)return'';const l=c.named(),yes=l.filter(t=>may[t.id]===1).length,no=l.filter(t=>may[t.id]===0).length,o=page?choices():[],wait=l.length-yes-no;refresh();
@@ -117,7 +117,7 @@ window.quizTogether=c=>{
   }
   async function open_(){
     if(!page){if(!on)return;if(c.phones){asking=true;c.tell({party:{ask:1}})}await keep();if(!page)return}
-    const b=$('resbox');b.hidden=false;b.querySelector('iframe').src=link();$('r-say').textContent='';$('r-close').focus();
+    const b=$('resbox');b.hidden=false;b.querySelector('iframe').src=`evenings.html#${page.group}/${page.id}`;$('r-say').textContent='';$('r-close').focus();
   }
   const $=i=>document.getElementById(i),shut=()=>{const b=$('resbox');if(b.hidden)return;b.hidden=true;b.querySelector('iframe').src='about:blank';$('next')?.focus()};
   if($('resbox')){$('r-close').onclick=shut;addEventListener('keydown',e=>{if(e.key==='Escape')shut()});$('r-send').onclick=async()=>{$('r-say').textContent=await pass(line())}}

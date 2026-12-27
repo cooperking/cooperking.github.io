@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='36cec5ebee'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='54a435c888'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('36cec5ebee'));
+if(q===l.search)l.replace(to('54a435c888'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The home page, for everyone: playing on your own, joining with a code, and making a quiz. For someone signed in it has their quizzes too
@@ -16,12 +16,15 @@ const [,LCODE,LKEY]=/^#([A-Z]{5})-([a-z0-9-]{14})$/.exec(location.hash)||[],ASKE
 const GROUP=/^[a-z0-9]{20}$/.test(ASKED.get('group')||'')?ASKED.get('group'):'';
 let look='party',plan=null,me=null;
 const INVITE=/^#in=([a-z0-9]{40})$/.exec(location.hash)?.[1];
-const only=i=>{for(const k of ['opening','signin','front','making'])$(k).hidden=k!==i};
-// Which part the address asks for: the page itself, #signin, or #make
-const part=()=>location.hash==='#make'?'making':location.hash==='#signin'||(LCODE&&!me&&!token())?'signin':'front';
+const only=i=>{for(const k of ['opening','signin','front','making','tvshow'])$(k).hidden=k!==i};
+// The letters of a television whose square was pointed at
+const telly=()=>/^#tv=([A-Za-z]{5})$/.exec(location.hash)?.[1].toUpperCase()||'';
+// Which part the address asks for: the page itself, #signin, #make, or #tv= and a television's letters
+const part=()=>telly()?'telly':location.hash==='#make'?'making':location.hash==='#signin'||(LCODE&&!me&&!token())?'signin':'front';
 function go(h){history.replaceState(null,'',location.pathname+h);route()}
 function route(){
   const p=part();if(p==='signin'&&me&&!me.device)return go('');
+  if(p==='telly'){only('tvshow');const l=me?.quizzes||list();return QZ.telly.offer($('tvshow'),telly(),{mine:l,maker:me?!!me.maker:l.some(q=>!q.n),friends:document.body.dataset.friends==='1',open:show_,quick:()=>{history.pushState(null,'',location.pathname+'#make');route();plan=M.PLANS.find(p=>p.id==='quick');quick()}})}
   if(p==='making'&&me)only('making');else if(p==='front')only('front');
   else{only('signin');needs(p==='making');$('signin').querySelector('h1').textContent=p==='making'?'Make a quiz':LCODE?'Sign in to open your quiz':'Sign in';$('signin').querySelector('.lead').textContent=p==='making'?'You need an invitation from somebody who makes quizzes here, or the password.':LCODE?'We email you six numbers to type here. There’s no password.':'To open quizzes you’ve made. We email you six numbers to type here.'}
   scrollTo(0,0);const f=p==='front'?null:$(p==='making'&&me?'making':'signin').querySelector('h1');if(f&&moved)f.focus({preventScroll:true});
@@ -41,6 +44,8 @@ const five=t=>t.replace(/^.*#/,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 async function join(box,out,raw){
   const t=five(raw);if(t.length===17){location.hash=`${t.slice(0,5)}-${t.slice(5).toLowerCase().replace(/(.{4})(?=.)/g,'$1-')}`;return}
   if(t.length!==5){say(out,'A code is five letters.');return $(box).focus()}
+  // The letters beside the square on a television
+  if(QZ.telly.LETTERS.test(t)){location.hash='tv='+t;return}
   say(out,'Looking for it…');
   try{
     const o=await(await QuizLink.fetch(`${API}/api/exists?code=${t}`)).json();if(o.error==='wait')return say(out,'Too many tries. Wait a minute and try again.');if(o.exists===undefined)throw 0;
@@ -56,7 +61,7 @@ for(const [f,b,o] of [['cf','code','cm'],['cf2','code2','cm2']]){
 $('tjoin').onclick=()=>{const f=$('cf2');f.hidden=!f.hidden;$('tjoin').setAttribute('aria-expanded',!f.hidden);if(!f.hidden)$('code2').focus()};
 
 // ---- Play with friends: whether it is on, asked at most every ten minutes. Then who has played in this device's leagues
-QZ.league.door().then(()=>{const on=QZ.league.friends();if(on!==undefined)document.body.dataset.friends=on?1:0;return QZ.league.refresh()}).then(own);
+QZ.league.door().then(()=>{const on=QZ.league.friends();if(on!==undefined&&document.body.dataset.friends!==String(+on)){document.body.dataset.friends=on?1:0;if(!$('tvshow').hidden)route()}return QZ.league.refresh()}).then(own);
 
 // ---- What this device last played with other people, over the ways in. A person's own quizzes have their cards further down
 const lately=()=>{const b=$('last'),h=QZ.lately.card(list().filter(q=>!q.n).map(q=>q.code));if(b.h!==h){b.h=h;b.innerHTML=h}b.hidden=!h};
@@ -124,7 +129,7 @@ const dlg=$('dlg');
 function dialog(html,then){dlg.innerHTML=html;dlg.showModal();then?.()}
 dlg.onclick=e=>{if(e.target===dlg&&!dlg.querySelector('input,textarea')||e.target.closest('[data-close]'))dlg.close()};
 const tell=t=>dialog(`<p class="lead">${esc(t)}</p><div class="row"><button class="solid" data-close>Close</button></div>`);
-const page=(n,q,x='')=>`${n}.html${x}#${esc(q.code)}-${esc(q.key)}`,here=new URL('./',location.href).href.split(/[?#]/)[0];
+const page=(n,q,x='')=>`${n}.html${x}#${esc(q.code)}-${esc(q.key)}`,here=QZ.home();
 const roundsOf=q=>q.rounds.map(r=>`round ${r.i}${r.name?`, ${r.name}`:''}`),listed=l=>l.length>1?l.slice(0,-1).join('; ')+' and '+l.at(-1):l[0]||'',cap=t=>t[0].toUpperCase()+t.slice(1);
 // When a quiz got to its end, who won and the first three. An older one only has the place it was left at
 const ended=M.ended;
@@ -186,7 +191,7 @@ function mine(){
 // Fills in the cards a few at a time
 async function details(){const l=me.quizzes.filter(q=>q.d===undefined);await Promise.all([0,1,2,3].map(async()=>{for(let q;q=l.shift();)await detail(q)}));mine()}
 async function pass(b,t){const was=b.textContent,o=await M.send(t);if(o==='copied'||o==='sent')b.textContent=o==='copied'?'Copied':'Sent';else if(o===null)dialog(`<h2>Copy this</h2><textarea rows="6" readonly>${esc(t)}</textarea><div class="row"><button data-close>Close</button></div>`);setTimeout(()=>{b.textContent=was},3000)}
-const playersLink=q=>new URL('./',location.href).href.split(/[?#]/)[0]+'#'+q.code;
+const playersLink=q=>QZ.home()+'#'+q.code;
 $('yours').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if('xs'in d){const k=me.quizzes[b.closest('article').dataset.n].key,on=!opened.has(k);on?opened.add(k):opened.delete(k);b.setAttribute('aria-expanded',on);b.nextElementSibling.hidden=!on;return}
@@ -280,8 +285,15 @@ async function offerSame(){
   const e=$('msame');e.innerHTML=`${M.icon({icon:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/>'})}<span><b>The same again, with new questions</b><small>${esc(q.d.z.title)}: the same rounds, look and settings. Ready-made questions change to ones it hasn’t had. The ones you wrote leave a place for new ones.</small></span>`;e.hidden=false;
   e.onclick=()=>{plan={id:'same',same:q,name:'The same again, with new questions.',hint:'The same rounds, look and settings',title:nextName||q.d.z.title,look:q.d.z.theme,set:{plays:M.playing(q.d.z)}};toForm()};
 }
+// A quick game for a television that is waiting: it goes there, and this page to where it is played, with Start at its foot
+async function playNow(b){
+  const o=await QZ.telly.send(QZ.telly.waiting(),b.code);if(!o.ok){QZ.telly.waiting('');return void(location.href=page('edit',b,'?new'))}
+  try{localStorage.setItem('quiz-along-'+b.code,'1');localStorage.setItem('quiz-along-'+b.code+'-chosen','1')}catch{}location.href='./#'+b.code;
+}
+// From a television: a quiz of this person's that runs itself while they play opens where they play it, and any other its controls
+async function show_(q){let z=null;try{z=(await(await fetch(`${API}/api/quiz?code=${q.code}`,{headers:{authorization:'Bearer '+q.key}})).json()).quiz}catch{}if(z&&M.playing(z)&&z.auto?.on){try{localStorage.setItem('quiz-along-'+q.code,'1');localStorage.setItem('quiz-along-'+q.code+'-chosen','1')}catch{}return'./#'+q.code}return page('run',q)}
 const quick=()=>dialog('<div id="libbox"></div><p id="lbs" role="status"></p><div class="row"><button data-close>Cancel</button></div>',()=>{dlg.classList.add('wide');QZ.library.pick($('libbox'),async(r,p)=>{
-  if(making)return;making=true;$('lbs').textContent='Making it…';try{const b=await make(M.begin('quick',p.name,plan.look,[r]));if(b)return void(location.href=page('edit',b,'?new'));$('lbs').textContent='That didn’t work. Try again.'}catch{$('lbs').textContent='That didn’t get through. Try again.'}making=false},
+  if(making)return;making=true;$('lbs').textContent='Making it…';try{const b=await make(M.begin('quick',p.name,plan.look,[r]));if(b)return void(QZ.telly.waiting()?await playNow(b):location.href=page('edit',b,'?new'));$('lbs').textContent='That didn’t work. Try again.'}catch{$('lbs').textContent='That didn’t get through. Try again.'}making=false},
   {title:'Choose something to play',covers:true,only:M.runsItself,add:n=>`Play ${n===1?'this question':`these ${n} questions`}`})});
 $('mback').onclick=()=>{$('plan').hidden=false;$('mf').hidden=true;say('mm','');(plan.same?$('msame'):$('plans').querySelector(`[data-plan="${plan.id}"]`)).focus()};
 // Makes the quiz and puts it in the person's list
@@ -361,13 +373,13 @@ function shown(){
   $('other').onclick=()=>leave('#signin');
 }
 own();lately();QZ.lately.ask().then(x=>{if(x)lately()});try{const t=sessionStorage.getItem('quiz-say');if(t){sessionStorage.removeItem('quiz-say');say('cm',t);say('cm2',t);$('cf2').hidden=false}}catch{}
-const waits=!!(INVITE||LCODE||GROUP||ASKED.get('copy'));if(waits)only('opening');else if(!token()||part()==='front')route();
+const waits=!!(INVITE||LCODE||GROUP||ASKED.get('copy'));if(waits)only('opening');else if(!token()||['front','telly'].includes(part()))route();
 arrive().then(()=>{moved=true;if($('signin').hidden||!$('sm').textContent)route()}).catch(()=>{
   moved=true;if(!token()){only('signin');return say('sm','That didn’t get through. Check your connection and reload the page.')}
   route();$('in_').hidden=true;$('yours').hidden=false;$('ylist').innerHTML='<p>Your quizzes didn’t load. Check your connection. <button type="button" id="retry">Try again</button></p>';$('retry').onclick=()=>location.reload();
 });
-addEventListener('hashchange',()=>{if(['','#make','#signin'].includes(location.hash))return route();location.reload()});
+addEventListener('hashchange',()=>{if(['','#make','#signin'].includes(location.hash)||telly())return route();location.reload()});
 for(const a of document.querySelectorAll('a[href="./"]'))a.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();if(location.hash)history.pushState(null,'',location.pathname);route()});
-addEventListener('popstate',()=>{if(['','#make','#signin'].includes(location.hash))route()});
+addEventListener('popstate',()=>{if(['','#make','#signin'].includes(location.hash)||telly())route()});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 }

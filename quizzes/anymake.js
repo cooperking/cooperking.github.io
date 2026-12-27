@@ -1,15 +1,15 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='36cec5ebee'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='54a435c888'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('36cec5ebee'));
+if(q===l.search)l.replace(to('54a435c888'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The editor's part of playing any time: the choice on the Share page, its settings, and what still stops it from opening
 QZ.anyMake=o=>{
   // o: {code,key,main,Z() the quiz,own(r),radio,theme() its colours,phone,change(what,f) makes a change and saves it,draw(focus) draws the page again}
-  const {esc}=QZ,two=n=>String(n).padStart(2,'0'),link=()=>new URL('./',location.href).href.split(/[?#]/)[0]+'any.html#'+o.code,and=l=>l.length<2?l.join(''):`${l.slice(0,-1).join(', ')} and ${l[l.length-1]}`;
+  const {esc}=QZ,two=n=>String(n).padStart(2,'0'),link=()=>`${QZ.home()}any.html#${o.code}`,and=l=>l.length<2?l.join(''):`${l.slice(0,-1).join(', ')} and ${l[l.length-1]}`;
   let H=null,busy=false,again=false,message=null,failed=false;
   const on=()=>!!o.Z().any?.on,dateBox=ms=>{const d=new Date(ms);return`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`},timeBox=ms=>{const d=new Date(ms);return`${two(d.getHours())}:${two(d.getMinutes())}`};
   const when=ms=>QZ.make.when(ms),roundName=(id,n)=>n||`Round ${o.Z().rounds.findIndex(r=>r.id===id)+1}`;
@@ -41,7 +41,7 @@ QZ.anyMake=o=>{
       const z=o.Z(),a=z.any||{},c=o.theme();
       if(!H)return failed?'<p class="hint" role="status">That didn’t get through. It tries again when you change something, or reload the page.</p>':'<p class="hint" role="status">Checking the questions…</p>';
       const n=H.done+H.playing;
-      return`${H.on?`<div class="ticket" style="--a:${c[0]};--d:${c[1]}"><div><p>${H.shut?'It has closed':'Open now'}</p><p class="ta" style="font-weight:800">${esc(link().replace(/^https?:\/\//,'')).replace(/\/any/,'/<wbr>any')}</p><div class="row"><button data-any="copy">Copy the link</button><a class="btn" data-any="try" href="${esc(link())}" target="_blank" rel="noopener">Try it</a></div></div><div class="qr">${QZ.qr(link())}<span>Scan to play</span></div></div>
+      return`${H.on?`<div class="ticket" style="--a:${c[0]};--d:${c[1]}"><div><p>${H.shut?'It has closed':'Open now'}</p><p class="ta" style="font-weight:800">${esc(link().replace(/^https?:\/\//,'')).replace(/\/any/,'/<wbr>any')}</p><div class="row"><button data-any="copy">Copy the link</button><a class="btn" data-any="try" href="any.html#${esc(o.code)}" target="_blank" rel="noopener">Try it</a></div></div><div class="qr">${QZ.qr(link())}<span>Scan to play</span></div></div>
 ${H.behind?'<p class="hint">You’ve changed the quiz, but something in it isn’t finished, so people still play it as it was.</p>':''}
 <div class="f"><label for="anym">A message to send</label><textarea id="anym" rows="5">${esc(message??invite())}</textarea></div><div class="row"><button class="solid" data-any="send">${o.phone()?'Send it':'Copy the message'}</button></div>
 <div class="sec"><h2>Results</h2><p class="hint">${n?`${H.done} finished${H.playing?`, ${H.playing} part of the way`:''}.${H.check?` ${H.check===1?'1 answer needs':`${H.check} answers need`} you to mark ${H.check===1?'it':'them'}.`:''}`:'Nobody has played yet.'}</p><div class="row"><a class="btn" href="any.html#${o.code}-${o.key}">See the results</a></div></div>`:stops()}

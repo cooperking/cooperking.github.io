@@ -1,15 +1,15 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='36cec5ebee'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='54a435c888'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('36cec5ebee'));
+if(q===l.search)l.replace(to('54a435c888'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Playing on your own: today's quiz, a surprise, a subject, and a challenge sent as a link. The questions are the ready-made ones, and solo.js plays them
 {
 const {esc,art}=QZ,{can,given,told,first}=QZ.solo,{get,put,two,dayId,dateOf,num,some,when}=QZ.been,T=QZ.typed,BOX=document.getElementById('solo'),TV_=document.body.classList.contains('tv');
-const HERE=new URL('.',location.href).pathname.replace('/grifflix/quizzes/','/quizzes/'),ADDRESS=location.origin+HERE+'solo.html';
+const HOME_=QZ.home(),ADDRESS=HOME_+'solo.html';
 const cap=t=>t[0].toUpperCase()+t.slice(1),L=QZ.league;
 
 // ---- The questions, each with an id made from its words
@@ -18,7 +18,7 @@ const idOf=QZ.qid;
 // ALL: the questions there are, {id, pack, q, lv, f, kin}. BY: the same by their ids, and with them the ones that were withdrawn and are still in a day gone by. KEPT: the days that are as the version before this one had them, which carry.mjs puts in days.json: {to: the last of them, ten: each day's, from the first, five: the children's, by their step, or the number of another step that has the same}
 let ALL=null,BY=null,KEPT=null;
 async function load(){
-  if(ALL)return ALL;const [o,kept]=await Promise.all(['library-all.json?v=36cec5ebee','days.json?v=36cec5ebee'].map(async f=>{const r=await fetch(f);if(!r.ok)throw new Error(r.status);return r.json()})),l=[],gone=[];BY=new Map();KEPT=kept;
+  if(ALL)return ALL;const [o,kept]=await Promise.all(['library-all.json?v=54a435c888','days.json?v=54a435c888'].map(async f=>{const r=await fetch(f);if(!r.ok)throw new Error(r.status);return r.json()})),l=[],gone=[];BY=new Map();KEPT=kept;
   for(const [pack,qs] of Object.entries(o))for(const q of qs)if(can(q)){const id=idOf(q);if(!BY.has(id)){const e={id,pack,q,lv:q.lv||2};BY.set(id,e);l.push(e)}}
   for(const {pack,q} of kept.gone){const id=idOf(q);if(!BY.has(id)){const e={id,pack,q,lv:q.lv||2};BY.set(id,e);gone.push(e)}}
   // Questions that ask the same fact, or give each other away, have a word in common in `f`
@@ -553,7 +553,7 @@ function reminder(){
   const on=()=>[...d.querySelectorAll('[data-day][aria-pressed=true]')].map(b=>+b.dataset.day),rule=()=>on().length===7?'RRULE:FREQ=DAILY':`RRULE:FREQ=WEEKLY;BYDAY=${on().map(k=>DAY_[k]).join(',')}`,none=()=>on().length?false:(s.textContent='Choose a day or two first.',true);
   for(const b of d.querySelectorAll('[data-day]'))b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');s.textContent=''};
   // The first of the chosen days at that time
-  const day=()=>{const [h,m]=(i.value||at).split(':').map(Number),t=new Date();t.setHours(h,m,0,0);while(t<=new Date()||!on().includes((t.getDay()+6)%7))t.setDate(t.getDate()+1);return t},stamp=t=>`${t.getFullYear()}${two(t.getMonth()+1)}${two(t.getDate())}T${two(t.getHours())}${two(t.getMinutes())}00`,home_=location.origin+HERE;
+  const day=()=>{const [h,m]=(i.value||at).split(':').map(Number),t=new Date();t.setHours(h,m,0,0);while(t<=new Date()||!on().includes((t.getDay()+6)%7))t.setDate(t.getDate()+1);return t},stamp=t=>`${t.getFullYear()}${two(t.getMonth()+1)}${two(t.getDate())}T${two(t.getHours())}${two(t.getMinutes())}00`,home_=HOME_;
   d.querySelector('[data-google]').onclick=e=>{if(none())return e.preventDefault();const t=day(),z=new Date(+t+6e5);e.currentTarget.href=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Today’s quiz')}&dates=${stamp(t)}/${stamp(z)}&recur=${encodeURIComponent(rule())}&details=${encodeURIComponent(home_)}`;noMore()};
   d.querySelector('[data-ics]').onclick=()=>{
     if(none())return;const t=day(),utc=new Date().toISOString().replace(/[-:]|\.\d+/g,''),l=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Quizzes//Reminder//EN','BEGIN:VEVENT',`UID:quiz-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`,`DTSTAMP:${utc}`,`DTSTART:${stamp(t)}`,'DURATION:PT10M',rule(),'SUMMARY:Today’s quiz',`DESCRIPTION:${home_}`,`URL:${home_}`,'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:PT0M','DESCRIPTION:Today’s quiz','END:VALARM','END:VEVENT','END:VCALENDAR'];
@@ -589,7 +589,7 @@ const APART=[6,6,8,10,10,15,15,20,30,30,60,60,60,120,120,180];
 async function linkUp(code){
   stop();const wear=lookOfDay(dayId()),o=await L.ask('pair',code?{code}:{});if(location.hash!=='#link')return;if(o.leagues&&L.screens().length)return go('',true);
   if(o.no){shell(`<div class="a-msg"><h1 tabindex="-1">Not just now</h1><p>${esc(o.no==='full'?'Too many televisions are being linked at the moment. Try again in a few minutes.':why(o))}</p><button type="button" class="solid">Try again</button><div class="a-two"><button type="button" data-go="">Back</button></div></div>`,wear);const b=BOX.querySelector('.solid');b.onclick=()=>linkUp();return b.focus()}
-  shell(`<div class="a-msg a-pair"><h1 tabindex="-1">Link this ${THIS()}</h1><p>Use a phone that plays the daily quiz already. Point its camera at this. Or press Link a television on the phone’s home page, and type the letters.</p><div class="a-show"><div class="a-qr">${QZ.qr(`${window.QUIZ_HOME?`${window.QUIZ_HOME}solo.html`:ADDRESS}#tv=${o.code}`)||''}</div><p class="a-code" aria-label="${[...o.code].join(' ')}">${[...o.code].map(c=>`<b>${c}</b>`).join('')}</p></div><p role="status">Everybody you play with can then play on it, as themselves, and it counts.</p><div class="a-acts"><button type="button" class="solid" data-done>It’s done</button><button type="button" data-go="">Not now</button></div></div>`,wear);
+  shell(`<div class="a-msg a-pair"><h1 tabindex="-1">Link this ${THIS()}</h1><p>Use a phone that plays the daily quiz already. Point its camera at this. Or press Link a television on the phone’s home page, and type the letters.</p><div class="a-show"><div class="a-qr">${QZ.qr(`${ADDRESS}#tv=${o.code}`)||''}</div><p class="a-code" aria-label="${[...o.code].join(' ')}">${[...o.code].map(c=>`<b>${c}</b>`).join('')}</p></div><p role="status">Everybody you play with can then play on it, as themselves, and it counts.</p><div class="a-acts"><button type="button" class="solid" data-done>It’s done</button><button type="button" data-go="">Not now</button></div></div>`,wear);
   const s=BOX.querySelector('[role=status]'),b=BOX.querySelector('[data-done]'),here=()=>s.isConnected;let n=0;
   const look=async press=>{if(!here())return;const x=await L.ask('pair',{code:o.code});if(!here())return;if(x.leagues&&L.screens().length)return go('',true);if(x.code&&x.code!==o.code)return linkUp(x.code);if(press)s.textContent=x.no?why(x):'Not yet. Say yes on the phone first.'};
   const next=()=>{if(here()&&n<APART.length)setTimeout(async()=>{await look();next()},APART[n++]*1000)};next();b.onclick=()=>look(true);b.focus();

@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='36cec5ebee'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='54a435c888'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('36cec5ebee'));
+if(q===l.search)l.replace(to('54a435c888'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Kinds of question. Each kind is one object that knows how a question of that kind is written, asked, answered, shown and marked.
@@ -15,6 +15,8 @@ const kind=o=>{KINDS.set(o.id,{group:'Answer',phases:['ask'],single:true,...o})}
 const kindOf=q=>KINDS.get(q?.y)||KINDS.get(q?.o?.length?'choice':'text');
 // How far an answer has got, in kinds with more than one thing to do. left(d,v): how many of them have nothing yet. settles(d): for one that only its writer knows is finished, such as an order, ms without a touch after which it is. parts(d): how much there is to do, where left doesn't say, for the time it is given
 const partsOf=(q,stage=1)=>{try{const k=kindOf(q),d=k.ask?k.ask(q,stage):{};return Math.max(1,Math.min(120,+(k.parts?k.parts(d):k.left?k.left(d,''):1)||1))}catch{return 1}},toGo=(q,v)=>{try{const k=kindOf(q);return k.left?Math.max(0,k.left(k.ask(q,1),v)||0):0}catch{return 0}};
+// Whether there is no more to do: each part has something, or there is no room for more. Undefined in kinds that can't tell
+const allSet=(q,v)=>{try{const k=kindOf(q),d=k.ask?k.ask(q,1):{};return k.left?!k.left(d,v):k.fills?!!k.fills(d,v):undefined}catch{return undefined}};
 // How a team did in the parts of a question whose answer is known, in words' reach: {n right, of how many, no: wrong ones chosen as well, all: only all of them score, what, where, near: the words for a guess that won or didn't, at: when it was given}. q: {y,d,r} as on a screen
 const fared=(q,v,me)=>{try{const k=kindOf(q);if(old(q)||!v)return null;const o={};if(k.at)o.at=k.at(q.d,v);if(k.near&&q.r)o.near=k.near(q.d,q.r,me);if(k.did&&q.r){const [n,of,no]=k.did(q.d,q.r,v);Object.assign(o,{n,of,no:no||0,all:!!q.r.all,what:k.what||'',where:k.where?.(q.r)||''})}return o}catch{return null}};
 const copy=o=>o===undefined?undefined:JSON.parse(JSON.stringify(o));
@@ -406,5 +408,5 @@ function lonely(q){
 const sum=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}return(a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)};
 const sumOf=(l,rid,marks)=>{const o=[];for(const t in marks)for(const r of [rid,'b-'+rid])for(const q in marks[t]?.[r])if(marks[t][r][q]!==null&&marks[t][r][q]!==undefined)o.push(`${t}/${r}/${q}#${+marks[t][r][q]}`);for(const t in l)for(const r in l[t])if(!r.startsWith('f-')&&r.replace(/^[vs]-/,'').replace(/^b-/,'')===rid)for(const q in l[t][r])if(l[t][r][q])o.push(`${t}/${r}/${q}=${l[t][r][q]}`);return sum(o.sort().join('\n'))};
 // apart: a kind that only the games with friends have, which nobody chooses for a quiz
-Object.assign(QZ,{partsOf,toGo,fared,qid,sum,sumOf,kind,kinds:()=>[...KINDS.values()].filter(k=>!k.apart),kindOf,GROUPS,ask,tell,stages,phases,marks,points,alone,lonely,won,typed:{right,oneAnswer,gist,plain,near,unlike,matches,perhaps,close,kin,sense,enough,also,whole,typed,same,ways,number,readings,shuffled,digits,some,across,best}});
+Object.assign(QZ,{partsOf,toGo,allSet,fared,qid,sum,sumOf,kind,kinds:()=>[...KINDS.values()].filter(k=>!k.apart),kindOf,GROUPS,ask,tell,stages,phases,marks,points,alone,lonely,won,typed:{right,oneAnswer,gist,plain,near,unlike,matches,perhaps,close,kin,sense,enough,also,whole,typed,same,ways,number,readings,shuffled,digits,some,across,best}});
 }

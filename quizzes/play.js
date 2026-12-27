@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='36cec5ebee'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='54a435c888'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('36cec5ebee'));
+if(q===l.search)l.replace(to('54a435c888'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -15,9 +15,9 @@ let code='',last='',lastY='',first=true,frame=null,muted=false,ws=null,keep=[],m
 // A second tab in a game with friends is somebody else, who is known by what that tab keeps
 let ready_=false;const where=k=>F?.guest()&&/^quiz-(team|place|answers)-/.test(k)?sessionStorage:localStorage,store={get(k){try{return JSON.parse(where(k).getItem(k))}catch{return null}},set(k,v){try{where(k).setItem(k,JSON.stringify(v))}catch{}}};
 
-let U=null,F=null,D=null,A=null,W=null;
+let U=null,F=null,D=null,A=null,W=null,R=null;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=36cec5ebee';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=54a435c888';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -26,7 +26,7 @@ function put(f){
   if(Array.isArray(f.pics)&&!keep.some(i=>i.busy))for(const m of f.pics.slice(0,120)){const u=src(code,m);if(u&&!keep.some(i=>i.src===u)){const i=new Image();i.src=u;keep.push(i)}}
   const joining=first;first=false;
   const c=f.clip?{...f.clip,src:src(code,f.clip.m||{}),kind:f.clip.m?.k}:null;
-  const now=JSON.stringify([f.k,f.at,f.title,f.theme,f.c,f.r,f.i,f.t,f.m,f.am,f.ans,f.items,f.rows,f.h,f.p,f.top,f.back,f.end,f.lines,f.eg,f.pic,f.o,f.last,f.when,f.join,f.how,f.rules,f.words,f.jokes]),part_=JSON.stringify([f.y,f.d,f.r,f.stage,f.phase,f.v,f.act,f.buzz,f.got,f.stake,secret]);
+  const now=JSON.stringify([f.k,f.at,f.title,f.theme,f.c,f.r,f.i,f.t,f.m,f.am,f.ans,f.items,f.rows,f.h,f.p,f.top,f.back,f.end,f.lines,f.eg,f.pic,f.o,f.last,f.when,f.join,f.how,f.rules,f.words,f.jokes]),part_=JSON.stringify([f.y,f.d,f.r,f.stage,f.phase,f.v,f.act,f.back_,f.buzz,f.got,f.stake,secret]);
   if(now===last&&part_!==lastY&&$('root').querySelector('main')){lastY=part_;return again(f,c)}lastY=part_;
   if(now===last){if(f.check&&f.check!==checked){checked=f.check;soundCheck()}sheet();clues(f.clues);yours();return clip(c)}
   setTimeout(callButtons);
@@ -42,10 +42,10 @@ function put(f){
     return quizIntro.start({...f.cfg,theme:f.theme,title:f.title},f.k==='win'?Math.min(from,40):from?Math.min(from,quizIntro.END-quizIntro.PRE+quizIntro.lead(f.cfg).q+1):0,f.k==='win'?f.win:undefined);
   }
   quizIntro.stop();const back=holding();draw(f);
-  $('scb').hidden=f.k!=='hold'||!!preview;
+  $('scb').hidden=f.k!=='hold'||!!preview||!!R?.quiet();
   if(f.k==='list')requestAnimationFrame(()=>{const e=[...document.querySelectorAll('#root .recap li strong')].pop()?.closest('li');if(!e)return;if(!preview)return e.scrollIntoView({block:'nearest'});
     // In the controls only this page scrolls, not the one around it
-    const b=e.getBoundingClientRect();scrollBy(0,b.bottom>innerHeight?b.bottom-innerHeight+12:Math.min(0,b.top))});else scrollTo(0,0);yours();sheet();back();meet();heard_();clip(c);announce(f);announcePart(f);
+    const b=e.getBoundingClientRect();scrollBy(0,b.bottom>innerHeight?b.bottom-innerHeight+12:Math.min(0,b.top))});else scrollTo(0,0);yours();sheet();back();meet();R?.here();heard_();clip(c);announce(f);announcePart(f);
 }
 function draw(f){
   const p=render(view(f),code,fits&&document.body.classList.contains('cams'));
@@ -96,13 +96,16 @@ function layIn(b){const idle=!box;box=b;vid.classList.remove('show');vid.style.c
 function layOff(){box=null;vid.classList.remove('show','over');vid.style.cssText=''}
 vid.addEventListener('playing',()=>{if(box)vid.classList.add('show')});
 quizIntro.setBusy(()=>!!soundOff);
-function hushed(on){muted=on;player.muted=vid.muted=on;call?.muffle(on);$('mute').textContent=on?'Turn sound on':'Turn sound off';callButtons()}
-$('mute').onclick=()=>hushed(!muted);
+// Sound is off when its person turned it off, and in a room where another screen plays it (room.js)
+let off_=false;function hushed(on){off_=on;const q=!!R?.quiet();muted=on||q;player.muted=vid.muted=muted;altered?.mute(muted);call?.muffle(on);$('mute').hidden=q;$('mute').textContent=on?'Turn sound on':'Turn sound off';callButtons()}
+$('mute').onclick=()=>hushed(!off_);
+// This screen has become quiet or not, or may open its microphone or not
+function roomed(){if(!R)return;hushed(off_);call?.room({silent:!R.voices(),shut:!R.open(),beside:R.beside()});if(R.isMic()&&call?.state.on&&call.state.cam&&!call.state.mic)call.mic()}
 // Sound check: half the tune as music, the other half as a film clip
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function closeCheck(){checkRun++;if($('sc').hidden)return;$('sc').hidden=true;vid.pause();vid.onended=ended;appStop();layOff()}
 async function soundCheck(){
-  if(!joined&&!preview)return;
+  if(!joined&&!preview||R?.quiet())return;
   closeCheck();const run=++checkRun,say=t=>{$('sm').textContent=t};
   $('sc').hidden=false;$('sq').hidden=$('sa').hidden=$('sx').hidden=$('st').hidden=true;$('sv').hidden=true;
   say('First, the music…');quizIntro.jingle(1);
@@ -247,10 +250,16 @@ function view(f){
   if(f.k==='q'&&quick&&f.buzz&&!f.buzz.who&&quick.at===f.buzz.id&&!(f.buzz.out||[]).includes(quick.id)&&!able())f={...f,buzz:{...f.buzz,who:quick.n}};
   if(f.k==='q'&&f.y&&able())f={...f,ctx:{me:me?.n||'',mine:my[f.rid]?.[f.i]||'',acting:f.act?isUp(f.rid,f.i):undefined,secret:isUp(f.rid,f.i)&&secret||undefined}};
   if(f.k==='q'&&f.y&&able()&&!f.ans){const q=f.i,vote=f.phase==='vote'&&can('v-'+f.rid,q),k=kindAt(f.rid,q);if(vote)f={...f,voting:true,both:true};else if(k&&takes(k)&&can(f.rid,q)&&f.phase!=='show')f={...f,both:true}}
+  if(TV&&only&&f.k==='hold'&&f.join&&!f.back)f={...f,join:'big',tv:F?.note?.()||' '};
   tapped=able()&&!!f.rid&&!!open(f.rid);if(!tapped)return f;
   if(f.k==='all'&&Array.isArray(f.items))return{...f,items:f.items.map(({o,...x})=>x)};
   return f;
 }
+// A television that shows the quiz: until it begins, how everybody in the room joins, with who is in. By itself while there has been no screen yet
+const waitTv=()=>{if(!TV||!only||!joined||frame)return;const p=render(view({k:'hold',join:true,title:U?.title()||'Quiz',...(typeof U?.look()==='object'?{look:U.look()}:{theme:U?.look()})}),code);document.body.style.cssText=p.css;$('root').innerHTML=p.h;R?.here()};
+$('mhow').onclick=()=>{menu(false);$('tvjoin').firstElementChild.innerHTML=QZ.join.tv(code,{title:frame?.title||U?.title()||'Quiz'});$('tvjoin').hidden=false;$('tvjoin').lastElementChild.focus()};
+$('tvjoin').lastElementChild.onclick=()=>{$('tvjoin').hidden=true;choose()};
+$('mtv').onclick=()=>{menu(false);QZ.telly.ask(code,o=>R?.into(o.room))};
 const about=(r,q)=>`Answer to question ${+q+1}${texts[r]?.[q]?': '+texts[r][q]:''}`;
 const choice=(t,i)=>`<button type="button" data-v="${esc(t)}" aria-pressed="false"><b>${'ABCDEF'[i]}</b><span>${esc(t)}</span></button>`;
 // Turns the choices on a question's screen into buttons
@@ -269,7 +278,7 @@ const fillAll=()=>{for(const i of ['sheet','cs','root'])fill($(i));backs.refresh
 // What this page knows of the moment, for the line that says what to do and for How do I…?
 function moment(){
   const f=frame||{},r=f.rid,q=+f.i,o=r?open(r):null,s=theCall(),list=f.k==='title'||f.k==='all',l=o&&list?Array.from({length:o.k},(_,i)=>i).filter(i=>can(o.id,i)&&takes(kindAt(o.id,i))):[],k=f.k==='q'&&f.y?QZ.kindOf(f):null;
-  return{tv:TV,joined:joined&&!preview,able:able(),alone:people_(),phones:!!f.phones,paper:!f.phones&&!f.aloud,aloud:!!f.aloud,screen:TV&&only,free:!me&&!!f.phones&&!only,k:f.k,how:!!f.how,y:f.y,d:f.d,o:f.o,read:f.read&&!f.eg?f.read:null,eg:!!f.eg&&!/^b-/.test(r||''),ans:!!f.ans,phase:f.phase||'',boxes:!!f.boxes,buzz:!!f.buzz,taken:!!f.buzz?.who,clock:!!f.timer,
+  return{tv:TV,room:TV&&!!R?.others(),joined:joined&&!preview,able:able(),alone:people_(),phones:!!f.phones,paper:!f.phones&&!f.aloud,aloud:!!f.aloud,screen:TV&&only,free:!me&&!!f.phones&&!only,k:f.k,how:!!f.how,y:f.y,d:f.d,o:f.o,read:f.read&&!f.eg?f.read:null,eg:!!f.eg&&!/^b-/.test(r||''),ans:!!f.ans,phase:f.phase||'',boxes:!!f.boxes,buzz:!!f.buzz,taken:!!f.buzz?.who,clock:!!f.timer,
     role:f.act?isUp(r||'',q)?'up':'rest':'',turn:f.act?.s||0,got:!!f.act?.g?.includes(me?.id),guesses:!!k?.hit,waits:!!k?.secret&&!f.act,can:list?l.length>0:!!r&&can(r,q),val:f.y==='higher'?/^[hl]/.test((my[r]?.[q]||'').split(' ')[(f.d?.s||1)-1]||''):!!filled(my[r]?.[q]),knew:!!r&&knows(r,q),left:l.filter(i=>!hersQ(r,i)&&(!(my[r]?.[i]||'').trim()||half[r+'/'+i])).length,wrote:!!r&&hersQ(r,q),maker:as==='main'&&!!frame_(),sealed:!!r&&sealed.has(r+'/'+q),half:!F&&!!r&&(list?l.some(i=>half[r+'/'+i]):!!half[(can('v-'+r,q)?'v-':'')+r+'/'+q]&&(can(r,q)||can('v-'+r,q))),waited:waitedFor(),voting:!!r&&can('v-'+r,q)&&!knows(r,q),vote:!!my['v-'+r]?.[q],togo:parted.get(r+'/'+q)?.n||0,over:over.has(r+'/'+q),sure:parted.has(r+'/'+q),closed:!!o||!!f.timer||kept[r+'/'+q]==='shut',
     rounds:(f.open||[]).some(o=>!/^([vs]-|joker$)/.test(o.id)&&Array.from({length:o.k},(_,i)=>i).some(i=>can(o.id,i)&&takes(kindAt(o.id,i)))),any:Object.keys(my).length>0,owed:able()?backs.count():0,last:!!f.last,call:callable()||!!s,live:!!s,has:!!s?.has,mic:!!s?.mic&&!s?.held,cam:!!s?.cam,team:talkTeam,muted,chat:maySay(),game:F?.help()||null};
 }
@@ -374,7 +383,7 @@ document.addEventListener('click',e=>{
   answer(r,q,b.dataset.v,true);fillAll();
 });
 document.addEventListener('focusout',e=>{const d=(e.target.closest('.yin')||e.target).dataset;if(!d?.r)return;const id=d.r+'/'+d.q;if(F&&writing[id]&&QZ.pad?.key()!==id)wrote(d.r,d.q);else if(waiting[id])send(d.r,d.q)});
-let drawn='',mineOn=false,here=false;
+let drawn='',mineOn=false,here=false,asked1='';
 // Whether a round that isn't on this screen, or in Look back, can be answered
 const elsewhere=()=>backs.any();
 function sheet(){
@@ -387,15 +396,17 @@ function sheet(){
   const list=!!o&&f.k==='all',q=f.k==='q'&&!f.ans,k=q&&f.rid?kindAt(f.rid,f.i):null,voting=q&&f.phase==='vote'&&able()&&can('v-'+f.rid,f.i)&&!!kindAt('v-'+f.rid,f.i),act=q&&f.act&&joined?f.act:null,ours=!!act&&act.team===me?.id;document.body.classList.toggle('inline',list);document.body.classList.toggle('sketched',q&&f.y==='sketch'&&f.act?.s===2);
   if(list){document.querySelectorAll('#root .recap li').forEach((li,i)=>{if(can(o.id,i)&&!li.querySelector('.af,.choose,.yin,.jump'))li.insertAdjacentHTML('beforeend',inList(o.id,i,''))});mount('root');fill($('root'))}
   const tile=$('root').querySelector('.opts.choose'),asks=!!o&&!list&&!tile&&(f.k==='title'?!!f.boxes:q&&can(f.rid,f.i)&&!(ours&&!k)&&!['show','vote'].includes(f.phase)&&(!k||takes(k)||typesIt(f))),one=asks&&f.k==='q';here=asks||list||!!tile||voting;if(tile)fill($('root'));
-  const parts=[harkPart(f),able()&&barred()&&!f.ans?['bar'+(f.bar.n||[]).join(),`<p class="acting">${f.bar.top?'This round is for':'You’re out of this round. Still in:'} ${esc(QZ.typed.some(f.bar.n||[]))}.</p>`]:null,lastPart(f),jokerPart(f),stakePart(f),buzzPart(f),turnPart(f),act&&act.s!==1&&!(ours&&k?.input)&&!(!ours&&k?.secret&&!(only&&secret))?actPart(act,ours):ours&&f.y!=='would'&&innerWidth>=1000&&!matchMedia('(pointer:coarse)').matches?['mind','<p class="acting">If other teams can see this screen, use a phone for this one.</p>']:null,voting?['vote'+f.rid+f.i,field('v-'+f.rid,f.i,kindAt(f.rid,f.i)?.voteInput?'':'Your vote')]:null,!asks?null:one?[JSON.stringify([o.id,f.i,k?.id,opts[o.id]?.[f.i]]),field(o.id,f.i,'')]
+  const parts=[harkPart(f),able()&&barred()&&!f.ans?['bar'+(f.bar.n||[]).join(),`<p class="acting">${f.bar.top?'This round is for':'You’re out of this round. Still in:'} ${esc(QZ.typed.some(f.bar.n||[]))}.</p>`]:null,lastPart(f),jokerPart(f),stakePart(f),buzzPart(f),turnPart(f),act&&act.s!==1&&!(ours&&k?.input)&&!(!ours&&k?.secret&&!(only&&secret))?actPart(act,ours):ours&&f.y!=='would'&&innerWidth>=1000&&!matchMedia('(pointer:coarse)').matches?['mind','<p class="acting">If the others can see this screen, use a phone for this one.</p>']:null,voting?['vote'+f.rid+f.i,field('v-'+f.rid,f.i,kindAt(f.rid,f.i)?.voteInput?'':'Your vote')]:null,!asks?null:one?[JSON.stringify([o.id,f.i,k?.id,opts[o.id]?.[f.i]]),field(o.id,f.i,'')]
     :[JSON.stringify([o.id,o.k,o.only,opts[o.id],Object.values(ks[o.id]||{}).map(x=>x.y)]),`<div class="many ${Object.keys({...opts[o.id],...ks[o.id]}).length?'with':''}" style="--n:${Math.ceil(o.k/2)}">${Array.from({length:o.k},(_,i)=>can(o.id,i)?inList(o.id,i,i+1):'').join('')}</div>`],F?.part(f)||null].filter(Boolean),show=parts.length>0;
+  // A new question takes the highlight back from the row of buttons at the foot, unless it was moved there just now
+  {const k=one||tile||voting?`${f.rid}/${f.i}/${f.phase||''}`:'';if(k&&k!==asked1&&TV&&document.activeElement?.closest?.('#strip')&&Date.now()-touched>1200)document.activeElement.blur();if(k)asked1=k}
   document.body.classList.toggle('boxes',asks&&!one);document.body.classList.toggle('picks',!!tile||one&&!k&&!!opts[o.id]?.[f.i]);
   const big=voting||one&&!!k||parts.some(p=>p[2]);
   const now=show?JSON.stringify(parts.map(p=>p[0])):'';nudge();
   backs.refresh();if(!$('cs').hidden)mount('cs');
   if(now===drawn){mount('sheet');if(easel())shareOut();fill($('sheet'));buzzed();sweep();callButtons();guide();F?.bar();letters();return}
   flush();drawn=now;$('sheet').hidden=!show;$('sheet').classList.toggle('one',one||!asks);document.body.classList.toggle('kinded',big);document.body.classList.toggle('tall',big&&one&&!!k?.tall);
-  $('sheet').innerHTML=parts.map(p=>p[1]).join('');
+  $('sheet').innerHTML=parts.map(p=>p[1]).join('');if(TV&&$('ready')&&!$('ready').disabled&&layer()===document.body)$('ready').focus({preventScroll:true});
   mount('sheet');easel();fill($('sheet'));buzzed();sweep();$('sheet').scrollTop=0;guide();callButtons();F?.bar();shareOut();fitBuzz();
   letters();if($('pre')&&typesIt(f))ready__();else if(one&&!usesKeys&&matchMedia('(hover:hover) and (pointer:fine)').matches&&layer()===document.body&&$('ctl').hidden)$('sheet').querySelector('.af input,.yin input:not([type]),.yin input[type=text]')?.focus({preventScroll:true});
 }
@@ -411,7 +422,7 @@ function easel(){const c=document.body.classList,on=!$('sheet').hidden&&!!$('she
 // Beside the question where the screen is wide and the controls are tall, and under it otherwise
 function shareOut(){
   const c=document.body.classList;c.remove('split','wide','room','squeeze');if(!c.contains('kinded')||c.contains('gal')||c.contains('pad-alone'))return;
-  const s=$('sheet'),W=$('root').clientWidth,H=innerHeight;if(W>620&&W>H*1.05&&(c.contains('draws')||s.scrollHeight>H*.4))c.add('split');
+  const s=$('sheet'),W=$('root').clientWidth,H=innerHeight;if(W>620&&W>H*1.05&&(c.contains('draws')||c.contains('sketched')||s.scrollHeight>H*.4))c.add('split');
   // On a small phone held upright, controls that don't fit get the room of the row above and a lower countdown
   if(!c.contains('split')&&W<=480&&!c.contains('kb')&&s.scrollHeight>s.clientHeight+2)c.add('squeeze');
   // On a phone held sideways, controls that don't fit get more of the width, then the pictures' room as well
@@ -497,7 +508,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-j]');if(
 // When each question was first seen here, kept through a reload
 const openAt=(r,q)=>{const k=`quiz-open-${code}/${r}/${q}`;try{const t=+sessionStorage.getItem(k);if(t)return t;sessionStorage.setItem(k,Date.now())}catch{}return Date.now()};
 const isUp=(r,q)=>!!me&&!!frame?.act&&frame.act.team===me.id&&frame.rid===r.replace(/^v-/,'')&&+frame.i===+q;
-const ctxOf=(r,q)=>({both:true,voting:r.startsWith('v-'),open:openAt(r,q),v:frame?.rid===r.replace(/^v-/,'')&&+frame.i===+q?frame.v:undefined,teams,act:frame?.act,acting:frame?.act?isUp(r,q):undefined,secret:isUp(r,q)&&secret||undefined,ready:readied===r+'/'+q,id:me?.id,buzz:buzzNow,label:about(r,q),tv:TV,small:phoneish(),code,phase:r.startsWith('v-')?'vote':'ask',mine:my[r.replace(/^v-/,'')]?.[q]||'',seed:`${code}/${r}/${q}`,me:me?.n||'',upload,...QZ.tries?.ctx(r,+q,ks[r]?.[q]?.d),...(k_=>k_?.id==='wall'&&!F?{end:()=>{const id=r+'/'+q;over.add(id);if(parted.has(id)||half[id])finish(id,true)}}:{})(kindAt(r,q))});
+const ctxOf=(r,q)=>({both:true,voting:r.startsWith('v-'),open:openAt(r,q),v:frame?.rid===r.replace(/^v-/,'')&&+frame.i===+q?frame.v:undefined,teams,act:frame?.act,acting:frame?.act?isUp(r,q):undefined,secret:isUp(r,q)&&secret||undefined,ready:readied===r+'/'+q,id:me?.id,alone:people_(),buzz:buzzNow,label:about(r,q),tv:TV,small:phoneish(),code,phase:r.startsWith('v-')?'vote':'ask',mine:my[r.replace(/^v-/,'')]?.[q]||'',seed:`${code}/${r}/${q}`,me:me?.n||'',upload,...QZ.tries?.ctx(r,+q,ks[r]?.[q]?.d),...(k_=>k_?.id==='wall'&&!F?{none:'[]',end:()=>{const id=r+'/'+q;over.add(id);if(parted.has(id)||half[id])finish(id,true)}}:{})(kindAt(r,q))});
 if(QZ.tries)QZ.tries.send=o=>ws?.readyState===1&&me?(ws.send(JSON.stringify(o)),true):false;
 // In words, and as it was last put into words when the question itself isn't known here any more: {question: [answer as it is sent, in words]}
 let words_=null;const wordsKey=()=>`quiz-words-${code}`;
@@ -517,7 +528,7 @@ function mount(place){
     if(y){if(!e.contains(y.box))e.querySelector('.yb').replaceWith(y.box);return}
     const vote=r.startsWith('v-');y={x,r,q,sig,v:own(r,q),box:document.createElement('div')};y.box.className='yb';yins.set(id,y);e.querySelector('.yb').replaceWith(y.box);const mine=y;
     // done: there is no room for more, so whoever is writing it has finished
-    const set=(v,done)=>{v=String(v??'').slice(0,12000);if(done&&!vote)setTimeout(()=>{if(half[r+'/'+q])finish(r+'/'+q,true)});if(v===mine.v||yins.get(id)!==mine&&!mine.ending)return;mine.v=v;if(!vote)partly(r,q,k,x.d,v);answer(r,q,v);freshen(document,r,q);nudge();if(place!=='ms')backs.refresh();else setTimeout(()=>{backs.refresh();counted()});counted()},go=f=>{y.h=f(y.box,vote?x.d.v:x.d,y.v,set,ctxOf(r,q))};
+    const set=(v,done)=>{v=String(v??'').slice(0,12000);if(done&&!vote)setTimeout(()=>{if(F)wrote(r,q);else if(half[r+'/'+q])finish(r+'/'+q,true)});if(v===mine.v||yins.get(id)!==mine&&!mine.ending)return;mine.v=v;if(!vote)partly(r,q,k,x.d,v);answer(r,q,v);freshen(document,r,q);nudge();if(place!=='ms')backs.refresh();else setTimeout(()=>{backs.refresh();counted()});counted()},go=f=>{y.h=f(y.box,vote?x.d.v:x.d,y.v,set,ctxOf(r,q))};
     try{go(vote?k.voteInput?.bind(k)||voteList(r.slice(2),q):k.input?.bind(k)||photoInput)}catch(err){console.error(err);y.box.textContent='';go(plainInput)}
     if(!vote&&y.v&&half[r+'/'+q]&&!parted.has(r+'/'+q))partly(r,q,k,x.d,y.v);
     if(at){const f=y.box.querySelectorAll('input,textarea')[at[0]];f?.focus({preventScroll:true});try{f?.setSelectionRange(at[1],at[1])}catch{}}
@@ -666,6 +677,7 @@ function told_(v,h){
   if(!v)return null;const [m,p,g]=v;if(m===null)return{k:'wait',i:WAIT,w:'The quizmaster is looking at it'};
   if(g&&m>0)return{k:m>=1?'yes':'some',i:m===.5?'<b class="half" aria-hidden="true">½</b>':TICK,w:`Taken as ${m>=1?'right':'half right'}${p>0&&p!==1?`: ${points(p)}`:''}`};
   const worth=p>0&&p!==1?`: ${points(p)}`:'',lost=p<0?`: ${points(p)} lost`:'';if(h?.at&&m>0&&m<=1)return{k:'yes',i:TICK,w:`${RIGHT} ${h.at}${p>0?`: ${points(p)}`:''}`};
+  if(h?.near&&m>0&&m<1&&h.near[2])return{k:'some',i:TICK,w:h.near[2]+(p>0?`: ${points(p)}`:'')};
   if(h?.near&&(m===0||m>=1))return m?{k:'yes',i:TICK,w:h.near[0]+worth}:{k:'no',i:CROSS,w:h.near[1]+lost};
   if(h?.of>1&&(h.no||h.all?m<=1:Math.abs(h.n/h.of-m)<.02)){
     const what=h.what?` ${h.what}`:h.where?` ${h.where}`:' right',k=m>=1?'yes':m>0?'some':'no',i=m>=1?TICK:m>0?`<b class="half" aria-hidden="true">${h.n}/${h.of}</b>`:CROSS;
@@ -735,7 +747,7 @@ const blind=()=>callable()&&!TV&&!joined&&!!mineCall()?.how&&mineCall().how!=='o
 function lobby(){
   if($('join').hidden)return;
   // A television is asked how it will be used before anything else
-  const asks=TV&&!way&&!!sort().phones;$('join').classList.toggle('way',asks);$('tvway').hidden=!asks;
+  const asks=TV&&!way&&answers_();$('join').classList.toggle('way',asks);$('tvway').hidden=!asks;
   const t=store.get(`quiz-team-${code}`),alone=people_(),mix=mixed(),byName=alone||mix&&!joined,teamed=!only&&(!!sort().phones||mix),back=!joined&&!edit&&(teamed?!!(t?.n||t?.watch||t?.wait&&person()):!!(mineCall()&&frame));
   known=!joined&&!edit&&!back&&teamed?cameIn&&person()||lastly():'';const ask=teamed&&!back&&!known,some=!alone&&(!mix||joined)&&teams.some(t=>t.n.trim()),how=mineCall()?.how,cam=eyes();
   $('jt').textContent=joined?(alone?'Your name':'Your team'):frame?.k==='interval'?'The quiz':frame?.title||U?.title()||'Quiz';
@@ -749,9 +761,9 @@ function lobby(){
   $('in').textContent=!joined&&starting()&&!TV&&!cam?'Start the quiz':joined?(alone?'Use this name':'Join this team'):cam?'Join with your camera':back?'Go back in':'Join the quiz';
   {const on=!cam&&blind()&&(back||!!known);$('in2').hidden=!cam&&!on;$('in2').dataset.on=on?1:'';$('in2').textContent=on?back?'Go back in with your camera':'Join with your camera':'Join without a camera'}
   $('jc').hidden=!(back&&!only)&&!known&&!(joined&&me);$('jc').textContent=joined?`Stay with ${me?.n}`:known?byName?'Use another name':'Use another team or name':teamed?`Change ${alone||mix?'name':'team'}${callable()?' or camera':''}`:'Change camera';
-  $('jn').hidden=joined;$('jn').textContent=!joined&&starting()&&!TV?'The quiz starts as soon as you’re in.':back&&how==='on'&&callable()?`Your ${mineCall().cam===false?'microphone':mineCall().mic===false?'camera':'camera and microphone'} will come back on.`:cam?'With your camera, everyone sees and hears you. You can turn it on or off later.':'Turn your sound on. You’ll want it.';
+  $('jn').hidden=joined||!TV&&!cam&&!!R?.sits();$('jn').textContent=!joined&&starting()&&!TV?'The quiz starts as soon as you’re in.':back&&how==='on'&&callable()?`Your ${mineCall().cam===false?'microphone':mineCall().mic===false?'camera':'camera and microphone'} will come back on.`:cam?'With your camera, everyone sees and hears you. You can turn it on or off later.':'Turn your sound on. You’ll want it.';
   if(TV&&ask&&!$('tkeys')){const d=document.createElement('div');d.id='tkeys';$('tm').after(d);$('tname').dataset.pad='words';d.append(QZ.pad.keys($('tname'),'Join',()=>named()))}
-  $('jon').hidden=joined||!steers_();
+  $('jon').hidden=joined||!steers_();R?.lobby();{const h=cam&&R?.hint();if(h&&!(back&&how==='on'))$('jn').textContent=h}
   U?.alone();U?.invited();F?.lobby();
 }
 function pickTeam(){if(only||preview||!sort().phones)return;$('tm').textContent='';$('tname').value='';$('join').hidden=false;lobby();if(TV)first_()}
@@ -815,7 +827,7 @@ function gone_(mine){
 }
 let over_=()=>{};
 const first_=()=>(near_&&$('tlist').querySelector('button')||$('tkeys')?.querySelector('.pad button')||$('tname'))?.focus();
-$('here').onclick=()=>take('here');$('away').onclick=()=>take('phones');
+$('here').onclick=()=>take('here');$('here2').onclick=()=>{menu(false);take('here')};$('away').onclick=()=>take('phones');
 $('watch').onclick=()=>{camera=eyes()?'listen':'';me=null;pend='';wants=null;store.set(`quiz-team-${code}`,{watch:1});begin();yours()};
 $('tchange').onclick=()=>pickTeam();$('mleave').onclick=()=>{menu(false);bye_()};
 let was_='',wants=null;
@@ -824,7 +836,7 @@ const enter=j=>{wants=j;if(ws?.readyState===1)ws.send(JSON.stringify({join:{...j
 // Asks for what hasn't been asked yet: a team, then the camera. The controls come first while they're open
 function settleIn(){
   if(!joined||!$('ctl').hidden||teamOpen())return;
-  if(TV&&!way&&sort().phones){$('join').hidden=false;return lobby()}
+  if(TV&&!way&&answers_()){$('join').hidden=false;return lobby()}
   if(!only&&sort().phones&&!me&&!wants&&!A?.waiting()&&!store.get(`quiz-team-${code}`)?.watch&&!mixed())pickTeam();else if(!asked&&callable()){asked=true;pickCall()}
 }
 // ---- Cameras and microphones
@@ -895,17 +907,17 @@ function laterFace(){
 function callButtons(){
   const s=call?.state,live=!!s?.on,room=$('strip').clientWidth||innerWidth,small=room<760,tight=room<(($('cb').hidden?660:780)+(live&&maySay()?230:0)+(markable()?170:0)+($('qm').hidden?0:130))*(TV?1.3*innerWidth/1280:1);document.body.classList.toggle('slim',small);$('strip').classList.toggle('tight',tight);
   laterFace();
-  {const brief=tight&&!!me&&!elsewhere();$('mya').hidden=!mineOn||brief;$('mya2').hidden=!mineOn||!brief}$('mic').hidden=!live||TV||!s.has;const seen_=live&&(s.has||s.cam);$('cam').hidden=TV||!joined||!live&&!callable();$('cam2').hidden=true;$('cam').dataset.ask=seen_?'':1;if(!live)face($('cam'),CAM(true)+(tight?'':'<span>Camera off</span>'));$('cam').setAttribute('aria-label',seen_&&s.cam?'Your camera is on. Turn it off':'Your camera is off. Turn it on');$('pics').hidden=!live;$('talk').hidden=!callable()&&!live;
-  if(TV){$('here').hidden=!joined||way!=='phones'||!frame?.phones;$('away').hidden=way!=='here'||!frame?.phones}
+  {const brief=tight&&!!me&&!elsewhere();$('mya').hidden=!mineOn||brief;$('mya2').hidden=!mineOn||!brief}{const M=live&&R?R.mic():null,b=$('mic');b.hidden=TV||(M?!M.show:!live||!s.has);if(M&&M.show){face(b,MIC(true)+`<span>${esc(small?M.t:M.long)}</span>`);b.classList.remove('live');b.disabled=false;b.setAttribute('aria-label',M.say)}else b.removeAttribute('aria-label')}R?.button();const seen_=live&&(s.has||s.cam);$('cam').hidden=TV||!joined||!live&&!callable();$('cam2').hidden=true;$('cam').dataset.ask=seen_?'':1;if(!live)face($('cam'),CAM(true)+(tight?'':'<span>Camera off</span>'));$('cam').setAttribute('aria-label',seen_&&s.cam?'Your camera is on. Turn it off':'Your camera is off. Turn it on');$('pics').hidden=!live;$('talk').hidden=!callable()&&!live;
+  if(TV){$('here').hidden=!joined||way!=='phones'||!frame?.phones||!!R?.others();$('here2').hidden=!joined||way!=='phones'||!frame?.phones||!R?.others();$('away').hidden=way!=='here'||!frame?.phones}$('mhow').hidden=!TV||!joined||frame?.k==='hold'||!frame?.phones;$('mtv').hidden=TV||!joined||!!preview||!!R?.inside();
   $('react').hidden=!Array.isArray(QZ.REACT)||!QZ.REACT.length;if(!$('react').hidden)face($('react'),`${QZ.REACT[1]?.svg||QZ.REACT[0].svg}${tight&&live&&!$('mic').hidden&&!$('mya').hidden?'':'<span>React</span>'}`);$('react').setAttribute('aria-label','React');
   if(live){
-    face($('mic'),MIC(s.held||!s.mic)+(s.held?(small?'Muted':'Muted by the quizmaster'):(small?'Mic ':'Microphone ')+(s.mic?'on':'off')));$('mic').classList.toggle('live',s.mic&&!s.held);$('mic').disabled=s.held&&as!=='main';if(s.lost?.mic&&!s.held)face($('mic'),MIC(true)+(small?'Mic lost':'Microphone lost: try again'));
+    if(!R?.mic())face($('mic'),MIC(s.held||!s.mic)+(s.held?(small?'Muted':'Muted by the quizmaster'):(small?'Mic ':'Microphone ')+(s.mic?'on':'off')));if(!R?.mic()){$('mic').classList.toggle('live',s.mic&&!s.held);$('mic').disabled=s.held&&as!=='main'}if(s.lost?.mic&&!s.held)face($('mic'),MIC(true)+(small?'Mic lost':'Microphone lost: try again'));
     face($('cam'),CAM(!s.cam)+(tight?'':`<span>${s.cam?'Camera on':'Camera off'}</span>`));
     $('pics').textContent=s.pics?'Hide everyone':'Show everyone';
   }
-  $('talk').textContent=TV?(live?'Choose pictures or voices':'Show everyone on this TV'):!live?'Join the call':s.has||s.cam?'Leave the call':'Turn on your camera and microphone';
+  $('talk').textContent=TV?(live?'Show everyone, or only the quiz':'Show everyone on this TV'):!live?'Join the call':s.has||s.cam?'Leave the call':'Turn on your camera and microphone';
   face($('hb'),tight?'?':'How do I…?');
-  $('slow').hidden=!(live&&(s.slow||s.deaf))&&!muted;$('slow').textContent=live&&s.deaf?(small?'Tap to hear':'Tap to hear everyone'):live&&s.slow?(small?'Show pictures':'Pictures paused, slow connection: show'):small?'Sound off':'Sound is off: turn on';
+  $('slow').hidden=!(live&&(s.slow||s.deaf))&&!off_;$('slow').textContent=live&&s.deaf?(small?'Tap to hear':'Tap to hear everyone'):live&&s.slow?(small?'Show pictures':'Pictures paused, slow connection: show'):small?'Sound off':'Sound is off: turn on';
   {const b=$('cb'),n=b.querySelector('span');b.classList.remove('brief');if(!b.hidden&&n&&n.scrollWidth>n.clientWidth+1)b.classList.add('brief')}
   const show=live&&s.pics&&s.people.some(p=>p.cam);
   gallery(show);W?.draw();chatButton();earsNow();mates();stays();if(frame?.k==='hold')meet();
@@ -932,12 +944,12 @@ function mirrorButtons(){
 async function look(){
   if(TV||mirror)return;const run=++looking,mine=store.get('quiz-devices')||{},exact=d=>d?{deviceId:{ideal:d}}:{},video={width:{ideal:640},height:{ideal:480},frameRate:{ideal:15,max:20},...(mine.cam?exact(mine.cam):{facingMode:'user'})},audio={echoCancellation:true,noiseSuppression:true,autoGainControl:true,...exact(mine.mic)};
   told('Choose Allow if your browser asks about your camera and microphone.');mirrorButtons();audioKind('play-and-record');
-  let got,why;for(const w of [{audio,video},{audio},{video}])try{got=await navigator.mediaDevices.getUserMedia(w);break}catch(e){why=e;if(e.name==='NotAllowedError')break}
+  const shut=R&&!R.open();let got,why;for(const w of shut?[{video}]:[{audio,video},{audio},{video}])try{got=await navigator.mediaDevices.getUserMedia(w);break}catch(e){why=e;if(e.name==='NotAllowedError')break}
   if(run!==looking)return got?.getTracks().forEach(t=>t.stop());
   $('call').classList.toggle('blind',!got);if(!got){told('');$('cwhy').textContent=blocked(why);return}
   $('cwhy').textContent='';mirror=got;$('self').srcObject=got;$('self').play().catch(()=>{});
   const NOBODY='Nobody can see or hear you yet.',a=got.getAudioTracks()[0];
-  told(a?`${NOBODY} Say hello: the green bar moves when your microphone hears you.`:`${NOBODY} No microphone was found.`);mirrorButtons();
+  told(shut?`${NOBODY} Your microphone stays off, as you’re in one room with the others.`:a?`${NOBODY} Say hello: the green bar moves when your microphone hears you.`:`${NOBODY} No microphone was found.`);mirrorButtons();
   navigator.mediaDevices.enumerateDevices?.().then(l=>{if(run===looking)devices(l)}).catch(()=>{});
   if(a&&unlock())try{
     const n=beeps.createMediaStreamSource(got),m=beeps.createAnalyser(),d=new Uint8Array(m.fftSize=512);n.connect(m);silentFor=Date.now();
@@ -980,14 +992,14 @@ async function joinCall(how){
   if(how==='second'){keep();closeCall();callButtons();return}
   call||=QuizCall({code,send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))},box:$('faces'),loud:noisy,boss:()=>false,only:p=>p.cam,changed:w=>{if(QuizCall.why[w]){const e=$('ears');ears('all',QuizCall.why[w]);tellSr(QuizCall.why[w]);clearTimeout(earsT);earsT=setTimeout(()=>{if(!talkTeam)e.hidden=true},15000)}if(w==='off'||w==='full'){$('cwhy').textContent=w==='full'?'The call is full. You can still play the quiz.':'Cameras aren’t switched on for this quiz.';$('call').hidden=false}callButtons()}});
   call.up(ws?.readyState===1);
-  if(TV){$('call').hidden=true;try{await call.start({name:'TV',media:false,tv:true,silent:how==='pics'});keep()}catch{}callButtons();return}
+  if(TV){$('call').hidden=true;try{await call.start({name:'TV',media:false,tv:true,silent:R?!R.voices():how==='pics'});keep()}catch{}callButtons();return}
   $('cwhy').textContent=$('call').hidden?'':'Connecting…';
   try{
     if(how==='on'){
       if(!mirror&&!wantCam)mirror=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
       if(mirror){const v=mirror.getVideoTracks()[0];mirror.getTracks().forEach(t=>{t.enabled=true});if(v&&!wantCam)v.stop();lend(new MediaStream(mirror.getTracks().filter(t=>t!==v||wantCam)));dropMirror(true)}
     }else dropMirror();
-    const going=call.start({name:name||'Listening',media:how==='on'});setTimeout(()=>{if(how==='on'&&!wantMic&&call.state.mic)call.mic()});
+    const going=call.start({name:name||'Listening',media:how==='on',shut:R?!R.open():false,silent:R?!R.voices():false});roomed();setTimeout(()=>{if(how==='on'&&!wantMic&&call.state.mic)call.mic()});
     await going;$('call').hidden=true;$('cwhy').textContent='';keep();if(how!=='on')audioKind('playback');
   }catch(e){$('call').hidden=false;$('cwhy').textContent=blocked(e)}
   callButtons();
@@ -997,7 +1009,7 @@ $('cname').oninput=()=>mirrorButtons();
 $('call').onclick=e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(c&&c!=='on')joinCall(c)};
 const chose=o=>store.set(`quiz-call-${code}`,{...mineCall(),...o});
 // Whoever made the quiz can end a mute from here as well, everybody's or their own
-$('mic').onclick=()=>{const s=call.state;if(s.held&&as==='main'){if(s.quiet)call.talk({quiet:false}).catch(()=>{});if(s.talk.held.includes(s.id))call.talk({held:s.id,on:false}).catch(()=>{});return U?.say(s.quiet?'Everyone can be heard again':'You can be heard again')}call.mic();chose({mic:call.state.mic});callButtons()};
+$('mic').onclick=()=>{const s=call.state;if(R?.mic()||R?.isMic())return R.talk();if(s.held&&as==='main'){if(s.quiet)call.talk({quiet:false}).catch(()=>{});if(s.talk.held.includes(s.id))call.talk({held:s.id,on:false}).catch(()=>{});return U?.say(s.quiet?'Everyone can be heard again':'You can be heard again')}call.mic();chose({mic:call.state.mic});callButtons()};
 $('cam').onclick=$('cam2').onclick=async()=>{menu(false);if($('cam').dataset.ask){pickCall(true);return}await call.cam();chose({cam:call.state.cam});callButtons()};
 $('pics').onclick=()=>{menu(false);call.pictures();callButtons()};
 $('talk').onclick=()=>{menu(false);const s=call?.state;if(!TV&&s?.on&&(s.has||s.cam)){call.stop();chose({how:'second'});audioKind('playback');callButtons()}else pickCall(true)};
@@ -1260,6 +1272,8 @@ function meet(){
 
 // ---- A name for the person on this device, beside the team's
 const sort=()=>frame?{phones:!!frame.phones,cams:!!frame.cams,sides:frame.sides||'teams'}:U?.sort()||{};
+// Whether people answer on phones, which is taken as so until it is known
+const answers_=()=>sort().phones??true;
 const person=()=>String(store.get('quiz-name')||'').trim(),people_=()=>sort().sides==='people',mixed=()=>sort().sides==='mix';
 const callName=()=>{const p=people_()?'':person(),t=me?.n||(mixed()?'':pend);return p&&t&&p.toLowerCase()!==t.toLowerCase()?(p+', '+t).length<=40?p+', '+t:p:t||p};
 // The place the service gave this device brings it back to the same team
@@ -1366,13 +1380,13 @@ if(view_&&!TV){view_.addEventListener('resize',typingRoom);view_.addEventListene
 
 // ---- Remote control: arrows move between buttons or scroll, OK presses
 const seen=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
-const layer=()=>['byebye','door','sure','join','ask','call','side','hello','sc','cs','ms','howdo','chat','menu'].map($).find(e=>e&&!e.hidden)||document.body;
-const choices=()=>[...(QZ.pad?.isOpen()?[...QZ.pad.box().querySelectorAll(document.activeElement?.tagName==='INPUT'?'button,input':'button')]:(($('front')&&!$('front').hidden)?$('front'):layer()).querySelectorAll('button,input,a[href],select,textarea,summary'))].filter(b=>!b.disabled&&!b.closest('.h-eg')&&b.id!=='zoom'&&b.type!=='file'&&seen(b));
+const layer=()=>['byebye','door','sure','tvjoin','join','ask','call','side','hello','sc','cs','ms','howdo','chat','menu'].map($).find(e=>e&&!e.hidden)||document.body;
+const choices=()=>[...(QZ.pad?.isOpen()?[...QZ.pad.box().querySelectorAll(document.activeElement?.tagName==='INPUT'?'button,input':'button')]:(($('front')&&!$('front').hidden)?$('front'):$('tpick')&&!$('tpick').hidden?$('tpick'):layer()).querySelectorAll('button,input,a[href],select,textarea,summary,.y-paper'))].filter(b=>!b.disabled&&!b.closest('.h-eg')&&b.id!=='zoom'&&b.type!=='file'&&seen(b));
 let usesKeys=TV;
 // While there is nothing to do, a television shows only the quiz and the people. The first press after that brings the buttons back, with the highlight where it was
 let touched=Date.now(),used=null;
-const restless=()=>!joined||frame?.k==='hold'||frame?.k==='board'&&!!frame.last&&Date.now()-touched<60000||backs.count()>0||!only&&!!document.querySelector('.yin,.choose,.af,#buzz')||!!document.querySelector('#u-after .u-ask')||layer()!==document.body||!$('front').hidden||!!QZ.pad?.isOpen()||!!$('spot')?.querySelector('button')||!!document.querySelector('#show .snd')||call?.state.deaf||!$('ask').hidden;
-function calm(on){if(document.body.classList.contains('calm')===on)return;document.body.classList.toggle('calm',on);if(on){if(!$('tray').hidden)tray(false);document.activeElement?.blur()}else{const e=used;arrange();if(e?.isConnected&&choices().includes(e))e.focus();else choose()}arrange()}
+const restless=()=>!joined||frame?.k==='hold'||frame?.k==='board'&&!!frame.last&&Date.now()-touched<60000||backs.count()>0||!only&&!!document.querySelector('.yin,.choose,.af,#buzz,#ready')||!!document.querySelector('#u-after .u-ask')||layer()!==document.body||!$('front').hidden||!$('tpick').hidden||!!QZ.pad?.isOpen()||!!$('spot')?.querySelector('button')||!!document.querySelector('#show .snd')||call?.state.deaf||!$('ask').hidden;
+function calm(on){if(document.body.classList.contains('calm')===on)return;document.body.classList.toggle('calm',on);if(on){if(!$('tray').hidden)tray(false);document.activeElement?.blur()}else{const e=used;arrange();if(e?.isConnected&&choices().includes(e)&&!(e.closest('#strip')&&$('sheet').querySelector('.yin,.choose,.af,#ready,#buzz')))e.focus();else choose()}arrange()}
 if(TV&&!preview){
   document.addEventListener('focusin',e=>{if(e.target.closest('#strip,#sheet,#root,#faces,#after'))used=e.target});
   setInterval(()=>calm(!restless()&&Date.now()-touched>12000),500);
@@ -1382,11 +1396,11 @@ if(TV&&!preview){
 // Where the highlight starts on each screen: the thing there is to do, before the buttons that are always there
 function start_(c){
   const has=s=>c.find(b=>b.matches(s)),body=layer()===document.body;
-  if($('front')&&!$('front').hidden)return $('code').value.length===5?has('#cf .big'):has('#ckeys button');
-  if(!$('join').hidden&&!$('tvway').hidden)return has(`[data-w=${near_?store.get('quiz-tv-way')||'phones':'here'}]`);
+  if($('front')&&!$('front').hidden)return $('code').value.length===5?has('#cf .big'):has('#tgame');
+  if(!$('join').hidden&&!$('tvway').hidden)return has(`[data-w=${!near_&&store.get('quiz-tv-way')==='here'?'here':'phones'}]`);
   if(TV&&!$('join').hidden&&!$('team').hidden)return has(near_?'#tlist button,#tkeys .pad button':'#tkeys .pad button');
   if(body&&frame?.k==='board'&&frame.last&&!backs.count())return has('#after .solid,#after .u-res')||has('#own')||c[0];
-  return body&&(has('[data-finish]')||c.find(b=>b.closest('.choose,.yin,.af'))||TV&&frame?.k!=='hold'&&has('#mya.owe,#here'))||has('#scb')||has('.solid,.choose [aria-pressed=true]')||c.find(b=>!b.matches('.big,#cb'))||c[0];
+  return body&&(has('#ready')||has('[data-finish]')||has('.y-paper')||c.find(b=>b.closest('.choose,.yin,.af'))||TV&&frame?.k!=='hold'&&has('#mya.owe,#here'))||has('#scb')||has('.solid,.choose [aria-pressed=true]')||c.find(b=>!b.matches('.big,#cb'))||c[0];
 }
 function choose(){
   if(!usesKeys||preview||document.body.classList.contains('calm'))return;
@@ -1400,6 +1414,8 @@ function step(k){
   if(QZ.pad?.isOpen()&&at?.tagName==='INPUT')return QZ.pad.start();
   if(c.includes(at)){
     let best=QZ.pad?.move(at,k);if(best){best.focus({preventScroll:true});return}best=QZ.towards(at,k,c);
+    // What there is to choose from is gone through before the highlight leaves it
+    const own_=at.closest('.yin,.choose:not(.opts)');if(own_&&(!best||!own_.contains(best))){const in_=QZ.among?.(at,k,c.filter(b=>own_.contains(b)));if(in_)best=in_;else if(!v)return}
     // Down from an answer goes to the questions still to finish
     if(best&&k==='ArrowDown'&&best.closest('#strip')&&!at.closest('#strip')&&$('mya').matches('.owe')&&c.includes($('mya')))best=$('mya');
     // and in the list of questions, to the button that goes on
@@ -1428,9 +1444,11 @@ addEventListener('keydown',e=>{
 // Back closes whatever is open, and asks once before leaving the quiz
 let leaving=0;
 function back(){
+  if(window.quizPlay?.leaves?.())return true;
   if(QZ.pad?.isOpen()){skipped=QZ.pad.key();const o=putAway();o?.i?.focus();return true}
   if(TV&&!$('join').hidden&&!joined&&way&&frame?.phones){way='';only=true;edit=false;store.set(`quiz-tv-${code}`,null);document.body.classList.remove('answers');lobby();return true}
   if(!$('sure').hidden){$('sure').querySelector('[data-k=no]').click();return true}
+  if(!$('tvjoin').hidden){$('tvjoin').hidden=true;choose();return true}
   if(!$('menu').hidden){menu(false);return true}
   if(!$('call').hidden){closeCall();return true}
   if(!$('side').hidden){sideShut();return true}
@@ -1474,14 +1492,16 @@ function watch(name){
   if(!/quiet/.test(location.search))quizIntro.load();
   channel.postMessage({hello:1});
 }
-function play(c){
+// sent: a phone has sent the quiz to this television, which shows it without asking anything
+function play(c,sent){
   code=c;$('root').innerHTML='<p id="wait">Waiting for the quizmaster</p>';
   my=store.get(`quiz-answers-${code}`)||{};half=store.get(halfKey())||{};words_=null;try{pen=sessionStorage.getItem(penKey())||''}catch{}past=store.get(`quiz-told-${code}`)||{};
   if(TV){const w=store.get(`quiz-tv-${code}`);if(w)useAs(w)}
   U=window.quizUnion?.({store,preview,code:()=>code,frame:()=>frame,me:()=>me,joined:()=>joined,person,settled:()=>choose(),starting:()=>starting(),maker:()=>{const e=mineEntry();return e?.key&&!e.n?e.key:''},choose:()=>pickTeam(),back:()=>backs.open(),left:()=>backs.count(),place:()=>({top:roundName(frame?.rid)||String(frame?.top||'').replace(/^\d+\. /,'')}),lobby:()=>lobby(),send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))}});
-  F=window.quizFriends?.({store,tv:TV,code:()=>code,frame:()=>frame,me:()=>me,teams:()=>teams,joined:()=>joined,tell:tellSr,send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))},only:()=>only||!me,flush,back:()=>sheet(),clock:t=>{if(frame?.timer){frame.timer=t;clock(t)}},
+  F=window.quizFriends?.({store,tv:TV,code:()=>code,frame:()=>frame,me:()=>me,teams:()=>teams,joined:()=>joined,tell:tellSr,send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))},only:()=>only||!me,roomed:()=>!!R?.inside(),flush,back:()=>sheet(),clock:t=>{if(frame?.timer){frame.timer=t;clock(t)}},
     said:()=>{const f=frame||{};return String(my[(f.phase==='vote'?'v-':'')+f.rid]?.[f.i]||'').replace(/^(▸|\d+\||✓[^\n]*\n?)/,'').trim()},vote:()=>frame?.phase==='vote'&&!knows(frame.rid,frame.i)})||null;
   D=window.quizDoor?.({tv:TV,game:()=>!!F,title:()=>U?.title()||'',name:n=>F?F.name(n):n===undefined?person()||store.get(`quiz-coming-${code}`)||'':store.set('quiz-name',n.slice(0,30)),joined:()=>joined,send:o=>ws?.readyState===1&&(ws.send(JSON.stringify(o)),true),wipe,again:()=>renew(),tell:tellSr})||null;
+  R=window.quizRoom?.({store,tv:TV,code:()=>code,joined:()=>joined,way:()=>way,call:()=>call?.state||null,main:()=>as==='main'||!!F?.says(),game:()=>!!F,send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))},say:(t,b,go)=>{U?.say(t,b,go,$('sheet').hidden);tellSr(t)},changed:roomed,lobby:()=>lobby()})||null;roomed();
   quizIntro.load();
   const near=new BroadcastChannel('quiz-maker-'+code);
   near.onmessage=e=>{if(e.data.who&&joined)near.postMessage({joined:1})};
@@ -1501,7 +1521,7 @@ function play(c){
   const connect=()=>{
     clearTimeout(timer);if(done_)return;if(!met_)telling=setTimeout(trouble,4000);
     const w=ws=QuizLink(API,code);let met=false;seenAt=Date.now();
-    w.onopen=()=>{met=met_=true;missed=0;clearTimeout(telling);const k=TV?'':myKey();if(k)w.send(JSON.stringify({as:k}));w.send(sayIn());if(F)F.up();else sendName();seenAt=Date.now();$('lost').hidden=true;call?.up(true);fresh=true;const t=wants||store.get(`quiz-team-${code}`);if(t?.n||t?.id)enter(t.id?{id:t.id,n:t.n}:{n:t.n})};
+    w.onopen=()=>{met=met_=true;missed=0;clearTimeout(telling);const k=TV?'':myKey();if(k)w.send(JSON.stringify({as:k}));w.send(sayIn());R?.up();if(F)F.up();else sendName();seenAt=Date.now();$('lost').hidden=true;call?.up(true);fresh=true;const t=wants||store.get(`quiz-team-${code}`);if(t?.n||t?.id)enter(t.id?{id:t.id,n:t.n}:{n:t.n})};
     w.onmessage=e=>{
       seenAt=Date.now();if(e.data==='pong')return;
       const m=JSON.parse(e.data);
@@ -1512,10 +1532,10 @@ function play(c){
       if(m.rtc){call?.hear(m.rtc);if(m.rtc.talk)talkNow(!!m.rtc.talk.team);return}
       if(m.react){floatUp(m.react);return}
       if(m.up){upped?.(m.up);return}
-      W?.hear(m);if(A?.hear(m)){if(m.wait?.id){joinedOther=m.wait.no||people_()?'':m.wait.id;wants=m.wait.no?null:{id:m.wait.id,n:m.wait.n};$('hello')?.remove()}else if('wait'in m)wants=null;return}
-      U?.hear(m);F?.hear(m);
+      R?.hear(m);W?.hear(m);if(A?.hear(m)){if(m.wait?.id){joinedOther=m.wait.no||people_()?'':m.wait.id;wants=m.wait.no?null:{id:m.wait.id,n:m.wait.n};$('hello')?.remove()}else if('wait'in m)wants=null;return}
+      U?.hear(m);F?.hear(m);if(m.about)waitTv();
       if(m.chat){hearChat(m.chat);return}
-      if('typed'in m&&!m.frame){noChat=m.typed===false&&frame?.chat!==false;if(noChat&&$('chat').hidden===false&&as!=='main')U?.say('Messages have been turned off');if(!$('chat').hidden)$('chat').querySelector('form').hidden=!maySay();chatButton();return}
+      if('typed'in m&&!('frame'in m)){noChat=m.typed===false&&frame?.chat!==false;if(noChat&&$('chat').hidden===false&&as!=='main')U?.say('Messages have been turned off');if(!$('chat').hidden)$('chat').querySelector('form').hidden=!maySay();chatButton();return}
       if(m.nochat){const i=chats.findLastIndex?.(c=>c.mine&&!c.id)??-1;if(i>=0){if(!$('ct').value)$('ct').value=chats[i].t;chats=chats.filter((_,n)=>n!==i);chatList()}$('cn').textContent={off:'Messages are off for now.',fast:'That’s a lot at once. Wait a few seconds, then send it again.'}[m.nochat]||'That wasn’t sent. Try again.';return}
       if('unsay'in m){unsay(m.unsay);return}
       if(m.res&&!('team'in m)){marked(m.res);return}
@@ -1577,17 +1597,17 @@ function play(c){
   begin=()=>{
     const first=!joined;joined=true;edit=false;$('join').hidden=true;
     if(!first){sheet();return}
-    if(ws?.readyState===1)ws.send(sayIn());U?.draw();
+    if(ws?.readyState===1)ws.send(sayIn());U?.draw();R?.begin();
     near.postMessage({joined:1});quizIntro.wake();unlock();try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{}
     if(!playing&&!app){vidFor='';vid.src='blank.mp4';vid.play().catch(()=>{}).then(()=>{if(!playing&&$('sc').hidden)clip(latest)})}
     if(as&&many&&who===as){const w=who;who='';turned({who:w,many,open:held,self:selfrun})}keepAwake();if(app)clip(latest);sheet();hosting();goNow();
-    if(callable()){asked=true;if(camera){const how=camera;camera='';$('cname').value=person();wantCam=wantMic=true;joinCall(how)}else pickCall()}
+    waitTv();if(callable()){asked=true;if(camera){const how=camera;camera='';$('cname').value=person();wantCam=wantMic=true;joinCall(how)}else pickCall()}
   };
   // The end of the quiz as this device saw it, for its home page
   const over_note=f=>{const l=(f.rows||[]).filter(r=>r.n),mine=me&&l.find(r=>r.n===me.n);QZ.lately?.note({code,at:QZ.lately.of(code)?.at||Date.now(),t:f.title,look:f.theme,done:{at:QZ.lately.of(code)?.done?.at||Date.now(),w:l.filter(r=>r.p==='1'||r.p==='1=').filter(r=>+r.s>0).map(r=>r.n),n:l.length,...(mine?{you:{n:mine.n,s:+mine.s,p:String(mine.p)}}:{})}})};
   W=F?null:window.quizWho?.({$,esc,me:()=>me,person,teams:()=>teams,call:theCall,pictures:()=>document.body.classList.contains('cams'),frame:()=>frame,joined:()=>joined&&!preview,alone:people_,colour:n=>{const [c,t]=QZ.theme(frame?.theme).pal[(n.length*7+n.charCodeAt(0))%10];return`--c:${c};--i:${t}`}})||null;
   A=window.quizAsking?.({$,esc,send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))},me:()=>me,teams:()=>teams,alone:people_,tell:tellSr,say:t=>{U?.say(t);tellSr(t)},changed:()=>{arrange();choose()},other:()=>{wants=null;store.set(`quiz-team-${code}`,null);pickTeam()}})||null;
-  setTimeout(()=>{slow_=true;lobby()},2500);
+  setTimeout(()=>{slow_=true;lobby()},2500);if(TV&&sent)take('phones');
   if(F?.straight())begin();
   document.addEventListener('click',()=>quizIntro.wake());
   $('root').onclick=e=>{const i=e.target.closest('figure img');if(i){$('zoom').innerHTML=`<img src="${i.getAttribute('src')}" alt="">`;$('zoom').hidden=false}};

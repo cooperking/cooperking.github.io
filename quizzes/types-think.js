@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='36cec5ebee'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='54a435c888'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('36cec5ebee'));
+if(q===l.search)l.replace(to('54a435c888'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Kinds of question that are thought out or put together
@@ -258,7 +258,7 @@ function slots(box,ctx,o,value,set){
   const draw=f=>paint(b,`${o.draw(v,at)}<p class="y-ktip">${o.keys.every(k=>v[k])?o.done||'All done. Press one to change it.':esc(o.tip(at))}</p><div class="y-tray">${[...new Set(o.tray)].map(t=>{const n=left(t);return btn('t'+t,esc(t),{off:n<1,cls:'y-chip'})}).join('')}</div>`,f);
   draw();press(b,f=>{
     const t=f.slice(1);if(f[0]==='p'){if(at===t&&v[t]){say(`${v[t]} taken out`);delete v[t];set(o.write(v))}at=t;const n=ctx.tv&&o.tray.find(x=>left(x)>0);draw(n?'t'+n:undefined);return}
-    if(!at)return;v[at]=t;say(`${o.name(at)}: ${t}`);const i=o.keys.indexOf(at),n=[...o.keys.slice(i+1),...o.keys.slice(0,i)].find(k=>!v[k]);if(n!==undefined)at=n;draw(n===undefined?'p'+at:undefined);set(o.write(v));
+    if(!at)return;v[at]=t;say(`${o.name(at)}: ${t}`);const i=o.keys.indexOf(at),n=[...o.keys.slice(i+1),...o.keys.slice(0,i)].find(k=>!v[k]);if(n!==undefined)at=n;const more=ctx.tv&&o.tray.find(x=>left(x)>0);draw(n===undefined?'p'+at:more?'t'+more:undefined);set(o.write(v));
   });
   return{update(n){v=o.read(n);if(v[at])at=o.keys.find(k=>!v[k])??at;draw()}};
 }
@@ -311,22 +311,23 @@ kind({id:'sort',left:(d,v)=>d.l.length-new Set(pairs_(v).filter(([t,g])=>d.l.inc
 
 // ---- A wall of sixteen words that make four groups of four
 const bulky=(l,n)=>l.some(t=>t.split(/[\s-]/).some(w=>w.length>n));
-// Sixteen words sorted four at a time, where each four is looked at when it's offered. ctx: guess(four words) → a promise of {right, near: three of them belong together, n what links them}, tries wrong goes, or of {right, near, n, all the groups found, names, slips} where somebody else keeps count, memo what is remembered {slips, n: the names of the groups found, no: the wrong ones}, keep() writes that down, end() when it's over, tell({tip, left, ready}) where the page has a place of its own for the button and the wrong goes
+// Sixteen words sorted four at a time, where each four is looked at when it's offered. ctx: guess(four words) → a promise of {right, near: three of them belong together, n what links them}, tries wrong goes, or of {right, near, n, all the groups found, names, slips} where somebody else keeps count, memo what is remembered {slips, n: the names of the groups found, no: the wrong ones}, keep() writes that down, end() when it's over, none: the answer when it's over with nothing found, tell({tip, left, ready}) where the page has a place of its own for the button and the wrong goes
 function hunt(box,d,value,set,ctx){
-  const {b,say}=shell(box,ctx),m=ctx.memo,key=l=>sorted(l).join('|');m.n||={};m.no||=[];m.slips||=0;let g=list(value).filter(x=>Array.isArray(x)&&x.length===4),on=[],tip='',busy=false;const wide=bulky(d.w,ctx.small||ctx.tv?8:14),over=()=>g.length===4||m.slips>=ctx.tries;
+  const {b,say}=shell(box,ctx),m=ctx.memo,key=l=>sorted(l).join('|');m.n||={};m.no||=[];m.slips||=0;let g=list(value).filter(x=>Array.isArray(x)&&x.length===4),on=[],next=[],tip='',busy=false;const wide=bulky(d.w,ctx.small?8:ctx.tv?10:14),over=()=>g.length===4||m.slips>=ctx.tries;
   const draw=f=>{
     const used=g.flat(),left=ctx.tries-m.slips,ready=on.length===4&&!busy&&!over(),t=tip||(on.length&&on.length<4?`${on.length} of 4 chosen`:on.length?'':over()?g.length===4?'All four found.':'That was the last go.':m.slips||g.length?'Choose four that belong together.':`${ctx.small?'':'Choose four that belong together. '}Four wrong goes and it’s over.`);paint(b,`${g.length?`<ol class="y-found">${g.map((l,i)=>`<li class="y-g${i+1}"><b>${esc(m.n[key(l)]||'')}</b> <span>${esc(l.join(', '))}</span></li>`).join('')}</ol>`:''}<div class="y-kwall ${wide?'y-klong':''}">${d.w.filter(t=>!used.includes(t)).map(t=>btn('w'+t,esc(t),{on:on.includes(t),cls:'y-brick'})).join('')}</div>${ctx.tell?'':`${over()?`<p class="y-ktip">${esc(t)}</p>`:`<div class="y-hunt"><p class="y-ktip">${esc(t)}</p><p class="y-lives" role="img" aria-label="${left} wrong ${left===1?'go':'goes'} left"><span aria-hidden="true">Wrong goes left</span> ${Array.from({length:ctx.tries},(_,i)=>`<i class="${i<left?'':'y-gone'}" aria-hidden="true"></i>`).join('')}</p>${btn('go','Check these four',{cls:'y-kgo',off:!ready})}</div>`}`}`,f);ctx.tell?.({tip:t,left,ready});
   };
   async function offer(){
     if(on.length!==4||busy||over())return;const l=[...on];if(m.no.includes(key(l))){tip='You’ve tried those four.';draw();return say(tip)}
-    busy=true;draw();let r;try{r=await ctx.guess(l)}catch{r=null}busy=false;if(!b.isConnected)return;if(!r){tip='That didn’t get through. Try again.';draw();return say(tip)}
+    busy=true;draw();let r;try{r=await ctx.guess(l)}catch{r=null}busy=false;if(!b.isConnected)return;if(!r){next=[];tip='That didn’t get through. Try again.';draw();return say(tip)}
     // Where somebody else keeps count, what they say is what stands
     if(r.all){g=r.all;m.n=Object.fromEntries(g.map((l,i)=>[key(l),r.names?.[i]||'']));m.slips=r.slips}else if(r.right){g.push(l);m.n[key(l)]=r.n||''}else m.slips++;
-    if(r.right){on=[];if(g.length===3){const rest=d.w.filter(t=>!g.flat().includes(t)),x=await Promise.resolve(ctx.guess(rest)).catch(()=>null);if(x?.n)m.n[key(rest)]=x.n;g.push(rest)}tip=g.length===4?'':`${r.n||'Those four'}. ${g.length===1?'One group':'Two groups'} found.`;try{QZ.fx?.('right')}catch{}}
+    const more=next;next=[];if(r.right){on=[];if(g.length===3){const rest=d.w.filter(t=>!g.flat().includes(t)),x=await Promise.resolve(ctx.guess(rest)).catch(()=>null);if(x?.n)m.n[key(rest)]=x.n;g.push(rest)}on=more.filter(t=>!g.flat().includes(t)).slice(0,4);tip=g.length===4?'':`${r.n||'Those four'}. ${g.length===1?'One group':'Two groups'} found.`;try{QZ.fx?.('right')}catch{}}
     else{if(!m.no.includes(key(l)))m.no.push(key(l));tip=m.slips>=ctx.tries?'That was the last go.':r.near?'One away.':'Not those four.';try{QZ.fx?.('wrong')}catch{}}
-    ctx.keep?.();set(g.length?JSON.stringify(g):'');draw();if(tip)say(`${tip} ${over()?'':`${ctx.tries-m.slips} wrong ${ctx.tries-m.slips===1?'go':'goes'} left`}`);if(over())ctx.end?.();
+    ctx.keep?.();set(g.length?JSON.stringify(g):over()&&ctx.none||'');draw();if(tip)say(`${tip} ${over()?'':`${ctx.tries-m.slips} wrong ${ctx.tries-m.slips===1?'go':'goes'} left`}`);if(over())ctx.end?.();
   }
-  draw();press(b,f=>{if(over()||busy)return;if(f==='go')return offer();const t=f.slice(1);if(!on.includes(t)&&on.length===4){tip='Four are chosen. Press one to take it out.';draw();return say(tip)}on=on.includes(t)?on.filter(x=>x!==t):[...on,t];tip='';draw();say(on.length===4?'Four chosen. Check them.':`${on.length} of 4 chosen`)});
+  // Words pressed while four are being looked at are chosen once they have been found
+  draw();press(b,f=>{if(over())return;if(busy){const t=f.slice(1);if(f!=='go'&&!on.includes(t)&&!next.includes(t))next.push(t);return}if(f==='go')return offer();const t=f.slice(1);if(!on.includes(t)&&on.length===4){tip='Four are chosen. Press one to take it out.';draw();return say(tip)}on=on.includes(t)?on.filter(x=>x!==t):[...on,t];tip='';draw();say(on.length===4?'Four chosen. Check them.':`${on.length} of 4 chosen`)});
   // The others in the team are at it as well
   ctx.listen?.(all=>{if(!b.isConnected)return false;if(busy)return;const had=g.length;g=all;on=on.filter(t=>!g.flat().includes(t));if(g.length!==had)tip='';draw();if(over())ctx.end?.()});
   if(over())setTimeout(()=>ctx.end?.(),0);return{offer,update(v){const had=g.length;g=list(v).filter(x=>Array.isArray(x)&&x.length===4);if(g.length!==had)tip='';on=on.filter(t=>!g.flat().includes(t));draw()}};
@@ -348,7 +349,7 @@ kind({id:'wall',left:(d,v)=>4-list(v).filter(g=>Array.isArray(g)&&g.length===4).
   tell:q=>({g:wall(q).map(g=>[g.n,g.l])}),
   html(d,r,ctx={}){if(ctx.both&&!r)return'';return r?`<ol class="y-found">${r.g.map(([n,l],i)=>`<li class="y-g${i+1}" style="--i:${i}"><b>${ctx.mine?had(fours(ctx.mine).has(four_(l))):''}${esc(n)}</b><span>${esc(l.join(', '))}</span></li>`).join('')}</ol>${best(r)}`:`<ul class="y-kwall ${d.w.some(t=>t.length>12)?'y-klong':''} ${bulky(d.w,8)?'y-kbulk':''}">${d.w.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`},
   input(box,d,value,set,ctx){
-    if(ctx.guess)return hunt(box,d,value,set,ctx);const {b,say}=shell(box,ctx),read=v=>{const used=new Set;return list(v).filter(g=>Array.isArray(g)&&g.length===4&&g.every(t=>d.w.includes(t)&&!used.has(t)&&used.add(t))).slice(0,4)};let g=read(value),on=[];const wide=bulky(d.w,ctx.small||ctx.tv?8:14);
+    if(ctx.guess)return hunt(box,d,value,set,ctx);const {b,say}=shell(box,ctx),read=v=>{const used=new Set;return list(v).filter(g=>Array.isArray(g)&&g.length===4&&g.every(t=>d.w.includes(t)&&!used.has(t)&&used.add(t))).slice(0,4)};let g=read(value),on=[];const wide=bulky(d.w,ctx.small?8:ctx.tv?10:14);
     const draw=f=>{const used=g.flat(),rest=d.w.filter(t=>!used.includes(t));paint(b,`${g.length?`<ol class="y-found">${g.map((l,i)=>`<li class="y-g${i+1}">${btn('x'+i,`<span>${esc(l.join(', '))}</span><b aria-hidden="true">×</b>`,{label:`Group ${i+1}: ${l.join(', ')}. Take it apart`})}</li>`).join('')}</ol>`:''}<div class="y-kwall ${wide?'y-klong':''}">${rest.map(t=>btn('w'+t,esc(t),{on:on.includes(t),cls:'y-brick'})).join('')}</div><p class="y-ktip">${g.length===4?'All sixteen are placed. Press a group to take it apart.':on.length?`${on.length} of 4 chosen`:'Choose four that belong together'}</p>`,f)};
     draw();press(b,(f)=>{
       const t=f.slice(1);if(f[0]==='x'){g.splice(+t,1);on=[];say('Taken apart')}
@@ -375,7 +376,7 @@ function tally(answers,said,t){
   said.forEach((s,i)=>{if(to[i]>=0||!tidy(s))return;const l=answers.map((a,k)=>k).filter(k=>enough(s,answers[k]));if(l.length!==1)return;const k=left.findIndex(([,n])=>n===l[0]);if(k>=0)to[i]=left.splice(k,1)[0][1]});
   return to;
 }
-kind({id:'list',parts:d=>d.max*2,full_:(d,v)=>words_(v).length>=d.max,did:(d,r,v)=>[mine_(r,v).filter(k=>k>=0).length,d.max||r.l.length],name:'Name as many as you can',hint:'A list of answers, and each one scores',group:ANSWER,whole:true,full:true,
+kind({id:'list',parts:d=>d.max*2,fills:(d,v)=>words_(v).length>=d.max,did:(d,r,v)=>[mine_(r,v).filter(k=>k>=0).length,d.max||r.l.length],name:'Name as many as you can',hint:'A list of answers, and each one scores',group:ANSWER,whole:true,full:true,
   icon:'<path d="M9 6h12M9 12h12M9 18h6M4 5v3M3 11h2l-2 3h2M18 16v6M15 19h6"/>',
   make:()=>({p:5,x:{l:[{},{},{},{},{}],max:5}}),
   edit(box,q,change){form(box,q,change,x=>`<div class="y-kwide"><p class="y-hint">Everything you’ll accept. Put a slash between two names for the same thing: UK / United Kingdom.</p><div data-rows="l"></div></div><label>How many a team can give <input data-f="max" type="number" min="1" max="30" value="${esc(x.max??5)}"></label><p class="y-hint y-kwide">The question’s points are shared between them, so 5 points for 5 is one each.</p>`,{rows:{l:{l:q.x.l,cols:[{k:'t'}],min:2,max:60,word:'Answer'}}})},
@@ -389,7 +390,7 @@ kind({id:'list',parts:d=>d.max*2,full_:(d,v)=>words_(v).length>=d.max,did:(d,r,v
     const line=b.children[0],said=b.children[1],i=typing(line,'',()=>{},ctx,{ph:'Type one, then Add',max:60});line.insertAdjacentHTML('beforeend',btn('add','Add',{cls:'y-kgo'}));const add=line.querySelector('button');
     const draw=()=>{paint(said,v.map((t,k)=>btn(String(k),`<span>${esc(t)}</span><b aria-hidden="true">×</b>`,{cls:'y-chip',label:`Take out ${t}`})).join(''));b.children[2].textContent=v.length>=d.max?`That’s all ${d.max}. Take one out to change it.`:`${v.length} of ${d.max}`;add.disabled=i.disabled=v.length>=d.max};
     const put=()=>{const l=i.value.split(/[,;\n]/).map(tidy).filter(Boolean);if(!l.length)return i.focus();const old=[];for(const t of l){if(v.length>=d.max)break;if(v.some(x=>same(x,t)))old.push(t);else v.push(t.slice(0,60))}i.value='';wip=[];draw();set(v.length?JSON.stringify(v):'',v.length>=d.max);say(old.length?`${old[0]} is there already`:`${v[v.length-1]} added, ${v.length} of ${d.max}`);if(old.length)b.children[2].textContent=`${old[0]} is there already.`;if(!i.disabled)i.focus()};
-    draw();across(b,ctx);i.oninput=()=>{wip=i.value.split(/[,;\n]/).map(tidy).filter(Boolean);const l=[...v,...wip].slice(0,d.max);set(l.length?JSON.stringify(l):'')};i.enterKeyHint='enter';i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();put()}});i.onblur=()=>{if(tidy(i.value)&&v.length<d.max)setTimeout(()=>{if(i.isConnected&&tidy(i.value))put()},250)};line.onclick=e=>{if(e.target.closest('button'))put()};
+    draw();across(b,ctx);i.oninput=()=>{wip=i.value.split(/[,;\n]/).map(tidy).filter(Boolean);const l=[...v,...wip].slice(0,d.max);set(l.length?JSON.stringify(l):'')};i.enterKeyHint='enter';i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();put()}});i.onblur=()=>{if(tidy(i.value)&&v.length<d.max)setTimeout(()=>{if(i.isConnected&&document.activeElement!==i&&tidy(i.value))put()},250)};line.onclick=e=>{if(e.target.closest('button'))put()};
     press(said,f=>{v.splice(+f,1);draw();set(v.length?JSON.stringify(v):'');if(ctx.tv)(said.querySelectorAll('button')[Math.min(+f,v.length-1)]||i).focus()});return{update(n){v=words_(n).filter(t=>!wip.includes(t)).slice(0,d.max);draw()},stop(){if(tidy(i.value))put()}};
   },
   text:(d,v)=>words_(v).filter(Boolean).join(', '),mark(q,v){const a=roll(q);return a.length?tally(a,words_(v).slice(0,limit(q)),q.t).filter(i=>i>=0).length/limit(q):null},
@@ -648,16 +649,29 @@ kind({id:'glimpse',typed:v=>tidy(v),name:'Quick look',hint:'A picture for a few 
   sheet:()=>'line',pretend:(q,right)=>right?answer(q):/^\d+$/.test(answer(q))?String(+answer(q)+1+(Math.random()*3|0)):'Something blue'
 });
 
-// ---- Free writing, marked by the quizmaster
+// ---- Free writing, marked by the quizmaster. x.vote: nobody is there to mark it, as the quiz runs itself, and everyone votes for the best. The most votes earn all of the points, and any vote earns half
+const said_=v=>tidy(v).slice(0,400),keyed=t=>QZ.sum('free '+t);
+// Each thing that was written once, with who wrote it and its votes. A team's vote for its own doesn't count
+function polled(l,votes=[]){
+  const m=new Map();for(const e of l){const t=said_(e.v);if(!t)continue;const o=m.get(t)||{k:keyed(t),t,ids:[],n:[],votes:0};o.ids.push(e.id);if(e.n)o.n.push(e.n);m.set(t,o)}
+  const all=[...m.values()];for(const v of votes){const o=all.find(o=>o.k===v.v&&!o.ids.includes(v.id));if(o)o.votes++}
+  const most=Math.max(0,...all.map(o=>o.votes));for(const o of all)o.m=!most?1:o.votes===most?1:o.votes?.5:0;return all.sort((a,b)=>b.votes-a.votes);
+}
 kind({id:'free',parts:()=>5,name:'In your own words',hint:'Teams write a sentence or two, and you decide what each is worth',group:ANSWER,single:false,whole:true,full:true,
   icon:'<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8"/>',
-  make:()=>({p:2,x:{a:'',show:''}}),phases:q=>q.x?.show?['ask','show']:['ask'],
-  edit(box,q,change){form(box,q,change,x=>`<label class="y-kwide">What a good answer says <textarea data-f="a" rows="2" maxlength="300" placeholder="Shown to everyone with the answer, and beside you while you mark">${esc(x.a||'')}</textarea></label>${tick('show','Put everyone’s answers on the screen before the points',x.show)}`)},
-  check:()=>[],words:q=>tidy(q.x.a)||'The quizmaster decides',ask:()=>({}),tell:(q,l)=>({a:tidy(q.x.a),...(q.x.show&&{l:l.filter(e=>tidy(e.v)).map(e=>({t:tidy(e.v).slice(0,400),n:e.n||''})).slice(0,30)})}),
-  gallery:(q,l,seed)=>shuffled(sorted(l.map(e=>tidy(e.v).slice(0,400)).filter(Boolean)),seed).map(t=>({t})),
+  make:()=>({p:2,x:{a:'',show:''}}),phases:q=>q.x?.vote?['ask','vote']:q.x?.show?['ask','show']:['ask'],
+  near:(d,r,me)=>{if(!r.v)return null;const o=r.l.find(o=>o.who?.includes(me));return['Everyone’s favourite','No votes this time',`${o?.votes||0} ${o?.votes===1?'vote':'votes'}`]},
+  edit(box,q,change){form(box,q,change,x=>`<label class="y-kwide">What a good answer says <textarea data-f="a" rows="2" maxlength="300" placeholder="Shown to everyone with the answer, and beside you while you mark">${esc(x.a||'')}</textarea></label>${tick('show','Put everyone’s answers on the screen before the points',x.show)}<p class="y-hint y-kwide">In a quiz that runs itself, everyone votes for the best one.</p>`)},
+  check:()=>[],words:q=>tidy(q.x.a)||'The quizmaster decides',ask:()=>({}),tell:(q,l,votes)=>q.x.vote?{a:tidy(q.x.a),v:1,l:polled(l,votes).map(o=>({t:o.t,n:o.n.join(', '),who:o.n,votes:o.votes,...(o.votes&&o.m===1?{top:1}:{})})).slice(0,30)}:({a:tidy(q.x.a),...(q.x.show&&{l:l.filter(e=>tidy(e.v)).map(e=>({t:tidy(e.v).slice(0,400),n:e.n||''})).slice(0,30)})}),
+  gallery:(q,l,seed)=>{const t=shuffled(sorted(l.map(e=>said_(e.v)).filter(Boolean)),seed);return q.x.vote?{l:[...new Set(t)].map(t=>({k:keyed(t),t}))}:t.map(t=>({t}))},
+  voteInput(box,v,value,set,ctx){
+    const l=(v?.l||[]).filter(o=>o.t!==said_(ctx.mine));if(!l.length){box.innerHTML='<p class="y-ktip">Yours is the only one, so there’s nothing to vote for.</p>';return{update(){}}}
+    return chooser(box,ctx,l.map(o=>({v:o.k,h:`<span>${esc(o.t)}</span>`})),value,set,'y-kone');
+  },
+  marks(q,l,votes){if(!q.x.vote)return Object.fromEntries(l.map(e=>[e.id,tidy(e.v)?null:0]));const all=polled(l,votes);return Object.fromEntries(l.map(e=>[e.id,all.find(o=>o.ids.includes(e.id))?.m||0]))},
   html(d,r,ctx={}){
-    const l=r?r.l||[]:ctx.phase==='show'&&Array.isArray(ctx.v)?ctx.v:[];
-    return(r?.a?`<p class="y-why ${l.length?'':'y-num-s'}">${esc(r.a)}</p>`:'')+(l.length?`<ul class="y-quotes ${size(l.map(x=>x.t.slice(0,60)),l.length*2+(r?1:0))}">${l.map(x=>`<li>${esc(x.t)}${x.n?`<small class="y-who">${esc(x.n)}</small>`:''}</li>`).join('')}</ul>`:'');
+    const l=r?r.l||[]:ctx.phase==='show'&&Array.isArray(ctx.v)?ctx.v:ctx.phase==='vote'?ctx.v?.l||[]:[];if(ctx.voting&&!r)return'';
+    return(r?.a?`<p class="y-why ${l.length?'':'y-num-s'}">${esc(r.a)}</p>`:'')+(l.length?`<ul class="y-quotes ${size(l.map(x=>x.t.slice(0,60)),l.length*2+(r?1:0))}">${l.map(x=>`<li class="${x.top?'y-kyes':''}">${esc(x.t)}${x.n?`<small class="y-who">${esc(x.n)}${r?.v&&x.votes?`, ${x.votes} ${x.votes===1?'vote':'votes'}`:''}</small>`:''}</li>`).join('')}</ul>`:'');
   },
   input(box,d,value,set,ctx){
     const {b}=shell(box,ctx);b.innerHTML=ctx.tv?'':`<textarea class="y-type y-free" rows="3" maxlength="400" aria-label="${esc(ctx.label||'Your answer')}" placeholder="Write your answer"></textarea><p class="y-ktip"></p>`;const i=ctx.tv?typing(b,'',set,ctx,{max:400}):b.querySelector('textarea'),c=b.querySelector('.y-ktip'),n=()=>{if(c)c.textContent=i.value.length>300?`${400-i.value.length} letters left`:''};

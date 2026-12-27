@@ -3,8 +3,8 @@
 <title>Quizzes</title>
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="type.css?v=36cec5ebee">
-<link rel="stylesheet" href="types.css?v=36cec5ebee"><link rel="stylesheet" href="types-party.css?v=36cec5ebee"><link rel="stylesheet" href="quiz.css?v=36cec5ebee"><link rel="stylesheet" href="play.css?v=36cec5ebee"><link rel="stylesheet" href="doors.css?v=36cec5ebee"><link rel="stylesheet" href="league.css?v=36cec5ebee"><link rel="stylesheet" href="home.css?v=36cec5ebee"><link rel="stylesheet" href="lately.css?v=36cec5ebee">
+<link rel="stylesheet" href="type.css?v=54a435c888">
+<link rel="stylesheet" href="types.css?v=54a435c888"><link rel="stylesheet" href="types-party.css?v=54a435c888"><link rel="stylesheet" href="quiz.css?v=54a435c888"><link rel="stylesheet" href="play.css?v=54a435c888"><link rel="stylesheet" href="doors.css?v=54a435c888"><link rel="stylesheet" href="league.css?v=54a435c888"><link rel="stylesheet" href="home.css?v=54a435c888"><link rel="stylesheet" href="lately.css?v=54a435c888"><link rel="stylesheet" href="telly.css?v=54a435c888">
 </head><body class="qm" data-friends="0" data-grow>
 <script>
 // The one address everyone sees: this page shows itself at the folder's own address
@@ -12,7 +12,7 @@ history.replaceState(null,'','./'+location.search+location.hash);
 // The third door is Play with friends while that is on: as this device last heard, until home.js has asked again
 try{if(JSON.parse(localStorage.getItem('quiz-friends'))?.on)document.body.dataset.friends=1}catch{}
 </script>
-<script src="size.js?v=36cec5ebee"></script>
+<script src="size.js?v=54a435c888"></script>
 <p id="opening" hidden>Opening…</p>
 <header id="top"><a href="./" id="name">Quizzes</a><span id="who" hidden></span><button id="addem" hidden>Add your email address</button><button id="out" hidden>Sign out</button><a href="#signin" id="in_">Sign in</a></header>
 <main id="front" hidden><div id="last" class="l-box" hidden></div><h1 id="hello">Fancy a quiz?</h1>
@@ -33,6 +33,7 @@ try{if(JSON.parse(localStorage.getItem('quiz-friends'))?.on)document.body.datase
 </div>
 <nav id="foot" aria-label="Help"><a href="guide.html">Read the guide</a><a href="run.html?practice=1">Practise running a quiz</a><a href="check.html">Check your connection</a></nav>
 </main>
+<main id="tvshow" class="telly-p" hidden></main>
 <main id="signin" hidden><h1 tabindex="-1">Sign in</h1><p class="lead">To make a quiz, or open one of yours.</p>
 <form id="wf" hidden><label for="wp">The password for making quizzes</label><div class="row"><input id="wp" type="password" autocomplete="off" required><button class="solid">Go on</button></div><button type="button" id="wback">I have an invitation instead</button></form>
 <form id="ef"><label for="em">Your email address</label><div class="row"><input id="em" type="email" autocomplete="email" required maxlength="190"><button class="solid">Email me a code</button></div></form>
@@ -52,5 +53,6 @@ try{if(JSON.parse(localStorage.getItem('quiz-friends'))?.on)document.body.datase
 </script>
 <div id="codes" hidden></div>
 <dialog id="dlg"></dialog>
-<script src="link.js?v=36cec5ebee"></script><script src="screens.js?v=36cec5ebee"></script><script src="sounds.js?v=36cec5ebee"></script><script src="effects.js?v=36cec5ebee"></script><script src="types.js?v=36cec5ebee"></script><script src="types-think.js?v=36cec5ebee"></script><script src="types-party.js?v=36cec5ebee"></script><script src="making.js?v=36cec5ebee"></script><script src="paste.js?v=36cec5ebee"></script><script src="library.js?v=36cec5ebee"></script><script src="been.js?v=36cec5ebee"></script><script src="lately.js?v=36cec5ebee"></script><script src="league.js?v=36cec5ebee"></script><script src="home.js?v=36cec5ebee"></script>
+<script>window.QUIZ_HOME='https://griffquiz.com/'</script>
+<script src="link.js?v=54a435c888"></script><script src="screens.js?v=54a435c888"></script><script src="sounds.js?v=54a435c888"></script><script src="effects.js?v=54a435c888"></script><script src="types.js?v=54a435c888"></script><script src="types-think.js?v=54a435c888"></script><script src="types-party.js?v=54a435c888"></script><script src="making.js?v=54a435c888"></script><script src="paste.js?v=54a435c888"></script><script src="library.js?v=54a435c888"></script><script src="been.js?v=54a435c888"></script><script src="lately.js?v=54a435c888"></script><script src="league.js?v=54a435c888"></script><script src="telly.js?v=54a435c888"></script><script src="home.js?v=54a435c888"></script>
 </body></html>

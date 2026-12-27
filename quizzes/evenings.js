@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='36cec5ebee'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='54a435c888'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('36cec5ebee'));
+if(q===l.search)l.replace(to('54a435c888'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The results page: who won, how everyone did, awards, what people said, how each round went with its questions and answers, what's next, and the group's earlier quizzes
@@ -90,7 +90,7 @@ async function open(){
 ${FRAMED?'':`<div class="row e-go"><button type="button" class="solid" data-e="send">Send this page</button><button type="button" class="alt" data-e="print">Print it</button></div>`}${dated}${evening(e,true).replace('</section>',`</section>${rest.length?table(o.evenings):''}`)}`:`<h1>No quizzes here yet</h1>${dated}`}${next}${rest.length?`<section class="e-card"><h2>The others</h2>${rest.map(e=>`<details class="e-old" data-id="${esc(e.id)}"><summary><b>${esc(e.title||'Quiz')}</b><span>${esc(short(e.at))}${winners(e).length?`. ${esc(listed(winners(e)))} won`:''}</span></summary><div>${e.best.length?evening(e):'<p role="status">Opening…</p>'}</div></details>`).join('')}</section>`:''}
 <p class="e-small">Only people with this link can see this page. ${e?.me?`${esc(e.me)} can take it down, or anything on it.`:'Whoever ran the quiz can take it down.'}</p>`;
     // What this device's own player did comes after the scores, and a television has a code for a phone
-    {const c=box.querySelector('.e-card'),tv=document.body.classList.contains('tv'),y=e&&QZ.yours?.(e)||'',q=tv&&QZ.qr?.(location.href.replace(/[?]tv=1/,''));c?.insertAdjacentHTML('afterend',y+(q?`<section class="sofa-code">${q}<p><b>To read this on a phone</b><br>Point its camera at this square.</p></section>`:''))}
+    {const c=box.querySelector('.e-card'),tv=document.body.classList.contains('tv'),y=e&&QZ.yours?.(e)||'',q=tv&&QZ.qr?.(`${QZ.home()}evenings.html${location.hash}`);c?.insertAdjacentHTML('afterend',y+(q?`<section class="sofa-code">${q}<p><b>To read this on a phone</b><br>Point its camera at this square.</p></section>`:''))}
     QZ.sofa?.(box,'Back to the quiz');draw();
     // An earlier quiz is fetched the first time it is opened
     box.querySelectorAll('.e-old').forEach(d=>d.addEventListener('toggle',async()=>{
@@ -108,7 +108,7 @@ box.onclick=async e=>{
     if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Press again: it goes for everyone';setTimeout(()=>{delete b.dataset.sure;b.textContent='Take this one down'},5000);return}
     const e=data.evenings.find(e=>e.id===b.dataset.id);try{const r=await fetch(`${API}/api/evening?code=${e.code}&id=${e.id}`,{method:'DELETE',headers:{authorization:'Bearer '+KEYS[e.code]}});if(!r.ok)throw 0;if(EV===e.id)location.hash='#'+ID;return location.reload()}catch{b.textContent='That didn’t get through. Try again'}return;
   }
-  const w=winners(now),t=`${now.title}: ${w.length?`${listed(w)} won. `:''}${now.any?'The scores are here, and a way to play it yourself if you missed it':'The scores, every answer and what people said'}:\n${location.href.split('#')[0]}#${ID}/${now.id}`,was=b.textContent,o=await M.send(t);
+  const w=winners(now),t=`${now.title}: ${w.length?`${listed(w)} won. `:''}${now.any?'The scores are here, and a way to play it yourself if you missed it':'The scores, every answer and what people said'}:\n${QZ.home()}evenings.html#${ID}/${now.id}`,was=b.textContent,o=await M.send(t);
   if(o)b.textContent=o==='copied'?'Copied. Paste it to them':'Sent';else if(o===null)b.textContent='Copy the address at the top of this page';setTimeout(()=>{b.textContent=was},3500);
 };
 // On paper every round is open
