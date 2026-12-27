@@ -4,10 +4,10 @@ import os,sys,json,time
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..'))
 from kit import *;from mates import join
 import engine
-bad=[];PAGES=[];SHOTS=os.environ.get('SHOTS')
+bad=[];LOOKED=[];PAGES=[];SHOTS=os.environ.get('SHOTS')
 def ok(v,t,most=25):
     "v: something to be true, looked at again for a while where the machine is slow"
-    end=time.time()+most
+    end=time.time()+most;LOOKED.append(1)
     while callable(v) and not v():
         if time.time()>end:v=False;break
         time.sleep(0);PAGES[0].wait_for_timeout(150)
@@ -171,4 +171,4 @@ with sync_playwright() as pw:
         try:f(b)
         except Exception as e:ok(False,lambda:f'{f.__name__}: {str(e)[:600]}')
         b.close()
-print(f'{len(bad)} FAILED' if bad else 'All right');sys.exit(bool(bad))
+print(f'{len(bad)} FAILED' if bad else f'All right: {len(LOOKED)} things');sys.exit(bool(bad))

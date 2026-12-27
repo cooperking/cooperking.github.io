@@ -1,12 +1,29 @@
 {
-  "about": "Who owns which file. One owner for each; the first pattern that fits decides. tests: what an owner runs before a push that touches their files. python3 team/who.py FILE… says whose a file is and which tests go with it",
+  "about": "Who owns which file. One owner for each; the first pattern that fits decides. tests: what an owner runs before a push that touches their files. python3 team/who.py FILE… says whose a file is and which tests go with it, and python3 team/check.py runs them. instead: files whose tests are these and not their owner's, the first that fits. also: tests that go with a file beside its owner's. Every test that needs neither a browser nor a server goes with any page and any part of the service. helpers: files in tests/ that hold no test",
+  "helpers": ["addresses.py", "engine.py", "pretend_stick.py", "family.py", "houses.py", "kit.py", "local.py", "mates.py", "people.py", "pictures.py", "place.py", "slow.py", "still.py", "video.py", "cloudflare.mjs", "place.mjs", "changeover.py"],
+  "instead": [
+    {"files": ["site/library-hownum.json"], "tests": ["library.mjs", "spelling.mjs", "days.mjs", "run.mjs", "friends.mjs", "evening.mjs"], "why": "As for the rest of the ready-made questions, and evening.mjs settles a tie with these"},
+    {"files": ["site/library-*.json", "site/days.json"], "tests": ["library.mjs", "spelling.mjs", "days.mjs", "run.mjs", "friends.mjs"], "why": "Ready-made questions: nothing but their words has changed, and a game under way keeps its own"},
+    {"files": ["tests/place.*", "tests/places.py"], "tests": ["places.py"], "why": "The places have a test of their own"},
+    {"files": ["tests/*", "team/*", ".gitignore"], "tests": [], "why": "A test that has changed is run itself. No page and no service has the rest"}
+  ],
+  "also": [
+    {"files": ["site/call.js"], "tests": ["call.py", "camera.py"]},
+    {"files": ["site/any.*", "site/anymake.js", "worker/any.js"], "tests": ["any.mjs"]},
+    {"files": ["worker/friends.js"], "tests": ["friends.mjs", "friends.py"]},
+    {"files": ["worker/league.js", "site/league.*"], "tests": ["league.mjs", "league.py"]},
+    {"files": ["worker/door.js", "site/door.js", "site/door-run.js"], "tests": ["door.mjs", "door.py"]},
+    {"files": ["site/alone.*", "site/solo*"], "tests": ["alone.py"]},
+    {"files": ["site/owner.html"], "tests": ["owner.py"]},
+    {"files": ["site/front.js"], "tests": ["front.py"]}
+  ],
   "owners": {
     "playing": {"does": "The players' page: joining, answering, typing, the foot of the screen, My answers, cameras and sound as a player sees them",
       "files": ["site/play.js", "site/play.css", "site/index.html", "site/front.js", "site/join.js", "site/join.css", "site/join.html", "site/back.js", "site/back.css", "site/call.js", "site/check.html", "site/size.js", "site/who.js", "site/stickers.js", "site/howto.js", "site/guide.js", "site/yours.js", "site/tries.js", "site/lately.*", "site/room.js", "site/room.css"],
       "tests": ["keyboard.py", "sideways.py", "back.py", "maker.py", "room.py", "own.py"]},
     "running": {"does": "Running a quiz: the controls, a quiz that runs itself, time, going back and forward, marks and scores, the running order",
       "files": ["site/run.js", "site/run.css", "site/run.html", "site/union-run.js", "site/how.js", "site/how.css", "site/order.js", "site/coach.js", "site/stillopen.*", "site/door-run.js", "worker/self.js", "worker/controls.js", "worker/page.js"],
-      "tests": ["maker.py", "upright.py", "evening.mjs", "run.mjs", "itself.py", "hand.py", "own.py", "pause.py", "skip.py"]},
+      "tests": ["maker.py", "upright.py", "evening.mjs", "run.mjs", "itself.py", "hand.py", "own.py", "pause.py", "skip.py", "again.py", "goback.py"]},
     "television": {"does": "Televisions and the Fire TV app, the shows, music and effects",
       "files": ["site/tv.js", "site/tv.css", "site/telly.*", "site/television.*", "site/show.js", "site/show.css", "site/shows.*", "site/sounds.js", "site/effects.js", "site/music-*", "site/soundcheck.mp4", "site/blank.*", "site/guide-tv*", "worker/telly.js", "worker/rooms.js", "music/*"],
       "tests": ["tv.py 960x540", "room.py", "shows.py", "buzz.py"]},
@@ -18,7 +35,7 @@
       "tests": ["makes.py", "quick.py", "friends.mjs", "friends.py", "league.py", "after.py", "docs.mjs"]},
     "service": {"does": "The service, links and addresses, building, publishing",
       "files": ["worker/*", "move/*", "site/link.js", "build.py", "back.py", "fresh.js", "where.json", "README.md"],
-      "tests": ["run.mjs", "links.py", "move.py", "people.py", "deploy.mjs"]},
+      "tests": ["run.mjs", "links.py", "move.py", "signin.py", "deploy.mjs"]},
     "proof": {"does": "The proof that quizzes under way survive a new version, the tests as a whole and how long they take, the places on the machine, who.py and the one command that checks a change. Each owner writes the tests for their own files",
       "files": ["tests/*", "team/*"],
       "tests": []}

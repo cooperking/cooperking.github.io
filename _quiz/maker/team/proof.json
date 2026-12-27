@@ -1,0 +1,37 @@
+{
+  "about": "Which parts of the long proof (tests/changeover.py) a change can touch. The first line with a pattern that fits a file decides, and a file that fits none means every part. needs: whether a change to such a file has to have the proof before it goes live. A file without it is proved too when another in the same change needs it. python3 team/who.py FILE… reads this, and so do team/check.py and the proof itself",
+  "parts": {
+    "deploy": "The service changes under stored quizzes, open links and sign-ins, asked by programs and not by pages",
+    "links-pages": "Every address ever given out: new pages, live service",
+    "links-service": "The same: live pages, new service",
+    "links-both": "The same: new pages, new service",
+    "kept": "A page that a browser has kept from before, with the new files and the live service",
+    "service-first": "A quiz under way while the service changes and then the pages: controls, editor, television, three players",
+    "pages-first": "The same, the pages first",
+    "back": "The new version is withdrawn in the middle of a quiz, and comes again",
+    "one-phone": "The maker runs it and plays on one phone while both change",
+    "itself": "A quiz that runs itself while both change, and with nobody at the controls",
+    "run": "The saved quizzes, played to the end on both versions and set beside one another",
+    "edit": "The saved quizzes, opened and changed in the editor on both versions"
+  },
+  "files": [
+    {"files": ["tests/changeover.py", "tests/deploy.mjs", "tests/cloudflare.mjs", "tests/local.py", "team/proof.json", "team/who.py"], "parts": "all", "needs": false, "why": "The proof itself: it has to be seen to work as a whole"},
+    {"files": ["tests/*", "team/*", "README.md", ".gitignore"], "parts": [], "needs": false, "why": "Neither the service nor a page has it"},
+    {"files": ["build.py", "back.py", "fresh.js", "where.json"], "parts": "all", "needs": true, "why": "Every page is made with it"},
+    {"files": ["worker/worker.js", "worker/wrangler.toml"], "parts": "all", "needs": true, "why": "The service itself, which everything asks"},
+    {"files": ["site/screens.js", "site/types*.js", "site/how.js", "site/order.js"], "parts": "all", "needs": true, "why": "In the service and in every page that has questions"},
+    {"files": ["site/run.js", "site/union-run.js"], "parts": ["deploy", "links", "kept", "service-first", "pages-first", "back", "one-phone", "itself", "run"], "needs": true, "why": "The controls, in the page and in the service. The editor doesn't load them"},
+    {"files": ["site/library-*.json", "site/days.json", "site/pictures.json"], "parts": [], "needs": false, "why": "Ready-made questions: a quiz and a game under way have their own copy of theirs. library.mjs, spelling.mjs, days.mjs, run.mjs and friends.mjs go with them"},
+    {"files": ["site/words.js", "site/games.js"], "parts": ["deploy", "links", "kept", "back"], "needs": true, "why": "Only a new game with friends asks for them, in the service and in the pages. That both start with them, and every address opens, is what the proof can see"},
+    {"files": ["worker/packs.js", "worker/young.js", "worker/would.js"], "parts": ["deploy", "links-service", "links-both", "back"], "needs": true, "why": "Only a new game with friends asks for them. That the service starts with them, and answers every address, is what the proof can see"},
+    {"files": ["worker/league.js"], "parts": ["deploy", "links-service", "links-both", "back"], "needs": true, "why": "Leagues have an object of their own, which no quiz under way asks for anything of theirs"},
+    {"files": ["worker/telly.js"], "parts": ["deploy", "links-service", "links-both", "back"], "needs": true, "why": "A television's first page, before it has a quiz"},
+    {"files": ["worker/*"], "parts": ["deploy", "links-service", "links-both", "service-first", "pages-first", "back", "one-phone", "itself", "run", "edit"], "needs": true, "why": "In the service only. New pages with the live service, and a kept page, never meet it"},
+    {"files": ["site/edit.*", "site/anymake.js", "site/closing.js", "site/paste.js", "site/making.js", "site/cut.js", "cut.src.js"], "parts": ["links-pages", "links-both", "kept", "service-first", "pages-first", "back", "edit"], "needs": false, "why": "The editor only: the parts that open it"},
+    {"files": ["site/run.*", "site/coach.js", "site/door-run.js", "site/stillopen.*", "site/quizmasters.*", "site/owner.html", "site/check.html"], "parts": ["links-pages", "links-both", "kept", "service-first", "pages-first", "back", "one-phone", "itself", "run"], "needs": false, "why": "The controls and the quizmasters' pages, and nothing in the service: the parts that open them"},
+    {"files": ["site/link.js", "site/quiz.css", "site/type.css", "site/types*.css", "site/telly.*", "site/effects.js", "site/sounds.js", "site/type-*", "site/*.woff2"], "parts": ["links-pages", "links-both", "kept", "service-first", "pages-first", "back", "one-phone", "itself", "run", "edit"], "needs": false, "why": "In every page and not in the service"},
+    {"files": ["site/index.html", "site/play.*", "site/front.js", "site/join.*", "site/back.*", "site/call.js", "site/size.js", "site/who.js", "site/howto.js", "site/guide.js", "site/tries.js", "site/lately.*", "site/room.*", "site/tv.*", "site/show.*", "site/shows.*", "site/union.*", "site/door.*", "site/doors.css", "site/how.css", "site/asking.js", "site/been.js", "site/seen.js", "site/friends-play.*", "site/league.*"], "parts": ["links-pages", "links-both", "kept", "service-first", "pages-first", "back", "one-phone", "itself", "run"], "needs": false, "why": "The players' page, and nothing in the service: the parts that open it"},
+    {"files": ["site/home.*", "site/solo*", "site/alone.*", "site/any.*", "site/evenings.*", "site/story.js", "site/yours.js", "site/stickers.js", "site/friends.*", "site/friends-pick.*", "site/library.js", "site/television.*", "site/guide*", "site/quick*", "site/docs.*", "site/technical.html", "site/music-*", "site/soundcheck.mp4", "site/blank.*", "site/*.svg", "site/*.webp", "music/*", "pictures/*"], "parts": [], "needs": false, "why": "A page, a sound or a picture that no part of the proof opens"},
+    {"files": ["carry.mjs", "move/*"], "parts": [], "needs": false, "why": "Used when a version is published and not by one that is: days.mjs and move.py go with them"}
+  ]
+}

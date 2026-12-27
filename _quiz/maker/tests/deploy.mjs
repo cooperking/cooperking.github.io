@@ -3,7 +3,7 @@
 // QUIZ_PORT: where the copy listens, 8391 if not given. QUIZ_KIT: the folder with kit.py and wm/ (the one above maker/ if not given). QUIZ_OLD: the version before; without it only the video requests are tested
 import './place.mjs';
 import { execFileSync, spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import './cloudflare.mjs';
 import { createHash } from 'node:crypto';
@@ -29,15 +29,18 @@ const side = http.createServer(async (q, a) => {
 await new Promise(r => side.once('listening', r));
 
 // ---- The service itself, with storage of its own
-const top = fs.mkdtempSync(path.join(os.tmpdir(), 'quiz-deploy-')), dir = top + '/worker'; fs.mkdirSync(dir); fs.cpSync(path.join(HERE, '../site'), top + '/site', { recursive: true });let run = null;
+// The files that go with a version of worker.js are the ones beside it. A worker.js that is all by itself has this version's
+const beside = file => { const d = path.dirname(path.resolve(file)); return fs.existsSync(d + '/any.js') ? d : path.join(HERE, '../worker'); };
+const top = fs.mkdtempSync(path.join(os.tmpdir(), 'quiz-deploy-')), dir = top + '/worker'; fs.mkdirSync(dir);let run = null;
 fs.symlinkSync(fs.realpathSync(KIT + '/wm/node_modules'), dir + '/node_modules');
 fs.writeFileSync(dir + '/.dev.vars', `REALTIME_APP_ID=app\nREALTIME_APP_SECRET=secret\nREALTIME_BASE=http://localhost:${side.address().port}\nMAILER_URL=http://localhost:${side.address().port}/mail\nMAILER_KEY=x\n`);
 const stop = async () => { if (!run) return; const p = run; run = null; await new Promise(r => { p.once('exit', r); process.kill(-p.pid, 'SIGTERM'); }); await nap(500); };
 async function start(file) {
   // The files beside the service go with it, and the pages' own files one folder up
-  await stop(); fs.copyFileSync(file, dir + '/worker.js'); const has = / Purse\b/.test(fs.readFileSync(file, 'utf8'));
+  await stop(); const from = beside(file); for (const f of fs.readdirSync(dir)) if (/\.js$/.test(f)) fs.rmSync(dir + '/' + f); fs.rmSync(top + '/site', { recursive: true, force: true }); fs.cpSync(path.join(from, '../site'), top + '/site', { recursive: true });
+  for (const f of fs.readdirSync(from)) if (/\.js$/.test(f)) fs.copyFileSync(path.join(from, f), dir + '/' + f); fs.copyFileSync(file, dir + '/worker.js'); const has = / Purse\b/.test(fs.readFileSync(file, 'utf8'));
   // A version from before Play with friends has the settings of its time
-  fs.writeFileSync(dir + '/wrangler.toml', fs.readFileSync(path.join(HERE, '../worker/wrangler.toml'), 'utf8').split(/\n(?=\[\[)/).filter(p => has || !/PURSE|ROOM|"v2"/.test(p)).join('\n')); for (const f of fs.readdirSync(path.join(HERE, '../worker'))) if (/\.js$/.test(f) && f !== 'worker.js') fs.copyFileSync(path.join(HERE, '../worker', f), dir + '/' + f);
+  fs.writeFileSync(dir + '/wrangler.toml', fs.readFileSync(path.join(beside(file), 'wrangler.toml'), 'utf8').split(/\n(?=\[\[)/).filter(p => has || !/PURSE|ROOM|"v2"/.test(p)).join('\n'));
   run = spawn(dir + '/node_modules/.bin/wrangler', ['dev', '--port', String(PORT), '--inspector-port', String(PORT + 1100), '--local'], { cwd: dir, detached: true, stdio: 'ignore', env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
   for (let n = 0; n < 200; n++) { await nap(200); if (await fetch(API).then(r => r.ok, () => false)) return; } throw new Error('the service didn’t start');
 }
@@ -73,7 +76,7 @@ const code6 = () => /\d{6}/.exec(mails.at(-1).subject)[0], invited = t => /#in=(
 
 // One quiz's object from a version of the service, with storage and links that can be handed to the next
 globalThis.WebSocketRequestResponsePair ||= class {};
-const parts = file => import('data:text/javascript;base64,' + Buffer.from(fs.readFileSync(file, 'utf8').replace(/'\.\/([\w-]+)\.js'/g, (m, n) => `'${new URL(`../worker/${n}.js`, import.meta.url)}'`).replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }')).toString('base64'));
+const parts = file => import('data:text/javascript;base64,' + Buffer.from(fs.readFileSync(file, 'utf8').replace(/'\.\/([\w-]+)\.js'/g, (m, n) => `'${pathToFileURL(path.join(beside(file), n + '.js'))}'`).replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }')).toString('base64'));
 const link = () => { let att = null; return { readyState: 1, got: [], send(t) { this.got.push(JSON.parse(t)); }, close(c) { this.readyState = 3; this.shut = c; }, serializeAttachment(x) { att = structuredClone(x); }, deserializeAttachment: () => structuredClone(att) }; };
 function object(Quiz, store, links) {
   const storage = { async get(k) { return Array.isArray(k) ? new Map(k.filter(x => store.has(x)).map(x => [x, structuredClone(store.get(x))])) : structuredClone(store.get(k)); }, async put(k, v) { for (const [x, y] of typeof k === 'string' ? [[k, v]] : Object.entries(k)) store.set(x, structuredClone(y)); }, async delete(k) { for (const x of [k].flat()) store.delete(x); }, async list({ prefix }) { return new Map([...store].filter(([k]) => k.startsWith(prefix))); }, async getAlarm() { return null; }, async setAlarm() {}, async deleteAlarm() {}, async deleteAll() { store.clear(); } };
@@ -191,6 +194,21 @@ const TESTS = {
     if (!has('anyTime')) { for (const b of [{ op: 'look' }, { op: 'start', n: 'Ann' }]) same(await ask('POST', '/api/any?code=BABAB', b), [503, { error: 'later' }], 'playing any time: ' + b.op); same(await ask('POST', '/api/any?code=BABAB', { op: 'host' }, key), [503, { error: 'later' }], 'its results'); }
     if (!has('evening')) for (const m of ['GET', 'POST', 'DELETE']) same(await ask(m, '/api/evening?code=BABAB', m === 'POST' ? { rows: [] } : undefined, key), [503, { error: 'later' }], 'an evening: ' + m);
     if (!has('evening')) same((await ask('GET', '/api/group?id=' + 'a'.repeat(20)))[0], 503, 'a group'); same((await ask('DELETE', '/api/quiz?code=BABAB', undefined, key))[0], 200, 'deleting');
+  },
+  async 'played any time: what people had answered before the version changed is still there, and they go on from it'() {
+    if (!OLD) return say.push('   skipped: QUIZ_OLD isn’t given');
+    await start(OLD); const [code, key] = make(), go = me => async (op, b = {}) => (await call('POST', '/api/any?code=' + code, { op, ...(me ? { me } : {}), ...b }))[1], host = async (b = {}) => (await call('POST', '/api/any?code=' + code, { op: 'host', ...b }, key))[1];
+    if (!fs.existsSync(path.join(beside(OLD), 'any.js'))) return say.push('   skipped: the version before has nothing to play any time');
+    const now = (await call('GET', '/api/quiz?code=' + code, undefined, key))[1]; same((await call('PUT', '/api/quiz?code=' + code, { quiz: { ...now.quiz, any: { on: true } }, rev: now.rev }, key))[0], 200, 'open to be played any time');
+    const names = ['Ann', 'Bob', 'Cat'], all = [['rnd00001', 0, 'A1'], ['rnd00001', 1, 'A2'], ['rnd00002', 0, 'A3'], ['rnd00002', 1, 'A4'], ['rnd00003', 0, 'A5']], p = [];
+    for (const n of names) { const o = await go()('start', { n }); p.push({ n, me: o.me, go: go(o.me) }); } ok(p.every(x => x.me), 'three people begin');
+    const play = async (x, l, wrong = []) => { for (const [r, q, a] of l) { await x.go('next', { r, q }); same((await x.go('answer', { r, q, v: wrong.includes(a) ? 'nothing like it' : a })).mark, wrong.includes(a) ? 0 : 1, `${x.n}'s ${a}`); } };
+    // Ann has done all of it, Bob is in the middle, and Cat has a question in front of her
+    await play(p[0], all, ['A4']); await p[0].go('done'); await p[0].go('say', { t: 'Well done' }); await play(p[1], all.slice(0, 2), ['A2']); await p[2].go('next', { r: 'rnd00001', q: 0 });
+    const plain = o => JSON.parse(JSON.stringify(o, (k, v) => ['at', 'now', 'ago', 'left', 'gone', 'secs'].includes(k) ? undefined : v) ?? 'null');
+    const seen = async () => { const h = await host(), each = []; for (const x of p) { const o = await x.go('look'); each.push([o.you?.n, o.you?.locked, o.you?.done]); } return plain([h.done, h.playing, h.check, each, (await p[0].go('results')).table]); };
+    const before = await seen(); same([before[0].length, before[1].length, before[4].length], [1, 2, 1], 'one has finished and two are playing'); await start(NEW); const after = await seen(); before.forEach((x, i) => same(after[i], x, ['who has finished', 'who is playing', 'what waits for the quizmaster', 'what each of them had answered', 'the table'][i]));
+    await play(p[1], all.slice(2)); await p[1].go('done'); same((await p[2].go('answer', { r: 'rnd00001', q: 0, v: 'A1' })).mark, 1, 'the question that was in front of her'); await play(p[2], all.slice(1)); const d = await p[2].go('done'); same(d.results.table.map(t => [t.n, t.points]), [['Cat', 5], ['Ann', 4], ['Bob', 4]], 'the table at the end');
   },
   async 'the second way in: a new page with the version before, and a restart'() {
     if (!OLD) return say.push('   skipped: QUIZ_OLD isn’t given');

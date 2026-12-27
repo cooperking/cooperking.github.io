@@ -1,5 +1,6 @@
 // Tests who may come into a quiz: locking it, asking to come in, and ending somebody's visit. One command: node maker/tests/door.mjs [part of a test's name]
 // The service's own object runs here, with storage and screens that are only in memory. With DOOR_API=http://localhost:8461 the last one goes to a running local service, by every address there is. QUIZ_KIT: the folder of kit.py, which makes its quiz (the one above maker/ if not given)
+import './place.mjs';
 import './cloudflare.mjs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
