@@ -13,13 +13,25 @@ on:
       patch:
         description: "A change to _quiz/maker that isn't published yet (git diff, gzip, base64)"
         default: ""
+      engine:
+        description: "The browser's engine: webkit is the one that every iPhone has"
+        type: choice
+        options: [chromium, webkit]
+        default: chromium
+      machine:
+        description: "What it runs on. WebKit on a Mac is nearer to Safari, and has calls"
+        type: choice
+        options: [ubuntu-latest, macos-15]
+        default: ubuntu-latest
 permissions:
   contents: read
 jobs:
   test:
     name: ${{ matrix.test }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.machine }}
     timeout-minutes: 45
+    env:
+      ENGINE: ${{ inputs.engine }}
     strategy:
       fail-fast: false
       matrix:
@@ -29,12 +41,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-python@v5
+        if: inputs.machine != 'ubuntu-latest'
+        with:
+          python-version: "3.13"
       - name: Put in the change that isn't published yet
         env:
           PATCH: ${{ inputs.patch }}
         run: |
           cp -R _quiz/maker /tmp/old
-          [ -z "$PATCH" ] || printf %s "$PATCH" | base64 -d | gunzip | git apply --directory=_quiz/maker --whitespace=nowarn
+          [ -z "$PATCH" ] || printf %s "$PATCH" | base64 -d | gunzip -c | git apply --directory=_quiz/maker --whitespace=nowarn
       - name: Lay out the ground
         run: bash _quiz/maker/tests/ground/ground.sh _quiz/maker /tmp/old
       - name: Test
@@ -43,4 +59,4 @@ jobs:
         run: bash _quiz/maker/tests/ground/one.sh "$TEST"
       - name: What the service said
         if: failure()
-        run: tail -c 3000 /home/claude/w4/g/wm.log
+        run: tail -c 3000 "$([ "$(uname)" = Linux ] && echo /home/claude || echo "$HOME/claude")/w4/g/wm.log"
