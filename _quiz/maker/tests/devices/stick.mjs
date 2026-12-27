@@ -4,7 +4,7 @@
 import fs from 'node:fs';import path from 'node:path';import {TV} from './device.mjs';
 const [kind='real',out='.',...only]=process.argv.slice(2),S='http://127.0.0.1:8541',PASS='try-it-out',wait=ms=>new Promise(r=>setTimeout(r,ms)),t0=Date.now();fs.mkdirSync(out,{recursive:true});
 const lines=[],bad=[],say=t=>{const l=`${String(Math.round((Date.now()-t0)/1000)).padStart(4)} s  ${t}`;console.log(l);lines.push(l);fs.writeFileSync(path.join(out,'results.txt'),lines.join('\n')+'\n')},ok=(v,t,m='')=>{say((v?'ok  ':'NO  ')+t+(v||!m?'':' | '+(typeof m==='string'?m:JSON.stringify(m)).slice(0,500)));if(!v)bad.push(t);return v};
-const d=new TV({sound:!!process.env.SOUND,wait:+process.env.WAIT||(kind==='here'?60:240),...(kind==='here'?{at:'http://127.0.0.1:8530',call:false}:{})});
+const d=new TV({log:path.join(out,'tunnel.txt'),sound:!!process.env.SOUND,wait:+process.env.WAIT||(kind==='here'?60:240),...(kind==='here'?{at:'http://127.0.0.1:8530',call:false}:{})});
 try{await d.start(say)}catch(e){say('NO  '+e.message);say('NOTHING WAS TESTED');await d.close();process.exit(2)}
 const P=d.at+'/quizzes/',A=d.about;say('it is '+[A.maker,A.model,'Android '+A.os,A.display,A.webview,`${A.width} by ${A.height}`,`${A.memory} MB, ${A.free} free`,'app build '+A.build].filter(Boolean).join(', '));
 let n=0;const shot=async t=>{const f=String(++n).padStart(2,'0')+'-'+t.replace(/[^\w]+/g,'-').toLowerCase()+'.jpg';const s=await d.shot(path.join(out,f)).catch(e=>say('no picture: '+e.message));if(s?.how&&s.how!=='copied'&&!shot.said){shot.said=1;say('the pictures are '+s.how)}return f};

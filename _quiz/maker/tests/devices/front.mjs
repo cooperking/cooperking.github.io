@@ -1,7 +1,7 @@
 // Puts the copy of the pages (8540), the service (8541) and the word with a Fire Stick (/stick) at one address, and gives that address to the Stick.
 // The Stick's side is the app Griffquiz test (_quiz/tvapp/test). It says hello once, and from then on asks what to do next: each question is open for up to 25 seconds, and each brings the answer to the last.
 // Where a request comes from is dropped here: neither the service nor any file has it. Every screen that comes through this address is in one home
-import http from 'node:http';import net from 'node:net';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {spawn,execFileSync} from 'node:child_process';import {randomBytes} from 'node:crypto';
+import http from 'node:http';import https from 'node:https';import net from 'node:net';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {spawn,execFileSync} from 'node:child_process';import {randomBytes} from 'node:crypto';
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),HOME='198.51.100.23',DROP=/^(cf-|x-forwarded|x-real-ip|true-client-ip|forwarded|cdn-loop|via$)/i;
 // Makes a page silent: whatever it plays has no sound, and it doesn't notice
 export const QUIET=`(function(){if(window.__quiet)return;window.__quiet=1;var P=HTMLMediaElement.prototype,V=Object.getOwnPropertyDescriptor(P,'volume'),play=P.play,no=function(e){try{V.set.call(e,0)}catch(x){}};
@@ -13,12 +13,13 @@ const body=q=>new Promise((yes,no)=>{const l=[];let n=0;q.on('data',b=>{n+=b.len
 
 // The word with a Stick. come: when it has said hello
 export class Stick{
-  constructor(o={}){Object.assign(this,{sound:!!o.sound,line:[],given:null,wants:new Map(),n:0,held:null,gone:'',last:0});this.come=new Promise(r=>this.came=r)}
+  constructor(o={}){Object.assign(this,{sound:!!o.sound,spoke:false,line:[],given:null,wants:new Map(),n:0,held:null,gone:'',last:0});this.come=new Promise(r=>this.came=r)}
   answer(r,o,s=200){if(r.writableEnded||r.destroyed)return false;const t=JSON.stringify(o);r.writeHead(s,{'content-type':'application/json','content-length':Buffer.byteLength(t),'cache-control':'no-store'});r.end(t);return true}
   async hear(q,r,what){
     if(what==='up')return this.answer(r,{up:this.mark||1});if(q.method!=='POST')return this.answer(r,{},404);let b={};try{b=JSON.parse(await body(q))}catch{return this.answer(r,{},400)}
-    if(what==='hello'){if(this.id)return this.answer(r,{},409);this.id=randomBytes(16).toString('hex');this.about=b;this.last=Date.now();this.answer(r,{id:this.id,first:QUIET,sound:this.sound});return this.came(b)}
-    if(!this.id||b.id!==this.id)return this.answer(r,{},403);this.last=Date.now();
+    // Until it has asked what to do, its hello may come again: the answer to the first can have been lost
+    if(what==='hello'){if(this.spoke)return this.answer(r,{},409);this.id=randomBytes(16).toString('hex');this.about=b;this.last=Date.now();this.answer(r,{id:this.id,first:QUIET,sound:this.sound});return this.came(b)}
+    if(!this.id||b.id!==this.id)return this.answer(r,{},403);this.last=Date.now();this.spoke=true;
     if(what==='bye'){this.over('the app was closed on the Stick');return this.answer(r,{})}
     if(what!=='next')return this.answer(r,{},404);
     // What it was told and doesn't answer never reached it, and is told again
@@ -48,11 +49,18 @@ export function front(stick,port=8530,{pages=8540,service=8541}={}){
   });
   s.requestTimeout=0;s.headersTimeout=65000;s.keepAliveTimeout=65000;return new Promise(r=>s.listen(port,'127.0.0.1',()=>r(s)));
 }
-// An address on the internet for that port, for as long as this runs
-export function tunnel(port,log){return new Promise((yes,no)=>{const p=spawn('cloudflared',['tunnel','--no-autoupdate','--url',`http://127.0.0.1:${port}`],{stdio:['ignore','ignore','pipe']});let t='',done=false;const late=setTimeout(()=>{p.kill();no(Error('no address in a minute: '+t.replace(/\d+\.\d+\.\d+\.\d+/g,'…').slice(-400)))},60000);
-  p.on('error',no);p.on('exit',c=>{if(!done)no(Error('cloudflared stopped: '+c))});p.stderr.on('data',b=>{t=(t+b).slice(-20000);const a=/https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(t)?.[0];if(a&&!done&&!/api\.trycloudflare/.test(a)){done=true;clearTimeout(late);log?.('the address: '+a);yes({at:a,close:()=>p.kill()})}})})}
-// Waits until the address leads here
-export async function reaches(at,stick,ms=60000){stick.mark=randomBytes(8).toString('hex');for(const end=Date.now()+ms;Date.now()<end;){const o=await fetch(at+'/stick/up',{signal:AbortSignal.timeout(8000)}).then(r=>r.json()).catch(()=>null);if(o?.up===stick.mark)return true;await wait(1500)}throw Error('the address doesn’t lead here')}
+// An address on the internet for that port, for as long as this runs. It is given once Cloudflare has said that the line to it is there. file: where everything cloudflared says is kept, without the numbers of computers
+export function tunnel(port,log,file){return new Promise((yes,no)=>{
+  const p=spawn(process.env.CLOUDFLARED||'cloudflared',['tunnel','--no-autoupdate','--protocol','http2','--url',`http://127.0.0.1:${port}`],{stdio:['ignore','ignore','pipe']}),hide=t=>t.replace(/\b\d+\.\d+\.\d+\.\d+\b/g,'…').replace(/\b(?:[0-9a-f]{1,4}:){3,}[0-9a-f:]*/gi,'…');let t='',at='',done=false;
+  const late=setTimeout(()=>{if(!done){p.kill();no(Error((at?'the line to the address never came: ':'no address came: ')+hide(t).split('\n').slice(-4).join(' ').slice(-500)))}},90000);
+  p.on('error',e=>{clearTimeout(late);no(e)});p.on('exit',c=>{clearTimeout(late);if(!done)no(Error(`cloudflared stopped (${c}): `+hide(t).slice(-500)))});
+  p.stderr.on('data',b=>{t=(t+b).slice(-20000);if(file)fs.appendFileSync(file,hide(String(b)));if(!at){at=[...t.matchAll(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/g)].map(m=>m[0]).find(a=>!/\/\/api\./.test(a))||'';if(at)log?.('the address: '+at)}if(at&&!done&&/Registered tunnel connection/.test(t)){done=true;clearTimeout(late);log?.('the line to it is there');yes({at,close:()=>p.kill()})}});
+})}
+// Where a name leads, asked of two that answer for everybody. The computer's own answer is not used: it would remember for minutes that a new name isn't known yet
+const leads=async n=>{for(const u of ['https://1.1.1.1/dns-query','https://8.8.8.8/resolve']){const o=await fetch(`${u}?name=${n}&type=A`,{headers:{accept:'application/dns-json'},signal:AbortSignal.timeout(6000)}).then(r=>r.json()).catch(()=>null),a=o?.Answer?.find(x=>x.type===1)?.data;if(a)return a}return''};
+const seen=(ip,n)=>new Promise(r=>{const q=https.get({host:ip,servername:n,path:'/stick/up',headers:{host:n},timeout:8000},a=>{let t='';a.on('data',b=>t+=b).on('end',()=>r([a.statusCode,t]))});q.on('timeout',()=>q.destroy()).on('error',e=>r([0,e.message]))});
+// Whether the address leads here. The first look is a few seconds after the line is there
+export async function reaches(at,stick,ms=120000,first=5000){const n=new URL(at).hostname;stick.mark=randomBytes(8).toString('hex');await wait(first);let why='';for(const end=Date.now()+ms;Date.now()<end;await wait(4000)){const ip=await leads(n);if(!ip){why='its name isn’t known yet';continue}const [s,t]=await seen(ip,n);if(t.includes(stick.mark))return'';why=`it answers ${s} ${t.slice(0,80)}`}return why}
 // Writes on the branch that a Stick looks at where it is wanted: one commit that holds nothing. TOKEN and GITHUB_REPOSITORY have to be set
 export function call(at){
   const d=fs.mkdtempSync(path.join(os.tmpdir(),'call-')),git=(...a)=>execFileSync('git',['-c','user.name=griffquiz','-c','user.email=griffquiz@users.noreply.github.com',...a],{cwd:d,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();git('init','-q');

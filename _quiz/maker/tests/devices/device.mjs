@@ -31,12 +31,12 @@ export class Here{
   shot(f){return this.x.screenshot({path:f})}
   close(){return this.b.close()}
 }
-// A Fire Stick. The app on it is called (front.mjs), and asks what to do. o: {sound, wait: how many seconds it has to come, at: an address that is there already, call: false for one that is told otherwise}
+// A Fire Stick. The app on it is called (front.mjs), and asks what to do. o: {sound, wait: how many seconds it has to come, at: an address that is there already, call: false for one that is told otherwise, log: where what cloudflared says is kept}
 export class TV{
   constructor(o={}){this.kind='stick';this.o=o}
   async start(say=()=>{}){
     const {Stick,front,tunnel,reaches,call}=await import('./front.mjs');this.stick=new Stick({sound:this.o.sound});this.server=await front(this.stick,this.o.port||8530);
-    if(this.o.at)this.at=this.o.at;else{this.tunnel=await tunnel(this.o.port||8530,say);this.at=this.tunnel.at;await reaches(this.at,this.stick)}
+    if(this.o.at)this.at=this.o.at;else{this.tunnel=await tunnel(this.o.port||8530,say,this.o.log);this.at=this.tunnel.at;const why=await reaches(this.at,this.stick);say(why?`the address doesn’t lead here as seen from this computer (${why}); the Stick is called all the same`:'the address leads here')}
     if(this.o.call!==false)call(this.at);say('called');const secs=this.o.wait||180;this.about=await Promise.race([this.stick.come,wait(secs*1000).then(()=>{throw Error(`no Stick came in ${secs} seconds: is Griffquiz test open on it?`)})]);return this}
   open(u,t=40){return this.stick.ask('open',{url:u},t)}
   js(f,...a){return this.stick.ask('js',{f:String(f),a},20)}
