@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='5df1eb256d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='6eed7be642'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('5df1eb256d'));
+if(q===l.search)l.replace(to('6eed7be642'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -17,7 +17,7 @@ let ready_=false;const where=k=>F?.guest()&&/^quiz-(team|place|answers)-/.test(k
 
 let U=null,F=null,D=null,A=null,W=null,R=null;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=5df1eb256d';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=6eed7be642';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -1049,7 +1049,8 @@ function autoBar(){
   const e=$('auto'),r=run,b=(k,t,c='')=>`<button type="button" data-do="${k}" class="${c}">${t}</button>`;let h='',c='';
   // What moves the quiz: back a screen, stop and go on, on a screen, and to any part of it. n: the seconds until it goes on by itself
   // A show plays on whatever is pressed, so it has no Pause: only the way on from one that was there already
-  const stage=inShow(),four=(p,n,mine)=>stage?`${b('prev','Back')}${p?b('pause','Carry on','go'):''}${b('skip',`Next<small>${frame.k==='intro'?'skips the opening':frame.k==='win'?'skips the show':'skips this'}</small>`)}${b('places','Go to…')}`:`${b('prev','Back')}${b('pause',p?'Carry on':'Pause',p?'go':'')}${b('skip','Next',!p&&mine?'go':'')}<span aria-hidden="true">${p||!n?'':n>90?`in ${Math.ceil(n/60)} min`:`in ${n}`}</span>${b('places','Go to…')}`;
+  // On the first screen of the quiz there is nothing to go back to
+  const prev=`<button type="button" data-do="prev"${r?.first?' disabled':''}>Back</button>`,stage=inShow(),four=(p,n,mine)=>stage?`${prev}${p?b('pause','Carry on','go'):''}${b('skip',`Next<small>${frame.k==='intro'?'skips the opening':frame.k==='win'?'skips the show':'skips this'}</small>`)}${b('places','Go to…')}`:`${prev}${b('pause',p?'Carry on':'Pause',p?'go':'')}${b('skip','Next',!p&&mine?'go':'')}<span aria-hidden="true">${p||!n?'':n>90?`in ${Math.ceil(n/60)} min`:`in ${n}`}</span>${b('places','Go to…')}`;
   const by=selfrun===2&&frame&&!['hold','board'].includes(frame.k);
   if((joined||by&&frame.paused)&&$('ctl').hidden&&(hosts()&&frame_()||by&&!TV&&!preview&&as&&(as==='main'||as===who))){
     const p=by?!!frame.paused:r?.paused;

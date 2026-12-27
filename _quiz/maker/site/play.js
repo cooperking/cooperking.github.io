@@ -1041,7 +1041,8 @@ function autoBar(){
   const e=$('auto'),r=run,b=(k,t,c='')=>`<button type="button" data-do="${k}" class="${c}">${t}</button>`;let h='',c='';
   // What moves the quiz: back a screen, stop and go on, on a screen, and to any part of it. n: the seconds until it goes on by itself
   // A show plays on whatever is pressed, so it has no Pause: only the way on from one that was there already
-  const stage=inShow(),four=(p,n,mine)=>stage?`${b('prev','Back')}${p?b('pause','Carry on','go'):''}${b('skip',`Next<small>${frame.k==='intro'?'skips the opening':frame.k==='win'?'skips the show':'skips this'}</small>`)}${b('places','Go to…')}`:`${b('prev','Back')}${b('pause',p?'Carry on':'Pause',p?'go':'')}${b('skip','Next',!p&&mine?'go':'')}<span aria-hidden="true">${p||!n?'':n>90?`in ${Math.ceil(n/60)} min`:`in ${n}`}</span>${b('places','Go to…')}`;
+  // On the first screen of the quiz there is nothing to go back to
+  const prev=`<button type="button" data-do="prev"${r?.first?' disabled':''}>Back</button>`,stage=inShow(),four=(p,n,mine)=>stage?`${prev}${p?b('pause','Carry on','go'):''}${b('skip',`Next<small>${frame.k==='intro'?'skips the opening':frame.k==='win'?'skips the show':'skips this'}</small>`)}${b('places','Go to…')}`:`${prev}${b('pause',p?'Carry on':'Pause',p?'go':'')}${b('skip','Next',!p&&mine?'go':'')}<span aria-hidden="true">${p||!n?'':n>90?`in ${Math.ceil(n/60)} min`:`in ${n}`}</span>${b('places','Go to…')}`;
   const by=selfrun===2&&frame&&!['hold','board'].includes(frame.k);
   if((joined||by&&frame.paused)&&$('ctl').hidden&&(hosts()&&frame_()||by&&!TV&&!preview&&as&&(as==='main'||as===who))){
     const p=by?!!frame.paused:r?.paused;
