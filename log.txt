@@ -1,0 +1,5 @@
+---- front
+
+---- play
+warning: ::-webkit-details-marker pseudo element selector is deprecated. Please use ::marker instead. See https://chromestatus.com/feature/6730096436051968 for more details. (https://freelance-captured-resistant-diesel.trycloudflare.com/quizzes/:0)
+warning: ::-webkit-details-marker pseudo element selector is deprecated. Please use ::marker instead. See https://chromestatus.com/feature/6730096436051968 for more details. (https://freelance-captured-resistant-diesel.trycloudflare.com/quizzes/:0)

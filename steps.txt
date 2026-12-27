@@ -1,0 +1,3 @@
+24 s: the copy runs
+58 s: the app waits
+285 s: tested

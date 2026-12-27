@@ -1,0 +1,80 @@
+   4 s  the address: https://freelance-captured-resistant-diesel.trycloudflare.com
+   4 s  the line to it is there
+  14 s  the address leads here
+  15 s  called
+  54 s  it is Google, AOSP TV on x86, Android 11, RTU1.221129.002 dev-keys, com.google.android.webview 90.0.4430.91, 1920 by 1080, 3929 MB, 3065 free, app build 2
+  56 s  ---- front
+  58 s  the first page has opened after 1.4 seconds
+  60 s  NO  the first page: nothing is cut off | ["and type"]
+  60 s  ok  the first page: large enough to read
+  60 s  ok  the first page: the highlight is in sight
+  60 s  NO  the first page: the square is whole, and large enough for a phone across the room | {"w":272,"h":272,"of":720,"parts":37,"all":false}
+  60 s  the square is 272 by 272 of 720, with 37 parts
+  61 s  ok  the highlight starts on Start a game here
+  66 s  how it moves, the first page: 1 frames drawn in 5 seconds, 1 of them slow, the longest gap 3433 ms, 3009 MB free; the page itself 60 a second, the longest gap 17 ms
+  66 s  ok  Right goes to the letters
+  67 s  how soon it answers a key, on the letters of the first page: 25 ms in the middle, 34 at the most, of 6
+  69 s  ok  Back on the first page closes the app
+  69 s  ---- play
+  75 s  ok  how will you answer: nothing is cut off
+  75 s  ok  how will you answer: large enough to read
+  75 s  ok  how will you answer: the highlight is in sight
+  79 s  ok  a name, typed: nothing is cut off
+  79 s  ok  a name, typed: large enough to read
+  79 s  ok  a name, typed: the highlight is in sight
+  82 s  ok  waiting for the quiz to begin: nothing is cut off
+  82 s  NO  waiting for the quiz to begin: large enough to read | ["This page opens by itself. 17.0"]
+  82 s  ok  waiting for the quiz to begin: the highlight is in sight
+  92 s  how it moves, the opening: 59 frames drawn in 5 seconds, 59 of them slow, the longest gap 250 ms, 3027 MB free; the page itself 12 a second, the longest gap 233 ms
+ 101 s  ok  the title of the round: nothing is cut off
+ 101 s  ok  the title of the round: large enough to read
+ 101 s  ok  the title of the round: the highlight is in sight
+ 117 s  ok  a question with choices: nothing is cut off
+ 117 s  ok  a question with choices: large enough to read
+ 117 s  ok  a question with choices: the highlight is in sight
+ 118 s  ok  OK chooses
+ 122 s  ok  its answer: nothing is cut off
+ 122 s  ok  its answer: large enough to read
+ 122 s  ok  its answer: the highlight is in sight
+ 127 s  ok  a question to type: nothing is cut off
+ 127 s  ok  a question to type: large enough to read
+ 127 s  ok  a question to type: the highlight is in sight
+ 128 s  ok  Back takes the letters away, and nothing else
+ 129 s  ok  and OK brings them back
+ 141 s  ok  the answer to it: nothing is cut off
+ 141 s  ok  the answer to it: large enough to read
+ 141 s  ok  the answer to it: the highlight is in sight
+ 153 s  ok  the buzzer: nothing is cut off
+ 153 s  ok  the buzzer: large enough to read
+ 153 s  ok  the buzzer: the highlight is in sight
+ 155 s  ok  after a buzz: nothing is cut off
+ 155 s  ok  after a buzz: large enough to read
+ 155 s  ok  after a buzz: the highlight is in sight
+ 155 s  ok  a line says to type the answer
+ 164 s  ok  the answer after the buzz: nothing is cut off
+ 164 s  ok  the answer after the buzz: large enough to read
+ 164 s  ok  the answer after the buzz: the highlight is in sight
+ 176 s  ok  paper to draw on: nothing is cut off
+ 176 s  NO  paper to draw on: large enough to read | ["Rub 16.0","Undo 22.0","Clear 22.0","Press OK to draw with the arrows. 22.0"]
+ 176 s  ok  paper to draw on: the highlight is in sight
+ 181 s  ok  with the pen down every tool is in sight
+ 182 s  NO  Back puts the pen away, and nothing else
+ 187 s  ok  a line has been drawn, and it can be finished
+ 193 s  how it moves, beside a drawing: 130 frames drawn in 5 seconds, 130 of them slow, the longest gap 97 ms, 3047 MB free; the page itself 26 a second, the longest gap 67 ms
+ 197 s  ok  the vote: nothing is cut off
+ 197 s  NO  the vote: large enough to read | ["Yours is number 2 22.0","1 22.0"]
+ 197 s  ok  the vote: the highlight is in sight
+ 201 s  ok  how the vote went: nothing is cut off
+ 201 s  NO  how the vote went: large enough to read | ["1 vote 22.0","Ann 22.0","Tess 22.0"]
+ 201 s  ok  how the vote went: the highlight is in sight
+ 207 s  ok  between the rounds: nothing is cut off
+ 207 s  ok  between the rounds: large enough to read
+ 207 s  ok  between the rounds: the highlight is in sight
+ 220 s  how it moves, the winners’ show: 55 frames drawn in 5 seconds, 55 of them slow, the longest gap 166 ms, 3024 MB free; the page itself 11 a second, the longest gap 167 ms
+ 223 s  ok  the final scores: nothing is cut off
+ 223 s  ok  the final scores: large enough to read
+ 223 s  ok  the final scores: the highlight is in sight
+ 224 s  ok  Back asks once before it leaves the quiz
+ 226 s  it said: warning: ::-webkit-details-marker pseudo element selector is deprecated. Please use ::marker instead. See https://chromestatus.com/feature/6730096436051968 for more details. (https://freelance-captured-resistant-diesel.trycloudflare.com/quizzes/:0)
+ 228 s  FAILED 7: the first page: nothing is cut off; the first page: the square is whole, and large enough for a phone across the room; waiting for the quiz to begin: large enough to read; paper to draw on: large enough to read; Back puts the pen away, and nothing else; the vote: large enough to read; how the vote went: large enough to read
+ok  Back on the remote closes the app
