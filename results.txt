@@ -1,0 +1,4 @@
+the phone can be worked after 385 seconds
+ok  a quiz is made
+NO  it went on to the end | Error: POST /session/ID/execute/sync: timeout The remote Safari debugger did not respond to the requested command after 122052.672597ms. It appears that JavaScript execution is blocked, which could be caused by either a modal dialog obstructing the current page, or a JavaScript routine monopolizing the event loop. You may also consider adjusting the timeout by setting the 'webviewAtomWaitTimeout' 
+FAILED 1: it went on to the end

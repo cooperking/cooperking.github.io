@@ -1,0 +1,286 @@
+[38;5;112m[Appium][0m Welcome to Appium v3.9.1
+[38;5;112m[Appium][0m Non-default server args:
+[38;5;112m[Appium][0m { allowInsecure: [ [32m'*:chromedriver_autodownload'[39m ], loglevel: [32m'info'[39m }
+[38;5;112m[Appium][0m Explicitly enabling insecure features:
+[38;5;112m[Appium][0m     *:chromedriver_autodownload
+[38;5;112m[Appium][0m Attempting to load driver xcuitest...
+[38;5;112m[Appium][0m Appium REST http interface listener started on http://0.0.0.0:4723
+[38;5;112m[Appium][0m You can provide the following URLs in your client code to connect to this server:
+	http://127.0.0.1:4723/ (only accessible from the same host)
+	http://192.168.64.4:4723/
+[38;5;112m[Appium][0m Available drivers:
+[38;5;112m[Appium][0m   - xcuitest@12.22.8 (automationName 'XCUITest')
+[38;5;112m[Appium][0m No plugins have been installed. Use the "appium plugin" command to install the one(s) you want to use.
+[38;5;86m[HTTP][0m --> GET /status 
+[38;5;86m[HTTP][0m <-- GET /status 200 13 ms - 110
+[38;5;86m[HTTP][0m --> POST /session {"capabilities":{"alwaysMatch":{"platformName":"iOS","browserName":"Safari","appium:automationName":"XCUITest","appium:udid":"CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2","appium:connectHardwareKeyboard":false,"appium:forceSimulatorSoftwareKeyboardPresence":true,"appium:nativeWebTap":true,"appium:autoAcceptAlerts":true,"appium:wdaLaunchTimeout":600000,"appium:wdaConnectionTimeout":600000,"appium:webviewConnectTimeout":30000,"appium:newCommandTimeout":600,"appium:noReset":true,"appium:usePreinstalledWDA":true,"appium:prebuiltWDAPath":"/Users/runner/work/_temp/wda/WebDriverAgentRunner-Runner.app"},"firstMatch":[{}]}}
+[38;5;112m[Appium][0m Attempting to find matching driver for automationName 'XCUITest' and platformName 'iOS'
+[38;5;112m[Appium][0m The 'xcuitest' driver was installed and matched caps.
+[38;5;112m[Appium][0m Will require it at /Users/runner/.appium/node_modules/appium-xcuitest-driver
+[38;5;100m[AppiumDriver@a6b9][0m Appium v3.9.1 creating new XCUITestDriver (v12.22.8) session
+[38;5;100m[AppiumDriver@a6b9][0m Checking BaseDriver versions for Appium and XCUITestDriver
+[38;5;100m[AppiumDriver@a6b9][0m Appium's BaseDriver version is 10.8.3
+[38;5;100m[AppiumDriver@a6b9][0m XCUITestDriver's BaseDriver version is 10.8.3
+[38;5;100m[AppiumDriver@a6b9][0m Explicitly enabling insecure features for this session as per the server configuration:
+[38;5;100m[AppiumDriver@a6b9][0m     *:chromedriver_autodownload
+[38;5;193m[XCUITestDriver@c8be][0m 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Session created with session id: 3ffe95da-a1de-45ac-a0df-0d20c48b5e13
+[38;5;119m[3ffe95da][0m[38;5;135m[XCUITest][0m RemoteXPC devices listing unavailable: Tunnel registry port not found. Please run the tunnel creation script first See https://appium.github.io/appium-xcuitest-driver/latest/guides/remotexpc-tunnels-real-devices/ Falling back to appium-ios-device.
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Constructing iOS simulator for Xcode version 26.6 with udid 'CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2'
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m No platformVersion specified. Using device version: '26.5'
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Determining device to run tests on: udid: 'CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2', real device: false
+[38;5;119m[3ffe95da][0m[38;5;123m[BaseDriver][0m Subscribing c8bea37b-99cf-41f3-88e3-7f0cfe6f4949 to topic 'xcuitest:sessionUdidClaimed'
+[38;5;119m[3ffe95da][0m[38;5;123m[BaseDriver][0m Subscribing c8bea37b-99cf-41f3-88e3-7f0cfe6f4949 to topic 'xcuitest:sessionUdidContended'
+[38;5;119m[3ffe95da][0m[38;5;123m[BaseDriver][0m Subscribing c8bea37b-99cf-41f3-88e3-7f0cfe6f4949 to topic 'xcuitest:sessionUdidReleased'
+[38;5;119m[3ffe95da][0m[38;5;123m[BaseDriver][0m Unsubscribing c8bea37b-99cf-41f3-88e3-7f0cfe6f4949 from topic 'xcuitest:sessionUdidContended'
+[38;5;119m[3ffe95da][0m[38;5;123m[BaseDriver][0m Unsubscribing c8bea37b-99cf-41f3-88e3-7f0cfe6f4949 from topic 'xcuitest:sessionUdidReleased'
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Safari test requested
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Using WDA path: '/Users/runner/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent'
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Using WDA agent: '/Users/runner/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj'
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Setting up simulator
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Simulator 'CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2' is booted while its UI is not visible. Trying to restart it with the Simulator window visible
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Starting UI client: open -Fn /Applications/Xcode_26.6.app/Contents/Developer/Applications/Simulator.app
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Simulator with UDID CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 booted in 255.412s
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Requesting connection for device CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 on local port 8100
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Successfully requested the connection for CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2:8100
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Installing prebuilt WDA at '/Users/runner/work/_temp/wda/WebDriverAgentRunner-Runner.app'. Bundle identifier: com.facebook.WebDriverAgentRunner.xctrunner.
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m The app has been successfully installed in 30222ms
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Selected 'simulator' WebDriverAgent startup strategy
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Launching WebDriverAgent on the device without xcodebuild
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;151m[WD Proxy][0m connect ECONNREFUSED 127.0.0.1:8100
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Determined the downstream protocol as 'W3C'
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m WDA session startup took 16605ms
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m WebDriverAgent version: '16.15.2'
+[38;5;119m[3ffe95da][0m[38;5;87m[RemoteDebugger][0m Remote Debugger version 17.7.13
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Picking webview 'WEBVIEW_45512.1' after 4551ms
+[38;5;119m[3ffe95da][0m[38;5;87m[RemoteDebugger][0m Skipping 'Target.targetCreated' event with type 'frame' for app 'PID:45512': {"targetId":"frame-8589934593","type":"frame"}
+[38;5;119m[3ffe95da][0m[38;5;87m[RemoteDebugger][0m Page '1' for app 'PID:45512' is ready after 20.144583ms
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Current URL: about:blank
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Requesting connection for device CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 on local port 9100, device port 9100
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Successfully requested the connection for CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2:9100
+[38;5;119m[3ffe95da][0m[38;5;123m[BaseDriver][0m Unsubscribing c8bea37b-99cf-41f3-88e3-7f0cfe6f4949 from topic 'xcuitest:sessionUdidClaimed'
+[38;5;119m[3ffe95da][0m[38;5;123m[BaseDriver][0m Subscribing c8bea37b-99cf-41f3-88e3-7f0cfe6f4949 to topic 'xcuitest:sessionUdidClaimed'
+[38;5;119m[3ffe95da][0m[38;5;100m[AppiumDriver@a6b9][0m New XCUITestDriver session created successfully, session 3ffe95da-a1de-45ac-a0df-0d20c48b5e13 added to master session list
+[38;5;86m[HTTP][0m <-- POST /session 200 385012 ms - 755
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> GET /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/contexts 
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- GET /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/contexts 200 27 ms - 42
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/context {"name":"WEBVIEW_45512.1"}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/context 200 9 ms - 14
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/url {"url":"http://localhost:8540/quizzes/check.html"}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/url 200 6005 ms - 14
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync {"script":"return location.href+\" \"+document.readyState","args":[]}
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Got response with status 404: {"value":{"error":"no such alert","message":"An attempt was made to operate on a modal dialog when one was not open","traceback":""},"sessionId":"1D263233-61BE-46D0-AA15-46585D6ABB53"}
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Got response with status 404: {"value":{"error":"no such alert","message":"An attempt was made to operate on a modal dialog when one was not open","traceback":""},"sessionId":"1D263233-61BE-46D0-AA15-46585D6ABB53"}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync 200 26276 ms - 32
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync {"script":"return location.href+\" \"+document.readyState","args":[]}
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Got response with status 404: {"value":{"error":"no such alert","message":"An attempt was made to operate on a modal dialog when one was not open","traceback":""},"sessionId":"1D263233-61BE-46D0-AA15-46585D6ABB53"}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync 200 8093 ms - 64
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync {"script":"return location.href+\" \"+document.readyState","args":[]}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync 200 566 ms - 61
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync {"script":"return ((c,k)=>{localStorage.setItem('quiz-who','x');localStorage.setItem('quiz-maker-mine',JSON.stringify([{code:c,key:k,title:'On a phone'}]))}).apply(null,arguments)","args":["NARET","fsme-r2zd-sy8t"]}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync 200 54 ms - 14
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/url {"url":"http://localhost:8540/quizzes/run.html#NARET-fsme-r2zd-sy8t"}
+[38;5;119m[3ffe95da][0m[38;5;87m[RemoteDebugger][0m Skipping 'Target.targetCreated' event with type 'frame' for app 'PID:45512': {"targetId":"frame-12884901889","type":"frame","isPaused":true}
+[38;5;119m[3ffe95da][0m[38;5;87m[RemoteDebugger][0m Skipping 'Target.targetCreated' event with type 'frame' for app 'PID:45512': {"targetId":"frame-12884901890","type":"frame","isPaused":true}
+[38;5;119m[3ffe95da][0m[38;5;87m[RemoteDebugger][0m Skipping 'Target.targetCreated' event with type 'frame' for app 'PID:45512': {"targetId":"frame-12884901891","type":"frame","isPaused":true}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/url 200 3891 ms - 14
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync {"script":"return location.href+\" \"+document.readyState","args":[]}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync 200 350 ms - 80
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync {"script":"return (css=>[...document.querySelectorAll(css)].some(e=>e.offsetParent)).apply(null,arguments)","args":["[data-way=play]"]}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync 200 21 ms - 15
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync {"script":"return (css=>[...document.querySelectorAll(css)].some(e=>e.offsetParent)).apply(null,arguments)","args":["[data-way=play]"]}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync 200 15 ms - 15
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync {"script":"return (css=>[...document.querySelectorAll(css)].some(e=>e.offsetParent)).apply(null,arguments)","args":["[data-way=play]"]}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync 200 6 ms - 15
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync {"script":"return (css=>[...document.querySelectorAll(css)].some(e=>e.offsetParent)).apply(null,arguments)","args":["[data-way=play]"]}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync 200 427 ms - 14
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> GET /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/screenshot 
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- GET /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/screenshot 200 3903 ms - 710576
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/element {"using":"css selector","value":"[data-way=play]"}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/element 200 356 ms - 101
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/element/:wdc:1798381695527/click {}
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Proxying to WDA with an unknown route: POST /wda/tap
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/element/:wdc:1798381695527/click 200 27981 ms - 14
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/element {"using":"css selector","value":"#next"}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/element 200 21 ms - 101
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/element/:wdc:1798381695528/click {}
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Proxying to WDA with an unknown route: POST /wda/tap
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Got response with status 404: {"value":{"error":"no such alert","message":"An attempt was made to operate on a modal dialog when one was not open","traceback":""},"sessionId":"1D263233-61BE-46D0-AA15-46585D6ABB53"}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/element/:wdc:1798381695528/click 200 13104 ms - 14
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync {"script":"return (css=>[...document.querySelectorAll(css)].some(e=>e.offsetParent)).apply(null,arguments)","args":["#tname"]}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync 200 79 ms - 14
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> GET /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/screenshot 
+[38;5;119m[3ffe95da][0m[38;5;87m[RemoteDebugger][0m Skipping 'Target.targetCreated' event with type 'frame' for app 'PID:45512': {"targetId":"frame-12884901892","type":"frame","isPaused":true}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- GET /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/screenshot 200 1549 ms - 260036
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/element {"using":"css selector","value":"#tname"}
+[38;5;119m[3ffe95da][0m[38;5;87m[RemoteDebugger][0m Skipping 'Target.targetCreated' event with type 'frame' for app 'PID:45512': {"targetId":"frame-12884901893","type":"frame","isPaused":true}
+[38;5;119m[3ffe95da][0m[38;5;87m[RemoteDebugger][0m Skipping 'Target.targetCreated' event with type 'frame' for app 'PID:45512': {"targetId":"frame-12884901894","type":"frame","isPaused":true}
+[38;5;119m[3ffe95da][0m[38;5;87m[RemoteDebugger][0m Skipping 'Target.targetCreated' event with type 'frame' for app 'PID:45512': {"targetId":"frame-12884901895","type":"frame","isPaused":true}
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Got response with status 404: {"value":{"error":"no such alert","message":"An attempt was made to operate on a modal dialog when one was not open","traceback":""},"sessionId":"1D263233-61BE-46D0-AA15-46585D6ABB53"}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/element 200 16465 ms - 101
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/element/:wdc:1798381731113/click {}
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Got response with status 404: {"value":{"error":"no such alert","message":"An attempt was made to operate on a modal dialog when one was not open","traceback":""},"sessionId":"1D263233-61BE-46D0-AA15-46585D6ABB53"}
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Proxying to WDA with an unknown route: POST /wda/tap
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Got response with status 404: {"value":{"error":"no such alert","message":"An attempt was made to operate on a modal dialog when one was not open","traceback":""},"sessionId":"1D263233-61BE-46D0-AA15-46585D6ABB53"}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/element/:wdc:1798381731113/click 200 234236 ms - 14
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync {"script":"return (()=>{const v=visualViewport,top=v.offsetTop,end=top+v.height,o=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.trim();if(!t)continue;const r=document.createRange();r.selectNodeContents(n);const b=[...r.getClientRects()].find(b=>b.width>2&&b.height>2&&b.top>=top-4&&b.bottom<=end+4);if(!b)continue;const e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2-0);if(e&&(e.contains(n.parentElement)||n.parentElement.contains(e)))o.push(t)}const a=document.activeElement;return{text:o.join(' | '),up:innerHeight-v.height>120||screen.height-v.height>330&&/INPUT|TEXTAREA/.test(a?.tagName||''),on:a?.dataset?.r?a.dataset.r+'/'+a.dataset.q:a?.id||'',value:a?.value||'',h:Math.round(v.height),ih:innerHeight,cls:document.body.className,cams:document.querySelectorAll('video').length}}).apply(null,arguments)","args":[]}
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Got response with status 404: {"value":{"error":"no such alert","message":"An attempt was made to operate on a modal dialog when one was not open","traceback":""},"sessionId":"1D263233-61BE-46D0-AA15-46585D6ABB53"}
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Got response with status 404: {"value":{"error":"no such alert","message":"An attempt was made to operate on a modal dialog when one was not open","traceback":""},"sessionId":"1D263233-61BE-46D0-AA15-46585D6ABB53"}
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- POST /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/execute/sync 408 255756 ms - 1851
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> GET /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/screenshot 
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Got response with status 500: {"value":{"error":"unable to capture screen","message":"Error Domain=com.facebook.WebDriverAgent Code=1 \"Cannot take a screenshot within 20000 ms timeout\" UserInfo={NSLocalizedDescription=Cannot take a screenshot within 20000 ms timeout}","traceback":""},"sessionId":"1D263233-61BE-46D0-AA15-46585D6ABB53"}
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Error getting screenshot: Error Domain=com.facebook.WebDriverAgent Code=1 "Cannot take a screenshot within 20000 ms timeout" UserInfo={NSLocalizedDescription=Cannot take a screenshot within 20000 ms timeout}
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Falling back to CoreSimulator screenshot capture
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- GET /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13/screenshot 200 54476 ms - 296368
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m --> DELETE /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13 
+[38;5;119m[3ffe95da][0m[38;5;123m[BaseDriver][0m Unsubscribing c8bea37b-99cf-41f3-88e3-7f0cfe6f4949 from topic 'xcuitest:sessionUdidClaimed'
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Stopping the XCTest session
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Releasing connections for CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 device on any port number
+[38;5;119m[3ffe95da][0m[38;5;193m[XCUITestDriver@c8be][0m Found cached connections to release: ["CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2:8100","CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2:9100"]
+[38;5;119m[3ffe95da][0m[38;5;100m[AppiumDriver@a6b9][0m Removing session 3ffe95da-a1de-45ac-a0df-0d20c48b5e13 from our master session list
+[38;5;119m[3ffe95da][0m[38;5;86m[HTTP][0m <-- DELETE /session/3ffe95da-a1de-45ac-a0df-0d20c48b5e13 200 19341 ms - 14

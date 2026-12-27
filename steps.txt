@@ -1,0 +1,6 @@
+1119 s: the copy runs
+1147 s: Appium is in place
+1468 s: the helper is here
+1474 s: the iPhone has started
+1490 s: Appium answers
+2577 s: played
