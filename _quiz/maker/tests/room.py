@@ -118,6 +118,12 @@ def middle(b):
     z=screen(b,'cafe');z.goto(B);z.wait_for_selector('#code');l=television(b,'cafe').inner_text('.t-five').replace('\n','');z.fill('#code',l);z.wait_for_selector('.telly-p h1');ok(z.url.endswith('#tv='+l),'a television’s letters typed where a code goes lead to the same page',z.url)
     s,o=call('POST','/api/screen',{'code':l,'quiz':'12345'});ok(s==200 and o=={'no':'code'},'nothing but a code can be sent',(s,o))
 
+@proof('too many tries')
+def tries(b):
+    x=screen(b,'next door');say={};x.route('**/api/exists*',lambda r:r.fulfill(status=429,headers={'access-control-allow-origin':'*','content-type':'application/json'},body=json.dumps({'error':'wait',**say})));x.goto(B+'#tv=ZZZZZ');x.wait_for_selector('.telly-p form')
+    for m,t in (({'mins':7},'Wait 7 minutes, and'),({'mins':1},'Wait a minute, and'),({},'Wait a minute, and')):say.clear();say.update(m);x.fill('.telly-p form input','QQQQQ');x.click('.telly-p form button');until(x,"t=>document.querySelector('.telly-p [role=status]').innerText.includes(t)",f'an address that waits is told how long: {t}',5000,t);x.wait_for_timeout(200)
+    shot(x,'45-tries')
+
 @proof('a television alone, with the remote')
 def lonely(b):
     # Nobody has a phone. AT: what has the highlight
@@ -127,7 +133,7 @@ def lonely(b):
     until(tv,"()=>document.activeElement.matches('[data-f=start]')",'whoever plays at the television can start it, and the highlight is there');shot(tv,'70-alone')
     # A phone comes in, and has the say from then on
     y=screen(b,'alone');y.goto(u);y.wait_for_selector('#tname',state='visible');y.fill('#tname','Ann');y.click('#in:visible');until(y,"()=>!!document.querySelector('[data-f=start]')",'a phone that comes in has the say');until(tv,"()=>!document.querySelector('#root [data-f=start]')&&/Ann starts it/.test(document.getElementById('root').innerText)",'and the television says so');y.click('[data-f=start]')
-    tv.wait_for_selector('#f-bar [data-f=next]:not(:disabled)');until(tv,"()=>document.activeElement.matches('[data-f=next]')",'I’m ready has the highlight');press('Enter');y.locator('#f-bar [data-f=next]').click();until(tv,"()=>!!document.querySelector('#root .q h2')&&!document.querySelector('#root .q .ans.on')",'the first question')
+    tv.wait_for_selector('#f-bar [data-f=next]:not(:disabled)');until(tv,"()=>document.activeElement.matches('[data-f=next]')",'I’m ready has the highlight');press('Enter');y.locator('#f-bar [data-f=next]').click();until(tv,"()=>!!document.querySelector('#root .q h2')&&!document.querySelector('#root .q .ans.on')",'the first question');tv.wait_for_timeout(1200);OUT="()=>{const r=document.getElementById('root').getBoundingClientRect(),q=document.querySelector('#root .q').getBoundingClientRect();return[...document.querySelectorAll('#root .choose button')].filter(b=>{const c=b.getBoundingClientRect();return c.top<r.top||c.bottom>Math.min(r.bottom,q.bottom)+1}).map(b=>b.innerText)}";ok(tv.locator('#root .choose button').count()>1 and not tv.evaluate(OUT),'every answer to choose from is in sight',tv.evaluate(OUT))
     # The reactions are open when the answer comes
     tv.locator('#react').evaluate('e=>e.focus()');press('Enter');ok(tv.locator('#tray').is_visible(),'the reactions are open');until(tv,"()=>!!document.querySelector('#f-bar.told [data-f=next]:not(:disabled)')",'nobody answers, and the answer comes',90000);until(tv,"()=>document.activeElement.matches('[data-f=next]')&&document.getElementById('tray').hidden",'the reactions make room for it, and Next has the highlight');tv.wait_for_timeout(13500);ok(tv.evaluate("()=>document.activeElement!==document.body&&!document.activeElement.closest('#strip')"),'nor does it go while there is something to press',tv.evaluate("()=>document.activeElement.outerHTML.slice(0,120)"));shot(tv,'71-next')
 

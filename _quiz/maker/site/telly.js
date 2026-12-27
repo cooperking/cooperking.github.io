@@ -26,6 +26,8 @@ async function send(code,quiz){
 }
 // The quiz that was made for the television whose square this phone pointed at goes there once, when it is run
 async function bring(quiz){const c=waiting();if(!c)return;const o=await send(c,quiz);if(o.no&&o.no!=='net')waiting('')}
+// What it says when an address has tried too often. n: for how many minutes, when that is known
+const later=n=>WHY.wait.replace('a minute',(n=Math.ceil(+n))>1&&n<1e4?`${n} minutes`:'a minute');
 const WHY={code:'No television is showing those letters. Look at them again, as they change when its first page is opened again.',wait:'That’s a lot of tries. Wait a minute, and try again.',net:'That didn’t get through. Check your connection and try again.'};
 // The television that is waiting for a quiz which is still to be made or chosen, for half an hour
 const waiting=c=>{try{if(c!==undefined)c?sessionStorage.setItem('quiz-telly',JSON.stringify({c,at:Date.now()})):sessionStorage.removeItem('quiz-telly');const o=JSON.parse(sessionStorage.getItem('quiz-telly'));return o&&Date.now()-o.at<18e5?o.c:''}catch{return''}};
@@ -53,7 +55,7 @@ ${first.length?`<div class="telly-l">${first.map(row).join('')}${rest.length?`<d
   box.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.q){const q=l.find(q=>q.code===b.dataset.q);return void show(q.code,q.to||q.own)}const k=b.dataset.new;if(k==='game')location.href=`friends.html#tv=${code}`;else if(k){waiting(code);k==='quick'?o.quick():location.hash='#make'}};
   box.querySelector('form').onsubmit=async e=>{
     e.preventDefault();const c=five(i.value.replace(/^.*#/,''));if(c.length!==5){s.textContent='A code is five letters.';return i.focus()}s.textContent='Looking for it…';
-    try{const x=await(await QuizLink.fetch(`${API}/api/exists?code=${c}`)).json();if(x.exists===undefined&&x.error!=='wait')throw 0;if(!x.exists)return void(s.textContent=x.error==='wait'?WHY.wait:x.over?'That game has finished.':`There’s no quiz with the code ${c}. Check it with whoever sent it.`)}catch{return void(s.textContent=WHY.net)}show(c,`./#${c}`);
+    try{const x=await(await QuizLink.fetch(`${API}/api/exists?code=${c}`)).json();if(x.exists===undefined&&x.error!=='wait')throw 0;if(!x.exists)return void(s.textContent=x.error==='wait'?later(x.mins):x.over?'That game has finished.':`There’s no quiz with the code ${c}. Check it with whoever sent it.`)}catch{return void(s.textContent=WHY.net)}show(c,`./#${c}`);
   };
   box.querySelector('h1').focus({preventScroll:true});
 }

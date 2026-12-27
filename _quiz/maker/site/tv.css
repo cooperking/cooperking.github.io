@@ -65,7 +65,7 @@ body.padded :is(#strip,#tray,#ears,#line,#after,#todo,#menu){display:none!import
 
 /* Everything that has to be read, from the sofa */
 .tv :is(#strip,#tray) button{font-size:calc(25*var(--u));min-height:calc(62*var(--u));padding-inline:calc(20*var(--u))}.tv #strip{gap:calc(18*var(--u));padding:calc(14*var(--u)) calc(52*var(--u)) calc(24*var(--u));min-height:calc(100*var(--u))}
-.tv #strip.tight{padding:calc(14*var(--u)) calc(24*var(--u)) calc(24*var(--u));gap:calc(16*var(--u))}.tv #strip.tight button{font-size:calc(25*var(--u));padding-inline:calc(15*var(--u))}.tv #strip.tight #later span{display:inline}.tv #strip.tight #react span{display:none}
+.tv #strip.tight{padding:calc(14*var(--u)) calc(24*var(--u)) calc(24*var(--u));gap:calc(16*var(--u))}.tv #strip.tight button{font-size:calc(25*var(--u));padding-inline:calc(15*var(--u))}.tv #strip.tight #later span{display:inline}.tv #strip.tight #react span{display:none}.tv #strip.tight #hb{font-size:calc(25*var(--u))}
 .tv .ic{width:1.15em;height:1.15em}.tv #strip #react svg{width:1.4em;height:1.4em}
 .tv #menu{gap:calc(14*var(--u));padding:calc(20*var(--u));bottom:calc(110*var(--u));right:calc(var(--gone,0px) + 52*var(--u));min-width:calc(440*var(--u));max-height:calc(100% - 150*var(--u));scroll-padding:calc(20*var(--u))}.tv #menu button{font-size:calc(27*var(--u));min-height:calc(62*var(--u));padding-inline:calc(22*var(--u))}
 .tv #todo{font-size:calc(28*var(--u))!important;line-height:1.25}.tv #sheet #todo{font-size:calc(28*var(--u))!important}
@@ -93,6 +93,24 @@ body.padded :is(#strip,#tray,#ears,#line,#after,#todo,#menu){display:none!import
 .tv #after #u-after .u-page{min-height:calc(66*var(--u));font-size:calc(28*var(--u));padding:0 calc(30*var(--u))}
 /* Guessing with the letters up: the drawing has all the room there is, and the guesses come before who is up */
 .padded.sketched #herenow{display:none}.padded.sketched.whos{padding-top:0}.padded.sketched #top,.padded.sketched #root .r{display:none}.padded.sketched #clock{min-height:calc(52*var(--u));padding-block:0}.padded.sketched #clock b{font-size:calc(40*var(--u))}.padded .y-upto{display:none}
+
+/* Drawing with the remote: every tool is in sight all the time, the line above the paper has its room whether it is there or not, and the paper takes what is left */
+body.tv.draws.split{grid-template-columns:minmax(0,1fr) minmax(calc(570*var(--u)),1.12fr)}.tv.draws.split #sheet{padding-inline:calc(24*var(--u));gap:calc(12*var(--u))}
+.tv.draws.split #sheet #todo{padding:0;min-height:calc(74*var(--u))}.tv.draws.split #sheet>.acting{text-wrap:balance;font-size:calc(26*var(--u));line-height:1.15;margin:0}.tv.draws.split #sheet .yin>i:empty{display:none}
+.tv.draws.split #sheet :is(.yin,.yb,.yb>div:last-child:not(.y-draw)){flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.tv.draws.split .y-slim .y-secret{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 calc(20*var(--u));min-height:0;padding:calc(5*var(--u)) calc(16*var(--u));margin-bottom:calc(8*var(--u))}.tv.draws.split .y-slim .y-secret b{font-size:calc(30*var(--u))}.tv.draws.split .y-slim .y-secret span{font-size:calc(29*var(--u))}
+.tv.draws.split .y-draw.y-far{flex:1 1 0;min-height:0;width:100%;grid-template:auto minmax(calc(150*var(--u)),1fr) auto/minmax(0,1fr);gap:calc(14*var(--u))}
+.tv.draws.split .y-draw.y-far .y-tip{display:grid;align-content:end;min-height:2.4em;font-size:calc(30*var(--u));line-height:1.2;text-wrap:balance}.tv.draws.split .y-far:not(:focus-within) .y-tip{visibility:hidden}
+.tv.draws.split .y-draw.y-far .y-paper{width:auto;height:100%;max-width:100%;min-height:0}
+.tv.draws.split .y-tools{gap:calc(8*var(--u)) calc(18*var(--u))}.tv.draws.split .y-tools>div{gap:calc(6*var(--u))}.tv.draws.split .y-tools button{min-width:calc(59*var(--u));height:calc(59*var(--u));min-height:0;font-size:calc(29*var(--u))}.tv.draws.split .y-does button{padding:0 calc(14*var(--u))}.tv.draws.split .y-tools svg{width:calc(30*var(--u));height:calc(30*var(--u))}
+.tv.draws.split .y-inks span{width:calc(37*var(--u));height:calc(37*var(--u));font-size:calc(24*var(--u))}.tv.draws.split .y-inks [data-c="7"]{padding:0 calc(4*var(--u))}.tv.draws.split .y-inks [data-c="7"] span{width:auto}
+
+/* A question to choose from in a game that is played here: the answers have the room of an empty row and of some of the countdown */
+.tv #f-bar.ask.idle .f-row{display:none}.tv.friends.answers.picks #clock{min-height:calc(66*var(--u));padding-block:0}.tv.friends.answers.picks #sheet{padding-block:calc(10*var(--u))}
+
+/* Small words of the kinds of question, the holding page and the games, in the television's own measure */
+.tv :is(.y-say,.y-help,.y-note,.y-tip,.y-by,.y-link,.y-t span,.y-card span,.y-secret span,.y-bars span,.y-lies span,.y-lies em,.y-two span,.y-no){font-size:calc(29.4*var(--u))}.tv :is(.y-pick button,.y-t input,.y-three input,.y-three button,.y-go,.y-alt){font-size:calc(32*var(--u))}
+.tv #root>.u-wait{font-size:calc(26*var(--u))}.tv #root #hold .f-wait .f-text{font-size:calc(25*var(--u))}
 
 /* While letters are up the question has the room of the round's name, and of most of the countdown */
 body.padded #root #top{display:none}body.padded #clock{min-height:calc(50*var(--u));padding-block:0}body.padded #clock b{font-size:calc(38*var(--u))}body.padded #root .q{padding-block:calc(8*var(--u))}

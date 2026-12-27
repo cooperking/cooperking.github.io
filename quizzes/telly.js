@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='072c3b09c1'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='5df1eb256d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('072c3b09c1'));
+if(q===l.search)l.replace(to('5df1eb256d'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A television that shows a quiz to everybody in the room. Its first page has a square and five letters, and a phone that points at the square, or has the letters typed in, sends a quiz there (worker/telly.js).
@@ -34,6 +34,8 @@ async function send(code,quiz){
 }
 // The quiz that was made for the television whose square this phone pointed at goes there once, when it is run
 async function bring(quiz){const c=waiting();if(!c)return;const o=await send(c,quiz);if(o.no&&o.no!=='net')waiting('')}
+// What it says when an address has tried too often. n: for how many minutes, when that is known
+const later=n=>WHY.wait.replace('a minute',(n=Math.ceil(+n))>1&&n<1e4?`${n} minutes`:'a minute');
 const WHY={code:'No television is showing those letters. Look at them again, as they change when its first page is opened again.',wait:'That’s a lot of tries. Wait a minute, and try again.',net:'That didn’t get through. Check your connection and try again.'};
 // The television that is waiting for a quiz which is still to be made or chosen, for half an hour
 const waiting=c=>{try{if(c!==undefined)c?sessionStorage.setItem('quiz-telly',JSON.stringify({c,at:Date.now()})):sessionStorage.removeItem('quiz-telly');const o=JSON.parse(sessionStorage.getItem('quiz-telly'));return o&&Date.now()-o.at<18e5?o.c:''}catch{return''}};
@@ -61,7 +63,7 @@ ${first.length?`<div class="telly-l">${first.map(row).join('')}${rest.length?`<d
   box.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.q){const q=l.find(q=>q.code===b.dataset.q);return void show(q.code,q.to||q.own)}const k=b.dataset.new;if(k==='game')location.href=`friends.html#tv=${code}`;else if(k){waiting(code);k==='quick'?o.quick():location.hash='#make'}};
   box.querySelector('form').onsubmit=async e=>{
     e.preventDefault();const c=five(i.value.replace(/^.*#/,''));if(c.length!==5){s.textContent='A code is five letters.';return i.focus()}s.textContent='Looking for it…';
-    try{const x=await(await QuizLink.fetch(`${API}/api/exists?code=${c}`)).json();if(x.exists===undefined&&x.error!=='wait')throw 0;if(!x.exists)return void(s.textContent=x.error==='wait'?WHY.wait:x.over?'That game has finished.':`There’s no quiz with the code ${c}. Check it with whoever sent it.`)}catch{return void(s.textContent=WHY.net)}show(c,`./#${c}`);
+    try{const x=await(await QuizLink.fetch(`${API}/api/exists?code=${c}`)).json();if(x.exists===undefined&&x.error!=='wait')throw 0;if(!x.exists)return void(s.textContent=x.error==='wait'?later(x.mins):x.over?'That game has finished.':`There’s no quiz with the code ${c}. Check it with whoever sent it.`)}catch{return void(s.textContent=WHY.net)}show(c,`./#${c}`);
   };
   box.querySelector('h1').focus({preventScroll:true});
 }

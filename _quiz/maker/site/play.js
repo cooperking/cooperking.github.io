@@ -1474,6 +1474,8 @@ addEventListener('keydown',e=>{
 let leaving=0;
 function back(){
   if(window.quizPlay?.leaves?.())return true;
+  // The app of a television calls this and presses no key, so what has the highlight is given one first: a pen or a pin that is taken up is put down with it
+  if(TV&&!QZ.pad?.isOpen()&&document.activeElement&&document.activeElement!==document.body&&!document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',cancelable:true})))return true;
   if(QZ.pad?.isOpen()){skipped=QZ.pad.key();const o=putAway();o?.i?.focus();return true}
   if(TV&&!$('join').hidden&&!joined&&way&&frame?.phones){way='';only=true;edit=false;store.set(`quiz-tv-${code}`,null);document.body.classList.remove('answers');lobby();return true}
   if(!$('sure').hidden){$('sure').querySelector('[data-k=no]').click();return true}

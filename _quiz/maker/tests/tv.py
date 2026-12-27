@@ -1,14 +1,15 @@
 # A television worked by its remote, in a real browser against a local copy: every screen is walked with the arrows, and fails if the highlight is ever out of sight, covered or stuck, if a button can't be reached, or if words are too small to read from a sofa.
 # typed() goes through every kind of question that is typed. george() plays a whole quiz with nothing but the arrows, OK and Back: it fails if letters go to the wrong question, or if anything is entered that wasn't chosen
-# python3 maker/tests/tv.py [WIDTHxHEIGHT]. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures of the screens
+# paper() draws with the remote: every tool stays in sight, and the arrows reach them all
+# python3 maker/tests/tv.py [WIDTHxHEIGHT] [evening, george, typed, alone or paper: only those]. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures of the screens
 import os,sys
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from kit import *;from mates import join;from houses import house,at as lives
+from kit import *;from mates import join;from houses import house,at as lives;from turns import Z,person,phone,quiz
 import engine
 def far(b,url,w,h,name='another house'):
     "A screen in another house: one in the same house as a television is in the room with it"
     x=page(b,'about:blank',w,h);lives(x.context,house(int(API.rsplit(':',1)[1]),name));x.goto(B+url);x.wait_for_timeout(700);return x
-SIZES=[tuple(map(int,a.split('x'))) for a in sys.argv[1:]] or [(960,540),(1280,720)];SHOTS=os.environ.get('SHOTS');bad=[]
+ARGS=sys.argv[1:] if __name__=='__main__' else [];SIZES=[tuple(map(int,a.split('x'))) for a in ARGS if a[0].isdigit()] or [(960,540),(1280,720)];SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t):
     if not v:bad.append(t);print('   FAILED:',t,flush=True)
 JS="""()=>{
@@ -74,6 +75,9 @@ class Remote:
     def done(s):s.go('#pad [data-k=done]');s.ok(250)
 def keys(x,*l):
     for k in l:x.keyboard.press(k);x.wait_for_timeout(120)
+def app_back(x):
+    "Back on the remote, as the app has it: it presses no key, and asks the page"
+    r=x.evaluate('grifflixTV.back()');x.wait_for_timeout(120);return r
 def nxt(run,ms=700):
     run.click('#next');run.wait_for_timeout(200)
     # The question asked when hardly anybody has answered
@@ -228,9 +232,24 @@ def alone(b,W,H):
     ok(x.locator('.s-page:visible').count()==1,f'playing alone, all ten were gone through at {W}x{H}')
     if x.locator('.s-page:visible').count():x.wait_for_timeout(1500);walk(x,'playing alone, the end',W,H)
     x.context.close()
+TOOLS="""()=>{const s=document.getElementById('sheet').getBoundingClientRect(),p=document.querySelector('#sheet .y-paper'),q=p.getBoundingClientRect(),t=document.querySelector('#sheet .y-tools').getBoundingClientRect(),u=Math.min(innerWidth/1280,innerHeight/720),tip=document.querySelector('#sheet .y-tip'),out=[...document.querySelectorAll('#sheet .y-tools button,#sheet .y-paper,#sheet .y-tip')].filter(e=>{const r=e.getBoundingClientRect(),at=(x,y)=>{const o=document.elementFromPoint(x,y);return!!o&&(e.contains(o)||o.contains(e))};return!r.width||r.left<s.left||r.right>s.right+1||r.top<s.top-1||r.bottom>s.bottom+1||e!==tip&&![[r.left+5,r.top+5],[r.right-5,r.top+5],[r.left+5,r.bottom-5],[r.right-5,r.bottom-5]].every(a=>at(...a))}).map(e=>tvName(e));return{out,ring:document.activeElement===p&&q.bottom+14*u>t.top+1,tip:tip.textContent,at:[q.left,q.top,q.width].map(Math.round)}}"""
+def paper(b,W,H):
+    "Drawing with the remote in a quiz that runs itself, with somebody on a phone: every tool is in sight with the pen away, up and down, the paper stays where it is, and the arrows reach every tool"
+    for y,x,cams in (('draw',{'by':'vote'},False),('draw',{'by':'vote'},True),('sketch',{'secret':'A penguin on holiday'},True)):
+        code,key=quiz([Z('Draw a horse',y,x)],cams=cams);p,start=person(b,code,key);tv=phone(b,code,'Cat',True);tv.set_viewport_size({'width':W,'height':H});start();t=f"{y}{' with cameras' if cams else ''} at {W}x{H}"
+        if y=='sketch':
+            p.wait_for_selector('#notme');p.click('#notme');tv.wait_for_selector('#ready');tv.wait_for_timeout(500);keys(tv,'Enter')
+        tv.wait_for_selector('#sheet .y-paper');tv.wait_for_function("()=>{const e=document.getElementById('u-say');return!e||e.hidden}");tv.wait_for_timeout(800);ready(tv);ok(tv.evaluate("document.activeElement.matches('.y-paper')"),f'{t}: the highlight starts on the paper');spots=[]
+        def look(n):
+            tv.wait_for_timeout(300);s=tv.evaluate(TOOLS);ok(not s['out'],f"{t}, {n}: not all in sight: {s['out']}");ok(not s['ring'],f'{t}, {n}: the highlight on the paper covers the colours');spots.append(s['at']);return s
+        look('to begin with');keys(tv,'Enter');s=look('the pen taken up');ok('OK puts the pen down' in s['tip'],f"{t}: how to draw: {s['tip']}")
+        if SHOTS:tv.screenshot(path=f"{SHOTS}/tv-{W}-paper-{y}{'-cams' if cams else ''}.png")
+        keys(tv,'Enter',*['ArrowRight']*8,*['ArrowDown']*4);look('the pen down');keys(tv,'Enter');look('the pen lifted');ok(app_back(tv)=='done' and tv.evaluate("document.querySelector('#sheet .y-pen').hidden&&document.getElementById('leave').hidden"),f'{t}: Back puts the pen away, and doesn’t leave the quiz');look('the pen put away')
+        ok(all(max(abs(a-b) for a,b in zip(s,spots[0]))<3 for s in spots),f'{t}: the paper moves: {spots}');keys(tv,'ArrowDown');look('on the colours');keys(tv,'ArrowDown');look('on the last row');tv.evaluate("document.querySelector('#sheet .y-paper').focus()");walk(tv,t.split(' at ')[0],W,H)
+        for q in (tv,p):q.context.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
-        b=engine.launch(pw)
-        for W,H in SIZES:evening(b,W,H);george(b,W,H);typed(b,W,H);alone(b,W,H)
-        b.close()
+        PARTS=dict(evening=evening,george=george,typed=typed,alone=alone,paper=paper)
+        for W,H in SIZES:
+            for f in [PARTS[a] for a in ARGS if not a[0].isdigit()] or PARTS.values():b=engine.launch(pw,args=CAMS if f is paper else ());f(b,W,H);b.close()
     print(f'{len(bad)} FAILED' if bad else 'All right');sys.exit(1 if bad else 0)
