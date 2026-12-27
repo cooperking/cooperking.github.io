@@ -38,7 +38,7 @@ def pages(a,b):
         ok(all('/v/' in u for u in own if '?v=' in u),f'{n}: files with a version come from its folder',[u for u in own if '?v=' in u and '/v/' not in u])
         old=[u for u in s.asked if 'cooperking.github' in u];ok(all(u.split('#')[0]==OLD+'carry.html' for u in old) if n==files[0] else not old,f'{n}: nothing comes from the old address'+(' but what this device has there, once' if n==files[0] else ''),old)
         t=p.evaluate("()=>document.title+' '+document.body.innerText");ok('cooperking' not in t and '@' not in p.title(),f'{n}: the old address isn’t in its words',re.findall('.{40}cooperking.{40}',t))
-    ok(s.go(NEW,p=p).title()=='Griffquiz' and p.url==NEW and p.locator('#name').inner_text()=='Griffquiz','the front page is Griffquiz, at the bare name',(p.title(),p.url));s.shot(p,'new-front')
+    ok(s.go(NEW,p=p).title()=='Griffquiz' and p.url==NEW and p.locator('#name').text_content()=='Griffquiz','the front page is Griffquiz, at the bare name',(p.title(),p.url));s.shot(p,'new-front')
     s2=Seen(b,390,844);q=s2.go(NEW);s2.shot(q,'new-front-phone');q=s2.go(NEW+'guide.html',p=q);s2.shot(q,'new-guide-phone')
     # What runs the Worker is what the front page asks the service, and no more
     runs=[u for u in s2.asked if re.match(r'https://griffquiz\.com/(api|live|link|m|kept|up)/|.*\.mp[34]$',u)];ok(len(runs)<=1,'a visit to the front page and the guide runs the Worker once at most, to ask whether games are on',runs)

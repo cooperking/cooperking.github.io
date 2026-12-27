@@ -7,13 +7,13 @@ const LETTERS=/^[BCDFGHJKLMNPQRSTVWXZ]{5}$/,IDS='abcdefghijklmnopqrstuvwxyz01234
 const room=()=>{let r=get('quiz-telly');if(!/^[a-z0-9]{6}$/.test(r||'')){r=Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>IDS[x%36]).join('');put('quiz-telly',r)}return r};
 const address=()=>(QZ.join?.short?.(QZ.join.site())||QZ.home().replace(/^https?:\/\//,'').replace(/\/$/,''));
 
-// ---- On a television. drawn(code): it has letters, or none while there is no link. shown(quiz, by): a phone has sent a quiz
+// ---- On a television. As in link.js, the service’s own address comes first where a page has two, and then they take turns. drawn(code): it has letters, or none while there is no link. shown(quiz, by): a phone has sent a quiz
 function wait(drawn,shown){
   let ws,code='',tries=0,over=false,again,beat;
   const go=()=>{
-    if(over)return;clearTimeout(again);let w;try{w=ws=new WebSocket(`${API.replace(/^http/,'ws')}/live/screen?r=${room()}${code?'&c='+code:''}`)}catch{return}
+    if(over)return;clearTimeout(again);let w;try{w=ws=new WebSocket(`${(tries%2?API:window.QUIZ_ALSO||API).replace(/^http/,'ws')}/live/screen?r=${room()}${code?'&c='+code:''}`)}catch{return}
     w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(over||w!==ws)return;if(m.screen){tries=0;code=m.screen;drawn(code)}if(m.show)shown(m.show,String(m.by||''))};
-    w.onclose=()=>{if(over||w!==ws)return;ws=null;if(tries++)drawn('');again=setTimeout(go,Math.min(60000,1500*2**Math.min(6,tries)))};
+    w.onclose=()=>{if(over||w!==ws)return;ws=null;if(tries++)drawn('');again=setTimeout(go,tries===1&&window.QUIZ_ALSO?200:Math.min(60000,1500*2**Math.min(6,tries)))};
   };
   const look=()=>{if(!document.hidden&&!over&&(!ws||ws.readyState>1)){tries=Math.min(tries,1);go()}};document.addEventListener('visibilitychange',look);addEventListener('online',look);
   beat=setInterval(()=>{if(ws?.readyState===1)ws.send('ping')},30000);go();

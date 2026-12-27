@@ -112,6 +112,14 @@ def middle(b):
     z=screen(b,'cafe');z.goto(B);z.wait_for_selector('#code');l=television(b,'cafe').inner_text('.t-five').replace('\n','');z.fill('#code',l);z.wait_for_selector('.telly-p h1');ok(z.url.endswith('#tv='+l),'a television’s letters typed where a code goes lead to the same page',z.url)
     s,o=call('POST','/api/screen',{'code':l,'quiz':'12345'});ok(s==200 and o=={'no':'code'},'nothing but a code can be sent',(s,o))
 
+@proof('an address that lets no live link open')
+def refused(b):
+    # The page's own address refuses, as griffquiz.com has done, and the service's own works; then the other way round
+    for no,yes in ((API,API.replace('localhost','127.0.0.1')),(API.replace('localhost','127.0.0.1'),API)):
+        shut=no.replace('http','ws');c=b.new_context(viewport={'width':960,'height':540});c.add_init_script("window.QUIZ_ALSO=%r;const W_=WebSocket;window.TRIED=[];window.WebSocket=class extends W_{constructor(u){const x=u.startsWith(%r);TRIED.push(x?'refused':'open');super(x?'ws://localhost:9/':u)}}"%(API.replace('localhost','127.0.0.1'),shut))
+        t=c.new_page();t.goto(B+'?tv=1');until(t,"()=>/^[^AEIOU]{5}$/.test(document.querySelector('.t-five')?.textContent||'')",f'the television has its square, by {yes}',6000);n=t.evaluate('TRIED');ok(n in (['open'],['refused','open']),'at once',n)
+        code,key=quiz(cams=False);p=c.new_page();p.goto(f'{B}#{code}');p.wait_for_selector('#tname',state='visible',timeout=20000);n=p.evaluate('TRIED');ok(n==['open'] if no==API else n[:1]==['refused'],'and a phone comes into a quiz'+(' by a live link, the first it tries' if no==API else ' by requests'),n);c.close()
+
 if __name__=='__main__':
     call('POST','/api/owner/friends',{'on':True},SEC['owner']);at_=time.time()
     with sync_playwright() as pw:

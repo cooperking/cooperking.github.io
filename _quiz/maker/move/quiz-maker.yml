@@ -4,7 +4,7 @@ name: Quiz maker service
 on:
   push:
     branches: [main]
-    paths: ['_quiz/maker/worker/**', '_quiz/maker/site/**', '_quiz/maker/move/**', '_quiz/maker/*.py', '_quiz/maker/*.js*', '.github/workflows/quiz-maker.yml']
+    paths: ['_quiz/maker/worker/**', '_quiz/maker/site/**', '_quiz/maker/move/**', '_quiz/maker/*.py', '_quiz/maker/*.js*', 'quizzes/index.html', '.github/workflows/quiz-maker.yml']
   workflow_dispatch:
 
 permissions:
@@ -70,3 +70,7 @@ jobs:
           if curl -s -m 10 https://griffquiz.com/ | grep -F '<title>Griffquiz</title>' > /dev/null; then echo "::notice title=griffquiz.com::It is connected, and has this version within a few minutes."; exit 0; fi
           grep -iE 'error|code:' /tmp/names.txt | head -5 || true
           echo "::notice title=griffquiz.com is not connected yet::Everything is in place. The token may not connect the name, so it is done by hand, once. Open https://dash.cloudflare.com/?to=/:account/workers-and-pages, choose griffquiz, open Domains, and add the existing domain griffquiz.com, then www.griffquiz.com. If there is no Domains tab: Settings, Domains & Routes, Add, Custom Domain."
+      - name: Live links
+        if: always()
+        working-directory: _quiz/maker/move
+        run: node live.mjs

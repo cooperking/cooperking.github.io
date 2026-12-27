@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='54a435c888'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='d023e941ea'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('54a435c888'));
+if(q===l.search)l.replace(to('d023e941ea'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A television that shows a quiz to everybody in the room. Its first page has a square and five letters, and a phone that points at the square, or has the letters typed in, sends a quiz there (worker/telly.js).
@@ -15,13 +15,13 @@ const LETTERS=/^[BCDFGHJKLMNPQRSTVWXZ]{5}$/,IDS='abcdefghijklmnopqrstuvwxyz01234
 const room=()=>{let r=get('quiz-telly');if(!/^[a-z0-9]{6}$/.test(r||'')){r=Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>IDS[x%36]).join('');put('quiz-telly',r)}return r};
 const address=()=>(QZ.join?.short?.(QZ.join.site())||QZ.home().replace(/^https?:\/\//,'').replace(/\/$/,''));
 
-// ---- On a television. drawn(code): it has letters, or none while there is no link. shown(quiz, by): a phone has sent a quiz
+// ---- On a television. As in link.js, the service’s own address comes first where a page has two, and then they take turns. drawn(code): it has letters, or none while there is no link. shown(quiz, by): a phone has sent a quiz
 function wait(drawn,shown){
   let ws,code='',tries=0,over=false,again,beat;
   const go=()=>{
-    if(over)return;clearTimeout(again);let w;try{w=ws=new WebSocket(`${API.replace(/^http/,'ws')}/live/screen?r=${room()}${code?'&c='+code:''}`)}catch{return}
+    if(over)return;clearTimeout(again);let w;try{w=ws=new WebSocket(`${(tries%2?API:window.QUIZ_ALSO||API).replace(/^http/,'ws')}/live/screen?r=${room()}${code?'&c='+code:''}`)}catch{return}
     w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(over||w!==ws)return;if(m.screen){tries=0;code=m.screen;drawn(code)}if(m.show)shown(m.show,String(m.by||''))};
-    w.onclose=()=>{if(over||w!==ws)return;ws=null;if(tries++)drawn('');again=setTimeout(go,Math.min(60000,1500*2**Math.min(6,tries)))};
+    w.onclose=()=>{if(over||w!==ws)return;ws=null;if(tries++)drawn('');again=setTimeout(go,tries===1&&window.QUIZ_ALSO?200:Math.min(60000,1500*2**Math.min(6,tries)))};
   };
   const look=()=>{if(!document.hidden&&!over&&(!ws||ws.readyState>1)){tries=Math.min(tries,1);go()}};document.addEventListener('visibilitychange',look);addEventListener('online',look);
   beat=setInterval(()=>{if(ws?.readyState===1)ws.send('ping')},30000);go();
