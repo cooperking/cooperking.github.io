@@ -73,7 +73,7 @@ const show = r => { const p = r.paid; console.log(`   ${r.minutes} minutes, ${r.
   const o = { teams: 2, rounds: 2, each: 2, by: () => 1800, show: 'theme' }, all = f => f?.k === 'all' && /rnd00000/.test(JSON.stringify(f.open));
   for (const paused of [false, true]) {
     const w = paused ? 'paused' : 'going on', ask = [...(paused ? [{ do: 'pause', v: true }] : []), { do: 'prev' }]; let n = 0; const r = await evening({ ...o, back: f => all(f) && !n++ && ask }), [, f, y] = r.log.after;
-    ok(f.k === 'title' && f.h === 'Round 1' && f.open?.some(e => e.id === 'rnd00000' && !e.till), `${w}: Back on the questions of round 1 is its title, and it is still open`, [f.k, f.h, f.open]); ok(!!y.auto.paused === paused, `${w}: and that stays so`, y.auto);
+    ok(f.k === 'title' && f.h === 'Round 1' && f.open?.some(e => e.id === 'rnd00000' && !e.till), `${w}: Back on the questions of round 1 is its title, and it is still open`, [f.k, f.h, f.open]); ok(f.first === 1 && !r.log.some(([, f]) => all(f) && f.first) && r.log.filter(([, f]) => f.h === 'Round 2').every(([, f]) => !f.first), `${w}: the screen says that there is nothing to go back to, and no other does`, r.log.map(([, f]) => [f.k, f.first])); ok(!!y.auto.paused === paused, `${w}: and that stays so`, y.auto);
     if (!paused) ok(r.end && r.log.filter(([, f]) => all(f)).length > 1, 'and the quiz goes on from there to its end', r.log.map(([, f]) => f.k));
     n = 0; const s = await evening({ ...o, back: f => all(f) && !n++ && [...ask, { do: 'prev' }, { do: 'prev' }] }), [, g, z] = s.log.after; ok(g.k === 'title' && g.h === 'Round 1' && z.pos === 'rrnd00000', `${w}: Back again goes no further than the first screen`, [g.k, g.h, z.pos]);
   }
@@ -87,6 +87,15 @@ const show = r => { const p = r.paid; console.log(`   ${r.minutes} minutes, ${r.
     const o = { teams: 2, rounds: 2, each: 2, by: () => 1800, says: (i, q) => i ? 'Lyon' : WORDS[q], show }, one = async old => { let m = 0; return evening({ ...o, old, back: f => at_(f) && !m++ && [...(paused ? [{ do: 'pause', v: true }] : []), ...(old ? ['new'] : []), ...Array(n).fill({ do: 'prev' })] }); };
     const a = await one(Old), b = await one(null), [, f, y] = a.log.after, [, g] = b.log.after, w = `begun on the live version${paused ? ', paused' : ''}: Back from ${place}`; ok(want(f) && y.pos === 'rrnd00000' && !!y.auto.paused === paused, w, [plain(f), y.pos, y.auto]); ok(JSON.stringify(plain(f)) === JSON.stringify(plain(g)), 'and everybody sees what they would in a quiz begun on this one', [plain(f), plain(g)]);
     if (!paused) ok(a.end && JSON.stringify(a.pts) === JSON.stringify(b.pts), 'and it gets to the end, with the same points', [a.end, a.pts, b.pts]);
+  }
+}
+{
+  // Back, while the service runs the quiz: the question before comes with its answer, as everybody last saw it, for as long as an answer is up, and nothing about it opens again
+  for (const [what, rules] of [['answers straight after each question', { now: true }], ['answers at the end of the round', undefined]]) {
+    let n = 0; const on = f => rules ? f?.k === 'q' && !f.ans && f.i === 1 && f.rid === 'rnd00000' : f?.k === 'q' && !f.ans && f.i === 1 && !f.open?.some(o => o.id === f.rid && !o.till), o = { teams: 2, rounds: 1, each: 3, by: () => 1800, says: (i, q) => i ? 'Lyon' : WORDS[q], rules };
+    const plain = await evening(o), r = await evening({ ...o, back: f => on(f) && !n++ }), at_ = r.log.findIndex(([, f]) => on(f)), l = r.log.slice(at_ + 1), [t, f] = l[0], stay = (l[1][0] - t) / 1000;
+    ok(f.k === 'q' && f.i === 0 && f.ans?.a === 'Lima', `Back with ${what}: the question before, with its answer`, [f.k, f.i, f.ans]); ok(stay >= 6, 'and it stays there to be read', stay); ok(!f.open?.some(o => o.id === f.rid && !o.till), 'it isn’t open for answers again', f.open);
+    ok(r.end && JSON.stringify(r.pts) === JSON.stringify(plain.pts), 'no score is changed by going back, and it gets to the end', [r.pts, plain.pts]);
   }
 }
 { const r = await evening({ teams: 1, rounds: 1, each: 4, by: () => null }); show(r); ok(r.end && r.paid.alarms <= r.screens, 'with nobody answering every question runs its time and it still gets to the end', [r.end, r.paid.alarms, r.screens]); }

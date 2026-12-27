@@ -175,5 +175,6 @@ button.gone{visibility:hidden}.fresh :is(button,a){pointer-events:none}tr.gone t
 #see.lit,#who.lit,.chk.lit{outline-offset:-4px!important;animation:none}
 @media(max-width:700px){#desk .tip:not(.lesson){font-size:18px;padding:8px 8px 8px 14px;gap:8px}.tip:not(.lesson) button{width:84px;line-height:1.1;padding:0 6px}}
 #desk .tip.lesson{position:sticky;top:0;z-index:3;box-shadow:0 8px 14px #1c1420}@media(max-width:700px){#desk .tip.lesson .go{font-size:21px}#goto header h1{font-size:24px}#goto header button{padding:0 10px}}#goto header{flex-wrap:wrap}#g-all{flex:1 0 100%;display:flex;gap:8px;padding-bottom:8px}#g-all[hidden]{display:none}#g-all button{flex:1;min-height:48px}#glist em{font-style:normal;font-weight:700;font-size:15px;float:right;background:#1c1420;color:#f6b91c;border-radius:6px;padding:2px 8px}
-@media(max-width:480px){#warn>button,#more summary,#home{font-size:16px;padding:0 9px}}
-@media(max-width:370px){#bar #next{font-size:18px;padding:0 6px}#warn{gap:4px}#st.on::after{content:none}}
+/* Your answers takes the room of a word in the top line of a phone */
+@media(max-width:480px){#warn:has(#yours:not([hidden])) #st.on::after{content:none}#warn>button,#more summary,#home{font-size:16px;padding:0 9px}}
+@media(max-width:370px){#bar #next{font-size:18px;padding:0 6px}#warn{gap:4px}#warn:has(#yours:not([hidden])){padding-inline:6px}#warn:has(#yours:not([hidden]))>:is(button,#home),#warn:has(#yours:not([hidden])) summary{padding:0 7px}#st.on::after{content:none}}
