@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='78891dbf73'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='52793ff37d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('78891dbf73'));
+if(q===l.search)l.replace(to('52793ff37d'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -17,7 +17,7 @@ let ready_=false;const where=k=>F?.guest()&&/^quiz-(team|place|answers)-/.test(k
 
 let U=null,F=null,D=null,A=null,W=null,R=null;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=78891dbf73';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=52793ff37d';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -279,7 +279,7 @@ const fillAll=()=>{for(const i of ['sheet','cs','root'])fill($(i));backs.refresh
 function moment(){
   const f=frame||{},r=f.rid,q=+f.i,o=r?open(r):null,s=theCall(),list=f.k==='title'||f.k==='all',l=o&&list?Array.from({length:o.k},(_,i)=>i).filter(i=>can(o.id,i)&&takes(kindAt(o.id,i))):[],k=f.k==='q'&&f.y?QZ.kindOf(f):null;
   return{tv:TV,room:TV&&!!R?.others(),joined:joined&&!preview,able:able(),alone:people_(),phones:!!f.phones,paper:!f.phones&&!f.aloud,aloud:!!f.aloud,screen:TV&&only,free:!me&&!!f.phones&&!only,k:f.k,how:!!f.how,y:f.y,d:f.d,o:f.o,read:f.read&&!f.eg?f.read:null,eg:!!f.eg&&!/^b-/.test(r||''),ans:!!f.ans,phase:f.phase||'',boxes:!!f.boxes,buzz:!!f.buzz,taken:!!f.buzz?.who,clock:!!f.timer,
-    role:f.act?isUp(r||'',q)?'up':'rest':'',turn:f.act?.s||0,got:!!f.act?.g?.includes(me?.id),guesses:!!k?.hit,waits:!!k?.secret&&!f.act,can:list?l.length>0:!!r&&can(r,q),val:f.y==='higher'?/^[hl]/.test((my[r]?.[q]||'').split(' ')[(f.d?.s||1)-1]||''):!!filled(my[r]?.[q]),knew:!!r&&knows(r,q),left:l.filter(i=>!hersQ(r,i)&&(!(my[r]?.[i]||'').trim()||half[r+'/'+i])).length,wrote:!!r&&hersQ(r,q),maker:as==='main'&&!!frame_(),sealed:!!r&&sealed.has(r+'/'+q),half:!F&&!!r&&(list?l.some(i=>half[r+'/'+i]):!!half[(can('v-'+r,q)?'v-':'')+r+'/'+q]&&(can(r,q)||can('v-'+r,q))),waited:waitedFor(),voting:!!r&&can('v-'+r,q)&&!knows(r,q),vote:!!my['v-'+r]?.[q],togo:parted.get(r+'/'+q)?.n||0,over:over.has(r+'/'+q),sure:parted.has(r+'/'+q),closed:!!o||!!f.timer||kept[r+'/'+q]==='shut',
+    role:f.act?isUp(r||'',q)?'up':'rest':'',turn:f.act?.s||0,got:!!f.act?.g?.includes(me?.id),guesses:!!k?.hit,waits:!!k?.secret&&!f.act,can:list?l.length>0:!!r&&can(r,q),val:f.y==='higher'?/^[hl]/.test((my[r]?.[q]||'').split(' ')[(f.d?.s||1)-1]||''):!!filled(my[r]?.[q]),knew:!!r&&knows(r,q),left:l.filter(i=>!hersQ(r,i)&&(!(my[r]?.[i]||'').trim()||half[r+'/'+i])).length,wrote:!!r&&hersQ(r,q),maker:as==='main'&&!!frame_(),sealed:!!r&&sealed.has(r+'/'+q),half:!F&&!!r&&(list?l.some(i=>half[r+'/'+i]):!!half[(can('v-'+r,q)?'v-':'')+r+'/'+q]&&(can(r,q)||can('v-'+r,q))),waited:waitedFor(),voting:!!r&&can('v-'+r,q)&&!knows(r,q),vote:!!my['v-'+r]?.[q],two:!!f.v?.two,togo:parted.get(r+'/'+q)?.n||0,over:over.has(r+'/'+q),sure:parted.has(r+'/'+q),closed:!!o||!!f.timer||kept[r+'/'+q]==='shut',
     rounds:(f.open||[]).some(o=>!/^([vs]-|joker$)/.test(o.id)&&Array.from({length:o.k},(_,i)=>i).some(i=>can(o.id,i)&&takes(kindAt(o.id,i)))),any:Object.keys(my).length>0,owed:able()?backs.count():0,last:!!f.last,call:callable()||!!s,live:!!s,has:!!s?.has,mic:!!s?.mic&&!s?.held,cam:!!s?.cam,team:talkTeam,muted,chat:maySay(),game:F?.help()||null};
 }
 function guide(){if(!preview)QZ.guide?.show(moment())}
@@ -1127,23 +1127,26 @@ let knocks=0,asks_=0,asksT=0;
 function knocked(){const was=knocks;knocks=Math.max(0,asks_-fresh_.length);if(knocks>was&&$('ctl').hidden)tellSr('Someone wants to come in');mineBar()}
 // ---- The line in the foot. Whoever may answer is asked there about those who came after the first question, in a quiz with cameras, and about a television that would like to join the call. fresh_: the ones that wait, as the service gave them to this page
 // The same line tells somebody who came late, once, that their camera and messages come with a yes, and then that they have come. news_: which of the two is still to be said, 'wait' or 'yes'. newHere: whether this page waits for its yes
-// On a phone it has the place of the second row until it is answered, so the question and its box stay as they are. It doesn't come up while something is being typed, or over a greeting
+// On a phone it has the place of the second row until it is answered, so the question and its box stay as they are, and the microphone stands in the first. Where there is only one row it stands above it. It doesn't come up while something is being typed, or over a greeting
 let fresh_=[],news_='',newHere=false,letT=0,newsT=0,newsAt=0;
 const typingNow=()=>{const a=document.activeElement;return document.body.classList.contains('kb')||!!QZ.pad?.isOpen?.()||!!a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'&&!/^(checkbox|radio|range|file|button)$/.test(a.type))};
 const lateKey=()=>`quiz-late-${code}`,both_=(a,b)=>frame?.chat===false?a:`${a} and ${b}`;
-// People are asked about one at a time, whoever has waited longest first, and one stays until they are answered or have gone, whoever else comes meanwhile. Televisions without a name are one question, after the people. one_: the id of the one who is asked about. since_: when each was first heard of here. askedAt: since when the line has had its words
-let one_='',askedAt=0;const nameless=x=>x.tv&&!x.n,PRESS=700,since_={};
-const askedOf=()=>{fresh_.forEach(x=>{since_[x.id]||=Date.now()});const l=fresh_.filter(x=>!nameless(x)).sort((a,b)=>since_[a.id]-since_[b.id]),x=l.find(x=>x.id===one_)||l[0];one_=x?.id||'';return x?[x]:fresh_};
-const freshWords=l=>l.every(nameless)?`${l.length>1?`${l.length} televisions`:'A television'} would like to join the call`:`${l[0].n?String(l[0].n).slice(0,40):'Somebody new'} joined late. Let them use the ${both_('camera','messages')}?`,moreWords=l=>{const n=fresh_.length-l.length;return n>0&&!l.every(nameless)?` <small>${n} more ${n>1?'are':'is'} waiting</small>`:''};
+// People are asked about one at a time, whoever has waited longest first, and one stays until they are answered or have gone, whoever else comes meanwhile. Televisions without a name are one question, after the people. From CROWD on they are one question first: one by one, or no to all of them. There is no yes for all, and a no to one of them leads back to it. byOne: whether they are gone through one by one. one_: the id of the one who is asked about. since_: when each was first heard of here. askedAt: since when the line has had its words
+const CROWD=4;let byOne=false,one_='',askedAt=0;const nameless=x=>x.tv&&!x.n,PRESS=700,since_={};
+const askedOf=()=>{fresh_.forEach(x=>{since_[x.id]||=Date.now()});const l=fresh_.filter(x=>!nameless(x)).sort((a,b)=>since_[a.id]-since_[b.id]),at=l.find(x=>x.id===one_);if(l.length<CROWD)byOne=false;if(!at&&!byOne&&l.length>=CROWD){one_='';return l}const x=at||l[0];one_=x?.id||'';return x?[x]:fresh_};
+const many_=l=>l.length>1&&!l.every(nameless);
+const freshWords=l=>l.every(nameless)?`${l.length>1?`${l.length} televisions`:'A television'} would like to join the call`:many_(l)?`${l.length} people joined late, without camera${frame?.chat===false?'':' or messages'}`:`${l[0].n?String(l[0].n).slice(0,40):'Somebody new'} joined late. Let them use the ${both_('camera','messages')}?`,moreWords=l=>{const n=fresh_.length-l.length;return n>0&&!many_(l)&&!l.every(nameless)?` <small>${n} more ${n>1?'are':'is'} waiting</small>`:''};
 const NEWS={wait:()=>[`You’re in. Your ${frame?.chat===false?'camera comes when somebody lets you have it':'camera and messages come when somebody lets you have them'}.`,[['ok','OK']]],
   yes:()=>callable()?[`You can use your ${noChat?'camera':both_('camera','messages')} now`,[['call','Join the call'],['ok','Not now']]]:['You can send messages now',[['ok','OK']]]};
 function letIn(){
-  clearTimeout(letT);const e=$('letin'),here_=joined&&!TV&&!preview&&$('ctl').hidden,l=here_&&!news_?askedOf():[],ids=here_&&news_?news_:l.length?JSON.stringify(l.map(x=>x.id)):'';
+  clearTimeout(letT);const e=$('letin'),here_=joined&&!TV&&!preview&&$('ctl').hidden,l=here_&&!news_?askedOf():[],many=many_(l),all=JSON.stringify(l.map(x=>x.id)),ids=here_&&news_?news_:many?'many':l.length?all:'';
   if(!ids){if(!e.hidden){e.hidden=true;e.dataset.ids='';document.body.classList.remove('asked');autoBar();setTimeout(callButtons)}return}
+  // More who come while many are asked about change the number, and the ones that a no is for, and nothing else
+  if(e.dataset.ids===ids&&many){if(e.dataset.all!==all){e.dataset.all=all;e.querySelector('p').textContent=freshWords(l)}return}
   if(e.dataset.ids===ids){const w=news_?'':moreWords(l),p=e.querySelector('p small');if((p?` ${p.outerHTML}`:'')!==w){p?.remove();e.querySelector('p').insertAdjacentHTML('beforeend',w)}return}if(news_)newsAt||=Date.now();
   // The greeting comes a moment after somebody is in
   if(typingNow()||$('hello')||!frame||inShow()||news_&&Date.now()-newsAt<1800){letT=setTimeout(letIn,700);return}
-  const [t,b]=news_?NEWS[news_]():[freshWords(l),[['yes','Let them'],['no','No']]],new_=e.hidden;e.dataset.ids=ids;askedAt=Date.now();e.innerHTML=`<p>${esc(t)}${news_?'':moreWords(l)}</p>${b.map(([k,w])=>`<button type="button" data-in="${k}">${w}</button>`).join('')}`;e.hidden=false;document.body.classList.add('asked');if(new_)autoBar();tellSr(t);
+  const [t,b]=news_?NEWS[news_]():[freshWords(l),many?[['one','One by one'],['no','No to all']]:[['yes','Let them'],['no','No']]],new_=e.hidden;e.dataset.ids=ids;e.dataset.all=all;askedAt=Date.now();e.innerHTML=`<p>${esc(t)}${news_?'':moreWords(l)}</p>${b.map(([k,w])=>`<button type="button" data-in="${k}">${w}</button>`).join('')}`;e.hidden=false;document.body.classList.add('asked');if(new_)autoBar();tellSr(t);
   if(news_){store.set(lateKey(),news_==='wait'?1:null);clearTimeout(newsT);newsT=setTimeout(heardNews,news_==='wait'?12000:30000)}
 }
 const heardNews=()=>{clearTimeout(newsT);news_='';newsAt=0;letIn()};
@@ -1157,8 +1160,9 @@ function lateNow(m){
 $('letin').onclick=e=>{
   // A press that was meant for what stood here a moment ago counts for nothing
   const k=e.target.closest('[data-in]')?.dataset.in;if(!k||Date.now()-askedAt<PRESS)return;if(k==='ok'||k==='call'){heardNews();if(k==='call')pickCall(true);return}
-  let ids=[];try{ids=JSON.parse($('letin').dataset.ids)}catch{}if(!Array.isArray(ids)||!ids.length)return;if(ws?.readyState!==1)return U?.say('No connection just now. Try again in a moment');
-  ws.send(JSON.stringify({newcomers:{[k]:ids}}));fresh_=fresh_.filter(x=>!ids.includes(x.id));letIn();
+  if(k==='one'){byOne=true;return letIn()}
+  let ids=[];try{ids=JSON.parse($('letin').dataset.all)}catch{}if(!Array.isArray(ids)||!ids.length)return;if(ws?.readyState!==1)return U?.say('No connection just now. Try again in a moment');
+  ws.send(JSON.stringify({newcomers:{[k]:ids}}));fresh_=fresh_.filter(x=>!ids.includes(x.id));if(k==='no')byOne=false;letIn();
 };
 addEventListener('focusout',()=>setTimeout(letIn,400));
 // Whether the controls of the one whose turn it is are open on some page
@@ -1304,7 +1308,7 @@ function chatButton(){
 let line_={k:''};
 function oneLine(say){
   const s=$('strip'),c=s.classList,tight=c.contains('tight'),put=(b,hide)=>{if($(b).hidden!==hide)$(b).hidden=hide},lay=o=>{c.toggle('least',o.least);c.toggle('mute',!!o.mute);c.toggle('wordless',!!o.wordless);c.toggle('nocam',!!o.nocam);put('cam2',!o.nocam||$('cam').hidden);put('hb',!o.hb);put('hb2',o.hb);put('say',!(say&&o.say));put('say2',!say||o.say)};
-  c.toggle('both',!$('cb').hidden&&!$('qm').hidden);if(document.body.classList.contains('staged')||tight&&document.body.classList.contains('asked')||!s.hidden&&!s.clientWidth)return;
+  c.toggle('both',!$('cb').hidden&&!$('qm').hidden);if(document.body.classList.contains('staged')||tight&&document.body.classList.contains('asked')&&!($('auto').hidden&&$('qm').hidden)||!s.hidden&&!s.clientWidth)return;
   const k=JSON.stringify([s.hidden,s.clientWidth,tight,say,unread,document.fonts?.status,$('auto').hidden,[...s.children].map(b=>['hb','say','auto','letin'].includes(b.id)?0:b.hidden?1:[b.className,b.textContent])]);if(k===line_.k)return lay(line_);
   const o=line_={k,least:tight&&(s.clientWidth||innerWidth)<388,hb:true,say:true};lay(o);if(!tight||s.hidden)return;
   const own=$('auto').hidden?['cb','qm','auto','letin']:['auto','letin'],over=()=>{const l=[...s.children].filter(b=>b.offsetWidth&&!own.includes(b.id));return s.scrollWidth>s.clientWidth+1||l.some(b=>Math.abs(b.offsetTop-l[0].offsetTop)>9)},then=(d,on=true)=>{if(on&&over()){Object.assign(o,d);lay(o)}};

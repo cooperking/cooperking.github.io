@@ -357,7 +357,7 @@ export class Quiz extends DurableObject {
     for (const w of ctx.getWebSockets()) { const a = this.who(w); if (!a.pid) this.patch(w, this.place_()); }
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
-  // code: its own
+  // code: its own.
   async create(quiz, code) {
     if (await this.store.get('lock')) return null;
     const key = newKey(); if (!Array.isArray(quiz.rounds)) quiz.rounds = [];
@@ -371,9 +371,9 @@ export class Quiz extends DurableObject {
   async switches(code) {
     await this.touch(); const had = this.offs ||= await this.store.get('off'), now = Date.now(), name = code || had?.code || await this.store.get('code') || ''; if (had && now - had.at < (had.full ? 6e5 : SAYS) || !name || !this.env.PURSE) return; if (this.asking) return had ? undefined : this.asking;
     const go = async () => {
-      // A request that fails at once is made a second time, as the purse may just be starting again. Pages wait for three seconds at the most
+      // A request that fails at once is made a second time, as the purse may just be starting again. Pages wait for three seconds at the most. A purse that hasn't answered by then has heard what was used all the same, and isn't told it again
       const w = this.awake, told = w.told, all = w.told = this.awakeFor(); let o, t; const late = new Promise(r => { t = setTimeout(r, 3000, 'late'); }), ask = () => this.env.PURSE.get(this.env.PURSE.idFromName('purse')).hears(name, (all - told) / 1000 * GB).catch(e => /does not implement/.test(e?.message) ? had?.v ? { ...had } : {} : null);
-      o = await Promise.race([ask(), late]) || await Promise.race([new Promise(r => setTimeout(r, 200)).then(ask), late]); clearTimeout(t); if (o === 'late') o = null; if (!o) w.told = told; await this.noteAwake();
+      o = await Promise.race([ask(), late]) || await Promise.race([new Promise(r => setTimeout(r, 200)).then(ask), late]); clearTimeout(t); if (o === 'late') o = null; else if (!o) w.told = told; await this.noteAwake();
       if (o) return this.turned(o, name, true); this.offs = { ...(had || await this.assumed()), at: Date.now() - SAYS + 20000, code: name };
     };
     this.asking = go().catch(e => console.error(e)).finally(() => { this.asking = null; }); if (!had) await this.asking;
@@ -542,7 +542,7 @@ export class Quiz extends DurableObject {
     if (bytes + body.length > QUIZ_MAX) return json({ error: 'full' }, 413);
     const id = pick('abcdefghijklmnopqrstuvwxyz0123456789', 20), n = Math.ceil(body.length / CHUNK);
     for (let i = 0; i < n; i++) await this.ctx.storage.put(`m:${id}:${i}`, body.slice(i * CHUNK, (i + 1) * CHUNK));
-    await this.store.put({ [`f:${id}`]: { type, size: body.length, at: Date.now() }, bytes: (await this.store.get('bytes') || 0) + body.length });
+    await this.store.put({ [`f:${id}`]: { type, size: body.length, at: Date.now() }, bytes: (await this.store.get('bytes') || 0) + body.length }); await this.say_(await this.store.get('bytes'));
     return json({ id });
   }
   // Removes files the quiz no longer uses, once they are a day old or when asked
@@ -557,8 +557,20 @@ export class Quiz extends DurableObject {
       for (let i = 0; i < n; i++) await this.ctx.storage.delete(`m:${id}:${i}`);
       await this.store.delete(k);
     }
-    await this.store.put('bytes', bytes);
+    await this.store.put('bytes', bytes); await this.say_(bytes);
     return bytes;
+  }
+  purse() { return purse_(this.env); }
+  // Tells the purse how much this quiz's own files are
+  async say_(own) { const name = await this.store.get('code') || (await this.store.get('off'))?.code; if (name && this.env.PURSE) await this.purse().filed(name, { own }).catch(() => {}); }
+  // What this quiz has in files, counted anew: {own, photos, group: where its results pages are}
+  async filed(code) {
+    if (!await this.exists()) return null; let own = 0, photos = 0; for (const f of (await this.store.list({ prefix: 'f:' })).values()) own += f.size || 0; for (const p of (await this.store.list({ prefix: 'u:' })).values()) photos += p.size || 0;
+    if (!await this.store.get('code')) await this.store.put('code', code); if (own !== (await this.store.get('bytes') || 0)) await this.store.put('bytes', own); return { own, photos, group: await this.grouped() || '' };
+  }
+  // The photos on a group's results pages, in bytes. A photo from before its size was noted is looked at once
+  async paged() {
+    let n = 0; for (const [k, p] of await this.store.list({ prefix: 'pt:' })) { if (p.size === undefined) { p.size = (await this.ctx.storage.get('pp:' + k.slice(3)))?.length || 0; await this.store.put(k, p); } n += p.size; } return n;
   }
   async give(id, range) {
     const f = await this.store.get('f:' + id);
@@ -785,7 +797,7 @@ export class Quiz extends DurableObject {
     if (had) { const on = new Set(e.best.map(x => x.pic)); for (const x of had.best) if (x.pic && !on.has(x.pic)) await this.unpicture(id, x.pic); e.at = had.at; } else for (const x of l.slice(EVENINGS - 1)) await this.remove(x.id);
     await this.store.put('ev:' + id, e); if (rounds) await this.store.put('eq:' + id, rounds); else await this.store.delete('eq:' + id); return id;
   }
-  async picture(ev, id, type, bytes) { if ((await this.store.get('pt:' + id))?.ev === ev) return; await this.store.put('pt:' + id, { type, ev }); await this.ctx.storage.put('pp:' + id, bytes); }
+  async picture(ev, id, type, bytes) { if ((await this.store.get('pt:' + id))?.ev === ev) return; await this.store.put('pt:' + id, { type, ev, size: bytes.length }); await this.ctx.storage.put('pp:' + id, bytes); }
   async unpicture(ev, id) { for (const [k, p] of await this.store.list({ prefix: 'pt:' })) if (p.ev === ev && (!id || k === 'pt:' + id)) { await this.store.delete(k); await this.ctx.storage.delete('pp:' + k.slice(3)); } }
   async remove(id) { await this.unpicture(id); await this.store.delete(['ev:' + id, 'eq:' + id]); }
   async bestOf(id) { return (await this.store.get('ev:' + id))?.best || []; }
@@ -1915,7 +1927,8 @@ export class Quiz extends DurableObject {
   // Tells the purse, and does what it says. A purse that can't be reached stops nothing, and is told the next time
   async allowed() {
     const s = this.store, f = { gb: 0, no: '', ...await s.get('flow') }, was = f.no; let no;
-    try { no = await this.env.PURSE.get(this.env.PURSE.idFromName('purse')).video(f.gb); } catch (e) { console.error(e); return was; }
+    // One that answers late has heard it all the same: told again, it would count twice
+    try { no = await this.purse().video(f.gb); } catch (e) { console.error(e); if (e?.message !== 'late') return was; no = was; }
     const now = await s.get('flow') || f; await s.put('flow', { ...now, gb: Math.max(0, now.gb - f.gb), told: Date.now(), no });
     if (no === 'end') await this.hangUp(); else if (no !== was) this.people(); else if (no) await this.noPictures();
     return no;
@@ -2142,12 +2155,19 @@ async function mail(env, to, subject, text, name) {
 }
 // Puts something at the end of a list that has room for so many, and lets the first ones go
 const last = (l, k, v, most) => { l.delete(k); l.set(k, v); while (l.size > most) l.delete(l.keys().next().value); return v; };
+// A quiz that has been deleted has no files any more
+const unfiled = (env, code) => env.PURSE ? purse_(env).unfiled(code).catch(() => {}) : null;
+// The purse, for whoever asks it something: one object for everybody. No answer is waited for longer than three seconds. Then it fails as 'late', and what was asked may still be done. whole: what only the owner asks for, which takes as long as it takes
+const purse_ = (env, whole) => {
+  const p = env.PURSE.get(env.PURSE.idFromName('purse')); if (whole) return p;
+  return new Proxy({}, { get: (_, k) => k === 'then' ? undefined : async (...a) => { let t; try { return await Promise.race([p[k](...a), new Promise((_, no) => { t = setTimeout(no, 3000, new Error('late')); })]); } finally { clearTimeout(t); } } });
+};
 // Whether an address has looked up more than sixty codes this minute
 const looks = new Map();
 function often(ip) { const m = Math.floor(Date.now() / 60000), l = looks.get(ip), n = l?.m === m ? l.n + 1 : 1; last(looks, ip, { m, n }, 5000); return n > 60; }
 // Whether pictures that players sent are turned off, for results pages, which belong to no quiz in use. Asked of the purse every thirty seconds at the most, while such pages are open, and everybody who comes meanwhile waits for the same answer. When it can't be had the last one holds, and none is shown when there has never been one
 let offs = null; const noPics = env => {
-  const now = Date.now(), was = offs?.is; if (!offs || now - offs.at > 30000) { const o = offs = { at: now, is: was }; o.ask = env.PURSE.get(env.PURSE.idFromName('purse')).switches().then(x => { o.is = !!x.pics; }, e => { o.is = /does not implement/.test(e?.message) ? false : was ?? true; o.at = now - 25000; }).then(() => o.is); } return offs.ask;
+  const now = Date.now(), was = offs?.is; if (!offs || now - offs.at > 30000) { const o = offs = { at: now, is: was }; o.ask = purse_(env).switches().then(x => { o.is = !!x.pics; }, e => { o.is = /does not implement/.test(e?.message) ? false : was ?? true; o.at = now - 25000; }).then(() => o.is); } return offs.ask;
 };
 // What a results page is sent, without those pictures while they are off
 const unpictured = async (o, env) => { const l = [o?.evening, ...(o?.evenings || [])].filter(e => e?.best?.some(x => x.pic)); if (l.length && await noPics(env)) for (const e of l) e.best = e.best.filter(x => !x.pic); return o; };
@@ -2172,7 +2192,7 @@ export default {
     // How far this screen is from the quiz: from it to Cloudflare, as the network measured it, and from there on. The page has no say in it
     const measure = (q, link) => ctx?.waitUntil?.((async () => { let best = 1e4; for (let i = 0; i < 3; i++) { const t = Date.now(); await q.near(); best = Math.min(best, Date.now() - t); } await q.lag(link, best + (+req.cf?.clientTcpRtt || 0)); })().catch(() => {}));
     // Something in a page has broken. The answer is the same whatever it said and whatever becomes of it
-    if (p === '/api/broke') { const o = req.method === 'POST' && env.PURSE && await broke(req, ip).catch(() => null); if (o) ctx.waitUntil(env.PURSE.get(env.PURSE.idFromName('purse')).breaks(o).then(counted).catch(() => {})); return new Response(null, { status: 204, headers: CORS }); }
+    if (p === '/api/broke') { const o = req.method === 'POST' && env.PURSE && await broke(req, ip).catch(() => null); if (o) ctx.waitUntil(purse_(env).breaks(o).then(counted).catch(() => {})); return new Response(null, { status: 204, headers: CORS }); }
     try {
       // Play with friends has its own codes and its own objects
       const f = await friends(req, env, u, { json, ip, owner: async () => await sha('owner:' + key) === OWNER }); if (f) return f;
@@ -2280,15 +2300,25 @@ export default {
       }
       if (p.startsWith('/api/owner/')) {
         if (await sha('owner:' + key) !== OWNER) return json({ error: 'key' }, 403);
-        if (p === '/api/owner/off') { const o = await env.PURSE.get(env.PURSE.idFromName('purse')).turn(req.method === 'POST' ? await req.json() : {}); offs = null; return json(o); }
+        if (p === '/api/owner/off') { const o = await purse_(env, true).turn(req.method === 'POST' ? await req.json() : {}); offs = null; return json(o); }
         if (p === '/api/owner/quizzes') return json({ quizzes: await desk.all() });
-        if (p === '/api/owner/month') return json(await env.PURSE.get(env.PURSE.idFromName('purse')).ofMonth(req.method === 'POST' ? (await req.json()).open : undefined));
-        if (p === '/api/owner/broke' && req.method === 'GET') return json(await env.PURSE.get(env.PURSE.idFromName('purse')).breakages());
+        // What is stored in files. Quizzes that have never been counted are, a hundred at a time: left says how many are still to come. POST {since}: every one that hasn't been counted since then
+        if (p === '/api/owner/files') {
+          const purse = purse_(env, true), l = await desk.all(), since = req.method === 'POST' ? Math.min(Date.now(), +(await req.json()).since || 0) : 0, todo = await purse.uncounted(l.map(q => q.code), since), seen = new Set(); let done = 0;
+          for (let i = 0; i < Math.min(100, todo.length); i += 20) await Promise.all(todo.slice(i, i + 20).map(async c => {
+            try {
+              const o = await quiz(c).filed(c), at = Date.now(); done++; if (!o) return void await purse.filed(c, { own: 0, photos: 0, at }); const { group, ...x } = o; await purse.filed(c, { ...x, at }); if (!group || seen.has(group)) return; seen.add(group); await purse.filed('g-' + group, { pages: await quiz('group:' + group).paged(), at });
+            } catch (e) { console.error(e); }
+          }));
+          const titles = new Map(l.map(q => [q.code, q.title])), o = await purse.filesNow(); return json({ ...o, most: o.most.map(x => ({ ...x, title: titles.get(x.code) || '' })), quizzes: l.length, left: todo.length - done });
+        }
+        if (p === '/api/owner/month') return json(await purse_(env, true).ofMonth(req.method === 'POST' ? (await req.json()).open : undefined));
+        if (p === '/api/owner/broke' && req.method === 'GET') return json(await purse_(env, true).breakages());
         if (p === '/api/owner/password' && req.method === 'POST') {
           const b = await req.json(); if (tidy(b.password).length < 8) return json({ error: 'short' }, 400);
           await desk.setPassword(b.password); return json({ ok: true });
         }
-        if (p === '/api/owner/quiz' && req.method === 'DELETE' && CODE.test(code)) { try { const g = await quiz(code).grouped(); if (g) await quiz('group:' + g).forgetQuiz(code); } catch {} await quiz(code).wipe(); await desk.drop(code); return json({ ok: true }); }
+        if (p === '/api/owner/quiz' && req.method === 'DELETE' && CODE.test(code)) { try { const g = await quiz(code).grouped(); if (g) await quiz('group:' + g).forgetQuiz(code); } catch {} await quiz(code).wipe(); await desk.drop(code); await unfiled(env, code); return json({ ok: true }); }
         return json({ error: 'path' }, 404);
       }
       if (p === '/api/quiz' || p === '/api/video' || p === '/api/media' || p === '/api/films' || p === '/api/sweep' || p === '/api/masters' || p === '/api/evening') {
@@ -2320,7 +2350,7 @@ export default {
         }
         if (req.method === 'GET') return json(await q.read(role, u.searchParams.has('played')));
         if (req.method === 'DELETE' && role !== 'main') return json({ error: 'main' }, 403);
-        if (req.method === 'DELETE') { try { const g = await q.grouped(); if (g) { const o = quiz('group:' + g); await (u.searchParams.get('pages') === 'keep' ? o.uncoming(code) : o.forgetQuiz(code)); } } catch {} await q.wipe(); await desk.drop(code); return json({ ok: true }); }
+        if (req.method === 'DELETE') { try { const g = await q.grouped(); if (g) { const o = quiz('group:' + g); await (u.searchParams.get('pages') === 'keep' ? o.uncoming(code) : o.forgetQuiz(code)); } } catch {} await q.wipe(); await desk.drop(code); await unfiled(env, code); return json({ ok: true }); }
         if (req.method === 'PUT') {
           const text = await req.text(); if (text.length > TEXT_MAX) return json({ error: 'size' }, 413);
           const b = JSON.parse(text); if (!b.quiz || !Array.isArray(b.quiz.rounds) || b.quiz.rounds.length > 100 || b.quiz.rounds.some(bent)) return json({ error: 'quiz' }, 400);

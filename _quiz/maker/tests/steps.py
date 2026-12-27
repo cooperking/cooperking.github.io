@@ -53,8 +53,8 @@ with sync_playwright() as pw:
             a.type('Ostrich');a.enter();a.x.wait_for_function("()=>document.querySelectorAll('#sheet .y-clues li').length===2",timeout=40000);b.type('Penguin');b.enter();told(q,'Right at clue 2',b);told(q,'Not this time')
         if y=='free':
             for p,w in ((a,'Because the ground was taken'),(b,'Nobody has complained')):p.type(w,'.yin textarea');p.x.click('#fin')
-            for p,o in ((a,b),(b,a)):p.x.wait_for_selector('#sheet .yin button[data-f]',timeout=15000);ok(p.x.locator('#sheet .yin button[data-f]').count()==1,'free: nobody runs it, so everyone votes, and not for their own')
-            shot('free-vote');a.x.locator('#sheet .yin button[data-f]').click();b.x.locator('#sheet .yin button[data-f]').click();told(q,'Everyone’s favourite: 4 points');ok('quizmaster' not in a.x.inner_text('body'),'free: and nobody waits for a quizmaster')
+            for p,o in ((a,'Nobody has complained'),(b,'Because the ground was taken')):p.x.wait_for_selector('#sheet .y-marks button',timeout=15000);s=p.x.inner_text('#sheet .y-theirs');ok(p.x.locator('#sheet .y-marks button').count()==5 and s.strip()==o,'free: nobody runs it, so each of the two gives a mark, and to the other’s',s)
+            shot('free-vote');a.x.locator('#sheet .y-marks button').nth(1).click();b.x.locator('#sheet .y-marks button').nth(3).click();told(q,'4 out of 5, the higher mark: 4 points');told(q,'2 out of 5: 2 points',b);ok('quizmaster' not in a.x.inner_text('body'),'free: and nobody waits for a quizmaster')
         a.x.wait_for_timeout(1200);shot(y)
         for p in (a,b):l=p.x.evaluate(SEEN);ok(not l,f'{y}: the whole answer is in sight on {p.n}’s phone',l)
     f.close()

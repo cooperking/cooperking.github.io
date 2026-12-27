@@ -433,7 +433,7 @@ function extras(g,x,q,rid,i,on){
   const out=g.t==='round'&&x.k==='q'&&R[g.r].rules?.out?{out:outs(rid,i)}:{};if(media(q)?.fx&&(g.t==='round'||g.t==='bonus'))out.at=S.since;if(!q?.y)return out;
   const asking=g.t==='round'||g.t==='bonus',k=kindOf(q),many_=phasesOf(q).length>1,phase=asking?S.phase:many_?'show':'',seenNow=phase||(asking&&k.live&&!on&&S.act.id),p=partOf(q,rid,i,asking&&!on?S.stage:0);
   // v is what is shown of everyone's answers. Without any it is emptied, as every screen has a v of its own
-  return{...out,...p,v:null,...(stagesOf(q)>1?{stage:asking&&!on?S.stage:stagesOf(q)}:{}),...(phase?{phase}:{}),...(seenNow?{v:safe(()=>k.gallery?.(byVote(q,rid,i),entriesOf(rid,i),seedOf(rid,i)),undefined)}:{}),
+  return{...out,...p,v:null,...(stagesOf(q)>1?{stage:asking&&!on?S.stage:stagesOf(q)}:{}),...(phase?{phase}:{}),...(seenNow?{v:safe(()=>k.gallery?.(byVote(q,rid,i),entriesOf(rid,i),seedOf(rid,i),named().length),undefined)}:{}),
     ...(on?told(q,rid,i,k):{}),...(on&&phones&&x.k!=='eg'?gotIt(rid,i,k):{}),
     ...(k.buzz&&asking&&x.k!=='eg'&&phones?{buzz:{on:!!S.buzz.on,who:S.buzz.who?nameById(S.buzz.who):on?named().find(t=>S.marks[t.id]?.[rid]?.[i]>0)?.n||'':'',...(types_()&&!on?{typed:1,...(S.buzz.who?{type:S.buzz.who}:{}),...(S.buzz.said?{said:S.buzz.said}:{})}:{}),id:S.buzz.id||0,out:[...new Set([...(S.buzz.out||[]),...outs(rid,i)])]}}:{}),
     ...(k.secret&&S.act.id?{act:turned_(q,rid,i,k)}:{}),...(k.race&&asking&&!on&&turns_()&&entriesOf(rid,i).length?{back_:entriesOf(rid,i).sort((a,b)=>a.at-b.at).map(e=>e.n)}:{})};
@@ -564,7 +564,7 @@ const votesOf=(rid,q)=>named().map(t=>({id:t.id,v:said(t,'v-'+rid,q),n:t.n})).fi
 // A team that has nothing to choose, as it knew the answer
 const idle=(t,rid,i)=>{const q=QS(rid)[i],k=q?.y&&kindOf(q);return!!k?.sits&&safe(()=>k.sits(q,said(t,rid,i)),false)};
 // Whether a team's vote is for something that is still on the screen
-const cast=(t,rid,i)=>{if(idle(t,rid,i))return true;const v=said(t,'v-'+rid,i);if(!v||!Object.keys(S.off[rid]?.[i]||{}).length)return!!v;const l=safe(()=>kindOf(QS(rid)[i]).gallery(byVote(QS(rid)[i],rid,i),entriesOf(rid,i),seedOf(rid,i)).l,null);return!Array.isArray(l)||l.some(o=>o.k===v)};
+const cast=(t,rid,i)=>{if(idle(t,rid,i))return true;const v=said(t,'v-'+rid,i);if(!v||!Object.keys(S.off[rid]?.[i]||{}).length)return!!v;const l=safe(()=>kindOf(QS(rid)[i]).gallery(byVote(QS(rid)[i],rid,i),entriesOf(rid,i),seedOf(rid,i)).l,null);return!Array.isArray(l)||l.some(o=>o.k===QZ.duel.marked(v).k)};
 // Marks a kind gives its own answers, worked out once until something changes
 let worked={};const stale=()=>{worked={}};
 // The question with the pairs of answers that a quizmaster has counted as one

@@ -1,4 +1,5 @@
 # Games that everybody plays at once, in a quiz that runs itself: drawing, a funny line, a photo, about us, a hunt, dares, bluff and what the crowd says. Whoever made and wrote the quiz plays too, on a phone, and a television shows it.
+# Where there are only two, each gives the other's a mark out of five, and the higher one wins
 # A first line or a first press ends nothing for the others, there is the time that the thing takes, and it says what happens when nobody votes, one person sends something, or nobody does
 import sys,os,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
@@ -60,10 +61,47 @@ def remote(b):
     asked(G,'Draw a horse');tv.wait_for_timeout(600);ok(on('.y-paper'),'the highlight is on the paper',tv.evaluate(F));ok('Press OK to draw' in sheet(tv),'which says how',sheet(tv))
     for k in ('Enter','Enter',*['ArrowRight']*8,*['ArrowDown']*5,'Enter','Escape'):tv.keyboard.press(k)
     tv.wait_for_timeout(500);shot('remote-draw',G);ok(tv.locator('#fin').is_visible(),'a line has been drawn with the arrows');ok(tv.evaluate("()=>{const s=document.querySelector('#sheet').getBoundingClientRect();return[...document.querySelectorAll('#sheet .y-tools button')].every(b=>b.getBoundingClientRect().bottom<=s.bottom+1)}"),'with every tool in sight');tv.keyboard.press('ArrowUp');tv.wait_for_timeout(200);ok(on('#fin'),'and I’ve finished is above it',tv.evaluate(F));tv.keyboard.press('Enter');stroke(j,[(.2,.2),(.7,.6)]);j.click('#fin')
-    tv.wait_for_selector('#sheet .y-pick button',timeout=9000);tv.wait_for_timeout(800);ok(on('.y-pick button'),'then on what to vote for',tv.evaluate(F));tv.keyboard.press('Enter');j.locator('#sheet .y-pick button').first.click();until(j,'vote',9000)
-    asked(G,'at a wedding');tv.wait_for_selector('#pad',timeout=9000);tv.wait_for_timeout(1700);tv.keyboard.type('I do not');tv.keyboard.press('Enter');write(j,'Ex');tv.wait_for_selector('#sheet .y-pick button',timeout=9000);tv.wait_for_timeout(1300);ok(on('.y-pick button'),'letters for a line, then the vote',tv.evaluate(F));tv.keyboard.press('Enter');j.locator('#sheet .y-pick button').first.click()
+    tv.wait_for_selector('#sheet .y-pick button',timeout=9000);tv.wait_for_timeout(800);ok(on('.y-marks button'),'then on the marks out of five',tv.evaluate(F));[tv.keyboard.press(k) for k in ('ArrowRight','ArrowRight','ArrowRight','Enter')];tv.wait_for_timeout(300);ok(tv.locator('.y-marks [aria-pressed=true]').inner_text()=='4','given with the arrows',sheet(tv));l=tv.evaluate("()=>[...document.querySelectorAll('.y-marks button')].map(e=>{const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return[Math.round(r.width),e===h||e.contains(h)]})");ok(all(w>=60 and o for w,o in l),'and large enough to see from a sofa',l);shot('remote-marks',G);j.locator('.y-marks button').nth(1).click();until(j,'The higher mark goes to John',9000);shot('remote-marked',G)
+    asked(G,'at a wedding');tv.wait_for_selector('#pad',timeout=9000);tv.wait_for_timeout(1700);tv.keyboard.type('I do not');tv.keyboard.press('Enter');write(j,'Ex');tv.wait_for_selector('#sheet .y-pick button',timeout=9000);tv.wait_for_timeout(1300);ok(on('.y-marks button'),'letters for a line, then the marks',tv.evaluate(F));tv.keyboard.press('Enter');j.locator('.y-marks button').first.click();until(j,'The same mark, so both score',9000)
     for t,w in (('Find something red','Hold it up'),('Stand on one leg','Bravely done'),('most likely','change it')):asked(G,t);tv.wait_for_timeout(14000 if t=='Find something red' else 700);ok(on('.y-go,.y-pick button'),f'{t}: OK does it',tv.evaluate(F));tv.keyboard.press('Enter');until(tv,w,5000,'#sheet');shot('remote-'+t[:4],G);j.locator('#sheet .y-go,#sheet .y-pick button').first.click()
-TESTS=dict(made=made,crowd=crowd,remote=remote)
+def pair(b):
+    "Two people on phones and a television: one of them can win. Neither hears the other's mark before both are in, and one mark alone is nobody's loss"
+    code,key=quiz([Z('Draw a horse','draw',{'by':'vote'}),Z('Why is the sea salty?','free',{'a':'Rivers bring the salt','show':''},p=2),Z('Stand on one leg','dare',{'by':'vote'}),Z('Nobody at the zoo will talk about…','line',{'by':'vote','how':'finish'},secs=10)]);j,start=person(b,code,key);a=phone(b,code,'Ann');tv=phone(b,code,'tv',True);start();G={'John':j,'Ann':a};P={**G,'tv':tv}
+    for x in G.values():x.set_viewport_size({'width':390,'height':844})
+    def marks(m,n,out):
+        for x in G.values():x.wait_for_selector('.y-marks button',timeout=12000)
+        tv.wait_for_timeout(900);t=re.sub(r'\s+',' ',tv.inner_text('body'));ok('Give theirs a mark out of five on your phones. The higher mark wins.' in t and 'favourite' not in t,f'{n}: the television says what to do before anybody marks',t)
+        for w,x in G.items():
+            ok('Give theirs a mark out of five' in sheet(x) and 'The higher mark wins' in sheet(x) and 'vote' not in sheet(x).lower(),f'{n}: so does the phone of {w}',sheet(x));l=x.evaluate("()=>[...document.querySelectorAll('.y-marks button')].map(e=>{const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return[r.width,r.height,r.bottom,e===h||e.contains(h),e===h||e.contains(h)?'':(h?.closest('[id]')?.id||h?.tagName)+': '+(h?.innerText||'').slice(0,80)]})");ok(len(l)==5 and all(w>=44 and h>=44 and o for w,h,_,o,_ in l),f'{n}: five buttons, large enough and in sight',l)
+        shot(f'pair-{n}',P)
+        if n=='horse':
+            j.set_viewport_size({'width':844,'height':390});j.wait_for_timeout(700);shot('pair-side',{'John':j});l=j.evaluate("()=>[...document.querySelectorAll('.y-marks button')].map(e=>{const r=e.getBoundingClientRect();return[Math.round(r.width),Math.round(r.bottom)]})");ok(len(l)==5 and all(w>=44 and b<=390 for w,b in l),'and with the phone on its side',l);j.set_viewport_size({'width':390,'height':844});j.wait_for_timeout(500)
+        j.locator('.y-marks button').nth(m[0]-1).click();j.wait_for_timeout(500);ok('You can still change your mark' in sheet(j) and j.locator('.y-marks [aria-pressed=true]').count()==1,f'{n}: it shows what was given, and that it can change',sheet(j))
+        if m[1]:tv.wait_for_timeout(1200);ok(not any(re.search(r'=%d"'%m[0],d) for w in ('Ann','tv') for d in heard[w]) and not a.locator('.y-marks [aria-pressed=true]').count(),f'{n}: the other isn’t told');a.locator('.y-marks button').nth(m[1]-1).click()
+        until(tv,out,30000);tv.wait_for_timeout(3500);shot(f'pair-{n}-told',P);return root(tv)
+    asked(G,'Draw a horse');stroke(j,[(.2,.3),(.6,.4),(.3,.7)]);stroke(a,[(.7,.3),(.4,.5),(.6,.8)]);[x.click('#fin') for x in G.values()];t=marks((2,4),'horse','The higher mark goes to John');ok('4 out of 5' in t and '2 out of 5' in t and 'vote' not in t,'both marks are on the screen, with names',t);ok('4 out of 5, the higher mark' in root(j)+sheet(j) and '2 out of 5' in root(a)+sheet(a),'and each hears how it went',root(j),root(a))
+    asked(G,'sea salty');[x.locator('#sheet textarea').fill(s) for x,s in ((j,'The fish have been crying since the Middle Ages'),(a,'It is where old crisps go'))];[x.click('#fin') for x in G.values() if x.locator('#fin').is_visible()];t=marks((3,3),'own','The same mark, so both score');ok(t.count('3 out of 5')==2,'a draw, and both marks',t)
+    asked(G,'Stand on one leg');[x.click('#sheet .y-go') for x in G.values()];t=marks((5,1),'dare','The higher mark goes to Ann');ok('5 out of 5' in t and '1 out of 5' in t,'a dare as well',t)
+    asked(G,'Nobody at the zoo');write(j,'the penguin’s other family');write(a,'Kevin');t=marks((5,0),'alone','Only one mark came in, so both score');ok('5 out of 5' in t,'and the one mark there was',t);tv.wait_for_timeout(9000);shot('pair-end',P);print('at the end:',root(tv))
+def ends(b):
+    "A whole quiz with two people, to the last leaderboard, three times: marks out of five, one mark alone, and the plain votes of pages from the version before, which are never told of marks. John is right in the second question, and Ann isn't"
+    first=b.new_context
+    def unaware(**k):
+        c=first(**k)
+        def way(ws):s=ws.connect_to_server();s.on_message(lambda d:ws.send(d.replace(',"two":1','') if isinstance(d,str) else d));ws.on_message(lambda d:s.send(d))
+        c.route_web_socket(re.compile('.*'),way);return c
+    for n,given,said,want in (('marks',(2,4),'The higher mark goes to John',{'John':2,'Ann':0}),('one mark alone',(0,3),'Only one mark came in, so both score',{'John':2,'Ann':1}),('plain votes',(1,1),'1 vote',{'John':2,'Ann':1})):
+        b.new_context=unaware if n=='plain votes' else first
+        code,key=quiz([Z('Nobody at the zoo will talk about…','line',{'by':'vote','how':'finish'},secs=10),{'t':'Which is the largest planet?','a':'Jupiter','o':['Mars','Jupiter','Venus'],'n':'','p':1,'pack':1}]);j,start=person(b,code,key);a=phone(b,code,'Ann');start();G={'John':j,'Ann':a}
+        asked(G,'Nobody at the zoo');write(j,'the penguin’s other family');write(a,'Kevin')
+        for (w,x),m in zip(G.items(),given):
+            x.wait_for_selector('#sheet .y-pick button',timeout=15000);k=x.locator('.y-marks button').count();ok(k==(0 if n=='plain votes' else 5),f'{n}: what {w} is asked for',k)
+            if m:x.locator('#sheet .y-pick button').nth(m-1).click()
+        until(a,said,40000);x=root(a);ok(x.count('1 vote')==2 if n=='plain votes' else 'out of 5' in x,f'{n}: how it came out',x)
+        j.locator('.opts button',has_text='Jupiter').first.click(timeout=45000);a.locator('.opts button',has_text='Mars').first.click(timeout=9000);until(a,'Final leaderboard',90000);a.wait_for_timeout(3500);x=root(a);l={w:re.search(w+r'\D{0,12}(\d+)',x) for w in want};l={w:int(m[1]) if m else x for w,m in l.items()};ok(l==want,f'{n}: the last leaderboard has the points for it',l,x);shot('end-'+n.replace(' ','-'),G)
+        for c in list(b.contexts):c.close()
+    b.new_context=first
+TESTS=dict(made=made,crowd=crowd,remote=remote,pair=pair,ends=ends)
 if __name__=='__main__':
     with sync_playwright() as pw:
         for n in sys.argv[1:] or TESTS:

@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='78891dbf73'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='52793ff37d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('78891dbf73'));
+if(q===l.search)l.replace(to('52793ff37d'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // On a player's page: one line that says what to do now, and "How do I…?", which answers for the moment the player is in.
@@ -33,10 +33,10 @@ function line(s){
   if(s.paper||s.aloud)return way(s).do;
   // A big screen: nothing once someone has buzzed or while a countdown needs the room, or for the kinds that are said out loud or that one team writes
   if(s.screen&&s.turn&&s.turn<3&&s.phones)return s.turn===2&&s.guesses&&s.tv?`Guess on your phones${s.room?'.':', or press OK to guess here.'}`:'';
-  if(s.screen&&s.tv&&s.phones&&s.phase==='vote')return`${{bluff:'Which one is true?',fib:'Which one is the fib?',sketch:'What is it?'}[s.y]||'Vote for your favourite, not your own.'} ${s.y==='sketch'?'Guess':'Choose'} on your phones.`;
+  if(s.screen&&s.tv&&s.phones&&s.phase==='vote')return s.two?'Give theirs a mark out of five on your phones. The higher mark wins.':`${{bluff:'Which one is true?',fib:'Which one is the fib?',sketch:'What is it?'}[s.y]||'Vote for your favourite, not your own.'} ${s.y==='sketch'?'Guess':'Choose'} on your phones.`;
   if(s.screen)return s.buzz&&s.taken?'':s.tv&&s.phones?!s.can&&!s.buzz&&!s.voting?'':`${s.buzz?'Buzz':'Answer'} on your phones${here}`:s.clock?'':s.buzz?'Buzz on your phone.':s.can&&!s.phase&&!['describe','fib'].includes(s.y)?'Answer on your phone or laptop.':'';
   if(!s.able||s.buzz)return'';
-  if(s.phase==='vote')return s.role==='up'&&s.y!=='would'?'':s.voting?s.y==='would'&&s.role!=='up'&&!s.vote?`Guess: which answer will ${s.game?.up||'that person'} choose?`:s.vote?'You can still change your vote.':s.y==='bluff'&&s.val?'Which one is true? Yours is left out.':VOTE[s.y]||'Vote for your favourite.':'';
+  if(s.phase==='vote')return s.role==='up'&&s.y!=='would'?'':s.voting?s.y==='would'&&s.role!=='up'&&!s.vote?`Guess: which answer will ${s.game?.up||'that person'} choose?`:s.two?s.vote?'You can still change your mark.':'Give theirs a mark out of five.':s.vote?'You can still change your vote.':s.y==='bluff'&&s.val?'Which one is true? Yours is left out.':VOTE[s.y]||'Vote for your favourite.':'';
   if(s.phase==='show')return'Have a look at everyone’s answers.';
   // A turn in a quiz that runs itself: guesses are judged one by one
   if(s.turn&&s.turn<3&&s.role==='rest'&&!s.can)return s.guesses?'Get ready to guess.':'';if(s.turn===2&&s.role==='rest'&&s.guesses)return s.tv&&!s.got?'Guess as often as you like. OK brings up the letters.':'';if(s.turn===2&&s.y==='describe')return'';

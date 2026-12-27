@@ -25,10 +25,10 @@ function line(s){
   if(s.paper||s.aloud)return way(s).do;
   // A big screen: nothing once someone has buzzed or while a countdown needs the room, or for the kinds that are said out loud or that one team writes
   if(s.screen&&s.turn&&s.turn<3&&s.phones)return s.turn===2&&s.guesses&&s.tv?`Guess on your phones${s.room?'.':', or press OK to guess here.'}`:'';
-  if(s.screen&&s.tv&&s.phones&&s.phase==='vote')return`${{bluff:'Which one is true?',fib:'Which one is the fib?',sketch:'What is it?'}[s.y]||'Vote for your favourite, not your own.'} ${s.y==='sketch'?'Guess':'Choose'} on your phones.`;
+  if(s.screen&&s.tv&&s.phones&&s.phase==='vote')return s.two?'Give theirs a mark out of five on your phones. The higher mark wins.':`${{bluff:'Which one is true?',fib:'Which one is the fib?',sketch:'What is it?'}[s.y]||'Vote for your favourite, not your own.'} ${s.y==='sketch'?'Guess':'Choose'} on your phones.`;
   if(s.screen)return s.buzz&&s.taken?'':s.tv&&s.phones?!s.can&&!s.buzz&&!s.voting?'':`${s.buzz?'Buzz':'Answer'} on your phones${here}`:s.clock?'':s.buzz?'Buzz on your phone.':s.can&&!s.phase&&!['describe','fib'].includes(s.y)?'Answer on your phone or laptop.':'';
   if(!s.able||s.buzz)return'';
-  if(s.phase==='vote')return s.role==='up'&&s.y!=='would'?'':s.voting?s.y==='would'&&s.role!=='up'&&!s.vote?`Guess: which answer will ${s.game?.up||'that person'} choose?`:s.vote?'You can still change your vote.':s.y==='bluff'&&s.val?'Which one is true? Yours is left out.':VOTE[s.y]||'Vote for your favourite.':'';
+  if(s.phase==='vote')return s.role==='up'&&s.y!=='would'?'':s.voting?s.y==='would'&&s.role!=='up'&&!s.vote?`Guess: which answer will ${s.game?.up||'that person'} choose?`:s.two?s.vote?'You can still change your mark.':'Give theirs a mark out of five.':s.vote?'You can still change your vote.':s.y==='bluff'&&s.val?'Which one is true? Yours is left out.':VOTE[s.y]||'Vote for your favourite.':'';
   if(s.phase==='show')return'Have a look at everyone’s answers.';
   // A turn in a quiz that runs itself: guesses are judged one by one
   if(s.turn&&s.turn<3&&s.role==='rest'&&!s.can)return s.guesses?'Get ready to guess.':'';if(s.turn===2&&s.role==='rest'&&s.guesses)return s.tv&&!s.got?'Guess as often as you like. OK brings up the letters.':'';if(s.turn===2&&s.y==='describe')return'';

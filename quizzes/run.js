@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='78891dbf73'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='52793ff37d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('78891dbf73'));
+if(q===l.search)l.replace(to('52793ff37d'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The quizmaster's controls: they move through the running order, and send players one screen at a time.
@@ -441,7 +441,7 @@ function extras(g,x,q,rid,i,on){
   const out=g.t==='round'&&x.k==='q'&&R[g.r].rules?.out?{out:outs(rid,i)}:{};if(media(q)?.fx&&(g.t==='round'||g.t==='bonus'))out.at=S.since;if(!q?.y)return out;
   const asking=g.t==='round'||g.t==='bonus',k=kindOf(q),many_=phasesOf(q).length>1,phase=asking?S.phase:many_?'show':'',seenNow=phase||(asking&&k.live&&!on&&S.act.id),p=partOf(q,rid,i,asking&&!on?S.stage:0);
   // v is what is shown of everyone's answers. Without any it is emptied, as every screen has a v of its own
-  return{...out,...p,v:null,...(stagesOf(q)>1?{stage:asking&&!on?S.stage:stagesOf(q)}:{}),...(phase?{phase}:{}),...(seenNow?{v:safe(()=>k.gallery?.(byVote(q,rid,i),entriesOf(rid,i),seedOf(rid,i)),undefined)}:{}),
+  return{...out,...p,v:null,...(stagesOf(q)>1?{stage:asking&&!on?S.stage:stagesOf(q)}:{}),...(phase?{phase}:{}),...(seenNow?{v:safe(()=>k.gallery?.(byVote(q,rid,i),entriesOf(rid,i),seedOf(rid,i),named().length),undefined)}:{}),
     ...(on?told(q,rid,i,k):{}),...(on&&phones&&x.k!=='eg'?gotIt(rid,i,k):{}),
     ...(k.buzz&&asking&&x.k!=='eg'&&phones?{buzz:{on:!!S.buzz.on,who:S.buzz.who?nameById(S.buzz.who):on?named().find(t=>S.marks[t.id]?.[rid]?.[i]>0)?.n||'':'',...(types_()&&!on?{typed:1,...(S.buzz.who?{type:S.buzz.who}:{}),...(S.buzz.said?{said:S.buzz.said}:{})}:{}),id:S.buzz.id||0,out:[...new Set([...(S.buzz.out||[]),...outs(rid,i)])]}}:{}),
     ...(k.secret&&S.act.id?{act:turned_(q,rid,i,k)}:{}),...(k.race&&asking&&!on&&turns_()&&entriesOf(rid,i).length?{back_:entriesOf(rid,i).sort((a,b)=>a.at-b.at).map(e=>e.n)}:{})};
@@ -572,7 +572,7 @@ const votesOf=(rid,q)=>named().map(t=>({id:t.id,v:said(t,'v-'+rid,q),n:t.n})).fi
 // A team that has nothing to choose, as it knew the answer
 const idle=(t,rid,i)=>{const q=QS(rid)[i],k=q?.y&&kindOf(q);return!!k?.sits&&safe(()=>k.sits(q,said(t,rid,i)),false)};
 // Whether a team's vote is for something that is still on the screen
-const cast=(t,rid,i)=>{if(idle(t,rid,i))return true;const v=said(t,'v-'+rid,i);if(!v||!Object.keys(S.off[rid]?.[i]||{}).length)return!!v;const l=safe(()=>kindOf(QS(rid)[i]).gallery(byVote(QS(rid)[i],rid,i),entriesOf(rid,i),seedOf(rid,i)).l,null);return!Array.isArray(l)||l.some(o=>o.k===v)};
+const cast=(t,rid,i)=>{if(idle(t,rid,i))return true;const v=said(t,'v-'+rid,i);if(!v||!Object.keys(S.off[rid]?.[i]||{}).length)return!!v;const l=safe(()=>kindOf(QS(rid)[i]).gallery(byVote(QS(rid)[i],rid,i),entriesOf(rid,i),seedOf(rid,i)).l,null);return!Array.isArray(l)||l.some(o=>o.k===QZ.duel.marked(v).k)};
 // Marks a kind gives its own answers, worked out once until something changes
 let worked={};const stale=()=>{worked={}};
 // The question with the pairs of answers that a quizmaster has counted as one
@@ -1142,7 +1142,7 @@ function levelled(g){
 let spares=null;
 async function tieBreak(){
   const l=levelled(P[S.p]);if(!l)return draw();const had=new Set(raw.rounds.flatMap(r=>(r.q||[]).map(q=>q.t)));let i=0;
-  try{spares||=(await(await fetch('library-hownum.json?v=78891dbf73')).json()).q.filter(q=>q.x?.win==='close'&&!q.in).map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}catch{spares=null}
+  try{spares||=(await(await fetch('library-hownum.json?v=52793ff37d')).json()).q.filter(q=>q.x?.win==='close'&&!q.in).map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}catch{spares=null}
   // After rounds for children it is one of the easy ones, and not a year
   const kids=l_=>l_.length&&l_.every(r=>(r.q||[]).length&&r.q.every(q=>['zoo','little','school'].includes(q.pack))),easy_=kids(raw.rounds.filter(r=>r.spot!=='tie')),of_=(spares||[]).filter(q=>!had.has(q.t)),plain_=of_.filter(q=>q.lv===1&&q.x.as!=='year'),from=easy_&&plain_.length?plain_:of_,clean_=({lv,...q})=>({n:'',...copy(q),a:safe(()=>kindOf(q).words(q),'')});
   const put_=q=>{const r={...QZ.blankR(R.length),name:'Tie-break',spot:'tie',show:'each',c:4,art:19,q:[q],rules:{now:true,secs:0,speed:false,stake:false,out:false,minus:0,top:l.length}};putIn(r,[{k:'scores',spot:1}],()=>{S.only[r.id]=l.map(t=>t.id)})};

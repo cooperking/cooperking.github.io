@@ -369,6 +369,29 @@ function best(r){
   const l=Array.isArray(r?.s)?r.s:[],top=Math.max(0,...l.map(x=>x[1])),w=l.filter(x=>x[1]===top).map(x=>x[0]);if(!l.length)return'';
   return`<p class="y-say y-topped">${!top?'Nobody scored. That was a hard one':top>=1?`${w.length>1&&w.length===l.length&&!r.quiet?'Everyone':esc(some(w))} got it all`:`Nobody got it all. Best: ${esc(some(w))}`}</p>`;
 }
+// ---- Votes, and marks out of five where there are two teams, as each can only vote for the other's
+// A vote is the key of what it is for. A mark has '=' and 1 to 5 after the key
+const marked=v=>{const m=/^(.*)=([1-5])$/.exec(String(v??''));return m?{k:m[1],n:+m[2]}:{k:String(v??''),n:0}};
+// Whether what has come in is two things, one from each of the two teams there are. l: [{ids}], teams: how many there are
+const pair=(l,teams)=>teams===2&&l.length===2&&l.every(o=>o.ids.length===1);
+// The votes for each of l, [{k,ids}], without a team's vote for its own. m is 1 for what wins, when any vote is in
+// Where each vote is a mark from one of the two teams that made the two things, mark is what each was given, and two is 1, or 2 when only one mark is in, which both win by. A mark beside a plain vote counts as a vote
+function polls(l,votes=[]){
+  const given=votes.map(v=>({id:v.id,...marked(v.v)})).filter(v=>l.some(o=>o.k===v.k&&!o.ids.includes(v.id))),two=given.length&&l.length===2&&l.every(o=>o.ids.length===1)&&given.every(v=>v.n&&l.some(o=>o.ids[0]===v.id))?3-given.length:0;
+  const a=l.map(o=>{const g=given.filter(v=>v.k===o.k);return{...o,votes:g.length,...(two&&{two,mark:g[0]?.n||0})}}),n=o=>two?o.mark:o.votes,most=Math.max(0,...a.map(n));
+  return a.map(o=>({...o,m:most&&(two===2||n(o)===most)?1:0}));
+}
+const outOf=n=>`${n} out of 5`;
+// How the marks came out, in one line. l: [{mark, n names}]
+const verdict=l=>{const [a,b]=[...l].sort((a,b)=>(b.mark||0)-(a.mark||0));return!b?.mark?'Only one mark came in, so both score':a.mark===b.mark?'The same mark, so both score':a.n?.[0]?`The higher mark goes to ${a.n[0]}`:'The higher mark wins'};
+// How it went for one of the two, by name
+const fate=(l,me)=>{const o=l.find(o=>o.n?.includes(me)),b=l.find(x=>x!==o);return!o?null:!o.mark?{t:'No mark came in for yours, so you score',yes:1}:!b?.mark?{t:`${outOf(o.mark)}, and you both score`,yes:1}:o.mark===b.mark?{t:`${outOf(o.mark)} each`,yes:1}:o.mark>b.mark?{t:`${outOf(o.mark)}, the higher mark`,yes:1}:{t:outOf(o.mark)}};
+// Five buttons under what the other team made. h: its markup, k: its key
+function marking(box,h,k,value,set){
+  box.innerHTML=`<div class="y-duel"><p class="y-note">The higher mark wins.</p><div class="y-theirs ${/<(svg|img)/.test(h)?'':'y-said'}">${h}</div><div class="y-pick y-marks" role="group" aria-label="Your mark for theirs, out of five">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${outOf(n)}">${n}<i aria-hidden="true"></i></button>`).join('')}</div></div>`;
+  const g=box.querySelector('.y-marks'),show=v=>{const m=marked(v);for(const b of g.children)b.setAttribute('aria-pressed',m.k===k&&m.n===+b.dataset.n)};show(value);
+  g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=`${k}=${b.dataset.n}`;show(v);set(v)};return{update:show,stop(){}};
+}
 // How many parts a question has while it is asked
 const stages=q=>Math.max(1,kindOf(q).stages?.(q)||1);
 const phases=q=>{const k=kindOf(q);return typeof k.phases==='function'?k.phases(q):k.phases};
@@ -400,5 +423,5 @@ function lonely(q){
 const sum=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}return(a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)};
 const sumOf=(l,rid,marks)=>{const o=[];for(const t in marks)for(const r of [rid,'b-'+rid])for(const q in marks[t]?.[r])if(marks[t][r][q]!==null&&marks[t][r][q]!==undefined)o.push(`${t}/${r}/${q}#${+marks[t][r][q]}`);for(const t in l)for(const r in l[t])if(!r.startsWith('f-')&&r.replace(/^[vs]-/,'').replace(/^b-/,'')===rid)for(const q in l[t][r])if(l[t][r][q])o.push(`${t}/${r}/${q}=${l[t][r][q]}`);return sum(o.sort().join('\n'))};
 // apart: a kind that only the games with friends have, which nobody chooses for a quiz
-Object.assign(QZ,{partsOf,toGo,allSet,fared,qid,sum,sumOf,kind,kinds:()=>[...KINDS.values()].filter(k=>!k.apart),kindOf,GROUPS,ask,tell,stages,phases,marks,points,alone,lonely,won,typed:{right,oneAnswer,gist,plain,near,unlike,matches,perhaps,close,kin,sense,enough,also,whole,typed,same,ways,number,readings,shuffled,digits,some,across,best}});
+Object.assign(QZ,{partsOf,toGo,allSet,fared,qid,sum,sumOf,kind,kinds:()=>[...KINDS.values()].filter(k=>!k.apart),kindOf,GROUPS,ask,tell,stages,phases,marks,points,alone,lonely,won,duel:{marked,pair,polls,outOf,verdict,fate,marking},typed:{right,oneAnswer,gist,plain,near,unlike,matches,perhaps,close,kin,sense,enough,also,whole,typed,same,ways,number,readings,shuffled,digits,some,across,best}});
 }

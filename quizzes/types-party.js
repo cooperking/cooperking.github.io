@@ -1,15 +1,15 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='78891dbf73'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='52793ff37d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('78891dbf73'));
+if(q===l.search)l.replace(to('52793ff37d'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Kinds of question that people do together: drawing, bluffing, acting, voting, finding things and telling each other about themselves.
 // Shared parts come first (choosing, typing, drawing, photos, galleries, votes, counting the crowd), then the kinds.
 {
-const {kind,esc,typed:{plain,matches,near,sense,ways,shuffled,across,some,gist,whole,enough,close,perhaps,kin}}=QZ;
+const {kind,esc,typed:{plain,matches,near,sense,ways,shuffled,across,some,gist,whole,enough,close,perhaps,kin},duel:{marking,pair,polls,outOf,verdict,fate}}=QZ;
 const X=q=>q?.x||{},say=t=>`<p class="y-say">${t}</p>`,fx=n=>{try{QZ.fx?.(n)}catch{}};
 const list=t=>(Array.isArray(t)?t:String(t||'').split('\n')).map(s=>String(s).trim()).filter(Boolean);
 const hash=t=>{let h=2166136261;for(const c of String(t))h=Math.imul(h^c.codePointAt(0),16777619);return(h>>>0).toString(36)};
@@ -290,18 +290,20 @@ function made(entries){
 }
 const slim=(l,room=90000)=>l.map(o=>o.g?{...o,g:lighter(o.g,Math.max(1500,Math.floor(room/l.length)))}:o);
 const bare=({k,t,g,p})=>({k,...(t&&{t}),...(g&&{g}),...(p&&{p})});
-const gallery=(q,entries,seed)=>({l:shuffled(slim(made(entries)).map(bare),'gallery'+seed+(q.t||''))});
+// two: they are given marks and not votes
+const gallery=(q,entries,seed,teams)=>{const l=made(entries);return{l:shuffled(slim(l).map(bare),'gallery'+seed+(q.t||'')),...(voted(q)&&pair(l,teams)&&{two:1})}};
 const isMine=(o,m)=>{m=tidy(m);return!!m&&(o.k===hash(m)||!!o.t&&plain(o.t)===plain(m)&&(!!plain(m)||o.t===m))};
 const look=(o,ctx,label)=>o.g?svg(o.g,label):o.p?photo(o.p,ctx,label):`<span class="y-w ${(o.t||'').length>70?'y-long':''}">${esc(o.t||'')}</span>`;
 // How many columns give the largest pictures on a wide screen
 const cols=n=>{let b=1,s=0;for(let c=1;c<=n;c++){const w=Math.min(84/c,28/Math.ceil(n/c)*4/3);if(w>s+.01){s=w;b=c}}return b};
 function wall(l,ctx,o={}){
   const n=l.length,pics=l.some(i=>!i.t),c=pics?cols(n):n<4?1:n<9?2:3;
-  return `<ol class="y-wall ${pics?'y-pics':'y-words'} ${ctx?.small?'y-small':''} ${o.cls||''}" style="--c:${c};--r:${Math.ceil(n/c)}">${l.map((i,j)=>`<li class="${i.top?'y-top':''}" style="--i:${o.cls?Math.min(n-1-j,12):Math.min(j,12)}">${o.plain?'':`<b class="y-no">${j+1}</b>`}${look(i,ctx,`Number ${j+1}`)}${i.n?`<span class="y-by">${i.votes?`<b>${i.votes} vote${i.votes===1?'':'s'}</b> `:''}${esc(i.n.join(', '))}</span>`:''}</li>`).join('')}</ol>`;
+  return `<ol class="y-wall ${pics?'y-pics':'y-words'} ${ctx?.small?'y-small':''} ${o.cls||''}" style="--c:${c};--r:${Math.ceil(n/c)}">${l.map((i,j)=>`<li class="${i.top?'y-top':''}" style="--i:${o.cls?Math.min(n-1-j,12):Math.min(j,12)}">${o.plain?'':`<b class="y-no">${j+1}</b>`}${look(i,ctx,`Number ${j+1}`)}${i.n?`<span class="y-by">${i.mark?`<b>${outOf(i.mark)}</b> `:i.votes?`<b>${i.votes} vote${i.votes===1?'':'s'}</b> `:''}${esc(i.n.join(', '))}</span>`:''}</li>`).join('')}</ol>`;
 }
 // Choosing from the gallery. A team's own is left out
 function voting(box,v,value,set,ctx,o={}){
   const l=(v?.l||[]).map((i,j)=>({...i,no:j+1})),own=l.filter(i=>isMine(i,ctx.mine)),rest=l.filter(i=>!own.includes(i));
+  if(v?.two&&own.length===1&&rest.length===1)return marking(box,look(rest[0],ctx,'Theirs'),rest[0].k,value,set);
   if(!rest.length)return note(box,own.length?'Yours is the only one, so there’s nothing to vote for.':'Nobody has sent anything yet.');
   return chooser(box,rest.map(i=>({v:i.k,h:`<b class="y-no">${i.no}</b>${look(i,ctx,'')}`,l:`Number ${i.no}${i.t?': '+i.t:''}`})),value,set,{label:ctx.label||'Vote',cls:rest.some(i=>!i.t)?'y-pics':'y-lines',top:own.length?`<p class="y-note">Yours is number ${own[0].no}</p>`:''});
 }
@@ -312,22 +314,21 @@ const words=(d,v)=>!(v=guess(v))?'':isArt(v)?'A drawing':shot(v)?'A photo':v;
 const BY=[['vote','The most votes'],['each','Everyone, a point for each vote'],['pick','The quizmaster’s choice'],['all','Everyone who has a go']];
 const byWords={vote:'Most votes wins',each:'A point for every vote',pick:'The quizmaster chooses',all:'A point for having a go'};
 const by=q=>byWords[X(q).by]?X(q).by:'vote',voted=q=>['vote','each'].includes(by(q));
-const tally=(l,votes)=>l.map(o=>({...o,votes:votes.filter(v=>v.v===o.k&&!o.ids.includes(v.id)).length}));
 function judged(q,entries,votes){
-  const w=by(q),o=Object.fromEntries(entries.map(e=>[e.id,0])),l=tally(made(entries),votes),most=Math.max(0,...l.map(i=>i.votes));
-  for(const i of l)for(const id of i.ids)o[id]=w==='all'?1:w==='pick'||!most?null:w==='each'?i.votes:i.votes===most?1:0;
+  const w=by(q),o=Object.fromEntries(entries.map(e=>[e.id,0])),l=polls(made(entries),votes),any=l.some(i=>i.votes);
+  for(const i of l)for(const id of i.ids)o[id]=w==='all'?1:w==='pick'||!any?null:w==='each'&&!i.two?i.votes:i.m;
   return o;
 }
 function results(q,entries,votes){
-  const l=tally(slim(made(entries)),votes),most=Math.max(0,...l.map(i=>i.votes)),v=voted(q);
-  return{none:v&&!!l.length&&!most,l:l.map(o=>({...bare(o),n:o.n.filter(Boolean),...(v&&o.votes&&{votes:o.votes}),...(v&&most&&o.votes===most&&{top:1})})).sort((a,b)=>(b.votes||0)-(a.votes||0))};
+  const l=polls(slim(made(entries)),votes),v=voted(q),two=v&&l[0]?.two;
+  return{none:v&&!!l.length&&!l.some(o=>o.votes),...(two&&{two}),l:l.map(o=>({...bare(o),n:o.n.filter(Boolean),...(two?{mark:o.mark}:v&&o.votes&&{votes:o.votes}),...(v&&o.m&&two!==2&&{top:1})})).sort((a,b)=>(b.mark||b.votes||0)-(a.mark||a.votes||0))};
 }
 // A kind where everyone makes something and it all goes up together
 // least: the seconds a question has at the least in a quiz that runs itself. voted: whether votes decide. even: whoever wrote the question knows no more of it than anybody else
 const together=o=>kind({parts:()=>5,least:60,voted,even:true,group:'Everyone together',phases:q=>['ask',voted(q)?'vote':'show'],words:q=>byWords[by(q)],check:()=>[],ask:q=>({}),
   tell:results,gallery,voteInput:(box,v,value,set,ctx)=>voting(box,v,value,set,ctx,o),marks:judged,seen,text:words,pretendVote:v=>v?.l?.length?v.l[Math.floor(Math.random()*v.l.length)].k:'',
-  ...o,
-  html(d,r,ctx){if(r)return r.l?.length?`${r.none?say(r.none===3?'Only one came in, so it wins':r.none===2?'Nobody voted, so everyone who sent one scores':'No votes came in, so the quizmaster chooses'):''}${wall(r.l,ctx,{cls:'y-out',plain:true})}`:say('Nobody sent one this time');
+  mine:(d,r,me)=>r?.two?fate(r.l,me):null,...o,
+  html(d,r,ctx){if(r)return r.l?.length?`${r.none?say(r.none===3?'Only one came in, so it wins':r.none===2?'Nobody voted, so everyone who sent one scores':'No votes came in, so the quizmaster chooses'):r.two?say(esc(verdict(r.l))):''}${wall(r.l,ctx,{cls:'y-out',plain:true})}`:say('Nobody sent one this time');
     if(ctx?.v)return ctx.voting&&ctx.small?'':ctx.v.l?.length?wall(ctx.v.l,ctx):say('Nothing has come in yet');return say(o.say(d))}});
 
 // ---- What the crowd says. match: whether two answers are the same
@@ -624,13 +625,13 @@ function pressed(box,value,set,o){
 const DID='We did it',SKIP='Skip this one',did=l=>l.filter(e=>e.v===DID),dares=l=>did(l).map(e=>({k:hash(e.id+'|'+(e.n||'')),t:e.n||'A team',ids:[e.id],n:[e.n]}));
 kind({id:'dare',even:true,least:45,voted,parts:()=>8,name:'Dare',hint:'Something silly on camera. Anyone can skip it',group:'Up on your feet',icon:pics.dare,phases:q=>voted(q)?['ask','vote']:['ask'],make:()=>({x:{by:'all'}}),
   edit(box,q,change){fields(box,q,change,x=>choice('Points go to','by',x.by,[['all','Everyone who does it'],BY[0],BY[2]])+help('Everyone gets a button to skip it, and nobody is told who did.'))},check:()=>[],words:q=>by(q)==='all'?'A point for doing it':byWords[by(q)],ask:q=>({by:by(q)}),
-  gallery:(q,l,seed)=>({l:shuffled(dares(l).map(({k,t})=>({k,t})).sort((a,b)=>a.k<b.k?-1:1),'dare'+seed+(q.t||''))}),
-  tell(q,l,votes=[]){const g=tally(dares(l),votes),most=Math.max(0,...g.map(i=>i.votes));return{l:g.sort((a,b)=>b.votes-a.votes).map(o=>({n:o.t,...(voted(q)&&most&&o.votes===most&&{top:1}),...(voted(q)&&o.votes&&{votes:o.votes})}))}},
-  html:(d,r,ctx)=>r?r.l?.length?`${say(r.l.some(o=>o.votes)?'The votes are in':'Bravely done')}<ul class="y-deck">${r.l.map(o=>`<li class="${o.top?'y-yes':''}">${esc(o.n)}${o.votes?` <em>${o.votes} vote${o.votes===1?'':'s'}</em>`:''}</li>`).join('')}</ul>`:say('Very wise'):ctx?.v?ctx.voting&&ctx.small?'':ctx.v.l?.length?`<ul class="y-deck">${ctx.v.l.map(o=>`<li>${esc(o.t)}</li>`).join('')}</ul>`:say('Very wise'):say(d?.by==='all'?'A point for everyone who does it':'Do it where everyone can see'),
+  gallery:(q,l,seed,teams)=>({l:shuffled(dares(l).map(({k,t})=>({k,t})).sort((a,b)=>a.k<b.k?-1:1),'dare'+seed+(q.t||'')),...(voted(q)&&pair(dares(l),teams)&&{two:1})}),
+  tell(q,l,votes=[]){const g=polls(dares(l),votes),v=voted(q),two=v&&g[0]?.two;return{...(two&&{two}),l:g.sort((a,b)=>(b.mark||b.votes)-(a.mark||a.votes)).map(o=>({n:o.t,...(v&&o.m&&two!==2&&{top:1}),...(two?{mark:o.mark}:v&&o.votes&&{votes:o.votes})}))}},
+  html:(d,r,ctx)=>r?r.l?.length?`${say(r.two?esc(verdict(r.l.map(o=>({...o,n:[o.n]})))):r.l.some(o=>o.votes)?'The votes are in':'Bravely done')}<ul class="y-deck">${r.l.map(o=>`<li class="${o.top?'y-yes':''}">${esc(o.n)}${o.mark?` <em>${outOf(o.mark)}</em>`:o.votes?` <em>${o.votes} vote${o.votes===1?'':'s'}</em>`:''}</li>`).join('')}</ul>`:say('Very wise'):ctx?.v?ctx.voting&&ctx.small?'':ctx.v.l?.length?`<ul class="y-deck">${ctx.v.l.map(o=>`<li>${esc(o.t)}</li>`).join('')}</ul>`:say('Very wise'):say(d?.by==='all'?'A point for everyone who does it':'Do it where everyone can see'),
   input:(box,d,value,set,ctx)=>pressed(box,value,set,{go:ctx.alone?'I did it':DID,v:DID,done:'Bravely done',no:ctx.alone?'I haven’t yet':'We haven’t yet',skip:SKIP}),
-  mine(d,r,me){const o=(r?.l||[]).find(o=>o.n===me);return o?{t:o.top?'Most votes: yours':'Bravely done',...(o.top||d?.by!=='vote'?{yes:1}:{})}:{t:''}},
-  voteInput(box,v,value,set,ctx){const l=(v?.l||[]).filter(o=>o.t!==ctx.me);return l.length?chooser(box,l.map(o=>({v:o.k,h:`<span class="y-w">${esc(o.t)}</span>`})),value,set,{label:ctx.label,cls:'y-names'}):note(box,'There’s nobody to vote for this time.')},
-  text:(d,v)=>v===SKIP?'Skipped':v,marks(q,l,votes=[]){const g=tally(dares(l),votes),most=Math.max(0,...g.map(i=>i.votes)),w=by(q),o=Object.fromEntries(l.map(e=>[e.id,0]));for(const i of g)o[i.ids[0]]=w==='all'?1:w==='pick'||!most?null:w==='each'?i.votes:i.votes===most?1:0;return o},
+  mine(d,r,me){const o=(r?.l||[]).find(o=>o.n===me);if(o&&r.two)return fate(r.l.map(o=>({...o,n:[o.n]})),me);return o?{t:o.top?'Most votes: yours':'Bravely done',...(o.top||d?.by!=='vote'?{yes:1}:{})}:{t:''}},
+  voteInput(box,v,value,set,ctx){const l=(v?.l||[]).filter(o=>o.t!==ctx.me);if(v?.two&&l.length===1)return marking(box,`<span class="y-w">${esc(l[0].t)}</span>`,l[0].k,value,set);return l.length?chooser(box,l.map(o=>({v:o.k,h:`<span class="y-w">${esc(o.t)}</span>`})),value,set,{label:ctx.label,cls:'y-names'}):note(box,'There’s nobody to vote for this time.')},
+  text:(d,v)=>v===SKIP?'Skipped':v,marks(q,l,votes=[]){const g=polls(dares(l),votes),any=g.some(i=>i.votes),w=by(q),o=Object.fromEntries(l.map(e=>[e.id,0]));for(const i of g)o[i.ids[0]]=w==='all'?1:w==='pick'||!any?null:w==='each'&&!i.two?i.votes:i.m;return o},
   pretend:()=>DID,pretendVote:v=>v?.l?.length?v.l[Math.floor(Math.random()*v.l.length)].k:'',sheet:()=>'none',ideas:['Stand on one leg until somebody laughs','Say the alphabet backwards, as far as you can','Do your best impression of a kettle','Put something on your head and keep it there until the next round','Give a thirty-second weather forecast for your kitchen']});
 
 // Everyone answers about themselves. First without names, then with them. There are no points

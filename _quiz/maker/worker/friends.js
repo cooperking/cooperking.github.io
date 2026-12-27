@@ -10,6 +10,7 @@ import * as Rooms from './rooms.js';
 import { Leagues, leagues, fresh, KEPT } from './league.js';
 import { Broken } from './broke.js';
 import { Month } from './month.js';
+import { Files } from './files.js';
 
 // ---- What it may cost. Every limit on these games is here
 // What the Workers Paid plan includes in a month: for Durable Objects gb-seconds, requests and rows written, for the Worker requests and milliseconds of processor time
@@ -69,7 +70,7 @@ export const wanted = b => { const g = typeof b?.quiz === 'string' && gameOf(b.q
 
 // ---- The month's allowance. A game takes the most it could use before it starts, and what it didn't use comes back when it has closed
 export class Purse extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); this.leagues = new Leagues(ctx.storage); this.broken = new Broken(ctx.storage); this.month = new Month(ctx.storage); ctx.blockConcurrencyWhile(async () => { this.b = await ctx.storage.get('book') || { on: false, month: '', day: '', used: none(), today: 0, games: 0, gamesToday: 0, wrong: 0, rooms: {}, use: {}, salt: pick(LETTERS, 32) }; }); }
+  constructor(ctx, env) { super(ctx, env); this.leagues = new Leagues(ctx.storage); this.broken = new Broken(ctx.storage); this.month = new Month(ctx.storage); this.files = new Files(ctx.storage); ctx.blockConcurrencyWhile(async () => { this.b = await ctx.storage.get('book') || { on: false, month: '', day: '', used: none(), today: 0, games: 0, gamesToday: 0, wrong: 0, rooms: {}, use: {}, salt: pick(LETTERS, 32) }; }); }
   // The book as it is now. A new month or day starts from nothing, apart from the games that are still going: each of those counts in full. A clock that goes back changes nothing
   now() {
     const b = this.b; b.use ||= {}; delete b.who; const at = Date.now(), day = new Date(at).toISOString().slice(0, 10), month = day.slice(0, 7);
@@ -143,6 +144,11 @@ export class Purse extends DurableObject {
     if (!o.open) return o; const s = this.ctx.storage, was = await s.get('lifted'), { over, top } = await this.month.over(o.open, was); if (!over) { if (top !== (was?.open === o.open ? was.top : 0)) await s.put('lifted', { open: o.open, top }); return o; }
     await s.delete('lifted'); const now = Date.now(), at = await s.getAlarm(), n = { ...o, open: null, v: o.v + 1, at: now }; await s.put('off', n); if (!at || at > now + 1000) await s.setAlarm(now + 1000); return n;
   }
+  // Files (files.js): what a quiz or a group has, one that has been deleted, what hasn't been counted, and the sums for the owner's page
+  async filed(k, o) { await this.files.say(k, o); }
+  async unfiled(k) { await this.files.gone(k); }
+  async uncounted(codes, since) { return this.files.missing(codes, since); }
+  async filesNow() { return this.files.owner(); }
   // For the owner's page: what quizzes have used of the month, and whether they may begin whatever is left
   async ofMonth(on) { if (typeof on === 'boolean') await this.turn({ open: on }); return { ...await this.month.owner(), open: (await this.lapse(await this.switches())).open }; }
   // From the owner's page: true turns one off, false on again. waiting: how many quizzes haven't heard of it yet
@@ -219,10 +225,10 @@ export function choose(QZ, packs, g, n, had = [], lv = 'mix', kids = false) {
   if (out.length < n) for (const [, e] of piles.flat().filter(e => f(e.id)).map(e => [f(e.id), e]).sort(([a], [b]) => a.at - b.at || a.n - b.n)) take(e);
   return rising(out).map(({ id, q: { lv, in: _, age, f, ...q } }) => ({ id, q: { ...QZ.typed.oneAnswer(q), ...(q.y ? { a: safe(() => QZ.kindOf(q).words(q), '') || q.a || '' } : {}) } }));
 }
-// Easy ones first and harder ones later, with no two of a pack together where it can be helped. The last is worth the most, so it's one that anybody can win: never the hardest
+// Easy ones first and harder ones later, with no two of a pack together where it can be helped. The last is worth the most, so it's one that anybody can win: never the hardest, unless all that are easier are of a pack in DRILL. One of those is only the last where a game has nothing else
 function rising(out) {
-  const hard = new Map(out.map((e, i) => [e, (TASTE.has(kindId(e.q)) ? 1 + Math.random() * 1.5 : e.q.lv || 2) + i * 1e-3])), top = Math.max(...out.map(e => e.q.lv || 2)), l = [], fair = e => (TASTE.has(kindId(e.q)) ? 0 : kindId(e.q) === 'number' ? 1 : PRESS.has(kindId(e.q)) ? 2 : 3) + (DRILL.has(e.pack) ? 5 : 0) + (e.q.n ? 0 : .5);
-  const last = out.length > 2 ? [...out].filter(e => (e.q.lv || 2) < top || TASTE.has(kindId(e.q))).sort((a, b) => fair(a) - fair(b) || (b.q.lv || 2) - (a.q.lv || 2))[0] : null, rest = out.filter(e => e !== last).sort((a, b) => hard.get(a) - hard.get(b));
+  const hard = new Map(out.map((e, i) => [e, (TASTE.has(kindId(e.q)) ? 1 + Math.random() * 1.5 : e.q.lv || 2) + i * 1e-3])), top = Math.max(...out.map(e => e.q.lv || 2)), l = [], easier = e => (e.q.lv || 2) < top || TASTE.has(kindId(e.q)), fair = e => (TASTE.has(kindId(e.q)) ? 0 : kindId(e.q) === 'number' ? 1 : PRESS.has(kindId(e.q)) ? 2 : 3) + (DRILL.has(e.pack) ? 10 : easier(e) ? 0 : 5) + (e.q.n ? 0 : .5);
+  const last = out.length > 2 ? out.filter(e => easier(e) || !DRILL.has(e.pack)).sort((a, b) => fair(a) - fair(b) || (b.q.lv || 2) - (a.q.lv || 2))[0] : null, rest = out.filter(e => e !== last).sort((a, b) => hard.get(a) - hard.get(b));
   while (rest.length) { const lv = Math.floor(hard.get(rest[0])), i = rest.findIndex(e => e.pack !== l.at(-1)?.pack && hard.get(e) < lv + 2); l.push(rest.splice(Math.max(0, i), 1)[0]); }
   return last ? [...l, last] : l;
 }

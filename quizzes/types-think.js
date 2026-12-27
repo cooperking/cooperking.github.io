@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='78891dbf73'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='52793ff37d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('78891dbf73'));
+if(q===l.search)l.replace(to('52793ff37d'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Kinds of question that are thought out or put together
@@ -655,25 +655,25 @@ kind({id:'glimpse',typed:v=>tidy(v),name:'Quick look',hint:'A picture for a few 
 const said_=v=>tidy(v).slice(0,400),keyed=t=>QZ.sum('free '+t);
 // Each thing that was written once, with who wrote it and its votes. A team's vote for its own doesn't count
 function polled(l,votes=[]){
-  const m=new Map();for(const e of l){const t=said_(e.v);if(!t)continue;const o=m.get(t)||{k:keyed(t),t,ids:[],n:[],votes:0};o.ids.push(e.id);if(e.n)o.n.push(e.n);m.set(t,o)}
-  const all=[...m.values()];for(const v of votes){const o=all.find(o=>o.k===v.v&&!o.ids.includes(v.id));if(o)o.votes++}
-  const most=Math.max(0,...all.map(o=>o.votes));for(const o of all)o.m=!most?1:o.votes===most?1:o.votes?.5:0;return all.sort((a,b)=>b.votes-a.votes);
+  const m=new Map();for(const e of l){const t=said_(e.v);if(!t)continue;const o=m.get(t)||{k:keyed(t),t,ids:[],n:[]};o.ids.push(e.id);if(e.n)o.n.push(e.n);m.set(t,o)}
+  const all=QZ.duel.polls([...m.values()],votes),any=all.some(o=>o.votes);return all.map(o=>({...o,m:!any||o.m?1:o.votes?.5:0})).sort((a,b)=>(b.mark||b.votes)-(a.mark||a.votes));
 }
 kind({id:'free',parts:()=>5,name:'In your own words',hint:'Teams write a sentence or two, and you decide what each is worth',group:ANSWER,single:false,whole:true,full:true,
   icon:'<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8"/>',
   make:()=>({p:2,x:{a:'',show:''}}),phases:q=>q.x?.vote?['ask','vote']:q.x?.show?['ask','show']:['ask'],
-  near:(d,r,me)=>{if(!r.v)return null;const o=r.l.find(o=>o.who?.includes(me));return['Everyone’s favourite','No votes this time',`${o?.votes||0} ${o?.votes===1?'vote':'votes'}`]},
+  near:(d,r,me)=>{if(!r.v)return null;const o=r.l.find(o=>o.who?.includes(me));if(r.two){const t=QZ.duel.fate(r.l.map(o=>({...o,n:o.who})),me)?.t||'';return[t,t,t]}return['Everyone’s favourite','No votes this time',`${o?.votes||0} ${o?.votes===1?'vote':'votes'}`]},
   edit(box,q,change){form(box,q,change,x=>`<label class="y-kwide">What a good answer says <textarea data-f="a" rows="2" maxlength="300" placeholder="Shown to everyone with the answer, and beside you while you mark">${esc(x.a||'')}</textarea></label>${tick('show','Put everyone’s answers on the screen before the points',x.show)}<p class="y-hint y-kwide">In a quiz that runs itself, everyone votes for the best one.</p>`)},
-  check:()=>[],words:q=>tidy(q.x.a)||'The quizmaster decides',ask:()=>({}),tell:(q,l,votes)=>q.x.vote?{a:tidy(q.x.a),v:1,l:polled(l,votes).map(o=>({t:o.t,n:o.n.join(', '),who:o.n,votes:o.votes,...(o.votes&&o.m===1?{top:1}:{})})).slice(0,30)}:({a:tidy(q.x.a),...(q.x.show&&{l:l.filter(e=>tidy(e.v)).map(e=>({t:tidy(e.v).slice(0,400),n:e.n||''})).slice(0,30)})}),
-  gallery:(q,l,seed)=>{const t=shuffled(sorted(l.map(e=>said_(e.v)).filter(Boolean)),seed);return q.x.vote?{l:[...new Set(t)].map(t=>({k:keyed(t),t}))}:t.map(t=>({t}))},
+  check:()=>[],words:q=>tidy(q.x.a)||'The quizmaster decides',ask:()=>({}),tell:(q,l,votes)=>{if(q.x.vote){const g=polled(l,votes),two=g[0]?.two;return{a:tidy(q.x.a),v:1,...(two&&{two}),l:g.map(o=>({t:o.t,n:o.n.join(', '),who:o.n,votes:o.votes,...(two&&{mark:o.mark}),...(o.votes&&o.m===1&&two!==2?{top:1}:{})})).slice(0,30)}}return({a:tidy(q.x.a),...(q.x.show&&{l:l.filter(e=>tidy(e.v)).map(e=>({t:tidy(e.v).slice(0,400),n:e.n||''})).slice(0,30)})})},
+  gallery:(q,l,seed,teams)=>{const t=shuffled(sorted(l.map(e=>said_(e.v)).filter(Boolean)),seed);return q.x.vote?{l:[...new Set(t)].map(t=>({k:keyed(t),t})),...(QZ.duel.pair(polled(l),teams)&&{two:1})}:t.map(t=>({t}))},
   voteInput(box,v,value,set,ctx){
     const l=(v?.l||[]).filter(o=>o.t!==said_(ctx.mine));if(!l.length){box.innerHTML='<p class="y-ktip">Yours is the only one, so there’s nothing to vote for.</p>';return{update(){}}}
+    if(v.two&&l.length===1)return QZ.duel.marking(box,`<span class="y-w">${esc(l[0].t)}</span>`,l[0].k,value,set);
     return chooser(box,ctx,l.map(o=>({v:o.k,h:`<span>${esc(o.t)}</span>`})),value,set,'y-kone');
   },
   marks(q,l,votes){if(!q.x.vote)return Object.fromEntries(l.map(e=>[e.id,tidy(e.v)?null:0]));const all=polled(l,votes);return Object.fromEntries(l.map(e=>[e.id,all.find(o=>o.ids.includes(e.id))?.m||0]))},
   html(d,r,ctx={}){
     const l=r?r.l||[]:ctx.phase==='show'&&Array.isArray(ctx.v)?ctx.v:ctx.phase==='vote'?ctx.v?.l||[]:[];if(ctx.voting&&!r)return'';
-    return(r?.a?`<p class="y-why ${l.length?'':'y-num-s'}">${esc(r.a)}</p>`:'')+(l.length?`<ul class="y-quotes ${size(l.map(x=>x.t.slice(0,60)),l.length*2+(r?1:0))}">${l.map(x=>`<li class="${x.top?'y-kyes':''}">${esc(x.t)}${x.n?`<small class="y-who">${esc(x.n)}${r?.v&&x.votes?`, ${x.votes} ${x.votes===1?'vote':'votes'}`:''}</small>`:''}</li>`).join('')}</ul>`:'');
+    return(r?.a?`<p class="y-why ${l.length?'':'y-num-s'}">${esc(r.a)}</p>`:'')+(r?.two?`<p class="y-say">${esc(QZ.duel.verdict(r.l.map(o=>({...o,n:o.who}))))}</p>`:'')+(l.length?`<ul class="y-quotes ${size(l.map(x=>x.t.slice(0,60)),l.length*2+(r?1:0))}">${l.map(x=>`<li class="${x.top?'y-kyes':''}">${esc(x.t)}${x.n?`<small class="y-who">${esc(x.n)}${x.mark?`, ${QZ.duel.outOf(x.mark)}`:r?.v&&!r.two&&x.votes?`, ${x.votes} ${x.votes===1?'vote':'votes'}`:''}</small>`:''}</li>`).join('')}</ul>`:'');
   },
   input(box,d,value,set,ctx){
     const {b}=shell(box,ctx);b.innerHTML=ctx.tv?'':`<textarea class="y-type y-free" rows="3" maxlength="400" aria-label="${esc(ctx.label||'Your answer')}" placeholder="Write your answer"></textarea><p class="y-ktip"></p>`;const i=ctx.tv?typing(b,'',set,ctx,{max:400}):b.querySelector('textarea'),c=b.querySelector('.y-ktip'),n=()=>{if(c)c.textContent=i.value.length>300?`${400-i.value.length} letters left`:''};

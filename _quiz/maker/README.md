@@ -450,6 +450,7 @@ What passes between a page and the service, beside screens and answers:
 
 - `cams`: every call ends and none begins. `chat`: nothing typed for others to read is passed on, kept messages aren't sent, and what people wrote under the table of a quiz played any time isn't shown. `pics`: no photo or picture that a player sends is taken in, and none is given out, on results pages neither. Drawings are answers and go on, and so do pictures that a quizmaster put into questions. A picture that a browser has shown can stay in its own store for five minutes.
 - It is kept in the purse (`switches()`, `turn()` in `friends.js`). A quiz says once an hour that it is in use (`hears()`), and is told of every change for five hours after that (`turned()` in `worker.js`). One that doesn't answer is told again every twenty seconds, for an hour. So nothing is asked for on a message, and an evening costs one or two requests.
+- **The purse is one object for everybody, so nobody waits longer than three seconds for it** (`purse_()` in `worker.js`): not for storing or clearing files, deleting a quiz, the call, or pictures on results pages. An answer that comes later counts as heard, as the purse has done what it was asked: told again, the same time and gigabytes would count twice. If it never did, what it was told then is missing from the sums.
 - A quiz that can't reach the purse goes on with what it heard last. A request that fails at once is made a second time. A quiz that has never heard begins without cameras and messages, and asks again after twenty seconds; until then joining the call is answered with `wait`, and the page tries again. If somebody was on the call when the service stopped or in the ten minutes before, or a message was sent in the last three hours, it goes on with those (`assumed()`): that is a quiz under way when a version with this switch takes the place of one without. Such a quiz has cameras until the purse answers, also when the owner has turned them off meanwhile, and then the call ends.
 - Pages get `{off:{cams:1, chat:1, pics:1}}`, with those that are off, in the first message and whenever it changes, and `call` and `typed` beside it.
 
@@ -463,6 +464,13 @@ What a quiz costs is the time its object is awake, at 0.128 GB. While people pla
 - A quiz that can't reach the purse begins. What it used is said later.
 - `GET /api/owner/month`, with the owner's key: `{used, of, warns, stops, days: {date: how much}, until, open}`. `POST {open: true}` lets every quiz begin all the same, `{open: false}` ends that. It also ends by itself (`lapse()`), when the limit has been reached while it was on and there is room again, when more had been used than the page warns of and less is now, and after 31 days at the latest (`over()` in `month.js`): from then on the limit holds as before. `open` is the time it was turned on, or null.
 - `node maker/tests/switch.mjs "the month"` tests all this.
+
+## What is stored in files
+
+A file is 40 MB at the most and a quiz 300 MB. The plan has 5 GB for everything the service stores.
+
+- The purse has one entry for each quiz with the bytes of its own files (`files.js`), said again after every upload (`filed()`), and one for each group's results pages. A quiz that is deleted goes from it.
+- `GET /api/owner/files`, with the owner's key: `{own, photos, pages, of, warns, quizzes, left, most: [{code, title, own}]}`, in bytes. `own` are pictures, sounds and clips of quizzes; `photos` what players have sent, which goes after 44 hours; `pages` photos on results pages. The last two are as they were when they were counted. Quizzes that have never been counted are, a hundred at a time, and `left` says how many are still to come. `POST {since: time}` counts every one anew that hasn't been since then.
 
 ## When a page breaks
 
