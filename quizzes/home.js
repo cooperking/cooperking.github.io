@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='85acbb14e4'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='980c915826'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('85acbb14e4'));
+if(q===l.search)l.replace(to('980c915826'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The home page, for everyone: playing on your own, joining with a code, and making a quiz. For someone signed in it has their quizzes too
@@ -287,15 +287,21 @@ async function offerSame(){
   const e=$('msame');e.innerHTML=`${M.icon({icon:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/>'})}<span><b>The same again, with new questions</b><small>${esc(q.d.z.title)}: the same rounds, look and settings. Ready-made questions change to ones it hasn’t had. The ones you wrote leave a place for new ones.</small></span>`;e.hidden=false;
   e.onclick=()=>{plan={id:'same',same:q,name:'The same again, with new questions.',hint:'The same rounds, look and settings',title:nextName||q.d.z.title,look:q.d.z.theme,set:{plays:M.playing(q.d.z)}};toForm()};
 }
-// A quick game for a television that is waiting: it goes there, and this page to where it is played, with Start at its foot
-async function playNow(b){
-  const o=await QZ.telly.send(QZ.telly.waiting(),b.code);if(!o.ok){QZ.telly.waiting('');return void(location.href=page('edit',b,'?new'))}
-  try{localStorage.setItem('quiz-along-'+b.code,'1');localStorage.setItem('quiz-along-'+b.code+'-chosen','1')}catch{}location.href='./#'+b.code;
+// Opens a quick game where it is played, with Start at its foot. The page left behind is the home page, for the phone's own Back
+function playNow(b){
+  try{localStorage.setItem('quiz-along-'+b.code,'1');localStorage.setItem('quiz-along-'+b.code+'-chosen','1')}catch{}history.replaceState(null,'',location.pathname);location.href='./#'+b.code;
+}
+// Asks the others in before it opens. A television that is waiting gets the game and shows them how to join, so nothing is asked then
+async function together(b,z){
+  const tv=QZ.telly.waiting();if(tv){if((await QZ.telly.send(tv,b.code)).ok)return playNow(b);QZ.telly.waiting('')}
+  dlg.classList.remove('wide');dlg.innerHTML=`<h2 tabindex="-1">${esc(z.title)} is ready</h2><p>Who’s playing with you? They point a phone at the square, or go to <b>${esc(QZ.home().replace(/^https?:\/\//,'').replace(/\/$/,''))}</b> and put in the code.</p><div class="qin">${QZ.qr(playersLink(b))}<p class="qcode">${esc(b.code)}</p></div><div class="row"><button class="solid" id="qgo">Go and play</button><button id="qsend">Send the link</button></div><p class="qkept">It’s kept under Your quizzes. <a href="${page('edit',b,'?new')}" id="qedit">Change the questions first</a></p>`;dlg.scrollTop=0;dlg.querySelector('h2').focus({preventScroll:true});
+  $('qsend').onclick=()=>pass($('qsend'),M.invite(z,playersLink(b),b.code));$('qgo').onclick=()=>playNow(b);dlg.addEventListener('close',()=>{history.replaceState(null,'',location.pathname);location.reload()},{once:true});
 }
 // From a television: a quiz of this person's that runs itself while they play opens where they play it, and any other its controls
 async function show_(q){let z=null;try{z=(await(await fetch(`${API}/api/quiz?code=${q.code}`,{headers:{authorization:'Bearer '+q.key}})).json()).quiz}catch{}if(z&&M.playing(z)&&z.auto?.on){try{localStorage.setItem('quiz-along-'+q.code,'1');localStorage.setItem('quiz-along-'+q.code+'-chosen','1')}catch{}return'./#'+q.code}return page('run',q)}
+// A quick game: a round is chosen and played
 const quick=()=>dialog('<div id="libbox"></div><p id="lbs" role="status"></p><div class="row"><button data-close>Cancel</button></div>',()=>{dlg.classList.add('wide');QZ.library.pick($('libbox'),async(r,p)=>{
-  if(making)return;making=true;$('lbs').textContent='Making it…';try{const b=await make(M.begin('quick',p.name,plan.look,[r]));if(b)return void(QZ.telly.waiting()?await playNow(b):location.href=page('edit',b,'?new'));$('lbs').textContent='That didn’t work. Try again.'}catch{$('lbs').textContent='That didn’t get through. Try again.'}making=false},
+  if(making)return;making=true;$('lbs').textContent='Making it…';try{const z=M.begin('quick',p.name,plan.look,[r]),b=await make(z);if(b)return void await together(b,z);$('lbs').textContent='That didn’t work. Try again.'}catch{$('lbs').textContent='That didn’t get through. Try again.'}making=false},
   {title:'Choose something to play',covers:true,add:n=>`Play ${n===1?'this question':`these ${n} questions`}`})});
 $('mback').onclick=()=>{$('plan').hidden=false;$('mf').hidden=true;say('mm','');(plan.same?$('msame'):$('plans').querySelector(`[data-plan="${plan.id}"]`)).focus()};
 // Makes the quiz and puts it in the person's list
