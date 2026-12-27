@@ -790,9 +790,11 @@ export class Room extends DurableObject {
 
 // ---- What the Worker knows without asking: which games there are, and whether another can start. Every copy of the Worker has its own, for as long as it runs
 const know = { rooms: new Map(), asks: 5, at: 0, pause: 20000, start: null, door: null, often: new Map(), shut: new Map(), leagues: fresh() };
+// Lets the first ones of a long list go
+const lighten = l => { while (l.size > 5000) l.delete(l.keys().next().value); };
 // Whether an address has done something more than so many times in so many ms
-const often = (k, most, ms = MIN) => { const now = Date.now(), l = know.often, x = l.get(k); if (l.size > 5000) l.clear(); if (!x || now > x.until) { l.set(k, { n: 1, until: now + ms }); return false; } return ++x.n > most; };
-const until = (k, ms) => { if (know.shut.size > 5000) know.shut.clear(); know.shut.set(k, Date.now() + ms); }, still = k => know.shut.get(k) > Date.now();
+const often = (k, most, ms = MIN) => { const now = Date.now(), l = know.often, x = l.get(k); if (!x || now > x.until) { l.delete(k); l.set(k, { n: 1, until: now + ms }); lighten(l); return false; } return ++x.n > most; };
+const until = (k, ms) => { know.shut.delete(k); know.shut.set(k, Date.now() + ms); lighten(know.shut); }, still = k => know.shut.get(k) > Date.now();
 const purse = env => env.PURSE.get(env.PURSE.idFromName('purse')), room = (env, code) => env.ROOM.get(env.ROOM.idFromName(code));
 // Whether there is a game with this code. The purse is asked about one that isn't known here, five times quickly and then once in twenty seconds
 async function find(env, code) {

@@ -1961,12 +1961,22 @@ async function mail(env, to, subject, text, name) {
     return !!(await r.json()).ok;
   } catch { return false; }
 }
+// Puts something at the end of a list that has room for so many, and lets the first ones go
+const last = (l, k, v, most) => { l.delete(k); l.set(k, v); while (l.size > most) l.delete(l.keys().next().value); return v; };
 // Whether an address has looked up more than sixty codes this minute
 const looks = new Map();
-function often(ip) {
-  const m = Math.floor(Date.now() / 60000); if (looks.size > 5000) looks.clear();
-  const l = looks.get(ip), n = l?.m === m ? l.n + 1 : 1; looks.set(ip, { m, n }); return n > 60;
+function often(ip) { const m = Math.floor(Date.now() / 60000), l = looks.get(ip), n = l?.m === m ? l.n + 1 : 1; last(looks, ip, { m, n }, 5000); return n > 60; }
+// ---- Wrong codes. A home can try twenty different ones in ten minutes, and then waits ten minutes. One that has opened a quiz from there in the last twelve hours goes on opening it. The same one again isn't counted, nor is one that no quiz can have. Each copy of the Worker counts for itself
+const TRIES = 20, TRIES_IN = 6e5, OPEN_FOR = 432e5, homes = new Map(), REAL = /^([BDGHKLMNPRTVZ][AEIOU]){2}[BDGHKLMNPRTVZ]$/, tries = ip => last(homes, ip, homes.get(ip) || { wrong: new Map(), open: new Map(), until: 0 }, 5000);
+// Whether a home may ask about a code now. The code counts as wrong until right() takes it off
+function may(ip, code) {
+  const h = tries(ip), now = Date.now(); if (now - h.open.get(code) < OPEN_FOR) return true; if (h.until > now) return false;
+  for (const [c, at] of h.wrong) if (now - at > TRIES_IN) h.wrong.delete(c); if (!REAL.test(code) || h.wrong.has(code)) return true;
+  if (h.wrong.size >= TRIES) { h.wrong.clear(); h.until = now + TRIES_IN; return false; } h.wrong.set(code, now); return true;
 }
+// For how many minutes a home waits
+const rest = ip => Math.max(1, Math.ceil((tries(ip).until - Date.now()) / 6e4));
+function right(ip, code) { const h = tries(ip); h.wrong.delete(code); last(h.open, code, Date.now(), 50); }
 const CODE = /^[A-Z]{5}$/, PAGE = /^https?:\/\/(cooperking\.github\.io|griffquiz\.com|localhost:\d+)\/[\w\/.-]*$/;
 export default {
   async fetch(req, env, ctx) {
@@ -1983,18 +1993,20 @@ export default {
       if ((m = /^\/live\/([A-Z]{5})$/.exec(p) || (p === '/' && /^([A-Z]{5})$/.exec(u.searchParams.get('live') || ''))) && /^websocket$/i.test(req.headers.get('Upgrade') || '')) {
         // A page can't read why a link was refused, so the reason goes in the closing message
         const shut = why => { const [client, server] = Object.values(new WebSocketPair()); server.accept(); server.close(4000, why.slice(0, 100)); return new Response(null, { status: 101, webSocket: client }); };
+        if (!may(ip, m[1])) return shut('429 wait ' + rest(ip));
         try {
           const q = quiz(m[1]), link = pick('abcdefghijklmnopqrstuvwxyz0123456789', 12), headers = new Headers(req.headers); headers.set('x-link', link); headers.set('x-home', ip);
-          const r = await q.fetch(new Request(req, { headers })); if (r.status !== 101) return shut(`${r.status} ${await r.text()}`);
+          const r = await q.fetch(new Request(req, { headers })); if (r.status !== 404) right(ip, m[1]); if (r.status !== 101) return shut(`${r.status} ${await r.text()}`);
           measure(q, link); return r;
-        } catch (e) { return shut(String(e.message || e)); }
+        } catch (e) { tries(ip).wrong.delete(m[1]); return shut(String(e.message || e)); }
       }
       // For the page that checks connections: an answer that says something at once and ends three seconds later
       if (p === '/link' && req.method === 'POST') { const { readable, writable } = new TransformStream(), w = writable.getWriter(); ctx.waitUntil((async () => { await w.write(enc.encode('0\n')); await new Promise(r => setTimeout(r, 3000)); await w.write(enc.encode('1\n')); await w.close(); })().catch(() => {})); return new Response(readable, { headers: { ...CORS, 'content-type': 'text/event-stream', 'cache-control': 'no-store, no-transform' } }); }
       // The second way in
       if ((m = /^\/link\/([A-Z]{5})$/.exec(p)) && req.method === 'POST') {
         if (+req.headers.get('content-length') > TAKE * 3) return json({ error: 'size' }, 413);
-        const q = quiz(m[1]), link = pick('abcdefghijklmnopqrstuvwxyz0123456789', 12), r = await q.fetch(new Request(u.origin + p, { method: 'POST', body: req.body, headers: { 'x-link': link, 'x-home': ip } }));
+        const body = await req.text(); let opens; try { opens = JSON.parse(body)?.open; } catch {} if (opens && !may(ip, m[1])) return json({ error: 'wait ' + rest(ip) }, 429);
+        const q = quiz(m[1]), link = pick('abcdefghijklmnopqrstuvwxyz0123456789', 12), r = await q.fetch(new Request(u.origin + p, { method: 'POST', body, headers: { 'x-link': link, 'x-home': ip } })); if (opens && r.status !== 404) right(ip, m[1]);
         // Only the request that opens it is measured: that one is answered with the screen's token
         if (r.ok && r.headers.has('x-new')) measure(q, link); return r;
       }
@@ -2064,19 +2076,20 @@ export default {
         }
         return json({ error: 'codes' }, 500);
       }
-      if (p === '/api/exists') { if (often(ip)) return json({ error: 'wait' }, 429); const is = CODE.test(code) && await quiz(code).exists(); return json({ exists: is, ...(is && await quiz(code).anyNow().catch(() => false) ? { any: true } : {}) }); }
+      if (p === '/api/exists') { if (often(ip)) return json({ error: 'wait' }, 429); if (!may(ip, code)) return json({ error: 'wait', mins: rest(ip) }, 429); const is = CODE.test(code) && await quiz(code).exists(); if (is) right(ip, code); return json({ exists: is, ...(is && await quiz(code).anyNow().catch(() => false) ? { any: true } : {}) }); }
       // How the quizzes a device has played went, for its home page: up to six of {code, place, team}
       if (p === '/api/after' && req.method === 'POST') {
-        if (often(ip)) return json({ error: 'wait' }, 429); const text = await req.text(); if (text.length > 4000) return json({ error: 'size' }, 413); const l = JSON.parse(text).l;
-        return json({ l: await Promise.all((Array.isArray(l) ? l : []).slice(0, 6).map(async x => CODE.test(x?.code) && !/^[CJSW]/.test(x.code) && await quiz(x.code).exists() ? { code: x.code, ...await quiz(x.code).after(String(x.place || ''), String(x.team || '')) } : { code: String(x?.code || '').slice(0, 5), gone: true })) });
+        if (often(ip)) return json({ error: 'wait' }, 429); const text = await req.text(); if (text.length > 4000) return json({ error: 'size' }, 413); const o = JSON.parse(text).l, l = (Array.isArray(o) ? o : []).slice(0, 6), real = x => CODE.test(x?.code) && !/^[CJSW]/.test(x.code);
+        if (l.filter(real).map(x => may(ip, x.code)).includes(false)) return json({ error: 'wait' }, 429);
+        return json({ l: await Promise.all(l.map(async x => real(x) && await quiz(x.code).exists() ? right(ip, x.code) || { code: x.code, ...await quiz(x.code).after(String(x.place || ''), String(x.team || '')) } : { code: String(x?.code || '').slice(0, 5), gone: true })) });
       }
       // Playing any time: players with a key of their own in the message, quizmasters with the quiz's
       if (p === '/api/any' && req.method === 'POST') {
         const text = await req.text(); if (text.length > 20000) return json({ error: 'size' }, 413); const b = JSON.parse(text);
         if (!CODE.test(code) || !b || typeof b !== 'object') return json({ error: 'none' }, 404);
         if (b.op === 'look' && !b.me && often('any:' + ip)) return json({ error: 'fast' }, 429);
-        const role = key ? await quiz(code).opens(key) : ''; if (key && !role) return json({ error: 'key' }, 403);
-        const o = await quiz(code).anyTime(role, { ...b, code }, ip); return json(o, { none: 404, fast: 429, who: 403, locked: 403, failed: 500 }[o.error] || 200);
+        const role = key ? await quiz(code).opens(key) : ''; if (key && !role) return json({ error: 'key' }, 403); if (!role && !may(ip, code)) return json({ error: 'fast' }, 429);
+        const o = await quiz(code).anyTime(role, { ...b, code }, ip); if (o.error !== 'none') right(ip, code); return json(o, { none: 404, fast: 429, who: 403, locked: 403, failed: 500 }[o.error] || 200);
       }
       if (p.startsWith('/api/owner/')) {
         if (await sha('owner:' + key) !== OWNER) return json({ error: 'key' }, 403);
