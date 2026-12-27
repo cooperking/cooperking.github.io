@@ -464,8 +464,9 @@ const TESTS = {
     await nap(700); const all = (await ask({ s, got: 0 }))[1], last = all.at(-1)[0], t = performance.now(), wait = ask({ s, got: last }); await nap(300); h.send({ frame: frame('now') }); const got = (await wait)[1]; ok(got.length === 1 && got[0][0] === last + 1 && JSON.parse(got[0][1]).frame.t === 'now' && performance.now() - t < 900, 'a request that waits is answered at once'); ok(!h.log.some(m => m.chat?.t === 'jump'), 'something jumped the queue');
     const n = h.log.length; await h.until(m => m.players === 0, 'gone', 45000, n); same((await ask({ s, got: 0 }))[0], 410, 'what it is told if it comes back');
   },
+  // The quiz has a date in some hours, so that people may be waiting for it. Without one, and without a quizmaster, they are let go after fifteen minutes (switch.mjs)
   async 'second way: a quiz nobody has touched for hours lets these screens go, and one in use never does (takes a while)'() {
-    const { Quiz } = await inside(), z = quiz(), clock = Date.now; try {
+    const { Quiz } = await inside(), clock = Date.now, z = { ...quiz(), when: clock() + 4.5 * 36e5 }; try {
       const { q } = object(Quiz, { lock: 'x', quiz: z, rev: 1 }), ask = async b => (await (await q.fetch(new Request('https://quiz/link/ABABA', { method: 'POST', body: JSON.stringify(b) }))).text()).split('\n').filter(Boolean).map(x => JSON.parse(x)), s = (await ask({ open: 1 }))[0].s, last = (await ask({ s, got: 0 })).at(-1)[0];
       let wait = ask({ s, got: last }); Date.now = () => clock() + 2.5 * 36e5; await ask({ s, n: 1, m: ['{"chat":{"t":"still here","to":"all"}}'] }); Date.now = () => clock() + 5 * 36e5; await nap(6000); same(q.all().length, 1, 'two and a half hours after a message'); await wait;
       wait = ask({ s, got: 99 }); Date.now = () => clock() + 6 * 36e5; same((await wait).at(-1).shut, [4009, 'quiet'], 'after more than three'); same(q.all().length, 0, 'screens left');

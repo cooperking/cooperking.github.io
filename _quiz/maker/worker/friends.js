@@ -9,6 +9,7 @@ import { telly, wait, show } from './telly.js';
 import * as Rooms from './rooms.js';
 import { Leagues, leagues, fresh, KEPT } from './league.js';
 import { Broken } from './broke.js';
+import { Month } from './month.js';
 
 // ---- What it may cost. Every limit on these games is here
 // What the Workers Paid plan includes in a month: for Durable Objects gb-seconds, requests and rows written, for the Worker requests and milliseconds of processor time
@@ -49,7 +50,7 @@ export const limit = k => PLAN[k] * SHARE - KEPT[k];
 // The variable VIDEO_GB can make it smaller, not larger
 export const VIDEO = 1000, STOP = .8, END = .9, DAYS = 31, videoGB = env => Math.min(VIDEO, +env.VIDEO_GB || VIDEO);
 // How long a quiz is told of what the owner turns off after it has said that it is in use, and after how long it says so again, in ms
-export const HEARS = 5 * 36e5, SAYS = 3 * 36e5;
+export const HEARS = 5 * 36e5, SAYS = 36e5;
 
 // ---- Codes. The first letter is one that no other quiz's code has
 const START = 'CJSW', VOWELS = 'AEIOU', REST = 'BDGHKLMNPRTVZ', RUDE = /^(SEMEN|JIHAD|SATAN|SODOM)$/;
@@ -68,7 +69,7 @@ export const wanted = b => { const g = typeof b?.quiz === 'string' && gameOf(b.q
 
 // ---- The month's allowance. A game takes the most it could use before it starts, and what it didn't use comes back when it has closed
 export class Purse extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); this.leagues = new Leagues(ctx.storage); this.broken = new Broken(ctx.storage); ctx.blockConcurrencyWhile(async () => { this.b = await ctx.storage.get('book') || { on: false, month: '', day: '', used: none(), today: 0, games: 0, gamesToday: 0, wrong: 0, rooms: {}, use: {}, salt: pick(LETTERS, 32) }; }); }
+  constructor(ctx, env) { super(ctx, env); this.leagues = new Leagues(ctx.storage); this.broken = new Broken(ctx.storage); this.month = new Month(ctx.storage); ctx.blockConcurrencyWhile(async () => { this.b = await ctx.storage.get('book') || { on: false, month: '', day: '', used: none(), today: 0, games: 0, gamesToday: 0, wrong: 0, rooms: {}, use: {}, salt: pick(LETTERS, 32) }; }); }
   // The book as it is now. A new month or day starts from nothing, apart from the games that are still going: each of those counts in full. A clock that goes back changes nothing
   now() {
     const b = this.b; b.use ||= {}; delete b.who; const at = Date.now(), day = new Date(at).toISOString().slice(0, 10), month = day.slice(0, 7);
@@ -127,16 +128,21 @@ export class Purse extends DurableObject {
   // Leagues are under the same switch, and count what they cost by themselves. They are tidied once a night
   async league(b, who, ip) { if (!this.b.on) return { no: 'off', for: MIN }; return this.leagues.run(b, who, (await sha(this.b.salt + ip)).slice(0, 12)); }
   async leagueList() { return this.b.on ? this.leagues.list() : { no: 'off', for: MIN }; }
-  // One alarm for three jobs. Each has its turn, also when one before it fails, and a failure is passed on, so that the alarm comes again
-  async alarm() { let bad; for (const f of [() => this.leagues.tidy(), () => this.broken.tidy(), () => this.passOn()]) try { await f(); } catch (e) { bad = e; } if (bad) throw bad; }
-  // ---- What the owner has turned off for everybody: cams (cameras and the call), chat (typed messages) and pics (photos and pictures that players send), each the time it was turned off, or null. v counts the changes.
+  // One alarm for four jobs. Each has its turn, also when one before it fails, and a failure is passed on, so that the alarm comes again
+  async alarm() { let bad; for (const f of [() => this.leagues.tidy(), () => this.broken.tidy(), () => this.month.tidy(), () => this.passOn()]) try { await f(); } catch (e) { bad = e; } if (bad) throw bad; }
+  // ---- What the owner has turned off for everybody: cams (cameras and the call), chat (typed messages) and pics (photos and pictures that players send), each the time it was turned off, or null, and open: the time the owner let quizzes begin whatever the month has left. v counts the changes.
   // 'q:' and a code: a quiz that is in use, at when it last said so, and v the change it has heard of
-  async switches() { return { cams: null, chat: null, pics: null, v: 0, at: 0, ...await this.ctx.storage.get('off') }; }
-  // A quiz says that it is in use, and hears how things are. For some hours it is told of every change
-  async hears(code) { const o = await this.switches(); await this.ctx.storage.put('q:' + code, { at: Date.now(), v: o.v }); return o; }
+  async switches() { return { cams: null, chat: null, pics: null, open: null, v: 0, at: 0, ...await this.ctx.storage.get('off') }; }
+  // A quiz says that it is in use, and hears how things are. For some hours it is told of every change. gbs: what it has used of the month since it last said so. full: why it can't begin now
+  async hears(code, gbs) {
+    const o = await this.switches(); await this.ctx.storage.put('q:' + code, { at: Date.now(), v: o.v }); if (gbs === undefined) return o;
+    try { const full = await this.month.add(gbs); return { ...o, ...(full ? { full } : {}) }; } catch (e) { console.error(e); return o; }
+  }
+  // For the owner's page: what quizzes have used of the month, and whether they may begin whatever is left
+  async ofMonth(on) { if (typeof on === 'boolean') await this.turn({ open: on }); return { ...await this.month.owner(), open: (await this.switches()).open }; }
   // From the owner's page: true turns one off, false on again. waiting: how many quizzes haven't heard of it yet
   async turn(m) {
-    const o = await this.switches(), was = JSON.stringify(o); for (const k of ['cams', 'chat', 'pics']) if (typeof m?.[k] === 'boolean') o[k] = m[k] ? o[k] || Date.now() : null;
+    const o = await this.switches(), was = JSON.stringify(o); for (const k of ['cams', 'chat', 'pics', 'open']) if (typeof m?.[k] === 'boolean') o[k] = m[k] ? o[k] || Date.now() : null;
     if (JSON.stringify(o) !== was) { o.v++; o.at = Date.now(); await this.ctx.storage.put('off', o); } return { cams: o.cams, chat: o.chat, pics: o.pics, waiting: await this.passOn() };
   }
   // Tells the quizzes that haven't heard of the last change, many at a time, and again after twenty seconds those that didn't answer, for an hour. Gives how many are left

@@ -6,7 +6,7 @@ const KEPT='quiz-link',HOUR=36e5,now=()=>Date.now(),nap=ms=>new Promise(r=>setTi
 // What worked on this device, for six hours
 const last=()=>{try{const x=JSON.parse(localStorage.getItem(KEPT));return x&&now()-x.at<6*HOUR&&['stream','poll'].includes(x.w)?x.w:''}catch{return''}};
 const learn=w=>{try{if(w==='web')localStorage.removeItem(KEPT);else localStorage.setItem(KEPT,JSON.stringify({w,at:now()}))}catch{}};
-let brief=0,turns=window.QUIZ_ALSO?1:0;
+let brief=0,turns=window.QUIZ_ALSO?1:0,naps=0;const looks=()=>now()-(QuizLink.again||0)<30000;
 function QuizLink(api,code,only=''){
   const ws_=u=>u.replace(/^http/,'ws'),base=ws_(api),url=`${api}/link/${code}`,L={readyState:0,way:'',onopen:null,onmessage:null,onclose:null,send,close};
   // web: the WebSocket in use. ses: what is known of the way by requests. tries: WebSockets being opened, movers: ones to take over from requests
@@ -24,20 +24,21 @@ function QuizLink(api,code,only=''){
   }
   const shut=w=>{w.onopen=w.onmessage=w.onclose=w.onerror=null;try{w.close()}catch{}};
   const drop=(say=true)=>{const s=ses;ses=null;if(!s)return;s.stop?.abort();if(say&&s.s&&!s.gone)post({s:s.s,bye:1},undefined,{keepalive:true}).catch(()=>{})};
-  function close(){if(over)return;finish();if(web)shut(web);drop();L.readyState=3}
+  // A page that takes a new link by itself while it rests only looks as well
+  function close(){if(over)return;if(resting)QuizLink.again=now();finish();if(web)shut(web);drop();L.readyState=3}
   // After one way in has failed: the other, and when there is none left, the end of this link
-  function next(){if(over||L.readyState)return;if(!asked&&only!=='web')return ask();if(!dialled&&(!only||only==='web'))return dial();if(!tries.size&&!ses)lost(...why)}
+  function next(){if(over||resting||L.readyState)return;if(!asked&&only!=='web')return ask();if(!dialled&&(!only||only==='web'))return dial();if(!tries.size&&!ses)lost(...why)}
 
   // ---- By WebSocket
   const open=q=>new WebSocket(turns%2?`${ws_(window.QUIZ_ALSO||api)}/?live=${code}&${q}`:`${base}/live/${code}?${q}`);
   function dial(){
-    dialled=true;let w;try{w=open('v=1')}catch{setTimeout(next,0);return}
+    dialled=true;let w;try{w=open('v=1'+(looks()?'&again=1':''))}catch{setTimeout(next,0);return}
     tries.add(w);
     const failed=()=>{clearTimeout(slow);tries.delete(w);turns++;if(ses&&L.readyState===1)learn(ses.way);next()},slow=later(()=>{shut(w);failed()},15000);
     w.onclose=e=>{
       if(over)return;
       // The service answered, and said no
-      if(e.code>=4000&&!L.readyState)return lost(e.code,e.reason);
+      if(e.code===4009){tries.delete(w);clearTimeout(slow);return rest()}if(e.code>=4000&&!L.readyState)return lost(e.code,e.reason);
       if(!L.readyState)why=[e.code,e.reason];failed();
     };
     // A WebSocket counts as open once something has come through it
@@ -48,7 +49,7 @@ function QuizLink(api,code,only=''){
   }
   function take(w){
     web=w;w.onopen=null;w.onmessage=e=>{heard=now();pinged=0;if(L.readyState===1)hear(e.data)};
-    w.onclose=e=>lost(e.code,e.reason);w.onerror=null;
+    w.onclose=e=>{if(e.code!==4009)return lost(e.code,e.reason);web=null;rest()};w.onerror=null;
   }
   // From requests to a WebSocket that has opened: what has been sent is finished first, and the service passes on what hasn't been fetched
   async function move(w){
@@ -67,7 +68,7 @@ function QuizLink(api,code,only=''){
 
   // ---- By requests
   async function ask(){
-    if(ses||over||web)return;asked=true;const s=ses={s:'',got:0,n:0,out:[],busy:0,held:false,way:only||last()||'stream'},stop=s.stop=new AbortController(),t=setTimeout(()=>stop.abort(),20000),again=now()-(QuizLink.again||0)<30000;
+    if(ses||over||web||resting)return;asked=true;const s=ses={s:'',got:0,n:0,out:[],busy:0,held:false,way:only||last()||'stream'},stop=s.stop=new AbortController(),t=setTimeout(()=>stop.abort(),20000),again=looks();
     try{
       const from=now(),r=await post({open:again?'again':1,v:1},stop.signal),text=await r.text();
       if(!r.ok){
@@ -121,18 +122,23 @@ function QuizLink(api,code,only=''){
     }
     s.busy=0;if(ses===s)push();
   }
-  // Nobody has touched the quiz for hours. The page is told when it is touched, or after five minutes
-  const EV=['pointerdown','keydown','visibilitychange'];
-  const wake=()=>{if(resting)lost(4009,'quiet')};
-  const unrest=()=>EV.forEach(k=>document.removeEventListener(k,wake,true));
-  function rest(){resting=true;for(const k of EV)document.addEventListener(k,wake,true);later(()=>{QuizLink.again=now();wake()},3e5)}
+  // The service has let this page go, as nobody needs the quiz now. The page says so, and comes back when it is touched. By itself it looks again every five minutes for two hours, and then after twice as long each time, up to an hour
+  const EV=['pointerdown','keydown','visibilitychange'];let note=null;
+  const wake=e=>{if(!resting||e?.type==='visibilitychange'&&document.hidden)return;naps=0;lost(4009,'quiet')};
+  const unrest=()=>{EV.forEach(k=>document.removeEventListener(k,wake,true));note?.remove();note=null};
+  function rest(){
+    if(resting||over)return;resting=true;for(const w of [...tries,...movers])shut(w);tries.clear();movers.clear();asked=dialled=true;for(const k of EV)document.addEventListener(k,wake,true);later(()=>{QuizLink.again=now();resting=false;lost(4009,'quiet')},Math.min(HOUR,3e5*2**Math.max(0,naps++-23)));
+    if(!document.body)return;const e=note=document.createElement('div');e.id='resting';e.setAttribute('role','status');e.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);background:#fff;color:#1c1420;border-radius:8px;padding:10px 16px;font-weight:700;font-size:18px;font-size:max(16px,1.6vw);line-height:1.3;font-family:inherit;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;text-align:center;z-index:60;box-shadow:0 4px 18px #0006';
+    e.textContent=`This page is resting. ${document.body.classList.contains('tv')?'Press any button on the remote':matchMedia('(pointer:coarse)').matches?'Touch it anywhere':'Click anywhere, or press any key,'} to bring it back.`;document.body.append(e);
+  }
 
   function send(t){
-    if(L.readyState!==1)return;if(resting&&t!=='ping')return wake();
+    // What a page says by itself doesn't wake it
+    if(L.readyState!==1)return;if(resting){if(t==='ping')setTimeout(()=>hear('pong'),0);return}
     if(t!=='ping'&&t.length>20000)grace=Math.max(now(),grace)+t.length/25;
     if(web){if(web.readyState!==1)return;web.send(t);if(t==='ping'&&!pinged)pinged=now();return}
     const s=ses;if(!s)return;
-    if(t==='ping'){if(resting||(now()-heard<25000&&(!s.busy||now()-s.busy<4000||now()<grace)))setTimeout(()=>hear('pong'),0);return}
+    if(t==='ping'){if(now()-heard<25000&&(!s.busy||now()-s.busy<4000||now()<grace))setTimeout(()=>hear('pong'),0);return}
     // A press waits for nothing in front of it
     if(t.startsWith('{"buzz":')){const go=n=>post({s:s.s,now:t}).catch(()=>{if(n&&ses===s&&!over)setTimeout(()=>go(n-1),200)});go(3);return}
     s.out.push([++s.n,t]);if(s.out.length===1)Promise.resolve().then(push);
