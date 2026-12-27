@@ -14,11 +14,11 @@ const say = [];let failed = 0;
 const ok = (v, t) => { if (!v) { failed++; say.push('   FAILED: ' + t); } };
 const same = (a, b, t) => ok(JSON.stringify(a) === JSON.stringify(b), `${t}: ${JSON.stringify(a)} should be ${JSON.stringify(b)}`);
 
-// ---- Stand-ins for the video service and the mailer. asked: every request. slow: how long the next answers take. odd: answers in place of the usual ones
-const asked = [], mails = [];let count = 0, slow = [], odd = [];
+// ---- Stand-ins for the video service and the mailer. lost: the mailer sends nothing. asked: every request. slow: how long the next answers take. odd: answers in place of the usual ones
+const asked = [], mails = [];let count = 0, slow = [], odd = [], lost = false;
 const side = http.createServer(async (q, a) => {
   let t = ''; for await (const c of q) t += c; const b = t ? JSON.parse(t) : null, answer = (o, s = 200) => { a.writeHead(s, { 'content-type': 'application/json' }); a.end(JSON.stringify(o)); };
-  if (q.url === '/mail') { mails.push(b); return answer({ ok: true }); }
+  if (q.url === '/mail') { if (lost) return answer({ ok: false }); mails.push(b); return answer({ ok: true }); }
   asked.push({ m: q.method, p: q.url, b, auth: q.headers.authorization, type: q.headers['content-type'] }); const wait = slow.shift(); if (wait) await nap(wait); const o = odd.shift(); if (o) return answer(o);
   if (/sessions\/new$/.test(q.url)) return answer({ sessionId: 's' + ++count });
   if (/tracks\/new$/.test(q.url)) return b.tracks[0].location === 'local' ? answer({ requiresImmediateRenegotiation: false, sessionDescription: { type: 'answer', sdp: 'answer' }, tracks: b.tracks }) : answer({ requiresImmediateRenegotiation: true, sessionDescription: { type: 'offer', sdp: 'offer' }, tracks: b.tracks.map((x, i) => ({ sessionId: x.sessionId, trackName: x.trackName, mid: String(i) })) });
@@ -84,10 +84,10 @@ const TESTS = {
     const [code, key] = make(), page = 'https://cooperking.github.io/quizzes/quizmasters.html', accounts = (await call('POST', '/api/signin', { email: 'x' }))[1]?.error === 'email';
     await call('POST', '/api/masters?code=' + code, { op: 'add', n: 'Sam', ...(accounts ? { email: 'sam@example.com', page } : {}) }, key); const sam = (await call('GET', '/api/quiz?code=' + code, undefined, key))[1].masters[0]; await call('POST', '/api/masters?code=' + code, { op: 'give', round: 'rnd00002', to: sam.id }, key);
     const media = (await (await fetch(`${API}/api/media?code=${code}`, { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'image/png' }, body: 'picture' })).json()).id;
-    let token, invite, given, own, pending;
+    let token, invite, given, own, pending, lent;
     if (accounts) {
       invite = invited(mails.at(-1).text); await call('POST', '/api/signin', { email: 'alex@example.com' }); token = (await call('POST', '/api/signin', { email: 'alex@example.com', code: code6() }))[1].token;
-      await call('POST', '/api/me', { add: [{ code, key }] }, token); given = (await call('POST', '/api/invite', { page }, token))[1].link; own = (await call('POST', '/api/signin', { quiz: code, key: sam.key }))[1].token;
+      await call('POST', '/api/me', { add: [{ code, key }] }, token); given = (await call('POST', '/api/invite', { page }, token))[1].link; own = (await call('POST', '/api/signin', { quiz: code, key: sam.key }))[1].token; await call('POST', '/api/invite', { page, email: 'joe@example.com' }, token); lent = invited(mails.at(-1).text);
       await call('POST', '/api/signin', { email: 'late@example.com' }); pending = code6();
     }
     let h = await control(code, key), s = await control(code, sam.key), p = await player(code, { n: 'Reds' });
@@ -107,13 +107,26 @@ const TESTS = {
       const [, me] = await call('GET', '/api/me', undefined, token); same([me.email, me.maker, me.quizzes.map(q => [q.code, q.role])], ['alex@example.com', true, [[code, 'main']]], 'someone already signed in');
       const [, o] = await call('GET', '/api/me', undefined, own); ok(Array.isArray(o.quizzes), 'someone signed in by their own link');
       const [c, l] = await call('POST', '/api/signin', { email: 'late@example.com', code: pending }); ok(c === 200 && l.token, 'a sign-in code sent just before: ' + JSON.stringify(l));
-      const [, i] = await call('POST', '/api/signin', { invite }), mine = (await call('GET', '/api/me', undefined, i.token))[1]; same(mine.quizzes?.map(q => [q.code, q.role]), [[code, sam.id]], 'an invitation sent before'); ok((await call('POST', '/api/signin', { invite: invited(given) }))[1].token, 'a link given before');
+      // One for an address that isn't marked isn't taken, and its owner signs in with a code instead
+      const [, i] = await call('POST', '/api/signin', { invite }), marked = /invite\(to, 10, 2\)/.test(fs.readFileSync(OLD, 'utf8')); same([!!i.token, i.error], marked ? [true, undefined] : [false, 'old'], 'an invitation sent before'); if (!i.token) { await call('POST', '/api/signin', { email: 'sam@example.com' }); i.token = (await call('POST', '/api/signin', { email: 'sam@example.com', code: code6() }))[1].token; } same(!!(await call('POST', '/api/signin', { invite: lent }))[1].token, marked, 'another one');
+      const mine = (await call('GET', '/api/me', undefined, i.token))[1]; same(mine.quizzes?.map(q => [q.code, q.role]), [[code, sam.id]], 'and the round that is theirs'); ok((await call('POST', '/api/signin', { invite: invited(given) }))[1].token, 'a link given before');
     }
     // Everything newer works in a quiz that was already going, and clearing it leaves nothing behind
     p.send({ name: 'Ann' }); p.send({ chat: { t: 'hello', to: 'all' } }); await h.until(m => m.chat?.t === 'hello', 'a typed message'); s.send({ buzzer: { on: true, id: 'z' } }); await p.until(m => m.buzzer?.on, 'the buzzer'); p.send({ buzz: 'z' }); same((await s.until(m => m.buzz, 'a press')).buzz.id, p.team.id, 'who was first');
     p.send({ ans: { r: 'rnd00002', q: 1, t: 'later' } }); const a2 = (await s.until(m => m.ans?.t === 'later', 'an answer')).ans; ok(a2.at >= 0, 'its time'); same((await control(code, sam.key)).hello.answers[p.team.id].rnd00002, { 0: 'o1', 1: 'later' }, 'answers from both versions');
     h.send({ clear: true }); await p.until(m => m.cleared, 'cleared'); same((await control(code, sam.key)).hello.answers, {}, 'answers after clearing');
     for (const x of [h, s, p]) x.close();
+  },
+  async 'invitations: the link goes to the address only'() {
+    await start(NEW); const page = 'https://cooperking.github.io/quizzes/quizmasters.html', enter = async email => { await call('POST', '/api/signin', { email }); return (await call('POST', '/api/signin', { email, code: code6() }))[1].token; }, who = async invite => { const [s, o] = await call('POST', '/api/signin', { invite }); return o.token ? (await call('GET', '/api/me', undefined, o.token))[1] : s; };
+    // The addresses that anything in an answer signs in as, as an invitation or as a sign-in
+    const opens = async o => { const l = []; for (const t of JSON.stringify(o).match(/[a-z0-9]{40}/g) || []) for (const x of [await who(t), (await call('GET', '/api/me', undefined, t))[1]]) if (x.email) l.push(x.email); return l; };
+    const [code, key] = make(), alex = await enter('alex@example.com'); await call('POST', '/api/me', { add: [{ code, key }] }, alex); const sam = await enter('sam@example.com');
+    let n = mails.length, [s, o] = await call('POST', '/api/invite', { page, name: 'Alex', email: 'sam@example.com' }, alex); same([s, o], [200, { sent: true }], 'what whoever invites is told'); same([mails.length, mails.at(-1).to], [n + 1, 'sam@example.com'], 'the email'); same(await opens(o), [], 'whom the answer signs in'); same((await who(invited(mails.at(-1).text))).email, 'sam@example.com', 'the link in the email signs them in');
+    // Nothing that the service answers signs in as the address, whatever becomes of the email
+    lost = true; [s, o] = await call('POST', '/api/invite', { page, name: 'Alex', email: 'sam@example.com' }, alex); same([s, Object.keys(o), o.sent], [200, ['sent', 'link'], false], 'a link to pass on when the email couldn’t be sent'); same(await opens(o), [], 'whom that answer signs in'); const x = await who(invited(o.link)); same([x.email, x.maker, x.quizzes], ['', true, []], 'it signs in somebody new'); const [, m] = await call('POST', '/api/masters?code=' + code, { op: 'add', n: 'Sam', email: 'sam@example.com', page }, key); same(await opens(m), [], 'whom the answer about a new quizmaster signs in'); lost = false;
+    const [, l] = await call('POST', '/api/invite', { page }, alex); same((await who(invited(l.link))).email, '', 'a link for no address'); same((await call('POST', '/api/invite', { page, email: 'sam@example.com' }))[0], 403, 'somebody who isn’t signed in'); same((await call('GET', '/api/me', undefined, sam))[1].email, 'sam@example.com', 'whoever was signed in still is');
+    await call('POST', '/api/masters?code=' + code, { op: 'add', n: 'Kit', email: 'kit@example.com', page }, key); same(mails.at(-1).to, 'kit@example.com', 'the email to a new quizmaster'); same((await who(invited(mails.at(-1).text))).email, 'kit@example.com', 'signs them in');
   },
   async 'a restart in the middle of a question: nothing is lost or let out'() {
     await start(NEW); const [code, key] = make({ rounds: [R('rnd00001', 'One', [{ ...Q('Draw', 'a cat'), y: 'draw', x: {} }, { ...Q('Draw', 'a dog'), y: 'draw', x: {} }])] }); let h = await control(code, key), p = await player(code, { n: 'Reds' }), b = await player(code, { n: 'Blues' }); const jpg = Buffer.concat([Buffer.from([255, 216, 255, 192, 0, 10, 8, 1, 0, 1, 0, 3, 0, 0, 255, 218, 0, 5, 1, 2, 3]), Buffer.alloc(300, 7)]), big = 'M1,2'.repeat(2500), d = { y: 'draw', d: { say: 'this' } };

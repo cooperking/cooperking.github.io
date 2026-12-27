@@ -108,15 +108,15 @@ export class Desk extends DurableObject {
     await this.ctx.storage.put('in:' + await sha(token), { email: who, until: Date.now() + 180 * 864e5 }); await this.later();
     return { token };
   }
-  // An invitation signs in whoever opens it, on a few devices, for thirty days
-  async invite(who, left) {
+  // An invitation signs in whoever opens it, on a few devices, for thirty days. v: 2 for one that is sent to its address and shown to nobody else. One for an address without it isn't taken
+  async invite(who, left, v) {
     const t = pick('abcdefghijklmnopqrstuvwxyz0123456789', 40);
-    await this.ctx.storage.put('inv:' + await sha(t), { who, left, until: Date.now() + 30 * 864e5 }); await this.later();
+    await this.ctx.storage.put('inv:' + await sha(t), { who, left, until: Date.now() + 30 * 864e5, ...(v ? { v } : {}) }); await this.later();
     return t;
   }
   async accept(t) {
     const s = this.ctx.storage, k = 'inv:' + await sha(String(t)), i = await s.get(k);
-    if (!i || i.until < Date.now() || i.left < 1) return { error: 'old' };
+    if (!i || i.until < Date.now() || i.left < 1 || i.who.includes('@') && i.v !== 2) return { error: 'old' };
     await s.put(k, { ...i, left: i.left - 1 }); await this.keep(i.who, { maker: true });
     return this.admit(i.who);
   }
@@ -2039,13 +2039,15 @@ export default {
       if (p === '/api/invite' && req.method === 'POST') {
         const me = await desk.who(key); if (!me?.maker) return json({ error: 'in' }, 403);
         const b = await req.json(), to = mailbox(b.email); if (!PAGE.test(b.page || '')) return json({ error: 'page' }, 400);
-        if (!b.email && !await desk.few('links:' + me.email, 40)) return json({ error: 'wait' }, 429);
-        if (!b.email) return json({ link: `${b.page}#in=${await desk.invite('link:' + pick('abcdefghijklmnopqrstuvwxyz0123456789', 12), 3)}` });
+        // A link to pass on signs in somebody new, whom nobody has named
+        const link = async o => await desk.few('links:' + me.email, 40) ? json({ ...o, link: `${b.page}#in=${await desk.invite('link:' + pick('abcdefghijklmnopqrstuvwxyz0123456789', 12), 3)}` }) : json({ error: 'wait' }, 429);
+        if (!b.email) return link();
         if (!to) return json({ error: 'email' }, 400);
         if (!await desk.few('invite:' + me.email, 20)) return json({ error: 'wait' }, 429);
         await desk.keep(to, { maker: true });
-        const from = line(b.name, 40) || (me.email.includes('@') ? me.email : 'Someone'), link = `${b.page}#in=${await desk.invite(to, 10)}`;
-        return json({ sent: await mail(env, to, `${from} has invited you to make a quiz`, `Hello,\n\n${from} has invited you to make quizzes and run them for anyone you like.\n\nOpen this to start. It signs you in, so there’s no password:\n${link}\n\nIt works for thirty days. After that, sign in on the same page with this email address.\n`, site), link });
+        const from = line(b.name, 40) || (me.email.includes('@') ? me.email : 'Someone');
+        // The link for an address is in the email and nowhere else. When that couldn't be sent there is one to pass on
+        return await mail(env, to, `${from} has invited you to make a quiz`, `Hello,\n\n${from} has invited you to make quizzes and run them for anyone you like.\n\nOpen this to start. It signs you in, so there’s no password:\n${b.page}#in=${await desk.invite(to, 10, 2)}\n\nIt works for thirty days. After that, sign in on the same page with this email address.\n`, site) ? json({ sent: true }) : link({ sent: false });
       }
       if (p === '/api/new' && req.method === 'POST') {
         const text = await req.text(); if (text.length > TEXT_MAX) return json({ error: 'size' }, 413);
@@ -2109,7 +2111,7 @@ export default {
             const x = o.masters.find(x => b.op === 'email' ? x.id === b.id : x.email === to && x.n === line(b.n, 30));
             if (x) await desk.keep(to, { ask: { code, id: x.id } });
             // The invitation says who it's from and where to sign in
-            if (x && PAGE.test(b.page || '')) o.sent = await desk.few('ask:' + code, 40) && await mail(env, to, `${line(o.quiz.me, 40) || 'Someone'} has asked you to run a round: ${line(o.quiz.title, 80)}`, `Hello ${x.n},\n\n${o.quiz.me || 'The quizmaster'} would like you to write and run a round of ${o.quiz.title}. Nobody else can see your questions.\n\nOpen this to start. It signs you in, so there’s no password:\n${b.page}#in=${await desk.invite(to, 10)}\n\nIt works for thirty days. After that, sign in on the same page with this email address.\n`, site);
+            if (x && PAGE.test(b.page || '')) o.sent = await desk.few('ask:' + code, 40) && await mail(env, to, `${line(o.quiz.me, 40) || 'Someone'} has asked you to run a round: ${line(o.quiz.title, 80)}`, `Hello ${x.n},\n\n${o.quiz.me || 'The quizmaster'} would like you to write and run a round of ${o.quiz.title}. Nobody else can see your questions.\n\nOpen this to start. It signs you in, so there’s no password:\n${b.page}#in=${await desk.invite(to, 10, 2)}\n\nIt works for thirty days. After that, sign in on the same page with this email address.\n`, site);
           }
           return json(o);
         }
