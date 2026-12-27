@@ -1,0 +1,352 @@
+[38;5;112m[Appium][0m Welcome to Appium v3.9.1
+[38;5;112m[Appium][0m Non-default server args:
+[38;5;112m[Appium][0m { allowInsecure: [ [32m'*:chromedriver_autodownload'[39m ], loglevel: [32m'info'[39m }
+[38;5;112m[Appium][0m Explicitly enabling insecure features:
+[38;5;112m[Appium][0m     *:chromedriver_autodownload
+[38;5;112m[Appium][0m Attempting to load driver uiautomator2...
+[38;5;112m[Appium][0m Appium REST http interface listener started on http://0.0.0.0:4723
+[38;5;112m[Appium][0m You can provide the following URLs in your client code to connect to this server:
+	http://127.0.0.1:4723/ (only accessible from the same host)
+	http://10.1.0.158:4723/
+[38;5;112m[Appium][0m Available drivers:
+[38;5;112m[Appium][0m   - uiautomator2@8.7.3 (automationName 'UiAutomator2')
+[38;5;112m[Appium][0m No plugins have been installed. Use the "appium plugin" command to install the one(s) you want to use.
+[38;5;86m[HTTP][0m --> GET /status 
+[38;5;86m[HTTP][0m <-- GET /status 200 4 ms - 110
+[38;5;86m[HTTP][0m --> POST /session {"capabilities":{"alwaysMatch":{"platformName":"Android","browserName":"Chrome","appium:automationName":"UiAutomator2","appium:autoGrantPermissions":true,"appium:nativeWebScreenshot":true,"appium:chromedriverAutodownload":true,"appium:newCommandTimeout":600,"appium:uiautomator2ServerInstallTimeout":180000,"goog:chromeOptions":{"args":["--use-fake-ui-for-media-stream","--disable-fre","--no-first-run"],"w3c":true}},"firstMatch":[{}]}}
+[38;5;112m[Appium][0m Attempting to find matching driver for automationName 'UiAutomator2' and platformName 'Android'
+[38;5;112m[Appium][0m The 'uiautomator2' driver was installed and matched caps.
+[38;5;112m[Appium][0m Will require it at /home/runner/.appium/node_modules/appium-uiautomator2-driver
+[38;5;185m[AppiumDriver@47a5][0m Appium v3.9.1 creating new AndroidUiautomator2Driver (v8.7.3) session
+[38;5;185m[AppiumDriver@47a5][0m Checking BaseDriver versions for Appium and AndroidUiautomator2Driver
+[38;5;185m[AppiumDriver@47a5][0m Appium's BaseDriver version is 10.8.3
+[38;5;185m[AppiumDriver@47a5][0m AndroidUiautomator2Driver's BaseDriver version is 10.8.3
+[38;5;185m[AppiumDriver@47a5][0m Explicitly enabling insecure features for this session as per the server configuration:
+[38;5;185m[AppiumDriver@47a5][0m     *:chromedriver_autodownload
+[38;5;-96m[AndroidUiautomator2Driver@bea1][0m The following provided capabilities were not recognized by this driver:
+[38;5;-96m[AndroidUiautomator2Driver@bea1][0m   goog:chromeOptions
+[38;5;-96m[AndroidUiautomator2Driver@bea1][0m   chromedriverAutodownload
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Session created with session id: 4f78aa68-e1be-4006-8c22-29ece6b16412
+[38;5;141m[4f78aa68][0m[38;5;229m[ADB][0m Found 6 'build-tools' folders under '/usr/local/lib/android/sdk' (newest first):
+[38;5;141m[4f78aa68][0m[38;5;229m[ADB][0m     /usr/local/lib/android/sdk/build-tools/37.0.0
+[38;5;141m[4f78aa68][0m[38;5;229m[ADB][0m     /usr/local/lib/android/sdk/build-tools/36.1.0
+[38;5;141m[4f78aa68][0m[38;5;229m[ADB][0m     /usr/local/lib/android/sdk/build-tools/36.0.0
+[38;5;141m[4f78aa68][0m[38;5;229m[ADB][0m     /usr/local/lib/android/sdk/build-tools/35.0.1
+[38;5;141m[4f78aa68][0m[38;5;229m[ADB][0m     /usr/local/lib/android/sdk/build-tools/35.0.0
+[38;5;141m[4f78aa68][0m[38;5;229m[ADB][0m     /usr/local/lib/android/sdk/build-tools/34.0.0
+[38;5;141m[4f78aa68][0m[38;5;229m[ADB][0m Using 'adb' from '/usr/local/lib/android/sdk/platform-tools/adb'
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Retrieving device list
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Using device: emulator-5554
+[38;5;141m[4f78aa68][0m[38;5;123m[BaseDriver][0m Subscribing bea1f082-ad6c-4455-9820-84c629aa3c55 to topic 'uiautomator2:sessionUdidClaimed'
+[38;5;141m[4f78aa68][0m[38;5;123m[BaseDriver][0m Subscribing bea1f082-ad6c-4455-9820-84c629aa3c55 to topic 'uiautomator2:sessionUdidContended'
+[38;5;141m[4f78aa68][0m[38;5;123m[BaseDriver][0m Subscribing bea1f082-ad6c-4455-9820-84c629aa3c55 to topic 'uiautomator2:sessionUdidReleased'
+[38;5;141m[4f78aa68][0m[38;5;123m[BaseDriver][0m Unsubscribing bea1f082-ad6c-4455-9820-84c629aa3c55 from topic 'uiautomator2:sessionUdidContended'
+[38;5;141m[4f78aa68][0m[38;5;123m[BaseDriver][0m Unsubscribing bea1f082-ad6c-4455-9820-84c629aa3c55 from topic 'uiautomator2:sessionUdidReleased'
+[38;5;141m[4f78aa68][0m[38;5;229m[ADB][0m Using 'adb' from '/usr/local/lib/android/sdk/platform-tools/adb'
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m We're going to run a Chrome-based session
+[38;5;141m[4f78aa68][0m[38;5;229m[ADB][0m Getting device platform version
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Chrome-type package and activity are com.android.chrome and com.android.chrome/com.google.android.apps.chrome.Main
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Starting 'com.android.chrome' directly on the device
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Relaxing hidden api policy
+[38;5;141m[4f78aa68][0m[38;5;229m[ADB][0m The installation of 'settings_apk-debug.apk' took 245ms
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Server packages are going to be (re)installed
+[38;5;141m[4f78aa68][0m[38;5;229m[ADB][0m The installation of 'appium-uiautomator2-server-debug-androidTest.apk' took 1874ms
+[38;5;141m[4f78aa68][0m[38;5;229m[ADB][0m The installation of 'appium-uiautomator2-server-v10.7.6.apk' took 2206ms
+[38;5;141m[4f78aa68][0m[38;5;229m[ADB][0m Adding packages ["io.appium.settings","io.appium.uiautomator2.server","io.appium.uiautomator2.server.test"] to Doze whitelist
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Starting UIAutomator2 server 10.7.6
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Using UIAutomator2 server from '/home/runner/.appium/node_modules/appium-uiautomator2-driver/node_modules/appium-uiautomator2-server/apks/appium-uiautomator2-server-v10.7.6.apk' and test from '/home/runner/.appium/node_modules/appium-uiautomator2-driver/node_modules/appium-uiautomator2-server/apks/appium-uiautomator2-server-debug-androidTest.apk'
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Waiting up to 30000ms for UiAutomator2 to be online...
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m socket hang up
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m socket hang up
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Determined the downstream protocol as 'W3C'
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Screen already unlocked, doing nothing
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Starting a chrome-based browser session
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Merging 'goog:chromeOptions' into 'chromeOptions'. This may cause unexpected behavior
+[38;5;141m[4f78aa68][0m[38;5;131m[Chromedriver@12cc][0m No Chromedrivers were found in '/home/runner/.appium/node_modules/appium-uiautomator2-driver/node_modules/appium-chromedriver/chromedriver/linux'
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '2.0/chromedriver_linux32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '2.0/chromedriver_linux64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '2.0/chromedriver_mac32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '2.0/chromedriver_win32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '2.1/chromedriver_linux32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '2.1/chromedriver_linux64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '2.1/chromedriver_mac32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '2.1/chromedriver_win32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '2.17/chromedriver_linux64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '2.17/chromedriver_mac32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '2.17/chromedriver_win32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '2.2/chromedriver_linux32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '2.2/chromedriver_linux64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '2.2/chromedriver_mac32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '2.2/chromedriver_win32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '70.0.3538.16/chromedriver_linux64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '70.0.3538.16/chromedriver_mac64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '70.0.3538.16/chromedriver_win32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '70.0.3538.67/chromedriver_linux64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '70.0.3538.67/chromedriver_mac64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '70.0.3538.67/chromedriver_win32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '70.0.3538.97/chromedriver_linux64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '70.0.3538.97/chromedriver_mac64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '70.0.3538.97/chromedriver_win32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '71.0.3578.137/chromedriver_linux64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '71.0.3578.137/chromedriver_mac64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '71.0.3578.137/chromedriver_win32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '71.0.3578.30/chromedriver_linux64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '71.0.3578.30/chromedriver_mac64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '71.0.3578.30/chromedriver_win32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '71.0.3578.33/chromedriver_linux64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '71.0.3578.33/chromedriver_mac64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '71.0.3578.33/chromedriver_win32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '71.0.3578.80/chromedriver_linux64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '71.0.3578.80/chromedriver_mac64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '71.0.3578.80/chromedriver_win32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '72.0.3626.69/chromedriver_linux64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '72.0.3626.69/chromedriver_mac64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '72.0.3626.69/chromedriver_win32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '72.0.3626.7/chromedriver_linux64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '72.0.3626.7/chromedriver_mac64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '72.0.3626.7/chromedriver_win32.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '87.0.4280.87/chromedriver_linux64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The entry '87.0.4280.87/chromedriver_mac64.zip' does not contain any notes. Skipping it
+[38;5;141m[4f78aa68][0m[38;5;204m[ChromedriverGoogleapisStorageClient][0m The total count of entries in the mapping: 546
+[38;5;141m[4f78aa68][0m[38;5;24m[ChromedriverChromelabsStorageClient][0m The total count of entries in the mapping: 13643
+[38;5;141m[4f78aa68][0m[38;5;-158m[ChromedriverStorageClient][0m Successfully synchronized 1 chromedriver
+[38;5;141m[4f78aa68][0m[38;5;131m[Chromedriver@12cc][0m No mapping path provided
+[38;5;141m[4f78aa68][0m[38;5;131m[Chromedriver@12cc][0m Set chromedriver binary as: /home/runner/.appium/node_modules/appium-uiautomator2-driver/node_modules/appium-chromedriver/chromedriver/linux/chromedriver_linux64_v113.0.5672.63
+[38;5;141m[4f78aa68][0m[38;5;131m[Chromedriver@12cc][0m No old chromedrivers seem to exist
+[38;5;141m[4f78aa68][0m[38;5;131m[Chromedriver@12cc][0m Spawning Chromedriver with: /home/runner/.appium/node_modules/appium-uiautomator2-driver/node_modules/appium-chromedriver/chromedriver/linux/chromedriver_linux64_v113.0.5672.63 --port=33895 --adb-port=5037 --verbose
+[38;5;141m[4f78aa68][0m[38;5;131m[Chromedriver@12cc][0m Chromedriver version: 113.0.5672.63
+[38;5;141m[4f78aa68][0m[38;5;131m[Chromedriver@12cc][0m Starting W3C Chromedriver session with capabilities: {
+  "capabilities": {
+    "alwaysMatch": {
+      "goog:chromeOptions": {
+        "androidPackage": "com.android.chrome",
+        "androidDeviceSerial": "emulator-5554",
+        "args": [
+          "--use-fake-ui-for-media-stream",
+          "--disable-fre",
+          "--no-first-run"
+        ],
+        "w3c": true
+      },
+      "goog:loggingPrefs": {
+        "browser": "ALL"
+      }
+    }
+  }
+}
+[38;5;141m[4f78aa68][0m[38;5;131m[Chromedriver@12cc][0m Determined the downstream protocol as 'W3C'
+[38;5;141m[4f78aa68][0m[38;5;123m[BaseDriver][0m Unsubscribing bea1f082-ad6c-4455-9820-84c629aa3c55 from topic 'uiautomator2:sessionUdidClaimed'
+[38;5;141m[4f78aa68][0m[38;5;123m[BaseDriver][0m Subscribing bea1f082-ad6c-4455-9820-84c629aa3c55 to topic 'uiautomator2:sessionUdidClaimed'
+[38;5;141m[4f78aa68][0m[38;5;185m[AppiumDriver@47a5][0m New AndroidUiautomator2Driver session created successfully, session 4f78aa68-e1be-4006-8c22-29ece6b16412 added to master session list
+[38;5;86m[HTTP][0m <-- POST /session 200 17347 ms - 1400
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/contexts 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/contexts 200 104 ms - 35
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/context {"name":"CHROMIUM"}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/context 200 1 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/url {"url":"http://localhost:8540/quizzes/check.html"}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/url 200 941 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return ((c,k)=>{localStorage.setItem('quiz-who','x');localStorage.setItem('quiz-maker-mine',JSON.stringify([{code:c,key:k,title:'On a phone'}]))}).apply(null,arguments)","args":["HINAG","jvd8-cveu-tvp2"]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 299 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/url {"url":"http://localhost:8540/quizzes/run.html#HINAG-jvd8-cveu-tvp2"}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/url 200 1674 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (css=>[...document.querySelectorAll(css)].some(e=>e.offsetParent)).apply(null,arguments)","args":["[data-way=play]"]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 88 ms - 15
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (css=>[...document.querySelectorAll(css)].some(e=>e.offsetParent)).apply(null,arguments)","args":["[data-way=play]"]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 55 ms - 15
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (css=>[...document.querySelectorAll(css)].some(e=>e.offsetParent)).apply(null,arguments)","args":["[data-way=play]"]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 786 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 587 ms - 319728
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element {"using":"css selector","value":"[data-way=play]"}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element 200 63 ms - 153
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2B0ADAB44C7BD08DBD2BF0015EBB780E_element_101/click {}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2B0ADAB44C7BD08DBD2BF0015EBB780E_element_101/click 200 317 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element {"using":"css selector","value":"#next"}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element 200 134 ms - 151
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2B0ADAB44C7BD08DBD2BF0015EBB780E_element_49/click {}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2B0ADAB44C7BD08DBD2BF0015EBB780E_element_49/click 200 356 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (css=>[...document.querySelectorAll(css)].some(e=>e.offsetParent)).apply(null,arguments)","args":["#tname"]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 94 ms - 15
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (css=>[...document.querySelectorAll(css)].some(e=>e.offsetParent)).apply(null,arguments)","args":["#tname"]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 1106 ms - 15
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (css=>[...document.querySelectorAll(css)].some(e=>e.offsetParent)).apply(null,arguments)","args":["#tname"]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 404 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 343 ms - 179492
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element {"using":"css selector","value":"#tname"}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element 200 69 ms - 153
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_120/click {}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_120/click 200 533 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>{const v=visualViewport,top=v.offsetTop,end=top+v.height,o=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.trim();if(!t)continue;const r=document.createRange();r.selectNodeContents(n);const b=[...r.getClientRects()].find(b=>b.width>2&&b.height>2&&b.top>=top-4&&b.bottom<=end+4);if(!b)continue;const e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2-0);if(e&&(e.contains(n.parentElement)||n.parentElement.contains(e)))o.push(t)}const a=document.activeElement;return{text:o.join(' | '),up:innerHeight-v.height>120||screen.height-v.height>330&&/INPUT|TEXTAREA/.test(a?.tagName||''),on:a?.dataset?.r?a.dataset.r+'/'+a.dataset.q:a?.id||'',value:a?.value||'',h:Math.round(v.height),ih:innerHeight,cls:document.body.className,cams:document.querySelectorAll('video').length}}).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 141 ms - 418
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"mobile: isKeyboardShown","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 1527 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 544 ms - 211748
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>{const v=visualViewport,top=v.offsetTop,end=top+v.height,o=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.trim();if(!t)continue;const r=document.createRange();r.selectNodeContents(n);const b=[...r.getClientRects()].find(b=>b.width>2&&b.height>2&&b.top>=top-4&&b.bottom<=end+4);if(!b)continue;const e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2-0);if(e&&(e.contains(n.parentElement)||n.parentElement.contains(e)))o.push(t)}const a=document.activeElement;return{text:o.join(' | '),up:innerHeight-v.height>120||screen.height-v.height>330&&/INPUT|TEXTAREA/.test(a?.tagName||''),on:a?.dataset?.r?a.dataset.r+'/'+a.dataset.q:a?.id||'',value:a?.value||'',h:Math.round(v.height),ih:innerHeight,cls:document.body.className,cams:document.querySelectorAll('video').length}}).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 219 ms - 188
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>{const v=visualViewport,top=v.offsetTop,end=top+v.height,o=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.trim();if(!t)continue;const r=document.createRange();r.selectNodeContents(n);const b=[...r.getClientRects()].find(b=>b.width>2&&b.height>2&&b.top>=top-4&&b.bottom<=end+4);if(!b)continue;const e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2-0);if(e&&(e.contains(n.parentElement)||n.parentElement.contains(e)))o.push(t)}const a=document.activeElement;return{text:o.join(' | '),up:innerHeight-v.height>120||screen.height-v.height>330&&/INPUT|TEXTAREA/.test(a?.tagName||''),on:a?.dataset?.r?a.dataset.r+'/'+a.dataset.q:a?.id||'',value:a?.value||'',h:Math.round(v.height),ih:innerHeight,cls:document.body.className,cams:document.querySelectorAll('video').length}}).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 64 ms - 188
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>!!document.getElementById('in')?.offsetParent).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 116 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element {"using":"css selector","value":"#in"}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element 200 84 ms - 153
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_125/click {}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_125/click 200 1262 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>[...document.querySelectorAll('[data-c=on]')].some(e=>e.offsetParent)).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 371 ms - 15
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>{const v=visualViewport,top=v.offsetTop,end=top+v.height,o=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.trim();if(!t)continue;const r=document.createRange();r.selectNodeContents(n);const b=[...r.getClientRects()].find(b=>b.width>2&&b.height>2&&b.top>=top-4&&b.bottom<=end+4);if(!b)continue;const e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2-0);if(e&&(e.contains(n.parentElement)||n.parentElement.contains(e)))o.push(t)}const a=document.activeElement;return{text:o.join(' | '),up:innerHeight-v.height>120||screen.height-v.height>330&&/INPUT|TEXTAREA/.test(a?.tagName||''),on:a?.dataset?.r?a.dataset.r+'/'+a.dataset.q:a?.id||'',value:a?.value||'',h:Math.round(v.height),ih:innerHeight,cls:document.body.className,cams:document.querySelectorAll('video').length}}).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 78 ms - 322
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>({drawn:!!window.__drawn,own:[...document.querySelectorAll('.self video')].map(v=>({width:v.videoWidth,ready:v.readyState,paused:v.paused,tracks:v.srcObject?.getVideoTracks().map(t=>[t.readyState,t.muted,t.enabled]),shown:getComputedStyle(v).visibility+' '+getComputedStyle(v).opacity})),cls:document.querySelector('.self')?.className})).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 148 ms - 145
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 397 ms - 204868
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>!!document.querySelector('#auto [data-do=start]')?.offsetParent).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 120 ms - 15
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (re=>new RegExp(re,'i').test(document.getElementById('root')?.innerText.replace(/\\s+/g,' ')||'')&&document.getElementById('ctl')?.hidden!==false).apply(null,arguments)","args":["Round 1|Food"]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 80 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 386 ms - 204168
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (css=>[...document.querySelectorAll(css)].some(e=>e.offsetParent)).apply(null,arguments)","args":["#root input[data-r]"]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 68 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 400 ms - 204168
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element {"using":"css selector","value":"#root input[data-q=\"0\"]"}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element 200 481 ms - 153
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_192/click {}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_192/click 200 805 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>{const v=visualViewport,top=v.offsetTop,end=top+v.height,o=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.trim();if(!t)continue;const r=document.createRange();r.selectNodeContents(n);const b=[...r.getClientRects()].find(b=>b.width>2&&b.height>2&&b.top>=top-4&&b.bottom<=end+4);if(!b)continue;const e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2-0);if(e&&(e.contains(n.parentElement)||n.parentElement.contains(e)))o.push(t)}const a=document.activeElement;return{text:o.join(' | '),up:innerHeight-v.height>120||screen.height-v.height>330&&/INPUT|TEXTAREA/.test(a?.tagName||''),on:a?.dataset?.r?a.dataset.r+'/'+a.dataset.q:a?.id||'',value:a?.value||'',h:Math.round(v.height),ih:innerHeight,cls:document.body.className,cams:document.querySelectorAll('video').length}}).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 55 ms - 258
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 389 ms - 244416
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (c=>{const e=document.querySelector(c),b=e?.getBoundingClientRect(),v=visualViewport;return !!b&&b.top>=v.offsetTop-2&&b.bottom<=v.offsetTop+v.height+2}).apply(null,arguments)","args":["#root input[data-q=\"0\"]"]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 49 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>{const v=visualViewport,top=v.offsetTop,end=top+v.height,o=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.trim();if(!t)continue;const r=document.createRange();r.selectNodeContents(n);const b=[...r.getClientRects()].find(b=>b.width>2&&b.height>2&&b.top>=top-4&&b.bottom<=end+4);if(!b)continue;const e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2-0);if(e&&(e.contains(n.parentElement)||n.parentElement.contains(e)))o.push(t)}const a=document.activeElement;return{text:o.join(' | '),up:innerHeight-v.height>120||screen.height-v.height>330&&/INPUT|TEXTAREA/.test(a?.tagName||''),on:a?.dataset?.r?a.dataset.r+'/'+a.dataset.q:a?.id||'',value:a?.value||'',h:Math.round(v.height),ih:innerHeight,cls:document.body.className,cams:document.querySelectorAll('video').length}}).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 303 ms - 261
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>{const v=visualViewport,top=v.offsetTop,end=top+v.height,o=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.trim();if(!t)continue;const r=document.createRange();r.selectNodeContents(n);const b=[...r.getClientRects()].find(b=>b.width>2&&b.height>2&&b.top>=top-4&&b.bottom<=end+4);if(!b)continue;const e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2-0);if(e&&(e.contains(n.parentElement)||n.parentElement.contains(e)))o.push(t)}const a=document.activeElement;return{text:o.join(' | '),up:innerHeight-v.height>120||screen.height-v.height>330&&/INPUT|TEXTAREA/.test(a?.tagName||''),on:a?.dataset?.r?a.dataset.r+'/'+a.dataset.q:a?.id||'',value:a?.value||'',h:Math.round(v.height),ih:innerHeight,cls:document.body.className,cams:document.querySelectorAll('video').length}}).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 153 ms - 264
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (c=>document.querySelector(c)?.value).apply(null,arguments)","args":["#root input[data-q=\"0\"]"]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 44 ms - 18
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 506 ms - 247976
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element {"using":"css selector","value":"#root input[data-q=\"1\"]"}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element 200 110 ms - 153
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_202/click {}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_202/click 200 334 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>{const v=visualViewport,top=v.offsetTop,end=top+v.height,o=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.trim();if(!t)continue;const r=document.createRange();r.selectNodeContents(n);const b=[...r.getClientRects()].find(b=>b.width>2&&b.height>2&&b.top>=top-4&&b.bottom<=end+4);if(!b)continue;const e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2-0);if(e&&(e.contains(n.parentElement)||n.parentElement.contains(e)))o.push(t)}const a=document.activeElement;return{text:o.join(' | '),up:innerHeight-v.height>120||screen.height-v.height>330&&/INPUT|TEXTAREA/.test(a?.tagName||''),on:a?.dataset?.r?a.dataset.r+'/'+a.dataset.q:a?.id||'',value:a?.value||'',h:Math.round(v.height),ih:innerHeight,cls:document.body.className,cams:document.querySelectorAll('video').length}}).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 53 ms - 258
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 415 ms - 253644
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (c=>{const e=document.querySelector(c),b=e?.getBoundingClientRect(),v=visualViewport;return !!b&&b.top>=v.offsetTop-2&&b.bottom<=v.offsetTop+v.height+2}).apply(null,arguments)","args":["#root input[data-q=\"1\"]"]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 13 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>{const v=visualViewport,top=v.offsetTop,end=top+v.height,o=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.trim();if(!t)continue;const r=document.createRange();r.selectNodeContents(n);const b=[...r.getClientRects()].find(b=>b.width>2&&b.height>2&&b.top>=top-4&&b.bottom<=end+4);if(!b)continue;const e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2-0);if(e&&(e.contains(n.parentElement)||n.parentElement.contains(e)))o.push(t)}const a=document.activeElement;return{text:o.join(' | '),up:innerHeight-v.height>120||screen.height-v.height>330&&/INPUT|TEXTAREA/.test(a?.tagName||''),on:a?.dataset?.r?a.dataset.r+'/'+a.dataset.q:a?.id||'',value:a?.value||'',h:Math.round(v.height),ih:innerHeight,cls:document.body.className,cams:document.querySelectorAll('video').length}}).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 89 ms - 261
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>{const v=visualViewport,top=v.offsetTop,end=top+v.height,o=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.trim();if(!t)continue;const r=document.createRange();r.selectNodeContents(n);const b=[...r.getClientRects()].find(b=>b.width>2&&b.height>2&&b.top>=top-4&&b.bottom<=end+4);if(!b)continue;const e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2-0);if(e&&(e.contains(n.parentElement)||n.parentElement.contains(e)))o.push(t)}const a=document.activeElement;return{text:o.join(' | '),up:innerHeight-v.height>120||screen.height-v.height>330&&/INPUT|TEXTAREA/.test(a?.tagName||''),on:a?.dataset?.r?a.dataset.r+'/'+a.dataset.q:a?.id||'',value:a?.value||'',h:Math.round(v.height),ih:innerHeight,cls:document.body.className,cams:document.querySelectorAll('video').length}}).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 79 ms - 267
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (c=>document.querySelector(c)?.value).apply(null,arguments)","args":["#root input[data-q=\"1\"]"]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 53 ms - 21
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 356 ms - 267460
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>document.activeElement?.blur()).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 65 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 417 ms - 228244
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>[...document.querySelectorAll('#auto button')].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect();return[b.innerText.trim(),Math.round(r.left),Math.round(r.right),Math.round(r.top),Math.round(r.bottom)]})).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 127 ms - 114
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>[innerWidth,visualViewport.height]).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 56 ms - 33
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element {"using":"css selector","value":"#auto [data-do=pause]"}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element 200 60 ms - 153
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_217/click {}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_217/click 200 456 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 371 ms - 243364
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>[...document.querySelectorAll('#auto button')].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect();return[b.innerText.trim(),Math.round(r.left),Math.round(r.right),Math.round(r.top),Math.round(r.bottom)]})).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 58 ms - 117
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>[...document.querySelectorAll('#auto button')].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect();return[b.innerText.trim(),Math.round(r.left),Math.round(r.right),Math.round(r.top),Math.round(r.bottom)]})).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 55 ms - 117
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element {"using":"css selector","value":"#auto [data-do=pause]"}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element 200 53 ms - 153
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_218/click {}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_218/click 200 381 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element {"using":"css selector","value":"#auto [data-do=skip]"}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element 200 99 ms - 153
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_236/click {}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_236/click 200 437 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 447 ms - 221624
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element {"using":"css selector","value":"#auto [data-do=prev]"}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element 200 56 ms - 153
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_255/click {}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_255/click 200 438 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>{const v=visualViewport,top=v.offsetTop,end=top+v.height,o=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.trim();if(!t)continue;const r=document.createRange();r.selectNodeContents(n);const b=[...r.getClientRects()].find(b=>b.width>2&&b.height>2&&b.top>=top-4&&b.bottom<=end+4);if(!b)continue;const e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2-0);if(e&&(e.contains(n.parentElement)||n.parentElement.contains(e)))o.push(t)}const a=document.activeElement;return{text:o.join(' | '),up:innerHeight-v.height>120||screen.height-v.height>330&&/INPUT|TEXTAREA/.test(a?.tagName||''),on:a?.dataset?.r?a.dataset.r+'/'+a.dataset.q:a?.id||'',value:a?.value||'',h:Math.round(v.height),ih:innerHeight,cls:document.body.className,cams:document.querySelectorAll('video').length}}).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 74 ms - 263
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 340 ms - 188396
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>[...document.querySelectorAll('#auto button')].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect();return[b.innerText.trim(),Math.round(r.left),Math.round(r.right),Math.round(r.top),Math.round(r.bottom)]})).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 64 ms - 114
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>[...document.querySelectorAll('#auto button')].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect();return[b.innerText.trim(),Math.round(r.left),Math.round(r.right),Math.round(r.top),Math.round(r.bottom)]})).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 58 ms - 114
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element {"using":"css selector","value":"#auto [data-do=places]"}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element 200 65 ms - 153
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_262/click {}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_262/click 200 498 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 541 ms - 238092
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return ((src,a)=>{const w=document.querySelector('#ctl iframe').contentWindow;return w.eval('('+src+')').apply(null,a)}).apply(null,arguments)","args":["()=>/Final leaderboard/.test(document.getElementById('goto')?.innerText||'')",[]]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 64 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return ((src,a)=>{const w=document.querySelector('#ctl iframe').contentWindow;return w.eval('('+src+')').apply(null,a)}).apply(null,arguments)","args":["()=>{const b=document.getElementById('g-end');b.click()}",[]]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 41 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return ((src,a)=>{const w=document.querySelector('#ctl iframe').contentWindow;return w.eval('('+src+')').apply(null,a)}).apply(null,arguments)","args":["()=>document.getElementById('yes')?.click()",[]]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 389 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (re=>new RegExp(re,'i').test(document.getElementById('root')?.innerText.replace(/\\s+/g,' ')||'')&&document.getElementById('ctl')?.hidden!==false).apply(null,arguments)","args":["score|leader"]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 258 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 410 ms - 167264
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element {"using":"css selector","value":"#auto [data-do=places]"}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element 200 61 ms - 153
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_357/click {}
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Driver proxy active, passing request on via HTTP proxy
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/element/2D9DE84BABC379609DAF63CD9EE1E33E_element_357/click 200 684 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return ((src,a)=>{const w=document.querySelector('#ctl iframe').contentWindow;return w.eval('('+src+')').apply(null,a)}).apply(null,arguments)","args":["()=>document.getElementById('g-again').click()",[]]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 75 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 360 ms - 221144
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return ((src,a)=>{const w=document.querySelector('#ctl iframe').contentWindow;return w.eval('('+src+')').apply(null,a)}).apply(null,arguments)","args":["()=>document.getElementById('yes')?.click()",[]]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 309 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- GET /session/4f78aa68-e1be-4006-8c22-29ece6b16412/screenshot 200 405 ms - 221664
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>/Start the quiz/.test(document.getElementById('auto')?.innerText||'')).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 91 ms - 14
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync {"script":"return (()=>{const v=visualViewport,top=v.offsetTop,end=top+v.height,o=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.trim();if(!t)continue;const r=document.createRange();r.selectNodeContents(n);const b=[...r.getClientRects()].find(b=>b.width>2&&b.height>2&&b.top>=top-4&&b.bottom<=end+4);if(!b)continue;const e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2-0);if(e&&(e.contains(n.parentElement)||n.parentElement.contains(e)))o.push(t)}const a=document.activeElement;return{text:o.join(' | '),up:innerHeight-v.height>120||screen.height-v.height>330&&/INPUT|TEXTAREA/.test(a?.tagName||''),on:a?.dataset?.r?a.dataset.r+'/'+a.dataset.q:a?.id||'',value:a?.value||'',h:Math.round(v.height),ih:innerHeight,cls:document.body.className,cams:document.querySelectorAll('video').length}}).apply(null,arguments)","args":[]}
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- POST /session/4f78aa68-e1be-4006-8c22-29ece6b16412/execute/sync 200 82 ms - 312
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m --> DELETE /session/4f78aa68-e1be-4006-8c22-29ece6b16412 
+[38;5;141m[4f78aa68][0m[38;5;123m[BaseDriver][0m Unsubscribing bea1f082-ad6c-4455-9820-84c629aa3c55 from topic 'uiautomator2:sessionUdidClaimed'
+[38;5;141m[4f78aa68][0m[38;5;-96m[AndroidUiautomator2Driver@bea1][0m Restoring hidden api policy to the device default configuration
+[38;5;141m[4f78aa68][0m[38;5;185m[AppiumDriver@47a5][0m Removing session 4f78aa68-e1be-4006-8c22-29ece6b16412 from our master session list
+[38;5;141m[4f78aa68][0m[38;5;86m[HTTP][0m <-- DELETE /session/4f78aa68-e1be-4006-8c22-29ece6b16412 200 1220 ms - 14

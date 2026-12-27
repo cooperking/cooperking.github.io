@@ -1,0 +1,23 @@
+the phone can be worked after 17 seconds
+ok  a quiz is made
+the keyboard is up; the page has 783 of 783
+ok  the name: something can be seen above the keyboard
+ok  the name is typed
+its own picture: {"cls":"face self mate","drawn":true,"own":[{"paused":false,"ready":4,"shown":"visible 1","tracks":[["live",false,true]],"width":320}]}
+ok  question 1: something can be seen above the keyboard
+ok  question 1: the box is in sight
+ok  question 1: nothing disappears while typing Cyp
+ok  question 1: nothing disappears while typing rus
+ok  question 1: the answer is in its box
+ok  question 2: something can be seen above the keyboard
+ok  question 2: the box is in sight
+ok  question 2: nothing disappears while typing Chi
+ok  question 2: nothing disappears while typing ckpeas
+ok  question 2: the answer is in its box
+ok  at the foot: Back, Pause, Next and Go to…
+ok  and all of them in sight
+ok  it is held, with Carry on
+ok  Next and then Back stay in the quiz
+ok  Go to… lists the quiz
+ok  it can be started again
+All right
