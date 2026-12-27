@@ -48,6 +48,9 @@ A live quiz that several homes play at once. Someone makes it, everyone joins wi
 
 Players are only sent the screen being shown. Changes the editor hasn't sent yet are kept in the browser (`quiz-draft-CODE-role`) and merged in when the page next opens.
 
+
+Who looks after what, and how work is shared out and reviewed, is in `team/`: `TEAM.md`, `owners.json`, `BOARD.md` and `REVIEWS.md`. Read it before changing anything.
+
 ## Questions and rounds
 
 - A question has `t` its text, `a` its answer in words, `n` a note, `p` points, and `m` and `am`, a picture, sound or clip with the question and with the answer. `o` is 2 to 6 options, one of them the same as `a`; until there are two different ones and the right one is chosen, the editor keeps them in `mc`.

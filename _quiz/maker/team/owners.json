@@ -1,0 +1,23 @@
+{
+  "about": "Who owns which file. One owner for each; the first pattern that fits decides. tests: what an owner runs before a push that touches their files. python3 team/who.py FILE… says whose a file is and which tests go with it",
+  "owners": {
+    "playing": {"does": "The players' page: joining, answering, typing, the foot of the screen, My answers, cameras and sound as a player sees them",
+      "files": ["site/play.js", "site/play.css", "site/index.html", "site/front.js", "site/join.js", "site/join.css", "site/join.html", "site/back.js", "site/back.css", "site/call.js", "site/check.html", "site/size.js", "site/who.js", "site/stickers.js", "site/howto.js", "site/guide.js", "site/yours.js", "site/tries.js", "site/lately.*", "site/room.js", "site/room.css"],
+      "tests": ["keyboard.py", "sideways.py", "back.py", "maker.py", "room.py", "own.py"]},
+    "running": {"does": "Running a quiz: the controls, a quiz that runs itself, time, going back and forward, marks and scores, the running order",
+      "files": ["site/run.js", "site/run.css", "site/run.html", "site/union-run.js", "site/how.js", "site/how.css", "site/order.js", "site/coach.js", "site/stillopen.*", "site/door-run.js", "worker/self.js", "worker/controls.js", "worker/page.js"],
+      "tests": ["maker.py", "evening.mjs", "run.mjs", "itself.py", "hand.py", "own.py", "pause.py", "skip.py"]},
+    "television": {"does": "Televisions and the Fire TV app, the shows, music and effects",
+      "files": ["site/tv.js", "site/tv.css", "site/telly.*", "site/television.*", "site/show.js", "site/show.css", "site/shows.*", "site/sounds.js", "site/effects.js", "site/music-*", "site/soundcheck.mp4", "site/blank.*", "site/guide-tv*", "worker/telly.js", "worker/rooms.js", "music/*"],
+      "tests": ["tv.py 960x540", "room.py", "shows.py", "buzz.py"]},
+    "questions": {"does": "Every kind of question, how each looks, marking, and the ready-made questions",
+      "files": ["site/types*.js", "site/types*.css", "site/screens.js", "site/quiz.css", "site/library*", "site/pictures.json", "site/words.js", "site/seen.js", "site/asking.js", "site/been.js", "site/days.json", "worker/kinds.js", "worker/packs.js", "worker/young.js", "worker/would.js", "pictures/*", "carry.mjs"],
+      "tests": ["kinds.mjs", "library.mjs", "spelling.mjs", "marking.py", "parts.py", "turns.py", "together.py", "steps.py", "partner.py"]},
+    "making": {"does": "The home page, making and changing a quiz, games with friends, playing on your own, the league, results pages",
+      "files": ["site/home.*", "site/edit.*", "site/making.js", "site/anymake.js", "site/paste.js", "site/quizmasters.*", "site/any.*", "site/friends*", "site/games.js", "site/solo*", "site/alone.*", "site/league.*", "site/evenings.*", "site/union.js", "site/union.css", "site/story.js", "site/closing.js", "site/cut.js", "site/door*", "site/type*", "site/quick*", "site/guide*", "site/docs.*", "site/technical.html", "site/owner.html", "cut.src.js"],
+      "tests": ["makes.py", "quick.py", "friends.mjs", "friends.py", "league.py", "after.py", "docs.mjs"]},
+    "service": {"does": "The service, links and addresses, building, publishing, the proof that quizzes under way survive, and how long all that takes",
+      "files": ["worker/*", "move/*", "site/link.js", "build.py", "back.py", "fresh.js", "where.json", "README.md", "team/*", "tests/*"],
+      "tests": ["run.mjs", "links.py", "move.py", "people.py", "deploy.mjs"]}
+  }
+}

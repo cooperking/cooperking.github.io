@@ -33,3 +33,17 @@ important as if other views are added I don't want to keep getting this correcte
   collection's own page. Never because of what collections a film is in, its spine number, or any other mark on the film.
 - In the page this is `filmHouse()` and `pageHouse()` in `_grifflix/web/template.html`: a new house adds its page class to `HOUSECLS`
   and uses `filmHouse(it, ctx)` / `P.house`, never a membership test of its own.
+
+## Griffquiz (the quiz maker): how the work is organised
+
+John's arrangement (27 Dec 2026): "software developers each looking at and improving their own pieces of code. I want them to report back to
+project manager agents who will help them organise and they will themselves work as a committee for coordinating the work. The committe will
+themselves report back to a head agent and the head agent will report back to me." and "Every agent should have regular performance reviews
+to keep them on track."
+
+- Before changing anything in `_quiz/maker/`, read `_quiz/maker/team/TEAM.md` (who does what, how a job moves, how reviews are done),
+  `BOARD.md` (the jobs), `REVIEWS.md` and `owners.json` (who owns which file; `python3 _quiz/maker/team/who.py FILE` says which tests go with it).
+- The main conversation is the head agent. John hears from it alone, and it says so as each thing goes live.
+- Something John reports as broken goes live by itself as soon as it is proved, not with a batch.
+- Unlike the other parts of the site, the quiz maker has no draft: John asked for it to be published as it is ready (26 Dec 2026).
+- "Nothing that could cost me money." No passwords, keys, answers in plain words or people's names in the repository: it is public.
