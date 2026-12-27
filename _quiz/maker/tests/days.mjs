@@ -10,8 +10,9 @@ if(process.argv[2]){const r=run(process.argv[2],'--check');ok(r.status===0,'agai
 
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'days-')),make=(name,src)=>{const d=path.join(tmp,name,'site');fs.mkdirSync(d,{recursive:true});for(const f of fs.readdirSync(src))if(/\.(js|json)$/.test(f)&&!/^(cut|library-all)/.test(f))fs.copyFileSync(path.join(src,f),path.join(d,f));return path.join(tmp,name)};
 const pack=(d,p,f)=>{const file=path.join(d,'site',`library-${p}.json`),o=JSON.parse(fs.readFileSync(file,'utf8'));o.q=f(o.q);fs.writeFileSync(file,JSON.stringify(o))};
-let live=make('one',path.join(here,'site'));const all=[];
-for(const [i,at] of ['2026-12-30T09:00Z','2027-01-06T18:00Z','2027-01-10T06:00Z'].entries()){
+// The calendar begins on the Monday after the days that are kept already
+let live=make('one',path.join(here,'site'));const all=[],kept=JSON.parse(fs.readFileSync(path.join(here,'site','days.json'),'utf8')).to,on=(n,t='')=>iso(Date.parse(kept)+n*DAY)+t;
+for(const [i,at] of [on(3,'T09:00Z'),on(10,'T18:00Z'),on(14,'T06:00Z')].entries()){
   const next=make('v'+i,path.join(live,'site')),A=await open(live),to=lastDay(Date.parse(at)),week=from(iso(Date.parse(to)-6*DAY),7),asked=[...new Set(week.flatMap(d=>[...A.today(d),...A.small(d,1)]))].map(x=>A.BY.get(x)),plain=asked.filter(e=>!e.q.y&&e.q.a&&!e.q.f);
   // One question of this week is withdrawn, one is corrected, and there are forty new ones
   const [gone,fixed]=[plain[1],plain.find(e=>e.pack!==plain[1].pack&&!e.q.o)],text=fixed.q.t.replace(/\?$/,', do you think?'),id=q=>[...A.BY.values()].find(e=>JSON.stringify(e.q)===JSON.stringify(q))?.id;
@@ -25,5 +26,5 @@ for(const [i,at] of ['2026-12-30T09:00Z','2027-01-06T18:00Z','2027-01-10T06:00Z'
   for(const [d,l] of all)ok(B.today(d).join()===l,` ${d} is still what it was when it was played`);for(const d of week)all.push([d,B.today(d).join()]);live=next;
 }
 // What a stale file, or the wrong folder, comes to
-{const next=make('late',path.join(live,'site')),r=run(live,next,'--check','--at','2027-01-20T09:00Z');ok(r.status===1&&/ends on 2027-01-17/.test(r.stderr),'a file from the week before is refused: '+r.stderr.split('\n').filter(Boolean).pop());fs.writeFileSync(path.join(next,'site','days.json'),fs.readFileSync(path.join(next,'site','days.json'),'utf8').replace(/"ten":\["(.{4})(.{4})/,'"ten":["$2$1'));const q=run(live,next,'--check','--at','2027-01-10T06:00Z');ok(q.status===1&&/another order/.test(q.stderr),'and so is one day in another order');ok(run('/nowhere').status===1&&run(here).status===1,' and no version, or this one, to compare with')}
+{const next=make('late',path.join(live,'site')),r=run(live,next,'--check','--at',on(24,'T09:00Z'));ok(r.status===1&&r.stderr.includes('ends on '+on(21)),'a file from the week before is refused: '+r.stderr.split('\n').filter(Boolean).pop());fs.writeFileSync(path.join(next,'site','days.json'),fs.readFileSync(path.join(next,'site','days.json'),'utf8').replace(/"ten":\["(.{4})(.{4})/,'"ten":["$2$1'));const q=run(live,next,'--check','--at',on(14,'T06:00Z'));ok(q.status===1&&/another order/.test(q.stderr),'and so is one day in another order');ok(run('/nowhere').status===1&&run(here).status===1,' and no version, or this one, to compare with')}
 fs.rmSync(tmp,{recursive:true,force:true});console.log(`${n} checks, ${bad} failed`);process.exit(bad?1:0);

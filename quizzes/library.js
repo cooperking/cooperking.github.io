@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='a53bafa61a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='2172837e60'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('a53bafa61a'));
+if(q===l.search)l.replace(to('2172837e60'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Ready-made rounds and quizzes. Each pack is a file of its own, library-ID.json, fetched when it is chosen
@@ -25,14 +25,14 @@ const PACKS=[
 {id:'order',name:'Put them in order',line:'Smallest, oldest, hottest, furthest',who:'Good for talking over as a team.',mood:'all',n:58,mins:15,kinds:['order'],art:8,c:6},
 {id:'odd',name:'Odd one out',line:'Three go together and one doesn’t',who:'For any group.',mood:'all',n:63,mins:10,kinds:['odd'],art:14,c:4},
 {id:'match',name:'Matching pairs',line:'Geese and goslings, crisps and potato chips',who:'Good for talking over as a team.',mood:'all',n:58,mins:15,kinds:['pairs'],art:18,c:0},
-{id:'sort',name:'Which is which?',line:'Cheese or typeface? Pasta or composer?',who:'For any group, and quick.',mood:'all',n:59,mins:10,kinds:['sort'],art:14,c:1},
+{id:'sort',name:'Which is which?',line:'Cheese or typeface? Pasta or composer?',who:'For any group, and quick.',mood:'all',n:65,mins:10,kinds:['sort'],art:14,c:1},
 {id:'higher',name:'Higher or lower',line:'Is the next one higher or lower than the last?',who:'For any group, and quick.',mood:'all',n:56,mins:20,kinds:['higher'],art:8,c:5},
 {id:'list',name:'Name as many as you can',line:'Planets, reindeer, signs and the seven wonders',who:'Good for talking over as a team.',mood:'all',n:59,mins:20,kinds:['list'],art:4,c:7},
 {id:'vowels',name:'Missing vowels',line:'Work out the words from what’s left',who:'For anyone who likes word games.',mood:'all',n:18,mins:10,kinds:['vowels'],art:7,c:3},
 {id:'initials',name:'7 D in a W',line:'Every letter stands for a word',who:'For anyone who likes word games.',mood:'all',n:20,mins:10,kinds:['first'],art:7,c:6},
 {id:'jumble',name:'Anagrams',line:'One word hidden in another, and a small clue',who:'For anyone who likes word games.',mood:'all',n:23,mins:10,kinds:['jumble'],art:14,c:2},
 {id:'clues',name:'Who or what am I?',line:'Four clues, from hard to easy',who:'The sooner you know, the better.',mood:'all',n:60,mins:20,kinds:['clues'],art:14,c:5},
-{id:'first',name:'Older than you think',line:'Tins, matches and a very long-lived hotel',who:'So surprising that anyone can win.',mood:'all',n:58,mins:10,kinds:['choice','number','truth'],art:19,c:7,show:'each'},
+{id:'first',name:'Older than you think',line:'Tins, matches and a very long-lived hotel',who:'So surprising that anyone can win.',mood:'all',n:67,mins:10,kinds:['choice','number','truth'],art:19,c:7,show:'each'},
 {id:'zoo',name:'Animal kingdom',line:'Trunks, stripes and prickles',who:'For children from about five.',mood:'kids',n:32,mins:10,kinds:['choice','truth'],art:13,c:0,show:'each'},
 {id:'little',name:'For the smallest',line:'Socks, snowmen and a carrot nobody wears',who:'For children under eight.',mood:'kids',n:254,mins:10,kinds:['choice','odd','truth','sort','order'],art:17,c:3,show:'each'},
 {id:'school',name:'Out of school',line:'Wolves, snowflakes, sums and the Sun',who:'For children from about six.',mood:'kids',n:138,mins:10,kinds:['choice','text','truth','pairs','order','odd','sort'],art:15,c:1,show:'each'},
@@ -75,7 +75,7 @@ const got=new Map();
 function load(id){
   const p=PACKS.find(p=>p.id===id);if(!p)return Promise.reject(new Error('no pack '+id));
   if(!got.has(id)){
-    const w=fetch(`library-${id}.json?v=a53bafa61a`).then(r=>{if(!r.ok)throw new Error('pack '+r.status);return r.json()}).then(o=>o.q.filter(q=>!q.y||known(q.y)));
+    const w=fetch(`library-${id}.json?v=2172837e60`).then(r=>{if(!r.ok)throw new Error('pack '+r.status);return r.json()}).then(o=>o.q.filter(q=>!q.y||known(q.y)));
     got.set(id,w);w.catch(()=>got.delete(id));
   }
   return got.get(id).then(q=>({...p,q:copy(q).map(q=>({...q,pk:id}))}));
@@ -99,7 +99,7 @@ async function other(q,have){
 // The round a question came from, as it is there: nothing for one that somebody wrote or has changed
 let index;
 async function packOf(q){
-  index??=fetch('library-all.json?v=a53bafa61a').then(r=>r.json()).then(o=>new Map(Object.entries(o).flatMap(([id,l])=>l.map(x=>[QZ.qid(x),id])))).catch(()=>{index=undefined;return new Map()});
+  index??=fetch('library-all.json?v=2172837e60').then(r=>r.json()).then(o=>new Map(Object.entries(o).flatMap(([id,l])=>l.map(x=>[QZ.qid(x),id])))).catch(()=>{index=undefined;return new Map()});
   return(await index).get(QZ.qid(q))||'';
 }
 const kindIn=q=>q.y||(q.o?'choice':'text');

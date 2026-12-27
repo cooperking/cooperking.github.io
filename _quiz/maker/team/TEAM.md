@@ -41,6 +41,14 @@ At the end of every round, in `REVIEWS.md`: each manager reviews their developer
 
 Each review ends with one thing to do differently, and the next review begins by saying whether it was done. The same thing missed twice: the brief is rewritten, or the area goes to somebody else. The head agent is reviewed too, by the committee.
 
+## John and the head agent
+
+John, 27 December 2026: "we also need to do performance reviews, regular catch-ups and generally have an understanding that we are on the same page for ambitions of what we are producing and the future of this work".
+
+- After each round of work, a catch-up: what went live, what didn't, what he is asked to decide. Short.
+- Every Sunday, a longer one: he reviews the head agent by the same four measures, and what comes next is agreed. It is written in `REVIEWS.md`.
+- `AMBITION.md` says what is being made and for whom: his words, kept apart from what is only inferred. Every brief is held against it, and it changes only when he says so.
+
 ## What everybody keeps to
 
 - John talks to the head agent only. Nobody else asks him anything, and nobody sends, buys, publishes or changes an account.

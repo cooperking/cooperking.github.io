@@ -15,7 +15,9 @@ GO=STEP==('back' if new else 'moved');AS_NEW=new or STEP=='moved'
 # The address that people are given at both: on every screen, in every link and on paper
 GIVEN=OLD if STEP=='back' else NEW
 # What is published has to carry the days that have begun, up to the Sunday of the week it is anywhere in the world a few hours from now: carry.mjs puts them in days.json. QUIZ_PUBLISHED: these are the files of a version that has been through this already
-if not dev and not os.environ.get('QUIZ_PUBLISHED'):
+# A copy for tests is a clone of the hub, with its .git beside this file, in a folder that isn't _quiz, building the new address's pages inside itself. Anything else counts as published
+COPY=new and os.path.exists(os.path.join(here,'.git')) and '_quiz' not in here.split(os.sep) and os.path.abspath(new).startswith(here+os.sep)
+if not dev and not COPY and not os.environ.get('QUIZ_PUBLISHED'):
     d=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=20)).date();d+=datetime.timedelta(6-d.weekday());to=json.load(open(os.path.join(src,'days.json'),encoding='utf-8'))['to']
     if to<d.isoformat():sys.exit(f'THE DAYS WERE NOT CARRIED OVER. days.json ends on {to}, and {d} may have begun before this is published. Run: node carry.mjs LIVE, with the maker folder of the version that is published')
 h=hashlib.sha256()
