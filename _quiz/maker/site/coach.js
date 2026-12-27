@@ -55,7 +55,7 @@ const LESSON=[
   ['Reveal the answer, and read it out.','next',s=>s.t==='answers'&&s.shown],
   ['On to the second answer. Reveal it too.','next',s=>s.t==='answers'&&s.i===1&&s.shown],
   ['Right answers are ticked for you. The yellow one is for you to decide. Press ✓, ½ or ✗.','.chk',s=>s.marked||s.t==='scores'],
-  ['Lost your place? Press Running order. It lists every screen. Then close it.','jump',s=>s.went],
+  ['Lost your place? Press Go to…. It lists every part of the quiz. Then close it.','jump',s=>s.went],
   ['Go on to the scores, and show them.','next',s=>s.lead]
 ];
 let at=0,seen=-1;

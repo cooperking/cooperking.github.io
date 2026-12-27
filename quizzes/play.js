@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='15e88304a7'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='a53bafa61a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('15e88304a7'));
+if(q===l.search)l.replace(to('a53bafa61a'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -17,7 +17,7 @@ let ready_=false;const where=k=>F?.guest()&&/^quiz-(team|place|answers)-/.test(k
 
 let U=null,F=null,D=null,A=null,W=null,R=null;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=15e88304a7';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=a53bafa61a';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -1040,17 +1040,19 @@ function goNow(){if(joined&&starting()&&run?.at==='hold'&&run.ready){try{session
 let since=0;
 function autoBar(){
   const e=$('auto'),r=run,b=(k,t,c='')=>`<button type="button" data-do="${k}" class="${c}">${t}</button>`;let h='',c='';
+  // What moves the quiz: back a screen, stop and go on, on a screen, and to any part of it. n: the seconds until it goes on by itself
+  const four=(p,n,mine)=>`${b('prev','Back')}${b('pause',p?'Carry on':'Pause',p?'go':'')}${b('skip','Next',!p&&mine?'go':'')}<span aria-hidden="true">${p||!n?'':n>90?`in ${Math.ceil(n/60)} min`:`in ${n}`}</span>${b('places','Go to…')}`;
   const by=selfrun===2&&frame&&!['hold','board'].includes(frame.k);
   if((joined||by&&frame.paused)&&$('ctl').hidden&&(hosts()&&frame_()||by&&!TV&&!preview&&as&&(as==='main'||as===who))){
     const p=by?!!frame.paused:r?.paused;
     if(!r?.ready&&!by)h='<span>Opening the quiz…</span>';
-    else if(!r?.ready)h=`<span>${p?'Paused':'Running itself'}</span>${b('pause',p?'Carry on':'Pause',p?'go':'')}${b('skip','Skip')}`;
+    else if(!r?.ready){c='four';h=four(p)}
     else if(r.at==='hold'&&r.mix){c='full';h=`<span>Once everybody’s here, mix the teams.</span>${b('start','Mix the teams','go')}`}
     else if(r.at==='hold'){c='full';h=`<span>${r.serves?'Start when you like. It goes on by itself, even with your phone asleep.':'The quiz runs from this page. Close it, or let the screen go off, and it waits for you.'}</span>${b('start','Start the quiz','go')}`}
     else if(r.at==='brk'){c='full';h=`<span>Players see the holding page</span>${b('back','Carry on','go')}`}
     else if(r.at==='board'){c='full';h=mine_?'':`${nearCard(r.near)}<span>That’s the quiz</span>${r.mark?b('mark',`Mark ${r.mark}`):''}${frame?.k==='board'&&U?.page?.()?b('open','The next quiz'):b('results','See the results','go')}`}
     else if(r.who&&!by){c='full';h=`<span>${esc(held?`It’s ${whose_(`${r.who}’s`)} turn`:`Waiting for ${r.who}. Open the controls to run it yourself`)}</span>`}
-    else if(r.on||by)h=nearCard(r.near)+`<span>${esc(p?'Paused':r.say||'Running itself')}</span>${r.mark?b('mark',`Mark ${r.mark}`):''}${b('pause',p?'Carry on':'Pause',p?'go':'')}${b('skip','Skip')}`;
+    else if(r.on||by){c='four';h=nearCard(r.near)+four(p,r.n,r.say==='Waiting for you')+(r.mark?b('mark',`${r.mark} ${r.mark===1?'answer':'answers'} to mark`,'wide'):'')}
   }
   // Everybody else is told when the page that runs the quiz has gone quiet
   else if(selfrun===1&&!held&&joined&&!preview&&!as&&frame&&!['hold','board','win'].includes(frame.k)){if(!since)since=Date.now();if(Date.now()-since>3500){c='quiet';h='<span role="status">The quiz has stopped for a moment: the screen it runs from is away. It goes on when that’s back.</span>'}else setTimeout(autoBar,3600)}
@@ -1066,19 +1068,22 @@ function autoBar(){
 const few_=a=>{const l=a.split(' / ');return l.length>3?`${l.slice(0,3).join(', ')} and others`:a};
 const nearCard=n=>{const f=frame;if(!n||!f||f.paused||!(f.k==='q'?f.ans:['board','card','title','list','interval','note'].includes(f.k)))return'';
   return`<div class="near"><p><b>${n.h||`“${esc(n.v)}”`}</b> from ${esc(n.n)}${n.a?`. The answer: ${esc(few_(n.a))}`:''}</p>${[[0,'✓','Right'],[1,'½','Half right'],[2,'✗','Wrong']].map(([i,t,w])=>`<button type="button" data-near="${i}" data-k="${n.r}/${n.q}" aria-label="${w}: ${esc(n.v||'picture')}">${t}</button>`).join('')}</div>`};
-// Pause, Carry on and Skip, where the service runs the quiz: it is asked by this page itself
+// Back, Pause, Carry on and Next, where the service runs the quiz: it is asked by this page itself
 function steered(k){if(k==='pause')paused_=!frame?.paused;if(ws?.readyState===1)ws.send(JSON.stringify({steer:{do:k,...(k==='pause'?{v:!frame?.paused}:{})}}));else U?.say('No connection just now. Try again in a moment')}
 // Whoever made the quiz and plays can have the questions they wrote count as well, from the question itself
 document.addEventListener('click',e=>{if(e.target.id!=='counts')return;tellFrame({do:'count'});e.target.hidden=true;U?.say('Your own questions count now')});
 // Whether whoever has this page may end a pause
 const steers_=()=>selfrun===2&&!!frame?.paused&&!TV&&!preview&&!!as&&(as==='main'||as===who);
+// The list of all the parts of the quiz is the controls' own, and opens as soon as they are there
+let placing=false;const lists_=()=>{if(placing&&run?.ready){placing=false;tellFrame({do:'places'})}};
 $('auto').onclick=e=>{
   const j=e.target.closest('[data-near]');if(j&&run?.near){const n=run.near,i=+j.dataset.near,o={r:n.r,q:n.q,ids:n.ids};run={...run,near:null};autoBar();tellFrame({do:'judge',...o,m:n.m[i]});return U?.say(`${n.v?`“${n.v}”`:n.n}: ${['right','half right','wrong'][i]}`,'Undo',()=>tellFrame({do:'judge',...o,m:null}))}
   const k=e.target.closest('[data-do]')?.dataset.do;if(!k)return;if(k==='open'){controls(true);return tellFrame({do:'following'})}
-  if((k==='pause'||k==='skip')&&selfrun===2&&as)return steered(k);
+  if(['pause','skip','prev'].includes(k)&&selfrun===2&&as)return steered(k);
+  if(k==='places'){placing=true;controls(true);return lists_()}
   if(k==='mark'||k==='results')controls(true);tellFrame({do:k});
 };
-addEventListener('message',e=>{if(e.origin===location.origin&&e.source===$('ctl').querySelector('iframe')?.contentWindow&&e.data&&'running'in e.data){const was=running;running=!!e.data.running;if(e.data.run)run=e.data.run;if(was&&!running&&$('ctl').hidden&&!hosts()){stalled=true;mineBar()}if(!running&&!hosts()&&$('ctl').hidden)frame_()?.remove();autoBar();goNow()}if(e.origin===location.origin&&e.source===frame_()?.contentWindow&&e.data){if(e.data.open)controls(true);if(e.data.shut)controls(false)}});
+addEventListener('message',e=>{if(e.origin===location.origin&&e.source===$('ctl').querySelector('iframe')?.contentWindow&&e.data&&'running'in e.data){const was=running;running=!!e.data.running;if(e.data.run)run=e.data.run;lists_();if(was&&!running&&$('ctl').hidden&&!hosts()){stalled=true;mineBar()}if(!running&&!hosts()&&$('ctl').hidden)frame_()?.remove();autoBar();goNow()}if(e.origin===location.origin&&e.source===frame_()?.contentWindow&&e.data){if(e.data.open)controls(true);if(e.data.shut)controls(false)}});
 function controls(open){
   if(open===!$('ctl').hidden)return;stalled=false;
   $('ctl').hidden=!open;document.body.classList.toggle('ctl',open);
@@ -1387,7 +1392,7 @@ $('save').onclick=async()=>{
 const view_=window.visualViewport;
 function typingRoom(){
   const t=['INPUT','TEXTAREA'].includes(document.activeElement?.tagName),up=t&&view_.scale<1.05&&innerHeight-view_.height>110,c=document.body.classList;
-  document.documentElement.style.setProperty('--room',up?view_.height+'px':'100%');if(c.contains('kb')!==up)c.toggle('kb',up);
+  document.documentElement.style.setProperty('--room',up?view_.height+'px':'100%');if(c.contains('kb')!==up){c.toggle('kb',up);if(!up&&scrollY)scrollTo(0,0)}
   if(up){if(scrollY||view_.offsetTop)scrollTo(0,0);if(!document.activeElement.closest('#sheet.one'))document.activeElement.scrollIntoView({block:'center'})}
 }
 if(view_&&!TV){view_.addEventListener('resize',typingRoom);view_.addEventListener('scroll',()=>{if(document.body.classList.contains('kb')&&view_.offsetTop)scrollTo(0,0)});document.addEventListener('focusout',()=>setTimeout(typingRoom,250))}

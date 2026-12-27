@@ -55,14 +55,14 @@ def play_here(b,label,phone=True,others=0,holly=False):
     ok(True,'and the quiz begins');until(x,"()=>/Pause/.test(document.querySelector('#auto').innerText)",'Pause and Skip');ok(x.locator('#ctl').is_hidden() and x.locator('#ctl iframe').count()==1,'with the controls out of sight');shot(x,label+'-question')
     f=x.locator(':is(#root,#sheet) input[data-r]:visible').first;f.fill('Cyprus');f.press('Enter');until(x,"()=>[...document.querySelectorAll('.af i')].some(e=>e.textContent==='In')",'the answer is in');ok(all(e.bounding_box()['height']>=44 for e in x.locator('#auto button').all()),'the buttons are large enough to press')
     # Paused, then on
-    x.click('#auto [data-do=pause]');until(x,"()=>/Paused/.test(document.querySelector('#auto').innerText)",'paused');q=x.evaluate(UP);x.wait_for_timeout(5000);ok(x.evaluate(UP)==q and not x.locator('.ans.on:visible').count(),'Pause holds it');x.click('#auto [data-do=pause]')
+    x.click('#auto [data-do=pause]');until(x,"()=>/Carry on/.test(document.querySelector('#auto').innerText)",'paused');q=x.evaluate(UP);x.wait_for_timeout(5000);ok(x.evaluate(UP)==q and not x.locator('.ans.on:visible').count(),'Pause holds it');x.click('#auto [data-do=pause]')
     if G:
         for g in G:f=g.locator(':is(#root,#sheet) input[data-r]:visible').first;f.fill('Greece');f.press('Enter')
     if H:f=H.locator(':is(#root,#sheet) input[data-r]:visible').first;f.fill('Cyprus');f.press('Enter')
     until(x,"()=>/Right/.test(document.querySelector('.mine')?.innerText||'')",'the answer comes by itself, with how he did');shot(x,label+'-answer')
     x.click('#auto [data-do=skip]');until(x,"()=>/hummus/.test(document.querySelector('#root').innerText)",'Skip goes on')
     # A reload: the quiz goes on before anything is pressed
-    x.reload();x.wait_for_selector('#in',state='visible');until(x,"()=>document.querySelector('#ctl iframe')",'the controls are back after a reload');x.click('#in',force=True);until(x,"()=>/Next step|Paused/.test(document.querySelector('#auto').innerText)",'and Pause and Skip');ok('hummus' in x.evaluate(UP) or 'tofu' in x.evaluate(UP),'at the same place',x.evaluate(UP))
+    x.reload();x.wait_for_selector('#in',state='visible');until(x,"()=>document.querySelector('#ctl iframe')",'the controls are back after a reload');x.click('#in',force=True);until(x,"()=>/Go to…/.test(document.querySelector('#auto').innerText)",'and Back, Pause, Next and Go to…');ok('hummus' in x.evaluate(UP) or 'tofu' in x.evaluate(UP),'at the same place',x.evaluate(UP))
     # Asleep for a while, as when the screen goes off
     until(x,"()=>/tofu/.test(document.querySelector('#root').innerText)&&document.querySelector(':is(#root,#sheet) input[data-r]')?.offsetParent",'the third question');x.wait_for_timeout(3000)
     def hide(on):

@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='15e88304a7'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='a53bafa61a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('15e88304a7'));
+if(q===l.search)l.replace(to('a53bafa61a'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // On a player's page: one line that says what to do now, and "How do I…?", which answers for the moment the player is in.
@@ -25,7 +25,7 @@ function line(s){
   if(s.screen&&s.tv&&s.phones&&(s.k==='hold'||['title','all'].includes(s.k)&&(s.boxes||s.can)))return s.k==='hold'?'':`Answer on your phones${here}`;
   if(s.tv&&s.able&&s.k==='hold')return'You answer here, with the remote. Arrows move, OK chooses.';
   if(s.k==='title'&&s.boxes&&s.read&&(s.able||s.paper))return`${s.read.i>=0?`Listen: the quizmaster is reading out question ${s.read.i+1}.`:'Listen: the quizmaster is reading out the questions.'} ${s.left===0?'All your answers are in.':`Type each answer beside its number.${s.tv?' OK brings up the letters.':''}`}`;
-  if(s.k==='title'&&s.boxes&&s.able)return s.left===0?'Your answers are all in. You can still change them.':`Type each answer beside its number.${s.tv?' OK brings up the letters.':''}`;
+  if(s.k==='title'&&s.boxes&&s.able&&s.can)return s.left===0?'Your answers are all in. You can still change them.':`Type each answer beside its number.${s.tv?' OK brings up the letters.':''}`;
   if(s.k==='all'&&s.able&&s.can)return s.left===0?'Your answers are all in. You can still change them.':`Answer under each question.${s.tv?' OK in a box brings up the letters.':''}`;
   if(s.able&&s.owed&&!s.last&&s.k!=='q')return left(s);
   if(s.k!=='q'||s.ans)return'';

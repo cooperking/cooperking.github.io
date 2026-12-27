@@ -868,6 +868,7 @@ export class Quiz extends DurableObject {
     const s = this.store, role = me.host ? me.role : me.as, y = await s.get('sync'), quiz = await s.get('quiz'); if (!role || !m || typeof m.do !== 'string' || (role !== 'main' && role !== (y?.who || 'main'))) return;
     await this.runs(); if (!this.self) return; const n = said((role === 'main' ? quiz.me : (await s.get('masters') || []).find(x => x.id === role)?.n) || me.n || (await s.get('teams') || []).find(t => t.id === me.team)?.n, 40);
     if (m.do === 'reading') return this.self.reading(+m.v || 0);
+    if (m.do === 'goto' && Number.isInteger(m.v?.p) && Number.isInteger(m.v.i) && m.v.p >= 0 && m.v.i >= 0) return this.self.steer('goto', m.v.p, m.v.i);
     if (['pause', 'skip', 'next', 'prev', 'peek', 'reveal', 'right', 'wrong'].includes(m.do)) this.self.steer(m.do, ...(m.do === 'pause' ? [!!m.v, n] : []));
   }
 
