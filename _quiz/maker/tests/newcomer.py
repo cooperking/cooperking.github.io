@@ -1,4 +1,4 @@
-# Somebody new, on one phone, by invitation: makes a quiz, and loses nothing on the way. python3 maker/tests/newcomer.py [lost|named|empty|done|form|first|begin|again|middle|tidy|kept]
+# Somebody new, on one phone, by invitation: makes a quiz, and loses nothing on the way. python3 maker/tests/newcomer.py [lost|named|empty|done|form|first|begin|again|middle|tidy|kept|young]
 # QUIZ_KIT: the folder with kit.py. MAILS: the file that keeps the mail. SHOTS: where to put pictures
 import sys,os,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
@@ -153,10 +153,16 @@ def kept(b):
         code,key=newquiz(**{**QS,'title':'Half begun','plays':False,'rounds':[{**R('rnd00001','',0,[]),**has}]});mine[0]={'code':code,'key':key,'title':'Half begun'};x.goto(B+'check.html');x.evaluate("l=>localStorage.setItem('quiz-maker-mine',JSON.stringify(l))",mine);x.goto(B+f'edit.html?at=rnd00001#{code}-{key}');x.wait_for_selector('#mine_');x.tap('#mine_');x.tap('#dlg [data-mq="0"]');x.locator('#dlg [data-tr="0"]').check();x.tap('#yes');x.wait_for_function("()=>!document.getElementById('dlg').open");x.wait_for_timeout(300);r=quiz(x)['rounds'][0];ok(there(r) and [q['t'] for q in r['q'] if q['t']]==[q for q,_ in OWN],f'questions from another quiz come beside {w}',r)
     # A quiz with nothing in it takes the plan's rounds, and an empty round the whole of another
     code,key=newquiz(**{**QS,'title':'Empty','plays':False,'rounds':[R('rnd00001','',0,[])]});mine[0]={'code':code,'key':key,'title':'Empty'};x.goto(B+'check.html');x.evaluate("l=>localStorage.setItem('quiz-maker-mine',JSON.stringify(l))",mine);x.goto(B+f'edit.html?at=how#{code}-{key}');x.wait_for_selector('#idea');x.tap('#idea');x.tap('#dlg [data-plan=media]') if x.locator('#dlg [data-plan=media]').count() else None;x.wait_for_timeout(300);r=quiz(x)['rounds'];ok([y['name'] for y in r]==['Music round','Picture round'],'one with nothing in it takes the rounds of the plan',[y['name'] for y in r]);x.tap('#idea');x.tap('#dlg [data-plan=work]');x.wait_for_timeout(300);r=quiz(x)['rounds'];ok(len(r)==2,'as they have names, they stay with the next',[y['name'] for y in r]);x.context.close()
+def young(b):
+    "A quiz for children: the plan marks it, How it's played says so, and typed messages can't be had while it is marked"
+    x=new(b,'kids');x.wait_for_selector('#mplay',state='visible');made(x);z=quiz(x);ok(z.get('young') is True and z['chat'] is False,'Something for children is marked, and has no typed messages',z.get('young'),z.get('chat'))
+    x.tap('.sets_ [data-to=how]');x.wait_for_selector('[data-f=young]');t=x.locator('label:has([data-f=young])').inner_text();x.locator('[data-f=young]').scroll_into_view_if_needed();shot(x,'young');ok(x.locator('[data-f=young]').is_checked() and 'Nobody can send typed messages' in t and 'Names, team names and answers are still shown' in t,'How it’s played says so, and what is still shown',t);x.tap('#more summary');ok(not x.locator('[data-f=chat]').count(),'and doesn’t offer them')
+    x.locator('label:has([data-f=young])').tap();x.wait_for_selector('[data-f=chat]',state='attached');z=quiz(x);ok('young' not in z and z['chat'] is False and not x.locator('[data-f=chat]').is_checked(),'unmarked, they are offered and still off',z.get('young'),z.get('chat'));x.locator('label:has([data-f=young])').tap();x.wait_for_timeout(300);x.tap('#idea');x.tap('#dlg [data-plan=work]');x.wait_for_timeout(400);z=quiz(x);ok(z.get('young') is True and z['chat'] is False and z['sides']=='people','marked, and set up for an office, it is still for children',z.get('young'),z.get('chat'))
+    x.context.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
         b=engine.launch(pw,args=CAMS)
-        for n,f in (('lost',lost),('named',named),('empty',empty),('done',done),('form',form),('first',first),('begin',begin),('again',again),('middle',middle),('tidy',tidy),('kept',kept)):
+        for n,f in (('lost',lost),('named',named),('empty',empty),('done',done),('form',form),('first',first),('begin',begin),('again',again),('middle',middle),('tidy',tidy),('kept',kept),('young',young)):
             if only not in n:continue
             try:f(b)
             except Exception as e:ok(False,n+' stopped',str(e)[:700])

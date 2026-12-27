@@ -1,0 +1,14 @@
+// A quiz for children has no typed messages: begun as one, set up as something else, copied, played again and made anew. node maker/tests/young.mjs
+import fs from 'node:fs';import path from 'node:path';import vm from 'node:vm';import {fileURLToPath} from 'node:url';
+const S=path.join(path.dirname(fileURLToPath(import.meta.url)),'../site/'),el=()=>({style:{},classList:{add(){},toggle(){}},append(){},setAttribute(){}}),p={console,URL,Math,Date,JSON,Intl,setTimeout,clearTimeout,setInterval(){},crypto,location:{hash:'',search:'',href:'http://x/'},URLSearchParams,navigator:{},matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(){},localStorage:{getItem:()=>null,setItem(){}},sessionStorage:{getItem:()=>null},document:{addEventListener(){},querySelectorAll:()=>[],querySelector:()=>null,getElementById:()=>null,createElement:el,documentElement:el(),head:el(),body:el()}};
+p.window=p;p.globalThis=p;vm.createContext(p);for(const f of ['screens.js','types.js','types-think.js','types-party.js','order.js','making.js'])vm.runInContext(fs.readFileSync(S+f,'utf8'),p,{filename:f});
+const {QZ}=p,M=QZ.make,copy=o=>JSON.parse(JSON.stringify(o));let bad=0,n=0;const ok=(v,t,...m)=>{n++;console.log(v?'ok ':'NO ',t,...(v?[]:m.map(x=>JSON.stringify(x))));if(!v)bad++},safe=z=>z.young===true&&z.chat===false;
+const kids=()=>M.begin('kids','Children’s quiz','summer',null,true);ok(safe(kids()),'Something for children is for children, with no typed messages',kids().young,kids().chat);
+for(const q of M.PLANS.filter(q=>q.id!=='kids')){const z=M.begin(q.id,'A quiz',q.look);ok(!('young' in z),`${q.name}: isn’t marked by itself`,z.young);const y=M.settle(kids(),q);ok(safe(y),`a children’s quiz set up as “${q.name}” stays one`,y.young,y.chat)}
+{const z=M.settle(M.begin('night','A quiz','pub'),M.PLANS.find(q=>q.id==='kids'));ok(safe(z),'one set up as Something for children becomes one',z.young,z.chat)}
+{const z=M.forYoung(M.begin('night','A quiz','pub'),true);ok(safe(z),'marked by hand');M.forYoung(z,false);ok(!('young' in z)&&z.chat===false,'unmarked, messages stay off until somebody turns them on',z.young,z.chat)}
+const full=()=>{const z=kids();z.rounds=[{...QZ.blankR(0),id:'a',q:[{t:'Q',a:'x',n:'',p:1}]},{...QZ.blankR(1),id:'b',by:'nia',q:[{t:'R',a:'y',n:'',p:1}]}];return z};
+ok(safe(M.again(full(),'main','Again')),'a copy, and playing it again');ok(safe(M.again(full(),'nia','Nia’s')),'a copy that another quizmaster makes of their round',M.again(full(),'nia','x').young);
+{QZ.library={packOf:async()=>null,other:async()=>null};const z=await M.sameAgain(full(),'Next');ok(safe(z),'the same again, with new questions',z.young,z.chat)}
+{const z={...M.begin('night','Old','pub')};delete z.chat;ok(!('young' in M.again(copy(z),'main','x'))&&M.again(copy(z),'main','x').chat===undefined,'a quiz from before, or for anybody, is as it was')}
+console.log(bad?`${bad} of ${n} FAILED`:`All ${n} passed`);process.exit(bad?1:0);

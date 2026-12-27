@@ -72,7 +72,7 @@ async function fill(to,quiz,get,say){
 // A quiz with only the person's own rounds, ready to use again
 function again(quiz,role,title){
   const rounds=quiz.rounds.filter(r=>(r.by||'main')===role&&!r.hid&&!r.spot).map(r=>({...r,by:undefined,was:undefined})),b=QZ.blank(title,quiz.theme),z=JSON.parse(JSON.stringify({...(role==='main'?quiz:b),title,theme:quiz.theme,rounds}));
-  delete z.when;if(z.order)z.order=z.order.filter(e=>!e.spot);if(role==='main'){z.intro={...z.intro,top:b.intro.top,year:b.intro.year};if(z.interval&&+z.interval.after>=rounds.length)z.interval.after=0}
+  if(quiz.young)forYoung(z,true);delete z.when;if(z.order)z.order=z.order.filter(e=>!e.spot);if(role==='main'){z.intro={...z.intro,top:b.intro.top,year:b.intro.year};if(z.interval&&+z.interval.after>=rounds.length)z.interval.after=0}
   if(!rounds.length)z.rounds=[QZ.blankR(0)];
   if(z.order)z.order=running(z);if(role!=='main'&&quiz.look)z.look=quiz.look;
   return z;
@@ -161,7 +161,7 @@ const PLANS=[
   {id:'each',name:'Everyone writes a round',hint:'You invite people, and they take turns to run it',title:'Our quiz',look:'seventies',icon:'<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.500"/><path d="M2 20q0-7 6-7t6 7M15 14q6-1 7 5"/>',rounds:()=>[''],set:{},go:'people'},
   {id:'quick',name:'A quick game now',hint:'It runs itself, so you can play too',title:'Quick quiz',look:'space',icon:'<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>',rounds:()=>['mc'],set:{sides:'people',plays:true,auto:{on:true,read:5,think:20,tell:7},intro:0},rules:{now:true},go:'play'},
   {id:'party',name:'A party',hint:'Drawing, guessing and dares',title:'Party games',look:'party',icon:'<path d="M4 21L9 8l7 7zM14 4q2 2 0 4M20 10q-2-2-4 0M18 3l1 1M21 6l.5.5"/>',rounds:()=>{const l=like(/draw/,/\b(act|mime|charade)|describe/,/dare|photo|show/,/vote|bluff|likely|caption/);return l.length?l:['quote','mc']},set:{sides:'mix'},rules:{now:true}},
-  {id:'kids',name:'Something for children',hint:'Pictures and choices, no typing and no rush',title:'Children’s quiz',look:'summer',icon:'<circle cx="12" cy="12" r="9"/><path d="M8.500 14.500q3.500 3.500 7 0M9 9.500v.5M15 9.500v.5"/>',rounds:()=>['mc',newer().some(k=>k.id==='truth')?'y:truth':'tf',...(like(/match|pair|memory/).slice(0,1))],set:{chat:false,intro:1},rules:{now:true}},
+  {id:'kids',name:'Something for children',hint:'Pictures and choices, no typing and no rush',title:'Children’s quiz',look:'summer',icon:'<circle cx="12" cy="12" r="9"/><path d="M8.500 14.500q3.500 3.500 7 0M9 9.500v.5M15 9.500v.5"/>',rounds:()=>['mc',newer().some(k=>k.id==='truth')?'y:truth':'tf',...(like(/match|pair|memory/).slice(0,1))],set:{young:true,chat:false,intro:1},rules:{now:true}},
   {id:'work',name:'An office',hint:'Everyone for themselves, against the clock',title:'Quiz',look:'classic',icon:'<path d="M3 5h18v11H3zM8 20h8M12 16v4M7 12l3-3 3 2 4-4"/>',rounds:()=>['mc'],set:{sides:'people',cams:false,intro:0},rules:{secs:30,speed:true,now:true}},
   {id:'class',more:1,name:'A class on one screen',hint:'They answer out loud, and you press the names',title:'Class quiz',look:'classic',icon:'<path d="M3 4h18v11H3zM7 20q0-3 2-3t2 3M13 20q0-3 2-3t2 3"/>',rounds:()=>['read'],set:{sides:'people',answers:'aloud',cams:false,chat:false,intro:0}},
   {id:'learn',more:1,name:'Revision or a language',hint:'The ones people miss come round again',title:'Revision',look:'classic',icon:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/>',rounds:()=>['screen'],set:{sides:'people',cams:false,chat:false,intro:0},rules:{now:true,again:true}},
@@ -185,11 +185,13 @@ function begin(id,title,look,rounds,plays){
 }
 // The empty rounds a plan starts with. One can be a kind, or {k, name, rules}
 const planned=p=>p.rounds().map((x,i)=>{const o=typeof x==='string'?{k:x}:x,r={...QZ.blankR(i),q:[]};if(o.k){startAs(r,o.k);const k=roundKind(r);if(k?.open){r.open=k.open;r.late=k.open==='end'}}if(o.name)r.name=o.name;if(o.rules)r.rules={...o.rules};return r});
-// Puts a plan's settings on a quiz there is already. fresh: none of its rounds has been started, so they can be the plan's as well
+// A quiz for children has no typed messages. Turned off, it stays without them until they are turned on
+const forYoung=(z,on)=>{if(on){z.young=true;z.chat=false}else delete z.young;return z};
+// Puts a plan's settings on a quiz there is already. One that is for children stays so. fresh: none of its rounds has been started, so they can be the plan's as well
 function settle(z,p,fresh){
   const {intro=1,...set}=p.set;for(const k of ['sides','auto','chat','talk','scores','rules','joker','plays'])delete z[k];
   Object.assign(z,{answers:'phones',cams:true},copy(set));if(p.rules)z.rules={...p.rules};if(!z.order){z.intro={...z.intro,on:!!intro}}
-  if(fresh){const l=planned(p);if(l.length){z.rounds=l;delete z.order}}return z;
+  if(z.young)forYoung(z,true);if(fresh){const l=planned(p);if(l.length){z.rounds=l;delete z.order}}return z;
 }
 const copy=o=>JSON.parse(JSON.stringify(o));
 // Rounds from somewhere else, with ids of their own and a colour that isn't next to it already
@@ -310,5 +312,5 @@ function standing(l,now=Date.now()){
   return{now:[...first,...(fresh?[...last,...then]:[...then,...last])],old:[...i.filter(k=>!is(k).done&&gone(k)),...over.slice(1)].sort((a,b)=>(is(b).done||+is(b).when)-(is(a).done||+is(a).when))};
 }
 QZ.make={standing,ended,same,untouched,begun,lack,left,empties,leftOut,length,roundLength,spell,secs,when,away,clock,sameAgain,choices,choose,shuffle,LET,teamSheet,ownSheet,poster,fill,fileIds,again,send,phone,inviteText,nudgeText,
-  ICON,icon,asks,rounds,kinds,roundKind,startAs,playing,playToo,picker,lately,PLANS,begin,settle,adopt,running,after,places,place,there,elsewhere,invite,calendar,zoneName};
+  ICON,icon,asks,rounds,kinds,roundKind,startAs,playing,playToo,forYoung,picker,lately,PLANS,begin,settle,adopt,running,after,places,place,there,elsewhere,invite,calendar,zoneName};
 }

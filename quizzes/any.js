@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='f08265ca85'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='9be64e4261'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('f08265ca85'));
+if(q===l.search)l.replace(to('9be64e4261'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Play any time. any.html#CODE is for players: a front page, the quiz itself drawn by solo.js, and everyone's results.
@@ -82,17 +82,18 @@ async function send(say){
   if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{await navigator.share({text:t});return say('Sent')}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t);say('Copied. Paste it wherever you like.')}catch{say(link())}
 }
-// Everyone's results, under a player's own score
+// Everyone's results, under a player's own score. The box for a line to the others is left out while messages are off: `typed` is false in the results, or the service says so of one that was sent
+let refused=false;
 function results(box){
   const draw=()=>{
     const T=TABLE,me=T.table.find(t=>t.you),solo_=T.table.length<2,q=(h,x)=>x?`<div><h3>${h}</h3><p>${esc(x.q)}</p><p><b>${esc(x.a)}</b></p><p>${x.share}% right</p></div>`:'';
     box.innerHTML=`<section class="n-res"><h2>${solo_?'You’re the first':'Everyone so far'}</h2><ol>${T.table.map(p=>`<li class="${p.you?'n-me':''}"><i>${p.no}</i><span><b>${esc(p.n)}</b>${p.say?`<q>${esc(p.say)}</q>`:''}${shared(p)}</span><strong>${num(p.points)}${p.wait?`<small>${p.wait} to mark</small>`:''}</strong></li>`).join('')}</ol>
 ${T.playing.length?`<p class="n-on">Still playing: ${esc(and(T.playing.length>8?[...T.playing.slice(0,8),`${T.playing.length-8} more`]:T.playing))}</p>`:''}
-<form><label for="n-say">${me?.say?'Your line for the others':'Leave a line for the others'}</label><div class="n-row"><input id="n-say" maxlength="140" autocomplete="off" enterkeyhint="send" value="${esc(me?.say||'')}"><button class="solid">${me?.say?'Change it':'Leave it'}</button></div><p role="status">Only people who have finished can read it, so you can mention the answers.</p></form>
+${T.typed===false||refused?refused?'<p class="n-on" role="status">Your line wasn’t sent, as messages are off.</p>':'':`<form><label for="n-say">${me?.say?'Your line for the others':'Leave a line for the others'}</label><div class="n-row"><input id="n-say" maxlength="140" autocomplete="off" enterkeyhint="send" value="${esc(me?.say||'')}"><button class="solid">${me?.say?'Change it':'Leave it'}</button></div><p role="status">Only people who have finished can read it, so you can mention the answers.</p></form>`}
 ${T.hard||T.wrong.length?`<div class="n-facts">${q('The hardest question',T.hard)}${q('The easiest question',T.easy)}${T.wrong.length?`<div class="n-wide"><h3>The best wrong answers</h3><ul>${T.wrong.map(w=>`<li><b>${esc(w.t)}</b> <span>${esc(w.q)} It was ${esc(w.a)}.${w.k>1?` ${w.k} people said it.`:''}</span></li>`).join('')}</ul></div>`:''}</div>`:''}
 <p class="n-on">Come back to this page to see how others do.</p></section>`;
-    const f=box.querySelector('form'),s=f.querySelector('[role=status]'),i=f.querySelector('input');
-    f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{const o=await ask('say',{t:i.value});if(o.error)throw 0;TABLE=o;draw();box.querySelector('[role=status]').textContent=i.value.trim()?'It’s there for everyone who finishes.':'Taken away.'}catch{b.disabled=false;s.textContent='That didn’t get through. Try again.'}};
+    const f=box.querySelector('form');if(!f)return;const s=f.querySelector('[role=status]'),i=f.querySelector('input');
+    f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{const o=await ask('say',{t:i.value});if(o.error==='off'){refused=true;return draw()}if(o.error)throw 0;TABLE=o;draw();box.querySelector('[role=status]').textContent=i.value.trim()?'It’s there for everyone who finishes.':'Taken away.'}catch{b.disabled=false;s.textContent='That didn’t get through. Try again.'}};
   };
   draw();clearInterval(results.t);results.t=setInterval(async()=>{if(!box.isConnected)return clearInterval(results.t);if(document.hidden||box.contains(document.activeElement)&&isTyping())return;const o=await ask('results').catch(()=>null);if(o?.table&&box.isConnected&&!(box.contains(document.activeElement)&&isTyping())&&JSON.stringify(o)!==JSON.stringify(TABLE)){TABLE=o;draw()}},45000);
 }

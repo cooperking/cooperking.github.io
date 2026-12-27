@@ -570,6 +570,8 @@ Against a local copy only. Each takes part of a test's name to run just that one
 - `node maker/tests/owner.mjs` and `python3 maker/tests/owner.py`: the owner's page, with made-up answers: what it says when an answer comes late or a press isn't taken, and how the switches and the pages that broke look.
 - `node maker/tests/empty.mjs`: an empty round: what the editor says of it and what the quiz does with it are the same, for every kind of question and of round.
 - `node maker/tests/standing.mjs`: which of somebody's quizzes comes first on the home page, and which are among the earlier ones.
+- `python3 maker/tests/anyline.py`: the box for a line to the others, under the results of a quiz played any time, in a quiz with typed messages, in one for children, and when they are turned off as somebody writes. All of it is the service's own word (`typed`), so it needs a service that knows the mark for children.
+- `node maker/tests/young.mjs`: a quiz for children has no typed messages, however it is begun, set up, copied or played again.
 - `python3 maker/tests/newcomer.py [part of a name]`: somebody new on one phone, by invitation, making a quiz.
 - `python3 maker/tests/quick.py`: "A quick game now", which offers every ready-made round.
 - `python3 maker/tests/together.py [made|crowd|remote]`: the games everybody plays at once, in a quiz that runs itself.

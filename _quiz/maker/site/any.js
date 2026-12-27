@@ -74,17 +74,18 @@ async function send(say){
   if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{await navigator.share({text:t});return say('Sent')}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t);say('Copied. Paste it wherever you like.')}catch{say(link())}
 }
-// Everyone's results, under a player's own score
+// Everyone's results, under a player's own score. The box for a line to the others is left out while messages are off: `typed` is false in the results, or the service says so of one that was sent
+let refused=false;
 function results(box){
   const draw=()=>{
     const T=TABLE,me=T.table.find(t=>t.you),solo_=T.table.length<2,q=(h,x)=>x?`<div><h3>${h}</h3><p>${esc(x.q)}</p><p><b>${esc(x.a)}</b></p><p>${x.share}% right</p></div>`:'';
     box.innerHTML=`<section class="n-res"><h2>${solo_?'You’re the first':'Everyone so far'}</h2><ol>${T.table.map(p=>`<li class="${p.you?'n-me':''}"><i>${p.no}</i><span><b>${esc(p.n)}</b>${p.say?`<q>${esc(p.say)}</q>`:''}${shared(p)}</span><strong>${num(p.points)}${p.wait?`<small>${p.wait} to mark</small>`:''}</strong></li>`).join('')}</ol>
 ${T.playing.length?`<p class="n-on">Still playing: ${esc(and(T.playing.length>8?[...T.playing.slice(0,8),`${T.playing.length-8} more`]:T.playing))}</p>`:''}
-<form><label for="n-say">${me?.say?'Your line for the others':'Leave a line for the others'}</label><div class="n-row"><input id="n-say" maxlength="140" autocomplete="off" enterkeyhint="send" value="${esc(me?.say||'')}"><button class="solid">${me?.say?'Change it':'Leave it'}</button></div><p role="status">Only people who have finished can read it, so you can mention the answers.</p></form>
+${T.typed===false||refused?refused?'<p class="n-on" role="status">Your line wasn’t sent, as messages are off.</p>':'':`<form><label for="n-say">${me?.say?'Your line for the others':'Leave a line for the others'}</label><div class="n-row"><input id="n-say" maxlength="140" autocomplete="off" enterkeyhint="send" value="${esc(me?.say||'')}"><button class="solid">${me?.say?'Change it':'Leave it'}</button></div><p role="status">Only people who have finished can read it, so you can mention the answers.</p></form>`}
 ${T.hard||T.wrong.length?`<div class="n-facts">${q('The hardest question',T.hard)}${q('The easiest question',T.easy)}${T.wrong.length?`<div class="n-wide"><h3>The best wrong answers</h3><ul>${T.wrong.map(w=>`<li><b>${esc(w.t)}</b> <span>${esc(w.q)} It was ${esc(w.a)}.${w.k>1?` ${w.k} people said it.`:''}</span></li>`).join('')}</ul></div>`:''}</div>`:''}
 <p class="n-on">Come back to this page to see how others do.</p></section>`;
-    const f=box.querySelector('form'),s=f.querySelector('[role=status]'),i=f.querySelector('input');
-    f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{const o=await ask('say',{t:i.value});if(o.error)throw 0;TABLE=o;draw();box.querySelector('[role=status]').textContent=i.value.trim()?'It’s there for everyone who finishes.':'Taken away.'}catch{b.disabled=false;s.textContent='That didn’t get through. Try again.'}};
+    const f=box.querySelector('form');if(!f)return;const s=f.querySelector('[role=status]'),i=f.querySelector('input');
+    f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{const o=await ask('say',{t:i.value});if(o.error==='off'){refused=true;return draw()}if(o.error)throw 0;TABLE=o;draw();box.querySelector('[role=status]').textContent=i.value.trim()?'It’s there for everyone who finishes.':'Taken away.'}catch{b.disabled=false;s.textContent='That didn’t get through. Try again.'}};
   };
   draw();clearInterval(results.t);results.t=setInterval(async()=>{if(!box.isConnected)return clearInterval(results.t);if(document.hidden||box.contains(document.activeElement)&&isTyping())return;const o=await ask('results').catch(()=>null);if(o?.table&&box.isConnected&&!(box.contains(document.activeElement)&&isTyping())&&JSON.stringify(o)!==JSON.stringify(TABLE)){TABLE=o;draw()}},45000);
 }

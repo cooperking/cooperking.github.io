@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='f08265ca85'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='9be64e4261'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('f08265ca85'));
+if(q===l.search)l.replace(to('9be64e4261'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The editor: the quiz's settings, rounds and questions, saved as they're changed
@@ -654,10 +654,10 @@ const PAGES={
 ${Z.answers!=='phones'?'':QZ.closing.ofQuiz(Z,own)}
 <div class="f"><label for="f-scores">Scores</label><select id="f-scores" data-f="scores">${[['','Shown as you go'],['end','Secret until the end'],['never','No scores']].map(([k,t])=>`<option value="${k}" ${(Z.scores||'')===k?'selected':''}>${t}</option>`).join('')}</select></div>
 <details class="sec" id="hrul" ${showRules?'open':''}><summary><h2>Rules for every round</h2><span class="hint">${esc(cap_(listed(ruleList(Z.rules||{}))||'one point for each right answer'))}</span></summary><p class="hint">A round can have rules of its own as well. You’ll find them at the end of the round.</p>${ruleBoxes(Z.rules||{},true)}</details>
-${tick('cams',Z.cams,'See and hear each other on the quiz page','Everyone can join a call with cameras and talking, so you don’t need another app. Each person chooses whether to turn on their camera and microphone, and you can mute them.')}<p class="hint" id="vid" role="status">${Z.cams?'Checking the call…':''}</p>
+${tick('young',!!Z.young,'This quiz is for children','Nobody can send typed messages. Names, team names and answers are still shown.')}${tick('cams',Z.cams,'See and hear each other on the quiz page','Everyone can join a call with cameras and talking, so you don’t need another app. Each person chooses whether to turn on their camera and microphone, and you can mute them.')}<p class="hint" id="vid" role="status">${Z.cams?'Checking the call…':''}</p>
 ${tick('auto.on',!!a.on,'Let it run itself','Questions, countdowns and answers follow one another, so you can play too. You can pause it at any time.'+(ph?'':' People answer on their phones.'))}${a.on?`<div class="three">${num('read','Seconds to read',5)}${num('think','Seconds to answer',20)}${num('tell','Seconds on the answer',7)}</div>`:''}
 <details class="sec" id="more" ${moreSet?'open':''}><summary><h2>More settings</h2><span class="hint">${esc(moreSays())}</span></summary>
-${(!ph||Z.scores==='never')&&!Z.joker?'':tick('joker',!!Z.joker,'Give everyone a joker','Played before a round starts, it doubles their points in that round. Each can be used once.')}${Z.cams&&who!=='people'?tick('talk.team',!!Z.talk?.team,'Team talk','While a round can be answered, each team hears only itself and the quizmaster.'):''}${tick('chat',Z.chat!==false,'Typed messages','Players can send messages to everyone, or to their own team.')}${tick('how',!!Z.how,'Explain each new kind of round','Players see how it works, with an example, before the first one.')}${tick('wait',Z.wait===undefined?Z.how!==undefined:!!Z.wait,'An invitation, and something to do while waiting','Before the day, the players’ link says when the quiz is and who’s coming. Five quick questions, with no right answers, show who has what in common.')}${ph?tick('between',!!Z.between,'What everyone knew between them','Each Scores screen also counts the questions that anyone at all got right.'):''}
+${(!ph||Z.scores==='never')&&!Z.joker?'':tick('joker',!!Z.joker,'Give everyone a joker','Played before a round starts, it doubles their points in that round. Each can be used once.')}${Z.cams&&who!=='people'?tick('talk.team',!!Z.talk?.team,'Team talk','While a round can be answered, each team hears only itself and the quizmaster.'):''}${Z.young?'':tick('chat',Z.chat!==false,'Typed messages','Players can send messages to everyone, or to their own team.')}${tick('how',!!Z.how,'Explain each new kind of round','Players see how it works, with an example, before the first one.')}${tick('wait',Z.wait===undefined?Z.how!==undefined:!!Z.wait,'An invitation, and something to do while waiting','Before the day, the players’ link says when the quiz is and who’s coming. Five quick questions, with no right answers, show who has what in common.')}${ph?tick('between',!!Z.between,'What everyone knew between them','Each Scores screen also counts the questions that anyone at all got right.'):''}
 ${ph&&Z.scores!=='never'?`<fieldset><legend>When somebody joins late</legend>${radio('latecomers',Z.latecomers||'zero',[['avg','They start with the average','What the other teams have averaged in the rounds they missed.'],['zero','They start from nought','They score from the round they join in.']])}<p class="hint">This is for a quiz that runs itself. When you run it, you’re asked each time.</p></fieldset>`:''}${people.length&&ph?`<fieldset><legend>When a team’s own quizmaster runs a round</legend>${radio('own',Z.own||'avg',[['avg','Give the team its average','The average of its other rounds, if nobody in the team answers.'],['none','No points','The team misses out on that round.']])}</fieldset>`:''}</details>`},
   order:orderPage,
   share:sharePage,
@@ -791,10 +791,10 @@ $('main').addEventListener('input',e=>{
   let v=t.type==='checkbox'?t.checked:t.value;
   if(f==='intro.quiet')v=v.split('\n');
   if(f==='intro.names')v=v.split(/\n|\|/).map(x=>x.trim()).filter(Boolean);
-    if(r){r[f]=v;if(f==='name'&&$('eve'))$('eve').innerHTML=evening(r)}else{const [a,b]=f.split('.');if(a==='auto'&&b!=='on'){v=Math.round(+v);if(!(v>=1&&v<=600))return}if(b)(Z[a]||={})[b]=v;else Z[a]=v;if(f==='plays')M.playToo(Z,v==='yes');if(f==='auto.on'){delete Z.plays;if(v){Z.auto={read:5,think:20,tell:7,...Z.auto,on:true};Z.answers='phones'}}if(f==='answers'&&v!=='phones'&&Z.auto?.on)Z.auto.on=false;if(f==='scores'&&!v)delete Z.scores}
+    if(r){r[f]=v;if(f==='name'&&$('eve'))$('eve').innerHTML=evening(r)}else{const [a,b]=f.split('.');if(a==='auto'&&b!=='on'){v=Math.round(+v);if(!(v>=1&&v<=600))return}if(b)(Z[a]||={})[b]=v;else Z[a]=v;if(f==='plays')M.playToo(Z,v==='yes');if(f==='young')M.forYoung(Z,v);if(f==='auto.on'){delete Z.plays;if(v){Z.auto={read:5,think:20,tell:7,...Z.auto,on:true};Z.answers='phones'}}if(f==='answers'&&v!=='phones'&&Z.auto?.on)Z.auto.on=false;if(f==='scores'&&!v)delete Z.scores}
   if(f==='title'){$('title').value=v;titled=true}
   if(f==='intro.short')showing='';if(f==='intro.show'){showing='intro';showAt=Date.now()}if(f==='prank.show'){showing='hal';showAt=Date.now();seeing=null}
-  changed();side();if(f!=='intro.quiet'||showing!=='intro')look();if(['auto.on','plays','wrote','sides','answers','scores','cams','joker','talk.team','chat','how','late','intro.short','intro.show','prank.show'].includes(f))redraw(t.type==='radio'?`[data-f="${f}"]:checked`:undefined);
+  changed();side();if(f!=='intro.quiet'||showing!=='intro')look();if(['young','auto.on','plays','wrote','sides','answers','scores','cams','joker','talk.team','chat','how','late','intro.short','intro.show','prank.show'].includes(f))redraw(t.type==='radio'?`[data-f="${f}"]:checked`:undefined);
 });
 // The start time. A day on its own means half past seven in the evening
 $('main').addEventListener('change',e=>{
@@ -1140,7 +1140,7 @@ function pickMedia(p,key,want){
         try{
           let m;
           try{
-            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=f08265ca85';s.onload=y;s.onerror=n;document.head.append(s)});
+            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=9be64e4261';s.onload=y;s.onerror=n;document.head.append(s)});
             const blob=await QuizCut(file,k,from,len,p=>say(`Cutting out the piece: ${Math.round(p*100)}%`));say('Adding it…');m={k,id:await upload(blob)};
           }catch(x){
             // A browser that can't cut it: the whole file goes in, and only the piece is played
