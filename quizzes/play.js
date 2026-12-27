@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c4386e98c0'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='f08265ca85'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c4386e98c0'));
+if(q===l.search)l.replace(to('f08265ca85'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -17,7 +17,7 @@ let ready_=false;const where=k=>F?.guest()&&/^quiz-(team|place|answers)-/.test(k
 
 let U=null,F=null,D=null,A=null,W=null,R=null;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=c4386e98c0';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=f08265ca85';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -882,10 +882,10 @@ function part(over){
   return k==='q'?(f.m||f.am?.26:TV?.3:.38):k==='board'?.36:k==='all'||k==='list'?(TV?.22:.25):.3;
 }
 let sized='';
-// How much of their usual room the faces have. A question that has come out small takes some of it, and keeps it, so that nothing jumps from one question to the next
+// How much of their usual room the faces have. A question that has come out small, or on an upright phone one that doesn't all fit, takes some of it, and keeps it, so that nothing jumps from one question to the next
 let give=1;
 addEventListener('fitted',e=>{
-  const c=document.body.classList;if(!c.contains('cams')||c.contains('gal')||c.contains('over')||preview||give<=.46||e.detail>=innerHeight*(TV?.05:.036))return;
+  const c=document.body.classList;if(!c.contains('cams')||c.contains('gal')||c.contains('kb')||c.contains('ctl')||preview||give<=.46||(c.contains('over')?!$('root').querySelector('.q.spill'):e.detail>=innerHeight*(TV?.05:.036)))return;
   give=Math.max(.45,give*.8);arrange();
 });
 function arrange(){
@@ -898,7 +898,7 @@ function arrange(){
     const[t]=one?largest(tall?w:w*.27-10,tall?h*.3:h,m):largest(w,h,n);
     f.dataset.tall=tall;f.classList.toggle('tiny',t<230);return put({tw:t,h:f.clientHeight});
   }
-  const p=part(over)*(n===1&&!TV?.6:1)*(over?1:give),w=over?W-12:W*(one?Math.max(p,.32*give):p)-12,h=over?H*(one?Math.max(p,.36):p)-12:H-12;
+  const p=part(over)*(n===1&&!TV?.6:1)*give,w=over?W-12:W*(one?Math.max(p,.32*give):p)-12,h=over?H*(one?Math.max(p,.36*give):p)-12:H-12;
   const fw=one?Math.floor(Math.min(w,(m?h*.68:h)*4/3)):0,left=one?h-fw*.75-6:h,[t,cols,rows]=m?largest(w,left,m,over):[0,1,0];
   f.classList.toggle('tiny',t<230);f.classList.toggle('mini',t<92);
   put({tw:t,fw,rail:Math.max(fw,cols*t+6*(cols-1))+12,band:Math.ceil(fw*.75+rows*t*.75+6*(rows-1+(one&&m?1:0))+12)});
@@ -914,24 +914,24 @@ const MIC=off=>ICON('<path d="M9 5.500a3 3 0 0 1 6 0V11a3 3 0 0 1-6 0zM5.500 11a
 const face=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
 // The button beside My answers: Skip (only for this team; whoever made the quiz has one for everybody in the same place) while there is nothing in the question that is on the screen, and Come back to this once there is
 function laterFace(){
-  const b=$('later'),can_=markable(),f=can_&&backs.flagged(frame.rid,frame.i),back=can_&&returns()&&!!(my[frame.rid]?.[frame.i]||'').trim(),on=can_&&(back||!$('auto').querySelector('[data-do=skip]')||$('auto').hidden);if(b.hidden===on)b.hidden=!on;if(!on)return;
-  b.classList.toggle('skips',!back);face(b,back?`${backs.FLAG}<span>${f?'Coming back to this':'Come back to this'}</span>`:`<span>${f?'Skipped':'Skip'}</span>`);b.setAttribute('aria-pressed',f);b.setAttribute('aria-label',back?'Come back to this':'Skip this question');
+  const b=$('later'),can_=$('ctl').hidden&&markable(),f=can_&&backs.flagged(frame.rid,frame.i),back=can_&&returns()&&!!(my[frame.rid]?.[frame.i]||'').trim(),on=can_&&(back||!$('auto').querySelector('[data-do=skip]')||$('auto').hidden);const moved=b.hidden===on;if(moved)b.hidden=!on;if(!on)return moved&&chatButton();
+  b.classList.toggle('skips',!back);face(b,back?`${backs.FLAG}<span>${f?'Coming back to this':'Come back to this'}</span>`:`<span>${f?'Skipped':'Skip'}</span>`);b.setAttribute('aria-pressed',f);b.setAttribute('aria-label',back?'Come back to this':'Skip this question');if(moved)chatButton();
 }
 function callButtons(){
   const s=call?.state,live=!!s?.on,room=$('strip').clientWidth||innerWidth,small=room<760,tight=room<(($('cb').hidden?660:780)+(live&&maySay()?230:0)+(markable()?170:0)+($('qm').hidden?0:130))*(TV?1.3*innerWidth/1280:1);document.body.classList.toggle('slim',small);$('strip').classList.toggle('tight',tight);
   laterFace();
-  {const brief=tight&&!!me&&!elsewhere();$('mya').hidden=!mineOn||brief;$('mya2').hidden=!mineOn||!brief}{const M=live&&R?R.mic():null,b=$('mic');b.hidden=TV||(M?!M.show:!live||!s.has);if(M&&M.show){face(b,MIC(true)+`<span>${esc(small?M.t:M.long)}</span>`);b.classList.remove('live');b.disabled=false;b.setAttribute('aria-label',M.say)}else b.removeAttribute('aria-label')}R?.button();const seen_=live&&(s.has||s.cam);$('cam').hidden=TV||!joined||!live&&!callable();$('cam2').hidden=true;$('cam').dataset.ask=seen_?'':1;if(!live)face($('cam'),CAM(true)+(tight?'':'<span>Camera off</span>'));$('cam').setAttribute('aria-label',seen_&&s.cam?'Your camera is on. Turn it off':'Your camera is off. Turn it on');$('pics').hidden=!live;$('talk').hidden=!callable()&&!live;
+  {const brief=tight&&!!me&&!elsewhere();$('mya').hidden=!mineOn||brief;$('mya2').hidden=!mineOn||!brief}{const M=live&&R?R.mic():null,b=$('mic');b.hidden=TV||(M?!M.show:!live||!s.has);b.dataset.room=M&&M.show?1:'';if(M&&M.show){face(b,MIC(true)+`<span>${esc(small?M.t:M.long)}</span>`);b.classList.remove('live');b.disabled=false;b.setAttribute('aria-label',M.say)}else b.setAttribute('aria-label',s?.held?'Muted by the quizmaster':`Your microphone is ${s?.mic?'on. Turn it off':'off. Turn it on'}`)}R?.button();const seen_=live&&(s.has||s.cam);$('cam').hidden=TV||!joined||!live&&!callable();$('cam2').hidden=true;$('cam2').textContent=live&&s.cam?'Turn your camera off':'Turn your camera on';$('cam').dataset.ask=seen_?'':1;if(!live)face($('cam'),CAM(true)+(tight?'':'<span>Camera off</span>'));$('cam').setAttribute('aria-label',seen_&&s.cam?'Your camera is on. Turn it off':'Your camera is off. Turn it on');$('pics').hidden=!live;$('talk').hidden=!callable()&&!live;
   if(TV){$('here').hidden=!joined||way!=='phones'||!frame?.phones||!!R?.others();$('here2').hidden=!joined||way!=='phones'||!frame?.phones||!R?.others();$('away').hidden=way!=='here'||!frame?.phones}$('mhow').hidden=!TV||!joined||frame?.k==='hold'||!frame?.phones;$('mtv').hidden=TV||!joined||!!preview||!!R?.inside();
   $('react').hidden=!Array.isArray(QZ.REACT)||!QZ.REACT.length;if(!$('react').hidden)face($('react'),`${QZ.REACT[1]?.svg||QZ.REACT[0].svg}${tight&&live&&!$('mic').hidden&&!$('mya').hidden?'':'<span>React</span>'}`);$('react').setAttribute('aria-label','React');
   if(live){
-    if(!R?.mic())face($('mic'),MIC(s.held||!s.mic)+(s.held?(small?'Muted':'Muted by the quizmaster'):(small?'Mic ':'Microphone ')+(s.mic?'on':'off')));if(!R?.mic()){$('mic').classList.toggle('live',s.mic&&!s.held);$('mic').disabled=s.held&&as!=='main'}if(s.lost?.mic&&!s.held)face($('mic'),MIC(true)+(small?'Mic lost':'Microphone lost: try again'));
+    if(!R?.mic())face($('mic'),MIC(s.held||!s.mic)+(s.held?(small?'Muted':'Muted by the quizmaster'):`<span>${small?'Mic':'Microphone'} ${s.mic?'on':'off'}</span>`));if(!R?.mic()){$('mic').classList.toggle('live',s.mic&&!s.held);$('mic').disabled=s.held&&as!=='main'}if(s.lost?.mic&&!s.held)face($('mic'),MIC(true)+(small?'Mic lost':'Microphone lost: try again'));
     face($('cam'),CAM(!s.cam)+(tight?'':`<span>${s.cam?'Camera on':'Camera off'}</span>`));
     $('pics').textContent=s.pics?'Hide everyone':'Show everyone';
   }
   $('talk').textContent=TV?(live?'Show everyone, or only the quiz':'Show everyone on this TV'):!live?'Join the call':s.has||s.cam?'Leave the call':'Turn on your camera and microphone';
   face($('hb'),tight?'?':'How do I…?');
   $('slow').hidden=!(live&&(s.slow||s.deaf))&&!off_;$('slow').textContent=live&&s.deaf?(small?'Tap to hear':'Tap to hear everyone'):live&&s.slow?(small?'Show pictures':'Pictures paused, slow connection: show'):small?'Sound off':'Sound is off: turn on';
-  {const b=$('cb'),n=b.querySelector('span');b.classList.remove('brief');if(!b.hidden&&n&&n.scrollWidth>n.clientWidth+1)b.classList.add('brief')}
+  {const b=$('cb'),n=b.querySelector('span');b.classList.toggle('brief',tight&&!$('auto').hidden);if(!b.hidden&&n&&n.offsetWidth&&n.scrollWidth>n.clientWidth+1)b.classList.add('brief')}
   const show=live&&s.pics&&s.people.some(p=>p.cam);
   gallery(show);W?.draw();chatButton();earsNow();mates();stays();if(frame?.k==='hold')meet();
   if(document.body.classList.contains('cams')!==show&&(ended_||!noisy())){
@@ -1061,12 +1061,12 @@ function autoBar(){
     else if(r.at==='brk'){c='full';h=`<span>Players see the holding page</span>${b('back','Carry on','go')}`}
     else if(r.at==='board'){c='full';h=mine_?'':`${nearCard(r.near)}<span>That’s the quiz</span>${r.mark?b('mark',`Mark ${r.mark}`):''}${frame?.k==='board'&&U?.page?.()?b('open','The next quiz'):b('results','See the results','go')}`}
     else if(r.who&&!by){c='full';h=`<span>${esc(held?`It’s ${whose_(`${r.who}’s`)} turn`:`Waiting for ${r.who}. Open the controls to run it yourself`)}</span>`}
-    else if(r.on||by){c='four';h=nearCard(r.near)+four(p,r.n,r.say==='Waiting for you')+(r.mark&&!stage?b('mark',`${r.mark} ${r.mark===1?'answer':'answers'} to mark`,'wide'):'')}
+    else if(r.on||by){c='four';h=nearCard(r.near)+four(p,r.n,r.say==='Waiting for you')}
   }
   // Everybody else is told when the page that runs the quiz has gone quiet
   else if(selfrun===1&&!held&&joined&&!preview&&!as&&frame&&!['hold','board','win'].includes(frame.k)){if(!since)since=Date.now();if(Date.now()-since>3500){c='quiet';h='<span role="status">The quiz has stopped for a moment: the screen it runs from is away. It goes on when that’s back.</span>'}else setTimeout(autoBar,3600)}
   if(!(selfrun===1&&!held))since=0;if(stage&&c==='four')c='four stage';
-  setTimeout(laterFace);document.body.classList.toggle('auto',!!h);e.className=c;const was_=e.hidden;e.hidden=!h;if(was_!==!h)mineBar();if(stage||document.body.classList.contains('staged'))footer();
+  setTimeout(laterFace);document.body.classList.toggle('auto',!!h);e.className=c;e.hidden=!h;mineBar();if(stage||document.body.classList.contains('staged'))footer();
   if(e.dataset.h!==h){const on=e.contains(document.activeElement)&&document.activeElement.dataset.do;e.dataset.h=h;
     // The words change every second, and the buttons are left alone while they are the same
     const was=e.querySelector(':scope>span'),d=document.createElement('div');d.innerHTML=h;const now=d.querySelector(':scope>span'),rest=x=>[...x.querySelectorAll('button')].map(b=>b.outerHTML).join('');
@@ -1095,7 +1095,7 @@ $('auto').onclick=e=>{
 addEventListener('message',e=>{if(e.origin===location.origin&&e.source===$('ctl').querySelector('iframe')?.contentWindow&&e.data&&'running'in e.data){const was=running;running=!!e.data.running;if(e.data.run)run=e.data.run;lists_();if(was&&!running&&$('ctl').hidden&&!hosts()){stalled=true;mineBar()}if(!running&&!hosts()&&$('ctl').hidden)frame_()?.remove();autoBar();goNow()}if(e.origin===location.origin&&e.source===frame_()?.contentWindow&&e.data){if(e.data.open)controls(true);if(e.data.shut)controls(false)}});
 function controls(open){
   if(open===!$('ctl').hidden)return;stalled=false;
-  $('ctl').hidden=!open;document.body.classList.toggle('ctl',open);partying();
+  $('ctl').hidden=!open;document.body.classList.toggle('ctl',open);if(!open)tellFrame({do:'left'});partying();
   if(open&&!frame_())frameIn();else if(!open&&!running&&!hosts())frame_()?.remove();autoBar();
   mineBar();callButtons();sheet();if(!open)settleIn();arrange();
 }
@@ -1105,8 +1105,8 @@ let knocks=0;
 // Whether the controls of the one whose turn it is are open on some page
 let held=false;
 function mineBar(){
-  // While the quiz runs itself from here its line has what is wanted, and the controls are under More
-  const auto=!$('auto').hidden&&$('ctl').hidden&&!knocks&&!owed_();$('qm2').hidden=!auto||!as||TV||!!preview;$('qm').hidden=!as||TV||!!preview||auto;$('qm').textContent=$('ctl').hidden?(as===who&&many&&!hosts()||stalled?'Your turn: open the controls':knocks?knocks===1?'Someone wants to come in':`${knocks} people want to come in`:owed_()?`${owed_()} ${owed_()===1?'answer':'answers'} to mark`:'Controls'):'Back to the quiz';$('qm').classList.toggle('now',$('ctl').hidden&&(as===who&&many&&!hosts()||stalled||knocks>0||owed_()>0||!!as&&!frame));const w=$('wait');if(w&&as)w.textContent=TV?'Waiting for the quizmaster':'You’re the quizmaster. Press Controls to begin.';if(inShow())footer()}
+  // While the quiz runs itself from here its line has what is wanted, and the controls are under More. n: answers to mark
+  const row=!$('auto').hidden&&$('ctl').hidden,n=row&&run?.at!=='board'&&run?.mark||owed_(),auto=row&&!knocks&&!n,q=$('qm'),put=(e,t)=>{if(e.textContent!==t)e.textContent=t},had=q.hidden+q.textContent;$('qm2').hidden=!auto||!as||TV||!!preview;q.hidden=!as||TV||!!preview||auto;put(q,$('ctl').hidden?(as===who&&many&&!hosts()||stalled?'Your turn: open the controls':knocks?knocks===1?'Someone wants to come in':`${knocks} people want to come in`:n?`${n}${row&&innerWidth<700?'':n===1?' answer':' answers'} to mark`:'Controls'):'Back to the quiz');q.classList.toggle('now',$('ctl').hidden&&(as===who&&many&&!hosts()||stalled||knocks>0||n>0||!!as&&!frame));const w=$('wait');if(w&&as)put(w,TV?'Waiting for the quizmaster':'You’re the quizmaster. Press Controls to begin.');if(had!==q.hidden+q.textContent&&joined)chatButton();if(inShow())footer()}
 // The controls open and close by themselves as turns change, unless they're open on another screen
 function turned(m){
   const was=who;who=m.who;many=m.many;held=!!m.open;mineBar();
@@ -1116,7 +1116,7 @@ function turned(m){
   if(hosts())return autoBar();
   if(who===as&&!m.open)controls(true);else if(who!==as&&was===as)controls(false);
 }
-$('qm').onclick=()=>controls($('ctl').hidden);$('qm2').onclick=()=>{menu(false);controls(true)};
+$('qm').onclick=()=>{const m=$('ctl').hidden&&!$('auto').hidden&&!knocks&&run?.mark;controls($('ctl').hidden);if(m)tellFrame({do:'mark'})};$('qm2').onclick=()=>{menu(false);controls(true)};
 
 // ---- Interval countdown, with a bell when it reaches nought
 let rung='';
@@ -1239,17 +1239,17 @@ $('hush').onclick=()=>{if(ws?.readyState===1)ws.send(JSON.stringify({hush:!noCha
 function roomSays(t,b,go){if($('hello'))return void setTimeout(()=>roomSays(t,b,go),500);U?.say(t,b,go,$('sheet').hidden);tellSr(t)}
 function chatButton(){
   hushing();const on=maySay()||chatOn()&&!TV&&(chats.length>0||as==='main'),tight=$('strip').classList.contains('tight');if(!chatOn()){chatShow(false);$('line').hidden=true}
-  face($('say'),ICON('<path d="M4 5h16v11H11l-5 4v-4H4z"/>')+(tight?'':'<span>Messages</span>')+(unread?`<em>${unread>9?'9+':unread}</em>`:''));$('say').setAttribute('aria-label',unread?`Messages, ${unread} new`:'Messages');oneLine(on);
+  face($('say'),ICON('<path d="M4 5h16v11H11l-5 4v-4H4z"/>')+(tight?'':'<span>Messages</span>')+(unread?`<em>${unread>9?'9+':unread}</em>`:''));$('say').setAttribute('aria-label',unread?`Messages, ${unread} new`:'Messages');$('say2').textContent=unread?`Messages, ${unread} new`:'Messages';oneLine(on);
 }
-// Where the buttons don't fit in one line, React loses its word, then How do I…? and Messages go into More, and Quiet loses its word last. say: whether Messages is wanted. Measured again only when something about the line has changed
+// Where the buttons don't fit in one line, React loses its word, How do I…? and Messages go into More, the microphone loses its word, the camera and Messages with something new go into More, and Quiet loses its word last. say: whether Messages is wanted. Measured again only when something about the line has changed, and never while the line is out of sight
 let line_={k:''};
 function oneLine(say){
-  if(document.body.classList.contains('staged'))return;
-  const s=$('strip'),tight=s.classList.contains('tight'),put=(b,hide)=>{if($(b).hidden!==hide)$(b).hidden=hide},lay=o=>{s.classList.toggle('least',o.least);s.classList.toggle('mute',!!o.mute);put('hb',!o.hb);put('hb2',o.hb);put('say',!(say&&o.say));put('say2',!say||o.say)};
-  const k=JSON.stringify([s.hidden,s.clientWidth,tight,say,unread,document.fonts?.status,[...s.children].map(b=>['hb','say','auto'].includes(b.id)?0:b.hidden?1:[b.className,b.textContent])]);if(k===line_.k)return lay(line_);
+  const s=$('strip'),c=s.classList,tight=c.contains('tight'),put=(b,hide)=>{if($(b).hidden!==hide)$(b).hidden=hide},lay=o=>{c.toggle('least',o.least);c.toggle('mute',!!o.mute);c.toggle('wordless',!!o.wordless);c.toggle('nocam',!!o.nocam);put('cam2',!o.nocam||$('cam').hidden);put('hb',!o.hb);put('hb2',o.hb);put('say',!(say&&o.say));put('say2',!say||o.say)};
+  c.toggle('both',!$('cb').hidden&&!$('qm').hidden);if(document.body.classList.contains('staged')||!s.hidden&&!s.clientWidth)return;
+  const k=JSON.stringify([s.hidden,s.clientWidth,tight,say,unread,document.fonts?.status,$('auto').hidden,[...s.children].map(b=>['hb','say','auto'].includes(b.id)?0:b.hidden?1:[b.className,b.textContent])]);if(k===line_.k)return lay(line_);
   const o=line_={k,least:tight&&(s.clientWidth||innerWidth)<388,hb:true,say:true};lay(o);if(!tight||s.hidden)return;
-  const over=()=>{const l=[...s.children].filter(b=>!b.hidden&&!['cb','qm','auto'].includes(b.id));return s.scrollWidth>s.clientWidth+1||l.some(b=>Math.abs(b.offsetTop-l[0].offsetTop)>9)};
-  if(over()){o.least=true;lay(o)}if(over()){o.hb=false;lay(o)}if(say&&!unread&&over()){o.say=false;lay(o)}if(!$('quiet').hidden&&over()){o.mute=true;lay(o)}
+  const own=$('auto').hidden?['cb','qm','auto']:['auto'],over=()=>{const l=[...s.children].filter(b=>b.offsetWidth&&!own.includes(b.id));return s.scrollWidth>s.clientWidth+1||l.some(b=>Math.abs(b.offsetTop-l[0].offsetTop)>9)},then=(d,on=true)=>{if(on&&over()){Object.assign(o,d);lay(o)}};
+  then({least:true});then({hb:false});then({say:false},say&&!unread);then({wordless:true},!$('mic').hidden&&!$('mic').dataset.room);then({nocam:true},!$('cam').hidden);then({say:false},say&&o.say);then({mute:true},!$('quiet').hidden);
 }
 const line=(m,all)=>`<b>${esc(m.mine?'You':m.n||'Someone')}</b>${m.to==='team'?' <i>to your team</i>':''} ${esc(m.t)}`;
 function hearChat(m){
@@ -1404,7 +1404,7 @@ $('save').onclick=async()=>{
 const view_=window.visualViewport;
 function typingRoom(){
   const t=['INPUT','TEXTAREA'].includes(document.activeElement?.tagName),up=t&&view_.scale<1.05&&innerHeight-view_.height>110,c=document.body.classList;
-  document.documentElement.style.setProperty('--room',up?view_.height+'px':'100%');if(c.contains('kb')!==up){c.toggle('kb',up);if(!up&&scrollY)scrollTo(0,0)}
+  document.documentElement.style.setProperty('--room',up?view_.height+'px':'100%');if(c.contains('kb')!==up){c.toggle('kb',up);if(!up)chatButton();if(!up&&scrollY)scrollTo(0,0)}
   if(up){if(scrollY||view_.offsetTop)scrollTo(0,0);if(!document.activeElement.closest('#sheet.one'))document.activeElement.scrollIntoView({block:'center'})}
 }
 if(view_&&!TV){view_.addEventListener('resize',typingRoom);view_.addEventListener('scroll',()=>{if(document.body.classList.contains('kb')&&view_.offsetTop)scrollTo(0,0)});document.addEventListener('focusout',()=>setTimeout(typingRoom,250))}

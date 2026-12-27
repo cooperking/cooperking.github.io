@@ -11,7 +11,7 @@ Q=[z('higher','How many legs?',{'l':[{'t':'Spider','v':'8'},{'t':'Ant','v':'6'},
  z('wall','Four groups of four',WALL),z('list','Name three planets',{'l':[{'t':'Mars'},{'t':'Venus'},{'t':'Saturn'},{'t':'Earth'}],'max':3}),z('clues','What am I?',{'l':[{'t':'I am a bird'},{'t':'I cannot fly'},{'t':'I look smart'}],'a':'Penguin'}),
  z('free','Why is the sky up?',{'a':'','show':''})]
 Q0=Q[0];Q=[q for q in Q if not only or q['y'] in only]
-SEEN="""()=>{const kb=document.querySelector('#root .kpart');if(!kb)return'no answer';const k=kb.getBoundingClientRect(),l=[...kpart.querySelectorAll('li')].filter(e=>{const r=e.getBoundingClientRect();return r.top<k.top-2||r.bottom>k.bottom+2});return l.map(e=>e.innerText).join('/')}"""
+SEEN="""()=>{const kb=document.querySelector('#root .kpart');if(!kb)return'no answer';const k=kb.getBoundingClientRect(),l=[...kb.querySelectorAll('li')].filter(e=>{const r=e.getBoundingClientRect();return r.top<k.top-2||r.bottom>k.bottom+2});return l.map(e=>e.innerText).join('/')}"""
 with sync_playwright() as pw:
     f=Family(pw,Q or [Q0],[('Ann','nothing','phone'),('Bob','nothing','phone')],auto={'on':True,'read':3,'think':20,'tell':5});a,b=f.p;f.start()
     def up(q,w=60):
