@@ -1,9 +1,9 @@
 // One way to work an iPhone or an Android phone through Appium, or a browser here through Playwright: open, js, tap, type, enter, shot, close
-import fs from 'node:fs';import {execFileSync} from 'node:child_process';
+import fs from 'node:fs';import http from 'node:http';import {execFileSync} from 'node:child_process';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 export class Appium{
   constructor(kind,o={}){Object.assign(this,{kind,at:o.at||'http://127.0.0.1:4723',caps:o.caps||{}})}
-  async ask(method,path,body){const r=await fetch(this.at+path,{method,headers:{'content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)}),j=await r.json().catch(()=>({}));if(!r.ok||j.value?.error)throw Error(`${method} ${path.replace(this.id||'-','ID')}: ${j.value?.error||r.status} ${String(j.value?.message||'').slice(0,300)}`);return j.value}
+  ask(method,path,body){return new Promise((yes,no)=>{const u=new URL(this.at+path),t=body===undefined?undefined:JSON.stringify(body),q=http.request(u,{method,timeout:900000,headers:{'content-type':'application/json',...(t?{'content-length':Buffer.byteLength(t)}:{})}},r=>{let o='';r.setEncoding('utf8').on('data',d=>o+=d).on('end',()=>{let j={};try{j=JSON.parse(o)}catch{}if(r.statusCode>=400||j.value?.error)no(Error(`${method} ${path.replace(this.id||'-','ID')}: ${j.value?.error||r.statusCode} ${String(j.value?.message||'').slice(0,500)}`));else yes(j.value)})});q.on('timeout',()=>q.destroy(Error(method+' '+path+': no answer in 15 minutes'))).on('error',no);q.end(t)})}
   s(m,p,b){return this.ask(m,`/session/${this.id}${p}`,b)}
   async start(){const v=await this.ask('POST','/session',{capabilities:{alwaysMatch:this.caps,firstMatch:[{}]}});this.id=v.sessionId;this.has=v.capabilities;await this.web();return this}
   async web(){if(this.where==='web')return;for(let i=0;i<20;i++){const l=await this.s('GET','/contexts').catch(()=>[]),c=l.find(c=>/WEBVIEW|CHROMIUM/.test(c.id||c));if(c){await this.s('POST','/context',{name:c.id||c});this.where='web';return}await wait(500)}throw Error('no page to work')}
