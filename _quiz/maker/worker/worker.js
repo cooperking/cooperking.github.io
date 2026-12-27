@@ -154,6 +154,8 @@ const byItself = y => !y?.auto?.on ? 0 : y.auto.self && y.pos && (y.brk || !['ho
 const holds = (role, r) => role === '*' || owner(r) === role;
 // The round a round id belongs to: 'b-' its bonus question, 'v-' votes, 's-' stakes
 const base = id => String(id).replace(/^[fvs]-/, '').replace(/^b-/, '');
+// The kinds of question where a team that is up works on something, on one device at a time
+const PENS = new Set(['sketch', 'describe']);
 const EXTRA = /^([fvs]-|joker$)/;
 // A short mark for an answer, so that an old drawing can be recognised without being kept
 function mark(t) {
@@ -1054,6 +1056,7 @@ export class Quiz extends DurableObject {
     if (typeof m.name === 'string') return this.called(ws, m);
     // While the service runs the quiz: a quizmaster who plays on this page steers it, a team that has finished asks to go on without those still writing, and a screen says that what it was playing is over
     if (m.steer) return me.as ? this.steer(me, m.steer) : undefined;
+    if (m.pen && me.team) await this.pens(ws);
     if (m.onward || m.ended) { await this.runs(); if (!this.self) return; if (m.onward) { if (me.team) this.self.steer('onward', me.team, m.onward); } else if (Number.isFinite(m.ended)) this.self.steer('ended', m.ended, me.pid, new Set(this.players().map(([, a]) => a.pid)).size); return; }
     if (m.party) return this.guest(ws, m.party);
     if (m.buzz) return this.press(ws, m.buzz);
@@ -1143,7 +1146,7 @@ export class Quiz extends DurableObject {
     const x = await this.store.get('secret'), chats = await this.typed() && await this.store.get('chat:' + t.id);
     // Somebody who has come from another team hears what is said from now on, and no secret that is out already
     const moved = !!was && was !== t.id;
-    ws.send(JSON.stringify({ secret: x?.to === t.id && !moved ? { h: x.h, t: x.t } : null }));
+    ws.send(JSON.stringify({ secret: x?.to === t.id && !moved ? this.told_(x, this.who(ws)) : null }));
     { const l = this.wishes_(await this.store.get('wants'), t.id); if (l.length) { const t_ = JSON.stringify({ wants: l }); this.fresh.set(ws, { ...this.fresh.get(ws), wants: t_ }); ws.send(t_); } }
     if (chats && !moved) ws.send(JSON.stringify({ chats: plain(chats) }));
     const may = await this.store.get('asking') && (await this.store.get('may'))?.[t.id]; if (may !== undefined && may !== false) ws.send(JSON.stringify({ mine_may: may }));
@@ -1281,6 +1284,7 @@ export class Quiz extends DurableObject {
     const long = !EXTRA.test(r) && ((await s.get('quiz')).rounds.find(x => x.id === base(r)) || {}), t = String(m.t || '').slice(0, long && [...(long.q || []), long.bonus].some(x => x?.y) ? LONG : SHORT);
     const mine = await s.get('a:' + team) || {}, longs = await s.list({ prefix: 'l:' }), was = longs.get(key) ?? mine[r]?.[q];
     if (!await this.takes(me, r, q, t, was)) return shut(await this.own(me, await this.by(r)) ? { own: true } : (await s.get('seal'))?.[me.dev || me.pid]?.[k.replace(/^f-/, '')] ? { sealed: true } : undefined);
+    if (t[0] === '▸' && !await this.held(ws, r, q, t, was || '')) return ws.send(JSON.stringify({ ans: { team, r, q, t: was || '' } }));
     if (!await found(this, team, r, q, t)) return ws.send(JSON.stringify({ ans: { team, r, q, t: was || '' } }));
     const old = await s.get('h:' + team) || {}, w = await s.get('w:' + team) || {};
     // A phone that has been away sends what it had. If that has been changed since, it's told what is there now
@@ -1364,7 +1368,23 @@ export class Quiz extends DurableObject {
   async secret(x) {
     const old = await this.store.get('secret'), to = String(x?.to || '').slice(0, 12), next = to ? { to, h: said(x.h, 100), t: String(x.t ?? '').slice(0, 1000) } : null;
     if (old && old.to !== to) this.tell(w => !w.host && w.team === old.to, { secret: null });
-    if (next) { await this.store.put('secret', { ...next, on: (await this.store.get('frame'))?.act?.team === to }); this.tell(w => !w.host && w.team === to, { secret: { h: next.h, t: next.t } }); } else if (old) await this.store.delete('secret');
+    // The same secret again, from controls that have come back, leaves the pen where it is
+    if (next && old?.pen && old.to === to && old.t === next.t && old.h === next.h) { next.pen = old.pen; next.pn = old.pn; }
+    if (next) { await this.store.put('secret', { ...next, on: (await this.store.get('frame'))?.act?.team === to }); this.share(next); } else if (old) await this.store.delete('secret');
+  }
+  // The secret as one device of the team hears it. pen: who in the team has the pen, {n: the name, me: 1 on that device}, or 0 while nobody has
+  told_(x, a) { return { h: x.h, t: x.t, pen: x.pen ? { n: x.pn || '', ...(x.pen === (a.dev || a.pid) ? { me: 1 } : {}) } : 0 }; }
+  // but: a device that needn't hear of it, as it is drawing just now and nothing on it changes
+  share(x, but) { for (const [w, a] of this.players()) if (a.team === x.to && (a.dev || a.pid) !== but) try { w.send(JSON.stringify({ secret: this.told_(x, a) })); } catch {} }
+  // ---- A team that is up on several devices draws, or goes through its words, on one of them: the one with the pen. Whoever says that they are ready has it, or else whoever begins, and another of the team can take it over with everything there is so far
+  async pens(ws, quiet) {
+    const x = await this.store.get('secret'), a = this.who(ws), k = a.dev || a.pid; if (!x || x.to !== a.team || x.pen === k) return;
+    const next = { ...x, pen: k, pn: a.n || a.rtc?.n || '' }; await this.store.put('secret', next); this.share(next, quiet ? k : '');
+  }
+  // Whether this device may say what its team, which is up, has drawn or got through. was: what there is so far
+  async held(ws, r, q, t, was) {
+    const f = await this.store.get('frame'), x = await this.store.get('secret'), a = this.who(ws); if (!x || x.to !== a.team || f?.rid !== r || (f.i || 0) !== q || !PENS.has(f.y)) return true;
+    if (x.pen) return x.pen === (a.dev || a.pid); if (t.length > 1) await this.pens(ws, true); return t.length > 1 || was.length < 2;
   }
   // Once the question a secret was for has been on the screen, the secret goes when that question does
   async stale(f) {

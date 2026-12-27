@@ -6,6 +6,7 @@ const page={console,setTimeout,clearTimeout,URL,Math,Date,JSON,location:{hash:'#
 page.window=page;page.globalThis=page;vm.createContext(page);
 for(const f of ['types','types-think','types-party','order','how'])vm.runInContext(fs.readFileSync(path.join(site,f+'.js'),'utf8'),page,{filename:f});
 const {QZ}=page,eg=fs.readFileSync(path.join(site,'howto.js'),'utf8');let n=0,bad=0;const ok=(t,w)=>{n++;if(!t){bad++;console.log('FAILED',w)}};
+ok(!/team that’s up/.test(eg),'the examples are for people who play for themselves as well as for teams');
 for(const k of QZ.kinds()){
   const q={t:'Zebra question',y:['text','choice'].includes(k.id)?undefined:k.id,a:'Quagga',p:1,...k.make?.()};if(q.x)for(const f of ['a','secret'])if(f in q.x||f==='secret')q.x[f]='Quagga';
   for(const o of [{},{paper:true},{aloud:true},{tv:true},{alone:true},{role:'up'},{role:'rest'}])for(const w of [q,k.id]){

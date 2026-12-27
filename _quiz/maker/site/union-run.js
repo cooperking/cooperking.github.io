@@ -5,8 +5,8 @@ window.quizTogether=c=>{
   let guests=[],lone=[],vol=[],may={},asking=false,page=null,busy=false,note='',handed='',able=false,first=new Map(),asked=new Set(),late=new Set(),offered=new Set(),had='',soon=0,laid=new Map(),off=new Map(),order=[];
   const nameOf=id=>c.S().teams.find(t=>t.id===id)?.n.trim()||'',plain=v=>String(v||'').replace(/^▸+/,'').trim(),art=v=>/^D1\./.test(v),pic=v=>/^p:([a-z0-9]{20})$/.exec(v)?.[1];
   const counts=q=>{const k=c.kindOf(q);return!k.pointless&&!k.buzz&&!k.secret&&!k.live};
-  // Every question whose answer has been given, in the order they were asked
-  const over=()=>R.flatMap((r,i)=>r.hid?[]:r.q.map((q,k)=>({r,i,q,k})).filter(x=>counts(x.q)&&(c.given(i)>=0&&c.S().p>c.given(i)||c.S().fin[r.id]?.[x.k])));
+  // Every question whose answer has been given, in the order they were asked, without a tie-break
+  const over=()=>R.flatMap((r,i)=>r.hid||r.spot==='tie'?[]:r.q.map((q,k)=>({r,i,q,k})).filter(x=>counts(x.q)&&(c.given(i)>=0&&c.S().p>c.given(i)||c.S().fin[r.id]?.[x.k])));
 
   // ---- What everyone knew between them. A question counts once one team, any team, has it right
   function between(){
@@ -142,7 +142,8 @@ window.quizTogether=c=>{
     if(un==='avg')average(id);if(un==='noavg')late.delete(id);
     if(un==='nudge'){c.tell({chat:{t:'Are you all right there? If something isn’t working, reload the page: your answers are safe.',to:id}});asked.add(k)}if(un==='hush')asked.add(k);
     if(un==='open')return open_();if(un==='hand'){handed='';$('dlg').close();c.tell({party:{hand:id}})}if(un==='pass')return handOn();
-    if(un==='next'){try{location.href=`home.html?group=${await group()}#make`}catch{note='That didn’t get through. Try again.'}}
+    // The next quiz has the page to itself, also where these controls are inside the page that somebody plays on
+    if(un==='next'){try{const g=await group();(/[?&]in\b/.test(location.search)?parent:window).location.href=new URL(`home.html?group=${g}#make`,location.href).href}catch{note='That didn’t get through. Try again.'}}
     if(un==='copy')note=await pass(line());
     if(un==='down')return c.sure('Take the results page down?','It goes for everyone, with what people said on it. The scores stay here.','Take it down',async()=>{clearTimeout(soon);try{await api('DELETE');page=null;had='';note='It’s gone, for everyone.'}catch{note='That didn’t get through. Try again.'}c.draw()},'Leave it up','del');
     c.draw();

@@ -19,6 +19,10 @@ def ok(v,t):
     if not v:bad.append(t)
 PHONE="""()=>{const h=document.querySelector('#root .q h2'),o=document.querySelector('#root .q .opts'),s=document.getElementById('sheet');if(!h)return null;if(o&&o.offsetWidth){const l=[...o.querySelectorAll('button')],t=document.getElementById('strip').getBoundingClientRect().top;return[h.innerText,l.filter(e=>e.getBoundingClientRect().bottom>(t||innerHeight)+1).length,l.length]}
 const R=s.getBoundingClientRect(),c=[...s.querySelectorAll('button,input,textarea')].filter(e=>e.offsetWidth&&!e.closest('[hidden]'));return[h.innerText,c.filter(e=>{const r=e.getBoundingClientRect();return r.bottom>R.bottom+1||r.bottom>innerHeight||r.top<R.top-1}).length,c.length]}"""
+ORDER="""()=>{document.body.innerHTML='<div id="sheet" class="kinded" style="display:block"><div class="yin"><div class="yb"></div></div></div>';const q={y:'order',x:{l:[{t:'Cat'},{t:'Ant'},{t:'Whale'},{t:'Horse'}],top:'Smallest',end:'Largest'}},k=QZ.kindOf(q),box=document.querySelector('.yb');k.input(box,k.ask(q),'',()=>{},{small:true});return[...box.querySelectorAll('.y-lift button')].filter(e=>{const r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),z=e.getBoundingClientRect();return t.height>z.height-4||t.width>z.width-4}).map(e=>e.innerText)}"""
+def order(b):
+    "The words on the buttons under a list to put in order, at the sizes that phones have"
+    for w,h in((390,750),(375,667),(360,740),(360,640),(320,568)):x=page(b,'index.html',w,h,signed=False);x.wait_for_function('()=>!!window.QZ?.kindOf');l=x.evaluate(ORDER);ok(not l,f'an ordering’s buttons hold their words, {w}x{h} {l}');x.context.close()
 def live():
     "The two longest of each kind in the packs, and of the kinds that aren't in them the example"
     WANT=('number','several','truth','odd','order','pairs','sort','wall','list','blanks','jumble','vowels','first','letters','clues','either','higher','buzzer','bluff','choice','text');of=lambda q:q.get('y') or('choice' if q.get('o') else 'text');l={}
@@ -28,7 +32,7 @@ def live():
         if of(q) not in l:l[of(q)]=[q]
     qs=[{'n':'','p':1,**q} for k in WANT for q in sorted(l.get(k,[]),key=lambda q:-len(json.dumps(q)))[:2]];qs=[q for q in qs if not q.get('m')]
     with sync_playwright() as p:
-        b=p.chromium.launch(args=CAMS);code,key=newquiz(cams=False,intro={'on':False},prank={'on':False},interval={'on':False},how=False,rounds=[{**R(f'rnd0000{n+1}',f'Part {n+1}',1,[]),'show':'each','q':qs[n*20:n*20+20]} for n in range(3) if qs[n*20:]]);run=page(b,f'run.html#{code}-{key}',1100,760);run.wait_for_selector('#next');x=page(b,'#'+code,W,H);join(x,'George');seen={};tiny=[]
+        b=p.chromium.launch(args=CAMS);order(b);code,key=newquiz(cams=False,intro={'on':False},prank={'on':False},interval={'on':False},how=False,rounds=[{**R(f'rnd0000{n+1}',f'Part {n+1}',1,[]),'show':'each','q':qs[n*20:n*20+20]} for n in range(3) if qs[n*20:]]);run=page(b,f'run.html#{code}-{key}',1100,760);run.wait_for_selector('#next');x=page(b,'#'+code,W,H);join(x,'George');seen={};tiny=[]
         for _ in range(len(qs)*3+12):
             run.click('#next',force=True);run.wait_for_timeout(250)
             if run.locator('#dlg[open]').count():run.locator('#dlg button').last.click()

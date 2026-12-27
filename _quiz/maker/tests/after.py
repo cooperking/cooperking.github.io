@@ -31,8 +31,8 @@ with sync_playwright() as pw:
     for _ in range(3):run.click('#next');run.wait_for_timeout(500)
     run.goto(B+f'run.html#{code}-{key}');until(run,"()=>/on/.test(document.querySelector('#st')?.className)",'the controls');ok('haven’t had a practice' not in run.inner_text('#priv'),'after a rehearsal nobody is told to practise')
     ok(run.locator('#home').is_visible(),'a way home while waiting for people')
-    g=page(b,'#'+code,390,844,signed=False);g.wait_for_selector('#iname');g.fill('#iname','Gran');g.press('#iname','Enter');g.wait_for_timeout(500);g.click('[data-i=in]')
-    q=page(b,'#'+code,390,844,signed=False);q.wait_for_selector('#invite [data-i=in]');q.click('[data-i=in]');P={'Gran’s Gang':g,'The Robsons':q}
+    g=page(b,'#'+code,390,844,signed=False);g.wait_for_selector('#iname');g.fill('#iname','Gran');g.press('#iname','Enter');g.wait_for_timeout(500);g.click('[data-i=in]:visible')
+    q=page(b,'#'+code,390,844,signed=False);q.wait_for_selector('#invite [data-i=in]:visible');q.click('[data-i=in]:visible');P={'Gran’s Gang':g,'The Robsons':q}
     run.click('#home');run.wait_for_selector('article .who');ok('coming:' in run.inner_text('article .who') and 'Gran' in run.inner_text('article .who'),'who said they’ll be there is on the quiz’s card');run.go_back();until(run,"()=>/on/.test(document.querySelector('#st')?.className)",'the controls again')
     for n,x in P.items():
         x.wait_for_selector('#in',state='visible')
@@ -80,7 +80,7 @@ with sync_playwright() as pw:
     g.click('#tools');ok(g.locator('#mnext').is_visible() and g.locator('#moff').is_visible() and not q.locator('#moff').is_visible(),'offering to make the next one, and taking answers off, are under More');g.click('#mnext');until(run,"()=>/Hand it over to Gran/.test(document.querySelector('#priv').innerText)",'the offer reaches the controls')
     # The home page, and the next day
     run.click('.u-side a.btn');run.wait_for_selector('article.played');t=run.inner_text('article.played');run.click('article.played [data-xs]');t+=run.inner_text('article.played .xs');ok(all(w in t for w in ('Gran’s Gang won','Today','Make the next one for the same people','See the results','Send everyone the results','Play it again','For people who missed it')) and run.locator('#ylist article').first.get_attribute('class')=='played','a quiz that has been played looks played, whatever its date',t);run.click('article.played .acts a.also_');run.wait_for_selector('.e-won');ok(run.url.endswith(link),'and opens its results')
-    y=page(b,'#'+code,390,844,signed=False);y.wait_for_selector('#ended');ok('Gran’s Gang won' in y.inner_text('#ended') and y.locator('#ended .solid').get_attribute('href')==link,'the players’ link leads to the results afterwards');y.click('[data-i=in]');y.wait_for_selector('#tname',state='visible');ok(True,'and still lets people in')
+    y=page(b,'#'+code,390,844,signed=False);y.wait_for_selector('#ended');ok('Gran’s Gang won' in y.inner_text('#ended') and y.locator('#ended .solid').get_attribute('href')==link,'the players’ link leads to the results afterwards');y.click('[data-i=in]:visible');y.wait_for_selector('#tname',state='visible');ok(True,'and still lets people in')
     # For people who missed it
     run.goto(B);run.wait_for_selector('article.played [data-xs]');run.click('article.played [data-xs]');run.click('[data-missed]');run.click('#mgo');run.wait_for_url('**/edit.html*');until(run,"()=>/Open now/.test(document.body.innerText)",'open to people who missed it');t=kept();ok(not any(w in t for w in ANSWERS),'its answers are off the results page while it can still be played',[w for w in ANSWERS if w in t])
     y.goto(B+link);y.reload();y.wait_for_selector('.e-any');ok('How it went' in y.inner_text('#ev') and y.locator('.e-any a').get_attribute('href').endswith('any.html#'+code),'the page keeps the story, and says how to play it')

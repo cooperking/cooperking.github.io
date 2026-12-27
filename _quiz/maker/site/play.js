@@ -240,7 +240,7 @@ let tapped=false;
 function view(f){
   // A screen without a buzzer shows who was first at once
   if(f.k==='q'&&quick&&f.buzz&&!f.buzz.who&&quick.at===f.buzz.id&&!(f.buzz.out||[]).includes(quick.id)&&!able())f={...f,buzz:{...f.buzz,who:quick.n}};
-  if(f.k==='q'&&f.y&&able())f={...f,ctx:{me:me?.n||'',mine:my[f.rid]?.[f.i]||'',acting:f.act?isUp(f.rid,f.i):undefined,secret:isUp(f.rid,f.i)&&secret||undefined}};
+  if(f.k==='q'&&f.y&&able())f={...f,ctx:{me:me?.n||'',mine:my[f.rid]?.[f.i]||'',acting:f.act?isUp(f.rid,f.i):undefined,secret:isUp(f.rid,f.i)&&secret||undefined,pen:penOf(f.rid,f.i)}};
   if(f.k==='q'&&f.y&&able()&&!f.ans){const q=f.i,vote=f.phase==='vote'&&can('v-'+f.rid,q),k=kindAt(f.rid,q);if(vote)f={...f,voting:true,both:true};else if(k&&takes(k)&&can(f.rid,q)&&f.phase!=='show')f={...f,both:true}}
   if(TV&&only&&f.k==='hold'&&f.join&&!f.back)f={...f,join:'big',tv:F?.note?.()||' '};
   tapped=able()&&!!f.rid&&!!open(f.rid);if(!tapped)return f;
@@ -346,7 +346,7 @@ let soonT=0;
 function closing(f){
   const e=$('soon'),c=f.closing,l=c&&(c.l||[]).filter(id=>F?writing[id]:pen===id||half[id]&&QZ.pad?.isOpen()&&QZ.pad.key()===id);clearInterval(soonT);if(!l?.length){e.hidden=true;return}
   const end=c.end-skew,tick=()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));if(e.firstChild.textContent!==String(s))e.firstChild.textContent=s;if(end-Date.now()<500)flush()};
-  e.innerHTML='<b></b><span>Nearly time. Finish what you’re typing: it counts.</span>';e.hidden=false;tick();soonT=setInterval(tick,200);tellSr('A few seconds left. Finish what you’re typing');QZ.fx?.('tick');
+  const does=$('sheet').querySelector('.y-paper')?'drawing':'typing';e.innerHTML=`<b></b><span>Nearly time. Finish what you’re ${does}: it counts.</span>`;e.hidden=false;tick();soonT=setInterval(tick,200);tellSr(`A few seconds left. Finish what you’re ${does}`);QZ.fx?.('tick');
 }
 // What somebody typed for a lie turns out to be the truth. Their kind of question says what to do with it, and only this team hears of it
 function truly({r,q,t}){
@@ -381,6 +381,8 @@ const elsewhere=()=>backs.any();
 function sheet(){
   const f=frame||{},o=able()&&f.rid?open(f.rid):null;
   $('strip').hidden=!joined||!!preview||['intro','hal'].includes(f.k)||(f.k==='win'&&!ended_);if($('strip').hidden){$('menu').hidden=true;if(!$('tray').hidden)tray(false)}
+  // On a television the reactions make room for whatever comes next, which then has the highlight
+  if(TV&&!$('tray').hidden&&trayAt!==onNow()){tray(false);put_=$('react')}
   const free=!me&&f.phones&&!only&&!as&&(!mixed()||teams.some(t=>t.n.trim()));mineOn=able()||free;if(free)$('mya').textContent=people_()?'Join in':'Join a team';counted();
   $('tchange').hidden=!able();if(TV)$('tchange').hidden=!me||only;$('tchange').textContent=people_()?'Change name':'Change team';$('mleave').hidden=!joined||!!F||!!preview;
   if(tapped!==(able()&&!!o)&&(f.k==='q'&&f.o&&!f.ans||f.k==='all'&&f.items?.some(x=>x.o))&&!noisy()){last='';return put(f)}
@@ -499,8 +501,10 @@ const inList=(r,q,label)=>{const k=kindAt(r,q);return k&&!takes(k)?'':k&&k.singl
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-j]');if(!b)return;const [r,q]=b.dataset.j.split('/');backs.open(r,q)});
 // When each question was first seen here, kept through a reload
 const openAt=(r,q)=>{const k=`quiz-open-${code}/${r}/${q}`;try{const t=+sessionStorage.getItem(k);if(t)return t;sessionStorage.setItem(k,Date.now())}catch{}return Date.now()};
+// Which device of this team, while it is up, has the pen: 'me', or the name of who it belongs to. '' while nobody has it
+const penOf=(r,q)=>isUp(r,q)&&secret?.pen?secret.pen.me?'me':secret.pen.n||'Somebody else':'';
 const isUp=(r,q)=>!!me&&!!frame?.act&&frame.act.team===me.id&&frame.rid===r.replace(/^v-/,'')&&+frame.i===+q;
-const ctxOf=(r,q)=>({both:true,voting:r.startsWith('v-'),open:openAt(r,q),v:frame?.rid===r.replace(/^v-/,'')&&+frame.i===+q?frame.v:undefined,teams,act:frame?.act,acting:frame?.act?isUp(r,q):undefined,secret:isUp(r,q)&&secret||undefined,ready:readied===r+'/'+q,id:me?.id,alone:people_(),buzz:buzzNow,label:about(r,q),tv:TV,small:phoneish(),code,phase:r.startsWith('v-')?'vote':'ask',mine:my[r.replace(/^v-/,'')]?.[q]||'',seed:`${code}/${r}/${q}`,me:me?.n||'',upload,...QZ.tries?.ctx(r,+q,ks[r]?.[q]?.d),...(k_=>k_?.id==='wall'&&!F?{none:'[]',end:()=>{const id=r+'/'+q;over.add(id);if(parted.has(id)||half[id])finish(id,true)}}:{})(kindAt(r,q))});
+const ctxOf=(r,q)=>({both:true,voting:r.startsWith('v-'),open:openAt(r,q),v:frame?.rid===r.replace(/^v-/,'')&&+frame.i===+q?frame.v:undefined,teams,act:frame?.act,acting:frame?.act?isUp(r,q):undefined,secret:isUp(r,q)&&secret||undefined,pen:penOf(r,q),take:isUp(r,q)&&secret?.pen!==undefined?()=>{readied=r+'/'+q;if(ws?.readyState===1)ws.send('{"pen":1}')}:null,ready:readied===r+'/'+q,id:me?.id,alone:people_(),buzz:buzzNow,label:about(r,q),tv:TV,small:phoneish(),code,phase:r.startsWith('v-')?'vote':'ask',mine:my[r.replace(/^v-/,'')]?.[q]||'',seed:`${code}/${r}/${q}`,me:me?.n||'',upload,...QZ.tries?.ctx(r,+q,ks[r]?.[q]?.d),...(k_=>k_?.id==='wall'&&!F?{none:'[]',end:()=>{const id=r+'/'+q;over.add(id);if(parted.has(id)||half[id])finish(id,true)}}:{})(kindAt(r,q))});
 if(QZ.tries)QZ.tries.send=o=>ws?.readyState===1&&me?(ws.send(JSON.stringify(o)),true):false;
 // In words, and as it was last put into words when the question itself isn't known here any more: {question: [answer as it is sent, in words]}
 let words_=null;const wordsKey=()=>`quiz-words-${code}`;
@@ -508,8 +512,8 @@ const textOf=(r,q)=>{const v=my[r]?.[q]||'',k=kindAt(r,q),id=r+'/'+q;if(!v)retur
   try{const t=String(k.text?.(ks[r][q].d,v)??v);if(t!==v&&v.length<400&&(words_[id]?.[0]!==v||words_[id][1]!==t)){words_[id]=[v,t.slice(0,300)];store.set(wordsKey(),words_)}return t}catch{return v}};
 // A team's own answer, safe to put on the page
 function said(r,q){const k=kindAt(r,q);if(k?.seen)try{const h=k.seen(ks[r][q].d,my[r][q].replace(/^▸(?=D1\.)/,''),{...ctxOf(r,q),small:true});if(/<(svg|img|canvas)/.test(h))return `<span class="yseen">${h}</span>`}catch{return''}return esc(textOf(r,q))}
-// What a kind's controls are drawn from, apart from the answer. They are drawn again when it changes
-const sigOf=(r,q,x)=>{const up=isUp(r,q);return JSON.stringify([x.n,phoneish(),up,up&&secret,!up&&!r.startsWith('v-')&&!!ctxOf(r,q).v,frame?.act?.team])};
+// What a kind's controls are drawn from, apart from the answer. They are drawn again when it changes, and not when this device has only been given the pen, as somebody may be drawing with it
+const sigOf=(r,q,x)=>{const up=isUp(r,q);return JSON.stringify([x.n,phoneish(),up,up&&secret&&[secret.h,secret.t],penOf(r,q).replace(/^me$/,''),!up&&!r.startsWith('v-')&&!!ctxOf(r,q).v,frame?.act?.team])};
 // A team's answer as its controls are given it. What it sent while it was up is not a guess
 const own=(r,q)=>{const v=my[r]?.[q]||'';return v[0]==='▸'&&!r.startsWith('v-')&&frame?.act&&frame.rid===r&&+frame.i===+q&&!isUp(r,q)?'':v};
 // Puts controls in the boxes waiting for them: the ones already in use, or new ones
@@ -641,7 +645,7 @@ function turnPart(f){
   const a=f.k==='q'&&!f.ans&&able()?f.act:null,k=a?.s===1&&QZ.kindOf(f);if(!k||k.first||a.team!==me?.id)return null;const id=f.rid+'/'+f.i,on=asked2===id+a.team;
   return['turn'+id+on,`<div class="turn_"><h2>You’re up</h2><p>${esc(k.brief?.(f.d||{})||'')}</p><button type="button" id="ready" ${on?'disabled':''}>I’m ready. Show me</button><button type="button" id="notme" ${on?'disabled':''}>Somebody else can do this one</button></div>`,true];
 }
-$('sheet').addEventListener('click',e=>{const b=e.target.closest('#ready,#notme');if(!b||ws?.readyState!==1||!frame?.act)return;const id=frame.rid+'/'+frame.i;asked2=id+frame.act.team;if(b.id==='ready'){readied=id;QZ.fx?.('swap')}ws.send(JSON.stringify({onward:b.id==='ready'?1:'pass'}));sheet();setTimeout(()=>{if(asked2.startsWith(id)){asked2='';sheet()}},4000)});
+$('sheet').addEventListener('click',e=>{const b=e.target.closest('#ready,#notme');if(!b||ws?.readyState!==1||!frame?.act)return;const id=frame.rid+'/'+frame.i;asked2=id+frame.act.team;if(b.id==='ready'){readied=id;QZ.fx?.('swap')}ws.send(JSON.stringify({onward:b.id==='ready'?1:'pass',...(b.id==='ready'&&secret?.pen!==undefined?{pen:1}:{})}));sheet();setTimeout(()=>{if(asked2.startsWith(id)){asked2='';sheet()}},4000)});
 // ---- A word or picture that only one team may see. It stays covered until someone asks for it
 let secret=null,bare_=false;
 function actPart(act,ours){
@@ -838,11 +842,13 @@ const noisy=()=>!player.paused||(!vid.paused&&!!box);
 const fits=!!window.CSS?.supports?.('width','1cqw');
 // Pictures fill the screen when there's no question on it, and move beside or above the quiz when there is. A person's own choice for each comes first
 const wish={},phoneish=()=>innerWidth<=700||innerHeight<=480;
-const bare=()=>['hold','title','card','interval','note'].includes(frame?.k)&&!(TV&&frame.how)&&!(phoneish()&&document.body.classList.contains('boxes'));
+// What is on the screen. A television that shows a quiz nobody has opened yet says how to join it
+const upNow=()=>frame||(TV&&only&&joined?{k:'hold',join:true}:null);
+const bare=()=>['hold','title','card','interval','note'].includes(upNow()?.k)&&!(TV&&upNow().how)&&!(phoneish()&&document.body.classList.contains('boxes'));
 function gallery(show){
   const b=bare(),on=show&&$('ctl').hidden&&(staying||(wish[b]??b)),c=document.body.classList;
   $('gal').hidden=!show||!$('ctl').hidden||staying;$('gal').textContent=on?'Smaller pictures':'Bigger pictures';
-  c.toggle('gal',on);c.toggle('asks',on&&!b);c.toggle('invite',on&&b&&frame?.k==='hold'&&!!frame.join&&(innerWidth>=900||TV));arrange();
+  c.toggle('gal',on);c.toggle('asks',on&&!b);c.toggle('invite',on&&b&&upNow()?.k==='hold'&&!!upNow().join&&(innerWidth>=900||TV));arrange();
 }
 $('gal').onclick=()=>{const b=bare();wish[b]=!(wish[b]??b);menu(false);callButtons()};
 // The number of columns that makes n pictures largest in a space
@@ -1031,6 +1037,7 @@ function autoBar(){
     const p=by?!!frame.paused:r?.paused;
     if(!r?.ready&&!by)h='<span>Opening the quiz…</span>';
     else if(!r?.ready)h=`<span>${p?'Paused':'Running itself'}</span>${b('pause',p?'Carry on':'Pause',p?'go':'')}${b('skip','Skip')}`;
+    else if(r.at==='hold'&&r.mix){c='full';h=`<span>Once everybody’s here, mix the teams.</span>${b('start','Mix the teams','go')}`}
     else if(r.at==='hold'){c='full';h=`<span>${r.serves?'Start when you like. It goes on by itself, even with your phone asleep.':'The quiz runs from this page. Close it, or let the screen go off, and it waits for you.'}</span>${b('start','Start the quiz','go')}`}
     else if(r.at==='brk'){c='full';h=`<span>Players see the holding page</span>${b('back','Carry on','go')}`}
     else if(r.at==='board'){c='full';h=mine_?'':`${nearCard(r.near)}<span>That’s the quiz</span>${r.mark?b('mark',`Mark ${r.mark}`):''}${frame?.k==='board'&&U?.page?.()?b('open','The next quiz'):b('results','See the results','go')}`}
@@ -1047,8 +1054,10 @@ function autoBar(){
     if(was&&now&&rest(e)===rest(d)){if(was.innerHTML!==now.innerHTML)was.innerHTML=now.innerHTML}else{e.innerHTML=h;if(on)e.querySelector(`[data-do="${on}"]`)?.focus()}}
 }
 // An answer that is close, put to whoever made the quiz while players look at an answer or the scores, never while there is a question to answer. nb: the words, as they were typed
+// The first few ways of giving an answer that has many
+const few_=a=>{const l=a.split(' / ');return l.length>3?`${l.slice(0,3).join(', ')} and others`:a};
 const nearCard=n=>{const f=frame;if(!n||!f||f.paused||!(f.k==='q'?f.ans:['board','card','title','list','interval','note'].includes(f.k)))return'';
-  return`<div class="near"><p><b>${n.h||`“${esc(n.v)}”`}</b> from ${esc(n.n)}${n.a?`. The answer: ${esc(n.a)}`:''}</p>${[[0,'✓','Right'],[1,'½','Half right'],[2,'✗','Wrong']].map(([i,t,w])=>`<button type="button" data-near="${i}" data-k="${n.r}/${n.q}" aria-label="${w}: ${esc(n.v||'picture')}">${t}</button>`).join('')}</div>`};
+  return`<div class="near"><p><b>${n.h||`“${esc(n.v)}”`}</b> from ${esc(n.n)}${n.a?`. The answer: ${esc(few_(n.a))}`:''}</p>${[[0,'✓','Right'],[1,'½','Half right'],[2,'✗','Wrong']].map(([i,t,w])=>`<button type="button" data-near="${i}" data-k="${n.r}/${n.q}" aria-label="${w}: ${esc(n.v||'picture')}">${t}</button>`).join('')}</div>`};
 // Pause, Carry on and Skip, where the service runs the quiz: it is asked by this page itself
 function steered(k){if(k==='pause')paused_=!frame?.paused;if(ws?.readyState===1)ws.send(JSON.stringify({steer:{do:k,...(k==='pause'?{v:!frame?.paused}:{})}}));else U?.say('No connection just now. Try again in a moment')}
 // Whoever made the quiz and plays can have the questions they wrote count as well, from the question itself
@@ -1057,7 +1066,7 @@ document.addEventListener('click',e=>{if(e.target.id!=='counts')return;tellFrame
 const steers_=()=>selfrun===2&&!!frame?.paused&&!TV&&!preview&&!!as&&(as==='main'||as===who);
 $('auto').onclick=e=>{
   const j=e.target.closest('[data-near]');if(j&&run?.near){const n=run.near,i=+j.dataset.near,o={r:n.r,q:n.q,ids:n.ids};run={...run,near:null};autoBar();tellFrame({do:'judge',...o,m:n.m[i]});return U?.say(`${n.v?`“${n.v}”`:n.n}: ${['right','half right','wrong'][i]}`,'Undo',()=>tellFrame({do:'judge',...o,m:null}))}
-  const k=e.target.closest('[data-do]')?.dataset.do;if(!k)return;if(k==='open')return controls(true);
+  const k=e.target.closest('[data-do]')?.dataset.do;if(!k)return;if(k==='open'){controls(true);return tellFrame({do:'following'})}
   if((k==='pause'||k==='skip')&&selfrun===2&&as)return steered(k);
   if(k==='mark'||k==='results')controls(true);tellFrame({do:k});
 };
@@ -1204,18 +1213,20 @@ const chatOn=()=>joined&&!preview&&!!frame&&frame.chat!==false&&(!noChat||as==='
 // Whoever made the quiz and plays in it can turn messages off and on for everybody
 function hushing(){const b=$('hush');b.hidden=as!=='main'||!chatOn();b.textContent=noChat?'Messages are off. Turn them on':'Turn messages off for everybody'}
 $('hush').onclick=()=>{if(ws?.readyState===1)ws.send(JSON.stringify({hush:!noChat}))};
+// What this phone's part in a room is, once the greeting for somebody who has come in late has gone
+function roomSays(t,b,go){if($('hello'))return void setTimeout(()=>roomSays(t,b,go),500);U?.say(t,b,go,$('sheet').hidden);tellSr(t)}
 function chatButton(){
   hushing();const on=maySay()||chatOn()&&!TV&&(chats.length>0||as==='main'),tight=$('strip').classList.contains('tight');if(!chatOn()){chatShow(false);$('line').hidden=true}
   face($('say'),ICON('<path d="M4 5h16v11H11l-5 4v-4H4z"/>')+(tight?'':'<span>Messages</span>')+(unread?`<em>${unread>9?'9+':unread}</em>`:''));$('say').setAttribute('aria-label',unread?`Messages, ${unread} new`:'Messages');oneLine(on);
 }
-// Where the buttons don't fit in one line, React loses its word, and then How do I…? and Messages go into More. say: whether Messages is wanted. Measured again only when something about the line has changed
+// Where the buttons don't fit in one line, React loses its word, then How do I…? and Messages go into More, and Quiet loses its word last. say: whether Messages is wanted. Measured again only when something about the line has changed
 let line_={k:''};
 function oneLine(say){
-  const s=$('strip'),tight=s.classList.contains('tight'),put=(b,hide)=>{if($(b).hidden!==hide)$(b).hidden=hide},lay=o=>{s.classList.toggle('least',o.least);put('hb',!o.hb);put('hb2',o.hb);put('say',!(say&&o.say));put('say2',!say||o.say)};
+  const s=$('strip'),tight=s.classList.contains('tight'),put=(b,hide)=>{if($(b).hidden!==hide)$(b).hidden=hide},lay=o=>{s.classList.toggle('least',o.least);s.classList.toggle('mute',!!o.mute);put('hb',!o.hb);put('hb2',o.hb);put('say',!(say&&o.say));put('say2',!say||o.say)};
   const k=JSON.stringify([s.hidden,s.clientWidth,tight,say,unread,document.fonts?.status,[...s.children].map(b=>['hb','say','auto'].includes(b.id)?0:b.hidden?1:[b.className,b.textContent])]);if(k===line_.k)return lay(line_);
   const o=line_={k,least:tight&&(s.clientWidth||innerWidth)<388,hb:true,say:true};lay(o);if(!tight||s.hidden)return;
   const over=()=>{const l=[...s.children].filter(b=>!b.hidden&&!['cb','qm','auto'].includes(b.id));return s.scrollWidth>s.clientWidth+1||l.some(b=>Math.abs(b.offsetTop-l[0].offsetTop)>9)};
-  if(over()){o.least=true;lay(o)}if(over()){o.hb=false;lay(o)}if(say&&!unread&&over()){o.say=false;lay(o)}
+  if(over()){o.least=true;lay(o)}if(over()){o.hb=false;lay(o)}if(say&&!unread&&over()){o.say=false;lay(o)}if(!$('quiet').hidden&&over()){o.mute=true;lay(o)}
 }
 const line=(m,all)=>`<b>${esc(m.mine?'You':m.n||'Someone')}</b>${m.to==='team'?' <i>to your team</i>':''} ${esc(m.t)}`;
 function hearChat(m){
@@ -1253,11 +1264,11 @@ function heard_(){$('line').hidden=true}
 
 // The holding page says who is here: everyone on the call, and the teams nobody on it belongs to
 function meet(){
-  const say=$('root').querySelector('#hold .say');if(!say)return;if(F)return F.draw();const s=theCall(),pics=document.body.classList.contains('cams'),people=(s?.people||[]).filter(p=>!p.tv),sides=frame.sides;
+  const say=$('root').querySelector('#hold .say');if(!say)return R?.here();if(F)return F.draw();const s=theCall(),pics=document.body.classList.contains('cams'),people=(s?.people||[]).filter(p=>!p.tv),sides=frame.sides;
   const l=[...(pics?people.filter(p=>!p.cam):people).map(p=>p.n),...(sides==='mix'?[]:teams).filter(t=>t.n.trim()&&!people.some(p=>inTeam(p,t))).map(t=>t.n)],most=innerWidth<700?8:16;
   U?.draw();
   {const h=say.querySelector('h1'),n=people_()?me?.n:person()||me?.n;if(h&&!F&&!frame.back&&n&&!(TV&&only)){const t=me?.other&&!person()?whose_(`You’re in ${me.n}’s team`):`You’re in, ${n}!`;if(h.textContent!==t)h.textContent=t}}
-  const wait=sides==='mix'&&joined&&!me&&!TV,mine=sides==='mix'&&me,h=l.length||wait||mine?`${mine?`<p class="wait">${esc(person()?`${person()}, y`:'Y')}ou’re in ${esc(me.n)}</p>`:''}${wait?`<p class="wait">${esc(person()?`Hello, ${person()}. `:'')}The quizmaster makes the teams. You’ll see yours here.</p>`:''}${l.length?`<h2>${pics?'Also here':sides==='people'||sides==='mix'?'Here so far':'Teams so far'}</h2><ul>${l.slice(0,most).map((n,i)=>`<li><b aria-hidden="true" style="--c:${QZ.theme(frame.theme).pal[(n.length*7+n.charCodeAt(0))%10].join(';--i:')}">${esc(n.replace(/^the /i,'').slice(0,1).toUpperCase())}</b>${esc(n)}</li>`).join('')}${l.length>most?`<li>and ${l.length-most} more</li>`:''}</ul>`:''}`:'';
+  const wait=sides==='mix'&&joined&&!me&&!TV,mine=sides==='mix'&&me,h=l.length||wait||mine?`${mine?`<p class="wait">${esc(person()?`${person()}, y`:'Y')}ou’re in ${esc(me.n)}</p>`:''}${wait?`<p class="wait">${esc(person()?`Hello, ${person()}. `:'')}${as==='main'?'You mix the teams, with the button below.':'The quizmaster makes the teams. You’ll see yours here.'}</p>`:''}${l.length?`<h2>${pics?'Also here':sides==='people'||sides==='mix'?'Here so far':'Teams so far'}</h2><ul>${l.slice(0,most).map((n,i)=>`<li><b aria-hidden="true" style="--c:${QZ.theme(frame.theme).pal[(n.length*7+n.charCodeAt(0))%10].join(';--i:')}">${esc(n.replace(/^the /i,'').slice(0,1).toUpperCase())}</b>${esc(n)}</li>`).join('')}${l.length>most?`<li>and ${l.length-most} more</li>`:''}</ul>`:''}`:'';
   let d=say.querySelector('.meet');if(!h){d?.remove();return}if(!d){d=document.createElement('div');d.className='meet';say.append(d)}
   if(d.dataset.h!==h){d.dataset.h=h;d.innerHTML=h;const m=say.closest('main').style;m.marginRight=m.marginRight?'':'.5px'}
 }
@@ -1286,7 +1297,9 @@ $('side').querySelector('button').onclick=()=>{sideShut();choose()};
 let staying=false;
 function stays(){
   const last=frame?.k==='board'&&!!frame.last&&joined&&!preview,c=document.body.classList;if(!last)staying=false;const pics=c.contains('cams');
-  $('after').hidden=!last;$('stay').hidden=!last||!(pics||callable()&&!theCall());for(const i of ['own','gohome']){$(i).hidden=!last;if(!TV&&theCall())$(i).target='_blank';else $(i).removeAttribute('target')}$('stay').textContent=pics?(staying?'Back to the results':'Stay and talk'):'Join the call and talk';c.toggle('stay',staying&&pics);U?.after();F?.after();
+  $('after').hidden=!last;$('stay').hidden=!last||!(pics||callable()&&!theCall());for(const i of ['own','gohome']){$(i).hidden=!last;if(!TV&&theCall())$(i).target='_blank';else $(i).removeAttribute('target')}
+  // A television that only shows goes back to its first page, where the room chooses again
+  if(TV&&only)$('own').hidden=true;$('gohome').textContent=TV&&only?'Play something else':'Home';$('stay').textContent=pics?(staying?'Back to the results':'Stay and talk'):'Join the call and talk';c.toggle('stay',staying&&pics);U?.after();F?.after();
 }
 $('stay').onclick=()=>{if(!document.body.classList.contains('cams')){if(theCall())call.pictures();else pickCall(true);return}staying=!staying;callButtons()};
 
@@ -1301,8 +1314,9 @@ function floatUp({k,n}){
   d.style.cssText=`left:${x}px;top:${y}px;--z:${z}px;--rise:${on?-Math.max(z*.7,b.height*.55):-innerHeight*.3}px;--lean:${(Math.random()-.5)*30}deg`;
   up++;$('floats').append(d);setTimeout(()=>{d.remove();up--},on?1900:2500);
 }
+let trayAt='';const onNow=()=>[frame?.k,frame?.rid,frame?.i,!!frame?.ans,frame?.phase].join();
 function tray(open){
-  $('tray').hidden=!open;document.body.classList.toggle('trayed',open);$('react').setAttribute('aria-expanded',open);
+  if(open)trayAt=onNow();  $('tray').hidden=!open;document.body.classList.toggle('trayed',open);$('react').setAttribute('aria-expanded',open);
   if(open&&!$('tray').firstChild)$('tray').innerHTML=QZ.REACT.slice(0,8).map((r,i)=>`<button data-k="${i}" aria-label="${esc(r.n)}" title="${esc(r.n)}">${r.svg}</button>`).join('');
   if(usesKeys&&!document.body.classList.contains('calm'))(open?$('tray').firstChild:$('react')).focus();if(open)trayIdle();arrange();
 }
@@ -1376,9 +1390,11 @@ const layer=()=>['byebye','door','sure','tvjoin','join','ask','call','side','hel
 const choices=()=>[...(QZ.pad?.isOpen()?[...QZ.pad.box().querySelectorAll(document.activeElement?.tagName==='INPUT'?'button,input':'button')]:(($('front')&&!$('front').hidden)?$('front'):$('tpick')&&!$('tpick').hidden?$('tpick'):layer()).querySelectorAll('button,input,a[href],select,textarea,summary,.y-paper'))].filter(b=>!b.disabled&&!b.closest('.h-eg')&&b.id!=='zoom'&&b.type!=='file'&&seen(b));
 let usesKeys=TV;
 // While there is nothing to do, a television shows only the quiz and the people. The first press after that brings the buttons back, with the highlight where it was
-let touched=Date.now(),used=null;
-const restless=()=>!joined||frame?.k==='hold'||frame?.k==='board'&&!!frame.last&&Date.now()-touched<60000||backs.count()>0||!only&&!!document.querySelector('.yin,.choose,.af,#buzz,#ready')||!!document.querySelector('#u-after .u-ask')||layer()!==document.body||!$('front').hidden||!$('tpick').hidden||!!QZ.pad?.isOpen()||!!$('spot')?.querySelector('button')||!!document.querySelector('#show .snd')||call?.state.deaf||!$('ask').hidden;
-function calm(on){if(document.body.classList.contains('calm')===on)return;document.body.classList.toggle('calm',on);if(on){if(!$('tray').hidden)tray(false);document.activeElement?.blur()}else{const e=used;arrange();if(e?.isConnected&&choices().includes(e)&&!(e.closest('#strip')&&$('sheet').querySelector('.yin,.choose,.af,#ready,#buzz')))e.focus();else choose()}arrange()}
+let touched=Date.now(),used=null,lastUp_=0;
+// The last leaderboard keeps its buttons for a minute after it has come, or after the last press
+const ending=()=>{const on=frame?.k==='board'&&!!frame.last;lastUp_=on?lastUp_||Date.now():0;return on};
+const restless=()=>!joined||frame?.k==='hold'||ending()&&Date.now()-Math.max(touched,lastUp_)<60000||backs.count()>0||!only&&!!document.querySelector('.yin,.choose,.af,#buzz,#ready,#f-bar [data-f=next]:not(:disabled)')||!!document.querySelector('#u-after .u-ask')||layer()!==document.body||!$('front').hidden||!$('tpick').hidden||!!QZ.pad?.isOpen()||!!$('spot')?.querySelector('button')||!!document.querySelector('#show .snd')||call?.state.deaf||!$('ask').hidden;
+function calm(on){if(document.body.classList.contains('calm')===on)return;document.body.classList.toggle('calm',on);if(on){if(!$('tray').hidden)tray(false);document.activeElement?.blur()}else{const e=ending()&&!used?.closest('#after')?null:used;arrange();if(e?.isConnected&&choices().includes(e)&&!(e.closest('#strip')&&$('sheet').querySelector('.yin,.choose,.af,#ready,#buzz')))e.focus();else choose()}arrange()}
 if(TV&&!preview){
   document.addEventListener('focusin',e=>{if(e.target.closest('#strip,#sheet,#root,#faces,#after'))used=e.target});
   setInterval(()=>calm(!restless()&&Date.now()-touched>12000),500);
@@ -1394,13 +1410,18 @@ function start_(c){
   if(body&&frame?.k==='board'&&frame.last&&!backs.count())return has('#after .solid,#after .u-res')||has('#own')||c[0];
   return body&&(has('#ready')||has('[data-finish]')||has('.y-paper')||c.find(b=>b.closest('.choose,.yin,.af'))||TV&&frame?.k!=='hold'&&has('#mya.owe,#here'))||has('#scb')||has('.solid,.choose [aria-pressed=true]')||c.find(b=>!b.matches('.big,#cb'))||c[0];
 }
+// Where the page itself has put the highlight. Until an arrow is pressed it goes on to whatever there is to do, as soon as that is there
+let put_=null;
+// The same button after a part of the page has been drawn again
+const again_=(a,b)=>!!a&&(a===b||!a.isConnected&&!!a.dataset.f&&a.dataset.f===b?.dataset.f);
 function choose(){
   if(!usesKeys||preview||document.body.classList.contains('calm'))return;
   if(document.querySelector('dialog[open]')||document.activeElement?.closest('.yin')&&seen(document.activeElement))return;
-  const c=choices();if(c.length&&!c.includes(document.activeElement)){if(QZ.pad?.isOpen())QZ.pad.start();else start_(c)?.focus({preventScroll:!TV})}
+  const c=choices(),at=document.activeElement,idle=TV&&again_(put_,at)&&!QZ.pad?.isOpen();if(c.length&&(!c.includes(at)||idle)){if(QZ.pad?.isOpen())QZ.pad.start();else{const to=start_(c);if(to!==at)to?.focus({preventScroll:!TV});put_=to||null}}
 }
 new MutationObserver(()=>requestAnimationFrame(()=>{letters();choose()})).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
 function step(k){
+  put_=null;
   const c=choices(),at=document.activeElement,v=k==='ArrowUp'||k==='ArrowDown',s=k==='ArrowDown'||k==='ArrowRight'?1:-1;
   if(!c.includes(at)){choose();if(c.length>0&&c.includes(document.activeElement)&&(!v||TV))return}
   if(QZ.pad?.isOpen()&&at?.tagName==='INPUT')return QZ.pad.start();
@@ -1440,6 +1461,8 @@ function back(){
   if(QZ.pad?.isOpen()){skipped=QZ.pad.key();const o=putAway();o?.i?.focus();return true}
   if(TV&&!$('join').hidden&&!joined&&way&&frame?.phones){way='';only=true;edit=false;store.set(`quiz-tv-${code}`,null);document.body.classList.remove('answers');lobby();return true}
   if(!$('sure').hidden){$('sure').querySelector('[data-k=no]').click();return true}
+  // Play here, before there is a name: Back goes on showing the quiz
+  if(TV&&teamOpen()&&way==='here'&&!me){take('phones');choose();return true}
   if(!$('tvjoin').hidden){$('tvjoin').hidden=true;choose();return true}
   if(!$('menu').hidden){menu(false);return true}
   if(!$('call').hidden){closeCall();return true}
@@ -1493,7 +1516,7 @@ function play(c,sent){
   F=window.quizFriends?.({store,tv:TV,code:()=>code,frame:()=>frame,me:()=>me,teams:()=>teams,joined:()=>joined,tell:tellSr,send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))},only:()=>only||!me,roomed:()=>!!R?.inside(),flush,back:()=>sheet(),clock:t=>{if(frame?.timer){frame.timer=t;clock(t)}},
     said:()=>{const f=frame||{};return String(my[(f.phase==='vote'?'v-':'')+f.rid]?.[f.i]||'').replace(/^(▸|\d+\||✓[^\n]*\n?)/,'').trim()},vote:()=>frame?.phase==='vote'&&!knows(frame.rid,frame.i)})||null;
   D=window.quizDoor?.({tv:TV,game:()=>!!F,title:()=>U?.title()||'',name:n=>F?F.name(n):n===undefined?person()||store.get(`quiz-coming-${code}`)||'':store.set('quiz-name',n.slice(0,30)),joined:()=>joined,send:o=>ws?.readyState===1&&(ws.send(JSON.stringify(o)),true),wipe,again:()=>renew(),tell:tellSr})||null;
-  R=window.quizRoom?.({store,tv:TV,code:()=>code,joined:()=>joined,way:()=>way,call:()=>call?.state||null,main:()=>as==='main'||!!F?.says(),game:()=>!!F,send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))},say:(t,b,go)=>{U?.say(t,b,go,$('sheet').hidden);tellSr(t)},changed:roomed,lobby:()=>lobby()})||null;roomed();
+  R=window.quizRoom?.({store,tv:TV,code:()=>code,joined:()=>joined,way:()=>way,call:()=>call?.state||null,main:()=>as==='main'||!!F?.says(),game:()=>!!F,send:o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))},say:roomSays,changed:roomed,lobby:()=>lobby()})||null;roomed();
   quizIntro.load();
   const near=new BroadcastChannel('quiz-maker-'+code);
   near.onmessage=e=>{if(e.data.who&&joined)near.postMessage({joined:1})};

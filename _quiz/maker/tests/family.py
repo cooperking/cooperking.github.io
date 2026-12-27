@@ -190,9 +190,9 @@ class Family:
                 i=nxt;q=s.qs[i];answered=False;rec={'q':q['t'],'y':q.get('y') or ('choice' if q.get('o') else 'text'),'from':now,'who':{}};s.asked.append(rec)
                 for p in s.p:
                     p.q=q;p.did=0;h_=p.habit(i,q) if callable(p.habit) else p.habit;p.h=h_
-                    try:p.todo={'quick':lambda:p.plan(q),'slow':lambda:p.plan(q),'wrong':lambda:p.plan(q,False),'part':lambda:p.plan(q)[:max(1,len(p.plan(q))//2)],'nothing':lambda:[]}[h_]()
+                    try:p.todo={'quick':lambda:p.plan(q),'slow':lambda:p.plan(q),'wrong':lambda:p.plan(q,False),'part':lambda:p.plan(q)[:max(1,len(p.plan(q))//2)],'nothing':lambda:[]}.get(h_,lambda:p.plan(q))()
                     except Exception as e:p.todo=[];s.trouble.append(f'{p.n} {rec["y"]}: no plan, {e!r}'[:200])
-                    p.gap={'quick':.35,'slow':2.2,'wrong':.6,'part':.8}.get(h_,1);p.at=now+{'quick':1.5,'slow':7,'wrong':2.5,'part':3}.get(h_,0)
+                    p.gap={'quick':.35,'slow':2.2,'wrong':.6,'part':.8,'away':6}.get(h_,1);p.at=now+{'quick':1.5,'slow':7,'wrong':2.5,'part':3,'near':4,'reload':3,'away':3}.get(h_,0)
                 s.snap(f'{i:02}-{rec["y"]}-1');mid=now+4.5
             elif q and not answered and ans and flat(q['t'])==h or q and not answered and i>=0 and 'Final leaderboard' in txt:
                 answered=True;rec['answer']=now

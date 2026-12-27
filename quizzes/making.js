@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='d023e941ea'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='99fd128218'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('d023e941ea'));
+if(q===l.search)l.replace(to('99fd128218'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Shared by the editor and the quizmasters' page: starting a quiz, kinds of round, the running order as a list, multiple choice, how long a quiz takes, dates and places, sheets to print and copying a quiz
@@ -138,10 +138,6 @@ function startAs(r,id){
 // An example of what to write in the question box of each kind
 const ASKS={number:'How many steps are there up the Eiffel Tower?',several:'Which of these are in Africa?',truth:'A tomato is a fruit',odd:'Which is the odd one out?',pics:'Which of these is a wombat?',order:'Put these inventions in order, earliest first',pairs:'Match each country to its capital',sort:'River or mountain?',wall:'Find the four groups of four',list:'Name the planets',blanks:'What’s missing?',jumble:'A place in London',vowels:'Something to eat',first:'What does this stand for?',letters:'Which animal is it?',clues:'Who am I?',pin:'Where is Machu Picchu?',either:'Which came first?',higher:'How tall is it?',glimpse:'How many sheep were there?',free:'Explain cricket to someone from space',buzzer:'What is the opposite of north-east?',act:'What are they doing?',hum:'What’s the tune?',noise:'What’s that noise?',sketch:'What is it?',describe:'Things in a kitchen'};
 const asks=k=>k?`Question, such as: ${ASKS[k.id]||k.ideas?.find(t=>typeof t==='string')||k.name}`:'';
-// Whether someone has to say who was right, as nothing on the page can tell
-const byHand=k=>!!k&&!k.auto&&!k.pointless&&(!!k.buzz||(['Everyone together','Up on your feet'].includes(k.group)&&Array.isArray(k.phases)&&k.phases.length<2));
-// Whether a ready-made round can be played with nobody in charge of it
-const runsItself=p=>p.kinds.every(y=>{if(y==='choice')return true;const k=safe(()=>QZ.kinds().find(k=>k.id===y),null);return!!k&&y!=='text'&&!byHand(k)&&(!k.secret||!!k.auto)});
 // The kinds chosen lately on this device, latest first
 const lately=()=>{try{return JSON.parse(localStorage.getItem('quiz-kinds'))||[]}catch{return[]}},usedKind=id=>{try{localStorage.setItem('quiz-kinds',JSON.stringify([id,...lately().filter(x=>x!==id)].slice(0,8)))}catch{}};
 const USUAL=['text','screen','read','cryptic','mc','y:truth','tf','pic','music','y:number','y:buzzer'];
@@ -308,5 +304,5 @@ function left(z,role='main',people=[]){
 // When a quiz got to its end, who won and the first three. An older one only has the place it was left at
 const ended=y=>y?.done?.at?{w:[],l:[],...y.done}:y?.pos==='board'?{at:y.on||0,w:[],l:[]}:null;
 QZ.make={ended,same,untouched,begun,lack,left,length,roundLength,spell,secs,when,away,clock,sameAgain,choices,choose,shuffle,LET,teamSheet,ownSheet,poster,fill,fileIds,again,send,phone,inviteText,nudgeText,
-  ICON,icon,asks,byHand,runsItself,rounds,kinds,roundKind,startAs,playing,playToo,picker,lately,PLANS,begin,settle,adopt,running,after,places,place,there,elsewhere,invite,calendar,zoneName};
+  ICON,icon,asks,rounds,kinds,roundKind,startAs,playing,playToo,picker,lately,PLANS,begin,settle,adopt,running,after,places,place,there,elsewhere,invite,calendar,zoneName};
 }

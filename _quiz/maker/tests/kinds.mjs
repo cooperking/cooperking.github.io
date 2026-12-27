@@ -153,6 +153,7 @@ if(!only||'reveal'.includes(only)){
   ok('who shows its answer when nobody chose it',say({t:'Who?',y:'who',x:{a:'Ned',names:['Sam','Ann']}},T3('Sam','Ann','')).includes('Ned'));
   const o={t:'',y:'order',x:{l:[{t:'One'},{t:'Two'},{t:'Three'}]}},r=QZ.tell(o,T3('["One","Two","Three"]','["Two","One","Three"]','')).r;ok('the answer says how each team did',QZ.won(r,'Ann')===1&&Math.abs(QZ.won(r,'Bob')-1/3)<.01&&QZ.won(r,'Cat')===undefined,J(r));
   ok('and who did best',/Ann got it all/.test(say(o,T3('["One","Two","Three"]','["Two","One","Three"]',''))));
+  const all_=QZ.tell(o,T3('["One","Two","Three"]','["One","Two","Three"]','')).r,line=r=>QZ.kindOf(o).html(QZ.ask(o,99).d,r,{code:'ABCDE'});ok('everyone who plays got it all',/Everyone got it all/.test(line(all_)));ok('and with somebody who sent nothing, only those who did',/Ann and Bob got it all/.test(line({...all_,quiet:1})),line({...all_,quiet:1}));
   const f={t:'Why?',y:'free',x:{a:'Because',show:true}},g=say(f,T3('No idea','',''));ok('free shows the answer and who wrote what',g.includes('Because')&&g.includes('No idea')&&g.includes('Ann'),g);
 }
 // A lie, the truth typed for one, and answers that mean the same

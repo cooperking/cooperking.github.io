@@ -46,9 +46,11 @@ window.quizRoom=p=>{
   // Join has been pressed. Gives whether the microphone is to be opened with the camera: in a room, only for the first with people somewhere else to hear it
   function begin(){
     const o=offered();$('inroom')?.remove();if(p.tv)return void(say(),apply());
-    if(o){if(ticked??o.on){const mic=opens()?{m:'free'}:{};if(mic.m)view={i:o.i,s:[],on:[],n:0,m:{id:0},me:0};mine={...mine,i:o.i,by:mine.by||o.by,had:1};save();say({...mic,...(o.with?{with:1}:{})});setTimeout(quietly,1200)}else if(o.on||ticked===false){mine={out:1};save()}}
+    if(o){if(ticked??o.on){const mic=opens()?{m:'free'}:{};if(mic.m)view={i:o.i,s:[],on:[],n:0,m:{id:0},me:0};mine={...mine,i:o.i,by:mine.by||o.by,had:1};save();say({...mic,...(o.with?{with:1}:{})});setTimeout(()=>isMic()?heard():quietly(),1200)}else if(o.on||ticked===false){mine={out:1};save()}}
     apply();
   }
+  // Says what being the room's microphone does
+  const heard=()=>p.say(`This ${THIS} is the room’s microphone. The others’ voices come from it, so that nobody hears an echo`,'Turn it off',talk);
   // The link is new: the service hears again what this screen is
   const up=()=>{if(p.joined()&&inside())say(isMic()?{m:'free'}:{})};
   // ---- The microphone of the room
@@ -58,7 +60,7 @@ window.quizRoom=p=>{
     view=v;if(v.i!==mine.i)return;for(const i of v.on)met.add(i);if(!p.tv&&!!mine.mic!==isMic()){mine={...mine,mic:isMic()?1:undefined};save()}const s=v.s.some(x=>x.id===v.me);if(!p.tv&&!!mine.s!==s){const lost=mine.s;mine={...mine,s:s?1:undefined};save();if(lost&&v.s.length)setTimeout(quietly,300)}
     // A phone that plays the sound is the microphone as well when it has one
     if(mine.s&&!p.tv&&!v.m&&p.call()?.mic)say({m:'free'});apply();
-    if(isMic()&&!mic&&was)p.say(`This ${THIS} is the room’s microphone. The others’ voices come from it, so that nobody hears an echo`,'Turn it off',talk);else if(mic&&!isMic()&&v.m&&was)p.say(`${v.m.n||'Another'}${v.m.n?'’s':''} phone is the room’s microphone now`);else if(mic&&!isMic()&&was)p.say('The room’s microphone is off');
+    if(isMic()&&!mic&&was)heard();else if(mic&&!isMic()&&v.m&&was)p.say(`${v.m.n||'Another'}${v.m.n?'’s':''} phone is the room’s microphone now`);else if(mic&&!isMic()&&was)p.say('The room’s microphone is off');
     // Nothing plays the sound: the television has been turned off, or the phone that did has gone
     clearTimeout(gone);if(!p.tv&&!v.s.length)gone=setTimeout(()=>{if(view&&!view.s.length&&p.joined())button()},8000);
   }
@@ -91,9 +93,9 @@ window.quizRoom=p=>{
   setInterval(()=>{
     if(!p.joined()||!inside()||!view||view.m||!p.call()?.on){return}const l=far(),k=l.join();if(k===far_)return;far_=k;if(!l.length||!(p.tv?view.n:quiet()))return;const t=`${some(l.slice(0,3))} ${l.length>1?'aren’t':'isn’t'} in this room, and can’t hear it`;p.tv?p.say(`${t}. On one phone, press Talk`):p.say(t,`Talk from this ${THIS}`,talk);
   },2000);
-  // ---- A television before the quiz has begun: who is in, beside the square
+  // ---- A television before the quiz has begun: who is in, beside the square. With everybody's pictures up, only those who have none
   let folk=[],teams=[];
-  function here(l,t){if(l)folk=l;if(t)teams=t;const e=document.querySelector('#root .j-here');if(!e)return;const n=[...new Set((p.game()?teams:folk).map(x=>x.n||teams.find(t=>t.id===x.team)?.n||'').filter(Boolean))],h=n.length?`<p>${n.length===1?'One person is in':`${n.length} are in`}</p><ul>${n.slice(0,12).map((x,i)=>`<li style="--i:${i}">${esc(x)}</li>`).join('')}${n.length>12?`<li>and ${n.length-12} more</li>`:''}</ul>`:'';if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
+  function here(l,t){if(l)folk=l;if(t)teams=t;const e=document.querySelector('#root .j-here');if(!e)return;const seen=document.body.classList.contains('cams')?(p.call()?.people||[]).filter(x=>x.cam&&!x.tv).map(x=>x.n):[],n=[...new Set((p.game()?teams:folk).map(x=>x.n||teams.find(t=>t.id===x.team)?.n||'').filter(x=>x&&!seen.some(s=>s===x||s.startsWith(x+', '))))],h=n.length?`<p>${n.length===1?'One person is in':`${n.length} are in`}</p><ul>${n.slice(0,12).map((x,i)=>`<li style="--i:${i}">${esc(x)}</li>`).join('')}${n.length>12?`<li>and ${n.length-12} more</li>`:''}</ul>`:'';if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
   apply();
   return{sits,beside,others:()=>view?.n||0,into:i=>{enter(i,'square');setTimeout(quietly,300)},hear,begin,up,lobby,hint,quiet,voices,open,inside,talk,mic,isMic,button,all,here:()=>here(),room:()=>mine.i||'',out:()=>!!mine.out};
 };

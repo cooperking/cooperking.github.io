@@ -139,7 +139,8 @@ window.quizUnion=p=>{
   function arrived(l){
     const now=l.map(called).filter(Boolean);if(!folk){folk=new Set(now);return}const new_=[...new Set(now)].filter(n=>!folk.has(n)&&!self().includes(n.toLowerCase()));now.forEach(n=>folk.add(n));greet();
     if(!new_.length||!p.joined()||p.frame()?.k==='hold'||['intro','win','hal'].includes(p.frame()?.k)||mates&&l.some(x=>x.team===mates.id&&new_.includes(called(x))))return;
-    say(`${names(new_)} ${new_.length>1||/ (and|&) /i.test(new_[0])?'have':'has'} joined the quiz`,...(p.me()?['Say hello',()=>{for(const n of new_)p.send({wave:n})}]:[]));
+    // A television that says how to join names them there
+    if(!document.querySelector('#hold.joining'))say(`${names(new_)} ${new_.length>1||/ (and|&) /i.test(new_[0])?'have':'has'} joined the quiz`,...(p.me()?['Say hello',()=>{for(const n of new_)p.send({wave:n})}]:[]));
   }
   function waved(w){const n=String(w?.n||'');if(!n||!self().includes(String(w.to||'').toLowerCase()))return;if(!waves.includes(n))waves.push(n);if($('hello'))greet();else say(`Hello from ${n}`);QZ.fx?.('pop')}
   // What has become of asking for a team. It is said when it is asked, when it is answered, and after a minute without an answer

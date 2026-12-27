@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='d023e941ea'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='99fd128218'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('d023e941ea'));
+if(q===l.search)l.replace(to('99fd128218'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A television that shows a quiz to everybody in the room. Its first page has a square and five letters, and a phone that points at the square, or has the letters typed in, sends a quiz there (worker/telly.js).
@@ -32,6 +32,8 @@ function wait(drawn,shown){
 async function send(code,quiz){
   try{const by=String(get('quiz-name')||get('quiz-friends-me')||'').slice(0,30),o=await(await fetch(`${API}/api/screen`,{method:'POST',body:JSON.stringify({code:five(code),quiz,by})})).json();if(o.ok){waiting('');if(o.room)put('quiz-room-'+quiz,{i:o.room,by:'square'})}return o.ok?o:{no:o.no||'code'}}catch{return{no:'net'}}
 }
+// The quiz that was made for the television whose square this phone pointed at goes there once, when it is run
+async function bring(quiz){const c=waiting();if(!c)return;const o=await send(c,quiz);if(o.no&&o.no!=='net')waiting('')}
 const WHY={code:'No television is showing those letters. Look at them again, as they change when its first page is opened again.',wait:'That’s a lot of tries. Wait a minute, and try again.',net:'That didn’t get through. Check your connection and try again.'};
 // The television that is waiting for a quiz which is still to be made or chosen, for half an hour
 const waiting=c=>{try{if(c!==undefined)c?sessionStorage.setItem('quiz-telly',JSON.stringify({c,at:Date.now()})):sessionStorage.removeItem('quiz-telly');const o=JSON.parse(sessionStorage.getItem('quiz-telly'));return o&&Date.now()-o.at<18e5?o.c:''}catch{return''}};
@@ -44,7 +46,7 @@ function ask(quiz,done,d){
     d.innerHTML='<h2 tabindex="-1">It’s on the television</h2><p>Everybody in the room joins by pointing a phone at it. The television plays the sound.</p><div class="acts row"><button type="button" class="solid">Good</button></div>';d.querySelector('button').onclick=()=>d.close();d.querySelector('button').focus();done?.(o)};
   d.querySelector('form').onsubmit=e=>{e.preventDefault();go()};i.oninput=()=>{s.textContent='';if(LETTERS.test(five(i.value)))go()};
 }
-// The page that the square on a television leads to: what it shall show. box: where it goes. o: {mine: this person's quizzes [{code,key,title,n}], maker: they can make one, friends: games are on, open(quiz): the page for one of their own, quick(): chooses a quick game}
+// The page that the square on a television leads to: what it shall show. box: where it goes. o: {mine: this person's quizzes [{code,key,title,n}], maker: they can make one, guest: nobody has signed in on this phone, friends: games are on, open(quiz): the page for one of their own, quick(): chooses a quick game}
 function offer(box,code,o){
   const past=c=>QZ.lately?.of(c)?.done?.at,had=new Set(),l=[];for(const q of o.mine||[])if(!past(q.code)&&!had.has(q.code)){had.add(q.code);l.push({code:q.code,t:q.title||'Your quiz',s:q.n?'You run a round of it':'Your quiz',...(q.n?{to:`./#${q.code}`}:{own:q})})}
   // One that is on now comes first, whoever made it
@@ -53,7 +55,7 @@ function offer(box,code,o){
   box.innerHTML=`<h1 tabindex="-1">What shall the television show?</h1><p class="telly-c" aria-label="The television’s letters: ${code.split('').join(' ')}">${[...code].map(c=>`<b>${c}</b>`).join('')}</p>
 ${first.length?`<div class="telly-l">${first.map(row).join('')}${rest.length?`<details><summary>Another of your quizzes</summary>${rest.map(row).join('')}</details>`:''}</div>`:''}<p role="status"></p>
 <div class="telly-n">${o.friends?`<button type="button" class="telly-g ${first.length?'':'solid'}" data-new="game"><b>Start a game now</b><small>Choose one that’s ready-made. No cameras.</small></button>`:''}${o.maker?`<button type="button" class="telly-g" data-new="quick"><b>A quick game with your cameras on</b><small>Choose a ready-made round. Everybody’s picture is on the television.</small></button><button type="button" class="telly-g" data-new="make"><b>Make a quiz</b><small>Your own questions, or ready-made ones.</small></button>`:''}</div>
-<form><label>A quiz somebody has sent you<span><input maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Its five letters"><button>Show it</button></span></label></form>`;
+<form><label>A quiz somebody has sent you<span><input maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Its five letters"><button>Show it</button></span></label></form>${o.guest&&!o.maker?'<p class="telly-s">Do you make quizzes? <a href="#signin">Sign in</a> to show one, or to play with your cameras on.</p>':''}`;
   const s=box.querySelector('[role=status]'),i=box.querySelector('input');let busy=false;
   const show=async(q,to)=>{if(busy)return;busy=true;s.textContent='Sending it…';s.scrollIntoView({block:'nearest'});const r=await send(code,q);busy=false;if(!r.ok)return void(s.textContent=WHY[r.no]||WHY.net);s.textContent='It’s on the television.';location.href=typeof to==='string'?to:await o.open(to)};
   box.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.q){const q=l.find(q=>q.code===b.dataset.q);return void show(q.code,q.to||q.own)}const k=b.dataset.new;if(k==='game')location.href=`friends.html#tv=${code}`;else if(k){waiting(code);k==='quick'?o.quick():location.hash='#make'}};
@@ -63,5 +65,5 @@ ${first.length?`<div class="telly-l">${first.map(row).join('')}${rest.length?`<d
   };
   box.querySelector('h1').focus({preventScroll:true});
 }
-QZ.telly={LETTERS,room,wait,send,ask,offer,waiting,address,why:n=>WHY[n]||WHY.net};
+QZ.telly={LETTERS,room,wait,send,bring,ask,offer,waiting,address,why:n=>WHY[n]||WHY.net};
 }

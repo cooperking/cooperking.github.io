@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='d023e941ea'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='99fd128218'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('d023e941ea'));
+if(q===l.search)l.replace(to('99fd128218'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The "How it works" screen: up to four lines, and a small phone that shows the kind of question being answered.
@@ -22,7 +22,7 @@ const PIC={
 };
 // Two other teams, for screens that compare teams
 const at=(us,...o)=>[{id:'u',n:'You',v:us,at:1},...o.map((v,i)=>({id:'o'+i,n:['Table four','The Smiths','Lisbon'][i],v,at:2+i}))];
-const UPS='The team that’s up',REST='Everyone else',G='▸',act=(does,secret,guess)=>({x:{secret},f:[{who:UPS,up:0},{who:UPS,up:1},{who:REST,rest:guess.slice(0,2)},{who:REST,rest:guess}]});
+const UPS='Whoever’s up',REST='Everyone else',G='▸',act=(does,secret,guess)=>({x:{secret},f:[{who:UPS,up:0},{who:UPS,up:1},{who:REST,rest:guess.slice(0,2)},{who:REST,rest:guess}]});
 // A drawing in the way the paper keeps it: a colour, a thickness and points
 const CH='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',n2=n=>CH[n>>6]+CH[n&63],stroke=(c,w,p)=>CH[c]+CH[w]+n2(p[0][0])+n2(p[0][1])+p.slice(1).map(([x,y])=>'_'+n2(x)+n2(y)).join('');
 const CAT=[[0,1,[[300,250],[280,140],[360,200],[440,200],[520,140],[500,250],[510,340],[400,400],[290,340],[300,250]]],[3,1,[[350,270],[351,271]]],[3,1,[[450,270],[451,271]]],[0,0,[[380,330],[400,345],[420,330]]],[0,0,[[340,310],[200,290]]],[0,0,[[460,310],[600,290]]]].map(s=>stroke(...s)),cat=n=>'D1.'+CAT.slice(0,n).join('.');

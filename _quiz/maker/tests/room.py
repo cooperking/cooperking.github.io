@@ -63,10 +63,15 @@ def begun(b):
     tv.wait_for_timeout(1500);tv.evaluate("document.getElementById('mhow').click()");tv.wait_for_selector('#tvjoin',state='visible');shot(tv,'6-later');ok(square(tv)==u,'the square comes back under More, in the middle of the game');tv.keyboard.press('Escape');tv.wait_for_timeout(300);ok(tv.locator('#tvjoin').is_hidden(),'and Back closes it')
     P[1].click('#quiet');becomes(P[1],lambda s:not s['muted'],'Quiet turns the sound on for that phone alone');ok(is_(P[0])['muted'] and is_(P[2])['muted'],'the others stay quiet')
 
+def code_(x,who):
+    "Types an address, and the six numbers that are sent to it"
+    x.fill('#em',who);x.click('#ef .solid');x.wait_for_selector('#kc',state='visible')
+    mail=next(m for m in reversed([json.loads(l) for l in open(MAILS)]) if m['to']==who);x.fill('#kc',re.search(r'\b\d{6}\b',mail['text']).group(0));x.click('#kf .solid');x.wait_for_timeout(1200)
 def signin(x):
-    who=f'room{time.time_ns()}@example.com';x.goto(B+'#signin');x.wait_for_selector('#em',state='visible');x.fill('#em',who);x.click('#ef .solid');x.wait_for_selector('#kc',state='visible')
-    mail=next(m for m in reversed([json.loads(l) for l in open(MAILS)]) if m['to']==who);x.fill('#kc',re.search(r'\b\d{6}\b',mail['text']).group(0));x.click('#kf .solid');x.wait_for_timeout(1200);x.goto(B+'#make');x.wait_for_timeout(700)
+    "Somebody new who may make quizzes. Gives the address"
+    who=f'room{time.time_ns()}@example.com';x.goto(B+'#signin');x.wait_for_selector('#em',state='visible');code_(x,who);x.goto(B+'#make');x.wait_for_timeout(700)
     if x.locator('#pw').is_visible():x.fill('#pw',SEC['password']);x.click('#pf .solid');x.wait_for_timeout(1000)
+    return who
 
 @proof('a quick game with cameras')
 def quick(b):
@@ -107,14 +112,69 @@ def middle(b):
     c=code,key=quiz(cams=False);tv=television(b);letters=tv.inner_text('.t-five').replace('\n','');run=screen(b,mine=c);run.goto(f'{B}run.html#{code}-{key}');run.wait_for_selector('[data-do=telly]');run.click('[data-do=telly]');i=run.locator('#dlg input');i.fill('ABCDE');run.wait_for_timeout(200);run.click('#dlg .solid');until(run,"()=>/no A, E, I, O or U/.test(document.getElementById('dlg').innerText)",'letters that can’t be a television’s are said to be so');i.fill('ZZZZZ' if letters!='ZZZZZ' else 'XXXXX');until(run,"()=>/No television is showing/.test(document.getElementById('dlg').innerText)",'and so are ones that no television has');shot(run,'40-ask');i.fill(letters.lower());until(run,"()=>/It’s on the television/.test(document.getElementById('dlg').innerText)",'its own letters send the quiz there');until(tv,"()=>!!document.querySelector('#hold.joining .j-qr svg')",'and it shows it');run.click('#dlg button')
     run.click('#next');run.wait_for_selector('#tname',state='visible');ok(run.locator('#inroom input').is_checked(),'the phone it was sent from is in the room too');run.fill('#tname','John');run.click('#in:visible');until(tv,"()=>!!document.querySelector('#root .q h2')",'the quiz runs itself on the television',30000);ok(is_(run)['muted'],'and the maker’s phone is quiet')
     # A phone that has never been here, another television, and a quiz that is on already
-    t2=television(b,'next door');y=screen(b,'next door');y.goto(square(t2));y.wait_for_selector('.telly-p form');ok(y.locator('.telly-q').count()==0,'a phone that has never been here is shown nobody’s quizzes');shot(y,'41-new');y.fill('.telly-p form input','QQQQQ');y.click('.telly-p form button');until(y,"()=>/no quiz with the code/.test(document.querySelector('.telly-p').innerText)",'a code that isn’t one is said to be so');y.fill('.telly-p form input',code);y.click('.telly-p form button');until(t2,"()=>!!document.querySelector('#root .q')",'a quiz that is on already comes up where it is');y.wait_for_selector('#tname',state='visible');y.fill('#tname','Mo');y.click('#in:visible');becomes(y,lambda s:s['muted'],'and that phone plays in it, quietly');clear(y,'and says why')
+    t2=television(b,'next door');y=screen(b,'next door');y.goto(square(t2));y.wait_for_selector('.telly-p form');ok(y.locator('.telly-q').count()==0,'a phone that has never been here is shown nobody’s quizzes');shot(y,'41-new');y.fill('.telly-p form input','QQQQQ');y.click('.telly-p form button');until(y,"()=>/no quiz with the code/.test(document.querySelector('.telly-p').innerText)",'a code that isn’t one is said to be so');y.fill('.telly-p form input',code);y.click('.telly-p form button');until(t2,"()=>!!document.querySelector('#root .q')",'a quiz that is on already comes up where it is');y.wait_for_selector('#tname',state='visible');y.fill('#tname','Mo');y.click('#in:visible');becomes(y,lambda s:s['muted'],'and that phone plays in it, quietly');y.wait_for_selector('#hello');y.wait_for_timeout(1800);ok(not y.evaluate(SAID),'its greeting isn’t covered by anything',y.evaluate(SAID));shot(y,'42-hello');y.click('#hello .solid');clear(y,'and then it says why')
     # The letters typed where a code goes
     z=screen(b,'cafe');z.goto(B);z.wait_for_selector('#code');l=television(b,'cafe').inner_text('.t-five').replace('\n','');z.fill('#code',l);z.wait_for_selector('.telly-p h1');ok(z.url.endswith('#tv='+l),'a television’s letters typed where a code goes lead to the same page',z.url)
     s,o=call('POST','/api/screen',{'code':l,'quiz':'12345'});ok(s==200 and o=={'no':'code'},'nothing but a code can be sent',(s,o))
 
+@proof('a television alone, with the remote')
+def lonely(b):
+    # Nobody has a phone. AT: what has the highlight
+    AT="s=>document.activeElement.matches(s)";tv=television(b,'alone');press=lambda *l:[(tv.keyboard.press(k),tv.wait_for_timeout(500)) for k in l]
+    press('Enter');tv.wait_for_selector('#tpick',state='visible');tv.locator('[data-g=fast]').focus();press('Enter');until(tv,"()=>!!document.querySelector('#hold.joining .j-qr svg')&&document.activeElement.id==='here'",'a game is begun, and the highlight is on Play here');u=square(tv)
+    press('Enter');until(tv,"()=>!document.getElementById('team').hidden&&!document.getElementById('join').hidden",'it asks for a name');press('Escape');until(tv,"()=>!!document.querySelector('#hold.joining .j-qr svg')&&document.getElementById('join').hidden",'and Back goes on showing the square, without leaving the game');ok(square(tv)==u,'the same one');press('Enter');join(tv,'Nan')
+    until(tv,"()=>document.activeElement.matches('[data-f=start]')",'whoever plays at the television can start it, and the highlight is there');shot(tv,'70-alone')
+    # A phone comes in, and has the say from then on
+    y=screen(b,'alone');y.goto(u);y.wait_for_selector('#tname',state='visible');y.fill('#tname','Ann');y.click('#in:visible');until(y,"()=>!!document.querySelector('[data-f=start]')",'a phone that comes in has the say');until(tv,"()=>!document.querySelector('#root [data-f=start]')&&/Ann starts it/.test(document.getElementById('root').innerText)",'and the television says so');y.click('[data-f=start]')
+    tv.wait_for_selector('#f-bar [data-f=next]:not(:disabled)');until(tv,"()=>document.activeElement.matches('[data-f=next]')",'I’m ready has the highlight');press('Enter');y.locator('#f-bar [data-f=next]').click();until(tv,"()=>!!document.querySelector('#root .q h2')&&!document.querySelector('#root .q .ans.on')",'the first question')
+    # The reactions are open when the answer comes
+    tv.locator('#react').evaluate('e=>e.focus()');press('Enter');ok(tv.locator('#tray').is_visible(),'the reactions are open');until(tv,"()=>!!document.querySelector('#f-bar.told [data-f=next]:not(:disabled)')",'nobody answers, and the answer comes',90000);until(tv,"()=>document.activeElement.matches('[data-f=next]')&&document.getElementById('tray').hidden",'the reactions make room for it, and Next has the highlight');tv.wait_for_timeout(13500);ok(tv.evaluate("()=>document.activeElement!==document.body&&!document.activeElement.closest('#strip')"),'nor does it go while there is something to press',tv.evaluate("()=>document.activeElement.outerHTML.slice(0,120)"));shot(tv,'71-next')
+
+@proof('signing in on the way to a television')
+def signs(b):
+    # Somebody who makes quizzes, on a phone that has never been here
+    x=screen(b);who=signin(x);tv=television(b);y=screen(b,'mobile data');u=square(tv);y.goto(u);y.wait_for_selector('.telly-p form');ok('Do you make quizzes?' in y.inner_text('.telly-p') and not y.locator('[data-new=quick]').count(),'a phone where nobody has signed in says what signing in is for',y.inner_text('.telly-p')[:400]);shot(y,'50-guest')
+    y.click('.telly-s a');y.wait_for_selector('#em',state='visible');code_(y,who);until(y,"()=>!!document.querySelector('.telly-p [data-new=quick]')&&document.querySelector('#tvshow').offsetParent!==null",'signed in, and it is back at the television, with the cameras to choose');ok(y.url==u,'the same one',(y.url,u))
+
+@proof('a party made for the television')
+def party(b):
+    # Made through the pages by somebody who plays too, with teams that are mixed
+    x=screen(b);signin(x);tv=television(b);x.goto('about:blank');x.goto(square(tv));x.click('[data-new=make]');x.wait_for_selector('[data-plan=party]');x.click('[data-plan=party]');x.wait_for_selector('#mplay',state='visible');x.locator('#mplay [value=yes]').check(force=True);x.click('#mf .solid');x.wait_for_url('**/edit.html*');x.wait_for_selector('#stand h2');x.locator('#stand button',has_text='ready-made').click();x.wait_for_selector('[data-pack=warm]');x.click('[data-pack=warm]');x.wait_for_selector('.lib-q');x.click('[data-add]');x.wait_for_selector('.q.cov');x.wait_for_timeout(1500);code=x.url.split('#')[1][:5]
+    x.locator('button:visible,a:visible',has_text='Whole quiz').first.click();x.locator('#stand button,#stand a',has_text='Run it as it is').click();x.wait_for_url('**/run.html*');until(tv,"()=>!!document.querySelector('#hold.joining .j-qr svg')",'the quiz goes to the television it was made for as soon as it is run');until(x,"()=>document.getElementById('next').textContent==='Join on this phone'",'the yellow button says that whoever made it joins first')
+    u=square(tv);P=[]
+    for n in('Ann','Bob'):
+        y=screen(b);into(y,u,n,cam=False);until(y,"()=>/The quizmaster makes the teams/.test(document.getElementById('root').innerText)",f'{n} hears that the quizmaster makes the teams');P.append(y)
+    x.click('#next');x.wait_for_selector('#tname',state='visible');x.wait_for_timeout(600);x.fill('#tname','John');x.locator('#in2:visible').click(force=True);until(x,"()=>/Mix the teams/.test(document.getElementById('auto').innerText)&&/You mix the teams/.test(document.getElementById('root').innerText)",'and John that he does, with the button for it at the foot');shot(x,'60-mix');x.click('#auto [data-do=start]')
+    f=x.frame_locator('#ctl iframe');f.locator('#m-mix').wait_for(state='visible',timeout=15000);ok(True,'which opens it at once');f.locator('#m-mix').click();f.locator('#m-use').click();until(x,"()=>document.getElementById('ctl').hidden",'the teams are used, and he is back where he plays');shot(x,'61-teams')
+    for y in(x,*P):y.locator('button:visible',has_text='let’s play').click()
+    until(tv,"()=>[...document.querySelectorAll('.j-here li')].filter(e=>e.offsetParent).length===3",'the television has all three');until(x,"()=>/Start the quiz/.test(document.getElementById('auto').innerText)",'now there is Start');x.click('#auto [data-do=start]');until(tv,"()=>!document.querySelector('#hold')",'and it starts',15000)
+
+@proof('somebody elsewhere came first')
+def before(b):
+    c=code,key=quiz(rounds=[R('rnd00001','One',1,[('What is 2 and 2?','4',['4','5','6'])],show='each')],auto={'on':True,'read':2,'think':6,'tell':3});tv=screen(b,'home',960,540,True);tv.goto(f'{B}#{code}');tv.wait_for_selector('#tvway',state='visible');tv.keyboard.press('Enter');until(tv,"()=>!!document.querySelector('#hold.joining .j-qr svg')",'a television shows how to join');u=square(tv)
+    td=screen(b,'taid',820,1180);into(td,f'{B}#{code}','Taid');becomes(td,lambda s:s['mic'],'Taid is in, from another house')
+    an=screen(b);into(an,u,'Ann');becomes(an,lambda s:s['mic'] and s['voices']==['Taid'] and s['muted'],'the first phone in the room is its microphone');until(an,"()=>/^This phone is the room’s microphone/.test(document.getElementById('u-say')?.innerText||'')",'and says that, and not that it is quiet');shot(an,'51-mic')
+    bo=screen(b);into(bo,u,'Bob',cam=False);until(bo,"()=>/^The television plays the sound/.test(document.getElementById('u-say')?.innerText||'')",'the next one is quiet')
+    until(tv,"()=>[...document.querySelectorAll('#hold .j-here li')].filter(e=>e.offsetParent).map(e=>e.innerText).join()==='Bob'",'somebody without a camera is named beside the square, as he has no picture there');ok(not tv.evaluate(SAID),'and no line about it covers what the next person needs to read',tv.evaluate(SAID));tv.wait_for_timeout(400);shot(tv,'51-tv');ok(square(tv)==u,'which can still be read');l=tv.evaluate("()=>{const r=document.querySelector('#root').getBoundingClientRect();return[...document.querySelectorAll('.j-tv .j-qr svg,.j-tv .j-code,.j-tv .j-here li')].filter(e=>{const q=e.getBoundingClientRect();return q.right>r.right+1||q.bottom>r.bottom+1||e.scrollWidth>e.clientWidth+2&&e.matches('.j-code')}).map(e=>e.textContent)}");ok(not l,'and nothing of it is cut off, though nobody has opened the quiz',l)
+    jo=screen(b,mine=c);into(jo,u,'John');jo.click('#auto [data-do=start]');until(tv,"()=>!!document.querySelector('#scores.last')",'it runs to its end',90000);tv.wait_for_timeout(600);shot(tv,'51-end');l=tv.evaluate("()=>[...document.querySelectorAll('#after button,#after a')].filter(e=>e.offsetParent).map(e=>[e.textContent,e.getAttribute('href')])");ok(['Play something else','./'] in l and not any(h=='solo.html' or t=='Home' for t,h in l),'and the television offers the room something else to play, not one person with the remote',l);until(tv,"()=>!!document.activeElement.closest('#after')",'with the highlight there, though nobody has pressed anything for a long time')
+    tv.evaluate("document.getElementById('react').focus()");tv.wait_for_function("()=>document.body.classList.contains('calm')",timeout=90000);tv.keyboard.press('ArrowDown');tv.wait_for_timeout(500);ok(tv.evaluate("!!document.activeElement.closest('#after')"),'after a quiet minute the first press leads there as well',tv.evaluate('document.activeElement.id'))
+    # The next quiz, from the phone of whoever made this one
+    jo.locator('#auto button',has_text='See the results').click();c_=jo.frame_locator('#ctl iframe');c_.locator('#r-close').wait_for(state='visible',timeout=20000);c_.locator('#r-close').click();jo.locator('#strip button',has_text='Back to the quiz').click();jo.locator('#auto button',has_text='The next quiz').click();jo.wait_for_timeout(700);ok(c_.locator('[data-un=next]').evaluate("e=>{const r=e.getBoundingClientRect();return r.top>0&&r.bottom<innerHeight-60}"),'The next quiz leads to where it is made');shot(jo,'52-next')
+    c_.locator('[data-un=next]').click();until(jo,"()=>/home\\.html\\?group=/.test(location.href)||!!document.querySelector('#msame')",'and making it has the page to itself, not a frame in the old quiz')
+
+@proof('the foot of a small phone')
+def foot(b):
+    code,key=quiz(plays=False,rounds=[R('rnd00001','Food',1,[(f'What is {w}?','A cheese') for w in('Brie','Cheddar','Edam')],show='each')]);run=page(b,'guide.html',900,700);run.goto(f'{B}run.html#{code}-{key}');run.wait_for_selector('#next');tv=screen(b,'home',960,540,True);tv.goto(f'{B}#{code}');tv.wait_for_selector('#tvway',state='visible');tv.click('#tvway [data-w=phones]');P=[]
+    for i,(w,h) in enumerate(((390,750),(375,667),(360,640))):x=screen(b,w=w,hh=h);into(x,f'{B}#{code}','ABC'[i]+'nn',cam=False);P.append(x)
+    run.click('[data-way=self]') if run.locator('[data-way=self]').count() else None;run.click('#next')
+    for x in P:x.wait_for_function("()=>/Cheddar/.test(document.getElementById('root').innerText)&&!!document.querySelector('#sheet input[data-r]')",timeout=60000)
+    for x in P:
+        x.wait_for_timeout(400);l=x.evaluate("()=>[...document.querySelectorAll('#strip button')].filter(b=>b.offsetParent&&!b.closest('#auto')).map(b=>[b.id,Math.round(b.getBoundingClientRect().top),Math.round(b.getBoundingClientRect().right),Math.round(b.getBoundingClientRect().height)])")
+        ok(any(b[0]=='quiet' for b in l) and len(l)>=5,'Quiet, the camera, My answers and the rest are at the foot of a phone',l);ok(max(b[1] for b in l)-min(b[1] for b in l)<10 and max(b[2] for b in l)<=x.viewport_size['width'],f"in one line, {x.viewport_size['width']} wide",l);shot(x,f"45-foot-{x.viewport_size['width']}")
+
 @proof('an address that lets no live link open')
 def refused(b):
-    # The page's own address refuses, as griffquiz.com has done, and the service's own works; then the other way round
+    # The page's own address refuses, as griffquiz.com has done in one browser, and the service's own works; then the other way round
     for no,yes in ((API,API.replace('localhost','127.0.0.1')),(API.replace('localhost','127.0.0.1'),API)):
         shut=no.replace('http','ws');c=b.new_context(viewport={'width':960,'height':540});c.add_init_script("window.QUIZ_ALSO=%r;const W_=WebSocket;window.TRIED=[];window.WebSocket=class extends W_{constructor(u){const x=u.startsWith(%r);TRIED.push(x?'refused':'open');super(x?'ws://localhost:9/':u)}}"%(API.replace('localhost','127.0.0.1'),shut))
         t=c.new_page();t.goto(B+'?tv=1');until(t,"()=>/^[^AEIOU]{5}$/.test(document.querySelector('.t-five')?.textContent||'')",f'the television has its square, by {yes}',6000);n=t.evaluate('TRIED');ok(n in (['open'],['refused','open']),'at once',n)

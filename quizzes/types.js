@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='d023e941ea'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='99fd128218'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('d023e941ea'));
+if(q===l.search)l.replace(to('99fd128218'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Kinds of question. Each kind is one object that knows how a question of that kind is written, asked, answered, shown and marked.
@@ -101,7 +101,7 @@ const ways=a=>[...new Set([a,...String(a||'').split(/\s*\/\s*|\s+or\s+/i)].flatM
 // Whether something typed matches an answer, which may give several with a slash or "or"
 // A figure with its thousands marked by a full stop, as in 90.000
 const dotted=/(\d)\.(?=\d{3}(?!\d))/g;
-const same=(s,x)=>{const n=plain(s),m=plain(x);return n&&m?n===m||bare(s)===bare(x)||/\d\.\d{3}(?!\d)/.test(s)&&bare(String(s).replace(dotted,'$1'))===bare(x):String(s).trim().toLowerCase()===x.toLowerCase()};
+const same=(s,x)=>{const n=plain(s),m=plain(x);return n&&m?n===m||bare(s)===bare(x)||m.length>3&&bare(s)==='the'+bare(x)||/\d\.\d{3}(?!\d)/.test(s)&&bare(String(s).replace(dotted,'$1'))===bare(x):String(s).trim().toLowerCase()===x.toLowerCase()};
 // One of a thing or several of it
 const lone=w=>w.length<4?w:/ies$/.test(w)?w.slice(0,-3)+'y':/(o|ch|sh|x|ss)es$/.test(w)?w.slice(0,-2):/[^siu]s$/.test(w)?w.slice(0,-1):w;
 const parted=t=>plain(digits(t).replace(/(\d),(?=\d{3}(?!\d))/g,'$1')).split(' ').filter(Boolean).map(lone),SMALL='of in on it is its they are was by for at from called some'.split(' ');
@@ -372,10 +372,10 @@ const tell=(q,entries=[],votes=[])=>{
 };
 // How a team did, out of what came with the answer: 1 for right, a share for part right, 0 for wrong, and undefined when nobody has said
 const won=(r,name)=>(Array.isArray(r?.s)?r.s:[]).find(x=>x[0]===name)?.[1];
-// A line that says who did best on a question with several parts
+// A line that says who did best on a question with several parts. r.quiet: how many who play it sent nothing
 function best(r){
   const l=Array.isArray(r?.s)?r.s:[],top=Math.max(0,...l.map(x=>x[1])),w=l.filter(x=>x[1]===top).map(x=>x[0]);if(!l.length)return'';
-  return`<p class="y-say y-topped">${!top?'Nobody scored. That was a hard one':top>=1?`${w.length>1&&w.length===l.length?'Everyone':esc(some(w))} got it all`:`Nobody got it all. Best: ${esc(some(w))}`}</p>`;
+  return`<p class="y-say y-topped">${!top?'Nobody scored. That was a hard one':top>=1?`${w.length>1&&w.length===l.length&&!r.quiet?'Everyone':esc(some(w))} got it all`:`Nobody got it all. Best: ${esc(some(w))}`}</p>`;
 }
 // How many parts a question has while it is asked
 const stages=q=>Math.max(1,kindOf(q).stages?.(q)||1);

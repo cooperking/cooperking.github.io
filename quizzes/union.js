@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='d023e941ea'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='99fd128218'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('d023e941ea'));
+if(q===l.search)l.replace(to('99fd128218'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // What brings players together, on their own page: the invitation, a question to pass the time, asking for a team, what everyone knew between them, and what is kept
@@ -147,7 +147,8 @@ window.quizUnion=p=>{
   function arrived(l){
     const now=l.map(called).filter(Boolean);if(!folk){folk=new Set(now);return}const new_=[...new Set(now)].filter(n=>!folk.has(n)&&!self().includes(n.toLowerCase()));now.forEach(n=>folk.add(n));greet();
     if(!new_.length||!p.joined()||p.frame()?.k==='hold'||['intro','win','hal'].includes(p.frame()?.k)||mates&&l.some(x=>x.team===mates.id&&new_.includes(called(x))))return;
-    say(`${names(new_)} ${new_.length>1||/ (and|&) /i.test(new_[0])?'have':'has'} joined the quiz`,...(p.me()?['Say hello',()=>{for(const n of new_)p.send({wave:n})}]:[]));
+    // A television that says how to join names them there
+    if(!document.querySelector('#hold.joining'))say(`${names(new_)} ${new_.length>1||/ (and|&) /i.test(new_[0])?'have':'has'} joined the quiz`,...(p.me()?['Say hello',()=>{for(const n of new_)p.send({wave:n})}]:[]));
   }
   function waved(w){const n=String(w?.n||'');if(!n||!self().includes(String(w.to||'').toLowerCase()))return;if(!waves.includes(n))waves.push(n);if($('hello'))greet();else say(`Hello from ${n}`);QZ.fx?.('pop')}
   // What has become of asking for a team. It is said when it is asked, when it is answered, and after a minute without an answer

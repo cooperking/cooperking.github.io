@@ -328,7 +328,8 @@ export class Room extends DurableObject {
   gone_() { const g = this.g, l = this.hosts(), now = Date.now(); return l.length ? g.phase !== 'play' && l.every(w => now >= this.alive(w) + HUSH - 40) : now >= (g.lost || 0) + GRACE - 40; }
   // When it passes on, for the clock
   passing() { const g = this.g, l = this.hosts(); if (g.passed || !this.all().some(w => this.who(w).team && !this.who(w).host)) return Infinity; return l.length ? g.phase === 'play' ? Infinity : Math.max(Date.now() + 5000, ...l.map(w => this.alive(w) + HUSH)) : (g.lost || 0) + GRACE; }
-  heir() { const g = this.g; if (!this.gone_()) return ''; const on = new Set(this.all().filter(w => !this.who(w).host).map(w => this.who(w).team)); return g.teams.find(t => on.has(t.id))?.id || ''; }
+  // Whoever has the say when nobody who began it is there: the first to come in on a phone, and somebody at a television only while there is no phone
+  heir() { const g = this.g; if (!this.gone_()) return ''; const l = this.all().map(w => this.who(w)).filter(a => !a.host), on = f => { const s = new Set(l.filter(f).map(a => a.team)); return g.teams.find(t => s.has(t.id)); }; return (on(a => !a.rm?.t) || on(() => true))?.id || ''; }
   // The name of whoever has the say
   boss() { const g = this.g, heir = this.heir(); return heir ? this.team(heir)?.n : g.teams.find(t => this.hosts().some(w => this.who(w).team === t.id))?.n || g.by; }
   // Everybody in the game, as every page has them. Who is a child is told only to themselves and to whoever has the say, in about
@@ -573,7 +574,7 @@ export class Room extends DurableObject {
     const f = { ...top, k: 'q', c: i % 10, rid, i, top: `${this.ends(i) ? '' : game.name + (/[?!.]$/.test(game.name) ? ' ' : ': ')}${i + 1} of ${n}${this.times(i) > 1 ? `${this.ends(i) ? ': the last one' : ''}, ${WORTH[this.times(i)]}` : ''}`, ...(this.times(i) > 1 ? { times: this.times(i) } : {}), t: q.t || '', ...(q.m ? { m: q.m } : {}), ...(on && q.am ? { am: q.am } : {}), ...(this.ends(i) ? { fin: 1 } : {}), ...(q.y === 'would' ? { act: { team: q.x.who, n: q.x.n } } : {}), ...(on && this.ends(i) ? { won: Object.fromEntries(g.teams.map(t => [t.id, Math.round(((g.pts[t.id] || 0) - (g.had[t.id] || 0)) * 100) / 100])) } : { score: this.table().map(t => [t.id, t.n, t.s, on ? Math.round((t.s - (g.had[t.id] || 0)) * 100) / 100 : 0]) }), ...(q.o ? { o: q.o } : {}), ...y, ...(q.y ? { v: null } : {}), ...(many > 1 ? { stage: on || vote ? many : s } : {}) };
     if (on) {
       const m = g.marks; Object.assign(f, { ans: { a: q.a, ...(q.id === undefined ? {} : { had: q.id }), ...(q.or ? { or: q.or } : {}), ...(q.n ? { n: q.n } : {}) } }, q.y ? safe(() => QZ.tell(q, l, votes), {}) : {});
-      if (f.r) { const said = new Set([...l, ...votes].map(e => e.id)); f.r.s = g.teams.filter(t => said.has(t.id)).map(t => [t.n, Math.round((m[t.id] || 0) * 1000) / 1000]); delete f.r.wait; }
+      if (f.r) { const said = new Set([...l, ...votes].map(e => e.id)); f.r.s = g.teams.filter(t => said.has(t.id)).map(t => [t.n, Math.round((m[t.id] || 0) * 1000) / 1000]); const not = g.teams.length - f.r.s.length; if (not) f.r.quiet = not; delete f.r.wait; }
       this.found(i, q, f, l); return { ...f, ...this.got(q, l, m), next: g.p, ...(unfolds(QZ, q, f.r) ? { rev: g.rev } : { beat: 1 }), ...(this.reader() ? { read: this.team(this.g.reader)?.n } : {}), ...(g.lines.length && !['bluff', 'poll', 'would'].includes(q.y) ? { said: g.lines.map(x => [x.k, x.n, x.t]) } : {}) };
     }
     const one = { k: i + 1, only: i }, gap = Array(i).fill(null); f.timer = g.t;

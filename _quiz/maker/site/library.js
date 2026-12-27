@@ -6,7 +6,7 @@ const LEVELS=['','Easy','Medium','Hard'];
 // n: how many questions. mins: how long ten of them take, or all where there are fewer. kinds: the kinds of question in it. art: its picture. c: its colour
 const PACKS=[
 {id:'warm',name:'Nice and easy',line:'Quick ones to get everybody going',who:'A good first round for any group.',mood:'all',n:42,mins:10,kinds:['choice'],art:14,c:0,show:'each'},
-{id:'fingers',name:'Fingers on buzzers',line:'Quick questions. First to buzz answers out loud',who:'For any group. The quizmaster listens to the answers.',mood:'all',n:20,mins:8,kinds:['buzzer'],art:19,c:4},
+{id:'fingers',name:'Fingers on buzzers',line:'Quick questions. Whoever buzzes first answers',who:'For any group. Whoever buzzes first says the answer, or types it when the quiz runs itself.',mood:'all',n:20,mins:8,kinds:['buzzer'],art:19,c:4},
 {id:'mixed',name:'A bit of everything',line:'Some you’ll know, some you’ll argue about',who:'For any group.',mood:'all',n:64,mins:10,kinds:['text','order','pairs','choice','odd','clues','list','number'],art:15,c:1},
 {id:'tf',name:'True or false',line:'They sound wrong. Some of them are',who:'For any group, and anyone can win.',mood:'all',n:26,mins:10,kinds:['truth'],art:14,c:3},
 {id:'film',name:'Film and television',line:'Sharks, spies and the world’s busiest scream',who:'For anyone who has ever owned a sofa.',mood:'all',n:200,mins:15,kinds:['text','choice','odd','order','pairs','clues','number','list','truth','sort','higher'],art:2,c:0},

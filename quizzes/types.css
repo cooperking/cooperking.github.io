@@ -132,3 +132,5 @@
 .y-in:not(.y-tv) :is(.y-hunt,.y-lift){position:sticky;bottom:-8px;z-index:2;margin:0 -4px;padding:6px 4px 10px;background:#fff}.y-in:not(.y-tv) .y-lift{box-sizing:content-box}.y-hunt .y-ktip{flex:1 0 100%;margin:0}.y-sm .y-hunt{gap:4px 8px}.y-sm .y-hunt .y-b{padding-inline:8px;font-size:16px;min-height:48px}.y-sm .y-lives{gap:5px;font-size:16px}.y-sm .y-lives i{width:12px;height:12px}
 .y-heap li:has(.y-had){display:flex;align-items:baseline}.y-ord span em{margin:0!important;padding:0!important}.y-kwall:not(.y-in *) li{padding-inline:.45em}
 .y-quotes li.y-kyes{box-shadow:0 0 0 4px var(--acc,#f6b91c)}
+/* The first clue keeps clear of the badge that says an answer is in */
+.y-in:not(.y-tv) :is(.y-clues,.y-past) li:first-child{padding-right:40px}

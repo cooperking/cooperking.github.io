@@ -226,7 +226,7 @@ kind({id:'order',settles:()=>9000,parts:d=>d.l.length,did:(d,r,v)=>r.next?[r.l.s
     // A press on a row picks it up. The two arrows under the list stay where they are and move whichever is picked up, and so do the arrow keys
     const {b,say}=shell(box,ctx),n=d.l.length,read=v=>{const l=words_(v);return l.length===n&&d.l.every(t=>l.includes(t))?l:null};let l=read(value)||[...d.l],on=!!read(value),held=false,at='';
     const arrow=(f,p,name)=>{const i=l.indexOf(at);return btn(f,`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg><span>${name}</span>`,{label:at?`Move ${at} ${name.toLowerCase()}`:`Move ${name.toLowerCase()}`,off:i<0||(f==='u'?i===0:i===n-1),cls:'y-sqb'})};
-    const draw=f=>paint(b,`${d.top?`<p class="y-end">${esc(d.top)}</p>`:''}<ol class="y-sort" style="--h:${Math.ceil(n/2)}">${l.map((t,i)=>`<li class="${t===at?'y-lifted':''}"><i data-grip aria-hidden="true"></i><button type="button" data-grip data-f="s${esc(t)}" aria-pressed="${t===at}" aria-label="${sums(l)?`${esc(t)}, ${i+1} of ${n}`:`${i+1}: ${esc(t)}`}">${sums(l)?'':`<b class="y-let">${i+1}</b>`}<span>${esc(t)}</span></button></li>`).join('')}</ol>${d.end?`<p class="y-end">${esc(d.end)}</p>`:''}<div class="y-lift">${arrow('u','M5 15l7-7 7 7','Up')}${arrow('d','M5 9l7 7 7-7','Down')}${on||at?`<p>${at?ctx.tv?'Arrows move it. OK puts it down.':'The arrows move it.':ctx.tv?'OK picks one up.':'Press one to pick it up.'}</p>`:btn('ok','This is the right order already')}</div>`,f);
+    const draw=f=>paint(b,`${d.top?`<p class="y-end">${esc(d.top)}</p>`:''}<ol class="y-sort" style="--h:${Math.ceil(n/2)}">${l.map((t,i)=>`<li class="${t===at?'y-lifted':''}"><i data-grip aria-hidden="true"></i><button type="button" data-grip data-f="s${esc(t)}" aria-pressed="${t===at}" aria-label="${sums(l)?`${esc(t)}, ${i+1} of ${n}`:`${i+1}: ${esc(t)}`}">${sums(l)?'':`<b class="y-let">${i+1}</b>`}<span>${esc(t)}</span></button></li>`).join('')}</ol>${d.end?`<p class="y-end">${esc(d.end)}</p>`:''}<div class="y-lift">${arrow('u','M5 15l7-7 7 7','Up')}${arrow('d','M5 9l7 7 7-7','Down')}${on||at?`<p>${at?ctx.tv?'Arrows move it. OK puts it down.':'The arrows move it.':ctx.tv?'OK picks one up.':'Press one to pick it up.'}</p>`:btn('ok','It’s right already')}</div>`,f);
     // Rows that change places slide there
     const go=(from,to,f)=>{held=false;if(from===to||to<0||to>=n)return;const was=new Map([...b.querySelectorAll('.y-sort li')].map((e,i)=>[l[i],e.getBoundingClientRect()])),[t]=l.splice(from,1);l.splice(to,0,t);on=true;say(`${t} is now ${to+1} of ${n}`);draw(f);
       if(f&&!matchMedia('(prefers-reduced-motion:reduce)').matches)b.querySelectorAll('.y-sort li').forEach((e,i)=>{const o=was.get(l[i]),r=e.getBoundingClientRect();if(o&&(o.top!==r.top||o.left!==r.left))e.animate?.([{transform:`translate(${o.left-r.left}px,${o.top-r.top}px)`},{transform:'none'}],{duration:180,easing:'ease-out'})});
@@ -244,15 +244,17 @@ kind({id:'order',settles:()=>9000,parts:d=>d.l.length,did:(d,r,v)=>r.next?[r.l.s
 });
 
 // ---- Filling places from a tray. places: [{k key, h markup, label}], tray: the things
+const LATE=700;
 function slots(box,ctx,o,value,set){
-  const {b,say}=shell(box,ctx,o.cls);let v=o.read(value),at=o.keys.find(k=>!v[k])??o.keys[0];
+  // since: when somebody else in the team moved what is asked on to the next thing. A press just after that was meant for the one before
+  const {b,say}=shell(box,ctx,o.cls);let v=o.read(value),at=o.keys.find(k=>!v[k])??o.keys[0],since=0;
   const left=t=>o.tray.filter(x=>x===t).length-o.keys.filter(k=>v[k]===t).length;
   const draw=f=>paint(b,`${o.draw(v,at)}<p class="y-ktip">${o.keys.every(k=>v[k])?o.done||'All done. Press one to change it.':esc(o.tip(at))}</p><div class="y-tray">${[...new Set(o.tray)].map(t=>{const n=left(t);return btn('t'+t,esc(t),{off:n<1,cls:'y-chip'})}).join('')}</div>`,f);
   draw();press(b,f=>{
     const t=f.slice(1);if(f[0]==='p'){if(at===t&&v[t]){say(`${v[t]} taken out`);delete v[t];set(o.write(v))}at=t;const n=ctx.tv&&o.tray.find(x=>left(x)>0);draw(n?'t'+n:undefined);return}
-    if(!at)return;v[at]=t;say(`${o.name(at)}: ${t}`);const i=o.keys.indexOf(at),n=[...o.keys.slice(i+1),...o.keys.slice(0,i)].find(k=>!v[k]);if(n!==undefined)at=n;const more=ctx.tv&&o.tray.find(x=>left(x)>0);draw(n===undefined?'p'+at:more?'t'+more:undefined);set(o.write(v));
+    if(!at||Date.now()-since<LATE)return;v[at]=t;say(`${o.name(at)}: ${t}`);const i=o.keys.indexOf(at),n=[...o.keys.slice(i+1),...o.keys.slice(0,i)].find(k=>!v[k]);if(n!==undefined)at=n;const more=ctx.tv&&o.tray.find(x=>left(x)>0);draw(n===undefined?'p'+at:more?'t'+more:undefined);set(o.write(v));
   });
-  return{update(n){v=o.read(n);if(v[at])at=o.keys.find(k=>!v[k])??at;draw()}};
+  return{update(n){const was=at;v=o.read(n);if(v[at])at=o.keys.find(k=>!v[k])??at;if(at!==was)since=Date.now();draw()}};
 }
 
 // ---- Match the pairs
@@ -289,11 +291,11 @@ kind({id:'sort',left:(d,v)=>d.l.length-new Set(pairs_(v).filter(([t,g])=>d.l.inc
   tell(q){const g=heaps(q);return{g:sorted(g.map(x=>x.n)).map(n=>[n,g.find(x=>x.n===n).l]),...(q.x.part==='all'?{all:1}:{})}},
   html(d,r,ctx={}){if(ctx.both&&!r)return'';const s=size(d.l,d.l.length),m=r&&ctx.mine?new Map(pairs_(ctx.mine)):null;return r?`<div class="y-heap ${s}" style="--g:${d.g.length}">${r.g.map(([n,l],i)=>`<div style="--i:${i}"><h3>${esc(n)}</h3><ul>${l.map(t=>`<li>${m?`${had(m.get(t)===n)}<span>${esc(t)}</span>`:esc(t)}</li>`).join('')}</ul></div>`).join('')}</div>${best(r)}`:`<ul class="y-chips ${s}">${d.l.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p class="y-say">${esc(d.g.join(' or '))}</p>`},
   input(box,d,value,set,ctx){
-    const {b,say}=shell(box,ctx),read=v=>new Map(pairs_(v).filter(([t,g])=>d.l.includes(t)&&d.g.includes(g)));let v=read(value),at=null;
+    const {b,say}=shell(box,ctx),read=v=>new Map(pairs_(v).filter(([t,g])=>d.l.includes(t)&&d.g.includes(g)));let v=read(value),at=null,since=0;
     const next=()=>at!==null&&d.l.includes(at)?at:d.l.find(t=>!v.has(t));
     const draw=()=>{const now=next();paint(b,`<div class="y-kcard" ${now?'':'data-done'}><b>${now?esc(now):'All sorted'}</b><small>${now?`Where does it go? ${v.size} of ${d.l.length} sorted`:'Press a thing to move it'}</small></div><div class="y-bins" style="--g:${d.g.length}">${d.g.map((g,i)=>`<div>${btn('g'+g,`<b>${esc(g)}</b>`,{off:!now,cls:'y-bin',label:now?`Put ${now} in ${g}`:g})}<div class="y-inbin">${d.l.filter(t=>v.get(t)===g).map(t=>btn('i'+t,esc(t),{cls:'y-chip',on:t===now,label:`${t}, in ${g}. Move it`})).join('')}</div></div>`).join('')}</div>`)};
-    draw();press(b,f=>{const t=f.slice(1);if(f[0]==='i'){at=at===t?null:t;draw();say(`Where does ${t} go?`);return}const now=next();if(!now)return;v.set(now,t);at=null;draw();const n=next();say(`${now} is in ${t}. ${n?`Next: ${n}`:'All sorted'}`);set(JSON.stringify([...v]))});
-    return{update(n){v=read(n);draw()}};
+    draw();press(b,f=>{const t=f.slice(1);if(f[0]==='i'){at=at===t?null:t;draw();say(`Where does ${t} go?`);return}const now=next();if(!now||Date.now()-since<LATE)return;v.set(now,t);at=null;draw();const n=next();say(`${now} is in ${t}. ${n?`Next: ${n}`:'All sorted'}`);set(JSON.stringify([...v]))});
+    return{update(n){const was=next();v=read(n);if(next()!==was)since=Date.now();draw()}};
   },
   text:(d,v)=>{const m=pairs_(v);return[...new Set(m.map(p=>p[1]))].map(g=>`${g}: ${m.filter(p=>p[1]===g).map(p=>p[0]).join(', ')}`).join('; ')},
   mark(q,v){const g=heaps(q),m=new Map(pairs_(v)),all=g.flatMap(x=>x.l.map(t=>[t,x.n]));return all.length?share(q,all.filter(([t,n])=>m.get(t)===n).length,all.length):null},

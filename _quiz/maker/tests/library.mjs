@@ -7,7 +7,7 @@ const page={console,setTimeout,clearTimeout,setInterval:()=>0,clearInterval(){},
  localStorage:{getItem:k=>store[k]??null,setItem(k,v){store[k]=String(v)},removeItem(k){delete store[k]}},sessionStorage:{getItem:()=>null,setItem(){}},
  fetch:async u=>({ok:true,json:async()=>JSON.parse(JSON.stringify(/library-all/.test(u)?packs:/days\.json/.test(u)?JSON.parse(fs.readFileSync(site+'days.json','utf8')):{q:packs[/library-(\w+)\.json/.exec(u)[1]]}))}),
  document:{addEventListener(){},querySelectorAll:()=>[],querySelector:()=>null,getElementById:()=>el(),createElement:()=>el(),documentElement:{style:{setProperty(){}}},head:el(),body:el()},
- QZ:{esc:t=>String(t??''),src:()=>'',fx(){},effects:{},media:q=>q?.m||null,API:'',art:()=>'',wear(){},scene:()=>'',theme:()=>({pal:[['a','b']],base:'#000000'}),tones:()=>'',badge:()=>'',blankR:i=>({id:'r'+Math.random(),q:[]}),blank:(t,h)=>({title:t,theme:h,rounds:[]}),id:()=>'i'+Math.random()}};
+ QZ:{esc:t=>String(t??''),home:()=>'https://x/quizzes/',src:()=>'',fx(){},effects:{},media:q=>q?.m||null,API:'',art:()=>'',wear(){},scene:()=>'',theme:()=>({pal:[['a','b']],base:'#000000'}),tones:()=>'',badge:()=>'',blankR:i=>({id:'r'+Math.random(),q:[]}),blank:(t,h)=>({title:t,theme:h,rounds:[]}),id:()=>'i'+Math.random()}};
 page.window=page;page.globalThis=page;vm.createContext(page);process.on('unhandledRejection',()=>{});
 for(const f of ['types.js','types-think.js','types-party.js','library.js','been.js','solo.js','alone.js'])vm.runInContext(fs.readFileSync(site+f,'utf8'),page,{filename:f});
 const QZ=page.QZ,T=QZ.aloneTest,L=QZ.library;await T.load();
@@ -33,6 +33,13 @@ const every=Object.values(packs).flat(),ids=new Set(every.map(key));ok(ids.size=
   const nameOf=q=>`${q.t} ${q.a||q.x?.a||q.x?.why||(q.x?.l||[]).map(o=>o.t||o.a).join(', ')||(q.x?.g||[]).map(g=>g.n).join(', ')}`.slice(0,110),kin=(a,b)=>String(a.f||'').split(/\s+/).filter(Boolean).some(f=>String(b.f||'').split(/\s+/).includes(f)),list=[];
   for(const e of L_)e.n=all(e);for(let i=0;i<L_.length;i++)for(let j=i+1;j<L_.length;j++){const a=L_[i],b=L_[j];let n=0;for(const w of a.w)if(b.w.has(w))n+=v(w);const same=a.a&&a.a===b.a&&a.a.length>1&&!/^(true|false)$/.test(a.a);if(!(n>=16&&n/Math.min(a.n,b.n)>.5||same&&n>=9)||kin(a.q,b.q))continue;const p=[nameOf(a.q),nameOf(b.q)].sort();list.push(p);ok(apart.has(p.join('|')),`one fact, or two? Mark both with the same word in f, or put them in tests/apart.json: ${p.join('  /  ')}`)}
   if(process.argv[2]==='apart')fs.writeFileSync(fileURLToPath(new URL('apart.json',import.meta.url)),JSON.stringify(list,null,1)+'\n')}
+// What people type for some of the answers, and what is wrong for them however near it looks: [how the question starts, right, wrong]
+for(const [t,yes,no] of JSON.parse(fs.readFileSync(fileURLToPath(new URL('typed-answers.json',import.meta.url)),'utf8'))){
+  const l=Object.values(packs).flat().filter(q=>q.t.startsWith(t)&&!q.o),M=QZ.typed;ok(l.length===1,`one question starts ${t}`);
+  for(const q of l){for(const s of yes.split('|'))ok(M.matches(s,q.a,q.t),`${s} is right for ${q.t}`);for(const s of no.split('|'))ok(!M.matches(s,q.a,q.t)&&!M.enough(s,q.a)&&!M.sense(s,q.a),`${s} is wrong for ${q.t}`)}
+}
+// The card that asks the maker about a near answer names a few of the ways of giving it, over the page they play on
+{const few=vm.runInNewContext(/const few_=(.*);\n/.exec(fs.readFileSync(site+'play.js','utf8'))[1]);ok(few('Bottle / Guitar / Violin / Jumper / Shirt')==='Bottle, Guitar, Violin and others'&&few('Left / The left')==='Left / The left','the card names a few ways of giving an answer')}
 // What people really type in a list, and what isn't an answer to it. Every list has some
 {const typed=JSON.parse(fs.readFileSync(fileURLToPath(new URL('typed-lists.json',import.meta.url)),'utf8')),lists=every.filter(q=>q.y==='list');for(const q of lists)ok(typed.filter(([t])=>q.t.startsWith(t)).length===1,`${q.t} has one row in tests/typed-lists.json`);
   for(const [t,yes,no] of typed){const q=lists.find(q=>q.t.startsWith(t));if(!q)continue;const m=x=>QZ.kindOf(q).mark(q,JSON.stringify([x]));for(const x of yes)ok(m(x)>0,`${q.t} takes “${x}”`);for(const x of no||[])ok(!m(x),`${q.t} doesn’t take “${x}”`)}}

@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='d023e941ea'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='99fd128218'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('d023e941ea'));
+if(q===l.search)l.replace(to('99fd128218'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // What brings people together, on the controls: who's coming, someone who would like a team or came late, a team that has gone quiet, what everyone knew between them, and the page that is kept
@@ -13,8 +13,8 @@ window.quizTogether=c=>{
   let guests=[],lone=[],vol=[],may={},asking=false,page=null,busy=false,note='',handed='',able=false,first=new Map(),asked=new Set(),late=new Set(),offered=new Set(),had='',soon=0,laid=new Map(),off=new Map(),order=[];
   const nameOf=id=>c.S().teams.find(t=>t.id===id)?.n.trim()||'',plain=v=>String(v||'').replace(/^▸+/,'').trim(),art=v=>/^D1\./.test(v),pic=v=>/^p:([a-z0-9]{20})$/.exec(v)?.[1];
   const counts=q=>{const k=c.kindOf(q);return!k.pointless&&!k.buzz&&!k.secret&&!k.live};
-  // Every question whose answer has been given, in the order they were asked
-  const over=()=>R.flatMap((r,i)=>r.hid?[]:r.q.map((q,k)=>({r,i,q,k})).filter(x=>counts(x.q)&&(c.given(i)>=0&&c.S().p>c.given(i)||c.S().fin[r.id]?.[x.k])));
+  // Every question whose answer has been given, in the order they were asked, without a tie-break
+  const over=()=>R.flatMap((r,i)=>r.hid||r.spot==='tie'?[]:r.q.map((q,k)=>({r,i,q,k})).filter(x=>counts(x.q)&&(c.given(i)>=0&&c.S().p>c.given(i)||c.S().fin[r.id]?.[x.k])));
 
   // ---- What everyone knew between them. A question counts once one team, any team, has it right
   function between(){
@@ -150,7 +150,8 @@ window.quizTogether=c=>{
     if(un==='avg')average(id);if(un==='noavg')late.delete(id);
     if(un==='nudge'){c.tell({chat:{t:'Are you all right there? If something isn’t working, reload the page: your answers are safe.',to:id}});asked.add(k)}if(un==='hush')asked.add(k);
     if(un==='open')return open_();if(un==='hand'){handed='';$('dlg').close();c.tell({party:{hand:id}})}if(un==='pass')return handOn();
-    if(un==='next'){try{location.href=`home.html?group=${await group()}#make`}catch{note='That didn’t get through. Try again.'}}
+    // The next quiz has the page to itself, also where these controls are inside the page that somebody plays on
+    if(un==='next'){try{const g=await group();(/[?&]in\b/.test(location.search)?parent:window).location.href=new URL(`home.html?group=${g}#make`,location.href).href}catch{note='That didn’t get through. Try again.'}}
     if(un==='copy')note=await pass(line());
     if(un==='down')return c.sure('Take the results page down?','It goes for everyone, with what people said on it. The scores stay here.','Take it down',async()=>{clearTimeout(soon);try{await api('DELETE');page=null;had='';note='It’s gone, for everyone.'}catch{note='That didn’t get through. Try again.'}c.draw()},'Leave it up','del');
     c.draw();

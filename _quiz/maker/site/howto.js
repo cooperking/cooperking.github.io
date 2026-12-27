@@ -14,7 +14,7 @@ const PIC={
 };
 // Two other teams, for screens that compare teams
 const at=(us,...o)=>[{id:'u',n:'You',v:us,at:1},...o.map((v,i)=>({id:'o'+i,n:['Table four','The Smiths','Lisbon'][i],v,at:2+i}))];
-const UPS='The team that’s up',REST='Everyone else',G='▸',act=(does,secret,guess)=>({x:{secret},f:[{who:UPS,up:0},{who:UPS,up:1},{who:REST,rest:guess.slice(0,2)},{who:REST,rest:guess}]});
+const UPS='Whoever’s up',REST='Everyone else',G='▸',act=(does,secret,guess)=>({x:{secret},f:[{who:UPS,up:0},{who:UPS,up:1},{who:REST,rest:guess.slice(0,2)},{who:REST,rest:guess}]});
 // A drawing in the way the paper keeps it: a colour, a thickness and points
 const CH='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',n2=n=>CH[n>>6]+CH[n&63],stroke=(c,w,p)=>CH[c]+CH[w]+n2(p[0][0])+n2(p[0][1])+p.slice(1).map(([x,y])=>'_'+n2(x)+n2(y)).join('');
 const CAT=[[0,1,[[300,250],[280,140],[360,200],[440,200],[520,140],[500,250],[510,340],[400,400],[290,340],[300,250]]],[3,1,[[350,270],[351,271]]],[3,1,[[450,270],[451,271]]],[0,0,[[380,330],[400,345],[420,330]]],[0,0,[[340,310],[200,290]]],[0,0,[[460,310],[600,290]]]].map(s=>stroke(...s)),cat=n=>'D1.'+CAT.slice(0,n).join('.');

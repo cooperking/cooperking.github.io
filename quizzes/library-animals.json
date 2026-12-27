@@ -49,7 +49,7 @@
 {"lv":1,"t":"How does a bat find a moth in the dark?","a":"It listens for echoes","o":["It sees its shadow","It smells it","It feels the wind","It listens for echoes"],"n":"It’s shouting all the time, louder than a smoke alarm, but too high for us to hear."},
 {"lv":1,"t":"Which animal cuts down trees and builds dams?","a":"Beaver / A beaver / Beavers","n":"Its teeth are orange, because there’s iron in them."},
 {"lv":1,"t":"Which birds carried messages in both World Wars?","a":"Pigeons / Pigeon / Homing pigeons / Carrier pigeons","n":"There’s a medal for brave animals, and 32 of these won it in the Second World War."},
-{"lv":1,"t":"What does a stag lose every year, and grow again?","a":"Antlers / His antlers / Its antlers","n":"They’re bone, and can grow by two centimetres a day."},
+{"lv":1,"t":"What does a stag lose every year, and grow again?","a":"Antlers / His antlers / Its antlers / Horns / His horns / Its horns","n":"They’re bone, and can grow by two centimetres a day.","was":186555},
 {"lv":1,"t":"Dogs can only see in black and white.","y":"truth","x":{"r":1,"w":["True","False"]},"n":"They see blue and yellow. Red looks a muddy brown to them."},
 {"lv":1,"t":"Bats are blind.","y":"truth","x":{"r":1,"w":["True","False"]},"n":"All of them can see, and the big fruit bats see in the dusk better than we do."},
 {"lv":1,"t":"If you touch a baby bird, its parents will leave it to die.","y":"truth","x":{"r":1,"w":["True","False"]},"n":"They hardly notice the smell. It’s best left alone all the same, as they’re usually close by."},

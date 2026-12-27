@@ -171,7 +171,7 @@ def play(b,v,name,z,who):
     return out
 
 # ---- What may differ between the screens the two versions send. Anything else is a difference to look at
-WHY={'ans.had':'which question it was, so that nobody gets it again','items.had':'','got.of':'how many are playing, where it was how many answered','open.t':'the words of open questions, to come back to','open.m':'their pictures','open.o':'','open.till':'until when a round stays open','open.late':'questions opened again','open.told':'','bar':'who only watches a round','clues':'','read':'which question is being read out','sofar':'how far the quiz has got, for somebody who joins late','names':'the rounds whose questions can be come back to'}
+WHY={'r.quiet':'how many who play it sent nothing, so that it isn’t said that everyone got it all','ans.had':'which question it was, so that nobody gets it again','items.had':'','got.of':'how many are playing, where it was how many answered','open.t':'the words of open questions, to come back to','open.m':'their pictures','open.o':'','open.till':'until when a round stays open','open.late':'questions opened again','open.told':'','bar':'who only watches a round','clues':'','read':'which question is being read out','sofar':'how far the quiz has got, for somebody who joins late','names':'the rounds whose questions can be come back to'}
 SAME=re.compile(r'^(at|end|play|timer\..*|act\.team|bar\.ids|buzz\.id|buzz\.out|got\.ms|v|v\..*|r\.l.*|r\.b.*|v_|win_)$')
 def differences(a,b,p=''):
     if isinstance(a,dict) and isinstance(b,dict):return[x for k in sorted({*a,*b}) for x in differences(a.get(k),b.get(k),f'{p}.{k}'.strip('.'))]

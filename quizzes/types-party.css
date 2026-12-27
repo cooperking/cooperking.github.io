@@ -86,6 +86,7 @@
 /* In the editor */
 .y-ed{display:grid;gap:10px}.y-f{display:grid;gap:4px;font-weight:700}.y-f textarea{width:100%;font-family:inherit}.y-ed .y-help{font-size:16px;font-weight:500;margin:0;text-align:left}
 @media(max-height:480px){.y-lies.y-lies{grid-template-columns:repeat(2,minmax(0,1fr));max-width:none;font-size:17px}.y-lies li:has(>em){display:block}.y-lies li>em{display:inline-block;margin-left:.4em}.y-lies.y-lies .y-yes{grid-column:1/-1}}
+.y-taking{margin:10px 0 0;text-align:center}
 .y-asks button{background:var(--acc,#f6b91c)!important;color:#1c1420!important;box-shadow:0 0 0 3px #1c1420}
 /* A phone held sideways: the paper has the height there is, and the guesses are beside the question */
 @media(max-height:480px) and (min-width:560px){.y-upto{display:none}body.draws.split #sheet .y-slim+div .y-paper{width:calc((100vh - 176px)*1.333)}body.draws.split .y-slim .y-secret{min-height:44px;padding:3px 12px;margin-bottom:5px}}

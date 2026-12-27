@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='d023e941ea'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='99fd128218'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('d023e941ea'));
+if(q===l.search)l.replace(to('99fd128218'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Themes, pictures and the players' screens. Screens are drawn here from plain data, with every word escaped
@@ -315,7 +315,7 @@ const API=window.QUIZ_API||O;
 const FILM='https://quiz-live.cooperking.workers.dev/c/';
 const HOME='https://griffquiz.com/';
 // The address that people are given, whichever one this page is at: QUIZ_HOME, where a page has it, or the page's own folder
-const home=()=>window.QUIZ_HOME||new URL('./',document.baseURI).href.split(/[?#]/)[0].replace('/grifflix/quizzes/','/quizzes/');
+const home=()=>window.QUIZ_HOME||new URL('./',document.baseURI||HOME).href.split(/[?#]/)[0].replace('/grifflix/quizzes/','/quizzes/');
 // The address of a picture, sound or clip. The pictures of the ready-made questions are files of the pages (build.py), and have pic- in front of their names. pass: what the service gave this page to open those of a quiz with
 const passes={},pass=(code,t)=>{if(t)passes[code]=t;return passes[code]};
 const src=(code,m)=>m.k==='pic'&&/^pic-[a-z0-9]+$/.test(m.id)?`pictures/${m.id}.svg`:m.k==='film'?(/^\d\d$/.test(m.id)?FILM+m.id+'.mp4':''):/^[A-Z]{5}$/.test(code)&&/^[a-z0-9]{20}$/.test(m.id)?`${API}/m/${code}/${m.id}${passes[code]?'?t='+passes[code]:''}`:'';
@@ -545,6 +545,8 @@ function qr(text){
 
 // ---- After a screen is drawn: words are made to fit, pictures get their shape, and scores move
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),$1=(s,e=document)=>e.querySelector(s);
+// Whether some words are wider than their box, by however little. The browser's own figures are whole numbers
+const wider=(words,box)=>{const r=document.createRange();r.selectNodeContents(words);return r.getBoundingClientRect().width>box.getBoundingClientRect().width+.1};
 // Makes lettering smaller until over() is false
 function shrink(e,over,min){
   e.style.fontSize='';let s=parseFloat(getComputedStyle(e).fontSize);
@@ -552,7 +554,7 @@ function shrink(e,over,min){
 }
 // A kind's own part of the screen. It is given the space there really is as --room, its height, and sizes for its lettering,
 // which come down together until everything is in. What still doesn't fit is drawn smaller, or scrolls on a phone
-// Where an answer doesn't fit on a phone, the rows above it, the line about who got it and the note give it their room first (crowd)
+// Where an answer doesn't fit on a phone, upright or on its side, the rows above it, the line about who got it and the note give it their room first (crowd)
 function roomy(q,tv,crowd){
   const h=$1('h2',q),qt=$1('.qt',q),kb=$1('.kb',q),kf=$1('.kf',q),phone=!tv&&innerWidth<=700,set=(e,n,v)=>e.style.setProperty(n,v),wide=()=>h.scrollWidth>h.clientWidth+1;
   q.classList.remove('spill','rolls','light','near','aside');kf.classList.remove('scaled');kf.style.transform=kf.style.width=h.style.width='';set(q,'--k',1);
@@ -561,7 +563,7 @@ function roomy(q,tv,crowd){
   const W=kb.clientWidth,R=kb.clientHeight;if(!W||R<20){q.classList.add('spill');return}
   const u=Math.min(W*(fig&&!stacked?.16:.1),R*.3,150),low=tv?22:16,over=()=>kf.scrollHeight>R+1||kf.scrollWidth>W+1;
   // Words that would have to be broken, or letters of one word on two lines
-  const tight=()=>[...kf.querySelectorAll('li,li>span,p,b')].some(e=>e.clientWidth>9&&e.scrollWidth>e.clientWidth+1)||[...kf.querySelectorAll('.y-word')].some(e=>e.firstElementChild&&e.offsetHeight>e.firstElementChild.offsetHeight*1.5);
+  const tight=()=>[...kf.querySelectorAll('li,li>span,p,b')].some(e=>e.clientWidth>9&&e.scrollWidth>e.clientWidth+1)||[...kf.querySelectorAll('li>span')].some(e=>e.firstChild?.nodeType===3&&e.clientWidth>9&&wider(e.firstChild,e))||[...kf.querySelectorAll('.y-word')].some(e=>e.firstElementChild&&e.offsetHeight>e.firstElementChild.offsetHeight*1.5);
   const sizes=k=>{set(kb,'--big',Math.max(low+4,u*k).toFixed(1)+'px');set(kb,'--mid',Math.max(low+2,u*.52*k).toFixed(1)+'px');set(kb,'--little',Math.max(low,u*.32*k).toFixed(1)+'px');set(kb,'--room',Math.floor(R*Math.min(1,.3+.7*k)*(k<1?1:.98))+'px')};
   const grid=$1('.cards',kf);let k=1;sizes(k);if(grid)dealt(grid,W,R,tv,phone);
   const fits=()=>!over()&&(!!grid||k<=.4||!tight());
@@ -581,7 +583,7 @@ function roomy(q,tv,crowd){
     }
     return snug();
   }
-  if(phone&&!crowd&&q.classList.contains('given')){document.body.classList.add('crowd');return roomy(q,tv,true)}
+  if((phone||!tv&&innerHeight<=480)&&!crowd&&q.classList.contains('given')){document.body.classList.add('crowd');return roomy(q,tv,true)}
   snug();if(phone){q.classList.add('rolls');return}
   let z=1;kf.classList.add('scaled');do{z*=.95;kf.style.width=W/z+'px'}while(z>.4&&kf.scrollHeight*z>R);
   if(!tv&&z<.8){kf.classList.remove('scaled');kf.style.width='';q.classList.add('rolls');return}
@@ -605,7 +607,7 @@ function fitting(){
   if(q?.classList.contains('kind'))roomy(q,tv);
   else if(q){
     const h=$1('h2',q),tx=$1('.qt',q),o=$1('.opts',q),fig=$1('figure,#spot',q),stacked=fig&&getComputedStyle(q).gridTemplateColumns.trim().split(' ').length<2;
-    const room=()=>q.clientHeight*(stacked&&!q.classList.contains('bonus')?.62:1),wide=()=>!!h&&h.scrollWidth>h.clientWidth+1||(o&&[...o.querySelectorAll('span')].some(s=>s.scrollWidth>s.clientWidth+1));
+    const room=()=>q.clientHeight*(stacked&&!q.classList.contains('bonus')?.62:1),long=()=>!!o&&[...o.querySelectorAll('span')].some(s=>wider(s,s)),wide=()=>!!h&&h.scrollWidth>h.clientWidth+1||long();
     q.style.removeProperty('--k');const px=e=>e?parseFloat(getComputedStyle(e).fontSize):99,base=Math.min(px(h),px(o)),least=n=>Math.min(1,n/base);
     // The badge with the number is never taller than there is room for
     const no_=$1('.n:not(.eg)',q);if(no_){no_.style.fontSize='';const r=room()*.86;if(no_.offsetHeight>r&&r>30)no_.style.fontSize=(parseFloat(getComputedStyle(no_).fontSize)*r/no_.offsetHeight).toFixed(1)+'px'}
@@ -615,6 +617,15 @@ function fitting(){
     if(h&&!narrow&&!q.classList.contains('pick')&&!q.style.getPropertyValue('--k')){
       const most=innerHeight*(fig?.055:h.textContent.length<60?.115:h.textContent.length<130?.078:.062);let k=1;while(k<4&&px(h)*1.06<most){q.style.setProperty('--k',(k*1.06).toFixed(3));if(tx.offsetHeight>room()*.94||wide()){break}k*=1.06}
       k>1?q.style.setProperty('--k',k.toFixed(3)):q.style.removeProperty('--k');
+    }
+    // Short choices stand two by two on a phone, unless one of their words is too long for that
+    const small=()=>run(()=>tx.offsetHeight>room()||wide(),least(17));
+    if(narrow&&o?.classList.contains('short')&&long()){o.classList.remove('short');small();if(tx.offsetHeight>room()+2){o.classList.add('short');small()}}
+    // Choices that leave a picture small on a phone go two by two where that gives it more room. Once the answer is up only the right one stays, if there isn't room for them all
+    if(narrow&&o){
+      const high=()=>fig?fig.clientHeight:999,full=()=>tx.offsetHeight>room()+2,is=o.classList;
+      if(fig&&stacked&&!is.contains('short')&&!is.contains('two')&&o.querySelectorAll('button,li').length>2&&high()<190){const was=high(),k=q.style.getPropertyValue('--k');is.add('two');small();if(long()||full()||high()<was+24){is.remove('two');k?q.style.setProperty('--k',k):q.style.removeProperty('--k')}}
+      if(is.contains('done')&&!is.contains('only')&&(full()||stacked&&high()<130)){is.add('only');small()}
     }
     // A word too long for any line is broken instead
     if(wide()){main.classList.remove('fitting');run(()=>tx.offsetHeight>room(),least(tv?18:16));main.classList.add('fitting')}

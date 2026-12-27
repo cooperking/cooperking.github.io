@@ -14,9 +14,11 @@ const telly=()=>/^#tv=([A-Za-z]{5})$/.exec(location.hash)?.[1].toUpperCase()||''
 // Which part the address asks for: the page itself, #signin, #make, or #tv= and a television's letters
 const part=()=>telly()?'telly':location.hash==='#make'?'making':location.hash==='#signin'||(LCODE&&!me&&!token())?'signin':'front';
 function go(h){history.replaceState(null,'',location.pathname+h);route()}
+let tvOn='';
 function route(){
-  const p=part();if(p==='signin'&&me&&!me.device)return go('');
-  if(p==='telly'){only('tvshow');const l=me?.quizzes||list();return QZ.telly.offer($('tvshow'),telly(),{mine:l,maker:me?!!me.maker:l.some(q=>!q.n),friends:document.body.dataset.friends==='1',open:show_,quick:()=>{history.pushState(null,'',location.pathname+'#make');route();plan=M.PLANS.find(p=>p.id==='quick');quick()}})}
+  // Whoever signs in on the way to a television goes on to it
+  const p=part(),tv_=QZ.telly.waiting;if(p==='signin'&&me&&!me.device)return go(tv_()?'#tv='+tv_():'');if(p==='signin'&&tvOn)tv_(tvOn);tvOn=p==='telly'?telly():'';
+  if(p==='telly'){tv_('');only('tvshow');const l=me?.quizzes||list();return QZ.telly.offer($('tvshow'),telly(),{mine:l,maker:me?!!me.maker:l.some(q=>!q.n),friends:document.body.dataset.friends==='1',guest:!token(),open:show_,quick:()=>{history.pushState(null,'',location.pathname+'#make');route();plan=M.PLANS.find(p=>p.id==='quick');quick()}})}
   if(p==='making'&&me)only('making');else if(p==='front')only('front');
   else{only('signin');needs(p==='making');$('signin').querySelector('h1').textContent=p==='making'?'Make a quiz':LCODE?'Sign in to open your quiz':'Sign in';$('signin').querySelector('.lead').textContent=p==='making'?'You need an invitation from somebody who makes quizzes here, or the password.':LCODE?'We email you six numbers to type here. There’s no password.':'To open quizzes you’ve made. We email you six numbers to type here.'}
   scrollTo(0,0);const f=p==='front'?null:$(p==='making'&&me?'making':'signin').querySelector('h1');if(f&&moved)f.focus({preventScroll:true});
@@ -286,7 +288,7 @@ async function playNow(b){
 async function show_(q){let z=null;try{z=(await(await fetch(`${API}/api/quiz?code=${q.code}`,{headers:{authorization:'Bearer '+q.key}})).json()).quiz}catch{}if(z&&M.playing(z)&&z.auto?.on){try{localStorage.setItem('quiz-along-'+q.code,'1');localStorage.setItem('quiz-along-'+q.code+'-chosen','1')}catch{}return'./#'+q.code}return page('run',q)}
 const quick=()=>dialog('<div id="libbox"></div><p id="lbs" role="status"></p><div class="row"><button data-close>Cancel</button></div>',()=>{dlg.classList.add('wide');QZ.library.pick($('libbox'),async(r,p)=>{
   if(making)return;making=true;$('lbs').textContent='Making it…';try{const b=await make(M.begin('quick',p.name,plan.look,[r]));if(b)return void(QZ.telly.waiting()?await playNow(b):location.href=page('edit',b,'?new'));$('lbs').textContent='That didn’t work. Try again.'}catch{$('lbs').textContent='That didn’t get through. Try again.'}making=false},
-  {title:'Choose something to play',covers:true,only:M.runsItself,add:n=>`Play ${n===1?'this question':`these ${n} questions`}`})});
+  {title:'Choose something to play',covers:true,add:n=>`Play ${n===1?'this question':`these ${n} questions`}`})});
 $('mback').onclick=()=>{$('plan').hidden=false;$('mf').hidden=true;say('mm','');(plan.same?$('msame'):$('plans').querySelector(`[data-plan="${plan.id}"]`)).focus()};
 // Makes the quiz and puts it in the person's list
 async function make(quiz){

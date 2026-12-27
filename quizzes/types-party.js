@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='d023e941ea'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='99fd128218'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('d023e941ea'));
+if(q===l.search)l.replace(to('99fd128218'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Kinds of question that people do together: drawing, bluffing, acting, voting, finding things and telling each other about themselves.
@@ -38,6 +38,9 @@ const alike=(a,b)=>{if(same(a,b))return true;const m=kernel(a);if(m.length>2&&m=
 const UP='▸',up=e=>String(e?.v||'').startsWith(UP),guess=v=>String(v||'').replace(/^▸+/,'');
 // 'up', 'rest', or 'all' when the page hasn't said who is up
 const part=ctx=>ctx.acting===true||ctx.secret?'up':ctx.act?ctx.act.n&&ctx.act.n===ctx.me?'up':'rest':ctx.acting===false?'rest':'all';
+// Whether another device of the team that is up has the pen. What there is to do then: to take it over, with what there is so far
+const lent=ctx=>part(ctx)==='up'&&!!ctx.pen&&ctx.pen!=='me';
+function lending(box,ctx,what,take){box.innerHTML=`<p class="y-note"><b>${esc(ctx.pen)}</b> ${what}</p><p class="y-taking"><button type="button" class="y-alt">${take}</button></p>`;box.onclick=e=>{if(e.target.closest('button'))ctx.take?.()};return{update(){},stop(){box.onclick=null}}}
 // soon: what whoever is up does before the others can guess, in a quiz that runs itself. act.s is 1 then, and 2 once they have begun
 const upNow=(ctx,does,soon)=>{
   const a=ctx?.act,mine=part(ctx)==='up',up_=`<p class="y-up">Up now <b>${esc(a?.n)}</b></p>`;if(!a?.n||!a.s)return a?.n&&!mine?`${up_}${does?say(does):''}`:say(does);
@@ -386,10 +389,11 @@ kind({id:'sketch',hit:(q,v)=>hit(guess(v),X(q).secret),turn:90,parts:()=>13,name
   gallery:(q,l)=>{const e=l.find(e=>up(e)&&isArt(guess(e.v)));return{g:e?lighter(guess(e.v),12000):''}},
   tell:(q,l,v)=>{const e=l.find(e=>up(e)&&isArt(guess(e.v)))||l.find(up);return{g:isArt(guess(e?.v))?guess(e.v):'',n:e?.n||'',a:tidy(X(q).secret),...waiting(l,v||[],X(q).secret)}},
   html(d,r,ctx){const g=r?r.g:ctx?.v?.g,live=ctx?.phase!=='vote',art=g?`<div class="y-one ${ctx?.small?'y-small':''} ${r?'y-told':''}">${svg(g,'The drawing',!r&&!live)}</div>`:'';
-    if(r)return revealed(r,'Drawn',art||(r.n?say('There’s no drawing this time'):''));if(ctx?.act?.s&&part(ctx)==='up')return upNow(ctx,'','');if(live&&ctx?.acting===true)return say('No letters or numbers');
-    if(g&&ctx?.act?.s)return`<div class="y-live">${art}<div><p class="y-help">Drawn by ${esc(ctx.act.n)}</p>${tried(ctx)}</div></div>`;
-    if(g)return art+(ctx?.voting&&ctx.small?'':say('What is it?'));return ctx?.v&&!live?say('There’s no drawing this time'):upNow(ctx,'Drawing, with no letters or numbers','Getting ready to draw')},brief:()=>'Draw what it says here, for everyone else to guess. No letters or numbers.',
+    if(r)return revealed(r,'Drawn',art||(r.n?say('There’s no drawing this time'):''));if(ctx?.act?.s&&part(ctx)==='up'&&!lent(ctx))return upNow(ctx,'','');if(live&&ctx?.acting===true&&!lent(ctx))return say('No letters or numbers');
+    if(g&&ctx?.act?.s)return`<div class="y-live">${art}<div><p class="y-help">Drawn by ${esc(lent(ctx)?ctx.pen:ctx.act.n)}</p>${tried(ctx)}</div></div>`;
+    if(g)return art+(ctx?.voting&&ctx.small?'':lent(ctx)?help(`Drawn by ${esc(ctx.pen)}`):say('What is it?'));return ctx?.v&&!live?say('There’s no drawing this time'):upNow(ctx,'Drawing, with no letters or numbers','Getting ready to draw')},brief:()=>'Draw what it says here, for everyone else to guess. No letters or numbers.',
   input(box,d,value,set,ctx){
+    if(lent(ctx))return lending(box,ctx,'is drawing for your team.','Draw here instead');
     if(part(ctx)==='up'){box.innerHTML='<div class="y-slim"></div><div></div>';const [a,b]=box.children;card(a,ctx,'Draw this. No letters or numbers');return pad2(b,value,set,ctx)}
     if(ctx.act?.s)return guessing(box,value,set,ctx);return typing(box,value,v=>set(guess(v)),{label:ctx.label||'Your guess',ph:'Type it as soon as you know',max:60})},
   voteInput:(box,v,value,set,ctx)=>part(ctx)==='up'||up({v:ctx.mine})?note(box,'This one is yours. Not a word.'):typing(box,value||guess(ctx.mine),s=>set(guess(s)),{label:'Your guess',ph:'What is it?',max:60}),
@@ -479,7 +483,7 @@ performing({id:'noise',order:()=>'Make the noise. No words',brief:()=>'Make the 
   edit(box,q,change){fields(box,q,change,x=>field('What to sound like','secret',x.secret,'maxlength="60" placeholder="A kettle coming to the boil"')+help('Only the team that’s up sees this.'))},ideas:['What’s making this noise?','Which animal is this?','Which machine is this?']},()=>'Making the noise, with no words');
 
 // The words that have been guessed so far, once they have been
-const describing=ctx=>{const a=ctx.act,w=a.w||[];return`${part(ctx)==='up'?'':`<p class="y-up">Up now <b>${esc(a.n)}</b></p>`}<p class="y-say">${w.length?`${w.length} of ${a.of} guessed`:part(ctx)==='up'?'Everyone else shouts out guesses':'Shout out what you think it is'}</p>${w.length?`<ul class="y-deck">${w.map(t=>`<li class="y-yes">${esc(t)}</li>`).join('')}</ul>`:''}`};
+const describing=ctx=>{const a=ctx.act,w=a.w||[],up_=part(ctx)==='up'&&!lent(ctx);return`${up_?'':`<p class="y-up">Up now <b>${esc(a.n)}</b></p>`}<p class="y-say">${w.length?`${w.length} of ${a.of} guessed`:up_?'Everyone else shouts out guesses':'Shout out what you think it is'}</p>${w.length?`<ul class="y-deck">${w.map(t=>`<li class="y-yes">${esc(t)}</li>`).join('')}</ul>`:''}`};
 // A list of words to get through. Each line is a word, and after a colon the words that can't be said
 const deck=t=>list(t).slice(0,20).map(s=>{const [w,...b]=s.split(':');return{w:tidy(w),b:tidy(b.join(':'))}}).filter(o=>o.w);
 kind({id:'describe',turn:75,brief:()=>'Describe the words that come up here, one at a time, without saying them. Everyone else shouts out guesses.',name:'Describe it',hint:'Get through a list of words without saying them',group:'Up on your feet',icon:pics.describe,secret:true,phases:['ask'],make:()=>({x:{secret:''}}),
@@ -489,13 +493,14 @@ kind({id:'describe',turn:75,brief:()=>'Describe the words that come up here, one
   html:(d,r,ctx)=>!r&&ctx?.act?.s===2?describing(ctx):r?`<p class="y-up"><b>${sum((r.l||[]).map(o=>o[1]?1:0))}</b> of ${(r.l||[]).length}${r.n?` for ${esc(r.n)}`:''}</p><ul class="y-deck">${(r.l||[]).map(([w,y])=>`<li class="${y?'y-yes':''}">${esc(w)}${y?'<span class="y-vh"> guessed</span>':''}</li>`).join('')}</ul>`:upNow(ctx,part(ctx)==='up'?'Everyone else shouts out guesses':'Shout out what you think it is'),
   input(box,d,value,set,ctx){
     if(part(ctx)!=='up')return note(box,ctx.act?.s?'Shout it out. There’s nothing to type.':'Nothing to type for this one');
+    if(lent(ctx))return lending(box,ctx,'has the words. Shout out what you think each one is.','Have the words here instead');
     const l=deck(ctx.secret?.t??ctx.secret);if(!l.length)return note(box,'You’re up. Describe each word without saying it.');
     let v=[...guess(value).slice(0,l.length).padEnd(l.length,'-')].map(c=>'yn'.includes(c)?c:'-'),i=-1,on=!!ctx.ready||/[yn]/.test(guess(value));
     const next=()=>{let j=v.indexOf('-');if(j<0){for(let k=1;k<=l.length;k++){const m=(i+k+l.length)%l.length;if(v[m]==='n'){j=m;break}}}i=j};
     const draw=()=>{const got=v.filter(c=>c==='y').length;box.innerHTML=!on?'<button type="button" class="y-secret" data-a="go"><b>You’re up</b><span>Press to see the first word. Keep it off the camera</span></button>'
         :i<0?`<p class="y-note">That’s all of them. ${got} guessed.</p>`:`<div class="y-card"><b>${esc(l[i].w)}</b>${l[i].b?`<span>Don’t say ${esc(l[i].b)}</span>`:''}</div><div class="y-row"><button type="button" class="y-go" data-a="y">They got it</button><button type="button" class="y-alt" data-a="n">Pass</button></div><p class="y-note" role="status">${got} guessed</p>`};
     if(on)next();draw();if(!up({v:value}))set(UP);
-    box.onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;if(a==='go')on=true;else{v[i]=a;fx(a==='y'?'right':'swap');set(UP+v.join(''))}next();draw();box.querySelector('button')?.focus()};
+    box.onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;if(a==='go'){on=true;if(!ctx.pen)ctx.take?.()}else{v[i]=a;fx(a==='y'?'right':'swap');set(UP+v.join(''))}next();draw();box.querySelector('button')?.focus()};
     return{update(){},stop(){box.onclick=null}}},
   marks(q,l){const n=deck(X(q).secret).length;return Object.fromEntries(l.map(e=>[e.id,up(e)?[...guess(e.v).slice(0,n)].filter(c=>c==='y').length:0]))},
   text:(d,v)=>up({v})?`${[...guess(v)].filter(c=>c==='y').length} guessed`:v,pretend:()=>'',pretendUp:q=>UP+deck(X(q).secret).map((_,i)=>i%3===2?'n':'y').join(''),sheet:()=>'none',auto:true,

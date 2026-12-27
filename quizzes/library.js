@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='d023e941ea'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='99fd128218'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('d023e941ea'));
+if(q===l.search)l.replace(to('99fd128218'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Ready-made rounds and quizzes. Each pack is a file of its own, library-ID.json, fetched when it is chosen
@@ -14,7 +14,7 @@ const LEVELS=['','Easy','Medium','Hard'];
 // n: how many questions. mins: how long ten of them take, or all where there are fewer. kinds: the kinds of question in it. art: its picture. c: its colour
 const PACKS=[
 {id:'warm',name:'Nice and easy',line:'Quick ones to get everybody going',who:'A good first round for any group.',mood:'all',n:42,mins:10,kinds:['choice'],art:14,c:0,show:'each'},
-{id:'fingers',name:'Fingers on buzzers',line:'Quick questions. First to buzz answers out loud',who:'For any group. The quizmaster listens to the answers.',mood:'all',n:20,mins:8,kinds:['buzzer'],art:19,c:4},
+{id:'fingers',name:'Fingers on buzzers',line:'Quick questions. Whoever buzzes first answers',who:'For any group. Whoever buzzes first says the answer, or types it when the quiz runs itself.',mood:'all',n:20,mins:8,kinds:['buzzer'],art:19,c:4},
 {id:'mixed',name:'A bit of everything',line:'Some you’ll know, some you’ll argue about',who:'For any group.',mood:'all',n:64,mins:10,kinds:['text','order','pairs','choice','odd','clues','list','number'],art:15,c:1},
 {id:'tf',name:'True or false',line:'They sound wrong. Some of them are',who:'For any group, and anyone can win.',mood:'all',n:26,mins:10,kinds:['truth'],art:14,c:3},
 {id:'film',name:'Film and television',line:'Sharks, spies and the world’s busiest scream',who:'For anyone who has ever owned a sofa.',mood:'all',n:200,mins:15,kinds:['text','choice','odd','order','pairs','clues','number','list','truth','sort','higher'],art:2,c:0},
@@ -75,7 +75,7 @@ const got=new Map();
 function load(id){
   const p=PACKS.find(p=>p.id===id);if(!p)return Promise.reject(new Error('no pack '+id));
   if(!got.has(id)){
-    const w=fetch(`library-${id}.json?v=d023e941ea`).then(r=>{if(!r.ok)throw new Error('pack '+r.status);return r.json()}).then(o=>o.q.filter(q=>!q.y||known(q.y)));
+    const w=fetch(`library-${id}.json?v=99fd128218`).then(r=>{if(!r.ok)throw new Error('pack '+r.status);return r.json()}).then(o=>o.q.filter(q=>!q.y||known(q.y)));
     got.set(id,w);w.catch(()=>got.delete(id));
   }
   return got.get(id).then(q=>({...p,q:copy(q).map(q=>({...q,pk:id}))}));
@@ -99,7 +99,7 @@ async function other(q,have){
 // The round a question came from, as it is there: nothing for one that somebody wrote or has changed
 let index;
 async function packOf(q){
-  index??=fetch('library-all.json?v=d023e941ea').then(r=>r.json()).then(o=>new Map(Object.entries(o).flatMap(([id,l])=>l.map(x=>[QZ.qid(x),id])))).catch(()=>{index=undefined;return new Map()});
+  index??=fetch('library-all.json?v=99fd128218').then(r=>r.json()).then(o=>new Map(Object.entries(o).flatMap(([id,l])=>l.map(x=>[QZ.qid(x),id])))).catch(()=>{index=undefined;return new Map()});
   return(await index).get(QZ.qid(q))||'';
 }
 const kindIn=q=>q.y||(q.o?'choice':'text');

@@ -106,17 +106,31 @@ def about(b):
     u=who();s=time.time();v=who(u,50000);ok(25<time.time()-s<45,'nothing typed: it is about somebody else after a while',time.time()-s);until(tv,'Instead of '+name(u));shot('knows4',P)
 
 def teams(b):
-    "Two teams, one of them on two phones: either phone can begin, both see the word, and either can guess"
+    "Two teams, one of them on two phones: either phone can begin, one of them draws, and either can guess"
     code,key=quiz([Z('What are they drawing?','sketch',{'secret':'Umbrella'}),Z('What are they doing?','act',{'secret':'Making pancakes'}),Z('What are they doing?','act',{'secret':'Swimming'})],sides='teams',auto={'on':True,'read':3,'tell':3})
     r=page(b,'guide.html',1100,720);r.evaluate("c=>localStorage.setItem('quiz-along-'+c+'-chosen','1')",code);r.goto(B+f'run.html#{code}-{key}');r.wait_for_selector('#next');a=phone(b,code,'Reds');c=phone(b,code,'Blues');d=page(b,'#'+code,390,750,signed=False);d.set_default_timeout(20000);join(d,'Reds')
     l=d.get_by_text('Ask them',exact=True);l.click() if l.count() and l.is_visible() else None
     let_in(d);d.wait_for_timeout(900);r.click('#next');G=dict(Reds=a,Blues=c);P=dict(Reds=a,Reds2=d,Blues=c)
     u=upnow(G);first=u;x=d if u=='Reds' else c
     if u=='Blues':c.click('#notme');upnow(G,6000,'Blues')
-    d.wait_for_selector('#ready');shot('teams1',P);d.click('#ready');until(d,'Umbrella',5000,'#sheet');until(a,'Press to see your secret',5000,'#sheet');ok(True,'one phone of the team begins, and the other’s word stays covered');stroke(d,[(.3,.3),(.5,.2),(.7,.3)]);c.wait_for_selector('#root .y-art path',timeout=6000);guess(c,'an umbrella');until(c,'Umbrella',9000);ok('Right' in root(c),'one team left to guess: right, and on it goes',root(c))
+    d.wait_for_selector('#ready');shot('teams1',P);d.click('#ready');until(d,'Umbrella',5000,'#sheet');until(a,'is drawing for your team',5000,'#sheet');ok('Umbrella' not in sheet(a),'one phone of the team begins, and the other says so and shows no word',sheet(a));stroke(d,[(.3,.3),(.5,.2),(.7,.3)]);c.wait_for_selector('#root .y-art path',timeout=6000);guess(c,'an umbrella');until(c,'Umbrella',9000);ok('Right' in root(c),'one team left to guess: right, and on it goes',root(c))
     u=upnow(G);ok(u=='Blues','the other team’s turn',u);c.click('#ready');a.wait_for_selector('.y-guess input');d.wait_for_selector('.y-guess input');guess(a,'cooking');until(d,'“cooking”');guess(d,'pancakes');until(a,'Making pancakes',9000);until(a,'Right',5000);ok(True,'either phone can guess');shot('teams2',P)
     # Everybody passes it on
     u=upnow(G);G[u].click('#notme');v=upnow(G,6000,u);G[v].click('#notme');until(a,'Swimming',9000);ok(True,'both teams pass it on: the answer, and on it goes');shot('teams3',P)
+
+def pens(b):
+    "Mixed teams of two, each on a phone of their own: one of them draws, or has the words, and the other can take over with what there is so far"
+    code,key=quiz([Z('What are they drawing?','sketch',{'secret':'Umbrella'}),Z('Describe these','describe',{'secret':'Lighthouse\nToaster\nPillow'})],sides='mix',auto={'on':True,'read':3,'tell':3})
+    r=page(b,'guide.html',1100,720);r.evaluate("c=>localStorage.setItem('quiz-along-'+c+'-chosen','1')",code);r.goto(B+f'run.html#{code}-{key}');r.wait_for_selector('#next');G={n:phone(b,code,n) for n in('Ann','Bob','Cat','Dan')};tv=phone(b,code,'tv',True);P=dict(**G,tv=tv);lines=lambda x:x.locator('#root .y-art path').count();r.click('#next');r.locator('#m-mix').click();r.locator('#m-use').click();r.wait_for_timeout(700)
+    if 'Start' in r.inner_text('#next'):r.click('#next')
+    def pair():
+        "The two who are up, and the two who aren’t"
+        upnow(G);tv.wait_for_timeout(700);l=[n for n in G if G[n].locator('#ready').is_visible()];ok(len(l)==2,'both phones of the team that is up can begin',l);return l+[n for n in G if n not in l]
+    n,m,x,y=pair();a,j,o,o2=G[n],G[m],G[x],G[y];a.click('#ready');a.wait_for_selector('.y-paper');stroke(a,[(.3,.3),(.5,.2),(.7,.3)]);until(j,f'{n} is drawing for your team',6000,'#sheet');ok(not j.locator('.y-paper').count() and not j.locator('#sheet input').count(),'one of them has the pen: the other has no paper, and nothing to guess',sheet(j));j.wait_for_selector('#root .y-art path',timeout=6000);ok(True,'and sees the drawing');tv.wait_for_selector('#root .y-art path');stroke(a,[(.5,.2),(.5,.8)]);tv.wait_for_function("()=>document.querySelectorAll('#root .y-art path').length===2",timeout=6000);o.wait_for_timeout(400);ok(lines(o)==2,'and so do the television and the others',lines(o));shot('pen2',P)
+    a.reload();a.wait_for_timeout(900);a.click('#in',force=True) if a.locator('#in').is_visible() else None;a.wait_for_selector('.y-paper');a.wait_for_timeout(900);ok(lines(tv)==2,'the page is opened again: the pen and the drawing are still there',lines(tv));stroke(a,[(.4,.8),(.5,.8)]);tv.wait_for_function("()=>document.querySelectorAll('#root .y-art path').length===3",timeout=6000)
+    a.context.set_offline(True);j.click('#sheet .y-taking button');j.wait_for_selector('.y-paper');j.wait_for_timeout(500);ok('Umbrella' in sheet(j),'that phone goes: the other takes over, and sees what to draw',sheet(j));stroke(j,[(.2,.4),(.8,.4)]);tv.wait_for_function("()=>document.querySelectorAll('#root .y-art path').length===4",timeout=6000);ok(True,'with the drawing so far still there');shot('pen3',P);a.context.set_offline(False)
+    until(a,f'{m} is drawing for your team',25000,'#sheet');ok(lines(tv)==4,'the first phone is back, and changes nothing',lines(tv));guess(o,'umbrella');until(tv,'Umbrella',9000);shot('pen4',P)
+    n,m,x,y=pair();a,j=G[n],G[m];a.click('#ready');until(a,'Lighthouse',6000,'#sheet');until(j,f'{n} has the words',6000,'#sheet');ok('Lighthouse' not in sheet(j)+root(j) and 'Shout out' in root(j)+sheet(j),'the words are on one phone, and the other of the team can shout out what they are',sheet(j),root(j));shot('pen5',P);a.click('[data-a=y]');until(a,'Toaster',5000,'#sheet');until(tv,'Lighthouse');j.click('#sheet .y-taking button');until(j,'Toaster',6000,'#sheet');until(a,f'{m} has the words',6000,'#sheet');ok(True,'the other takes them over at the word they had got to');j.click('[data-a=y]');until(j,'Pillow',5000,'#sheet');j.click('[data-a=y]');until(tv,'3 of 3',9000);ok(True,'and every word that was guessed counts once');shot('pen6',P)
 
 def remotes(b):
     "Two televisions with remotes and nobody on a phone: whoever is up draws with the arrows, and the other guesses with the letters"
@@ -125,7 +139,7 @@ def remotes(b):
     for k in ('Enter','Enter',*['ArrowRight']*9,*['ArrowDown']*6,'Enter'):x.keyboard.press(k)
     G[o].wait_for_selector('#root .y-art path',timeout=6000);ok(True,'the other sees it');shot('remotes2',G);G[o].keyboard.type('snowman');G[o].keyboard.press('Enter');until(x,'Snowman',9000);u2=upnow(G);ok(u2==o,'then the other is up')
 
-TESTS=dict(drawing=drawing,two=two,about=about,teams=teams,remotes=remotes)
+TESTS=dict(drawing=drawing,two=two,about=about,teams=teams,pens=pens,remotes=remotes)
 if __name__=='__main__':
     with sync_playwright() as pw:
         for n in sys.argv[1:] or TESTS:
