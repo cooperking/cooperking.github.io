@@ -7,18 +7,21 @@ on:
       where:
         description: "iphone, android or both"
         default: both
+      mac:
+        description: "The kind of Mac for the iPhone: macos-26, macos-15, macos-26-intel, macos-15-intel"
+        default: macos-26
       patch:
         description: "A change to _quiz/maker that isn't published yet (git diff, gzip, base64)"
         default: ""
 permissions:
   contents: write
 concurrency:
-  group: griffquiz-devices-${{ inputs.where }}
+  group: griffquiz-devices-${{ inputs.where }}-${{ inputs.mac }}
   cancel-in-progress: true
 jobs:
   iphone:
     if: inputs.where != 'android'
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
