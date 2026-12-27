@@ -11,7 +11,7 @@ button{background:var(--raise);touch-action:manipulation}button:disabled{cursor:
 #st:not(.on){background:#ffd9cf;color:#1c1420;border-radius:8px;padding:8px 12px;white-space:normal;line-height:1.1}#st:not(.on)::before{background:#c22d14}
 #warn #fresh{background:#f6b91c;color:#1c1420}
 #more{position:relative}#more .later{display:none}#more .all .later{display:block}#warn #more #rest{color:#1747c4;border-top:2px solid #1c142022;border-radius:0}#more .all #rest{display:none}#more summary{list-style:none;cursor:pointer;background:var(--raise);border-radius:8px;min-height:44px;padding:0 16px;display:flex;align-items:center;font-size:16px}#more summary::-webkit-details-marker{display:none}#more summary:focus-visible{outline:3px solid #fff;outline-offset:-5px}
-#more div{position:absolute;right:0;top:50px;z-index:15;background:#fff;border-radius:10px;padding:8px;display:grid;width:260px;box-shadow:0 8px 30px #0008}#warn #more :is(button,a){background:none;color:#1c1420;font:700 17px/1.2 var(--ui);text-align:left;padding:13px 12px;min-height:46px;text-decoration:none;border-radius:6px}#warn #more :is(button,a):hover{background:#1c142014}#warn #more .del{color:#b3260f;border-top:2px solid #1c142022;border-radius:0}
+#more div{position:absolute;right:0;top:50px;max-height:calc(100vh - 66px);max-height:calc(100dvh - 66px);overflow:auto;overscroll-behavior:contain;z-index:15;background:#fff;border-radius:10px;padding:8px;display:grid;width:260px;box-shadow:0 8px 30px #0008}#warn #more :is(button,a){background:none;color:#1c1420;font:700 17px/1.2 var(--ui);text-align:left;padding:13px 12px;min-height:46px;text-decoration:none;border-radius:6px}#warn #more :is(button,a):hover{background:#1c142014}#warn #more .del{color:#b3260f;border-top:2px solid #1c142022;border-radius:0}
 
 /* A rehearsal */
 #trial{flex:none;display:flex;align-items:center;gap:6px 14px;padding:7px 16px;color:#1c1420;font-weight:700;background:#f6b91c}
@@ -61,7 +61,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 /* The controls along the bottom */
 #hint{flex:none;text-align:right;color:var(--key);font-weight:700;padding:6px 0 0;line-height:1.25}
 #main>#bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0 12px}
-#bar button{min-height:56px;margin:0}#bar :is(#prev,#jump){margin:0;background:var(--raise);padding:0 16px;white-space:nowrap}#prev:disabled{opacity:.35}#less{background:none}
+#bar button{min-height:56px;margin:0}#bar :is(#prev,#jump){margin:0;background:var(--raise);padding:0 16px;white-space:nowrap}#prev:disabled{opacity:.35}
 #go{display:flex;gap:8px;margin-left:auto}#bar #peek{margin:0;border:0;min-width:0;background:var(--raise)}#bar #next{background:#f6b91c;color:#1c1420;font-size:21px;font-weight:800;min-width:300px;padding:0 24px;margin:0;line-height:1.1}#bar #next:disabled{background:none;color:var(--soft)}
 #clock svg{width:26px;height:26px;flex:none;margin-right:6px;fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#clock{display:flex;align-items:center;gap:4px;background:var(--panel);border-radius:10px;padding:4px 4px 4px 12px}#clock span{font-weight:700;margin-right:6px}#clock button{min-height:48px;min-width:52px;padding:0 12px}#secs{font-size:28px;font-weight:800;line-height:1;min-width:2.3em;font-variant-numeric:tabular-nums}#secs.low{color:#ffb8a6}
 .waiting :is(#bar>:not(#jump),#head){display:none!important}.waiting #main{padding-top:14px}
@@ -134,18 +134,23 @@ dialog dl{margin:8px 0 12px}dialog dl div{display:flex;gap:14px;padding:4px 0}di
   #side{grid-template-columns:minmax(0,1fr)!important}#who{order:-1}
   #main>#bar{gap:6px;padding:8px 0 10px}#bar button{font-size:16px;padding:0 12px;min-height:50px}#bar #next{min-height:60px;font-size:20px;padding:0 12px}#bar>button{order:1}#clock{order:2;margin-left:auto;padding-left:8px}#clock button{min-width:44px;min-height:44px;padding:0 9px}#main>#bar::after{content:"";order:2;flex-basis:100%}#clock span{display:none}#bar :is(#prev,#jump){order:3;min-height:60px;padding:0 12px}#go{display:contents}#bar #peek{order:4;min-height:60px}#bar #peek[aria-label^=Hide]{order:1;min-height:50px}#bar #next{order:5;flex:1 1 0}#hint{text-align:left;font-size:16px}
   #tsay{font-size:16px;line-height:1.2}
-  #grid table{min-width:0}#grid:not(.wide) .old{display:none}#grid:not(.wide) :is(.pl,.x){display:none}#grid td:first-child{width:44%}#grid td:first-child input{font-size:18px;padding:0 8px}#grid .tot{font-size:22px}#s-all{display:block}#grid.wide table{min-width:850px}
+  #grid table{min-width:0}#grid:not(.wide) .old{display:none}#grid:not(.wide) :is(.pl,.x){display:none}#grid:not(.wide) table{table-layout:fixed}#grid:not(.wide) :is(th,td):first-child{width:32%}#grid:not(.wide) th.r{width:58px}#grid:not(.wide) th{font-size:16px;padding:4px 2px}#grid td:first-child input{font-size:18px;padding:0 8px}#grid .tot{font-size:22px}#s-all{display:block}#grid.wide table{min-width:850px}
   .ways{grid-template-columns:1fr}.ways button{min-height:46px}#self{order:2;flex:1 0 100%;padding-right:10px}#self:not([hidden]){margin:0}.along #desk{display:block}.along #bar #hop{min-width:96px}.along #when{font-size:18px}.r-ents{grid-template-columns:repeat(2,minmax(0,1fr))}#m-use{margin-left:0;flex:1 0 100%}
   #trial{flex-wrap:wrap;gap:2px 10px}#tnote{order:2;flex-basis:100%;font-size:16px;line-height:1.15}#head #pips:not(:has([aria-current])){display:none}#tbar{flex-wrap:nowrap;overflow-x:auto}#tbar button{flex:none}#tbar:has(#tjoin:not([hidden])){flex-wrap:wrap}#tbar:has(#tmic:not([hidden]),#tcam:not([hidden])) #tsay{display:none}#more div{position:fixed;left:12px;right:12px;top:58px;width:auto}
 }
 @media(max-width:700px) and (max-height:700px){.ask{font-size:24px}}
+/* Where there is little height a question and its answer come first, then the tip and the rest. On an upright phone its number is over it, and Go to… has the others */
+@media(max-height:600px){#priv:has(.say .key)>.tip{order:1}#priv:has(.say .key)>:not(.say,.tip){order:2}#main:has(.say .key)>#knock:not(.asks){display:none}}
+@media(max-width:700px) and (max-height:600px){
+  #warn{padding:4px 10px}#head{padding:6px 0}#head #pips{display:none}.roomy .ask{font-size:24px}.key,.roomy .key{margin-top:8px;padding-top:6px}.key b,.roomy .key b{font-size:24px}
+}
 /* A phone on its side. An upright one can be as low, with a picture above the controls and buttons under them, and keeps one column */
 @media(max-height:500px) and (min-width:521px){
   #warn{padding:3px 10px}.trial #trial{padding:10px 16px 2px}#head{padding:4px 0}#part{display:none}#head h1{font-size:20px}
   #desk{grid-template-columns:minmax(0,1.9fr) minmax(190px,1fr);gap:10px}#desk section{padding:9px 14px}.ask,.roomy .ask{font-size:24px}.roomy #desk{grid-template-columns:minmax(0,1.5fr) minmax(190px,1fr)}.key,.roomy .key{margin-top:8px;padding-top:6px}.key b,.roomy .key b{font-size:22px}.roomy .key small{font-size:16px}.picks,.roomy .picks{margin-top:4px;font-size:18px;gap:0 14px}.qa{font-size:18px}
-  #main>#bar{padding:5px 0 6px;flex-wrap:nowrap}#main>#bar::after{content:none}#bar :is(#prev,#jump){order:0}#go{display:flex}#bar #peek,#bar #peek[aria-label^=Hide]{order:0}#bar button{min-height:46px;padding:0 10px;font-size:16px;white-space:nowrap}#bar #next{min-width:190px;font-size:18px;white-space:normal}#clock{padding:0 0 0 8px;margin-left:0}#clock span{display:none}#clock button{min-height:46px}
+  #main>#bar{padding:5px 0 6px;flex-wrap:nowrap}#main>#bar::after{content:none}#bar>button,#clock{flex:none}#bar :is(#prev,#jump){order:0}#go{display:flex;min-width:0}#bar #peek,#bar #peek[aria-label^=Hide]{order:0}#bar button{min-height:46px;padding:0 10px;font-size:16px;white-space:nowrap}#bar #next{min-width:170px;padding:0 14px;font-size:18px;white-space:normal}#clock{padding:0 0 0 8px;margin-left:0}#clock :is(span,svg){display:none}#clock button{min-height:46px}
   #talk{padding-top:8px}#tbar button{width:100%}#desk #talk{background:none;padding:8px 0 0;border-radius:0}#hint{font-size:16px;padding-top:2px}
-  @media(max-width:700px){.ask{font-size:22px}#main>#bar{flex-wrap:wrap}#bar>button,#clock{flex:none}#bar :is(#prev,#jump){padding:0 10px}#clock svg{display:none}#clock,#clock button{padding:0 4px;min-width:40px}#go{order:6;flex:1 1 124px;min-width:0}#bar #next{min-width:0;flex:1}}
+  @media(max-width:700px){.ask{font-size:22px}#main>#bar{flex-wrap:wrap}#bar>button,#clock{flex:none}#bar :is(#prev,#jump){padding:0 10px}#clock,#clock button{padding:0 4px;min-width:40px}#go{order:6;flex:1 1 124px;min-width:0}#bar #next{min-width:0;flex:1}}
 }
 @media(prefers-reduced-motion:no-preference){#who li.in{animation:pop .25s ease-out}.waiting #desk,.hand #desk{animation:none}}
 .r-how{list-style:none;padding:0;margin:0;display:grid;gap:14px;font-size:clamp(24px,2.5vw,40px);font-weight:800;line-height:1.15}.r-how li{border-left:5px solid var(--key);padding-left:16px}

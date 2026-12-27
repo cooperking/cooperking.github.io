@@ -15,8 +15,9 @@ else
   appium driver install uiautomator2 >/dev/null 2>&1; for p in 8540 8541 8792; do adb reverse tcp:$p tcp:$p; done
   (adb shell getprop ro.product.model; adb shell getprop ro.build.version.release; adb shell dumpsys package com.android.chrome | grep versionName | head -1) | tee "$O/device.txt"
 fi
-(appium --log-level error --allow-insecure '*:chromedriver_autodownload' >"$O/appium.log" 2>&1 &); for i in $(seq 40); do curl -s http://127.0.0.1:4723/status >/dev/null && break; sleep 1; done
+(appium --log-level error --allow-insecure '*:chromedriver_autodownload' >"$O/appium.log" 2>&1 </dev/null &); for i in $(seq 40); do curl -s http://127.0.0.1:4723/status >/dev/null && break; sleep 1; done
 node "$H/play.mjs" "$K" "$O"; R=$?
 tail -c 60000 "$RUNNER_TEMP/copy/service.log" > "$O/service.log"
 for f in "$O"/*.png; do if command -v sips >/dev/null; then sips -Z 1100 -s format jpeg "$f" --out "${f%.png}.jpg" >/dev/null; else convert "$f" -resize 'x1100>' -quality 82 "${f%.png}.jpg"; fi && rm "$f"; done
+pkill -f "http.server 8540"; pkill -f appium; pkill -f wrangler; pkill -f workerd; pkill -f video.py
 exit $R

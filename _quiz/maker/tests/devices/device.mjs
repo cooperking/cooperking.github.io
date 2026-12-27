@@ -11,9 +11,9 @@ export class Appium{
   async open(url){await this.web();await this.s('POST','/url',{url})}
   async js(f,...args){await this.web();return this.s('POST','/execute/sync',{script:`return (${f}).apply(null,arguments)`,args})}
   async tap(css){await this.web();const e=await this.s('POST','/element',{using:'css selector',value:css}),id=Object.values(e)[0];await this.s('POST',`/element/${id}/click`,{})}
-  // Typing goes through the phone's own keyboard
-  async type(t){if(this.kind==='iphone'){await this.native();const e=await this.s('GET','/element/active');await this.s('POST',`/element/${Object.values(e)[0]}/value`,{text:t});await this.web()}else await this.s('POST','/execute/sync',{script:'mobile: type',args:[{text:t}]})}
-  async enter(){if(this.kind==='iphone')return this.type('\n');await this.s('POST','/execute/sync',{script:'mobile: performEditorAction',args:[{action:'done'}]}).catch(()=>this.s('POST','/execute/sync',{script:'mobile: pressKey',args:[{keycode:66}]}))}
+  // Typing goes to whatever has the keyboard, with the keyboard up
+  async type(t){if(this.kind==='iphone'){await this.native();const e=await this.s('GET','/element/active');await this.s('POST',`/element/${Object.values(e)[0]}/value`,{text:t});await this.web()}else execFileSync('adb',['shell','input','text',t.replace(/ /g,'%s')]);await wait(400)}
+  async enter(){if(this.kind==='iphone')return this.type('\n');execFileSync('adb',['shell','input','keyevent','66'])}
   async keyboard(){return this.s('POST','/execute/sync',{script:'mobile: isKeyboardShown',args:[]}).catch(()=>null)}
   async shot(file){const b=await this.s('GET','/screenshot');fs.writeFileSync(file,Buffer.from(b,'base64'))}
   async close(){await this.s('DELETE','').catch(()=>{})}
