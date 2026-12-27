@@ -166,8 +166,8 @@ public class StickActivity extends MainActivity {
 
     @Override
     protected void onStop() {
-        here = false; if (worker != null) worker.interrupt();
         final String id = mine, a = at; mine = null;
+        here = false; if (worker != null) worker.interrupt();
         if (id != null) new Thread(new Runnable() { public void run() { try { post(a + "/stick/bye", new JSONObject().put("id", id)); } catch (Exception e) { } } }).start();
         super.onStop();
     }
@@ -219,7 +219,11 @@ public class StickActivity extends MainActivity {
     void test(String address) {
         String id; long begun = System.currentTimeMillis(), heard = begun; JSONObject went = null;
         try {
-            JSONObject h = post(address + "/stick/hello", hello()); id = mine = h.getString("id");
+            // A new address can be unknown for a while, so the hello is said for a minute, and again when GitHub is asked the next time
+            JSONObject h = null;
+            while (h == null) try { h = post(address + "/stick/hello", hello()); }
+            catch (IOException e) { if (!on() || System.currentTimeMillis() - begun > 60000) { served = 0; throw e; } Thread.sleep(4000); }
+            id = mine = h.getString("id");
             first = h.optString("first", ""); sound = h.optBoolean("sound", false); at = address; closed = 0;
             synchronized (said) { said.clear(); }
             ui(new Job() { public Object run() { testing = true; if (offered != null) offered.dismiss(); fresh(); cover.setVisibility(View.GONE); web.requestFocus(); return null; } });
@@ -285,7 +289,9 @@ public class StickActivity extends MainActivity {
             final CountDownLatch l = new CountDownLatch(1); long began = SystemClock.elapsedRealtime(); loadedUrl = null; wanted = u; loading = l;
             ui(new Job() { public Object run() { web.loadUrl(u); return null; } });
             if (!l.await(t, TimeUnit.SECONDS)) throw new IOException("the page didn't open in " + t + " seconds");
-            loading = null; if (u.equals(url)) return new JSONObject().put("url", loadedUrl).put("ms", SystemClock.elapsedRealtime() - began);
+            loading = null; if (!u.equals(url)) continue;
+            ui(new Job() { public Object run() { web.clearHistory(); return null; } });
+            return new JSONObject().put("url", loadedUrl).put("ms", SystemClock.elapsedRealtime() - began);
         }
         return null;
     }
