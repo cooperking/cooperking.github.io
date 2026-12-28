@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='96b2e2843b'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='eaf63f4b0f'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('96b2e2843b'));
+if(q===l.search)l.replace(to('eaf63f4b0f'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -17,7 +17,7 @@ let ready_=false;const where=k=>F?.guest()&&/^quiz-(team|place|answers)-/.test(k
 
 let U=null,F=null,D=null,A=null,W=null,R=null;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=96b2e2843b';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=eaf63f4b0f';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -551,7 +551,9 @@ if(QZ.tries)QZ.tries.send=o=>ws?.readyState===1&&me?(ws.send(JSON.stringify(o)),
 // In words, and as it was last put into words when the question itself isn't known here any more: {question: [answer as it is sent, in words]}
 let words_=null;const wordsKey=()=>`quiz-words-${code}`;
 const textOf=(r,q)=>{const v=my[r]?.[q]||'',k=kindAt(r,q),id=r+'/'+q;if(!v)return v;words_??=store.get(wordsKey())||{};if(!k){const w=words_[id];return w?.[0]===v?w[1]:past[r]?.q?.[q]?.[3]||v}
-  try{const t=String(k.text?.(ks[r][q].d,v)??v);if(t!==v&&v.length<400&&(words_[id]?.[0]!==v||words_[id][1]!==t)){words_[id]=[v,t.slice(0,300)];store.set(wordsKey(),words_)}return t}catch{return v}};
+  try{const t=String(k.text?.(ks[r][q].d,v)??v),at=k.at?.(ks[r][q].d,v)||'',w=words_[id];if(t!==v&&v.length<400&&(w?.[0]!==v||w[1]!==t||at&&w[2]!==at)){words_[id]=[v,t.slice(0,300),...(at?[at]:[])];store.set(wordsKey(),words_)}return t}catch{return v}};
+// At which step or clue it came, for a question that this page has seen no more of since it was opened, from what was kept with the words
+const cameAt=(r,q)=>{textOf(r,q);const w=words_?.[r+'/'+q];return w?.[2]&&w[0]===my[r]?.[q]?{at:w[2]}:null};
 // A team's own answer, safe to put on the page
 function said(r,q){const k=kindAt(r,q);if(k?.seen)try{const h=k.seen(ks[r][q].d,my[r][q].replace(/^▸(?=D1\.)/,''),{...ctxOf(r,q),small:true});if(/<(svg|img|canvas)/.test(h))return `<span class="yseen">${h}</span>`}catch{return''}return esc(textOf(r,q))}
 // What a kind's controls are drawn from, apart from the answer. They are drawn again when it changes, and not when this device has only been given the pen, as somebody may be drawing with it
@@ -756,7 +758,7 @@ function yours(){
 }
 // ---- Coming back to questions
 const backs=QuizBack({hers:hersQ,half:(r,q)=>!!half[r+'/'+q],$,esc,tv:TV,frame:()=>frame,my:()=>my,me:()=>me,able:()=>able(),can,takes,kindAt,kin:(r,q)=>ks[r]?.[q],ctx:(r,q)=>ctxOf(r,q),field,mount,fill,sweep,flush,answer,said:(r,q)=>F?.kept(r,q)?esc(F.kept(r,q)[0]):said(r,q),
-  how:(r,q)=>{const v=F?.kept(r,q);return v?{k:v[1],i:v[1]==='no'?CROSS:TICK,w:esc(v[2])}:told_(res[r]?.[q],ks[r]?.[q]?QZ.fared?.({y:ks[r][q].y,d:ks[r][q].d},my[r]?.[q]||'',me?.n):null)},text:(r,q)=>texts[r]?.[q]||past[r]?.q?.[q]?.[0]||'',opts:(r,q)=>opts[r]?.[q],media:(r,q)=>medias[r]?.[q]||null,src:m=>src(code,m),names:()=>frame?.names||[],roundName:id=>(frame?.names||[]).find(r=>r.id===id)?.n||(frame?.rid===id?String(frame.top||'').replace(/^\d+\. /,''):''),joker:()=>jokerLine(),
+  how:(r,q)=>{const v=F?.kept(r,q);return v?{k:v[1],i:v[1]==='no'?CROSS:TICK,w:esc(v[2])}:told_(res[r]?.[q],ks[r]?.[q]?QZ.fared?.({y:ks[r][q].y,d:ks[r][q].d},my[r]?.[q]||'',me?.n):cameAt(r,q))},text:(r,q)=>texts[r]?.[q]||past[r]?.q?.[q]?.[0]||'',opts:(r,q)=>opts[r]?.[q],media:(r,q)=>medias[r]?.[q]||null,src:m=>src(code,m),names:()=>frame?.names||[],roundName:id=>(frame?.names||[]).find(r=>r.id===id)?.n||(frame?.rid===id?String(frame.top||'').replace(/^\d+\. /,''):''),joker:()=>jokerLine(),
   say:t=>tellSr(t),noisy:()=>noisy()||appOn&&playing,muted:()=>muted,appPlay:app?appPlay:null,appStop,keys:()=>usesKeys,left:()=>timing&&!$('clock').hidden&&frame?.timer?Math.max(0,Math.ceil((timing.end-Date.now())/1000)):null,
   letters:i=>bring(i,400),changed(){backs.refresh();counted();callButtons()},closed(){$($('mya').hidden?'tools':'mya').focus({preventScroll:true})}});
 $('mya').onclick=()=>me?backs.open():pickTeam();
