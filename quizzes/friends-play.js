@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='a600e5b2b3'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='10bc87e002'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('a600e5b2b3'));
+if(q===l.search)l.replace(to('10bc87e002'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Play with friends on a player's page: the link to send and who has come, who has finished with a question and who hasn't, the scores and what people said after each one,
@@ -20,7 +20,7 @@ window.quizFriends=p=>{
   try{guest=sessionStorage.getItem('quiz-guest-'+code)||''}catch{}let near=null,found=()=>{};try{near=new BroadcastChannel('quiz-friends-'+code);near.onmessage=e=>{if(e.data.who&&p.joined()&&!guest&&p.me())near.postMessage({in:p.me().n});else if(e.data.in)found(e.data.in)}}catch{}
   const acts=()=>!!x&&(x.host||x.stand)&&!p.tv,tvSays=()=>!!x&&!!(x.host||x.stand)&&p.tv&&p.joined()&&!p.only(),people=()=>p.teams().filter(t=>t.n.trim()),many=n=>`${COUNT[n]||n} ${n===1?'question':'questions'}`,by=()=>x?.by||'Someone',boss=()=>x?.boss||by(),me=()=>p.me()?.id,nameOf=id=>people().find(t=>t.id===id)?.n||'';
   // What there is to choose from comes when it is wanted
-  let games_=null;const add=(t,k,u)=>new Promise((y,n)=>{const e=document.createElement(t);e[k]=u+'?v=a600e5b2b3';if(t==='link')e.rel='stylesheet';e.onload=y;e.onerror=()=>{e.remove();n()};document.head.append(e)}),games=()=>games_||=add('link','href','friends-pick.css').then(()=>add('script','src','games.js')).then(()=>add('script','src','friends-pick.js')).catch(e=>{games_=null;throw e});
+  let games_=null;const add=(t,k,u)=>new Promise((y,n)=>{const e=document.createElement(t);e[k]=u+'?v=10bc87e002';if(t==='link')e.rel='stylesheet';e.onload=y;e.onerror=()=>{e.remove();n()};document.head.append(e)}),games=()=>games_||=add('link','href','friends-pick.css').then(()=>add('script','src','games.js')).then(()=>add('script','src','friends-pick.js')).catch(e=>{games_=null;throw e});
   const game=id=>QZ.gameOf?.(id)?.name||'';setTimeout(()=>games().then(()=>all()).catch(()=>{}),900);
   const NO={off:'Games with friends have just been turned off.',month:'This month’s games have all been played.',today:'Today’s games have all been played. There are more tomorrow.',busy:'Every game is taken just now. Try again in a minute.',yours:'You’ve had all the games there are for you today. There are more tomorrow.',few:'That one needs three of you.'};
   const long=()=>x.mins?`, about ${x.mins} minutes`:'',title=()=>x.t+(/[?!]$/.test(x.t)?' ':', '),words=()=>`${by()} has a game for you: ${title()}${many(x.n)}${long()}. Open the link, type your name and you’re in.`;
@@ -151,13 +151,17 @@ window.quizFriends=p=>{
   })}
   // The largest letters that show all that was written, in one to four columns, and never smaller than can be read from where people sit. When that isn't enough the words run on in one line each,
   // then a television leaves out the ones that fooled nobody and says how many, and any other screen scrolls. The truth, one's own and the ones that fooled somebody come first
-  let fitted='',watched=null;const sizes=window.ResizeObserver?new ResizeObserver(()=>rests(()=>{fit();tight();whole()})):null,watch=q=>{if(watched!==q&&sizes){sizes.disconnect();sizes.observe(watched=q);sizes.observe($('sheet'));marked?.disconnect();marked?.observe(q,{attributes:true,attributeFilter:['class']})}};
+  let fitted='',came_='',watched=null;const sizes=window.ResizeObserver?new ResizeObserver(()=>rests(()=>{fit();tight();whole()})):null,watch=q=>{if(watched!==q&&sizes){sizes.disconnect();sizes.observe(watched=q);sizes.observe($('sheet'));marked?.disconnect();marked?.observe(q,{attributes:true,attributeFilter:['class']})}};
   // The page marks a question that doesn't fit after it has been drawn, and then it stands at the top of its place. whole() doesn't change those marks
-  const marked=window.MutationObserver?new MutationObserver(()=>rests(whole)):null;
+  const marked=window.MutationObserver?new MutationObserver(()=>rests(()=>{fit();whole()})):null;
   // Each of these can set off the other. Marks and sizes that come up a third time would go round for ever: then all stays as it is, until there is something new to show or the window changes
   let been=new Map(),now_='';const afresh=()=>{been.clear();now_=''},rests=work=>{if(been.get('')||hush())return;work();const e=[$('stage')?.className,document.querySelector('#root .q')?.className,document.querySelector('#f-bar .f-said ul')?.style.maxHeight].join('|');if(e===now_)return;now_=e;const n=(been.get(e)||0)+1;been.set(e,n);if(n>2)been.set('',1)};
+  // Nothing is measured again while the words, the room and the heights that came out of it are the same. The question and the lines can still change their height after that, as the page sets its own sizes a moment later
   function fit(){
-    const l=document.querySelector('#root .y-lies'),kb=l?.closest('.kpart');if(!kb||hush())return;const q=kb.closest('.q'),li=[...l.children].filter(e=>!e.matches('.y-hush,.f-n,.f-rest')),B=document.body.classList.contains('f-big'),id=[q.clientWidth,q.clientHeight,innerWidth,li.map(e=>e.textContent).join().length,B].join();if(id===fitted&&l.style.getPropertyValue('--fs'))return;fitted=id;watch(q);
+    const l=document.querySelector('#root .y-lies'),kb=l?.closest('.kpart');if(!kb||hush())return;const came=()=>[kb.closest('.q').querySelector('h2')?.offsetHeight,kb.clientHeight,l.offsetHeight].join();if(came()!==came_)fitted='';fit_(l,kb);came_=came();
+  }
+  function fit_(l,kb){
+    const q=kb.closest('.q'),li=[...l.children].filter(e=>!e.matches('.y-hush,.f-n,.f-rest')),B=document.body.classList.contains('f-big'),id=[q.clientWidth,q.clientHeight,innerWidth,li.map(e=>e.textContent).join().length,B].join();if(id===fitted&&l.style.getPropertyValue('--fs'))return;fitted=id;watch(q);
     const tv=p.tv,phone=innerWidth<=700,least=(tv?28:phone?17:20)*(B?1.2:1),low=least,most=Math.max(least,Math.min(tv?44:34,innerWidth*.045)),put=(c,s)=>{l.style.setProperty('--fc',c);l.style.setProperty('--fs',Math.round(s)+'px')},kf=l.closest('.kf'),s=$('stage'),in_=()=>kb.scrollHeight<=kb.clientHeight+2&&kf.offsetHeight<=kb.clientHeight+2;
     // What is in the middle of its place sticks out at both ends of it, and only the lower one counts as something to scroll to
     s.classList.remove(...GIVEN);

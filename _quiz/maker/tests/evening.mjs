@@ -175,7 +175,22 @@ const stayed = r => r.log.flatMap(([t, f], i) => f?.k === 'q' && !f.ans && r.log
   ok(at > 0 && next[0] - r.log[at][0] >= 7000 && !r.log.slice(0, at + 1).some(([, f]) => f?.last && f.k === 'board'), 'nobody has won while an answer that could change it is still to be marked', r.log.map(([t, f]) => f?.k + ' ' + (f?.p || f?.h || f?.t)).slice(-6)); ok(/One answer has the fairest guess/.test(next?.[1]?.p) && r.log.at(-1)[1].guess === 1, 'then the fairest guess is taken, and said to be so', next?.[1]);
 }
 {
+  // Three who are level, and an answer that is still to be marked: whoever goes on without it, with Next or Skip, takes no tie-break from anybody
+  const o = { teams: 4, rounds: 1, each: 4, by: () => 8000, says: (i, q) => i === 0 && q === 3 ? 'Rome or Milan' : WORDS[q] }, plain = await evening(o); ok(plain.ties > 0, 'level at the top after the last look: a tie-break', plain.ties);
+  for (const what of ['next', 'skip']) { let n = 0; const r = await evening({ ...o, back: f => f?.p === 'A last look at the marks' && !n++ && [{ do: what }] }), at = r.log.findIndex(([, f]) => f?.p === 'A last look at the marks'); ok(r.log[at + 1][0] - r.log[at][0] < 4000 && /fairest guess/.test(r.log[at + 1][1]?.p) && r.ties === plain.ties && r.end, `and with ${what} pressed there: on at once, and the tie-break comes as well`, [r.log[at + 1], r.ties, plain.ties]); }
+}
+{
   const r = await evening({ teams: 5, rounds: 1, each: 4, by: () => 8000, says: (i, q) => i < 4 ? WORDS[q] : q === 3 ? 'Rome and Milan' : 'Lyon' }); ok(!r.log.some(([, f]) => f?.p === 'A last look at the marks') && r.end, 'an answer that can’t change the first three holds nothing up');
+}
+{
+  // Back to a question that everybody has answered already: it stays, also when the object has slept meanwhile and something else wakes it, a reaction or somebody whose page is seen again. An answer there ends the waiting
+  const back_ = async (...late) => {
+    let n = 0, m = 0; const on = f => f?.k === 'q' && !f.ans && f.rid === 'rnd00000', r = await evening({ teams: 2, rounds: 1, each: 4, by: (i, q) => n && q === 1 ? null : 4000, says: (i, q) => WORDS[q], back: f => on(f) && f.i === 2 && !n++, scene: (f, t) => { if (n && on(f) && f.i === 1 && !m++) for (const [ms, i, x] of late) t.at(ms, () => t.say(t.l[i], x)); } });
+    const at = r.log.findIndex(([, f]) => on(f) && f.i === 2), b = r.log.findIndex(([, f], i) => i > at && on(f) && f.i === 1), gone = r.log.slice(b + 1).find(([, f]) => !(on(f) && f.i === 1)); return b > 0 && gone ? (gone[0] - r.log[b][0]) / 1000 : 0;
+  }, whole = await back_();
+  ok(whole > 20, 'Back to a question that everybody has answered: it has its whole time again', whole);
+  for (const [what, x] of [['a reaction', { react: 1 }], ['somebody whose page is seen again', { hid: 0 }]]) { const s = await back_([14000, 1, x]); ok(Math.abs(s - whole) < 1, `and ${what}, after the object has slept, doesn’t cut it short`, [s, whole]); }
+  const s = await back_([14000, 1, { ans: { r: 'rnd00000', q: 1, t: 'Swansea' } }]); ok(s > 14 && s < 19, 'an answer there does, soon after it has come', s);
 }
 {
   // Who got it, by name: with six teams or fewer, the quickest first, and only with the answer

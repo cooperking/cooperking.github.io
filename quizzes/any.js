@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='a600e5b2b3'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='10bc87e002'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('a600e5b2b3'));
+if(q===l.search)l.replace(to('10bc87e002'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Play any time. any.html#CODE is for players: a front page, the quiz itself drawn by solo.js, and everyone's results.
@@ -109,7 +109,7 @@ async function host(op='host',b={},focus){
 }
 function drawHost(focus){
   if(!H.title){H.title='Results'}LOOK=LOOK||{theme:'classic'};const a=document.activeElement?.closest?.('[data-k]')?.dataset.k,y=BOX.querySelector('.n-page')?.scrollTop||0,h=H,all=(h.done||[]).length+(h.playing||[]).length;
-  if(h.total===undefined)return void(page(`<h1 tabindex="-1">${esc(h.title)}</h1><p class="n-big">It isn’t open for playing any time. Open it on the quiz’s Share page.</p><a class="n-b" href="edit.html?at=share#${code}-${KEY.toLowerCase()}">Open the quiz</a>`,'n-host'));
+  if(h.total===undefined)return void(page(`<h1 tabindex="-1">${esc(h.title)}</h1><p class="n-big">It isn’t open for playing any time. Open it on the quiz’s page Invite people.</p><a class="n-b" href="edit.html?at=share#${code}-${KEY.toLowerCase()}">Open the quiz</a>`,'n-host'));
   const check=new Map();for(const c of h.check){const k=c.id+'\n'+c.v.trim().toLowerCase(),o=check.get(k)||{...c,who:[]};o.who.push(c.n);check.set(k,o)}
   const row=p=>`<li><button type="button" class="n-row_" data-a="person" data-p="${p.id}" data-k="p${p.id}" aria-expanded="${open_.p===p.id}"><i>${p.no||''}</i><span><b>${esc(p.n)}</b>${p.say?`<q>${esc(p.say)}</q>`:''}${shared(p)}${p.knew?`<small class="n-same">${many(p.knew,'answer')} had been shown on it before ${esc(p.n)} started</small>`:''}</span><strong>${num(p.points)}${p.done?p.wait?`<small>${p.wait} to mark</small>`:'':`<small>${p.k} of ${h.total}</small>`}</strong></button>${open_.p===p.id&&h.person?.id===p.id?`<div class="n-in"><div class="n-row">${p.say?`<button type="button" data-a="unsay" data-p="${p.id}">Take down the message</button>`:''}${h.boss?sure===p.id?`<button type="button" class="n-del" data-a="remove" data-p="${p.id}" data-k="sure">Delete ${esc(p.n)} and every answer</button><button type="button" data-a="no">Keep</button>`:`<button type="button" data-a="sure" data-p="${p.id}" data-k="s${p.id}">Take ${esc(p.n)} out</button>`:''}</div><ol class="n-ans">${h.person.l.map(x=>`<li><p>${esc(x.t||x.round)}</p><p>${x.v?`Said <b>${esc(x.v)}</b>`:'No answer'}. It’s <b>${esc(x.a)}</b>.</p>${x.v?marks(`data-id="${x.id}" data-p="${p.id}" data-k="${x.id}${p.id}"`,x.mark,x.fixed):''}</li>`).join('')||'<li><p>Nothing answered in your rounds yet.</p></li>'}</ol></div>`:''}</li>`;
   const e=page(`<div class="n-top"><a href="edit.html?at=share#${code}-${KEY.toLowerCase()}">Back to the quiz</a><button type="button" data-a="copy" data-k="copy">Copy the link</button></div>

@@ -311,6 +311,8 @@ function standing(l,now=Date.now()){
   const over=i.filter(k=>is(k).done).sort((a,b)=>is(b).done-is(a).done),last=over.slice(0,1),fresh=last.length&&now-is(last[0]).done<7*24*H,rest=i.filter(k=>!is(k).done&&!gone(k)).sort(by),first=[...rest.filter(going),...rest.filter(k=>!going(k)&&!left(k)&&near(k)),...rest.filter(left)],then=rest.filter(k=>!first.includes(k));
   return{now:[...first,...(fresh?[...last,...then]:[...then,...last])],old:[...i.filter(k=>!is(k).done&&gone(k)),...over.slice(1)].sort((a,b)=>(is(b).done||+is(b).when)-(is(a).done||+is(a).when))};
 }
-QZ.make={standing,ended,same,untouched,begun,lack,left,empties,leftOut,length,roundLength,spell,secs,when,away,clock,sameAgain,choices,choose,shuffle,LET,teamSheet,ownSheet,poster,fill,fileIds,again,send,phone,inviteText,nudgeText,
+// What stands with Run the quiz: that pressing it begins nothing yet
+const starts='Run the quiz opens your controls. Nothing starts until you press Start the quiz.';
+QZ.make={starts,standing,ended,same,untouched,begun,lack,left,empties,leftOut,length,roundLength,spell,secs,when,away,clock,sameAgain,choices,choose,shuffle,LET,teamSheet,ownSheet,poster,fill,fileIds,again,send,phone,inviteText,nudgeText,
   ICON,icon,asks,rounds,kinds,roundKind,startAs,playing,playToo,forYoung,picker,lately,PLANS,begin,settle,adopt,running,after,places,place,there,elsewhere,invite,calendar,zoneName};
 }

@@ -143,13 +143,17 @@ window.quizFriends=p=>{
   })}
   // The largest letters that show all that was written, in one to four columns, and never smaller than can be read from where people sit. When that isn't enough the words run on in one line each,
   // then a television leaves out the ones that fooled nobody and says how many, and any other screen scrolls. The truth, one's own and the ones that fooled somebody come first
-  let fitted='',watched=null;const sizes=window.ResizeObserver?new ResizeObserver(()=>rests(()=>{fit();tight();whole()})):null,watch=q=>{if(watched!==q&&sizes){sizes.disconnect();sizes.observe(watched=q);sizes.observe($('sheet'));marked?.disconnect();marked?.observe(q,{attributes:true,attributeFilter:['class']})}};
+  let fitted='',came_='',watched=null;const sizes=window.ResizeObserver?new ResizeObserver(()=>rests(()=>{fit();tight();whole()})):null,watch=q=>{if(watched!==q&&sizes){sizes.disconnect();sizes.observe(watched=q);sizes.observe($('sheet'));marked?.disconnect();marked?.observe(q,{attributes:true,attributeFilter:['class']})}};
   // The page marks a question that doesn't fit after it has been drawn, and then it stands at the top of its place. whole() doesn't change those marks
-  const marked=window.MutationObserver?new MutationObserver(()=>rests(whole)):null;
+  const marked=window.MutationObserver?new MutationObserver(()=>rests(()=>{fit();whole()})):null;
   // Each of these can set off the other. Marks and sizes that come up a third time would go round for ever: then all stays as it is, until there is something new to show or the window changes
   let been=new Map(),now_='';const afresh=()=>{been.clear();now_=''},rests=work=>{if(been.get('')||hush())return;work();const e=[$('stage')?.className,document.querySelector('#root .q')?.className,document.querySelector('#f-bar .f-said ul')?.style.maxHeight].join('|');if(e===now_)return;now_=e;const n=(been.get(e)||0)+1;been.set(e,n);if(n>2)been.set('',1)};
+  // Nothing is measured again while the words, the room and the heights that came out of it are the same. The question and the lines can still change their height after that, as the page sets its own sizes a moment later
   function fit(){
-    const l=document.querySelector('#root .y-lies'),kb=l?.closest('.kpart');if(!kb||hush())return;const q=kb.closest('.q'),li=[...l.children].filter(e=>!e.matches('.y-hush,.f-n,.f-rest')),B=document.body.classList.contains('f-big'),id=[q.clientWidth,q.clientHeight,innerWidth,li.map(e=>e.textContent).join().length,B].join();if(id===fitted&&l.style.getPropertyValue('--fs'))return;fitted=id;watch(q);
+    const l=document.querySelector('#root .y-lies'),kb=l?.closest('.kpart');if(!kb||hush())return;const came=()=>[kb.closest('.q').querySelector('h2')?.offsetHeight,kb.clientHeight,l.offsetHeight].join();if(came()!==came_)fitted='';fit_(l,kb);came_=came();
+  }
+  function fit_(l,kb){
+    const q=kb.closest('.q'),li=[...l.children].filter(e=>!e.matches('.y-hush,.f-n,.f-rest')),B=document.body.classList.contains('f-big'),id=[q.clientWidth,q.clientHeight,innerWidth,li.map(e=>e.textContent).join().length,B].join();if(id===fitted&&l.style.getPropertyValue('--fs'))return;fitted=id;watch(q);
     const tv=p.tv,phone=innerWidth<=700,least=(tv?28:phone?17:20)*(B?1.2:1),low=least,most=Math.max(least,Math.min(tv?44:34,innerWidth*.045)),put=(c,s)=>{l.style.setProperty('--fc',c);l.style.setProperty('--fs',Math.round(s)+'px')},kf=l.closest('.kf'),s=$('stage'),in_=()=>kb.scrollHeight<=kb.clientHeight+2&&kf.offsetHeight<=kb.clientHeight+2;
     // What is in the middle of its place sticks out at both ends of it, and only the lower one counts as something to scroll to
     s.classList.remove(...GIVEN);

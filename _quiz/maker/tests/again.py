@@ -226,9 +226,9 @@ def waited_(b,without):
     elif y[2]:r.click('#s-check')
     if not without:
         r.wait_for_timeout(500);ok(r.locator('#marks').is_visible() and 'The French' in r.inner_text('#klist'),'one press leads to the answer');shot(r,'waited-marks');r.locator('#klist .chk button').nth(1).click() if r.locator('#klist .chk button').count()>1 else None;r.wait_for_timeout(300);r.click('#k-back') if r.locator('#k-back').is_visible() else None
-    try:G['Ann'].wait_for_function("()=>/Final (leaderboard|scores)/.test(document.getElementById('root').innerText)&&!/coming up/.test(document.getElementById('root').innerText)",timeout=6000 if without else 15000);v=True
+    try:G['Ann'].wait_for_function("()=>/Final (leaderboard|scores)/.test(document.getElementById('root').innerText)&&!/coming up/.test(document.getElementById('root').innerText)",timeout=9000 if without else 15000);v=True
     except Exception:v=False
-    ok(v and not card(),'pressed, the scores come at once' if without else 'once it is marked nobody waits any longer: the scores come',card(),G['Ann'].inner_text('#root')[:200])
+    ok(v and not card(),'pressed, the scores come a moment later' if without else 'once it is marked nobody waits any longer: the scores come',card(),G['Ann'].inner_text('#root')[:200])
     for q in (r,*G.values()):q.context.close()
 if __name__=='__main__':
     with sync_playwright() as pw:

@@ -20,7 +20,7 @@ def go(b,where):
         if own:ok(x.locator('#counts').is_visible(),'with a button to count it');x.click('#counts');x.wait_for_function("()=>!document.body.innerText.includes('You wrote this one')");ok(True,'which counts it at once')
         for y in (x,ann):f=y.locator(BOX).first;f.fill(a);f.press('Enter')
         x.wait_for_function("()=>/Right/.test(document.querySelector('.mine')?.innerText||'')",timeout=25000);ok(True,'and his answer is right')
-    x.wait_for_function("()=>(t=>/John/.test(t)&&/Ann/.test(t)&&/3/.test(t))(document.querySelector('#root').innerText)",timeout=120000);x.wait_for_timeout(2500);t=x.inner_text('#root');ok(len(re.findall(r'(?<!\d)3(?!\d)',t))>=2,'both have three points at the end',t[:200]);c.close();ann.context.close()
+    x.wait_for_function("()=>(t=>/John/.test(t)&&/Ann/.test(t)&&/3/.test(t))(document.querySelector('#root #scores')?.innerText||'')",timeout=120000);x.wait_for_timeout(2500);t=x.inner_text('#root #scores');ok(len(re.findall(r'(?<!\d)3(?!\d)',t))>=2,'both have three points at the end',t[:200]);c.close();ann.context.close()
 with sync_playwright() as pw:
     b=engine.launch(pw,args=CAMS)
     for w in sys.argv[1:] or ['before','question']:

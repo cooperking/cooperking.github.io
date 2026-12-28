@@ -312,7 +312,7 @@ function connect(){
     if(m.cleared){answers={};times={};half={};toldRes={};stale()}
     if('players'in m){players=m.players;status(true);if(mixed)soon()}
     if(m.teams&&merge(m.teams))draw();
-    if(m.ans){halve(m.ans);letters_(m.ans);const id=[m.ans.team,m.ans.r,m.ans.q].join('/');if(m.ans.w)writers[id]={team:m.ans.team,r:m.ans.r,q:+m.ans.q,at:tnow(),slow:m.ans.w===2};else if(writers[id]){delete writers[id];if(hold&&!hold.l.some(w=>writers[[w.team,w.r,w.q].join('/')]))setTimeout(letGo,250)}((answers[m.ans.team]||={})[m.ans.r]||={})[m.ans.q]=m.ans.t;if(m.ans.at!==undefined)((times[m.ans.team]||={})[m.ans.r]||={})[m.ans.q]=m.ans.at;stale();asking();soon()}
+    if(m.ans){unstay(m.ans);halve(m.ans);letters_(m.ans);const id=[m.ans.team,m.ans.r,m.ans.q].join('/');if(m.ans.w)writers[id]={team:m.ans.team,r:m.ans.r,q:+m.ans.q,at:tnow(),slow:m.ans.w===2};else if(writers[id]){delete writers[id];if(hold&&!hold.l.some(w=>writers[[w.team,w.r,w.q].join('/')]))setTimeout(letGo,250)}((answers[m.ans.team]||={})[m.ans.r]||={})[m.ans.q]=m.ans.t;if(m.ans.at!==undefined)((times[m.ans.team]||={})[m.ans.r]||={})[m.ans.q]=m.ans.at;stale();asking();soon()}
   };
   w.onclose=e=>{if(w===ws){why=e.reason||`code ${e.code}, step ${step}`;ready=false;misses=step>2?0:misses+1;call.up(false);talkBar();status(false);clearTimeout(again_);again_=setTimeout(connect,misses?1500:300)}};
 }
@@ -1210,7 +1210,7 @@ function changeClick(e){
 
 // ---- Reactions from players, shown beside what they see for a few seconds
 function cheer({k,n}){
-  const r=QZ.REACT?.[k];if(!r||trial)return;const b=$('cheer'),old=[...b.children].find(e=>e.dataset.k===String(k));
+  const r=QZ.REACT?.[k];if(!r||trial||unseen)return;const b=$('cheer'),old=[...b.children].find(e=>e.dataset.k===String(k));
   const e=old||document.createElement('span');clearTimeout(e.t);e.n=(e.n||0)+1;
   if(!old){e.dataset.k=k;e.innerHTML=`${r.svg}<b></b>`;b.append(e)}
   e.lastChild.textContent=e.n>1?e.n:n;e.t=setTimeout(()=>e.remove(),4000);
@@ -1565,7 +1565,7 @@ function allIn(but=[],left){
   const i=x.k==='q'||x.k==='stake'?x.i:0,k=kindOf(asked_(g,x)),l=own.filter(t=>!outs(rid,i).includes(t.id)&&S.turns[rid]?.[i]!==t.id&&!hers(t,rid,i)),from=x.k==='stake'?'s-':S.phase==='vote'?'v-':'';
   return(x.k==='stake'||x.k==='q'||x.k==='bonus')&&!k.buzz&&!(k.secret&&!k.input)&&all(l,t=>in_(t,from+rid,i)&&!(from===''&&former(t,rid,i))||from==='v-'&&idle(t,rid,i)||!from&&x.k==='q'&&later_(t,rid,i));
 }
-const press_=()=>{moved=0;if(allIn()&&!kindOf(asked_(...here())).step)passed.add('stage');draw();owed?next_():on(true)};
+const press_=()=>{moved=0;if(without())return;if(allIn()&&!kindOf(asked_(...here())).step)passed.add('stage');draw();owed?next_():on(true)};
 // How long the screen stays, what happens then, and how soon once everyone has answered
 // The question that a quiz running itself was taken back to: it is up for as long as it takes to read again, though its time was over
 let again_to='';
@@ -1626,6 +1626,8 @@ const selfTurn=()=>[P[S.p].id,S.i,S.stage,S.phase,(S.buzz.out||[]).length].join(
 let lent=false,reads_=0;
 // full: when a step would have come if it hadn't been brought forward
 const whole=a=>{if(!a.full)return false;a.next=Math.max(a.next,a.full);delete a.full;return true};
+// Somebody has gone back to what was answered already: it isn't hurried there. Kept with the quiz, as the service sleeps between steps, and for this stage of this screen only. An answer to what is asked there ends it, and one to the question they have left doesn't
+const stays=()=>S.past.stay===selfTurn(),unstay=a=>{if(!stays())return;const [g,x]=here(),[rid,i]=spotOf(g,x);if(String(a.r).replace(/^[vsf]-/,'')===rid&&(x.k!=='q'||+a.q===i))delete S.past.stay};
 function selfTick(){
   if(hold&&!hold.l.some(w=>busy_(w)))letGo();
   if(!unseen)woke();const a=S.auto;if(!unseen&&a.on&&!trial){if(follows()||!leads())return selfTime();if(serves&&ready&&!a.self&&!lent&&mine()){lent=true;S.auto={...a,self:1};save();return selfTime()}}
@@ -1633,8 +1635,8 @@ function selfTick(){
   const [ms,what,quick]=step_(),key=selfKey();
   if(a.key!==key){S.auto=own_({key,next:ms===Infinity?0:Math.round(tnow()+Math.max(0,ms))});save()}
   else if(a.next){
-    // Once everybody has answered it goes on sooner. When one of them writes theirs again before then, or somebody new has still to answer, it has the time back that it had
-    if(quick&&allIn()&&!Object.values(writers).some(w=>busy_(w,2000)&&takes_(frame,w.r,w.q))){if(a.next>tnow()+quick){a.full=Math.max(a.full||0,a.next);a.next=Math.round(tnow()+quick);save()}}
+    // Once everybody has answered it goes on sooner, but not where somebody went back to what had been answered already, until an answer has come there. When one of them writes theirs again before then, or somebody new has still to answer, it has the time back that it had
+    if(quick&&!stays()&&allIn()&&!Object.values(writers).some(w=>busy_(w,2000)&&takes_(frame,w.r,w.q))){if(a.next>tnow()+quick){a.full=Math.max(a.full||0,a.next);a.next=Math.round(tnow()+quick);save()}}
     else if(whole(a))save();
     if(speaking()&&a.next<tnow()+900){a.next=unseen?reads_=W.reading()+900:Math.round(tnow()+900);if(unseen)save()}
     if(tnow()>=a.next){a.next=0;a.key='';unseen?what():safe(what);save()}
@@ -1793,10 +1795,11 @@ function go(p,i=0,fresh,back){
   // Going on from the last chance closes everything it named
   if(S.last.ids&&p>S.p)for(const id of S.last.ids)S.keep[id]=0;
   if(p<S.p&&phones)R.forEach((r,i)=>{if(S.shut[r.id]===2&&p<at('answers',i))delete S.shut[r.id];if(S.shut['b-'+r.id]===2&&p<at('reveal',i))delete S.shut['b-'+r.id]});
-  if(trial&&!practising&&P[p].r!==undefined)setFlag(TRIED,true);clear();S.on=tnow();const was=S.p,before=turn(),g=P[p];
+  if(trial&&!practising&&P[p].r!==undefined)setFlag(TRIED,true);clear();S.on=tnow();const was=S.p,was_i=S.i,before=turn(),g=P[p];
   // Nothing is paused on the holding page, nor when a quiz begins
   if(S.auto.paused&&(g.t==='hold'||P[was].t==='hold'))S.auto=own_({key:''});if(P[was].t==='hold'&&p>was)K.started();else K.moved();S.p=S.num=p;S.i=i;S.brk=false;if(was!==p){intro=0;if(S.end<tnow())S.end=0}
-  hand=many&&was!==p&&g.r!==undefined&&whose(z,g)!==before?1:0;if(was!==p&&mine()&&plainly(g))lead=true;if(back&&!hand&&mine()){if(S.auto.on){S.tfor='';again_to=selfTurn()}shown=seen_(g,steps(g)[i]);if(boards(g))lead=true}
+  hand=many&&was!==p&&g.r!==undefined&&whose(z,g)!==before?1:0;if(was!==p&&mine()&&plainly(g))lead=true;if(back&&!hand&&mine()){if(S.auto.on){S.tfor='';again_to=S.past.stay=selfTurn()}shown=seen_(g,steps(g)[i]);if(boards(g))lead=true}
+  if(!back&&mine()&&S.auto.on&&(p<was||p===was&&i<was_i))again_to=S.past.stay=selfTurn();
   if(many&&!mine()){save();tell({frame:{...top_(),...over(g)}})}
   if(fresh&&!hand&&mine())explain();if(was!==p&&['answers','reveal'].includes(g.t))makeSure(ridOf(g));
   draw();$('desk').scrollTop=0}
@@ -1832,7 +1835,9 @@ const next=()=>{if(P[S.p].t==='board'&&!S.brk&&U?.up())return U.open();if(P[S.p]
   // While players' screens wait for somebody who is still writing, another press is for not waiting. What comes next has a press of its own
   if(hold){moved=tnow();return letGo()}
   const n=S.auto.on||practising?0:undecided();if(n&&!$('dlg').open)return sure(`${n} ${n===1?'answer':'answers'} still to mark`,`${n===1?'It':'They'} could change who comes in the first three.`,`Mark ${n===1?'it':'them'} now`,markOpen,'Go on anyway','solid',()=>{passed.add('look');moved=0;draw();going(next_)});going(next_)};
-function next_(){if(noRoom_())return draw();moved=tnow();if(!practising&&!unseen)QZ.coach.done();if(S.again.id&&!S.brk&&!hand)return unask();if(owed&&!hand&&!S.brk){if(owed==='reveal')return reveal();if(owed==='play'){clipAt=tnow();if(duty(P[S.p],here()[1])==='buzz')openBuzzers();return draw()}if(DO[owed])return doing(owed);lead=true;return draw()}if(trial&&S.p===P.length-1&&S.i===steps(P[S.p]).length-1&&!S.brk)return leave();on()}
+// Whoever goes on without the marks that everybody waits for does what the clock would have done: the fairest guess is taken and said to be one, and two who are level then still have their tie-break
+const without=()=>S.auto.on&&!!undecided()&&(passed.add('look'),draw(),true);
+function next_(){if(noRoom_())return draw();moved=tnow();if(!practising&&!unseen)QZ.coach.done();if(!hand&&without())return;if(S.again.id&&!S.brk&&!hand)return unask();if(owed&&!hand&&!S.brk){if(owed==='reveal')return reveal();if(owed==='play'){clipAt=tnow();if(duty(P[S.p],here()[1])==='buzz')openBuzzers();return draw()}if(DO[owed])return doing(owed);lead=true;return draw()}if(trial&&S.p===P.length-1&&S.i===steps(P[S.p]).length-1&&!S.brk)return leave();on()}
 function on(sured){
   if(hand&&!S.brk){hand=0;explain();return draw()}
   if(S.how&&!S.brk){S.how='';S.since=tnow();return draw()}

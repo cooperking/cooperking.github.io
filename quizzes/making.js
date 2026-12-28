@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='a600e5b2b3'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='10bc87e002'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('a600e5b2b3'));
+if(q===l.search)l.replace(to('10bc87e002'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Shared by the editor and the quizmasters' page: starting a quiz, kinds of round, the running order as a list, multiple choice, how long a quiz takes, dates and places, sheets to print and copying a quiz
@@ -319,6 +319,8 @@ function standing(l,now=Date.now()){
   const over=i.filter(k=>is(k).done).sort((a,b)=>is(b).done-is(a).done),last=over.slice(0,1),fresh=last.length&&now-is(last[0]).done<7*24*H,rest=i.filter(k=>!is(k).done&&!gone(k)).sort(by),first=[...rest.filter(going),...rest.filter(k=>!going(k)&&!left(k)&&near(k)),...rest.filter(left)],then=rest.filter(k=>!first.includes(k));
   return{now:[...first,...(fresh?[...last,...then]:[...then,...last])],old:[...i.filter(k=>!is(k).done&&gone(k)),...over.slice(1)].sort((a,b)=>(is(b).done||+is(b).when)-(is(a).done||+is(a).when))};
 }
-QZ.make={standing,ended,same,untouched,begun,lack,left,empties,leftOut,length,roundLength,spell,secs,when,away,clock,sameAgain,choices,choose,shuffle,LET,teamSheet,ownSheet,poster,fill,fileIds,again,send,phone,inviteText,nudgeText,
+// What stands with Run the quiz: that pressing it begins nothing yet
+const starts='Run the quiz opens your controls. Nothing starts until you press Start the quiz.';
+QZ.make={starts,standing,ended,same,untouched,begun,lack,left,empties,leftOut,length,roundLength,spell,secs,when,away,clock,sameAgain,choices,choose,shuffle,LET,teamSheet,ownSheet,poster,fill,fileIds,again,send,phone,inviteText,nudgeText,
   ICON,icon,asks,rounds,kinds,roundKind,startAs,playing,playToo,forYoung,picker,lately,PLANS,begin,settle,adopt,running,after,places,place,there,elsewhere,invite,calendar,zoneName};
 }

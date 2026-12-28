@@ -213,7 +213,7 @@ function noteFrame(e,T){
 }
 
 // ---- Side list
-const SETS=[['order','Whole quiz'],['share','Share'],['look','Name, date and look'],['how','How it’s played'],['people','Quizmasters'],['print','Printing'],['file','Copies and deleting']];
+const SETS=[['order','Whole quiz'],['share','Invite people'],['look','Name, date and look'],['how','How it’s played'],['people','Quizmasters'],['print','Printing'],['file','Copies and deleting']];
 const howMany=(n,b)=>`${n||'No'} ${n===1?'question':'questions'}${b?' and a bonus question':''}`;
 function side(){
   if(moving)return;const T=theme(wears());$('sidet').textContent=Z.title||'Untitled quiz';
@@ -273,11 +273,11 @@ function stand(g,soft,any){
   if(done)return `<h2><i>${TICK}</i>It’s been played</h2>${facts([done.w.length?`<b>${esc(QZ.typed.some(done.w))} won</b>`:'',done.at?`${M.away(done.at)}, ${esc(M.when(done.at))}`:'',size])}<div class="row"><a class="btn solid" href="${results}">See the results</a><a class="btn" href="home.html?again=${CODE}">Play it again</a></div>`;
   if(live)return `<h2>It has started</h2>${facts([size,code])}<div class="row"><button class="solid" id="srun">Carry on</button></div>`;
   const list=(h,l)=>l.length?`<b class="lh">${h}</b><div class="todo_">${l.slice(0,most).join('')}${l.length>most?`<button data-allleft>Show the other ${l.length-most}</button>`:''}</div>`:'';
-  if(!any)return `<h2>Not ready yet</h2>${facts([size,code])}<div class="row">${first?`<button class="solid" data-to="${first.id}">Write round ${roundNo(first)}</button>${QZ.library?.pick?`<button data-lib="${first.id}">Choose a ready-made round</button>`:''}`:'<button class="solid" data-can_>Add a round</button>'}${Z.when?'<button data-to="share">Share</button>':''}</div>${list('Not started yet',g.filter(x=>x.by).map(go))}`;
+  if(!any)return `<h2>Not ready yet</h2>${facts([size,code])}<div class="row">${first?`<button class="solid" data-to="${first.id}">Write round ${roundNo(first)}</button>${QZ.library?.pick?`<button data-lib="${first.id}">Choose a ready-made round</button>`:''}`:'<button class="solid" data-can_>Add a round</button>'}${Z.when?'<button data-to="share">Invite people</button>':''}</div>${list('Not started yet',g.filter(x=>x.by).map(go))}`;
   const better=[...(longOne()?[`<span class="two_"><button data-sw_="interval">It’s about ${esc(M.spell(m))} long: add an interval</button><button data-fine="interval:${CODE}">No, thank you</button></span>`]:[]),...soft.map(go)];
   const out_=M.empties(Z),none=esc(M.leftOut(Z)),more=!g.length&&out_[0];
   return `<h2>${g.length?'Not ready yet':`<i>${TICK}</i>Ready to run`}</h2>${news?'<p class="news" role="status">That’s everything. The quiz is ready.</p>':''}${facts([size,none,date,code])}${g.length?list(g.length===1?'One thing left':`${g.length} things left`,g.map(go)):''}
-<div class="row">${g.length?'':'<button class="solid" id="srun">Run the quiz</button>'}${more?`<button data-to="${more.id}">Write round ${roundNo(more)}</button>`:''}<button data-to="share">Share</button><button id="sreh">Rehearse</button>${g.length?'<button id="srun" class="lk">Run it as it is</button>':''}</div>${g.length?'':list('It could be better still',better)}`;
+<div class="row">${g.length?'':'<button class="solid" id="srun">Run the quiz</button>'}<button data-to="share">Invite people</button>${more?`<button data-to="${more.id}">Write round ${roundNo(more)}</button>`:''}<button id="sreh">Rehearse</button>${g.length?'<button id="srun" class="lk">Run it as it is</button>':''}</div>${g.length||Z.when||anyway.on()?'':`<p class="when_">${M.starts}</p>`}${g.length?'':list('It could be better still',better)}`;
 }
 // Says once that every round is written and the quiz ready: in the box, and at the top of the page as well where the box is out of sight
 let news=false,wasReady=null,newsT;
@@ -562,8 +562,8 @@ const front=()=>QZ.home(),players=()=>front()+'#'+CODE;
 const anyway=QZ.anyMake({code:CODE,key:KEY,main,Z:()=>Z,own,radio,theme:()=>theme(wears()).join,phone:()=>M.phone(),change:(what,f)=>{step(what);f();changed();redraw()},draw:()=>{if(at==='share')redraw()}});
 function sharePage(){
   const u=players(),on=+Z.when>Date.now()-36e5,ps=Z.places||[],say=message??M.invite(Z,u,CODE),any=QZ.ready(Z).rounds.length;
-  if(!main||anyway.on()){const own_=anyway.mine();if(anyway.on())return`<h1>Share</h1>${anyway.choice()}${main?anyway.page():`<p class="hint lead">People play this quiz on their own, whenever they like.</p>${own_}<div class="row"><a class="btn" href="any.html#${CODE}-${KEY}">See the results</a></div>`}`}
-  return `<h1>Share</h1>${anyway.choice()}<p class="hint lead">Anyone with the code can join, from anywhere, on a phone, a computer or a television. There’s nothing to install.${any?'':' You can send this now and write the questions later.'}</p>
+  if(!main||anyway.on()){const own_=anyway.mine();if(anyway.on())return`<h1>Invite people</h1>${anyway.choice()}${main?anyway.page():`<p class="hint lead">People play this quiz on their own, whenever they like.</p>${own_}<div class="row"><a class="btn" href="any.html#${CODE}-${KEY}">See the results</a></div>`}`}
+  return `<h1>Invite people</h1>${anyway.choice()}<p class="hint lead">Anyone with the code can join, from anywhere, on a phone, a computer or a television. There’s nothing to install.${any?'':' You can send this now and write the questions later.'}</p>
 <div class="ticket" style="--a:${theme(wears()).join[0]};--d:${theme(wears()).join[1]}"><div><p>Players’ code</p><p class="bigcode">${CODE}</p><p class="ta">${esc(u.split('#')[0].replace(/^https?:\/\//,'').replace(/\/$/,''))}</p><div class="row"><button id="cpl">Copy the link</button><button id="poster">Print a poster</button></div></div><div class="qr">${QZ.qr(u)}<span>Scan to join</span></div></div>
 <div class="f"><label for="inv">A message to send</label><textarea id="inv" rows="7">${esc(say)}</textarea></div><div class="row"><button class="solid" id="sendit">${M.phone()?'Send it':'Copy the message'}</button>${message===null?'':'<button id="invx">Start the message again</button>'}${main&&any?'<button id="runit">Run the quiz</button>':''}</div>
 <div class="sec"><h2>When it starts</h2>${on?`<p class="big_"><b>${esc(M.when(Z.when))}</b>${M.zoneName()?` ${esc(M.zoneName())} time`:''}. ${esc(M.away(Z.when))}.</p>

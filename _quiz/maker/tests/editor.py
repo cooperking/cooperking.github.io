@@ -25,7 +25,7 @@ def first(b):
     def pic(x,n):
         if SHOTS:x.screenshot(path=f'{SHOTS}/editor-{n}.png',full_page=True)
     # Ready: all of it in the box, and every line in its order
-    c,k=quiz(when=int(time.time()*1000)+5*864*10**5);x=op(c,k);t=box(x);ok('Ready to run' in t and '4 rounds, 20 questions' in t and c in t and 'at ' in t and all(w in t for w in('Run the quiz','Share','Rehearse')),'the box says that it is ready, how much there is, when, and the code',t)
+    c,k=quiz(when=int(time.time()*1000)+5*864*10**5);x=op(c,k);t=box(x);ok('Ready to run' in t and '4 rounds, 20 questions' in t and c in t and 'at ' in t and all(w in t for w in('Run the quiz','Invite people','Rehearse')),'the box says that it is ready, how much there is, when, and the code',t)
     l=x.evaluate(NAMES);ok(l==['Opening show','Round about 1','Round about 2','Answers','Scores','Interval','Pretend restart','Round about 3','Round about 4','Answers','Final scores','Winners’ show'],'every line, in the order it happens',l);pic(x,'first')
     ok(x.evaluate("()=>{const b=[...document.querySelectorAll('.sets_ button')];return b.length===5&&b.every(e=>e.getBoundingClientRect().bottom<844&&e.offsetHeight>43)}"),'the settings are in sight on a phone without scrolling');ok(x.evaluate("()=>[...document.querySelectorAll('#main button,#main .sw_')].filter(e=>e.offsetParent).every(e=>e.offsetHeight>43&&e.offsetWidth>39)"),'everything can be pressed')
     # See it: each line plays what players see, and closing it comes back to the same place

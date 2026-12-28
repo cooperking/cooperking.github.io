@@ -73,7 +73,7 @@ def quizzes():
       'every kind of question, the rest, each answer straight after':quiz('Kinds two',[Rn(i+1,p,pack(p),rules={'now':True}) for i,p in enumerate(packs[half:])],after=0),
       'speed, bets, knocked out, points lost, jokers, everyone for themselves, a look of its own':quiz('Rules',[Rn(1,'Fast',three(),rules={'secs':30,'speed':True,'pts':2}),Rn(2,'Bets',three(),rules={'stake':True}),Rn(3,'Out',three(),rules={'out':True}),Rn(4,'Now',three(),rules={'now':True,'minus':1}),Rn(5,'Late mixed',[*pack('hownum'),*pack('order'),Q('Text?','Yes')],late=True)],after=1,joker=True,sides='people',chat=False,win={'on':True},look={'name':'Ours','base':'#223355','accent':'#ffcc00','scenery':'party','lettering':'round'}),
       'a running order of its own, with messages':quiz('Own order',[Rn(1,'One',three(),show='theme'),Rn(2,'Two',[*pack('share'),*pack('tf',2)],bonus=pack('hownum')[0]),Rn(3,'Three',three(),show='theme',late=True)],theme='space',win={'on':True},order=[{'k':'note','id':'nn1','p':'Welcome','h':'Hello','secs':0},{'k':'round','id':'rnd00003'},{'k':'round','id':'rnd00001'},{'k':'interval','id':'iv1','title':'Tea','mins':2,'lines':['Back?'],'pic':'tea'},{'k':'round','id':'rnd00002'},{'k':'answers','ids':['rnd00002','rnd00001']},{'k':'scores'},{'k':'note','id':'nn2','p':'Nearly','h':'There','secs':5},{'k':'answers','ids':['rnd00003']},{'k':'scores'},{'k':'win'}]),
-      'two teams and nobody else: votes, the closest number, last one standing, a buzzer and the winners':quiz('Two teams',[Rn(1,'Votes',[q for p in('bluff','likely','wyr','fib') for q in pack(p)]),Rn(2,'Closest',pack('hownum',2)),Rn(3,'Out',three(),rules={'out':True}),Rn(4,'Buzz',[*pack('fingers'),*pack('share')])],after=0,win={'on':True})}
+      'two teams and nobody else: votes, the closest number, last one standing, a buzzer and the winners, the scores a secret until the end':quiz('Two teams',[Rn(1,'Votes',[q for p in('bluff','likely','wyr','fib') for q in pack(p)]),Rn(2,'Closest',[*pack('hownum',2),*pack('odd')]),Rn(3,'Out',three(),rules={'out':True}),Rn(4,'Buzz',[*pack('fingers'),*pack('share')])],after=0,win={'on':True},scores='end')}
 
 # ---- A stand-in for the mailer, which keeps what it is sent
 MAIL=[]
@@ -203,6 +203,9 @@ const join=ti=>{const n=N[ti];if(!n)return;const w=new WebSocket(url),b=L[ti]={w
 const told=(m,took)=>{const id=m.r+'/'+m.q;if(!b.told[id])return;if(took)SAID[mine+'/'+id]=m.t;b.told[id]();delete b.told[id]};
 w.onmessage=e=>{if(e.data==='pong')return;const m=JSON.parse(e.data);if(m.team){const first=!mine;mine=m.team.id;TEAMS[mine]=n;if(first)join(ti+1)}if(m.kept)told(m.kept,true);if(m.shut)told(m.shut);if(m.ans)told(m.ans);if(!ti&&m.buzz)BUZZED++;if(ti===1&&(m.buzz||m.nobuzz))buzzing=0;if(!ti&&m.frame)FRAMES.push(m.frame);if(m.buzzer?.on&&ti===1){buzzing++;setTimeout(()=>w.send(JSON.stringify({buzz:m.buzzer.id})),150)}
 if(m.frame){LAST[ti]=core(m.frame);if(L.length===MANY&&LAST.every(x=>x===LAST[ti])){clearTimeout(wait);const f=m.frame;wait=setTimeout(()=>{wait=0;next=f;answer()},80)}}}};join(0)}"""
+# Who has each question right, by what each team said and what the quizmaster marked by hand: {round/question: [names]}. The quiz's own code marks what was said, as nothing else knows every kind; what is counted and named from those marks is what the proof looks at
+RIGHT="""([z,marks])=>{const o={};for(const r of z.rounds)for(const [rid,l] of [[r.id,r.q],...(r.bonus?[['b-'+r.id,[r.bonus]]]:[])])l.forEach((q,i)=>{const e=Object.keys(TEAMS).map((id,k)=>({id,n:TEAMS[id],v:SAID[id+'/'+rid+'/'+i],at:1000*(k+1)})).filter(e=>e.v!==undefined);if(!e.length)return;let m={};try{m=q.y?QZ.marks(q,e,[]):Object.fromEntries(e.map(x=>[x.id,q.o?+(x.v===q.a):QZ.typed.matches(x.v,q.a,q.t)]))}catch{return}
+o[rid+'/'+i]=e.filter(x=>(marks[x.id]?.[rid]?.[i]??m[x.id])>=1).map(x=>x.n)});return o}"""
 # What the page of robots and the controls say of themselves
 THEY="()=>({due:DUE,last:LAST,said:SAID,buzz:BUZZED})"
 CONTROLS="""()=>{const core="""+CORE+""",n=document.querySelector('#next');let f='';try{f=core(JSON.parse(SEEN.last).frame)}catch{}return{last:f,at:SEEN.at,ans:SEEN.ans,buzz:SEEN.buzz,calm:SEEN.calm,now:document.querySelector('#now').textContent,next:n.textContent.trim(),off:n.hidden||n.disabled||document.body.classList.contains('waiting'),dlg:!!document.querySelector('#dlg[open]'),marks:[...document.querySelectorAll('.chk [data-mk]')].filter(e=>e.offsetParent).length}}"""
@@ -242,7 +245,7 @@ def play(b,v,name,z,who):
         elif s['off'] or s['next']==LAST:break
         else:x.click('#next')
         yield
-    o=call('GET','/api/quiz?code='+code,None,key)[1];teams={**((o.get('sync') or {}).get('tn') or {}),**p.evaluate('()=>TEAMS')};pts={r:{teams.get(t,t):n for t,n in l.items()} for r,l in ((o.get('sync') or {}).get('pts') or {}).items()};out={'steps':steps,'frames':p.evaluate('()=>FRAMES'),'pts':pts,'shut':p.evaluate('()=>SHUT'),'teams':teams,'end':steps[-1][0] if steps else '','late':late}
+    o=call('GET','/api/quiz?code='+code,None,key)[1];teams={**((o.get('sync') or {}).get('tn') or {}),**p.evaluate('()=>TEAMS')};pts={r:{teams.get(t,t):n for t,n in l.items()} for r,l in ((o.get('sync') or {}).get('pts') or {}).items()};out={'right':p.evaluate(RIGHT,[z,(o.get('sync') or {}).get('marks') or {}]),'steps':steps,'frames':p.evaluate('()=>FRAMES'),'pts':pts,'shut':p.evaluate('()=>SHUT'),'teams':teams,'end':steps[-1][0] if steps else '','late':late}
     for x in(*c,p,*([tv] if tv else [])):x.context.close()
     return out
 def all_(l,most):
@@ -258,11 +261,9 @@ def all_(l,most):
 
 # ---- What may differ between the screens the two versions send. Anything else is a difference to look at
 WHY={'sofar':'how far the quiz has got, for somebody who joins late'}
-# For the one release that names who got it: what may be there now and wasn't before, and only so. named_: with the answer, on a screen whose number of those who got it is the number of names, which are those of teams that play, each once. Never in a quiz that keeps its scores a secret until the end, or has none. Anything else about `got` is a difference like any other
-def named_(o,g,teams):
-    w=o.get('who');return bool(g.get('ans')) and isinstance(w,list) and 0<len(w)<=6 and len({*w})==len(w)==o.get('n') and {*w}<={*teams.values()} and o['n']<=o.get('of',0)
-ONCE={'got':('how many got an ordinary question, and who',lambda m,n,g,teams:m is None and not g.get('y') and isinstance(n,dict) and bool(g.get('ans')) and ({*n}=={'n','of'} and n['n']==0<n['of'] or {*n}=={'n','of','who'} and named_(n,g,teams) or {*n}=={'n','of','who','first','ms'} and named_(n,g,teams) and n['n']>1 and n['first']==n['who'][0] and n['ms']>0)),
- 'got.who':('who got it, beside how many',lambda m,n,g,teams:m is None and named_(g['got'],g,teams))}
+# For the one release that says who got it, and how many got an ordinary question: what may be there now and wasn't before. Whether the names and the number are true is looked at for itself, by untrue()
+ONCE={'got':('how many got an ordinary question, and who',lambda m,n,g:m is None and not g.get('y') and bool(g.get('ans')) and isinstance(n,dict) and {'n','of'}<={*n}<={'n','of','who','first','ms'}),
+ 'got.who':('who got it, beside how many',lambda m,n,g:m is None and bool(g.get('ans')) and isinstance(n,list))}
 SAME=re.compile(r'^(at|end|play|timer\..*|buzz\.id|got\.ms|v_|win_)$')
 def plain(f,teams):
     "A screen without what is made anew for every quiz: a team's name where its id was, and the things there are votes for in the order of what they say and not of the draw, without the ids that come from the teams' and the quiz's. votes: how many each had, in the order they were shown in"
@@ -285,6 +286,16 @@ def by_step(l):
         k=[f.get(x) for x in('k','rid','i','t','h','p','phase','stage')]+[bool(f.get('ans')),len(f.get('items') or []),sum(1 for x in f.get('items') or [] if x.get('a'))]
         if out and out[-1][0]==k:out[-1]=(k,f)
         else:out.append((k,f))
+    return out
+def untrue(o,z):
+    "Screens that say who got it, or how many, and are wrong: before the answer, a name in a quiz that keeps its scores a secret or has none, a name that isn't one of those who have it right, one that is missing, or a number that isn't how many they are, a quickest who isn't the first of the names, or how many got an ordinary question where the scores are a secret"
+    out=[]
+    for f in o['frames']:
+        g=f.get('got')
+        if not g:continue
+        k=f"{f.get('rid')}/{f.get('i')}";right=o['right'].get(k);who=g.get('who')
+        why='before the answer' if not f.get('ans') else 'a name, though the scores are a secret' if who and z.get('scores') in('end','never') else 'nothing is known of it' if right is None else 'the wrong names' if who is not None and sorted(who)!=sorted(right) else 'the wrong number' if g.get('n')!=len(right) else 'more than there are' if not len(right)<=g.get('of',0)<=len(o['teams']) else 'the wrong first' if g.get('first') and (g['first'] not in right or who and g['first']!=who[0]) else 'how many got an ordinary question, though the scores are a secret' if not f.get('y') and z.get('scores') in('end','never') else ''
+        if why:out.append((why,k,f.get('t'),{a:g.get(a) for a in('n','of','who','first')},right))
     return out
 def leaks(z,frames):
     given,out=set(),[];qs=[(r['id'],i,q) for r in z['rounds'] for i,q in enumerate([*r['q'],*([r['bonus']] if r['bonus'] else []),*r['eg']])]
@@ -524,10 +535,10 @@ def alike(name,z,o,r):
     else:
         for (_,f),(_,g) in zip(x,y):
             for p,m,n in differences(plain(f,o['teams']),plain(g,r['teams'])):
-                if p in ONCE and z.get('scores') not in('end','never') and ONCE[p][1](m,n,g,r['teams']):meant.add(ONCE[p][0]+(', with the quickest' if isinstance(n,dict) and 'first' in n else ''))
+                if p in ONCE and ONCE[p][1](m,n,g):meant.add(ONCE[p][0]+(', with the quickest' if isinstance(n,dict) and 'first' in n else ''))
                 elif p in WHY:meant.add(f"{WHY[p]} ({str(m)[:200]} and {str(n)[:200]}, at {f.get('t') or f.get('h')})")
                 elif not SAME.match(p):odd.append((p,str(m)[:80],str(n)[:80],f.get('t') or f.get('h')))
-    say(not odd,f'players are sent the same screens ({len(y)})',str(list({d[0]:d for d in reversed(odd)}.values())[:8]));N={x['id']:x['name'] for x in z['rounds']};say(o['pts']==r['pts'],'the same answers earn the same points',str([(N.get(k,k),o['pts'].get(k),r['pts'].get(k)) for k in {**o['pts'],**r['pts']} if o['pts'].get(k)!=r['pts'].get(k)]));e=leaks(z,r['frames']);say(not e,'no answer or note is sent early',str(e));say(not r['shut'],'no link was closed');say(not r['late'],'everything that is sent comes',str(r['late'][:4]))
+    say(not odd,f'players are sent the same screens ({len(y)})',str(list({d[0]:d for d in reversed(odd)}.values())[:8]));N={x['id']:x['name'] for x in z['rounds']};say(o['pts']==r['pts'],'the same answers earn the same points',str([(N.get(k,k),o['pts'].get(k),r['pts'].get(k)) for k in {**o['pts'],**r['pts']} if o['pts'].get(k)!=r['pts'].get(k)]));e=leaks(z,r['frames']);say(not e,'no answer or note is sent early',str(e));e=untrue(r,z);say(not e,f"who got it, and how many, is as they answered ({sum(bool(f.get('got')) for f in r['frames'])} screens)",str(e[:4]));say(not r['shut'],'no link was closed');say(not r['late'],'everything that is sent comes',str(r['late'][:4]))
     return l,'; '.join(sorted(meant))
 def f_(b,names):
     Z={k:z for k,z in quizzes().items() if k in names and which in k};had={}

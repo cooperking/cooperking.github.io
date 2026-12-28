@@ -1,4 +1,4 @@
-// The editor's part of playing any time: the choice on the Share page, its settings, and what still stops it from opening
+// The editor's part of playing any time: the choice on the page Invite people, its settings, and what still stops it from opening
 QZ.anyMake=o=>{
   // o: {code,key,main,Z() the quiz,own(r),radio,theme() its colours,phone,change(what,f) makes a change and saves it,draw(focus) draws the page again}
   const {esc}=QZ,two=n=>String(n).padStart(2,'0'),link=()=>`${QZ.home()}any.html#${o.code}`,and=l=>l.length<2?l.join(''):`${l.slice(0,-1).join(', ')} and ${l[l.length-1]}`;
@@ -25,7 +25,7 @@ QZ.anyMake=o=>{
   };
   return{
     on,look,link,
-    // The choice at the top of the Share page
+    // The choice at the top of the page Invite people
     choice:()=>o.main?`<fieldset class="f"><legend>How people play it</legend>${o.radio('anyhow',on()?'any':'live',[['live','Together, live','Everyone at the same time, with a quizmaster.'],['any','Any time, on their own','Each person when it suits them. Everyone’s results meet in one table.']]).replace(/data-f=/g,'data-any=')}</fieldset>`:'',
     // What a quizmaster who has been given a round says about it
     mine(){const l=o.main?[]:o.Z().rounds.filter(o.own);return on()&&l.length?`<div class="sec"><h2>Playing any time</h2><label class="tick"><input type="checkbox" data-any="ok" ${l.every(r=>r.anyok)?'checked':''}><span><b>${l.length===1?'My round is':'My rounds are'} ready to be played any time</b><span>People then play the quiz on their own whenever they like. Nobody sees your questions before they play them.</span></span></label></div>`:''},
