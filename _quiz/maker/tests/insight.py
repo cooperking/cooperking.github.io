@@ -5,7 +5,7 @@ import glob
 bad=[];SHOTS=os.environ.get('SHOTS');N=int(sys.argv[1]) if sys.argv[1:] else 24
 Q=[q for f in sorted(glob.glob(f'{SITE}/library-*.json')) for q in json.load(open(f)).get('q') or [] if q.get('o') and not q.get('y')]
 Q=[*[q for q in Q if q.get('m')][::1 if N>24 else 3],*sorted([q for q in Q if not q.get('m')],key=lambda q:-len(q['t']+''.join(q['o'])+(q.get('n') or '')))[:N]]
-SEEN="""()=>{const q=document.querySelector('#root .q'),f=q.querySelector('figure'),r=q.querySelector('.opts .right'),e=r?.getBoundingClientRect(),a=document.querySelector('#root .ans.on')?.getBoundingClientRect(),s=q.getBoundingClientRect();return{pic:f?.clientHeight??null,right:!!e&&e.height>20&&e.top>=s.top-2&&e.bottom<=Math.min(s.bottom,a?.top??1e4)+12}}"""
+SEEN="""()=>{const q=document.querySelector('#root .q'),f=q.querySelector('figure'),r=q.querySelector('.opts .right'),e=r?.getBoundingClientRect(),a=document.querySelector('#root .ans.on')?.getBoundingClientRect(),s=q.getBoundingClientRect();return{pic:f?.clientHeight??null,right:!!e&&e.height>20&&e.top>=s.top-2&&e.bottom<=Math.min(s.bottom,a?.height?a.top:1e4)+12}}"""
 with sync_playwright() as pw:
     b=engine.launch(pw,args=CAMS);s=Still(b,'Ann',375,547)
     for q in Q:

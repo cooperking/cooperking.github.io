@@ -20,13 +20,13 @@ function route(){
   const p=part(),tv_=QZ.telly.waiting;if(p==='signin'&&me&&!me.device)return go(tv_()?'#tv='+tv_():'');if(p==='signin'&&tvOn)tv_(tvOn);tvOn=p==='telly'?telly():'';
   if(p==='telly'){tv_('');only('tvshow');const l=me?.quizzes||list();return QZ.telly.offer($('tvshow'),telly(),{mine:l,maker:me?!!me.maker:l.some(q=>!q.n),friends:document.body.dataset.friends==='1',guest:!token(),open:show_,quick:()=>{history.pushState(null,'',location.pathname+'#make');route();plan=M.PLANS.find(p=>p.id==='quick');quick()}})}
   if(p==='making'&&me)only('making');else if(p==='front')only('front');
-  else{only('signin');needs(p==='making');$('signin').querySelector('h1').textContent=p==='making'?'Make a quiz':LCODE?'Sign in to open your quiz':'Sign in';$('signin').querySelector('.lead').textContent=p==='making'?'You need an invitation from somebody who makes quizzes here, or the password.':LCODE?'We email you six numbers to type here. There’s no password.':'To open quizzes you’ve made. We email you six numbers to type here.'}
+  else{only('signin');needs(p==='making');$('signin').querySelector('h1').textContent=p==='making'?'Make a quiz':LCODE?'Sign in to open your quiz':'Sign in';$('signin').querySelector('.lead').textContent=p==='making'?'Quizzes are made by invitation for now.':LCODE?'We email you six numbers to type here. There’s no password.':'To open quizzes you’ve made. We email you six numbers to type here.'}
   scrollTo(0,0);const f=p==='front'?null:$(p==='making'&&me?'making':'signin').querySelector('h1');if(f&&moved)f.focus({preventScroll:true});
 }
 let moved=false;
 // Making a quiz: what is needed is said before anything is asked for. known: the password, once it has been found right
 let known='',making_=false;
-function needs(on){making_=on;$('haspw').hidden=!on||!!known||!$('kf').hidden;$('neither').hidden=!on||!!known;$('wf').hidden=true;$('ef').hidden=!$('kf').hidden;$('ef').querySelector('label').textContent=on?known?'Your email address, so that your quizzes are there on any device':'The email address you were invited with':'Your email address'}
+function needs(on){making_=on;$('haspw').hidden=!on||!!known||!$('kf').hidden;$('neither').hidden=!on||!!known;$('byinv').hidden=!on||!!known||!$('kf').hidden;$('wf').hidden=true;$('ef').hidden=!$('kf').hidden;$('ef').querySelector('label').textContent=on?known?'Your email address, so that your quizzes are there on any device':'The email address you were invited with':'Your email address'}
 $('haspw').onclick=()=>{$('ef').hidden=$('haspw').hidden=true;$('wf').hidden=false;say('sm','');$('wp').focus()};$('wback').onclick=()=>{needs(true);say('sm','');$('em').focus()};
 $('wf').onsubmit=async e=>{
   e.preventDefault();const t=$('wp').value.trim();if(!t)return;say('sm','Checking it…');
@@ -282,8 +282,8 @@ const others_=d=>{const n=d.z.rounds.filter(r=>r.hid).length;return n?` ${n===1?
 $('mlooks').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button type="button" class="look" data-k="${k}" style="--a:${t.join[0]};--b:${t.acc};--d:${t.join[1]}">${t.n}</button>`).join('');
 const wear=k=>{look=k;$('mlooks').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k))};
 // A narrow screen starts with four: the one the plan wears, and the first of the others
-const few=()=>{$('mlooks').classList.add('few');let n=0;for(const b of [...$('mlooks').children]){const on=b.dataset.k===look;b.classList.toggle('first',on||n++<3)}};
-$('mall').onclick=()=>{$('mlooks').classList.remove('few');$('mlooks').querySelector('button:not(.first)').focus()};
+const few=()=>{$('mlooks').classList.add('few');let n=0;for(const b of [...$('mlooks').children]){const on=b.dataset.k===look;b.classList.toggle('first',on||n++<3);b.style.order=on?-1:''}};
+$('mall').onclick=()=>{$('mlooks').classList.remove('few');for(const b of $('mlooks').children)b.style.order='';$('mlooks').querySelector('button:not(.first)').focus()};
 $('mlooks').onclick=e=>{const b=e.target.closest('[data-k]');if(b)wear(b.dataset.k)};
 // First what it's for, then its name and look
 const planCard=p=>`<button type="button" data-plan="${p.id}">${M.icon(p)}<span><b>${p.name}</b><small>${p.hint}</small></span></button>`;

@@ -261,9 +261,6 @@ def all_(l,most):
 
 # ---- What may differ between the screens the two versions send. Anything else is a difference to look at
 WHY={'sofar':'how far the quiz has got, for somebody who joins late'}
-# For the one release that says who got it, and how many got an ordinary question: what may be there now and wasn't before. Whether the names and the number are true is looked at for itself, by untrue()
-ONCE={'got':('how many got an ordinary question, and who',lambda m,n,g:m is None and not g.get('y') and bool(g.get('ans')) and isinstance(n,dict) and {'n','of'}<={*n}<={'n','of','who','first','ms'}),
- 'got.who':('who got it, beside how many',lambda m,n,g:m is None and bool(g.get('ans')) and isinstance(n,list))}
 SAME=re.compile(r'^(at|end|play|timer\..*|buzz\.id|got\.ms|v_|win_)$')
 def plain(f,teams):
     "A screen without what is made anew for every quiz: a team's name where its id was, and the things there are votes for in the order of what they say and not of the draw, without the ids that come from the teams' and the quiz's. votes: how many each had, in the order they were shown in"
@@ -535,8 +532,7 @@ def alike(name,z,o,r):
     else:
         for (_,f),(_,g) in zip(x,y):
             for p,m,n in differences(plain(f,o['teams']),plain(g,r['teams'])):
-                if p in ONCE and ONCE[p][1](m,n,g):meant.add(ONCE[p][0]+(', with the quickest' if isinstance(n,dict) and 'first' in n else ''))
-                elif p in WHY:meant.add(f"{WHY[p]} ({str(m)[:200]} and {str(n)[:200]}, at {f.get('t') or f.get('h')})")
+                if p in WHY:meant.add(f"{WHY[p]} ({str(m)[:200]} and {str(n)[:200]}, at {f.get('t') or f.get('h')})")
                 elif not SAME.match(p):odd.append((p,str(m)[:80],str(n)[:80],f.get('t') or f.get('h')))
     say(not odd,f'players are sent the same screens ({len(y)})',str(list({d[0]:d for d in reversed(odd)}.values())[:8]));N={x['id']:x['name'] for x in z['rounds']};say(o['pts']==r['pts'],'the same answers earn the same points',str([(N.get(k,k),o['pts'].get(k),r['pts'].get(k)) for k in {**o['pts'],**r['pts']} if o['pts'].get(k)!=r['pts'].get(k)]));e=leaks(z,r['frames']);say(not e,'no answer or note is sent early',str(e));e=untrue(r,z);say(not e,f"who got it, and how many, is as they answered ({sum(bool(f.get('got')) for f in r['frames'])} screens)",str(e[:4]));say(not r['shut'],'no link was closed');say(not r['late'],'everything that is sent comes',str(r['late'][:4]))
     return l,'; '.join(sorted(meant))

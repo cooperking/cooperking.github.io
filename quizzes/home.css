@@ -40,4 +40,4 @@ article .rs{padding:0 20px 12px}article .rs summary{min-height:48px;display:flex
 /* Making it stays in sight at the foot of a phone, under the questions of the form */
 @media(max-width:760px){.qm #mf>.row{position:sticky;bottom:0;z-index:2;margin:6px 0 0;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:#f3f5fa;box-shadow:-10px 0 #f3f5fa,10px 0 #f3f5fa;border-top:1px solid #17213b26}.qm #mf>.row .solid{flex:1 1 100%;justify-content:center;min-height:52px}}
 /* Once the six numbers are asked for, what was needed to get there goes. In the window for playing again, another name is a link */
-#signin:has(#kf:not([hidden])) .lead{display:none}.qm #cpo{justify-self:start;min-height:44px;padding:0;background:none;color:#1747c4;font:700 17px/1.2 var(--ui);text-decoration:underline;text-underline-offset:3px}
+#signin:has(#kf:not([hidden])) .lead{display:none}#byinv p{margin:0 0 10px;font-size:17px;line-height:1.42}.qm .now_ a.solid{color:#1c1420!important}.qm #cpo{justify-self:start;min-height:44px;padding:0;background:none;color:#1747c4;font:700 17px/1.2 var(--ui);text-decoration:underline;text-underline-offset:3px}

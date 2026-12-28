@@ -1,4 +1,4 @@
-# Somebody new, on one phone, by invitation: makes a quiz, and loses nothing on the way. python3 maker/tests/newcomer.py [lost|named|empty|done|form|first|begin|again|back|middle|tidy|kept|young]
+# Somebody new, on one phone, by invitation: makes a quiz, and loses nothing on the way. python3 maker/tests/newcomer.py [lost|named|empty|done|foot|form|first|begin|again|back|middle|link|tidy|kept|young]
 # QUIZ_KIT: the folder with kit.py. MAILS: the file that keeps the mail. SHOTS: where to put pictures
 import sys,os,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
@@ -66,10 +66,16 @@ def done(b):
     ok([a for a,_,_ in r]==['Next question','Preview','Done'] and all(i for _,i,_ in r) and len({t for _,_,t in r})==1,'at the foot of a round: Next question, Preview and Done, in one row and in sight',r)
     x.tap('#rdone') if x.locator('#rdone').count() else x.tap('#all');x.wait_for_selector('#stand h2');x.wait_for_timeout(300);t=x.locator('#stand .row button').all_inner_texts();shot(x,'done-whole');ok(x.evaluate("()=>{const r=document.getElementById('stand').getBoundingClientRect();return scrollY<9&&r.top>=0&&r.bottom<=innerHeight}"),'Done leads to the box, with all of it in sight',x.evaluate('scrollY'));ok(t[:3]==['Run the quiz','Invite people','Write round 2'],'which says what is next: run it, invite people, or write the next round',t)
     x.tap('#stand button:has-text("Write round 2")');x.wait_for_selector('#main h1');ok(x.inner_text('#main h1').startswith('Round 2'),'and that opens the next one');x.go_back();x.wait_for_selector('#stand h2');ok(True,'the phone’s own Back returns');x.context.close()
+def foot(b):
+    "At the foot of a round the yellow button is Next question until there are five questions with nothing unfinished in them, and then Done. The running order says what an empty round takes with it"
+    F="()=>['nextq','rdone'].filter(i=>document.getElementById(i).classList.contains('solid'))";x=new(b);made(x);x.tap('#stand .solid');x.wait_for_selector('#nextq');ok(x.evaluate(F)==['nextq'],'an empty round: Next question is the yellow one',x.evaluate(F));ready_made(x);x.wait_for_timeout(1200);n=len(quiz(x)['rounds'][0]['q']);shot(x,'foot-full');ok(n==10 and x.evaluate(F)==['rdone'],'with a ready-made round of ten in it, Done is',n,x.evaluate(F))
+    x.tap('#nextq');x.wait_for_timeout(400);x.keyboard.type('Who is this?');x.wait_for_timeout(1500);ok(x.evaluate(F)==['nextq'],'with a question that has no answer yet, Next question again',x.evaluate(F));x.keyboard.press('Enter');x.keyboard.type('Bob');x.wait_for_timeout(1500);ok(x.evaluate(F)==['rdone'],'and Done once it has one',x.evaluate(F));x.evaluate('()=>document.activeElement.blur()');quiz(x);x.tap('#rdone');x.wait_for_selector('#ordl .k-round')
+    t=x.evaluate("()=>[...document.querySelectorAll('#ordl .card')].filter(e=>/k-(round|answers|scores)/.test(e.className)).map(e=>[e.querySelector('b').textContent+' '+e.querySelector('small').textContent,e.classList.contains('away')])");shot(x,'foot-order',full_page=True);last=[a for a,_ in t if a.startswith('Final')]
+    ok([a for a,o in t if not o][1:]==['Answers to round 1','Final scores '] and len(last)==1 and all('left out' in a for a,o in t if o) and len([1 for _,o in t if o])==6,'the empty rounds, their answers and the scores between them are said to be left out',t);x.context.close()
 def form(b):
     "The form opens with everything in sight and no keyboard. Back leads to the plans, the page's own and the phone's, and from the quiz that was made to the home page"
     x=new(b);x.wait_for_selector('#mplay',state='visible');x.wait_for_timeout(300);s=x.evaluate("()=>({on:document.activeElement.tagName,out:['#mt','#mplay','#mf .solid'].filter(q=>{const r=document.querySelector(q).getBoundingClientRect();return r.top<0||r.bottom>innerHeight}),backs:[...document.querySelectorAll('#making :is(a,button)')].filter(e=>e.offsetParent&&e.innerText.trim()==='Back').length})");shot(x,'form')
-    ok(s['on'] not in ('INPUT','TEXTAREA') and not s['out'],'the name, Are you playing too? and Make it are in sight, with no keyboard',s);ok(s['backs']==1,'there is one Back',s['backs']);plans="()=>!document.getElementById('plan').hidden&&!document.getElementById('making').hidden&&document.getElementById('mf').hidden"
+    ok(s['on'] not in ('INPUT','TEXTAREA') and not s['out'],'the name, Are you playing too? and Make it are in sight, with no keyboard',s);ok(s['backs']==1,'there is one Back',s['backs']);x.set_viewport_size({'width':390,'height':664});x.evaluate("()=>document.getElementById('mlooks').scrollIntoView({block:'nearest'})");x.wait_for_timeout(300);r=x.evaluate("()=>{const l=[...document.querySelectorAll('#mlooks .look')].filter(e=>e.offsetParent).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top||a.getBoundingClientRect().left-b.getBoundingClientRect().left);return[l.length,l.findIndex(e=>e.getAttribute('aria-pressed')==='true')]}");shot(x,'form-looks');ok(r==[4,0],'the look that is chosen is the first of the four',r);x.set_viewport_size({'width':390,'height':844});plans="()=>!document.getElementById('plan').hidden&&!document.getElementById('making').hidden&&document.getElementById('mf').hidden"
     x.tap('#mup');x.wait_for_timeout(500);ok(x.evaluate(plans),'which leads to the plans',x.url);x.tap('[data-plan=party]');x.wait_for_selector('#mplay',state='visible');x.go_back();x.wait_for_timeout(500);ok(x.evaluate(plans),'and so does the phone’s own',x.url)
     x.tap('[data-plan=night]');x.wait_for_selector('#mplay',state='visible');x.tap('#mt');x.wait_for_timeout(200);x.keyboard.type('Mine');made(x);ok(quiz(x)['title']=='Mine','pressing the name chooses all of it, to write over',quiz(x)['title']);x.go_back();x.wait_for_selector('#ylist article');ok('Mine' in x.inner_text('#ylist') and x.locator('#front').is_visible(),'Back from the new quiz leads to the home page, where it is');x.context.close()
 def first(b):
@@ -166,10 +172,38 @@ def middle(b):
     x.tap('#ylist .go');x.wait_for_url('**/run.html*');x.wait_for_selector('#next');x.wait_for_function("()=>/Rivers/.test(document.body.innerText)");ok(True,'Carry on leads back to the round it was in')
     # Three weeks later, and another starts in an hour
     o=call('GET',f'/api/quiz?code={other}',None,k2)[1];late=int(time.time()*1000)+21*864*10**5;call('PUT',f'/api/quiz?code={other}',{'quiz':{**o['quiz'],'when':late+3600*1000},'rev':o['rev']},k2);x.context.clock.set_system_time(late/1000);x.goto('about:blank');x.goto(B);x.wait_for_selector('#yother .go');x.wait_for_timeout(500);r=x.evaluate("()=>{const g=document.querySelector('#ylist .go').getBoundingClientRect();return[document.querySelector('#ylist h2').innerText,document.querySelector('#ylist .go').innerText,scrollY===0&&g.top>=0&&g.bottom<=innerHeight]}");shot(x,'middle-late');ok(r==['Another of mine','Run the quiz',True],'three weeks later, one that starts in an hour comes before it, with its button in sight',r);x.context.close()
+def evening(b,more={},**over):
+    "A quiz of two rounds, run from its controls. Gives how to get it to a place, what somebody who comes in there reads, its code and the controls"
+    code,key=newquiz(**{**QS,'title':'Nan’s 80th','me':'Gwen','cams':False,'plays':False,'sides':'people','after':1,'rounds':[R('rnd00001','Family',1,[('What is our dog called?','Biscuit'),('Where did Mum and Dad meet?','Cardiff')],show='each',**more),R('rnd00002','Food',2,[('What is hummus made from?','Chickpeas'),('What is guacamole made from?','Avocado')],show='each',**more)],**over})
+    x=owner(b,code,key,'Nan’s 80th',664);x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('#next');x.evaluate("""([api,code])=>new Promise(y=>{const w=new WebSocket(api.replace('http','ws')+'/live/'+code);w.onopen=()=>{w.send(JSON.stringify({in:{place:'',on:1}}));w.send(JSON.stringify({join:{n:'Ivor',other:true}}));setTimeout(y,900)};w.onmessage=e=>{if(e.data==='pong')return;const m=JSON.parse(e.data);if(m.frame)window.f_=m.frame}})""",[API,code])
+    def to(t):
+        for _ in range(30):
+            if x.evaluate("()=>{const f=window.f_||{};return[f.k,f.sofar?.n||0,f.open?.length?1:0].join()}")==t:return True
+            x.locator('#next').tap();x.wait_for_timeout(500)
+            # The controls ask while somebody hasn't answered
+            if x.locator('#dlg[open]').count():x.locator('#dlg[open] button',has_text='Go on').first.tap();x.wait_for_timeout(500)
+        return ok(False,'the quiz got to '+t,x.evaluate('()=>[window.f_?.k,window.f_?.sofar]'))
+    def hello(n):
+        y=phone(b);y.goto(B+'#'+code);y.wait_for_selector('#tname',state='visible');y.wait_for_timeout(500);y.fill('#tname',n);y.locator(':is(#in2,#in):visible').first.tap();y.wait_for_selector('#hello .u-hw');y.wait_for_timeout(700);t=y.inner_text('#hello .u-hw');shot(y,'link-'+n);y.context.close();return t
+    return to,hello,code,x
+def link(b):
+    "Somebody who has never been here opens the link from a message when the quiz has begun. The greeting promises an answer only where there is one to come, and afterwards the page says that it is over"
+    to,hello,code,x=evening(b)
+    for at,n,want in (('q,1,1','Ann','round 1 of 2: Family. You can answer from here on.'),('q,1,0','Bea','round 1 of 2: Family. You can answer as soon as there’s a new question.'),('title,2,0','Cal','round 2 of 2: Food. You can answer from here on.'),('q,2,0','Dot','round 2 of 2: Food.'),('card,2,0','Eve','The questions are over, and you’re in time for the scores.')):
+        if to(at):t=hello(n);ok(t.strip().endswith(want),f'come in at {at}: {want}',t)
+    to('board,2,0')
+    for _ in range(6):
+        if 'results' in x.inner_text('#next'):break
+        x.locator('#next').tap();x.wait_for_timeout(900)
+    y=phone(b);y.goto(B+'#'+code);y.wait_for_selector('#ended');t=y.inner_text('#ended');shot(y,'link-over');ok('Played today' in t and 'This quiz is over' in t and 'Nan’s 80th' in t,'after the end the link says that it is over',t);y.context.close();x.context.close()
+    # Against the clock, with the answers after both rounds
+    to,hello,code,x=evening(b,{'rules':{'secs':20}},after=2)
+    if to('q,2,1') and to('q,1,0'):t=hello('Fay');ok('new question' not in t and 'from here on' not in t,'when all rounds have been asked, no more questions are promised with the answers to the first',t)
+    x.context.close()
 def tidy(b):
     "Small things on the way: what is asked for goes once it has been given, and nothing sticks out beside Make it"
     import io;from PIL import Image
-    x=phone(b);x.goto(B+'#make');x.wait_for_selector('#em',state='visible');ok('need an invitation' in x.inner_text('#signin .lead'),'signed out, what is needed is said first');x.fill('#em',f'tidy{time.time_ns()}@example.com');x.tap('#ef .solid');x.wait_for_selector('#kc',state='visible');shot(x,'code');ok(not x.locator('#signin .lead').is_visible(),'while the six numbers are asked for it isn’t said any more');x.tap('#again');ok(x.locator('#signin .lead').is_visible(),'with another address it is');x.context.close()
+    x=phone(b);x.goto(B+'#make');x.wait_for_selector('#em',state='visible');ok('by invitation' in x.inner_text('#signin .lead'),'signed out, what is needed is said first');x.fill('#em',f'tidy{time.time_ns()}@example.com');x.tap('#ef .solid');x.wait_for_selector('#kc',state='visible');shot(x,'code');ok(not x.locator('#signin .lead').is_visible(),'while the six numbers are asked for it isn’t said any more');x.tap('#again');ok(x.locator('#signin .lead').is_visible(),'with another address it is');x.context.close()
     x=new(b);x.wait_for_selector('#mplay',state='visible');x.wait_for_timeout(400);r=x.evaluate("()=>{const r=document.querySelector('#mf .solid').getBoundingClientRect();return[r.left,r.top,r.right,r.bottom]}");m=Image.open(io.BytesIO(x.screenshot())).convert('RGB');seen={m.getpixel((int(a),y)) for a in (r[0]-4,r[2]+3) for y in range(int(r[1])+4,int(r[3])-4,4)};shot(x,'foot');ok(seen=={(243,245,250)},'beside Make it there is only the page',seen);x.context.close()
 def kept(b):
     "What is in a round besides whole questions stays: an example, a note to an answer, a bonus question, a question for pictures. The quiz set up for something else, and rounds taken from another quiz"
@@ -189,7 +223,7 @@ def young(b):
 if __name__=='__main__':
     with sync_playwright() as pw:
         b=engine.launch(pw,args=CAMS)
-        for n,f in (('lost',lost),('named',named),('empty',empty),('done',done),('form',form),('first',first),('begin',begin),('again',again),('back',back),('middle',middle),('tidy',tidy),('kept',kept),('young',young)):
+        for n,f in (('lost',lost),('named',named),('empty',empty),('done',done),('foot',foot),('form',form),('first',first),('begin',begin),('again',again),('back',back),('middle',middle),('link',link),('tidy',tidy),('kept',kept),('young',young)):
             if only not in n:continue
             try:f(b)
             except Exception as e:ok(False,n+' stopped',str(e)[:700])

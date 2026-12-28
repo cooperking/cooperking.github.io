@@ -1,13 +1,14 @@
-# Whether a change can go out: python3 team/check.py, from any maker folder. It sets this copy, with whatever isn't committed yet, beside what is live (the hub's tag live, fetched there and then), says whose files differ, runs the tests that go with them, and says whether the long proof is needed. It ends with one line: it can go out, or it can't and why.
+# Whether a change can go out: python3 team/check.py, from any maker folder. It sets this copy, with whatever isn't committed yet, beside what is live (the hub's tag live, fetched there and then), says whose files differ, runs the tests that go with them, and says whether the long proof is needed. That is a developer's own look. A release has every test there is behind it, with --there and --from, and only that ends with IT CAN GO OUT, or with IT CAN'T and why.
 #   --proof        runs the long proof as well, begun before the tests
 #   --only TEST…   those tests and no others, by name. It never says that the change can go out
 #   --list         says what it would do, and does nothing
-#   --there        gives the command that runs all of it on GitHub's computers, side by side, for the head agent to start; or says why it has to run here
-#   --daily        gives the command that runs every test there is on what is live, for the head agent to start; with --from FOLDER it says what came of it
-#   --from FOLDER  takes what came of that run instead of running those tests here. The small ones still run here
+#   --there        gives the command that runs every test there is on GitHub's computers, side by side, and the parts of the long proof that are needed, for the head agent to start; or says why it can't be sent. With --only TEST… it gives those tests alone
+#   --daily        gives the command that runs every test there is on what is live, for the head agent to start. With --from FOLDER it says what came of it: which aren't right and who sees to each, which looked at much less than the time before, and what isn't in it
+#   --start        after --daily: starts that command, waits for it, and says what came of it, all in one. For the head agent
+#   --from FOLDER… takes what came of that run instead of running those tests here. The small ones still run here. A test that wasn't right counts as right when a later folder has it again, more than once and right each time; it is still said
 # Each test is by itself: a copy of the pages, a service with storage, a mailbox and ports of its own, made when it has its place and gone when it ends. So any two can run side by side, and several people can run this at once. Two run at a time at most, each in a place of its own (tests/place.py); those that take little of the machine run beside them without one.
 # A test that fails, runs out of time, can't start, or says neither ok nor how many things it looked at hasn't passed. It is run on what is live too, to tell whether this change did it.
-import hashlib,http.server,json,os,re,shlex,shutil,signal,subprocess,sys,tempfile,threading,time,urllib.request as U
+import glob,hashlib,http.server,itertools,json,os,re,shlex,shutil,signal,subprocess,sys,tempfile,threading,time,urllib.request as U
 here=os.path.dirname(os.path.abspath(__file__));maker=os.path.realpath(os.path.join(here,'..'));KIT=os.path.abspath(os.environ.get('QUIZ_KIT') or os.path.join(maker,'..'));sys.path[:0]=[here,os.path.join(maker,'tests')]
 import place,who
 from local import free,child
@@ -73,7 +74,10 @@ def judged(o):
 if sys.argv[1:2]==['--one']:one(sys.argv[2],sys.argv[3],int(sys.argv[4]));sys.exit()
 
 # ---- The change
-a=sys.argv[1:];every_='--daily' in a;a=[x for x in a if x!='--daily'];there='--there' in a;a=[x for x in a if x!='--there'];given=a[a.index('--from')+1] if '--from' in a[:-1] else '';a=[x for x in a if x not in('--from',given)] if given else a;only=a[a.index('--only')+1:] if '--only' in a else [];a=a[:a.index('--only')] if '--only' in a else a;proof,just='--proof' in a,'--list' in a
+a=sys.argv[1:];every_='--daily' in a;start_=every_ and '--start' in a;a=[x for x in a if x!='--daily' and not(start_ and x=='--start')];there='--there' in a;a=[x for x in a if x!='--there'];given=[]
+if '--from' in a:
+    i=a.index('--from');given=list(itertools.takewhile(lambda x:not x.startswith('--'),a[i+1:]));a=a[:i]+a[i+1+len(given):]
+only=a[a.index('--only')+1:] if '--only' in a else [];a=a[:a.index('--only')] if '--only' in a else a;proof,just='--proof' in a,'--list' in a
 if [x for x in a if x not in('--proof','--list')]:print(''.join(l[2:] for l in open(__file__,encoding='utf-8') if l.startswith('#   ')),end='');sys.exit(2)
 TOP=tempfile.mkdtemp(prefix='quiz-check-');began=time.time();NOW,LIVE=TOP+'/now',TOP+'/live';runs=[]
 def files(d):return{os.path.relpath(os.path.join(at,f),d):hashlib.sha256(open(os.path.join(at,f),'rb').read()).hexdigest() for at,_,fs in os.walk(d) for f in fs}
@@ -83,8 +87,8 @@ def end():
         except Exception:pass
     shutil.rmtree(TOP,ignore_errors=True)
 def there_(given):
-    "What came of a run on GitHub's computers: its commit, and {name: (whether it is right, how much it looked at, what isn't right, why, seconds)}"
-    note=json.load(open(given+'/in.json'))['inputs'];came={}
+    "What came of a run on GitHub's computers: its commit, {name: (whether it is right, how much it looked at, what isn't right, why, seconds)}, and how often each ran. One that ran more than once is right when it was right each time"
+    note=json.load(open(given+'/in.json'))['inputs'];came={};often={}
     if note.get('engine','chromium')!='chromium':raise ValueError('it was in WebKit')
     for _,end_,secs,name in[z.rstrip('\n').split('\t') for z in open(given+'/jobs')]:
         try:t=open(f"{given}/{re.sub('[^A-Za-z0-9.]','-',name)}.txt",encoding='utf-8',errors='replace').read()
@@ -93,30 +97,84 @@ def there_(given):
         own=re.match(r'(?s)(.*)\nTHE TEST ENDED WITH \d+',t);good,had,no,why,_=judged({'code':0 if end_=='success' else 1,'said':own[1] if own else t})
         if not own:had=len(re.findall(r'(?m)^\s*ok\b',t)) or next((int(m) for m in re.findall(r'(?m)^.*?\b([1-9]\d*) (?:checks|of|things|pairs|lists|rounds|passed|screens|asked|sentences)\b',t)),0);good=end_=='success' and had>0 and not no
         same='Left out, as both versions make the same pages: a page kept' in t;good=good and 'LEFT OUT' not in t or end_=='success' and same
-        came[name]=(good,had,no,'it ran out of time' if end_=='cancelled' else 'it isn’t over' if end_=='unfinished' else 'it was left out' if 'LEFT OUT' in t else 'it says nothing that it looked at' if end_=='success' and not had else why if not good else '',int(secs))
-    return note['note'].split()[0],came
+        if not good and not no:no=[z for z in(own[1] if own else t).split('\n') if z.strip() and not z.startswith('[agent-proxy]')][-3:]
+        v=(good,had,no,'it ran out of time' if end_=='cancelled' else 'it isn’t over' if end_=='unfinished' else 'it was left out' if 'LEFT OUT' in t else 'it says nothing that it looked at' if end_=='success' and not had else why if not good else '',int(secs))
+        often[name]=often.get(name,0)+1
+        if name not in came or came[name][0]:came[name]=v
+    return note['note'].split()[0],came,often
 def shared(tests,d):
     "The tests as they are given to GitHub's computers: one that takes more than five minutes, and can be shared out, in as many as bring each under that"
     out=[];times=who.load('times.json')
     for t in tests:
         f=f'{d}/tests/{t.split()[0]}';n=min(6,-(-times.get(t,times.get(t.split()[0],0))//300)) if os.path.exists(f) and 'engine.share(' in open(f,encoding='utf-8').read() else 1;out+=[f'{t} {i+1}/{n}' for i in range(n)] if n>1 else [t]
     return out
-def daily():
+def everything(d):
+    "Every test there is in a version: those for GitHub's computers, and the small ones"
+    h=set(who.ALL['helpers'])|set(json.load(open(d+'/team/owners.json',encoding='utf-8')).get('helpers',[]));small=[t for t in who.light(d) if t not in h];return shared([x for t in sorted(os.listdir(d+'/tests')) if t.endswith(('.py','.mjs')) and t not in h and t not in small and t not in who.ALL['apart'] for x in who.ALL['sizes'].get(t,[t])],d),small
+tree=lambda c:git('rev-parse',c+'^{tree}').stdout.strip()
+# Lines of a test without their numbers, to tell whether two versions fail in the same way
+mark=lambda l:{re.sub(r'\d+','',z)[:90] for z in l}
+def taken(folders):
+    "What came of a run, and of later ones of the same version: a test that wasn't right counts when it is right there more than once, and each time. Gives the commit, what came of each test, and those that were right only the second time"
+    c,came,_=there_(folders[0]);twice=[]
+    for d in folders[1:]:
+        c2,more,often=there_(d)
+        if tree(c2)!=tree(c):raise ValueError(f'{d} is of {c2}, and not of {c}')
+        for t,v in more.items():
+            if t not in came:came[t]=v
+            elif not came[t][0] and v[0] and often[t]>1:twice.append(f'{t} wasn’t right at first ({came[t][3]}), and then {often[t]} times of {often[t]}');came[t]=v
+    return c,came,twice
+def looked(came):
+    "The number of things that each test looked at, its shares together"
+    out={}
+    for t,v in came.items():n=re.sub(r' \d+/\d+$','',t);out[n]=out.get(n,0)+v[1]
+    return out
+def wholes(l,but=()):
+    "The runs of everything that are kept here, the newest first: when, the folder, the commit, and what came of each test"
+    out=[]
+    for f in glob.glob(f'{place.TOP}/cloud-*/jobs'):
+        d=os.path.dirname(f)
+        try:
+            if os.path.realpath(d) not in map(os.path.realpath,but) and sum(t in{z.rstrip('\n').split('\t')[3] for z in open(f)} for t in l)>.7*len(l):c,came,_=there_(d);out.append((os.path.getmtime(f),d,c,came))
+        except Exception:pass
+    return sorted(out,key=lambda x:-x[0])
+def less(came,l,folders):
+    "Says which tests are right and have looked at much less than in the run of everything before this one. They may have passed something by"
+    old=next((x for x in wholes(l,folders) if x[0]<os.path.getmtime(folders[0]+'/jobs')),None)
+    if not old:return print('There is no run of everything before this one to set it beside')
+    had=looked(old[3]);x=[(t,n,had[t]) for t,n in looked(came).items() if n<.75*had.get(t,0) and all(came[y][0] for y in came if re.sub(r' \d+/\d+$','',y)==t)];print('\n'.join(f'LESS  {t}, for {who.mends(t)}: it looked at {n}, and at {was} the time before' for t,n,was in x) or 'None looked at much less than the time before',f'({os.path.basename(old[1])})')
+def theirs(bad):
+    for o in who.O:
+        x=[t for t in bad if who.mends(t)==o]
+        if x:print(f'For {o}: '+', '.join(x))
+def daily(given):
     "Every test there is, on what is live"
-    git('fetch','-q','-f','origin','refs/tags/live:refs/tags/live');live=git('rev-parse','--short','live^{commit}').stdout.strip();c,came=there_(given) if given else (live,{});every=[t.split('/')[1] for t in git('ls-tree','--name-only',c,'tests/').stdout.split() if t.endswith(('.py','.mjs'))];h=set(json.loads(git('show',c+':team/owners.json').stdout).get('helpers',[]))|set(who.ALL['helpers'])
-    # places.py is about this machine, and cameras.py runs others that are in the list themselves
-    light=[t for t in every if t.endswith('.mjs') and "import './place.mjs'" not in git('show',f'{c}:tests/{t}').stdout and t not in h];l=[{'tv.py':'tv.py 960x540','foot.py':'foot.py 375 553'}.get(t,t) for t in every if t not in h and t not in light and t not in('places.py','cameras.py')]
-    top=TOP+'/live';os.makedirs(top);subprocess.run(['tar','x','-C',top],input=git('archive',c,text=False).stdout,check=True);l=shared(l,top)
-    if not given:return print(f'Every test, on what is live, {live}: {len(l)} there, and {len(light)} small ones here when it is read back. For the head agent to start:\n'+shlex.join([f'{place.TOP}/cloud.sh',live,*l])+'\nAnd then: python3 team/check.py --daily --from FOLDER')
+    git('fetch','-q','-f','origin','refs/tags/live:refs/tags/live');live=git('rev-parse','--short','live^{commit}').stdout.strip();c,came,twice=taken(given) if given else (live,{},[])
+    top=TOP+'/live';shutil.rmtree(top,ignore_errors=True);os.makedirs(top);subprocess.run(['tar','x','-C',top],input=git('archive',c,text=False).stdout,check=True);l,light=everything(top)
+    if not given:
+        # A release has had everything behind it. Within a day that is the daily run
+        had=next((x for x in wholes(l) if tree(x[2])==tree(live) and time.time()-x[0]<72000),None)
+        if had:
+            print(f'What is live, {live}, had all of it {(time.time()-had[0])/3600:.0f} hours ago, in {had[1]}'+('' if start_ else f'\nTo read it: python3 team/check.py --daily --from {had[1]}'),flush=True);return daily([had[1]]) if start_ else 0
+        run=[f'{place.TOP}/cloud.sh',live,*l];print(f'Every test, on what is live, {live}: {len(l)} there, and {len(light)} small ones here when it is read back.'+('' if start_ else ' For the head agent to start:\n'+shlex.join(run)+'\nAnd then: python3 team/check.py --daily --from FOLDER'),flush=True)
+        if not start_:return 0
+        p=subprocess.Popen(run,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,**child);runs.append(p);folder=''
+        for z in p.stdout:
+            print('  '+z.rstrip(),flush=True);m=re.search(r'What each said: (\S+)',z);folder=m[1] if m else folder
+        p.wait();return daily([folder]) if folder else print('IT DIDN’T RUN: see the lines above') or 1
     bad=[]
     if c!=live:print(f'That run was of {c}. What is live now is {live}')
     for t in light:
-        r=subprocess.run(['timeout','-k','5','120','node','tests/'+t],cwd=top,capture_output=True,text=True,env={**os.environ,'QUIZ_KIT':KIT,'QUIZ_OLD':top+'/worker/worker.js'});good,had,no,why,said=judged({'code':r.returncode,'said':r.stdout+r.stderr+('\nIt ran out of time, after 120 seconds' if r.returncode==124 else '')});came[t]=(good,had,no or said[-1:],why,0)
+        r=subprocess.run(['timeout','-k','5','120','node','tests/'+t],cwd=top,capture_output=True,text=True,env={**os.environ,'QUIZ_KIT':KIT,'QUIZ_OLD':top+'/worker/worker.js'});good,had,no,why,said=judged({'code':r.returncode,'said':r.stdout+r.stderr+('\nIt ran out of time, after 120 seconds' if r.returncode==124 else '')});came[t]=(good,had,no or said[-3:],why,0)
     for t in[*l,*light]:
         v=came.get(t)
-        if not v or not v[0]:bad.append(t);print(f"NO  {t}: "+(v[3] if v else 'it wasn’t run'),*(f'\n    {z.strip()[:300]}' for z in (v[2][:6] if v else [])))
-    print('Seconds, with about 45 for setting up each: '+', '.join(f'{t} {came[t][4]}' for t in sorted((t for t in l if t in came),key=lambda t:-came[t][4])))
-    return print(f'{len(l)+len(light)-len(bad)} of {len(l)+len(light)} tests are right on what is live, {c}'+('. Not right: '+', '.join(bad) if bad else '')) or bool(bad)
+        if not v or not v[0]:bad.append(t);print(f"NO  {t}, for {who.mends(t)}: "+(v[3] if v else 'it wasn’t run'),*(f'\n    {z.strip()[:300]}' for z in (v[2][:6] if v else [])))
+    for z in twice:print('NOW AND THEN  '+z)
+    print('Seconds, with about 45 for setting up each: '+', '.join(f'{t} {came[t][4]}' for t in sorted((t for t in l if t in came),key=lambda t:-came[t][4])));less({t:v for t,v in came.items() if t in l},l,given)
+    print('Not in it:',*(f'\n    {t}: {why}' for t,why in who.ALL['apart'].items()))
+    new=[t for t in who.nobodys(['tests/'+t.split()[0] for t in l]) if t not in who.ALL['apart']]
+    if new:print('In nobody’s list, so for proof until team/owners.json says whose: '+', '.join(new))
+    theirs(bad);return print(f'{len(l)+len(light)-len(bad)} of {len(l)+len(light)} tests are right on what is live, {c}'+('. Not right: '+', '.join(bad) if bad else '')) or bool(bad)
 def go():
     git('fetch','-q','-f','origin','refs/tags/live:refs/tags/live','+refs/heads/main:refs/remotes/origin/main');live=git('rev-parse','--short','live^{commit}').stdout.strip()
     if not live:return print('IT CAN’T GO OUT: this copy’s hub has no tag live to set it beside') or 1
@@ -130,27 +188,36 @@ def go():
     for o,x in by.items():print(f'  {o}: '+', '.join(x[:8])+(f' and {len(x)-8} more' if len(x)>8 else ''))
     tests=who.tests(l,NOW);x=who.parts(l);inside=[f for f in l if f in who.inside(NOW)|who.inside(LIVE) or f=='worker/wrangler.toml'];names={shlex.split(t)[0]:t for t in tests}
     if only:tests=[names.get(t,t) for t in only];print('Only: '+', '.join(tests))
-    times=who.load('times.json');cost=lambda t:times.get(t,120);tests=sorted(tests,key=cost,reverse=True);small=[t for t in tests if cost(t)<=20];print(f"{len(tests)} tests go with them: "+', '.join([f'{t} ({cost(t)} s)' for t in tests if t not in small]+([f"{len(small)} that take {sum(map(cost,small))} s between them"] if small else [])) if tests else 'No tests go with them')
+    # What people get has changed, or what tests share: every test there is goes with it, and not those of its files alone
+    made=[f for f in l if not f.startswith(('tests/','team/','.')) and f!='README.md'];whole=not only and(bool(made) or any(f'tests/{h}' in l for h in who.ALL['helpers'] if h not in('changeover.py','place.py','place.mjs')));all_=everything(NOW)
+    times=who.load('times.json');cost=lambda t:times.get(t,120);tests=sorted(tests,key=cost,reverse=True);small=[t for t in tests if cost(t)<=20];print(f"{len(tests)} {'tests of their own' if whole else 'tests'} go with them: "+', '.join([f'{t} ({cost(t)} s)' for t in tests if t not in small]+([f"{len(small)} that take {sum(map(cost,small))} s between them"] if small else [])) if tests else 'No tests go with them')
     if who.nobodys(l):print('Changed, in nobody’s list of tests, and not run: '+', '.join(who.nobodys(l)))
     if inside:print(f"The service has {', '.join(inside[:5])}{' and more' if len(inside)>5 else ''} inside it: the Worker has to be put in place too")
     print('The long proof is needed, for '+', '.join(x['needs'][:4])+(f" and {len(x['needs'])-4} more" if len(x['needs'])>4 else '')+'. Its parts: '+' '.join(x['parts']) if x['needs'] else 'The long proof isn’t needed',flush=True)
+    if whole:print(f'All there are, for a release: {len(all_[0])} on GitHub’s computers and {len(all_[1])} small ones')
     if just:return 0
-    heavy=[t for t in tests if t.split()[0] not in who.light(NOW)];halves=len(json.loads(re.search(r'(?m)^RUN=(\[\[.*?\]\])',open(f'{NOW}/tests/changeover.py',encoding='utf-8').read())[1]));parts=['proof '+q for p in x['parts'] for q in([f'run-{i+1}' for i in range(halves)] if p=='run' else [p])] if x['needs'] else []
+    heavy=all_[0] if whole and (there or given) else shared([t for t in tests if t.split()[0] not in who.light(NOW)],NOW);halves=len(json.loads(re.search(r'(?m)^RUN=(\[\[.*?\]\])',open(f'{NOW}/tests/changeover.py',encoding='utf-8').read())[1]));parts=['proof '+q for p in x['parts'] for q in([f'run-{i+1}' for i in range(halves)] if p=='run' else [p])] if x['needs'] else []
     if there:
         c=git('rev-parse','--short','HEAD').stdout.strip();git('fetch','-q','origin','+refs/heads/*:refs/remotes/origin/*');may=subprocess.run([sys.executable,f'{place.TOP}/cloud-may.py',c],capture_output=True,text=True)
         why='there are changes that aren’t committed' if dirty else f'{c} isn’t on the hub yet' if not git('branch','-r','--contains',c).stdout.strip() else (may.stdout+may.stderr).strip()[:600] if may.returncode else ''
         if why:return print('IT HAS TO RUN HERE, as it is now: '+why) or 1
-        return print('For the head agent to start:\n'+shlex.join([f'{place.TOP}/cloud.sh',c,*shared(heavy,NOW),*parts])+'\nAnd then, with the folder that it names at its end: python3 team/check.py --from FOLDER')
+        return print('For the head agent to start:\n'+shlex.join([f'{place.TOP}/cloud.sh',c,*heavy,*(parts if not only else [])])+'\nAnd then, with the folder that it names at its end: python3 team/check.py --from FOLDER')
     came={}
     if given:
-        try:c,came=there_(given)
-        except Exception as e:return print(f'IT CAN’T GO OUT: {given} can’t be used ({type(e).__name__}: {e})') or 1
+        try:c,came,twice=taken(given)
+        except Exception as e:return print(f"IT CAN’T GO OUT: {' '.join(given)} can’t be used ({type(e).__name__}: {e})") or 1
         if dirty or git('rev-parse',c+'^{tree}').stdout!=git('rev-parse','HEAD^{tree}').stdout:return print(f'IT CAN’T GO OUT: that run was of {c}, and this copy isn’t the same') or 1
         print(f'From GitHub’s computers, {c}, {len(came)} at once, the longest {max(v[4] for v in came.values())} s:')
-        for t in [*shared(heavy,NOW),*parts]:
+        lived=next((x for x in wholes(all_[0],given) if tree(x[2])==tree(live)),None);notes+=twice
+        for t in [*heavy,*(parts if not only else [])]:
             v=came.get(t);print(f"{'ok ' if v and v[0] else 'NO '} {t}: "+('it wasn’t run there' if not v else f'{v[1]} right, {v[4]} s' if v[0] and v[1] else 'left out, as both versions make the same pages' if v[0] else v[3]),*(f'\n    {z.strip()[:300]}' for z in (v[2][:6] if v and not v[0] else [])))
-            if not(v and v[0]):bad.append(f"{t}: {v[3] if v else 'it wasn’t run there'}")
-        tests=[t for t in tests if t not in heavy]
+            if v and v[0]:continue
+            w=lived and lived[3].get(t)
+            if v and w and not w[0] and v[2] and mark(v[2])<=mark(w[2]):notes.append(f'{t} isn’t right on what is live either, in the same way ({os.path.basename(lived[1])})');print('    It isn’t right on what is live either, in the same way')
+            else:bad.append(f"{t}, for {who.mends(t)}: {v[3] if v else 'it wasn’t run there'}")
+        less({t:v for t,v in came.items() if t in heavy},all_[0],given) if whole else None;red=[t for t in [*heavy,*parts] if t in came and not came[t][0]]
+        if red:print('To run those again, twice each, on this and on what is live:\n'+'\n'.join(shlex.join([f'{place.TOP}/cloud.sh',x,*k]) for x,k in((c,[t for t in red for _ in(1,2)]),(live,[t for t in red if not t.startswith('proof ') for _ in(1,2)])) if k)+f"\nAnd then: python3 team/check.py --from {' '.join(given)} FOLDER")
+        tests=all_[1] if whole else [t for t in tests if t.split()[0] in who.light(NOW)]
     # The proof goes first, so that it asks for its places before the tests do
     began_=time.time();pr=None
     def start(cmd,said,**env):p=subprocess.Popen(cmd,stdout=open(said,'w'),stderr=subprocess.STDOUT,env={**os.environ,'QUIZ_KIT':KIT,**env},**child);runs.append(p);return p
@@ -174,7 +241,7 @@ def go():
     for t in [t for t in tests if not judged(done[t])[0]]:
         good,had,no,why,said=judged(done[t]);print('\n'.join([f'\n{t}, {why}:',*('    '+z[:300] for z in (no[:8] or said[-8:]))]),flush=True)
         if not os.path.exists(f'{LIVE}/tests/{t.split()[0]}'):bad.append(f'{t}: {why}');print('    What is live has no such test');continue
-        *_,s,p=begin(LIVE,t);p.wait();q=judged(result(s));mark=lambda l:{re.sub(r'\d+','',z)[:90] for z in l}
+        *_,s,p=begin(LIVE,t);p.wait();q=judged(result(s))
         if q[0]:bad.append(f'{t}: {why}');print('    It passes on what is live')
         elif mark(no or said[-1:])<=mark(q[2] or q[4][-1:]):notes.append(f'{t} fails on what is live too, in the same way');print('    It fails on what is live too, in the same way')
         else:bad.append(f'{t}: {why}');print(f'    It fails on what is live too, but not in the same way: {q[3]}',*(f'\n      {z[:200]}' for z in (q[2][:4] or q[4][-3:])))
@@ -188,7 +255,9 @@ def go():
     print(f"\n{len(done)} tests: {sum(o['secs'] for o in done.values()):.0f} s of testing, {sum(o['waited'] for o in done.values()):.0f} s of waiting for places, {time.time()-began:.0f} s in all. Load {os.getloadavg()[0]:.1f}")
     if only:return print('That was only a part, so it says nothing of whether the change can go out'+('. Not right: '+'; '.join(bad) if bad else '')) or bool(bad)
     if bad:return print('IT CAN’T GO OUT: '+'; '.join(bad)) or 1
-    print('IT CAN GO OUT'+(', with the Worker' if inside else '')+('. But '+'; '.join(notes) if notes else ''));return 0
-try:c=daily() if every_ else go()
+    also='. But '+'; '.join(notes) if notes else ''
+    if whole and not given:print('ITS OWN TESTS ARE RIGHT'+also+'. A release has all of them behind it: python3 team/check.py --there. A now job, or a safety fix that may not be sent, goes out on these and the proof, and all of them run as soon as it is live');return 0
+    print('IT CAN GO OUT'+(', with the Worker' if inside else '')+also);return 0
+try:c=daily(given) if every_ else go()
 finally:end()
 sys.exit(c)

@@ -1,4 +1,5 @@
 # Who had a question right, with six or fewer playing: one, three and six names, as long as people make them, on a phone, a phone on its side and a television. python3 maker/tests/gotit.py [part of a name]. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures
+# late: what a team had comes 300 ms after the answer, in a message of its own, and takes room from the question: every word of it is still in its place
 # Nothing is cut, covered or out of sight, the quickest is named once, names are words and never markup, nobody is named before the answer, and without the names a screen is as it was
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from still import *
@@ -21,11 +22,27 @@ const l=[...a.querySelectorAll('.gots li,.got u,:scope>b')].flatMap(each);l.forE
 for(const e of document.querySelectorAll('#root .opts li,#root .opts button')){const r=box(e);if(r.height>2&&r.bottom>A.top+1)out.push('an answer to choose from is behind the band: '+e.innerText.replace(/\\s+/g,' ')+', '+Math.round(r.bottom-A.top))}
 
 if(h){const r=box(h);if(r.height<10||r.top<box(document.querySelector('#root')).top-1||r.bottom>A.top+2)out.push('the question isn’t all there: '+Math.round(r.top)+' to '+Math.round(r.bottom)+', above '+Math.round(A.top))}return[...new Set(out)]}"""
+LONG=({'t':'In an old Welsh tale a red dragon fought a white one under a hill every night: what is the name of the boy who told the king why his walls fell?','a':'Merlin','n':'He was no older than seven.','p':1},'Merlin','Arthur')
+OVER="()=>{const q=document.querySelector('#root .q'),a=q.getBoundingClientRect(),b=q.querySelector('.qt').getBoundingClientRect();return[document.querySelector('#stage').classList.contains('said'),q.classList.contains('spill')?0:Math.round(Math.max(a.top-b.top,b.bottom-a.bottom)),Math.round(a.height),Math.round(b.height)]}"
+def late(b):
+    for w,h in((390,664),(375,553),(844,390),(667,375)):
+        s=Still(b,NAMES[0],w,h,others=NAMES[1:]);x=s.x;send=s.tell
+        def tell(m):
+            f=m.get('frame') or {}
+            if f.get('ans') and (f.get('got') or {}).get('n'):f['got']['who']=NAMES[:3];f['got']['ms']=2345
+            if any(v and any(v.values()) for v in (m.get('res') or {}).values()):x.wait_for_timeout(300)
+            send(m)
+        s.tell=tell
+        for name,(q,yes,no) in {**{k:QS[k] for k in('choice','word','long')},'dragon':LONG}.items():
+            s.ask(q);s.answer(q,{m:yes if i<3 else no for i,m in enumerate(NAMES)},wait=1000);r=x.evaluate(OVER);ok(r[0] and r[1]<=2,f'late, {name}, {w}x{h}: the question keeps to its place when what a team had comes under it',r)
+        s.close()
 if __name__=='__main__':
     only=sys.argv[1] if len(sys.argv)>1 else ''
     with sync_playwright() as pw:
         b=pw.chromium.launch(args=CAMS)
+        if only in('','late'):late(b)
         for size,(w,h) in SIZES.items():
+            if only=='late':continue
             s=Still(b,NAMES[0],w,h,tv=size=='tv',show=size=='tv',others=NAMES[1:]);x=s.x;send=s.tell;names=[True];sent={}
             def tell(m):
                 "What the service sends once it names them: whoever is right, in the order they answered"

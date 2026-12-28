@@ -59,7 +59,7 @@ window.quizUnion=p=>{
     if(!e){e=document.createElement('div');e.id='ended';e.className='flow';$('join').before(e);e.onclick=x=>{if(!x.target.closest('[data-i=in]'))return;gone=true;invite();p.lobby?.();$('in')?.focus()}}
     const day=new Date(d.at).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',...(Date.now()-d.at>150*864e5?{year:'numeric'}:{})}).replace(',',''),w=d.w||[];
     const L=QZ.lately,own=L?.of(p.code()),you=L?.did(own?.done?.you),won=/^you (won|shared)/.test(you||''),key=p.maker?.()||'';
-    const h=`<p class="i-by">Played on ${esc(day)}</p><h1>${esc(about.t||'Quiz')}</h1>${you?`<p class="i-when">${esc(L.person()||own.done.you.n)}, ${esc(you)}</p>`:''}${w.length&&!won?`<p class="${you?'i-by':'i-when'}">${esc(QZ.typed.some(w))} won</p>`:''}<div class="i-do">${page||key?`<a class="solid" href="${page?results():`run.html?results=1#${esc(p.code())}-${esc(key)}`}">See the results</a>${key?`<a href="home.html?again=${esc(p.code())}">Play it again</a>`:''}`:''}${d.any?`<a class="${page?'':'solid'}" href="any.html#${esc(p.code())}">Missed it? Play it on your own</a>`:''}</div>${page||key?'':`<p>Its results aren’t on a page yet. ${esc(about.me||'Whoever ran it')} can put them up.</p>`}${L?.next(d.next||about.next)||''}<p class="i-foot"><button type="button" data-i="in">Go in, to talk or look round</button><a href="./">Home</a></p>`;
+    const h=`<p class="i-by">${new Date(d.at).toDateString()===new Date().toDateString()?'Played today':`Played on ${esc(day)}`}</p><h1>${esc(about.t||'Quiz')}</h1>${you||key?'':'<p class="i-when">This quiz is over</p>'}${you?`<p class="i-when">${esc(L.person()||own.done.you.n)}, ${esc(you)}</p>`:''}${w.length&&!won?`<p class="${you?'i-by':'i-when'}">${esc(QZ.typed.some(w))} won</p>`:''}<div class="i-do">${page||key?`<a class="solid" href="${page?results():`run.html?results=1#${esc(p.code())}-${esc(key)}`}">See the results</a>${key?`<a href="home.html?again=${esc(p.code())}">Play it again</a>`:''}`:''}${d.any?`<a class="${page?'':'solid'}" href="any.html#${esc(p.code())}">Missed it? Play it on your own</a>`:''}</div>${page||key?'':`<p>Its results aren’t on a page yet. ${esc(about.me||'Whoever ran it')} can put them up.</p>`}${L?.next(d.next||about.next)||''}<p class="i-foot"><button type="button" data-i="in">Go in, to talk or look round</button><a href="./">Home</a></p>`;
     if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}return true;
   }
   // The part of the editor's own code that writes calendar files and passes messages on
@@ -152,10 +152,16 @@ window.quizUnion=p=>{
     e.onclick=x=>{const k=x.target.closest('[data-h]')?.dataset.h;if(k){e.remove();if(k==='back')p.back();else p.settled?.()}};document.body.append(e);greet();e.querySelector('.solid').focus({preventScroll:true});
   }
   let told_='';
+  // What there still is for somebody who has just come in. Nothing is promised where the page can't know it: in the last round, between its questions and its answers
+  const ahead=(f,s)=>{
+    const answers=f.k==='title'&&/ answers$/.test(f.p||'');if(f.phones===false||f.open?.length||f.k==='eg'||f.k==='title'&&!answers||!s.n)return'You can answer from here on.';
+    // names: the rounds that have begun. The answers to one can come after others have been asked
+    if(Math.max(s.n,(f.names||[]).filter(x=>!/^b-/.test(x.id)).length)<s.of)return'You can answer as soon as there’s a new question.';return answers||['card','board','win'].includes(f.k)?'The questions are over, and you’re in time for the scores.':'';
+  };
   function greet(){
     const e=$('hello');if(!e)return;const f=p.frame()||{},s=f.sofar||{},put=(c,h)=>{const x=e.querySelector(c);if(x.dataset.h!==h){x.dataset.h=h;x.innerHTML=h;x.hidden=!h}},top=p.place().top,n=p.left(),l=(folk?[...folk]:[]).filter(n=>!self().includes(n.toLowerCase()));
     e.querySelector('h1').textContent=`Hello, ${p.person()||p.me()?.n||'you'}`;
-    put('.u-hw',s.n?`You’ve come in at round ${s.n} of ${s.of}${top?`: <b>${esc(top)}</b>`:''}. You can answer from here on.`:'The quiz has started. You can answer from here on.');
+    put('.u-hw',s.n?`You’ve come in at round ${s.n} of ${s.of}${top?`: <b>${esc(top)}</b>`:''}. ${ahead(f,s)}`:`The quiz has started. ${ahead(f,s)}`);
     put('.u-ht',told_);put('.u-hs',s.l?.length?`<h2>The score so far</h2><ol>${s.l.slice(0,5).map(([n,s])=>`<li><span>${esc(n)}</span><b>${+s}</b></li>`).join('')}</ol>`:'');
     put('.u-ho',waves.length?`Hello from <b>${esc(names(waves))}</b>.`:l.length?`Here too: <b>${esc(names(l))}</b>. They know you’ve arrived.`:'');
     put('.u-hl',n?`${n===1?'One question':`${n} questions`} from earlier can still be answered.`:'');e.querySelector('[data-h=back]').hidden=!n;

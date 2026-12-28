@@ -20,12 +20,9 @@ def person(b,code,key):
     def start():x.click('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','John');x.click('#in',force=True)
     return x,start
 def phone(b,code,n,tv=False,**k):
-    x=page(b,'#'+code,*((960,540) if tv else (390,750)),tv=tv,signed=False);x.set_default_timeout(30000);listen(x,n);x.reload();x.wait_for_function("()=>[...document.querySelectorAll('#in,#tvway [data-w=phones]')].some(e=>e.offsetParent)");x.wait_for_timeout(300)
-    if n=='tv':x.click('#tvway [data-w=phones]')
-    else:
-        if tv and x.locator('#tvway [data-w=here]').is_visible():x.click('#tvway [data-w=here]');x.wait_for_timeout(600)
-        if x.locator('#in').is_visible():join(x,n)
-        elif x.locator('#tname').is_visible():x.focus('#tname');x.keyboard.type(n);x.press('#tname','Enter');x.wait_for_timeout(700)
+    x=page(b,'#'+code,*((960,540) if tv else (390,750)),tv=tv,signed=False);x.set_default_timeout(30000);listen(x,n);x.reload()
+    if n=='tv':x.wait_for_selector('#tvway [data-w=phones]',state='visible');x.wait_for_timeout(300);x.click('#tvway [data-w=phones]')
+    else:join(x,n)
     return x
 def quiz(qs,**k):
     return newquiz(**{**dict(title='Turns',me='John',cams=False,sides='people',after=1,how=False,wrote='count',intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':False,'tell':3},rounds=[{**R('rnd00001','Together',1,[],show='each'),'q':qs}]),**k})

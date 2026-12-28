@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='10bc87e002'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='d2e6b9e5c7'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('10bc87e002'));
+if(q===l.search)l.replace(to('d2e6b9e5c7'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Play with friends on a player's page: the link to send and who has come, who has finished with a question and who hasn't, the scores and what people said after each one,
@@ -20,7 +20,7 @@ window.quizFriends=p=>{
   try{guest=sessionStorage.getItem('quiz-guest-'+code)||''}catch{}let near=null,found=()=>{};try{near=new BroadcastChannel('quiz-friends-'+code);near.onmessage=e=>{if(e.data.who&&p.joined()&&!guest&&p.me())near.postMessage({in:p.me().n});else if(e.data.in)found(e.data.in)}}catch{}
   const acts=()=>!!x&&(x.host||x.stand)&&!p.tv,tvSays=()=>!!x&&!!(x.host||x.stand)&&p.tv&&p.joined()&&!p.only(),people=()=>p.teams().filter(t=>t.n.trim()),many=n=>`${COUNT[n]||n} ${n===1?'question':'questions'}`,by=()=>x?.by||'Someone',boss=()=>x?.boss||by(),me=()=>p.me()?.id,nameOf=id=>people().find(t=>t.id===id)?.n||'';
   // What there is to choose from comes when it is wanted
-  let games_=null;const add=(t,k,u)=>new Promise((y,n)=>{const e=document.createElement(t);e[k]=u+'?v=10bc87e002';if(t==='link')e.rel='stylesheet';e.onload=y;e.onerror=()=>{e.remove();n()};document.head.append(e)}),games=()=>games_||=add('link','href','friends-pick.css').then(()=>add('script','src','games.js')).then(()=>add('script','src','friends-pick.js')).catch(e=>{games_=null;throw e});
+  let games_=null;const add=(t,k,u)=>new Promise((y,n)=>{const e=document.createElement(t);e[k]=u+'?v=d2e6b9e5c7';if(t==='link')e.rel='stylesheet';e.onload=y;e.onerror=()=>{e.remove();n()};document.head.append(e)}),games=()=>games_||=add('link','href','friends-pick.css').then(()=>add('script','src','games.js')).then(()=>add('script','src','friends-pick.js')).catch(e=>{games_=null;throw e});
   const game=id=>QZ.gameOf?.(id)?.name||'';setTimeout(()=>games().then(()=>all()).catch(()=>{}),900);
   const NO={off:'Games with friends have just been turned off.',month:'This month’s games have all been played.',today:'Today’s games have all been played. There are more tomorrow.',busy:'Every game is taken just now. Try again in a minute.',yours:'You’ve had all the games there are for you today. There are more tomorrow.',few:'That one needs three of you.'};
   const long=()=>x.mins?`, about ${x.mins} minutes`:'',title=()=>x.t+(/[?!]$/.test(x.t)?' ':', '),words=()=>`${by()} has a game for you: ${title()}${many(x.n)}${long()}. Open the link, type your name and you’re in.`;
@@ -203,7 +203,8 @@ window.quizFriends=p=>{
   // The right answer is whole and in sight, and the question over it: one of the choices, or, when it was typed, the heading of the note. Where there isn't room for all, the wrong ones go first and it has their width, then the question is written smaller, then the note goes, then the line about who got it, and last the repeat of what one said oneself, though not whether it was right. On a television that goes too, as the scores under it say so. With it go the hint and the heading over what was said, and on a phone the line that names the funniest, which has its star in the list
   const GIVES=['','f-only','f-only f-brief','f-only f-bare','f-only f-brief f-bare','f-only f-still','f-only f-brief f-still','f-only f-brief f-still f-least'],GIVEN=['f-only','f-brief','f-bare','f-still','f-least'];
   function whole(){
-    const s=$('stage'),li=s?.querySelector('.opts.done li:not(.wrong)'),a=s?.querySelector(':scope>.ans.on'),q=li?.closest('.q')||a?.querySelector(':scope>b')&&s.querySelector('.q:not(.kind)');if(!q||hush())return;s.classList.remove(...GIVEN);watch(q);
+    // In Bluff and the like fit() alone makes room
+    if(document.querySelector('#root .y-lies'))return;const s=$('stage'),li=s?.querySelector('.opts.done li:not(.wrong)'),a=s?.querySelector(':scope>.ans.on'),q=li?.closest('.q')||a?.querySelector(':scope>b')&&s.querySelector('.q:not(.kind)');if(!q||hush())return;s.classList.remove(...GIVEN);watch(q);
     // A pixel is let through here as in tight(), so that the two never work against each other
     const edge=a?EDGE():0,over=()=>{const h=stands_(q.querySelector('h2')),r=li?stands_(li):h,b=stands_(q),no=q.querySelector('.qt>.n'),n=no?.offsetHeight?stands_(no):h;return Math.max(b.top-Math.min(r.top,h.top,n.top),Math.max(n.bottom,r.bottom)-b.bottom,a?.offsetHeight?r.bottom-stands_(a).top+edge:0)};
     for(const c of GIVES){for(const g of GIVEN)s.classList.toggle(g,c.split(' ').includes(g));if(over()<=1)return}

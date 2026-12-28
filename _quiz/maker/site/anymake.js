@@ -13,7 +13,7 @@ QZ.anyMake=o=>{
     busy=false;if(JSON.stringify([H,failed])!==was)o.draw();if(again)look();
   }
   const stops=()=>{
-    const p=H.plan,l=[...p.bad.map(b=>b.by?[`${esc(roundName(b.id,b.name))}: ${esc(b.by)} has ${b.k===1?'a question':`${b.k} questions`} to finish.`]:[`${esc(roundName(b.id,b.name))}: ${b.k===1?'1 question isn’t':`${b.k} questions aren’t`} finished.`,b.id]),...p.waiting.map(w=>[w.why==='empty'?`${esc(w.by||'Someone')} hasn’t written any questions yet.`:`${esc(roundName(w.id,w.name))}: ${esc(w.by||'its quizmaster')} hasn’t said it’s ready. They do that on their own Share page.`])];
+    const p=H.plan,l=[...p.bad.map(b=>b.by?[`${esc(roundName(b.id,b.name))}: ${esc(b.by)} has ${b.k===1?'a question':`${b.k} questions`} to finish.`]:[`${esc(roundName(b.id,b.name))}: ${b.k===1?'1 question isn’t':`${b.k} questions aren’t`} finished.`,b.id]),...p.waiting.map(w=>[w.why==='empty'?`${esc(w.by||'Someone')} hasn’t written any questions yet.`:`${esc(roundName(w.id,w.name))}: ${esc(w.by||'its quizmaster')} hasn’t said it’s ready. They do that on their own page Invite people.`])];
     if(!p.n&&!l.length)l.push([p.left.length?'Every question so far needs people together.':'There are no questions yet.']);
     return`<div class="sec"><h2>Not open yet</h2><p class="hint">It opens by itself when this is done:</p><ul class="pls">${l.map(([t,at])=>`<li><span>${t}</span>${at?`<button data-at="${at}">Go to it</button>`:''}</li>`).join('')}</ul></div>`;
   };

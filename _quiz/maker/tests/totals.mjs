@@ -45,14 +45,14 @@ class Evening {
   object() { if (!this.it) { this.it = new Quiz(this.ctx, { QUIZ: { idFromName: c => c, get: () => ({ bestOf: async () => [], brief: async () => ({}) }) } }); timers = timers.filter(t => t.by !== 'o'); this.trail.push([T, 'starts']); } this.last = T; return this.it; }
   doze(at) { if (this.it && !this.it.stands.size && !timers.some(t => t.by === 'o') && at - this.last >= 10000) this.it = null; }
   async does(f) { const p = Promise.resolve().then(() => f(this.object())); p.catch(e => console.error(e)); await settle(); return p; }
-  // Lets time go by
+  // Lets time go by. The clock goes on while an alarm is still being answered, since the service asks pages whether they are there and waits for what they say. The next alarm comes after that
   async pass(ms) {
     const end = T + ms; let calm = 0;
     for (;;) {
-      const t = timers.reduce((a, b) => !a || b.at < a.at ? b : a, null), alarm = this.alarm && (!t || this.alarm <= t.at) ? this.alarm : 0, at = alarm || t?.at || Infinity;
+      const t = timers.reduce((a, b) => !a || b.at < a.at ? b : a, null), alarm = this.alarm && !this.ringing && (!t || this.alarm <= t.at) ? this.alarm : 0, at = alarm || t?.at || Infinity;
       // Whatever is still being done is finished first
       if (at > end) { if (calm++) break; await settle(30); continue; } calm = 0;
-      this.doze(at); T = Math.max(T, at); if (alarm) { this.alarm = null; await this.does(o => o.alarm()); continue; }
+      this.doze(at); T = Math.max(T, at); if (alarm) { this.alarm = null; this.ringing = this.does(o => o.alarm()).catch(() => {}).finally(() => { this.ringing = null; }); await settle(); continue; }
       if (t.again) t.at = T + t.again; else unwait(t.id); if (t.by === 'o') this.last = T; try { t.by === 'o' ? t.f() : as(t.by, t.f); } catch (e) { console.error(e); } if (!t.again || t.by === 'o') await settle(8);
     }
     this.doze(end); T = end;
@@ -193,13 +193,15 @@ class Evening {
     await this.check('when the controls are opened after points were spoiled', true);
   }
 }
+// A quiz in which nothing is left to happen ends Node without a word
+let now_ = ''; process.on('exit', () => { if (now_) { console.log(`NO  ${now_}: nothing was left to happen, and the quiz wasn’t over`); process.exitCode = 1; } });
 const many = +process.argv[2] || 3, first = +process.argv[3] || 1, part = process.argv[4] || ''; let bad = 0, all = 0, answers = 0, marks = 0;
 for (const [way, wrote] of [['itself'], ['itself-two'], ['hand'], ['two'], ['itself', 'skip'], ['itself-two', 'skip'], ['itself', 'fun']]) for (const locked of [true, false]) {
   const name = `${way}, ${locked ? 'locked' : 'open'}${wrote ? { skip: ', her own questions don’t count', fun: ', she plays for fun' }[wrote] : ''}`; if (!name.includes(part)) continue; let no = 0;
   for (let seed = first; seed < first + many; seed++) {
-    const e = new Evening(way, locked, seed, wrote); all++; try { await e.play(); } catch (x) { e.bad = 'it broke: ' + String(x?.stack || x).slice(0, 700); } answers += Object.keys(e.given).length; marks += Object.keys(e.marked).length;
+    now_ = `${name}, seed ${seed}`; const e = new Evening(way, locked, seed, wrote); all++; try { await e.play(); } catch (x) { e.bad = 'it broke: ' + String(x?.stack || x).slice(0, 700); } answers += Object.keys(e.given).length; marks += Object.keys(e.marked).length;
     if (e.bad) { no++; bad++; if (no <= 3 || LOUD) console.log(`NO  ${name}, seed ${seed}: ${e.bad}`); if (LOUD) console.log(e.trail.map(([t, ...x]) => ((t - e.trail[0][0]) / 1000).toFixed(1) + ' ' + x.join(' ')).join('\n')); }
   }
   console.log(`${no ? 'NO ' : 'ok '} ${name}: ${many - no} of ${many}`);
 }
-console.log(bad ? `${bad} of ${all} FAILED` : `All ${all} right: ${answers} answers, ${marks} marks changed`); process.exit(bad ? 1 : 0);
+console.log(bad ? `${bad} of ${all} FAILED` : `All ${all} right: ${answers} answers, ${marks} marks changed`); now_ = ''; process.exit(bad ? 1 : 0);

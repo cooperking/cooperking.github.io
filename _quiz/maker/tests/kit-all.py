@@ -28,16 +28,25 @@ def page(b,url,w=1280,h=800,tv=False,signed=True):
     if tv:c.add_init_script("window.QUIZTV={n:[],nvOpen(u,a,p,n){this.n.push(u);setTimeout(()=>window.__nv({e:'picture',n}),300);setTimeout(()=>window.__nv({e:'ended',n}),3500)},nvStop(){},nvVolume(){},playing(){},keyboard(){}}")
     c.route('**/quiz-live.cooper*/**',lambda r:r.abort());c.route(re.compile('fonts.g(oogleapis|static)'),font);c.set_default_timeout(120000)
     x=c.new_page();x.on('pageerror',lambda e:print('PAGE ERROR',str(e)[:400]));x.goto(url if url.startswith('http') else B+url);x.wait_for_timeout(700);return x
+# Whether whoever has pressed Join is in: the form has gone and the service has given this page a team, or will. Or somebody has to say yes first
+IN="""()=>{const v=i=>{const e=document.getElementById(i);return!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility==='visible'},c=(location.hash.match(/[a-z0-9]{5}(?![a-z0-9])/i)||[''])[0].toUpperCase(),t=[localStorage,sessionStorage].map(s=>{try{return JSON.parse(s.getItem('quiz-team-'+c))}catch{}}).find(t=>t);
+return v('door')||/has been asked/.test(document.getElementById('wants')?.textContent)||!v('join')&&!v('sure')&&!!t&&!!(t.id||t.wait||t.watch)}"""
 def join(x,team,cam=False):
-    "Names the team and joins, with the camera or without. On a device that is known it only joins"
-    # The page asks the service whether there is such a quiz, and says that it is opening, before there is anything to press
-    x.wait_for_function("()=>['tvway','in','in2','tkeys'].some(i=>{const e=document.getElementById(i);return e?.getClientRects().length&&getComputedStyle(e).visibility==='visible'})");x.wait_for_timeout(300)
+    "Names the team and joins, with the camera or without. On a device that is known it only joins. A test stops here, with what the page shows, when nobody gets in"
+    # The page asks the service whether there is such a quiz, and says that it is opening, before there is anything to press. When the service is late the page offers to join before it asks for a name
+    see="l=>l.some(i=>{const e=document.getElementById(i);return e?.getClientRects().length&&getComputedStyle(e).visibility==='visible'})"
+    x.wait_for_function(see,arg=['tvway','in','in2','tkeys'])
+    try:x.wait_for_function(see,arg=['tvway','team','jb','tkeys'],timeout=20000)
+    except Exception:pass
+    x.wait_for_timeout(300)
     if x.locator('#tvway').is_visible():x.click('#tvway [data-w=here]');x.wait_for_timeout(200)
     if x.locator('#team').is_visible():(x.focus('#tname'),x.keyboard.type(team)) if x.evaluate("document.body.classList.contains('tv')") else x.fill('#tname',team);x.wait_for_timeout(100)
     # A television is asked how it will be used first, and joining a team that is there already is asked about
     x.click('#in2:visible' if not cam and x.locator('#in2').is_visible() else '#tkeys [data-k=done]' if x.locator('#tkeys').is_visible() else '#in',force=True);x.wait_for_timeout(300)
     if x.locator('#sure').is_visible():x.wait_for_timeout(500);x.locator('#sure .solid').click()
     x.wait_for_timeout(500)
+    try:x.wait_for_function(IN,timeout=20000)
+    except Exception:raise AssertionError(f"{team} isn’t in. The page shows: {' '.join(x.inner_text('body').split())[-400:]}") from None
     if x.locator('#call').is_visible():x.click('[data-c=on]:visible' if cam else '[data-c=second]:visible');x.wait_for_timeout(300)
 FD='/home/claude/w/d/fonts/'
 def font(r):
