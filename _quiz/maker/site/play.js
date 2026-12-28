@@ -382,12 +382,16 @@ function answer(r,q,t,now){
 }
 document.addEventListener('input',e=>{
   if('own'in e.target.dataset)return;const d=e.target.dataset,y=e.target.closest('.yin');if(y&&(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'&&!['range','checkbox','radio','file'].includes(e.target.type)))write(y.dataset.r,y.dataset.q);if(!d?.r||y)return;
-  write(d.r,d.q);answer(d.r,d.q,e.target.value);mark(e.target);nudge();backs.refresh();counted();
+  // The first letter of an answer that was finished goes at once: a quiz that runs itself goes on a moment after the last one is in
+  const new_=!F&&!half[d.r+'/'+d.q];write(d.r,d.q);answer(d.r,d.q,e.target.value,new_);mark(e.target);nudge();backs.refresh();counted();
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('.choose [data-v]');if(!b||b.closest('.yin'))return;const {r,q}=b.closest('.choose').dataset;
   answer(r,q,b.dataset.v,true);fillAll();
 });
+// A finger on the box of an answer that is in: it is being written again from then on, before the first letter
+let tapped_=0;document.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'&&e.target.closest?.('input[data-r]'))tapped_=Date.now()},true);
+document.addEventListener('focusin',e=>{const d=e.target.dataset,go=()=>{if(F||preview||!frame?.phones||document.activeElement!==e.target||Date.now()-tapped_>1200)return;const id=d.r+'/'+d.q;if(half[id]||!(my[d.r]?.[d.q]||'').trim()||!can(d.r,+d.q)||/^[fvs]-/.test(d.r))return;write(d.r,+d.q);send(d.r,+d.q);fillAll()};if(e.target.matches?.('input[data-r]')&&!QZ.pad?.isOpen())setTimeout(go)});
 document.addEventListener('focusout',e=>{const d=(e.target.closest('.yin')||e.target).dataset;if(!d?.r)return;const id=d.r+'/'+d.q;if(F&&writing[id]&&QZ.pad?.key()!==id)wrote(d.r,d.q);else if(waiting[id])send(d.r,d.q)});
 let drawn='',mineOn=false,here=false,asked1='';
 // Whether a show has the whole screen: the opening, the pretend restart, or the winners' until their names are up
@@ -729,7 +733,7 @@ function marked(d){
   for(const r in d)for(const q in d[r]){
     const a=res[r]?.[q],b=d[r][q];if(b)(res[r]||={})[q]=b;else{if(res[r])delete res[r][q];continue}
     if(!a||b[0]===null)continue;const now=told_(b),here=here_(r,q),it=here?'that one':quoted(r,q);
-    if(b[2]){if(!here)say=`${it[0]==='“'?it:`Your answer to ${it}`} has been taken as ${b[0]>=1?'right':b[0]>0?'half right':'wrong'}${b[1]>0?`: ${points(b[1])}`:''}. The quizmaster can still change that`;continue}
+    if(b[2]){if(!here)say=`${it[0]==='“'?it:`Your answer to ${it}`} has been taken as ${b[0]>=1?'right':b[0]>0?'half right':'wrong'}${b[1]>0?`: ${points(b[1])}`:''}. ${marker()?`You can still change that${run?.mark>0?`: press “${run.mark} to mark”`:''}`:'The quizmaster can still change that'}`;continue}
     if(a[0]===null){if(!here)say=now.k==='yes'?`The quizmaster has marked ${it} right${b[1]!==undefined&&b[1]!==1?`: ${points(b[1])}`:''}`:now.k==='some'?`The quizmaster has given you half for ${it}`:`The quizmaster has marked ${it}: not this time`;continue}
     if(b[0]>a[0]){say=b[0]>=1?`The quizmaster has given you ${it}${b[1]!==undefined?`: ${points(b[1])}`:''}`:`The quizmaster has given you ${b[0]===.5?'half':'some of it'} for ${it}${b[1]!==undefined?`: ${points(b[1])}`:''}`;fx='tada'}
     else if(b[0]<a[0])say=`The quizmaster has looked at ${it} again: ${b[0]>0?`${b[1]!==undefined?points(b[1]):'half right'}`:'not this time'}`;
@@ -1493,8 +1497,9 @@ function typingRoom(){
   document.documentElement.style.setProperty('--room',up?view_.height+'px':'100%');if(c.contains('kb')!==up){c.toggle('kb',up);if(!up)chatButton();if(!up&&scrollY)scrollTo(0,0)}
   if(up){if(scrollY||view_.offsetTop)scrollTo(0,0);if(!document.activeElement.closest('#sheet.one'))document.activeElement.scrollIntoView({block:'center'})}
 }
-// Safari scrolls the page by itself to show the box, also when it is in sight already, and some versions do so a moment after the keyboard has come
-const still=()=>{if(document.body.classList.contains('kb')&&(view_.offsetTop||scrollY))scrollTo(0,0)};
+// Safari scrolls the page by itself to show the box, also when it is in sight already, and some versions do so a moment after the keyboard has come, and again when it is put back. A small move hides nothing and is left alone, and a larger one is put back three times at the most for each box, so that the page and the browser don't push each other to and fro
+let pushed=0;const still=()=>{if(document.body.classList.contains('kb')&&Math.max(view_.offsetTop,scrollY)>30&&pushed<3){pushed++;scrollTo(0,0)}};
+addEventListener('focusin',()=>{pushed=0});
 if(view_&&!TV){for(const w of [view_,window]){w.addEventListener('resize',()=>{typingRoom();setTimeout(still,350)});w.addEventListener('scroll',still)}document.addEventListener('focusout',()=>setTimeout(typingRoom,250))}
 
 // ---- Remote control: arrows move between buttons or scroll, OK presses

@@ -1,13 +1,13 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='eaf63f4b0f'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='179b3310cc'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('eaf63f4b0f'));
+if(q===l.search)l.replace(to('179b3310cc'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Keeps the pages for playing on your own on the device, so that they open without a connection. Its scope is solo.html alone
-const V='solo-eaf63f4b0f',FILES=['solo.html',...['quiz.css','size.js','types.css','types-party.css','solo.css','alone.css','league.css','tv.css','tv.js','screens.js','sounds.js','effects.js','types.js','types-think.js','types-party.js','how.js','library.js','seen.js','been.js','words.js','league.js','stickers.js','solo.js','alone.js','library-all.json','days.json'].map(f=>`${f}?v=eaf63f4b0f`)];
+const V='solo-179b3310cc',FILES=['solo.html',...['quiz.css','size.js','types.css','types-party.css','solo.css','alone.css','league.css','tv.css','tv.js','screens.js','sounds.js','effects.js','types.js','types-think.js','types-party.js','how.js','library.js','seen.js','been.js','words.js','league.js','stickers.js','solo.js','alone.js','library-all.json','days.json'].map(f=>`${f}?v=179b3310cc`)];
 addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting()))});
 addEventListener('activate',e=>{e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k.startsWith('solo-')&&k!==V&&k!=='solo-fonts').map(k=>caches.delete(k)))).then(()=>clients.claim()))});
 addEventListener('fetch',e=>{
