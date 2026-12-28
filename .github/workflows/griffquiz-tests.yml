@@ -11,7 +11,7 @@ on:
         description: 'The tests, as a list: ["own.py", "tv.py 960x540", "proof going back"]'
         required: true
       patch:
-        description: "A change to _quiz/maker that isn't published yet (git diff, gzip, base64)"
+        description: "A change to _quiz/maker that isn't published yet (git diff, gzip, base64), or at:COMMIT"
         default: ""
       engine:
         description: "The browser's engine: webkit is the one that every iPhone has"
@@ -50,7 +50,13 @@ jobs:
           PATCH: ${{ inputs.patch }}
         run: |
           cp -R _quiz/maker /tmp/old
-          [ -z "$PATCH" ] || { printf %s "$PATCH" | base64 -d > "$RUNNER_TEMP/patch"; { gunzip -c < "$RUNNER_TEMP/patch" 2>/dev/null || xz -dc < "$RUNNER_TEMP/patch"; } | git apply --directory=_quiz/maker --whitespace=nowarn; }
+          # A change too large to be handed over is fetched: at:COMMIT, which has it in one file
+          case "$PATCH" in
+            "") exit 0;;
+            at:*) git fetch -q --depth 1 origin "${PATCH#at:}"; git show FETCH_HEAD:patch | base64 -d > "$RUNNER_TEMP/patch";;
+            *) printf %s "$PATCH" | base64 -d > "$RUNNER_TEMP/patch";;
+          esac
+          { gunzip -c < "$RUNNER_TEMP/patch" 2>/dev/null || xz -dc < "$RUNNER_TEMP/patch"; } | git apply --directory=_quiz/maker --whitespace=nowarn
       - name: Lay out the ground
         run: bash _quiz/maker/tests/ground/ground.sh _quiz/maker /tmp/old
       - name: Test
