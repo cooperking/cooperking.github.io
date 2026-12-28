@@ -21,7 +21,7 @@ on:
       machine:
         description: "What it runs on. WebKit on a Mac is nearer to Safari, and has calls"
         type: choice
-        options: [ubuntu-latest, macos-15]
+        options: [ubuntu-latest, macos-15, macos-26, xcode-27]
         default: ubuntu-latest
 permissions:
   contents: read
