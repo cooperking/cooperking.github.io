@@ -8131,7 +8131,10 @@ async function timerSongs(env, ctx, now) {
   if (!once && list.length && (haveToday || londonHour(now) < TIMER_FROM_HOUR)) {
     const nw = list.reduce((m, x) => (!m || x.a > m.a ? x : m), null), signed = haveToday && nw ? (await env.SOTD.get('factsSigned', 'json')) || {} : {};
     const last = Number(await env.SOTD.get('reReadAt')) || 0;
-    if (!(haveToday && nw && !signed[nw.id] && Date.now() - last > 15 * 60e3)) return list;
+    // (and overnight, before 6, while yesterday has no song yet: every 15 minutes, so one added late in the evening comes in that night,
+    // not the next morning: John, 28 Dec 2026, Oxygen added at 23:50 missed its day's notification)
+    const d = new Date(Date.parse(today + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10), noYesterday = !haveToday && !!newest && londonDay(newest) < d;
+    if (!(((haveToday && nw && !signed[nw.id]) || noYesterday) && Date.now() - last > 15 * 60e3)) return list;
     await env.SOTD.put('reReadAt', String(Date.now()));
   }
   try {
