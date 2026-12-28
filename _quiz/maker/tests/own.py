@@ -4,7 +4,7 @@ from kit import *;from mates import join
 import engine
 def go(pw,label,way,other,want):
     code,key=newquiz(title='Own answers',cams=False,after=1,intro={'on':False},interval={'on':False},win={'on':False},auto={'on':way!='me','read':3,'think':12,'tell':3},
-      rounds=[R('rnd00001','Food and drink',1,[('Where is halloumi from?','Cyprus'),('Main ingredient of hummus?','Chickpeas')],show='each')])
+      rounds=[R('rnd00001','Food and drink',1,[('Where is Paphos harbour?','Cyprus'),('Main ingredient of hummus?','Chickpeas')],show='each')])
     if other:s,o=call('POST',f'/api/masters?code={code}',{'op':'add','n':'Holly','email':''},key);print('   Holly',s) if s!=200 else None
     b=engine.launch(pw,args=CAMS);a=b.new_context(viewport={'width':1280,'height':800});a.add_init_script("try{localStorage.setItem('quiz-who','x');localStorage.setItem('quiz-maker-mine',JSON.stringify([{code:%r,key:%r}]))}catch{}"%(code,key));a.route(re.compile('fonts.g(oogleapis|static)'),lambda r:r.abort())
     run=a.new_page();run.goto(B+f'run.html#{code}-{key}');run.wait_for_timeout(1500);run.click(f'[data-way={way}]:visible') if run.locator(f'[data-way={way}]:visible').count() else None
@@ -33,7 +33,7 @@ def ok(v,t,*more):
 SHOTS=os.environ.get('SHOTS')
 def shot(x,n):
     if SHOTS:x.screenshot(path=f'{SHOTS}/own-{n}.png')
-QS=[R('rnd00001','Food and drink',1,[('Where is halloumi from?','Cyprus'),('Main ingredient of hummus?','Chickpeas'),('What is tofu made from?','Soya')],show='each',rules={'now':True}),R('rnd00002','Hers',2,[('Capital of Peru?','Lima'),('Capital of Wales?','Cardiff')],show='each',rules={'now':True})]
+QS=[R('rnd00001','Food and drink',1,[('Where is Paphos harbour?','Cyprus'),('Main ingredient of hummus?','Chickpeas'),('What is tofu made from?','Soya')],show='each',rules={'now':True}),R('rnd00002','Hers',2,[('Capital of Peru?','Lima'),('Capital of Wales?','Cardiff')],show='each',rules={'now':True})]
 def person(b,code,key,phone,h=844):
     "Somebody with the quizmaster's key in their browser, on a phone or a laptop"
     a=b.new_context(**(dict(viewport={'width':390,'height':h},is_mobile=True,has_touch=True,device_scale_factor=2) if phone else dict(viewport={'width':1280,'height':720})));a.set_default_timeout(20000)
@@ -52,7 +52,7 @@ def play_here(b,label,phone=True,others=0,holly=False):
     H=None
     if holly:H=person(b,code,hk,True);H.goto(B+'#'+code);H.wait_for_selector('#tname',state='visible');H.fill('#tname','Holly');H.click('#in',force=True);H.wait_for_timeout(600)
     x.click('#next');x.wait_for_url('**/quizzes/#'+code);x.wait_for_selector('#tname',state='visible');ok('starts as soon as you’re in' in x.inner_text('#join'),'Start goes to the players’ page and asks who is playing');shot(x,label+'-join');x.fill('#tname','John');x.click('#in',force=True)
-    if not until(x,"()=>/halloumi/.test(document.querySelector('#root').innerText)",'the first question'):return
+    if not until(x,"()=>/Paphos/.test(document.querySelector('#root').innerText)",'the first question'):return
     ok(True,'and the quiz begins');until(x,"()=>/Pause/.test(document.querySelector('#auto').innerText)",'Pause and Skip');ok(x.locator('#ctl').is_hidden() and x.locator('#ctl iframe').count()==1,'with the controls out of sight');shot(x,label+'-question')
     f=x.locator(':is(#root,#sheet) input[data-r]:visible').first;f.fill('Cyprus');f.press('Enter');until(x,"()=>[...document.querySelectorAll('.af i')].some(e=>e.textContent==='In')",'the answer is in');ok(all(e.bounding_box()['height']>=44 for e in x.locator('#auto button').all()),'the buttons are large enough to press')
     # Paused, then on

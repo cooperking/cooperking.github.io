@@ -14,10 +14,10 @@ def until(x,f,t,ms=20000):
     try:x.wait_for_function(f,timeout=ms);return True
     except Exception:ok(False,t);return False
 RR=[R('rnd00001','Cryptic clues',0,[('A hot drink that sounds like a letter','Tea'),('Going round in Italy','Rome')],open='end'),
-    R('rnd00002','Food and drink',2,[('Where is halloumi from?','Cyprus'),('Curried rice, haddock and eggs?','Kedgeree')],show='each',rules={'now':True}),
+    R('rnd00002','Food and drink',2,[('Where is Paphos harbour?','Cyprus'),('Pasta sheets, mince and cheese?','Lasagne')],show='each',rules={'now':True}),
     R('rnd00003','Holly knows best',5,[('Largest planet?','Jupiter')],show='each',rules={'now':True})]
-SAID={'Gran’s Gang':['Tea','Rome','Cyprus','Fish pie with ambition','Jupiter'],'The Robsons':['Tea','Paris','Greece','Kedgeree','The one with the hat']}
-ANSWERS=('Rome','Cyprus','Kedgeree','Jupiter','halloumi','Fish pie','the hat')
+SAID={'Gran’s Gang':['Tea','Rome','Cyprus','Fish pie with ambition','Jupiter'],'The Robsons':['Tea','Paris','Greece','Lasagne','The one with the hat']}
+ANSWERS=('Rome','Cyprus','Lasagne','Jupiter','Paphos','Fish pie','the hat')
 NEXT="()=>document.querySelector('#next').textContent.trim()";NOW="()=>document.querySelector('#now').textContent"
 OUT="()=>[...document.querySelectorAll('#after button,#after a')].filter(e=>e.offsetParent).map(e=>e.textContent.trim())"
 with sync_playwright() as pw:
@@ -64,7 +64,7 @@ with sync_playwright() as pw:
     # The end of the controls
     ok(run.evaluate(NEXT)=='See the results','the big button leads to the results');t=run.inner_text('#priv');ok('Winner: Gran’s Gang' in t and 'Make it, for the same people' in t and 'Hand it to someone else' in t and 'Start quiz again' not in t,'the end offers the next quiz, and nothing that deletes this one')
     run.keyboard.press('ArrowRight');run.wait_for_timeout(300);ok(run.locator('#resbox').is_hidden(),'one press of a key too many does nothing')
-    run.click('#next');f=run.frame_locator('#resbox iframe');f.locator('.e-won').wait_for();ok('Gran’s Gang won' in f.locator('.e-won').inner_text(),'one press puts it up and shows it');f.locator('[data-e=open]').click();t=f.locator('#ev').inner_text();ok(all(w in t for w in ('Run by Holly','Jupiter','Kedgeree','Everyone got it','Quizmasters: Ben and Holly','Awards')),'every round is on it with who ran it, and every answer');ok('ambition' not in t and 'the hat' not in t,'nothing a team said is on it before it has been asked');run.click('#r-close')
+    run.click('#next');f=run.frame_locator('#resbox iframe');f.locator('.e-won').wait_for();ok('Gran’s Gang won' in f.locator('.e-won').inner_text(),'one press puts it up and shows it');f.locator('[data-e=open]').click();t=f.locator('#ev').inner_text();ok(all(w in t for w in ('Run by Holly','Jupiter','Lasagne','Everyone got it','Quizmasters: Ben and Holly','Awards')),'every round is on it with who ran it, and every answer');ok('ambition' not in t and 'the hat' not in t,'nothing a team said is on it before it has been asked');run.click('#r-close')
     # The teams are asked
     for x in P.values():until(x,"()=>document.querySelector('.u-ask')",'asked');ok(x.evaluate(OUT).__len__()==2,'while it is asked there is nothing else to press',x.evaluate(OUT))
     g.click('[data-u=yes]');q.click('[data-u=no]');page_=call('GET','/api/quiz?code='+code,None,key)[1]['page'];link=f"evenings.html#{page_['group']}/{page_['id']}";kept=lambda:json.dumps(call('GET',f"/api/group?id={page_['group']}&ev={page_['id']}")[1],ensure_ascii=False)

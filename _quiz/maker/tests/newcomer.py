@@ -106,7 +106,7 @@ def over(x,f,code,key):
 def again(b):
     "Once more with the same questions: the scores of last time stay, and it ends where the quiz is played, or at its controls"
     # Whoever made it played along
-    r1=R('rnd00001','Food',1,[('Where is halloumi from?','Cyprus'),('What is hummus made of?','Chickpeas')],show='each');code,key=newquiz(**{**QS,'title':'Ours','plays':True,'wrote':'count','auto':{'on':True,'read':3,'think':12,'tell':4},'rounds':[r1]});x=owner(b,code,key,'Ours')
+    r1=R('rnd00001','Food',1,[('Where is Paphos harbour?','Cyprus'),('What is hummus made of?','Chickpeas')],show='each');code,key=newquiz(**{**QS,'title':'Ours','plays':True,'wrote':'count','auto':{'on':True,'read':3,'think':12,'tell':4},'rounds':[r1]});x=owner(b,code,key,'Ours')
     x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(400);x.tap('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Ann');x.tap('#in:visible');x.wait_for_function("()=>/Food/.test(document.getElementById('root').innerText)");x.tap('#auto [data-do=places]');f=next(f for f in x.frames if 'run.html' in f.url);over(x,f,code,key)
     t=replayed(x,code)
     if t:
@@ -129,7 +129,7 @@ def again(b):
     x.context.close()
 def back(b):
     "Coming back: the page that is still open when the quiz is over, the cards of one that was played twice, and one left in the middle the day before"
-    r1=R('rnd00001','Food',1,[('Where is halloumi from?','Cyprus'),('What is hummus made of?','Chickpeas')],show='each');alone={**QS,'title':'Ours','plays':True,'wrote':'count','auto':{'on':True,'read':3,'think':12,'tell':4},'rounds':[r1]};code,key=newquiz(**alone);x=owner(b,code,key,'Ours');ENDED="()=>[...document.querySelectorAll('#ended :is(a,button)')].map(e=>e.innerText.trim())"
+    r1=R('rnd00001','Food',1,[('Where is Paphos harbour?','Cyprus'),('What is hummus made of?','Chickpeas')],show='each');alone={**QS,'title':'Ours','plays':True,'wrote':'count','auto':{'on':True,'read':3,'think':12,'tell':4},'rounds':[r1]};code,key=newquiz(**alone);x=owner(b,code,key,'Ours');ENDED="()=>[...document.querySelectorAll('#ended :is(a,button)')].map(e=>e.innerText.trim())"
     def play(c,k):
         x.goto('about:blank');x.goto(B+f'run.html#{c}-{k}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(400);x.tap('#next');x.wait_for_selector(':is(#in,#in2):visible')
         if x.locator('#tname').is_visible():x.fill('#tname','Ann')

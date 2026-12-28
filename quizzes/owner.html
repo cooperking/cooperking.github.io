@@ -3,8 +3,8 @@
 <title>Quizzes: owner</title>
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="type.css?v=179b3310cc">
-<link rel="stylesheet" href="edit.css?v=179b3310cc">
+<link rel="stylesheet" href="type.css?v=b1585cc382">
+<link rel="stylesheet" href="edit.css?v=b1585cc382">
 <style>body{display:block;padding:28px max(20px,5vw)}section{max-width:760px;margin-top:30px}td:last-child{text-align:right}progress{width:100%;max-width:420px;height:18px;accent-color:#1b7a43}#fr h2+p{margin-top:4px}#fr .use+h2{margin-top:26px}#fs{font-weight:700}
 .off_{border:2px solid #17213b26;border-radius:14px;padding:12px 16px;margin-top:12px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.off_ div{flex:1 1 240px}.off_ b{display:block;font-size:20px}.off_ button{min-height:52px;padding:0 20px;font-size:18px}.off_.out{border-color:#b3261e;background:#fdeceb}.off_.out .now{font-weight:700;color:#8c1d18}#sm:empty,#wq:empty{display:none}
 #bl{list-style:none;margin:12px 0 0;padding:0}#bl li{border-top:1px solid #17213b26;padding:12px 0;overflow-wrap:anywhere}#bl b{display:block;font-size:18px}#wq{margin-top:12px}#bl small{display:block;font-size:16px;color:#4a546d}#bv{font-weight:700}</style>
@@ -22,7 +22,7 @@
 <section><h2>Quizzes</h2><table id="t"></table></section>
 </div>
 <script>window.QUIZ_HOME='https://griffquiz.com/'</script>
-<script src="screens.js?v=179b3310cc"></script>
+<script src="screens.js?v=b1585cc382"></script>
 <script>
 {
 const $=i=>document.getElementById(i),{esc,API}=QZ,auth={authorization:'Bearer '+location.hash.slice(1)};
@@ -100,7 +100,7 @@ $('ml').onclick=async e=>{
 };
 // What pages have said about themselves in thirty days, the most first. All of it comes from outside, and is shown as plain words
 const PAGE_={index:'Where a quiz is played',home:'The home page',run:'The controls',edit:'The editor',solo:'Playing on your own',friends:'Play with friends',any:'Playing any time',join:'Joining',evenings:'The results page',television:'A television',check:'Check your connection',owner:'This page',guide:'The guide',technical:'The manual'},most=(o,n=2)=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k])=>k).join(', ');
-const MINE='179b3310cc';
+const MINE='b1585cc382';
 let every=false;
 async function broke(){
   const r=await call('broke');if(r.status===404)return;if(!r.ok)throw 0;const o=await r.json(),l=Array.isArray(o?.list)?o.list:null;if(!l)return;const sum=l=>l.reduce((n,x)=>n+(+x.n||0),0),all=sum(l)+(+o.lost||0),now=l.filter(x=>x.v===MINE),day=k=>new Date(k+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short'}),times=n=>`${n.toLocaleString('en-GB')} ${n===1?'time':'times'}`;

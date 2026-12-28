@@ -27,12 +27,12 @@ def guests(b,code,names,cams=False):
     l=[]
     for n in names:g=page(b,'#'+code,390,844,signed=False);join(g,n);l.append(g)
     return l
-FOOD=[('Where is halloumi from?','Cyprus'),('What is hummus made from?','Chickpeas'),('What is tofu made from?','Soya')]
+FOOD=[('Where is Paphos harbour?','Cyprus'),('What is hummus made from?','Chickpeas'),('What is tofu made from?','Soya')]
 
 def gone(pw):
     "the only phone of whoever made it goes away after the first question, for good"
     b=engine.launch(pw,args=['--disable-gpu','--renderer-process-limit=3']);code,key=quiz('Gone',[R('rnd00001','Food',1,FOOD,show='each'),R('rnd00002','Capitals',2,[('Capital of Peru?','Lima'),('Capital of Wales?','Cardiff')],show='each')],{'read':2,'think':9,'tell':3})
-    x=maker(b,code,key);bet,owen=guests(b,code,['Bet','Owen']);begin(x);until(owen,"()=>/halloumi/.test(document.querySelector('#root').innerText)",'the first question')
+    x=maker(b,code,key);bet,owen=guests(b,code,['Bet','Owen']);begin(x);until(owen,"()=>/Paphos/.test(document.querySelector('#root').innerText)",'the first question')
     for p in (x,bet,owen):answer(p,'Cyprus')
     x.wait_for_function("()=>[...document.querySelectorAll('.af i')].some(e=>e.textContent==='In')");x.context.close();ok(True,'the phone has gone');said=0
     for t,a in [('hummus','Chickpeas'),('tofu','Soya'),('Peru','Lima'),('Wales','Cardiff')]:
@@ -47,7 +47,7 @@ def gone(pw):
 def alone(pw):
     "nobody but whoever made it, and the phone sleeps for part of it"
     b=engine.launch(pw,args=['--disable-gpu']);code,key=quiz('Alone',[R('rnd00001','Food',1,FOOD,show='each')],{'read':2,'think':8,'tell':3});x=maker(b,code,key);begin(x)
-    until(x,"()=>/halloumi/.test(document.querySelector('#root').innerText)",'the first question');t=time.time();answer(x,'Cyprus');until(x,"()=>/hummus/.test(document.querySelector('#root').innerText)",'and the next as soon as she has finished');ok(time.time()-t<6,'without waiting for the time to run out',time.time()-t)
+    until(x,"()=>/Paphos/.test(document.querySelector('#root').innerText)",'the first question');t=time.time();answer(x,'Cyprus');until(x,"()=>/hummus/.test(document.querySelector('#root').innerText)",'and the next as soon as she has finished');ok(time.time()-t<6,'without waiting for the time to run out',time.time()-t)
     x.context.set_offline(True);p=page(b,'x',500,400);p.wait_for_timeout(26000);x.context.set_offline(False);y=sync(code,key);ok(y['pos']=='rrnd00001' and y['i']==2 and y['auto'].get('alone')==1,'while her phone, the only one there is, is off the network the quiz stands still at the question she had',y['pos'],y['i'],y['auto'])
     until(x,"()=>/hummus/.test(document.querySelector('#root').innerText)&&!!document.querySelector('.af input:not([disabled])')",'she is back: the same question, and she can still answer it',15000);until(x,"()=>/Final leaderboard/.test(document.querySelector('#root').innerText)",'and it goes on by itself to the end, with nothing pressed',90000);ok(re.search(r'Ivy\s+1\b',says(x)),'with her one point',says(x));b.close()
 
@@ -59,7 +59,7 @@ def holding(pw):
     x.click('#auto [data-do=pause]');until(owen,"()=>/The quiz goes on/.test(document.querySelector('#u-say')?.innerText)&&+document.querySelector('#clock b').textContent>20",'and that it goes on, with the time that was left')
     for p in (x,bet,owen):answer(p,'Cyprus')
     kit.locator(BOX).first.press_sequentially('Gree');until(bet,"()=>/Kit is still writing/.test(document.querySelector('#clock').innerText)",'those who have finished hear who is still writing');ok(kit.locator('#goon:visible').count()==0 and bet.locator('#goon:visible').count()==1,'and only they can go on');ok(bet.locator('#goon').bounding_box()['height']>=44,'the button is large enough');shot(bet,'writing')
-    bet.click('#goon');bet.wait_for_timeout(1200);ok('halloumi' in says(bet),'one of three isn’t enough');owen.click('#goon');until(bet,"()=>/hummus/.test(document.querySelector('#root').innerText)",'most of them are',6000)
+    bet.click('#goon');bet.wait_for_timeout(1200);ok('Paphos' in says(bet),'one of three isn’t enough');owen.click('#goon');until(bet,"()=>/hummus/.test(document.querySelector('#root').innerText)",'most of them are',6000)
     y=sync(code,key);a=call('GET',f'/api/quiz?code={code}',None,key)[1];ok(y['i']==2,'and the quiz is one question on',y['i']);x.click('#auto [data-do=skip]');until(bet,"()=>/tofu/.test(document.querySelector('#root').innerText)",'Skip is hers alone and at once',5000);b.close()
 
 def near(pw):
@@ -89,7 +89,7 @@ def voice(pw):
     "a page that reads aloud is waited for, and no longer than it takes"
     b=engine.launch(pw,args=['--disable-gpu']);r=R('rnd00001','Food',1,FOOD,show='each');r['rules']={'now':True};r['q'][0]['n']='They say it squeaks.';code,key=quiz('Aloud',[r],{'read':1,'think':4,'tell':1})
     c=b.new_context(viewport={'width':1200,'height':800});c.add_init_script(VOICE+";try{localStorage.setItem('quiz-who','x');localStorage.setItem('quiz-aloud','1')}catch{}");m=c.new_page();m.goto(B+f'run.html#{code}-{key}');m.click('[data-way=self]:visible');owen,=guests(b,code,['Owen']);m.click('#next')
-    at=lambda t,n=30000:until(owen,"t=>document.querySelector('#root').innerText.includes(t)",t,n,t) and time.time();at('halloumi');answer(owen,'Cyprus');s=at('Cyprus');e=at('hummus')
+    at=lambda t,n=30000:until(owen,"t=>document.querySelector('#root').innerText.includes(t)",t,n,t) and time.time();at('Paphos');answer(owen,'Cyprus');s=at('Cyprus');e=at('hummus')
     ok(5<e-s<9,'the answer stays while it is read out, which takes five seconds',round(e-s,1));said=m.evaluate('said.map(x=>x[0])');ok(any('squeaks' in t for t in said),'with its note',said)
     m.click('#pause');owen.wait_for_timeout(6500);n=len(m.evaluate('said'));ok('hummus' in says(owen),'paused, the voice waits as well');m.click('#pause');ok(n==len(m.evaluate('said')),'and says nothing twice');s=time.time();m.wait_for_timeout(1500);m.context.close();at('tofu',60000);ok(time.time()-s<30,'a page that goes while it reads holds nothing up for long',round(time.time()-s,1));b.close()
 
@@ -97,7 +97,7 @@ def shows(pw):
     "the opening and the winners' show, on the screens, with nobody at the controls"
     b=engine.launch(pw,args=['--disable-gpu','--renderer-process-limit=3']);code,key=quiz('Shows',[R('rnd00001','Food',1,FOOD[:1],show='each')],{'read':1,'think':8,'tell':1},intro={'on':True,'short':True},win={'on':True});x=maker(b,code,key);bet,owen=guests(b,code,['Bet','Owen']);begin(x);x.context.close();s=time.time()
     k=lambda:(call('GET',f'/api/quiz?code={code}',None,key)[1]['sync']);ok(k()['pos']!='rrnd00001','the opening show comes first',k()['pos']);owen.wait_for_timeout(4000);shot(owen,'opening')
-    until(owen,"()=>/halloumi/.test(document.querySelector('#root').innerText)",'the first question comes when it is over',100000);ok(12<time.time()-s<28,'which is sixteen seconds long',round(time.time()-s,1));answer(owen,'Cyprus');answer(bet,'Greece');until(owen,"()=>/Owen/.test(document.querySelector('#show .champ')?.innerText)",'the winners’ show',60000);owen.wait_for_timeout(3000);shot(owen,'winners')
+    until(owen,"()=>/Paphos/.test(document.querySelector('#root').innerText)",'the first question comes when it is over',100000);ok(12<time.time()-s<28,'which is sixteen seconds long',round(time.time()-s,1));answer(owen,'Cyprus');answer(bet,'Greece');until(owen,"()=>/Owen/.test(document.querySelector('#show .champ')?.innerText)",'the winners’ show',60000);owen.wait_for_timeout(3000);shot(owen,'winners')
     until(owen,"()=>/Final leaderboard/.test(document.querySelector('#root').innerText)",'and the last leaderboard',60000);b.close()
 
 def clip(pw):
@@ -109,7 +109,7 @@ def clip(pw):
     x=maker(b,code,key);bet,owen=guests(b,code,['Bet','Owen']);begin(x);x.context.close();on=off=0;t=time.time()
     while time.time()-t<60 and not off:
         c=sync(code,key).get('clipAt') or 0
-        if c>0 and not on:on=time.time();ok(owen.evaluate("()=>/halloumi/.test(document.querySelector('#root').innerText)"),'the question is up while it plays')
+        if c>0 and not on:on=time.time();ok(owen.evaluate("()=>/Paphos/.test(document.querySelector('#root').innerText)"),'the question is up while it plays')
         if c<0:off=time.time()
         time.sleep(.2)
     ok(on and off and 5<off-on<9.5,'six seconds of sound, and no wait after it',round(off-on,1));until(owen,"()=>!!document.querySelector('.af input:not([disabled])')",'and it can be answered');answer(owen,'Cyprus');answer(bet,'Cyprus');until(owen,"()=>/hummus/.test(document.querySelector('#root').innerText)",'and on it goes',20000);b.close()
@@ -120,7 +120,7 @@ def deaf(pw):
     # Every answer that comes to this page on its own is dropped
     c.add_init_script("try{localStorage.setItem('quiz-who','x')}catch{};(()=>{const W=WebSocket;window.WebSocket=class extends W{set onmessage(f){super.onmessage=f&&(e=>{if(typeof e.data==='string'&&e.data.startsWith('{\"ans\"')){window.dropped=(window.dropped||0)+1;return}f(e)})}}})()");c.route(re.compile('fonts.g(oogleapis|static)'),lambda r:r.abort());m=c.new_page();m.goto(B+f'run.html#{code}-{key}');m.wait_for_function("()=>/on/.test(document.querySelector('#st')?.className)")
     bet,owen=guests(b,code,['Bet','Owen']);m.wait_for_timeout(500);m.click('#next');m.wait_for_timeout(600);m.click('#next')
-    for t,a in [('halloumi','Cyprus'),('hummus','Chickpeas')]:
+    for t,a in [('Paphos','Cyprus'),('hummus','Chickpeas')]:
         for p in (bet,owen):until(p,"t=>document.querySelector('#root').innerText.includes(t)&&!!document.querySelector('.af input:not([disabled])')",t,20000,t);answer(p,a)
         m.wait_for_timeout(1200);m.click('#next');m.wait_for_timeout(700)
         if m.locator('#dlg[open] #no').count():m.click('#dlg #no');m.wait_for_timeout(500)
@@ -136,7 +136,7 @@ def cameras(pw):
     b=engine.launch(pw,args=CAMS);engine.needs(b,'calls');code,key=quiz('On camera',[R('rnd00001','Food',1,FOOD[:2],show='each')],{'read':2,'think':10,'tell':3},cams=True,talk={'team':True});x=maker(b,code,key,True)
     g=[]
     for n in ('Bet','Owen'):p=page(b,'#'+code,700,900,signed=False);p.context.grant_permissions(['camera','microphone']);join(p,n,cam=True) if 'cam' in join.__code__.co_varnames else (p.wait_for_selector('#tname'),p.fill('#tname',n),p.click('#in'));g.append(p)
-    bet,owen=g;begin(x);until(bet,"()=>document.querySelectorAll('.face').length>=2",'everyone is on the call',40000);until(owen,"()=>/halloumi/.test(document.querySelector('#root').innerText)",'the first question')
+    bet,owen=g;begin(x);until(bet,"()=>document.querySelectorAll('.face').length>=2",'everyone is on the call',40000);until(owen,"()=>/Paphos/.test(document.querySelector('#root').innerText)",'the first question')
     talk=lambda:owen.locator('.face.apart').count()>0;x.context.close()
     ok(talk() or owen.wait_for_timeout(2500) is None and talk(),'team talk is on while the question can be answered');shot(owen,'cameras')
     for p in g:answer(p,'Cyprus')

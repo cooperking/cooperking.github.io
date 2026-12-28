@@ -13,8 +13,8 @@ R=lambda id,name,c,q,**k:{'id':id,'name':name,'c':c,'art':c,'show':'theme','ask'
 SAMPLE={'v':1,'title':'New Year Quiz 2027','theme':'christmas','me':'Alex','answers':'phones','cams':True,'after':2,
  'intro':{'on':True,'quiet':[],'names':['The Hills,','and friends'],'late':'','top':'New Year','word':'QUIZ','year':'2027','n':'3','what':'pies','end':'Good luck!'},
  'interval':{'on':True,'after':0,'title':'Mince pies','mins':5,'pic':'tea','lines':['Come on!','{Time} means {time}!']},'prank':{'on':False},'win':{'on':True},
- 'rounds':[R('rnd00001','Late puzzles',0,[('Another way more','Rome'),('Multiplying by two','Dublin')],late=True),
-  R('rnd00002','Food and drink',1,[('Where is halloumi from?','Cyprus'),('What is the dish of curried rice, haddock and eggs?','Kedgeree'),('Main ingredient of hummus?','Chickpeas')],bonus={'t':'Name the film','a':'Unforgiven','n':'1992'}),
+ 'rounds':[R('rnd00001','Late puzzles',0,[('Capital of Italy','Rome'),('Capital of Ireland','Dublin')],late=True),
+  R('rnd00002','Food and drink',1,[('Where is Paphos harbour?','Cyprus'),('What is the dish of pasta sheets, mince and cheese?','Lasagne'),('Main ingredient of hummus?','Chickpeas')],bonus={'t':'Name the film','a':'Casablanca','n':'1942'}),
   R('rnd00003','One by one',5,[('Capital of Peru?','Lima',['Quito','Lima','Bogotá','La Paz']),('Largest planet?','Jupiter')],show='each'),
   R('rnd00004','Rivers of Wales',7,[('Longest river in Wales?','Towy'),('Which river runs through Cardiff?','Taff')])]}
 def newquiz(**over):

@@ -16,7 +16,7 @@ def shot(n,**l):
     if SHOTS:
         for k,x in l.items():x.screenshot(path=f'{SHOTS}/{n}-{k}.jpg',type='jpeg',quality=70)
 ORD={'t':'Put these in order, first to last','n':'','p':1,'y':'order','x':{'l':[{'t':'Alpha'},{'t':'Beta'},{'t':'Gamma'}],'top':'First','end':'Last','part':''}}
-def cryptic(**k):return R('rnd00001','Cryptic capitals',0,[('Another way more','ZROME'),('Multiplying by two','ZDUBLIN'),('Cook a bird, we hear','ZCAIRO'),('Which is a capital?','ZLIMA',['Quito Road','ZLIMA','Nice','Milan'])],**{'open':'end','late':True,**k})
+def cryptic(**k):return R('rnd00001','Cryptic villages',0,[('Capital of Italy','ZROME'),('Capital of Ireland','ZDUBLIN'),('Cook a bird, we hear','ZCAIRO'),('Which is a capital?','ZLIMA',['Quito Road','ZLIMA','Nice','Milan'])],**{'open':'end','late':True,**k})
 def plain_(n=2,id='rnd00002',name='Food',**k):return R(id,name,1,[(f'{name} question {i+1}',f'Z{name.upper()}{i+1}') for i in range(n)],**k)
 BASE=dict(cams=False,intro={'on':False},interval={'on':False},win={'on':False},after=1)
 _page=page
@@ -55,10 +55,10 @@ def the_first_quiz(b):
     until(run,'2. Food');nxt(run);run.wait_for_timeout(300)
     ok(lambda:btn(P)=='3 to finish',lambda:f'one marked and three blank: {btn(P)}');ok(lambda:'Cryptic' in run.inner_text('#still'),'the controls say what is still open')
     P.reload();P.wait_for_timeout(900);join(P,'Smiths');ok(lambda:btn(P)=='3 to finish',lambda:f'after a reload: {btn(P)}')
-    P.click('#mya');P.wait_for_timeout(400);t=lambda:P.inner_text('#ms');ok(lambda:'Multiplying by two' in t() and 'Which is a capital?' in t() and P.locator('.bk-a input').input_value()=='zrome','every question and answer is there after a reload')
+    P.click('#mya');P.wait_for_timeout(400);t=lambda:P.inner_text('#ms');ok(lambda:'Capital of Ireland' in t() and 'Which is a capital?' in t() and P.locator('.bk-a input').input_value()=='zrome','every question and answer is there after a reload')
     shot('list',phone=P);ok(lambda:'Food question' not in t(),'the questions being read out are not shown early')
-    P.locator('.bk-row',has_text='Multiplying').click();P.locator('.bk-a input').fill('dublin?');P.wait_for_timeout(500)
-    Q.click('#mya');Q.wait_for_timeout(300);ok(lambda:'dublin?' in Q.inner_text('#ms'),'the other device sees it');Q.locator('.bk-row',has_text='Multiplying').click();Q.locator('.bk-a input').fill('zdublin');P.wait_for_timeout(700)
+    P.locator('.bk-row',has_text='Ireland').click();P.locator('.bk-a input').fill('dublin?');P.wait_for_timeout(500)
+    Q.click('#mya');Q.wait_for_timeout(300);ok(lambda:'dublin?' in Q.inner_text('#ms'),'the other device sees it');Q.locator('.bk-row',has_text='Ireland').click();Q.locator('.bk-a input').fill('zdublin');P.wait_for_timeout(700)
     ok(lambda:P.locator('.bk-a input').input_value()=='zdublin' or P.evaluate("document.activeElement.tagName")=='INPUT','a change on one device reaches the other')
     P.press('.bk-a input','Enter');P.wait_for_timeout(300);ok(lambda:'Cook a bird' in P.inner_text('.card_'),'Enter goes to the next one to finish');P.locator('.bk-a input').fill('typing');nxt(run);P.wait_for_timeout(300)
     ok(lambda:'has moved on' in P.inner_text('.bk-now') and P.locator('.bk-a input').input_value()=='typing','the quiz moving on is announced and the typing stays');shot('moved',phone=P,laptop=Q)
@@ -133,7 +133,7 @@ def television(b):
             if t.evaluate("s=>!!document.activeElement.closest(s)",sel):return True
             t.keyboard.press(k);t.wait_for_timeout(120)
         return False
-    ok(lambda:to('#mya'),'the remote reaches it');t.keyboard.press('Enter');t.wait_for_timeout(400);shot('tv',tv=t,watch=w);ok(lambda:t.locator('#pad.over').is_visible() and t.evaluate("!!document.activeElement.closest('#pad')"),'the first one is ready to type in');t.keyboard.type('zrome');t.keyboard.press('Enter');t.wait_for_timeout(400);ok(lambda:'Multiplying' in t.inner_text('.card_') and t.locator('#pad').is_visible(),'and the next');t.keyboard.press('Escape');t.wait_for_timeout(300)
+    ok(lambda:to('#mya'),'the remote reaches it');t.keyboard.press('Enter');t.wait_for_timeout(400);shot('tv',tv=t,watch=w);ok(lambda:t.locator('#pad.over').is_visible() and t.evaluate("!!document.activeElement.closest('#pad')"),'the first one is ready to type in');t.keyboard.type('zrome');t.keyboard.press('Enter');t.wait_for_timeout(400);ok(lambda:'Ireland' in t.inner_text('.card_') and t.locator('#pad').is_visible(),'and the next');t.keyboard.press('Escape');t.wait_for_timeout(300)
     for _ in range(12):
         if t.evaluate("!!document.activeElement.closest('.bk-row')&&document.activeElement.textContent.includes('Put these')"):break
         t.keyboard.press('ArrowDown');t.wait_for_timeout(120)

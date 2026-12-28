@@ -14,16 +14,16 @@ Object.defineProperty(window,'visualViewport',{configurable:true,get:()=>v});con
 SEE="""()=>{const up=visualViewport.offsetTop,bot=up+visualViewport.height,a=document.activeElement,b=a.getBoundingClientRect(),at=(x,y)=>document.elementFromPoint(x,y),w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),o=[];let n;while(n=w.nextNode()){const t=n.data.trim(),e=n.parentElement;if(!t||/SCRIPT|STYLE/.test(e.tagName)||getComputedStyle(e).visibility==='hidden')continue;const r=document.createRange();r.selectNodeContents(n);const c=r.getClientRects()[0];if(!c||c.top<up-6||c.bottom<2||c.top>bot-4||c.right<=0||c.left>=innerWidth)continue;const h=at(Math.max(1,Math.min(innerWidth-2,c.left+c.width/2)),Math.max(1,Math.min(bot-2,c.top+c.height/2)));if(h&&(e.contains(h)||h.contains(e)&&h!==document.body&&h!==document.documentElement))o.push(t)}
 const h=at(b.left+b.width/2,b.top+b.height/2);return{kb:!!window.__kb,box:a.matches('input,textarea'),top:Math.round(b.top),bottom:Math.round(b.bottom),up,bot,open:!!h&&(h===a||a.contains(h)||h.contains(a)&&h!==document.body),words:o.join(' ')}}"""
 Q=[('Which town is called the lungs of London by its council?','Croydon'),('What is the longest river in Wales?','Towy'),('Which planet is the largest?','Jupiter'),('Who wrote Emma?','Jane Austen')]
-long='In Greek mythology, if nectar is the drink of the gods of Mount Olympus, what is the name of the food that they eat with it at their feasts?'
+long='In an old Welsh tale a red dragon fought a white one under a hill every night: what is the name of the boy who told the king why his walls fell?'
 q=lambda y,t,a,x={}:{'t':t,'a':a,'n':'','p':1,'y':y,'x':x}
 PIC={'k':'yt','id':'dQw4w9WgXcQ'}
 ROUNDS={
- 'one question at a time':(R('rnd00001','Rivers',1,[(long,'Ambrosia'),*Q],show='each'),'ambrosia|nectar|food'),
+ 'one question at a time':(R('rnd00001','Rivers',1,[(long,'Merlin'),*Q],show='each'),'merlin|dragon|walls'),
  'all on one screen':(R('rnd00001','Cryptic',2,Q,eg=[],late=True),'river|planet|Emma|Croydon|lungs'),
  'one after another, then all of them':(R('rnd00001','Food',3,Q),'river|planet|Emma|lungs|Round 1'),
  'numbers':({**R('rnd00001','How many',4,[],show='each'),'q':[q('number','How many steps are there to the top of the Eiffel Tower, if you walk?','1665',{'n':'1665','win':'close','by':0,'unit':'steps'})]},'steps|Eiffel'),
  'a list':({**R('rnd00001','Lists',5,[],show='each'),'q':[q('list','Name the planets of the solar system that are nearer to the Sun than Jupiter','',{'l':['Mercury','Venus','Earth','Mars'],'n':4})]},'planets|Jupiter|Sun'),
- 'the bonus question':({**R('rnd00001','Bonus',6,Q[:1]),'bonus':{'t':'Name the film','a':'Unforgiven','n':'1992'}},'film|lungs|Round 1'),
+ 'the bonus question':({**R('rnd00001','Bonus',6,Q[:1]),'bonus':{'t':'Name the film','a':'Casablanca','n':'1942'}},'film|lungs|Round 1'),
 }
 def play(b,name,cams,w,h,kb,shorter=False):
     r,want=ROUNDS[name];code,key=newquiz(title='Keys',me='John',cams=True,sides='people',plays=True,wrote='count',auto={'on':True,'read':1,'think':60,'tell':3},intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},rounds=[r])

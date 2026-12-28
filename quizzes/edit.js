@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='179b3310cc'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='b1585cc382'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('179b3310cc'));
+if(q===l.search)l.replace(to('b1585cc382'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The editor: the quiz's settings, rounds and questions, saved as they're changed
@@ -1023,7 +1023,7 @@ function asKind(q,id){
   if(safe(()=>k.check?.(y)||[],['']).length)return q;y.a=safe(()=>k.words(y),q.a);return y;
 }
 function pasteList(r,text=''){
-  dialog(`<h2>Paste in a list</h2><p class="hint">Put each question on its own line, with its answer after it or on the line below. Lists from a message, a document or a spreadsheet work.</p><details class="hint"><summary>Multiple choice${main?', or several rounds':''}</summary>Start the options with a), b) and c), and put a star after the right one.${main?' A line such as “Round 2: Food” starts another round.':''}</details><div class="f" style="margin-top:10px"><textarea id="pt" rows="8" aria-label="Questions" placeholder="Where does halloumi come from? Cyprus&#10;What is the capital of Peru?&#10;a) Quito&#10;b) Lima *&#10;c) Bogotá"></textarea></div><div id="pr"></div><div class="row"><button id="pok" class="solid" disabled>Add them</button><button id="pfb">Open a file</button><input id="pf" type="file" accept=".csv,.tsv,.txt,.md,text/csv,text/plain" hidden><button data-close>Cancel</button></div>`,()=>{
+  dialog(`<h2>Paste in a list</h2><p class="hint">Put each question on its own line, with its answer after it or on the line below. Lists from a message, a document or a spreadsheet work.</p><details class="hint"><summary>Multiple choice${main?', or several rounds':''}</summary>Start the options with a), b) and c), and put a star after the right one.${main?' A line such as “Round 2: Food” starts another round.':''}</details><div class="f" style="margin-top:10px"><textarea id="pt" rows="8" aria-label="Questions" placeholder="Where does paella come from? Spain&#10;What is the capital of Peru?&#10;a) Quito&#10;b) Lima *&#10;c) Bogotá"></textarea></div><div id="pr"></div><div class="row"><button id="pok" class="solid" disabled>Add them</button><button id="pfb">Open a file</button><input id="pf" type="file" accept=".csv,.tsv,.txt,.md,text/csv,text/plain" hidden><button data-close>Cancel</button></div>`,()=>{
     let l=[];$('pt').value=text;$('pt').focus();$('pfb').onclick=()=>$('pf').click();$('pf').onchange=async()=>{const f=$('pf').files[0];if(f&&f.size<3e6){$('pt').value=await f.text();$('pt').oninput()}};
     const right=q=>{const c=M.choices(q);return c?`${c.l.map((x,i)=>i===c.i?`<b>${esc(x)}</b>`:esc(x)).join(', ')}${c.i<0?'<br><span class="del">Choose the right one after adding it</span>':''}`:q.a?`<b>${esc(q.a)}</b>`:'<span class="del">No answer</span>'};
     ($('pt').oninput=()=>{
@@ -1140,7 +1140,7 @@ function pickMedia(p,key,want){
         try{
           let m;
           try{
-            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=179b3310cc';s.onload=y;s.onerror=n;document.head.append(s)});
+            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=b1585cc382';s.onload=y;s.onerror=n;document.head.append(s)});
             const blob=await QuizCut(file,k,from,len,p=>say(`Cutting out the piece: ${Math.round(p*100)}%`));say('Adding it…');m={k,id:await upload(blob)};
           }catch(x){
             // A browser that can't cut it: the whole file goes in, and only the piece is played

@@ -10,7 +10,7 @@ def ok(v,t,*m):
 SIZES=[(390,664),(360,640),(375,553)]
 SEE="""()=>{const h=document.querySelector('#root .q h2'),q=h?.closest('.q'),r=e=>{const b=e.getBoundingClientRect();return[Math.round(b.top),Math.round(b.bottom)]},i=[...document.querySelectorAll(':is(#sheet,#root) input[data-r]')].find(x=>x.offsetParent);if(!h||!i)return{ok:false,why:'no question or no box'};const a=r(h),b=r(q),c=r(i),d=r(document.querySelector('#root')),m=document.elementFromPoint(innerWidth/2,(a[0]+a[1])/2),z=parseFloat(getComputedStyle(h).fontSize),n=q.querySelector('.n')?.getBoundingClientRect(),t=h.getBoundingClientRect();
 return{ok:a[0]>=Math.max(b[0],d[0])-1&&a[1]<=Math.min(b[1],d[1])+1&&z>=17&&!!m&&q.contains(m)&&c[1]<=innerHeight&&!(n&&n.width&&n.left<t.right&&n.right>t.left&&n.top<t.bottom-2&&n.bottom>t.top+2),words:a,question:b,box:c,size:z,faces:document.querySelector('#faces').offsetHeight,n:document.querySelectorAll('#faces .face').length,foot:document.querySelector('#strip').offsetHeight}}"""
-SHORT='What is the longest river in Wales?';LONG='In Greek mythology, if nectar is the drink of the gods of Mount Olympus, what is the name of the food that they eat with it at their feasts?'
+SHORT='What is the longest river in Wales?';LONG='In an old Welsh tale a red dragon fought a white one under a hill every night: what is the name of the boy who told the king why his walls fell?'
 def phone(b,mine=None):
     c=b.new_context(viewport={'width':390,'height':664},is_mobile=True,has_touch=True,device_scale_factor=2);c.set_default_timeout(30000);c.route(re.compile('fonts.g(oogleapis|static)'),font);mine and c.add_init_script("try{localStorage.setItem('quiz-who','x')}catch{}");x=c.new_page();x.on('pageerror',lambda e:'ResizeObserver loop' in str(e) or ok(False,f'an error in the page: {e}'));return x
 def look(x,who,n,which):
@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     b=engine.launch(pw,args=CAMS)
     # Safari's engine on Linux has no call, so whoever made the quiz is alone there
     for people in(1,)if os.environ.get('ENGINE')=='webkit'and sys.platform=='linux'else(1,2,4):
-        code,key=newquiz(title='Words',me='Alex',cams=True,plays=True,wrote='count',how=False,after=9,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':True,'read':1,'think':600,'tell':600},rounds=[R('rnd00001','Rivers and gods',1,[(SHORT,'Towy'),(LONG,'Ambrosia')],show='each')])
+        code,key=newquiz(title='Words',me='Alex',cams=True,plays=True,wrote='count',how=False,after=9,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':True,'read':1,'think':600,'tell':600},rounds=[R('rnd00001','Rivers and tales',1,[(SHORT,'Towy'),(LONG,'Merlin')],show='each')])
         x=phone(b,1);x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(500);G=[]
         # Whoever comes after the first question has no camera until a yes, so the guests are there before it
         for n in['Ann','Bob','Cat'][:people-1]:g=phone(b);g.goto(B+'#'+code);join(g,n,True);G.append(g)
@@ -35,9 +35,9 @@ with sync_playwright() as pw:
         look(x,'the maker',people,'a short question')
         if G:look(G[0],'a guest',people,'a short question')
         x.tap('#auto [data-do=skip]');x.wait_for_timeout(1200)
-        if 'nectar' not in x.inner_text('#root'):x.tap('#auto [data-do=skip]')
-        x.wait_for_function("()=>/nectar/.test(document.querySelector('#root').innerText)");look(x,'the maker',people,'a long one')
-        if G:G[0].wait_for_function("()=>/nectar/.test(document.querySelector('#root').innerText)");look(G[0],'a guest',people,'a long one')
+        if 'dragon' not in x.inner_text('#root'):x.tap('#auto [data-do=skip]')
+        x.wait_for_function("()=>/dragon/.test(document.querySelector('#root').innerText)");look(x,'the maker',people,'a long one')
+        if G:G[0].wait_for_function("()=>/dragon/.test(document.querySelector('#root').innerText)");look(G[0],'a guest',people,'a long one')
         for y in[x,*G]:y.context.close()
     b.close()
 print('NOT RIGHT: '+'; '.join(bad) if bad else 'All right');sys.exit(bool(bad))

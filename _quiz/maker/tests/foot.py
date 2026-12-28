@@ -15,7 +15,7 @@ SEE="""()=>[...document.querySelectorAll('#strip button')].filter(b=>b.offsetWid
 MORE="""()=>[...document.querySelectorAll('#menu button')].filter(b=>!b.hidden).map(b=>b.innerText.trim())"""
 def start(b,way):
     code,key=newquiz(title='Two rows',me='Alex',cams=True,plays=True,wrote='count',how=False,after=9,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':way!='me','read':2,'think':60,'tell':60},
-      rounds=[R('rnd00001','Cryptic capitals of the world',1,[(f'Riddle {i}','Rome') for i in range(8)],late=True),R('rnd00002','Food and drink',2,[('Which country is halloumi from?','Cyprus'),('What is the main ingredient of hummus?','Chickpeas')],show='each',bonus={'t':'Name the film','a':'Unforgiven','n':''}),R('rnd00003','Rivers',3,[('What is the longest river in Wales?','Towy'),('Which river runs through Cardiff?','Taff')],show='each')])
+      rounds=[R('rnd00001','Cryptic villages of the world',1,[(f'Riddle {i}','Rome') for i in range(8)],late=True),R('rnd00002','Food and drink',2,[('Which country is Paphos in now?','Cyprus'),('What is the main ingredient of hummus?','Chickpeas')],show='each',bonus={'t':'Name the film','a':'Casablanca','n':''}),R('rnd00003','Rivers',3,[('What is the longest river in Wales?','Towy'),('Which river runs through Cardiff?','Taff')],show='each')])
     c=b.new_context(viewport={'width':W,'height':H},is_mobile=True,has_touch=True,device_scale_factor=2);c.set_default_timeout(30000);c.add_init_script(KEYS%(H//2,0));WIDE and c.add_init_script("document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='#strip button{letter-spacing:.5px!important}';document.head.append(s)})");c.add_init_script("try{localStorage.setItem('quiz-who','x');localStorage.setItem('quiz-maker-mine',JSON.stringify([{code:%r,key:%r}]))}catch{}"%(code,key));c.route(re.compile('fonts.g(oogleapis|static)'),font);x=c.new_page();x.on('pageerror',lambda e:ok(False,f'an error in the page: {e}'))
     if way=='me':x.goto(B+'#'+code)
     else:x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(500);x.tap('#next')
@@ -48,7 +48,7 @@ def play(b,way):
     if hand:x.wait_for_selector('#qm',state='visible')
     way_=['Controls'] if hand else ['Back','Pause','Next','Go to']
     on('Riddle 3');typed(x,'Rome');looked(x,say+'a list',[*EVERY,*way_])
-    on('halloumi');typed(x,'Bananas');s=looked(x,say+'questions to finish',[*EVERY,*way_,'to finish']);ok(any('to finish' in t for t in s),say+'7 to finish is in the foot itself',s)
+    on('Paphos');typed(x,'Bananas');s=looked(x,say+'questions to finish',[*EVERY,*way_,'to finish']);ok(any('to finish' in t for t in s),say+'7 to finish is in the foot itself',s)
     on('Name the film');looked(x,say+'the bonus question',[*EVERY,*way_,'to finish'])
     if not hand:
         ON="()=>[...document.querySelectorAll('button')].filter(b=>b.offsetWidth&&b.innerText.trim()==='Carry on').map(b=>b.id||b.parentNode.id)"
