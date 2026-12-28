@@ -10,7 +10,7 @@ const NEAR = 6000, RESCUE = 2500;
 export class Self {
   // o: the quiz's object. ws: these controls, as one of its links
   constructor(o) {
-    this.o = o; this.out = []; this.c = null; this.busy = null; this.more = false; this.timer = 0; this.until = 0; this.gone = false; this.ready = false; this.early = [];
+    this.o = o; this.out = []; this.c = null; this.busy = null; this.more = false; this.timer = 0; this.until = 0; this.at = 0; this.gone = false; this.ready = false; this.early = [];
     this.ws = { readyState: 1, deserializeAttachment: () => ({ host: true, role: '*' }), serializeAttachment() {}, send: t => this.hear(t), close() {} };
   }
   async open() {
@@ -42,7 +42,7 @@ export class Self {
   step() {
     return this.busy ||= (async () => {
       let at = Infinity;
-      try { do { this.more = false; await null; at = this.c.tick(); this.more = false; await this.done(); } while (this.more && !this.gone); }
+      try { do { this.more = false; await this.o.seen(!(this.at > Date.now() + 50)); at = this.at = this.c.tick(); this.more = false; await this.done(); } while (this.more && !this.gone); }
       catch (e) { console.error(e); this.busy = null; if (this === this.o.self) await this.o.fell(); return; }
       this.busy = null; if (this === this.o.self) { this.o.falls = 0; await this.o.stepAt(at); }
     })();

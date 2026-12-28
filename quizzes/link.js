@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='76e1e96a13'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='2621889712'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('76e1e96a13'));
+if(q===l.search)l.replace(to('2621889712'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The live link between a page and its quiz. QuizLink(api,code) is used like a WebSocket: onopen, onmessage, onclose, send, close, readyState.
@@ -22,9 +22,11 @@ function QuizLink(api,code,only=''){
   const later=(f,ms)=>{const t=setTimeout(()=>{timers.delete(t);if(!over)f()},ms);timers.add(t);return t};
   const post=(o,signal,more)=>fetch(url,{method:'POST',body:JSON.stringify(o),signal,cache:'no-store',...more});
   // An error in the page is the page's own, and doesn't stop the link
-  const safe=f=>{try{f()}catch(e){setTimeout(()=>{throw e})}},hear=t=>{if(!over&&L.readyState===1)safe(()=>L.onmessage?.({data:t}))};
-  const begin=way=>{L.way=way;heard=now();if(L.readyState)return;L.readyState=1;opened=now();safe(()=>L.onopen?.({}))};
-  function finish(){over=true;timers.forEach(clearTimeout);clearInterval(clock);removeEventListener('pagehide',leave);removeEventListener('pageshow',back);removeEventListener('online',look);navigator.connection?.removeEventListener?.('change',look);unrest();for(const w of [...tries,...movers])shut(w);tries.clear();movers.clear()}
+  const safe=f=>{try{f()}catch(e){setTimeout(()=>{throw e})}},hear=t=>{if(over||L.readyState!==1)return;if(t==='{"there":1}')return hid(true);safe(()=>L.onmessage?.({data:t}));if(t.includes('"paused":{"alone":1'))hid(true)};
+  // Whether this page can be seen: a quiz that runs itself stands still while nobody sees it. there: only said when it can
+  const hid=there=>{if(there!==true||!document.hidden)send(`{"hid":${document.hidden?1:0}}`)};
+  const begin=way=>{L.way=way;heard=now();if(L.readyState)return;L.readyState=1;opened=now();safe(()=>L.onopen?.({}));hid()};
+  function finish(){over=true;document.removeEventListener('visibilitychange',hid);timers.forEach(clearTimeout);clearInterval(clock);removeEventListener('pagehide',leave);removeEventListener('pageshow',back);removeEventListener('online',look);navigator.connection?.removeEventListener?.('change',look);unrest();for(const w of [...tries,...movers])shut(w);tries.clear();movers.clear()}
   // The link has gone. The page is told once
   function lost(code_=1006,reason=''){
     if(over)return;if(web&&code_===1006&&opened&&now()-opened<20000){if(++brief>1){learn('stream');brief=0}}else if(web)brief=0;
@@ -164,7 +166,7 @@ function QuizLink(api,code,only=''){
   // A page that goes leaves at once. One that the browser brings back starts again
   const leave=()=>{if(ses?.s){const b=JSON.stringify({s:ses.s,bye:1});ses.gone=true;try{if(!navigator.sendBeacon?.(url,b))throw 0}catch{post({s:ses.s,bye:1},undefined,{keepalive:true}).catch(()=>{})}}};
   const back=e=>{if(e.persisted)lost(1006,'')};
-  addEventListener('pagehide',leave);addEventListener('pageshow',back);addEventListener('online',look);navigator.connection?.addEventListener?.('change',look);
+  addEventListener('pagehide',leave);document.addEventListener('visibilitychange',hid);addEventListener('pageshow',back);addEventListener('online',look);navigator.connection?.addEventListener?.('change',look);
 
   // The way that worked last time goes first. The other follows if it fails or is slow
   if(only==='web')dial();else if(only||last()){ask();if(!only)later(()=>{if(!L.readyState&&!dialled)dial()},5000)}

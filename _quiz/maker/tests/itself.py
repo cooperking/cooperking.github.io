@@ -48,7 +48,8 @@ def alone(pw):
     "nobody but whoever made it, and the phone sleeps for part of it"
     b=engine.launch(pw,args=['--disable-gpu']);code,key=quiz('Alone',[R('rnd00001','Food',1,FOOD,show='each')],{'read':2,'think':8,'tell':3});x=maker(b,code,key);begin(x)
     until(x,"()=>/halloumi/.test(document.querySelector('#root').innerText)",'the first question');t=time.time();answer(x,'Cyprus');until(x,"()=>/hummus/.test(document.querySelector('#root').innerText)",'and the next as soon as she has finished');ok(time.time()-t<6,'without waiting for the time to run out',time.time()-t)
-    x.context.set_offline(True);p=page(b,'x',500,400);p.wait_for_timeout(26000);x.context.set_offline(False);y=sync(code,key);ok(y['pos']!='rrnd00001' or y['i']>2,'while her phone is off the network the quiz goes on',y['pos'],y['i']);until(x,"()=>/Final leaderboard/.test(document.querySelector('#root').innerText)",'and she has the end when she is back',90000);ok(re.search(r'Ivy\s+1\b',says(x)),'with her one point',says(x));b.close()
+    x.context.set_offline(True);p=page(b,'x',500,400);p.wait_for_timeout(26000);x.context.set_offline(False);y=sync(code,key);ok(y['pos']=='rrnd00001' and y['i']==2 and y['auto'].get('alone')==1,'while her phone, the only one there is, is off the network the quiz stands still at the question she had',y['pos'],y['i'],y['auto'])
+    until(x,"()=>/hummus/.test(document.querySelector('#root').innerText)&&!!document.querySelector('.af input:not([disabled])')",'she is back: the same question, and she can still answer it',15000);until(x,"()=>/Final leaderboard/.test(document.querySelector('#root').innerText)",'and it goes on by itself to the end, with nothing pressed',90000);ok(re.search(r'Ivy\s+1\b',says(x)),'with her one point',says(x));b.close()
 
 def holding(pw):
     "a pause has a name, and one who is still writing holds up nobody who would rather go on"

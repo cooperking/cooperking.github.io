@@ -14,9 +14,11 @@ function QuizLink(api,code,only=''){
   const later=(f,ms)=>{const t=setTimeout(()=>{timers.delete(t);if(!over)f()},ms);timers.add(t);return t};
   const post=(o,signal,more)=>fetch(url,{method:'POST',body:JSON.stringify(o),signal,cache:'no-store',...more});
   // An error in the page is the page's own, and doesn't stop the link
-  const safe=f=>{try{f()}catch(e){setTimeout(()=>{throw e})}},hear=t=>{if(!over&&L.readyState===1)safe(()=>L.onmessage?.({data:t}))};
-  const begin=way=>{L.way=way;heard=now();if(L.readyState)return;L.readyState=1;opened=now();safe(()=>L.onopen?.({}))};
-  function finish(){over=true;timers.forEach(clearTimeout);clearInterval(clock);removeEventListener('pagehide',leave);removeEventListener('pageshow',back);removeEventListener('online',look);navigator.connection?.removeEventListener?.('change',look);unrest();for(const w of [...tries,...movers])shut(w);tries.clear();movers.clear()}
+  const safe=f=>{try{f()}catch(e){setTimeout(()=>{throw e})}},hear=t=>{if(over||L.readyState!==1)return;if(t==='{"there":1}')return hid(true);safe(()=>L.onmessage?.({data:t}));if(t.includes('"paused":{"alone":1'))hid(true)};
+  // Whether this page can be seen: a quiz that runs itself stands still while nobody sees it. there: only said when it can
+  const hid=there=>{if(there!==true||!document.hidden)send(`{"hid":${document.hidden?1:0}}`)};
+  const begin=way=>{L.way=way;heard=now();if(L.readyState)return;L.readyState=1;opened=now();safe(()=>L.onopen?.({}));hid()};
+  function finish(){over=true;document.removeEventListener('visibilitychange',hid);timers.forEach(clearTimeout);clearInterval(clock);removeEventListener('pagehide',leave);removeEventListener('pageshow',back);removeEventListener('online',look);navigator.connection?.removeEventListener?.('change',look);unrest();for(const w of [...tries,...movers])shut(w);tries.clear();movers.clear()}
   // The link has gone. The page is told once
   function lost(code_=1006,reason=''){
     if(over)return;if(web&&code_===1006&&opened&&now()-opened<20000){if(++brief>1){learn('stream');brief=0}}else if(web)brief=0;
@@ -156,7 +158,7 @@ function QuizLink(api,code,only=''){
   // A page that goes leaves at once. One that the browser brings back starts again
   const leave=()=>{if(ses?.s){const b=JSON.stringify({s:ses.s,bye:1});ses.gone=true;try{if(!navigator.sendBeacon?.(url,b))throw 0}catch{post({s:ses.s,bye:1},undefined,{keepalive:true}).catch(()=>{})}}};
   const back=e=>{if(e.persisted)lost(1006,'')};
-  addEventListener('pagehide',leave);addEventListener('pageshow',back);addEventListener('online',look);navigator.connection?.addEventListener?.('change',look);
+  addEventListener('pagehide',leave);document.addEventListener('visibilitychange',hid);addEventListener('pageshow',back);addEventListener('online',look);navigator.connection?.addEventListener?.('change',look);
 
   // The way that worked last time goes first. The other follows if it fails or is slow
   if(only==='web')dial();else if(only||last()){ask();if(!only)later(()=>{if(!L.readyState&&!dialled)dial()},5000)}

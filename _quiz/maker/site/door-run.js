@@ -1,7 +1,7 @@
 // On the controls: locking the quiz, letting people in, and removing someone. The service keeps to it; this shows how things are and passes on what is pressed
-// c, what the controls lend: {$, code, role, boss, phones, TM, trial, S(), may(), called(role), tell(o), fill(id,html), draw(), oops(words,undo), players(), names(), NAMES}. may: this page may change it now. names: opens the page of team names, NAMES: what it is called
+// c, what the controls lend: {$, code, role, boss, phones, TM, trial, S(), may(), called(role), tell(o), fill(id,html), draw(), oops(words,undo), players(), names(), NAMES, chats()}. chats: whether the quiz has typed messages. may: this page may change it now. names: opens the page of team names, NAMES: what it is called
 window.quizKeeper=c=>{
-  const {esc}=QZ,{$}=c,LOCK=on=>`<svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="${on?'M8 10.500V8a4 4 0 0 1 8 0v2.500':'M8 10.500V7a4 4 0 0 1 7.700-1.500'}"/></svg>`;
+  const {esc}=QZ,cap=t=>t[0].toUpperCase()+t.slice(1),{$}=c,LOCK=on=>`<svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="${on?'M8 10.500V8a4 4 0 0 1 8 0v2.500':'M8 10.500V7a4 4 0 0 1 7.700-1.500'}"/></svg>`;
   let st=null,list=null,then=null,offer=0,waiting,went='',rows=new Map(),clearing,seats=[],known=new Map(),called_={};
   const able=()=>!!st&&!c.trial,tell=o=>c.tell({door:o}),some=l=>l.length>1?`${l.slice(0,-1).join(', ')} and ${l[l.length-1]}`:l[0]||'',ONCE='quiz-lock-offer-'+c.code;
   const teamName=id=>c.S().teams.find(t=>t.id===id)?.n.trim()||'',nameOf=x=>x.n||(x.tv?'A television':x.team&&c.phones?teamName(x.team):'')||'A screen with no name';
@@ -9,8 +9,22 @@ window.quizKeeper=c=>{
   const count=()=>{const l=c.phones?c.S().teams.filter(t=>t.n.trim()):[],n=c.players();return l.length?`${l.length} ${l.length===1?c.TM:c.TM+'s'}`:`${n} ${n===1?'screen':'screens'}`};
   const near=x=>x.near?`<small>On the same internet connection as ${esc(x.near.startsWith('q-')?x.near.slice(2)===c.role?'you':c.called(x.near.slice(2)):x.near)}</small>`:x.out?'<small>You ended their visit earlier</small>':'';
   // rows: everyone who has asked, in the order they did. One that has been answered keeps its line and says so until all of them have been
-  const asks=()=>[...rows.values()].map(({x,said})=>said==='gone'?`<li class="gone"><p><b>${esc(x.n)}</b> has gone.</p>${GAP}</li>`:said==='in'?`<li class="gone"><p><b>${esc(x.n)}</b> can ${x.to?'join':'come in'}.</p>${GAP}</li>`:x.to?`<li><p><b>${esc(x.n)}</b> ${said?'has been told no.':`would like to join <b>${esc(x.to)}</b>.`}${said?'':'<small>They’d see that team’s answers. Somebody there can say yes too.</small>'}</p><button data-let="${esc(x.id)}" class="solid" aria-label="Let ${esc(x.n)} join ${esc(x.to)}">Let them</button><button data-no="${esc(x.id)}" ${said?'class="gone" disabled':''} aria-label="Say no to ${esc(x.n)}">No</button></li>`:`<li><p><b>${esc(x.n)}</b> ${said?'has been told no.':`would like to come ${x.out?'back':'in'}.`}${near(x)}</p><button data-let="${esc(x.id)}" class="solid" aria-label="Let ${esc(x.n)} in">Let in</button><button data-no="${esc(x.id)}" ${said?'class="gone" disabled':''} aria-label="Say no to ${esc(x.n)}">No</button></li>`).join(''),GAP='<button class="solid gone" disabled>Let in</button><button class="gone" disabled>No</button>';
+  // Those who joined a quiz with cameras after its first question play already, and are asked about because of the camera and the messages ('s:' and their device). A screen without a name only asks to be on the call. A yes takes back a no, here and in the list of who is in
+  const late=x=>x.id.startsWith('s:'),unnamed=x=>late(x)&&['A television','Somebody without a name'].includes(x.n),what=(a='the',o='and')=>c.chats()?`${a} camera ${o} messages`:`${a} camera`;
+  const LATE=x=>unnamed(x)?{ask:'would like to join the call.',in:'can join the call.',no:'has been told no.',yes:`Let ${x.n} join the call`}:{ask:`joined late. Let them use ${what()}?`,in:`can use ${what()} now.`,no:`plays on without ${what('a','or')}.`,yes:`Let ${x.n} use ${what()}`};
+  const gap=x=>`<button class="solid gone" disabled>${late(x)?'Let them':'Let in'}</button><button class="gone" disabled>No</button>`;
+  // several: more than one of them, and nobody else asking. The question is over their names then, once
+  const several=()=>st.asks.length>1&&st.asks.every(x=>late(x)&&!unnamed(x));
+  const asks=()=>[...rows.values()].map(({x,said})=>{
+    const n=`<b>${esc(x.n)}</b>`,w=late(x)?LATE(x):x.to?{ask:`would like to join <b>${esc(x.to)}</b>.`,in:'can join.',no:'has been told no.',yes:`Let ${x.n} join ${x.to}`}:{ask:`would like to come ${x.out?'back':'in'}.`,in:'can come in.',no:'has been told no.',yes:`Let ${x.n} in`};
+    if(said==='gone'||said==='in')return`<li class="gone"><p>${n} ${said==='in'?w.in:'has gone.'}</p>${gap(x)}</li>`;
+    return`<li><p>${n} ${said?w.no:several()?'':w.ask}${x.to?said?'':'<small>They’d see that team’s answers. Somebody there can say yes too.</small>':near(x)}</p><button data-let="${esc(x.id)}" class="solid" aria-label="${esc(w.yes)}">${late(x)||x.to?'Let them':'Let in'}</button><button data-no="${esc(x.id)}" ${said?'class="gone" disabled':''} aria-label="Say no to ${esc(x.n)}">No</button></li>`}).join('');
+  // Over several of them
+  const many=l=>{const n=`${l.length||'No'} ${l.length===1?'person':'people'}`;return!l.length?`${n} waiting`:several()?`${n} joined late. Let them use ${what()}?`:l.every(x=>late(x)&&!unnamed(x))?`${n} joined late`:l.some(x=>x.to||late(x))?`${n} asking`:`${n} would like to come in`};
+  // Somebody new takes the place of those who have all been answered. swapped: when that was, as a press that was meant for what stood there a moment ago counts for nothing
+  let swapped=0;const PRESS=700;
   function gather(){
+    if(rows.size&&[...rows.values()].every(r=>r.said)&&st.asks.some(x=>!rows.has(x.id))){rows.clear();swapped=Date.now()}
     for(const x of st.asks)if(!rows.get(x.id)||rows.get(x.id).said)rows.set(x.id,{x,said:''});else rows.get(x.id).x=x;
     for(const r of rows.values())if(!r.said&&!st.asks.some(x=>x.id===r.x.id))r.said='gone';
     clearTimeout(clearing);if(rows.size&&!st.asks.length)clearing=setTimeout(()=>{rows.clear();if(st){line();page()}},5000);
@@ -20,9 +34,9 @@ window.quizKeeper=c=>{
   const offers=()=>offer>0&&able()&&c.may()&&!st.on&&!rows.size;
   function line(){
     const b=$('knock');if(!b)return;if(!able()||!c.may()){c.fill('knock','');b.hidden=true;document.body.classList.remove('offers');return}
-    const h=rows.size?`${rows.size>1?`<h2>${st.asks.length||'No'} ${st.asks.length===1?'person':'people'} ${st.asks.length?st.asks.some(x=>x.to)?'asking':'would like to come in':'waiting'}</h2>`:''}<ul>${asks()}</ul>`:offer&&!st.on?`<p>${LOCK(false)}<span>${esc(count())} in. Is that everyone?<i> Lock the quiz and nobody new can come in unless you let them.</i></span></p><div><button data-door="lock" class="solid">Lock the quiz</button><button data-door="leave">Leave it open</button></div>`:'';
+    const h=rows.size?`${rows.size>1?`<h2>${many(st.asks)}</h2>`:''}<ul>${asks()}</ul>`:offer&&!st.on?`<p>${LOCK(false)}<span>${esc(count())} in. Is that everyone?<i> Lock the quiz and nobody new can come in unless you let them.</i></span></p><div><button data-door="lock" class="solid">Lock the quiz</button><button data-door="leave">Leave it open</button></div>`:'';
     b.classList.toggle('asks',rows.size>0);document.body.classList.toggle('offers',offers());c.fill('knock',h);if(b.hidden&&h||st.asks.some(x=>!went.split(',').includes(x.id)))c.settle(b);b.hidden=!h;
-    const s=st.asks.map(x=>x.id).join();if(s!==went){const new_=st.asks.filter(x=>!went.split(',').includes(x.id));went=s;if(new_.length){$('heard').textContent=`${some(new_.map(x=>x.n))} would like to come in`;QZ.fx?.('pop')}}
+    const s=st.asks.map(x=>x.id).join();if(s!==went){const new_=st.asks.filter(x=>!went.split(',').includes(x.id));went=s;if(new_.length){$('heard').textContent=`${some(new_.map(x=>x.n))} ${new_.every(x=>late(x)&&!unnamed(x))?'joined late':new_.some(late)?'asking':'would like to come in'}`;QZ.fx?.('pop')}}
   }
   // ---- The switch, beside who is in
   function section(){
@@ -39,12 +53,12 @@ window.quizKeeper=c=>{
     // Everyone keeps the place they were first listed in, and somebody who has gone says so there
     for(const x of [...now_].sort((a,b)=>!teamName(a.team)-!teamName(b.team))){const k=x.team&&teamName(x.team)?x.team:'',s=seats.find(s=>s.id===x.id);if(s){if(s.k!==k&&known.get(x.id)?.team!==x.team)s.k=k}else seats.push({id:x.id,k});known.set(x.id,x)}
     const l=seats.map(s=>now_.find(x=>x.id===s.id)||{...known.get(s.id),left:true});seats.forEach((s,i)=>(groups.get(s.k)||groups.set(s.k,[]).get(s.k)).push(l[i]));
-    const row=(x,_,l)=>`<li><span><b>${esc(x.n||l.length<2?nameOf(x):x.tv?'A television':'A phone or laptop')}</b>${x.tv&&x.n?'<small>A television</small>':''}${x.left?'<small>Not here any more</small>':x.away?'<small>Away just now</small>':''}${x.as?'<small>Quizmaster</small>':''}</span>${x.as||!may?'':`<button data-out="${esc(x.id)}" ${x.left?'class="gone" disabled':''} aria-label="Remove ${esc(nameOf(x))}">Remove</button>`}</li>`;
+    const row=(x,_,l)=>`<li><span><b>${esc(x.n||l.length<2?nameOf(x):x.tv?'A television':'A phone or laptop')}</b>${x.tv&&x.n?'<small>A television</small>':''}${x.left?'<small>Not here any more</small>':x.away?'<small>Away just now</small>':''}${x.as?'<small>Quizmaster</small>':''}${x.new&&!x.left?`<small>${x.tv&&!x.n?'Not on the call':cap(what('no','or'))}</small>`:''}</span>${x.new&&x.dev&&!x.left&&may?`<button data-let="s:${esc(x.dev)}" aria-label="${esc(LATE({id:'s:',n:x.n||nameOf(x)}).yes)}">Let them</button>`:''}${x.as||!may?'':`<button data-out="${esc(x.id)}" ${x.left?'class="gone" disabled':''} aria-label="Remove ${esc(nameOf(x))}">Remove</button>`}</li>`;
     const team=([id,l])=>{if(teamName(id))called_[id]=teamName(id);const n=id?called_[id]||'':c.phones?'Watching':'';return `<section>${l.length===1&&id&&!l[0].n&&!l[0].tv?'':n?`<header><h2>${esc(n)}</h2>${id&&l.length>1&&may&&l.some(x=>!x.as)?`<button data-out="t:${esc(id)}" ${l.some(x=>!x.as&&!x.left)?'':'class="gone" disabled'} aria-label="Remove ${esc(n)}">Remove the ${c.TM}</button>`:''}</header>`:''}<ul>${l.map(row).join('')}</ul></section>`};
     const h=`<div class="k-top ${st.on?'on':''}"><p>${LOCK(st.on)}<span>${st.on?'<b>The quiz is locked.</b> Everyone here stays in, and gets back in if their connection drops. Anyone new has to ask you.':'<b>The quiz is open.</b> Anyone with the code can come in. Lock it once everyone’s here.'}</span></p>${may?`<button data-door="${st.on?'unlock':'lock'}" class="solid">${st.on?'Unlock':'Lock the quiz'}</button>`:''}</div>`
       +(list===null?'<p>Looking for who’s here…</p>':l.length?`<div class="k-in">${[...groups].map(team).join('')}</div>`:'<p>Nobody is in yet.</p>')
       +(st.out.length?`<section class="k-gone"><h2>Removed</h2><ul>${st.out.map(x=>`<li><span><b>${esc(x.n||nameOf(x))}</b>${x.k>1?`<small>${x.k} screens</small>`:''}</span>${may?`<button data-back="${esc(x.id)}" aria-label="Let ${esc(x.n||'them')} back">Let them back</button>`:''}</li>`).join('')}</ul></section>`:'')
-      +(c.boss&&c.phones?`<div class="acts"><button data-door="names">${c.NAMES}</button></div>`:'')+(rows.size&&may?`<section class="k-asks"><h2>Asking to come in</h2><ul>${asks()}</ul></section>`:'');
+      +(c.boss&&c.phones?`<div class="acts"><button data-door="names">${c.NAMES}</button></div>`:'')+(rows.size&&may?`<section class="k-asks"><h2>${several()?many(st.asks):st.asks.length&&st.asks.every(late)?'Joined late':'Asking to come in'}</h2><ul>${asks()}</ul></section>`:'');
     c.fill('i-body',h);
   }
 
@@ -64,7 +78,7 @@ window.quizKeeper=c=>{
     const b=e.target.closest?.('button');if(!b)return false;const d=b.dataset;
     if(d.door==='lock'||d.door==='unlock'){tell({lock:d.door==='lock'});if(offer){offer=0;line();c.tips()}return true}
     if(d.door==='leave'){offer=0;line();c.tips();return true}if(d.door==='who'){open();return true}if(d.door==='names'){close();c.names();return true}
-    if(d.let||d.no){const r=rows.get(d.let||d.no);if(r)r.said=d.let?'in':'no';tell(d.let?{let:d.let}:{no:d.no});line();page();return true}if(d.back){tell({back:d.back});return true}
+    if((d.let||d.no)&&Date.now()-swapped<PRESS)return true;if(d.let||d.no){const r=rows.get(d.let||d.no);if(r)r.said=d.let?'in':'no';tell(d.let?{let:d.let}:{no:d.no});line();page();return true}if(d.back){tell({back:d.back});return true}
     if(d.out){remove(d.out);return true}return false;
   }
   $('knock').onclick=press;$('i-body').onclick=press;$('who').addEventListener('click',e=>{if(e.target.closest('.k-door')&&press(e))e.stopImmediatePropagation()},true);$('i-back').onclick=()=>{close();c.draw()};

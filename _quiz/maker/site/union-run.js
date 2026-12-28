@@ -107,11 +107,13 @@ window.quizTogether=c=>{
     if(!had&&Date.now()-(c.S().done?.at||0)>12*36e5){had=now;return}
     clearTimeout(soon);soon=setTimeout(()=>{if(page&&c.S().done?.at&&JSON.stringify(body())!==had)keep(true)},1500);
   }
+  // coming: the results have been asked for and not been closed since, as putting them up can take a moment
+  let coming=false;
   async function open_(){
-    if(!page){if(!on)return;if(c.phones){asking=true;c.tell({party:{ask:1}})}await keep();if(!page)return}
+    if(!page){if(!on)return;if(c.phones){asking=true;c.tell({party:{ask:1}})}coming=true;await keep();if(!page||!coming)return}
     const b=$('resbox');b.hidden=false;b.querySelector('iframe').src=`evenings.html#${page.group}/${page.id}`;$('r-say').textContent='';$('r-close').focus();
   }
-  const $=i=>document.getElementById(i),shut=()=>{const b=$('resbox');if(b.hidden)return;b.hidden=true;b.querySelector('iframe').src='about:blank';$('next')?.focus()};
+  const $=i=>document.getElementById(i),shut=()=>{coming=false;const b=$('resbox');if(!b||b.hidden)return;b.hidden=true;b.querySelector('iframe').src='about:blank';$('next')?.focus()};
   if($('resbox')){$('r-close').onclick=shut;addEventListener('keydown',e=>{if(e.key==='Escape')shut()});$('r-send').onclick=async()=>{$('r-say').textContent=await pass(line())}}
   const line=()=>{const w=c.S().done?.w||[];return`${z.title}: ${w.length?`${QZ.typed.some(w)} won. `:''}${z.any?.on?'The scores are here, and a way to play it yourself if you missed it':'The scores, every answer and what people said'}:\n${link()}`};
   // Sends words on by the phone's own sheet, or copies them. Says which
@@ -149,7 +151,7 @@ window.quizTogether=c=>{
     c.draw();
   });
   return{
-    side,latecomers,hold,board,frame,up,open:open_,
+    side,latecomers,hold,board,frame,up,open:open_,shut,
     // The quiz has gone on to another step
     moved(){laid.clear();off.clear();order=[]},
     hear(m){

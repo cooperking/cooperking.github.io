@@ -330,10 +330,10 @@ class Stand {
 const kept = bin => Object.fromEntries(Object.entries(bin).slice(-100));
 // The places in the shared state that decide what is on players' screens
 const SCREEN = new Set(['pos', 'i', 'brk', 'shown', 'list', 'lead', 'clipAt', 'end', 'len', 'mins', 'intro', 'hal', 'sound', 'hand', 'shut', 'tend', 'tlen', 'who', 'stage', 'phase', 'buzz', 'act', 'auto', 'again', 'last']);
-// KEEP: how long an object stays awake after the last thing that happened. EVERY: how often it notes how long that has been. ALONE: how long a quiz that nobody needs may be kept awake. PAUSED: how long one that has begun counts as under way after its last step
+// KEEP: how long an object stays awake after the last thing that happened. EVERY: how often it notes how long that has been. ALONE: how long a quiz that nobody needs may be kept awake. PAUSED: how long one that has begun counts as under way after its last step. STILL: how long after the last page has gone a quiz that runs itself stands still. GONE: how long after that it goes on by itself when somebody is back. WORD: how long nobody may have said a word before pages are asked, and how long they have to answer
 // FIRSTS: how long nobody with a quizmaster's key has to be away before others may let a newcomer have a camera
 const FIRSTS = 30000;
-const KEEP = 10000, EVERY = 15000, ALONE = 9e5, PAUSED = 72e5;
+const KEEP = 10000, EVERY = 15000, ALONE = 9e5, PAUSED = 72e5, STILL = 5000, GONE = 12e4, WORD = 2500;
 const AWAY = 12000, SHOWN_FOR = 432e5;
 // What a screen receives, with some of it taken out ('' for how) or in another size
 const takes = (got, mids, how) => { const l = new Set((mids || []).map(x => String(x).replace(/\D/g, ''))); return String(got || '').replace(/(\d+)([abs])/g, (t, n) => l.has(n) ? how && n + how : t); };
@@ -646,7 +646,7 @@ export class Quiz extends DurableObject {
   async later() { if (this.waking) return; const at = await this.store.get('clean') || await this.ctx.storage.getAlarm(), most = Date.now() + LIFE; this.waking = true; if (!at || at > most) { await this.store.put('clean', most); await this.wake('clean', most); } }
   async alarm() {
     this.set = 0; await this.switches(); const s = this.store, now = Date.now(), clean = await s.get('clean'), call = this.peers().length ? (await s.get('flow'))?.at || 0 : 0; this.due.step = this.due.flow = Infinity;
-    await this.runs(); const tidy_ = clean ? now >= clean - 1000 : !this.self; if (this.self) await this.self.step();
+    this.sweepLinks(); await this.runs(); await this.nobody(); const tidy_ = clean ? now >= clean - 1000 : !this.self; if (this.self) await this.self.step();
     if (tidy_) await this.tidy(); else if (call && now - call > 29e4) await this.flow(); else if (call) await this.wake('flow', call + 3e5);
     if (!this.set && clean > now) await this.wake('clean', clean);
   }
@@ -956,7 +956,29 @@ export class Quiz extends DurableObject {
   async stepAt(at) {
     if (!this.self) return; const now = Date.now(); this.self.wait(at - now < NEAR ? at : Infinity);
     if (at === Infinity) this.due.step = Infinity; else if (at - now >= NEAR) await this.wake('step', at); else if (!(this.set > at && this.set < at + 9e4)) await this.wake('step', at + RESCUE);
-    await this.runs();
+    await this.runs(); await this.carrying();
+  }
+  // Whether anybody can see the quiz. hid on a screen: 1 its page is hidden or its phone locked, 2 it hasn't answered, 0 it is there, and nothing for a page of the version before, which doesn't say
+  watched() { return this.all().some(w => !this.who(w).hid); }
+  // When the last page has gone or been hidden, televisions included, no step goes by any more: five seconds later, or when the next one is due, the quiz pauses and says that nobody was there (`alone` in site/run.js). An interval goes on to its end. Whoever is back within two minutes finds it going on where it was. After that it waits for somebody to carry on.
+  // `alone` is told since when, so that a question has the time again that it had then. at: when the last page went, if it has just gone. due: a step is about to be made. gone: {at: from when the time counts, l: the devices that were in, once it stands still}
+  async nobody(at, due) {
+    this.due.gone = Infinity; const m = await this.store.get(['sync', 'frame', 'gone']), y = m.get('sync'), f = m.get('frame'), now = Date.now(); let e = m.get('gone'); if (byItself(y) !== 2 || y.brk || y.done?.at || y.auto.paused) return;
+    if (this.watched()) { if (e) await this.store.delete('gone'); return; }
+    const end = f?.k === 'interval' && +y.end || 0, from = Math.max(at || e?.at || now, end), when = end || from + STILL; if (from !== e?.at) await this.store.put('gone', e = { at: from }); if (now < when - 50 && !(due && !end)) return this.wake('gone', when);
+    await this.store.put('gone', { ...e, l: Object.keys((await this.door()).in) }); await this.runs(); this.self?.steer('alone', Math.min(e.at, now));
+  }
+  // Before a step is made. When nobody has said a word for a while the pages are asked whether they are there, and a step that nobody would see isn't made: a phone that has lost its network finds the quiz where it was
+  async seen(due) {
+    if (!this.watched()) return this.nobody(0, due); const quiet = () => this.all().every(w => { const a = this.who(w); return a.hid || a.hid === 0 && Date.now() - this.heardAt(w) > WORD; }); if (!due || !quiet()) return; const y = await this.store.get('sync'); if (byItself(y) !== 2 || y.auto.paused) return;
+    const l = this.all().filter(w => this.who(w).hid === 0), at = Math.max(...l.map(w => this.heardAt(w))); let t; await new Promise(r => { this.word = r; t = setTimeout(r, WORD); this.tell(a => a.hid === 0, { there: 1 }); }); clearTimeout(t); this.word = null; if (!quiet()) return;
+    for (const w of l) this.patch(w, { hid: 2 }); return this.nobody(at, due);
+  }
+  // While it stands still for that. Later than two minutes somebody who was in may carry on when none of those who run it is there, with a page that can be seen: their pages hear {carry: 1}, and 0 when it is no longer so
+  async carrying() {
+    const y = await this.store.get('sync'), on = !!(y?.auto?.paused && y.auto.alone); if (!on && this.carries === false) return; this.carries = on; const l = this.all(), e = on && await this.store.get('gone');
+    if (e && this.watched() && Date.now() < e.at + GONE) { await this.runs(); return void this.self?.steer('pause', false); }
+    const who = e && !l.some(w => { const a = this.who(w); return (a.host || a.as) && !a.hid; }) && e.l || []; for (const [w, a] of this.players()) { const may = who.includes(a.dev || a.pid); if (may !== !!a.carry) { this.patch(w, { carry: may ? 1 : undefined }); try { w.send(JSON.stringify({ carry: may ? 1 : 0 })); } catch {} } }
   }
   // Whoever steers it: a control page, or a quizmaster's page as a player. n: the name everyone is told
   async steer(me, m) {
@@ -980,7 +1002,7 @@ export class Quiz extends DurableObject {
   sweepLinks() {
     const now = Date.now(); if (now - this.swept < 20000) return; this.swept = now;
     for (const w of this.every()) {
-      if (now - this.heardAt(w) > 150000) { try { w.close(4008, 'asleep'); } catch {} this.bye(w); }
+      if (now - this.heardAt(w) > 150000) { const at = this.heardAt(w); try { w.close(4008, 'asleep'); } catch {} this.bye(w, at); }
     }
   }
   // When a screen last said anything, if only that it is there. team: any screen of a team. maker: any page of the main quizmaster
@@ -1000,12 +1022,14 @@ export class Quiz extends DurableObject {
     if (typeof m?.move === 'string') return this.takeOver(ws, m);
     if (this.unready.has(ws)) return;
     if (!m || typeof m !== 'object' || !await this.exists() || !this.spare(ws, 300, host ? 60 : 20, host ? 1 : 1 + Math.floor(text.length / 4000))) return;
-    await this.switches(String(this.who(ws).up || '').slice(-5)); this.heard.set(ws, Date.now()); this.sweepLinks(); if (typeof m.key !== 'string' && typeof m.as !== 'string' && await this.letGo()) return;
+    await this.switches(String(this.who(ws).up || '').slice(-5)); this.heard.set(ws, Date.now()); this.sweepLinks(); if (this.who(ws).hid === 2) this.patch(ws, { hid: 0 }); this.word?.();
+    if ('hid' in m) { this.patch(ws, { hid: m.hid ? 1 : 0 }); if (this.watched()) await this.carrying(); else await this.nobody(Date.now()); return; }
+    if (typeof m.key !== 'string' && typeof m.as !== 'string' && await this.letGo()) return;
     // When somebody last did something, kept to the nearest ten minutes. Coming back after a gap isn't doing something
     if (!('key' in m || 'as' in m || 'name' in m || 'join' in m || 'rtc' in m || 'in' in m || this.outside.has(ws))) { const now = Date.now(); if (now - (this.stirred || 0) > 600000) await this.store.put('stir', now); this.stirred = now; }
     // Whatever goes wrong with one message, the next starts from what is stored
     // The controls of a quiz that the service runs are opened first, so that they hear of it
-    try { if (!('ping' in m)) await this.runs(); await this.message(ws, m); } catch (e) { this.store.forget(); console.error(e); return; }
+    try { if (!('ping' in m)) await this.runs(); await this.message(ws, m); await this.carrying(); } catch (e) { this.store.forget(); console.error(e); return; }
     // A control page that numbers its messages hears that each one has been stored
     if (Number.isInteger(m.n) && this.who(ws).host && !this.outside.has(ws)) try { ws.send(JSON.stringify({ got: m.n })); } catch {}
   }
@@ -1158,6 +1182,7 @@ export class Quiz extends DurableObject {
     // While the service runs the quiz: a quizmaster who plays on this page steers it, a team that has finished asks to go on without those still writing, and a screen says that what it was playing is over
     if (m.steer) return me.as ? this.steer(me, m.steer) : undefined;
     if (m.pen && me.team) await this.pens(ws);
+    if (m.carry) { await this.carrying(); if (!this.who(ws).carry) return; await this.runs(); return this.self?.steer('pause', false, said(me.n || (await s.get('teams') || []).find(t => t.id === me.team)?.n, 40)); }
     if (m.onward || m.ended) { await this.runs(); if (!this.self) return; if (m.onward) { if (me.team) this.self.steer('onward', me.team, m.onward); } else if (Number.isFinite(m.ended)) this.self.steer('ended', m.ended, me.pid, new Set(this.players().map(([, a]) => a.pid)).size); return; }
     if (m.party) return this.guest(ws, m.party);
     if (m.buzz) return this.press(ws, m.buzz);
@@ -1687,12 +1712,14 @@ export class Quiz extends DurableObject {
   async pair(ws) { const { as, team } = this.who(ws), sync = await this.store.get('sync'); if (as && team && sync?.order && sync.mt?.[as] !== team) await this.change([[['mt', as], team]]); }
   webSocketClose(ws) { try { ws.close(1000); } catch {} return this.bye(ws); }
   webSocketError(ws) { return this.bye(ws); }
-  async bye(ws) {
+  // at: when it was last there
+  async bye(ws, at = Date.now()) {
     if (this.left.has(ws)) return; this.left.add(ws);
     if (this.driver?.ws === ws) this.driver = null;
     // Nothing is stored for a quiz that has been deleted
     if (!await this.exists()) return;
     if (this.who(ws).rtc) await this.flow(ws);
+    if (!this.watched()) await this.nobody(at); else await this.carrying();
     // Everyone hears when the page that a quiz runs itself from has gone
     { const a = this.who(ws), y = a.host && await this.store.get('sync'); if (y?.auto?.on && (y.who || 'main') === a.role) await this.turn(a.role); }
     this.count(); if (this.outside.has(ws)) return; this.gathered(); const a = this.who(ws), d = await this.door(), x = d.in[a.dev]; if (x) { x.at = Date.now(); await this.store.put('door', d); } if ((await this.store.get('wants'))?.[a.dev || a.pid]) await this.wishes(); if (a.lone) this.lonely(); if (!a.rtc) return;

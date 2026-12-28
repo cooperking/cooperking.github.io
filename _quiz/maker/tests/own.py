@@ -68,8 +68,10 @@ def play_here(b,label,phone=True,others=0,holly=False):
     until(x,"()=>/tofu/.test(document.querySelector('#root').innerText)&&document.querySelector(':is(#root,#sheet) input[data-r]')?.offsetParent",'the third question');x.wait_for_timeout(3000)
     def hide(on):
         for f in x.frames:f.evaluate("on=>{for(const [k,v] of [['hidden',on],['visibilityState',on?'hidden':'visible']])Object.defineProperty(document,k,{configurable:true,get:()=>v});document.dispatchEvent(new Event('visibilitychange'))}",on)
-    # Nothing on the page or in its frames runs meanwhile, and the quiz doesn't wait for it: the question's time runs out, and the page has caught up when it wakes
-    hide(True);x.evaluate('()=>{const t=Date.now();while(Date.now()-t<22000);}');hide(False);until(x,"()=>!/tofu/.test(document.querySelector('#root').innerText)||/Soya/.test(document.querySelector('#root').innerText)",'after 22 seconds asleep the quiz has gone on, and the page with it',6000)
+    # Nothing on the page or in its frames runs meanwhile. With others there the quiz doesn't wait for it: the question's time runs out, and the page has caught up when it wakes. Alone, it stands still
+    hide(True);x.evaluate('()=>{const t=Date.now();while(Date.now()-t<22000);}');hide(False)
+    if G or H:until(x,"()=>!/tofu/.test(document.querySelector('#root').innerText)||/Soya/.test(document.querySelector('#root').innerText)",'after 22 seconds asleep the quiz has gone on for the others, and the page with it',6000)
+    else:x.wait_for_timeout(1200);t=x.inner_text('#root');ok('tofu' in t and 'Soya' not in t,'after 22 seconds asleep, with nobody else there, the quiz stands where the page left it',t[:120]);until(x,"()=>!/tofu/.test(document.querySelector('#root').innerText)||/Soya/.test(document.querySelector('#root').innerText)",'and goes on by itself, the page with it',60000)
     if G:
         # The page is closed: the quiz goes on for the others, who are told nothing, and is where it has got to when the page is opened again
         q=G[0].evaluate(UP);x.goto('about:blank');until(G[0],"q=>(document.querySelector('#root h2')?.innerText||'')!==q",'with the page closed the quiz goes on for the others',40000,q);ok(G[0].locator('#auto').is_hidden(),'and nobody is told that it has stopped');shot(G[0],label+'-away');x.goto(B+'#'+code);x.wait_for_selector('#in',state='visible');x.click('#in',force=True);until(x,"()=>/Pause/.test(document.querySelector('#auto').innerText)",'and Pause is there when the page is back')

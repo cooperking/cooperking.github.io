@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='76e1e96a13'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='2621889712'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('76e1e96a13'));
+if(q===l.search)l.replace(to('2621889712'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // What brings people together, on the controls: who's coming, someone who would like a team or came late, a team that has gone quiet, what everyone knew between them, and the page that is kept
@@ -115,11 +115,13 @@ window.quizTogether=c=>{
     if(!had&&Date.now()-(c.S().done?.at||0)>12*36e5){had=now;return}
     clearTimeout(soon);soon=setTimeout(()=>{if(page&&c.S().done?.at&&JSON.stringify(body())!==had)keep(true)},1500);
   }
+  // coming: the results have been asked for and not been closed since, as putting them up can take a moment
+  let coming=false;
   async function open_(){
-    if(!page){if(!on)return;if(c.phones){asking=true;c.tell({party:{ask:1}})}await keep();if(!page)return}
+    if(!page){if(!on)return;if(c.phones){asking=true;c.tell({party:{ask:1}})}coming=true;await keep();if(!page||!coming)return}
     const b=$('resbox');b.hidden=false;b.querySelector('iframe').src=`evenings.html#${page.group}/${page.id}`;$('r-say').textContent='';$('r-close').focus();
   }
-  const $=i=>document.getElementById(i),shut=()=>{const b=$('resbox');if(b.hidden)return;b.hidden=true;b.querySelector('iframe').src='about:blank';$('next')?.focus()};
+  const $=i=>document.getElementById(i),shut=()=>{coming=false;const b=$('resbox');if(!b||b.hidden)return;b.hidden=true;b.querySelector('iframe').src='about:blank';$('next')?.focus()};
   if($('resbox')){$('r-close').onclick=shut;addEventListener('keydown',e=>{if(e.key==='Escape')shut()});$('r-send').onclick=async()=>{$('r-say').textContent=await pass(line())}}
   const line=()=>{const w=c.S().done?.w||[];return`${z.title}: ${w.length?`${QZ.typed.some(w)} won. `:''}${z.any?.on?'The scores are here, and a way to play it yourself if you missed it':'The scores, every answer and what people said'}:\n${link()}`};
   // Sends words on by the phone's own sheet, or copies them. Says which
@@ -157,7 +159,7 @@ window.quizTogether=c=>{
     c.draw();
   });
   return{
-    side,latecomers,hold,board,frame,up,open:open_,
+    side,latecomers,hold,board,frame,up,open:open_,shut,
     // The quiz has gone on to another step
     moved(){laid.clear();off.clear();order=[]},
     hear(m){
