@@ -1,4 +1,4 @@
-# No word is cut in two on a phone: the ready-made questions with the longest words in what there is to choose, sort, match or put in order, asked and answered on small phones. python3 maker/tests/tiles.py [packs, or every]. Four rounds with many of them, when none is named. ALL=1 asks the short ones too, SIZE is one size such as 375x600, SHOTS a folder for pictures of what is wrong
+# No word is cut in two on a phone: the ready-made questions with the longest words in what there is to choose, sort, match or put in order, asked and answered on small phones. python3 maker/tests/tiles.py [packs, or every]. Then a word that is a hair too wide for its box, which is as much as a browser needs to cut it. Four rounds with many of them, when none is named. ALL=1 asks the short ones too, SIZE is one size such as 375x600, SHOTS a folder for pictures of what is wrong
 from still import *;from family import SITE
 import engine
 import glob
@@ -14,6 +14,10 @@ def words(q):
     x=q.get('x') or {};y=q.get('y') or '';t=[*(q.get('o') or []),*[str(o.get(k,'')) for o in x.get('l',[]) if isinstance(o,dict) for k in 'tab'],*[o for g in x.get('g',[]) for o in [g['n'],*(g['l'] if isinstance(g['l'],list) else g['l'].split('\n'))]]]
     return max([len(w) for s in t for w in re.findall(r"[^\W_]+",s)] or [0]) if y in KINDS and (y or q.get('o')) else 0
 Q=[(p,q) for p in packs for q in (json.load(open(f'{SITE}/library-{p}.json')).get('q') or []) if words(q)>=(1 if os.environ.get('ALL') else 9)]
+# Gives every choice so many pixels less than its longest word needs at one of the sizes that the page tries, and has it fitted again. How wide a letter is differs from one browser to the next, so it is measured here
+EDGE="""less=>{const o=document.querySelector('.opts'),q=o.closest('.q'),e=[...o.querySelectorAll('span')].sort((a,b)=>b.textContent.length-a.textContent.length)[0],css=document.head.appendChild(document.createElement('style'));css.textContent='.opts span{flex:none!important;width:400px!important}';q.style.setProperty('--k',(.93*.93).toFixed(3));
+const r=document.createRange();r.selectNodeContents(e);const t=getComputedStyle(e.parentElement).transform,z=t==='none'?1:new DOMMatrix(t).a,w=Math.round(r.getBoundingClientRect().width/z*64)/64;css.textContent=`.opts span{flex:none!important;width:${w-less}px!important}`;document.fonts.dispatchEvent(new Event('loadingdone'));r.selectNodeContents(e);
+return{word:e.textContent,lines:r.getClientRects().length,k:q.style.getPropertyValue('--k')}}"""
 if __name__=='__main__':
     with sync_playwright() as pw:
         b=engine.launch(pw,args=CAMS);n=0
@@ -30,5 +34,9 @@ if __name__=='__main__':
                     bad.append((size,p,q['t'][:40],l));print('NO ',size,p,q.get('y') or 'choice',q['t'][:50],l,flush=True)
                     if SHOTS:s.shot(f'{SHOTS}/tiles-{size}-{len(bad)}.png')
             s.close()
-        b.close()
+        s=Still(b,'Ann',360,640)
+        for less in (0,2/64,6/64,.5):
+            s.ask({'t':'What do we call the long, thin ships that Vikings sailed in?','a':'Longships','n':'','p':1,'o':['Galleons','Longships','Barges','Canoes']});s.x.wait_for_timeout(700);l=s.x.evaluate(EDGE,less);n+=1
+            if l['lines']!=1:bad.append(('edge',less,l));print('NO ',f'a word that is {less} pixels wider than its box is cut in two',l,flush=True)
+        s.close();b.close()
     print(f'{n} asked, {len(bad)} with a word cut in two');sys.exit(bool(bad))

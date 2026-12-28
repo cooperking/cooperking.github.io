@@ -33,7 +33,7 @@ function world(copies = 1, from = HERE) {
   };
   // Runs one thing in an object, then the closings it brought about
   const run = async (o, f) => { const r = await f(o.it); while (o.later.length) await o.later.shift()(o.it); return r; };
-  const space = kind => ({ idFromName: n => n, get: n => new Proxy({}, { get: (_, m) => m === 'then' ? undefined : async (...a) => { const o = await make(kind, n); w.paid.req++; w.paid[kind === 'Purse' ? 'purse' : 'rooms']++; w.down?.(kind, m); if (m === 'fetch') a = [{ url: a[0], headers: new Headers(a[1]?.headers) }]; return copyOut(await run(o, i => i[m](...a))); } }) }), copyOut = r => r instanceof Response ? r : copy(r);
+  const space = kind => ({ idFromName: n => n, get: n => new Proxy({}, { get: (_, m) => m === 'then' ? undefined : async (...a) => { const o = await make(kind, n); w.paid.req++; w.paid[kind === 'Purse' ? 'purse' : 'rooms']++; await w.down?.(kind, m); if (m === 'fetch') a = [{ url: a[0], headers: new Headers(a[1]?.headers) }]; return copyOut(await run(o, i => i[m](...a))); } }) }), copyOut = r => r instanceof Response ? r : copy(r);
   w.env = { PURSE: space('Purse'), ROOM: space('Room') };
   w.say = async (s, m) => { const o = s.other.obj; if (!o || s.readyState !== 1) return; if (m === 'ping') { s.other.pinged = T; return; } if (!o.it) await make(o.kind, o.key.split('/')[1]); w.paid.req += .05; await run(o, i => i.webSocketMessage(s.other, typeof m === 'string' ? m : JSON.stringify(m))); };
   w.hang = async s => { if (s.readyState !== 1) return; const o = s.other.obj; s.readyState = s.other.readyState = 3; if (!o.it) await make(o.kind, o.key.split('/')[1]); await run(o, i => i.webSocketClose(s.other)); };
@@ -409,6 +409,12 @@ const TESTS = {
       ok(!s.log.some(m => m.frame || m.teams || m.friends || m.team || m.react), 'someone outside was told ' + JSON.stringify(s.log).slice(0, 300)); const open = room.socks.filter(x => x.readyState === 1).length; ok(open <= 5, `${open} links with one person in`); if (k === 5) await w.say(a, { friends: { start: 1 } }); if (k % 5 === 0) { await w.say(a, 'ping'); await w.go(4000); } sound(w, 'a crowd outside');
     }
     ok(k < 6000, 'the crowd never ran out'); await w.go(MIN); same(Object.values(w.book().rooms).filter(r => r.held).length, 0, 'the allowance is given back'); sound(w, 'afterwards');
+  },
+  async 'a purse that never answers: whoever asks hears so after three seconds, and a game goes on'() {
+    const w = await world(), p = await party(w, ['Sam', 'Jo']), quick = async f => { const at = performance.now(), v = await f().catch(e => e.message); return [v, performance.now() - at < 4500]; }, hang = kind => kind === 'Purse' ? new Promise(() => {}) : undefined; await w.say(p.l[0], { friends: { start: 1 } }); w.down = hang;
+    for (const s of p.l) await w.say(s, 'ping'); await p.play(); same([p.g().phase, p.l[0].readyState], ['end', 1], 'a game that has begun goes to its end'); const [r, ms] = await quick(async () => { await w.say(p.l[0], { friends: { again: 1 } }); return [p.g().phase, last(p.l[0], 'friends').no]; }); same([r, ms], [['end', 'busy'], true], 'another isn’t to be had just now'); same(await quick(() => w.start({ b: { device: 'z' }, ip: '9.9.9.9' })), ['late', true], 'nor a new one');
+    same(await quick(() => w.json('GET', '/api/exists?code=' + 'C' + p.code.slice(1).replace(/^./, c => c === 'A' ? 'E' : 'A'), null, { ip: '9.9.9.8' }).then(x => x[0])), [429, true], 'a code that isn’t known: asked to come again');
+    w.down = null; await w.say(p.l[0], { friends: { again: 1 } }); same([p.g().phase, p.g().k], ['play', 2], 'once it answers the next press begins the next game'); sound(w, 'late');
   },
   async 'the switch, and what it costs to be refused'() {
     const w = await world(2); await w.json('POST', '/api/owner/friends', { on: false }, { owner: true }); same((await w.json('POST', '/api/owner/friends', { on: true }))[0], 403, 'only the owner'); const had = w.paid.purse; let k = 0; for (; k < 5000; k++) { const o = k % 2 ? await w.start({ at: k % 4 > 1 ? 1 : 0, ip: '90.0.' + (k >> 8) + '.' + (k & 255) }) : (await w.json('GET', '/api/friends', null, { at: k % 4 > 1 ? 1 : 0 }))[1]; same(o, { no: 'off' }, 'off'); }

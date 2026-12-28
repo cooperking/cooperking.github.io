@@ -319,8 +319,10 @@ function unhalf(id){if(pen===id)setPen('');if(!half[id])return false;delete half
 function finish(id=pen,said){if(parted.has(id)){if(!said&&boxesOf(id).length)return;clearTimeout(parted.get(id).t);parted.delete(id)}if(!unhalf(id))return;const [r,q]=id.split('/');if(able()&&can(r,+q))send(r,q);setTimeout(fillAll)}
 // Every place on this page where a question is answered
 const boxesOf=id=>{const [r,q]=id.split('/');return[...document.querySelectorAll(`:is(input[data-r],.yin)[data-r="${CSS.escape(r)}"][data-q="${q}"]`)].filter(e=>e.offsetParent)};
-// The tallest this page has been at each width, which tells whether the keyboard on the screen is up
-const tallest={},keysUp=()=>{const w=innerWidth,h=tallest[w]=Math.max(tallest[w]||0,innerHeight);return TV?false:matchMedia('(pointer:coarse)').matches&&!!window.visualViewport?h-visualViewport.height>110:true};
+// The tallest this page has been at each width, which tells whether the keyboard on the screen is up. In some browsers it only covers the foot of the page, and in others the page gets shorter with it, so what the page measures now doesn't tell. With nothing being typed for a second it is as tall as it is
+const tallest={},tall=()=>tallest[innerWidth]=Math.max(tallest[innerWidth]||0,innerHeight),typesNow=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);let tallT=0;tall();
+addEventListener('resize',()=>{tall();clearTimeout(tallT);tallT=setTimeout(()=>{if(!typesNow())tallest[innerWidth]=innerHeight},1000)});
+const keysUp=()=>{const h=tall();return TV?false:matchMedia('(pointer:coarse)').matches&&!!window.visualViewport?h-visualViewport.height>110:true};
 setInterval(()=>{
   if(!pen||!joined||!frame||!me)return;if(parted.has(pen)&&boxesOf(pen).length)return void(alone=0);if(!half[pen]||QZ.pad?.isOpen()&&QZ.pad.key()===pen)return void(alone=0);
   // The screen has moved on from under it
@@ -1484,11 +1486,14 @@ $('save').onclick=async()=>{
 // ---- An on-screen keyboard: the page keeps to the space above it
 const view_=window.visualViewport;
 function typingRoom(){
-  const t=['INPUT','TEXTAREA'].includes(document.activeElement?.tagName),up=t&&view_.scale<1.05&&innerHeight-view_.height>110,c=document.body.classList;
+  // A computer has no keyboard on its screen, and its window may be made shorter while the cursor is in a box
+  const up=typesNow()&&view_.scale<1.05&&(matchMedia('(hover:hover) and (pointer:fine)').matches?innerHeight:tall())-view_.height>110,c=document.body.classList;
   document.documentElement.style.setProperty('--room',up?view_.height+'px':'100%');if(c.contains('kb')!==up){c.toggle('kb',up);if(!up)chatButton();if(!up&&scrollY)scrollTo(0,0)}
   if(up){if(scrollY||view_.offsetTop)scrollTo(0,0);if(!document.activeElement.closest('#sheet.one'))document.activeElement.scrollIntoView({block:'center'})}
 }
-if(view_&&!TV){view_.addEventListener('resize',typingRoom);view_.addEventListener('scroll',()=>{if(document.body.classList.contains('kb')&&view_.offsetTop)scrollTo(0,0)});document.addEventListener('focusout',()=>setTimeout(typingRoom,250))}
+// Safari scrolls the page by itself to show the box, also when it is in sight already, and some versions do so a moment after the keyboard has come
+const still=()=>{if(document.body.classList.contains('kb')&&(view_.offsetTop||scrollY))scrollTo(0,0)};
+if(view_&&!TV){for(const w of [view_,window]){w.addEventListener('resize',()=>{typingRoom();setTimeout(still,350)});w.addEventListener('scroll',still)}document.addEventListener('focusout',()=>setTimeout(typingRoom,250))}
 
 // ---- Remote control: arrows move between buttons or scroll, OK presses
 const seen=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};

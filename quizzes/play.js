@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='2621889712'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='96b2e2843b'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('2621889712'));
+if(q===l.search)l.replace(to('96b2e2843b'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -17,7 +17,7 @@ let ready_=false;const where=k=>F?.guest()&&/^quiz-(team|place|answers)-/.test(k
 
 let U=null,F=null,D=null,A=null,W=null,R=null;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=2621889712';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=96b2e2843b';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -327,8 +327,10 @@ function unhalf(id){if(pen===id)setPen('');if(!half[id])return false;delete half
 function finish(id=pen,said){if(parted.has(id)){if(!said&&boxesOf(id).length)return;clearTimeout(parted.get(id).t);parted.delete(id)}if(!unhalf(id))return;const [r,q]=id.split('/');if(able()&&can(r,+q))send(r,q);setTimeout(fillAll)}
 // Every place on this page where a question is answered
 const boxesOf=id=>{const [r,q]=id.split('/');return[...document.querySelectorAll(`:is(input[data-r],.yin)[data-r="${CSS.escape(r)}"][data-q="${q}"]`)].filter(e=>e.offsetParent)};
-// The tallest this page has been at each width, which tells whether the keyboard on the screen is up
-const tallest={},keysUp=()=>{const w=innerWidth,h=tallest[w]=Math.max(tallest[w]||0,innerHeight);return TV?false:matchMedia('(pointer:coarse)').matches&&!!window.visualViewport?h-visualViewport.height>110:true};
+// The tallest this page has been at each width, which tells whether the keyboard on the screen is up. In some browsers it only covers the foot of the page, and in others the page gets shorter with it, so what the page measures now doesn't tell. With nothing being typed for a second it is as tall as it is
+const tallest={},tall=()=>tallest[innerWidth]=Math.max(tallest[innerWidth]||0,innerHeight),typesNow=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);let tallT=0;tall();
+addEventListener('resize',()=>{tall();clearTimeout(tallT);tallT=setTimeout(()=>{if(!typesNow())tallest[innerWidth]=innerHeight},1000)});
+const keysUp=()=>{const h=tall();return TV?false:matchMedia('(pointer:coarse)').matches&&!!window.visualViewport?h-visualViewport.height>110:true};
 setInterval(()=>{
   if(!pen||!joined||!frame||!me)return;if(parted.has(pen)&&boxesOf(pen).length)return void(alone=0);if(!half[pen]||QZ.pad?.isOpen()&&QZ.pad.key()===pen)return void(alone=0);
   // The screen has moved on from under it
@@ -1492,11 +1494,14 @@ $('save').onclick=async()=>{
 // ---- An on-screen keyboard: the page keeps to the space above it
 const view_=window.visualViewport;
 function typingRoom(){
-  const t=['INPUT','TEXTAREA'].includes(document.activeElement?.tagName),up=t&&view_.scale<1.05&&innerHeight-view_.height>110,c=document.body.classList;
+  // A computer has no keyboard on its screen, and its window may be made shorter while the cursor is in a box
+  const up=typesNow()&&view_.scale<1.05&&(matchMedia('(hover:hover) and (pointer:fine)').matches?innerHeight:tall())-view_.height>110,c=document.body.classList;
   document.documentElement.style.setProperty('--room',up?view_.height+'px':'100%');if(c.contains('kb')!==up){c.toggle('kb',up);if(!up)chatButton();if(!up&&scrollY)scrollTo(0,0)}
   if(up){if(scrollY||view_.offsetTop)scrollTo(0,0);if(!document.activeElement.closest('#sheet.one'))document.activeElement.scrollIntoView({block:'center'})}
 }
-if(view_&&!TV){view_.addEventListener('resize',typingRoom);view_.addEventListener('scroll',()=>{if(document.body.classList.contains('kb')&&view_.offsetTop)scrollTo(0,0)});document.addEventListener('focusout',()=>setTimeout(typingRoom,250))}
+// Safari scrolls the page by itself to show the box, also when it is in sight already, and some versions do so a moment after the keyboard has come
+const still=()=>{if(document.body.classList.contains('kb')&&(view_.offsetTop||scrollY))scrollTo(0,0)};
+if(view_&&!TV){for(const w of [view_,window]){w.addEventListener('resize',()=>{typingRoom();setTimeout(still,350)});w.addEventListener('scroll',still)}document.addEventListener('focusout',()=>setTimeout(typingRoom,250))}
 
 // ---- Remote control: arrows move between buttons or scroll, OK presses
 const seen=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};

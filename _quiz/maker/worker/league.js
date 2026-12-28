@@ -1,6 +1,7 @@
 // Leagues: people in different places who play today's quiz each day and see how the others did. And how everyone did today, without a name.
 // It all lives in the Purse object, which counts what it costs. leagues() answers the requests, and Leagues does what they ask.
 import { named } from './friends.js';
+import { purse_ } from './ask.js';
 
 // ---- What it may cost. This part of the tenth is kept for leagues each month, and games with friends can't use it
 export const KEPT = { gbs: 2000, req: 40000, rows: 1000000, hits: 80000, cpu: 400000 };
@@ -326,7 +327,7 @@ export async function leagues(req, env, know, { json, ip, often, until, still, s
   const raw = JSON.parse(text), b = asked(raw); let lost = []; if (!b) return json({ error: 'league' }, 400);
   const now = Date.now(), kind = ['see', 'look', 'half', 'pair'].includes(b.op) ? 'look' : b.op === 'result' && !b.ids.length ? 'alone' : 'any', no = [know.no.any, know.no[kind]].find(x => x?.[1] > now); if (no) return json({ no: no[0] });
   if (still('league ' + ip)) return json({ no: 'yours' }); if (often('league ' + ip, 30)) return json({ no: 'fast' });
-  const purse = env.PURSE.get(env.PURSE.idFromName('purse')), ids = [...b.ids, ...(b.id ? [b.id] : [])];
+  const purse = purse_(env), ids = [...b.ids, ...(b.id ? [b.id] : [])];
   // A league this copy doesn't know wakes nothing until the list has been fetched again, five times quickly and then every two minutes
   if (ids.some(i => !know.ids.has(i))) {
     know.asks = Math.min(5, know.asks + (now - know.at) / know.pause); know.at = now;

@@ -2,6 +2,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Any } from './any.js';
 import { friends, Purse, Room, videoGB, SAYS } from './friends.js';
+import { purse_ } from './ask.js';
 import { GB } from './month.js';
 export { Purse, Room };
 import * as Door from './door.js';
@@ -76,7 +77,27 @@ export class Desk extends DurableObject {
     // Someone who came by an invitation link and whose sign-in has run out can't be reached again. A quizmaster's own link ('link:CODE:id') still opens theirs
     const lost = [...(await s.list({ prefix: 'user:link:' })).keys()].filter(k => k.split(':').length === 3 && !live.has(k.slice(5)));
     for (let i = 0; i < lost.length; i += 100) await s.delete(lost.slice(i, i + 100));
+    if (await this.years()) more = true; if (await this.unused()) more = true;
     if (more) await this.later();
+  }
+  // An address goes a year after it was last used: signed in with, used on a device that is signed in, or written down by somebody who invites it. seen: when that was, to the day. One from before there was this begins its year now.
+  // With it goes its list of quizzes, its sign-ins, and the address where it is asked to write a round. The quizzes stay, and open by their links, its own link for such a round too. A hundred at a time. Gives whether there are any addresses left
+  async unused() {
+    const s = this.ctx.storage, now = Date.now(), l = [...await s.list({ prefix: 'user:' })].filter(([k]) => k.includes('@')), fresh = l.filter(([, u]) => !u.seen); for (let i = 0; i < fresh.length; i += 100) await s.put(Object.fromEntries(fresh.slice(i, i + 100).map(([k, u]) => [k, { ...u, seen: now }])));
+    // Nothing goes at the first look here either: over is when that was
+    for (const [k, u] of l.filter(([, u]) => u.seen && now - u.seen > YEAR).slice(0, 100)) try {
+      if (!u.over || now < u.over) { await s.put(k, { ...u, over: now }); continue; } if (now - u.over < 8e7) continue; const who = k.slice(5); for (const a of u.asked || []) await this.env.QUIZ.get(this.env.QUIZ.idFromName(a.code)).noAddress(a.id, who); const gone = [k, 'mail:' + who]; for (const prefix of ['in:', 'inv:']) for (const [x, v] of await s.list({ prefix })) if ((v.email || v.who) === who) gone.push(x); for (let i = 0; i < gone.length; i += 100) await s.delete(gone.slice(i, i + 100));
+    } catch (e) { console.error(e); } return l.length > 0;
+  }
+  // Notes that an address is used, once a day
+  async seen(email) { const k = 'user:' + email, u = email.includes('@') && await this.ctx.storage.get(k); if (u && Date.now() - (u.seen || 0) > 864e5) await this.ctx.storage.put(k, { ...u, seen: Date.now(), over: undefined }); }
+  // Quizzes that nobody opens any more have to hear once that they go by the year (Quiz, begins()). y: it has. Sixty at a time, and the rest a minute later. Gives whether there are more
+  async years() {
+    const s = this.ctx.storage, todo = [...await s.list({ prefix: 'quiz:' })].filter(([, q]) => !q.y), done = {}; if (!todo.length) return false;
+    await Promise.all(todo.slice(0, 60).map(async ([k, q]) => { try { await this.env.QUIZ.get(this.env.QUIZ.idFromName(q.code)).begins(); done[k] = 1; } catch (e) { console.error(e); } }));
+    // Each entry is read again, as its quiz may have been renamed or deleted meanwhile
+    if (Object.keys(done).length) { const now = await s.get(Object.keys(done)); if (now.size) await s.put(Object.fromEntries([...now].map(([k, q]) => [k, { ...q, y: 1 }]))); }
+    if (todo.length > 60 && Object.keys(done).length) await s.setAlarm(Date.now() + 60000); return todo.length > Object.keys(done).length;
   }
   async setPassword(password) {
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
@@ -112,7 +133,7 @@ export class Desk extends DurableObject {
   // own: the quiz that a quizmaster's own link is for, with its key
   async admit(who, own) {
     const token = pick('abcdefghijklmnopqrstuvwxyz0123456789', 40);
-    await this.ctx.storage.put('in:' + await sha(token), { email: who, from: Date.now(), until: Date.now() + 180 * 864e5, ...(own ? { own } : {}) }); await this.later();
+    await this.ctx.storage.put('in:' + await sha(token), { email: who, from: Date.now(), until: Date.now() + 180 * 864e5, ...(own ? { own } : {}) }); await this.seen(who); await this.later();
     return { token };
   }
   // An invitation signs in whoever opens it, on a few devices, for thirty days. v: 2 for one that is sent to its address and shown to nobody else. One for an address without it isn't taken
@@ -134,7 +155,7 @@ export class Desk extends DurableObject {
     if (!i) return null; if (i.until < now || ended(i, now)) { await s.delete(k); return null; }
     // Half a year from the last time it was used, written down once in a while
     if (i.until < now + 150 * 864e5) await s.put(k, { ...i, until: now + 180 * 864e5 });
-    return { email: i.email, maker: false, quizzes: [], asked: [], ...await s.get('user:' + i.email) };
+    await this.seen(i.email); return { email: i.email, maker: false, quizzes: [], asked: [], ...await s.get('user:' + i.email) };
   }
   async leave(token) { await this.ctx.storage.delete('in:' + await sha(String(token || ''))); }
   async keep(email, change) {
@@ -143,7 +164,7 @@ export class Desk extends DurableObject {
     if (change.add) u.quizzes = [change.add, ...u.quizzes.filter(q => q.code !== change.add.code || q.key !== change.add.key)].slice(0, 200);
     if (change.only) u.quizzes = u.quizzes.filter(q => change.only.includes(q.key));
     if (change.ask) { u.maker = true; u.asked = [change.ask, ...u.asked.filter(a => a.code !== change.ask.code || a.id !== change.ask.id)].slice(0, 200); }
-    await this.ctx.storage.put(k, u);
+    if (email.includes('@')) { u.seen = Date.now(); delete u.over; } await this.ctx.storage.put(k, u); await this.later();
   }
   // Puts quizzes in the list of whoever has this sign-in: [{code, key, role: whose key it is}]. A quizmaster's own link ('link:CODE:id') signs in for that quiz alone, so with any other key among them the sign-in becomes a person of its own, with these and the quiz of the link, and nothing else that is stored under it
   async adds(token, l) {
@@ -153,7 +174,7 @@ export class Desk extends DurableObject {
   }
   // The quiz and the quizmaster that a sign-in by such a link is for
   linked(who) { const m = /^link:([A-Z]{5}):(.+)$/.exec(who || ''); return m && { code: m[1], role: m[2] }; }
-  async note(code, title) { await this.ctx.storage.put('quiz:' + code, { code, title, at: Date.now() }); }
+  async note(code, title) { const k = 'quiz:' + code; await this.ctx.storage.put(k, { ...await this.ctx.storage.get(k), code, title, at: Date.now() }); }
   async drop(code) { await this.ctx.storage.delete('quiz:' + code); }
   async all() { return [...(await this.ctx.storage.list({ prefix: 'quiz:' })).values()].sort((a, b) => b.at - a.at); }
 }
@@ -333,6 +354,8 @@ const SCREEN = new Set(['pos', 'i', 'brk', 'shown', 'list', 'lead', 'clipAt', 'e
 // KEEP: how long an object stays awake after the last thing that happened. EVERY: how often it notes how long that has been. ALONE: how long a quiz that nobody needs may be kept awake. PAUSED: how long one that has begun counts as under way after its last step. STILL: how long after the last page has gone a quiz that runs itself stands still. GONE: how long after that it goes on by itself when somebody is back. WORD: how long nobody may have said a word before pages are asked, and how long they have to answer
 // FIRSTS: how long nobody with a quizmaster's key has to be away before others may let a newcomer have a camera
 const FIRSTS = 30000;
+// A year after a quiz was last opened, what people did in it goes, and the quiz itself stays. STAYS and STAYS_: what is stored for the quiz itself, by its key or how the key begins. Players of a quiz played any time ('y:') go by themselves, sixty days after the last of them. `by` and `made` say whose quiz it is, for a version that keeps that, and `page` where its results page is, so that whoever made it can still take it down
+const YEAR = 365 * 864e5, STAYS = new Set(['lock', 'code', 'by', 'made', 'quiz', 'rev', 'masters', 'bin', 'bytes', 'group', 'page', 'any', 'off', 'awake', 'used', 'clean']), STAYS_ = /^(rev:|f:|m:|y:)/;
 const KEEP = 10000, EVERY = 15000, ALONE = 9e5, PAUSED = 72e5, STILL = 5000, GONE = 12e4, WORD = 2500;
 const AWAY = 12000, SHOWN_FOR = 432e5;
 // What a screen receives, with some of it taken out ('' for how) or in another size
@@ -365,6 +388,24 @@ export class Quiz extends DurableObject {
     return key;
   }
   async exists() { return !!await this.store.get('lock'); }
+  // Somebody has opened this quiz: a page of a player, a television, the controls or the editor. used: when that was, to the day
+  async visited() { if (await this.exists() && Date.now() - (await this.store.get('used') || 0) > 864e5) { await this.store.put('used', Date.now()); await this.begins(); } }
+  // Sees to it that the alarm comes for this quiz, also when nobody opens it any more. One from before there was this year begins it now. False when there is no such quiz
+  async begins() {
+    const s = this.store; if (!await this.exists()) return false; if (!await s.get('used')) await s.put('used', Date.now()); if (await s.get('clean')) return true;
+    const at = Date.now() + YEAR; await s.put('clean', at); if (!(this.set ?? await this.ctx.storage.getAlarm())) await this.wake('clean', at); return true;
+  }
+  // When the year is over, and once it is, everything goes that isn't the quiz itself: names, teams, answers, marks, drawings and results. While a page is open it counts as opened. Nothing goes at the first look: over is when that was, and a day later it has to be so still. Gives when to look again
+  async yearOver() {
+    const s = this.store, now = Date.now(); if (!await this.exists()) return Infinity; let at = await s.get('used'); if (!at || this.all().length) await s.put('used', at = now);
+    const over = await s.get('over'); if (now < at + YEAR) { if (over) await s.delete('over'); return at + YEAR; } if (!over || now < over) { await s.put('over', now); return now + 864e5; } if (now - over < 8e7) return over + 864e5;
+    this.self?.close(); this.self = null; this.race = null; this.ring = null; this.due = { clean: this.due.clean }; await this.dropPhotos([...(await s.list({ prefix: 'u:' })).keys()].map(k => k.slice(2)));
+    // The files are passed over, as they are too large to be listed. Everything else is looked at a hundred at a time
+    for (const [start, end] of [['', 'm:'], ['m;', undefined]]) for (let from = start; ;) {
+      const l = [...(await this.ctx.storage.list({ ...(from ? { start: from } : {}), ...(end ? { end } : {}), limit: 100 })).keys()], gone = l.filter(k => !STAYS.has(k) && !STAYS_.test(k)); if (gone.length) await this.ctx.storage.delete(gone); if (l.length < 100) break; from = l.at(-1) + '\0';
+    }
+    s.forget(); this.any.forget(); return Infinity;
+  }
   // ---- What the owner has turned off for everybody: cams, chat and pics (friends.js, Purse). A quiz asks the purse when it is first used and every few hours after that, keeps what it hears, and is told when something changes.
   // When the purse can't be reached it goes on with what it heard last. One that has never heard begins without cameras and typed messages, unless they were in use just before (assumed()). It asks again after twenty seconds, and until then somebody who wants to be on the call hears 'wait', at which a page tries again
   // With the question goes what it has used of the month, and with the answer comes whether it may begin (month.js). One that may not asks every ten minutes while it is open
@@ -421,7 +462,7 @@ export class Quiz extends DurableObject {
   offNow() { return Object.fromEntries(['cams', 'chat', 'pics'].filter(k => this.offs?.[k]).map(k => [k, 1])); }
   // Playing any time. role: a quizmaster's, or nothing for players
   async anyTime(role, b, home) {
-    if (!await this.exists()) return { error: 'none' }; await this.switches(b.code);
+    if (!await this.exists()) return { error: 'none' }; await this.visited(); await this.switches(b.code);
     try {
       if (!role && await this.lockedNow() && !await this.any.player(b.me)) return { error: 'locked', title: await this.title() };
       if (role) return await this.any.host(role, b);
@@ -441,6 +482,8 @@ export class Quiz extends DurableObject {
     if (!m.get('lock')) return null;
     return m.get('lock') === h ? 'main' : (m.get('masters') || []).find(x => x.lock === h)?.id || null;
   }
+  // An address that hasn't been used for a year goes from whoever writes a round here. Their link goes on opening it
+  async noAddress(id, email) { const l = await this.store.get('masters') || [], m = l.find(x => x.id === id && x.email === email); if (m) { delete m.email; await this.store.put('masters', l); } }
   // What a signed-in person sees in their list. For someone added by email, their own key as well
   async card(key, id, email) {
     const m = await this.store.get(['quiz', 'masters']), x = id && (m.get('masters') || []).find(x => x.id === id && x.email === email), k = x ? x.key : key;
@@ -451,14 +494,14 @@ export class Quiz extends DurableObject {
   async names(role) { return (await this.store.get('masters') || []).map(x => ({ id: x.id, n: x.n, ...(role === 'main' ? { key: x.key, email: x.email } : {}) })); }
   // played: every question of a quiz that has been played, whoever's round it was in, as far as each round was asked to its end. A bonus that wasn't asked is left out
   async read(role, played) {
-    await this.touch();
+    await this.visited(); await this.touch();
     const m = await this.store.get(['quiz', 'rev', 'state', 'sync', 'bytes', 'rev:' + role, 'page', 'guests']), coming = Object.values(m.get('guests')?.l || {}).map(x => x.n);
     const y = m.get('sync'), l = r => (r.q || []).filter(full).length, told = played && role === 'main' && y?.done?.at ? r => (y.reach?.[r.id] || 0) >= l(r) && (!full(r.bonus) || !!y.reach?.['b-' + r.id] || l(r) > 0 && 'most') : () => false;
     return { files: await this.ticket('q-' + role), ...(m.get('page') ? { page: m.get('page') } : {}), ...(coming.length ? { coming } : {}), quiz: seenBy(m.get('quiz'), role, told), role, masters: await this.names(role), ...(role === 'main' ? { group: await this.grouped(), out: Object.values((await this.store.get('bin')) || {}).filter(r => owner(r) !== 'main').map(r => veil(r)) } : {}), rev: (role === 'main' ? m.get('rev') : m.get('rev:' + role)) || 1, state: m.get('state'), sync: m.get('sync'), bytes: m.get('bytes') || 0 };
   }
   // The main quizmaster saves the settings, the order and their own rounds. Others save only the rounds that are theirs
   async write(role, quiz, rev) {
-    await this.touch();
+    await this.visited(); await this.touch();
     const s = this.store, k = role === 'main' ? 'rev' : 'rev:' + role, now = await s.get(k) || 1, old = await s.get('quiz');
     if (rev !== now) return { conflict: now };
     const had = new Map((old.rounds || []).map(r => [r.id, r]));
@@ -636,7 +679,7 @@ export class Quiz extends DurableObject {
   }
   async dropPhotos(ids) { if (ids.length) await this.store.delete(ids.flatMap(i => ['u:' + i, 'ub:' + i])); }
   // Players' pictures, messages and names go within two days, whether or not the quiz is cleared
-  // ---- The one alarm there is, for whatever comes first: the next step of a quiz that runs itself, adding up what a call has sent, or tidying up. Only when to tidy up is stored ('clean')
+  // ---- The one alarm there is, for whatever comes first: the next step of a quiz that runs itself, adding up what a call has sent, or tidying up, a year after the quiz was last opened among it. Only when to tidy up is stored ('clean')
   async wake(k, at) {
     const st = this.ctx.storage; this.set ??= await st.getAlarm() || 0; this.due[k] = at;
     // The alarm of a quiz from before this was for tidying up
@@ -664,7 +707,7 @@ export class Quiz extends DurableObject {
     const d = await s.get('door'); if (d) { if (Door.tidy(d, old)) await s.put('door', d); for (const k of ['in', 'asks', 'out']) for (const x of Object.values(d[k])) stay(x.at); }
     const g = await s.get('guests'); if (g) { const until = Math.max(+(await s.get('quiz'))?.when || 0, g.at || 0); if (!stay(until)) await s.delete('guests'); }
     if (await s.get('homes')) { if (this.all().length) first = Math.min(first, Date.now()); else await s.delete('homes'); }
-    const due = await this.any.old(), next = Math.min(first + LIFE, due); if (next < Infinity) { const at = Math.max(Date.now() + 36e5, next); await s.put('clean', at); await this.wake('clean', at); this.waking = at <= Date.now() + LIFE; } else { this.due.clean = Infinity; await s.delete('clean'); }
+    const due = Math.min(await this.any.old(), await this.yearOver()), next = Math.min(first + LIFE, due); if (next < Infinity) { const at = Math.max(Date.now() + 36e5, next); await s.put('clean', at); await this.wake('clean', at); this.waking = at <= Date.now() + LIFE; } else { this.due.clean = Infinity; await s.delete('clean'); }
     if (this.peers().length) await this.flow();
   }
 
@@ -851,7 +894,7 @@ export class Quiz extends DurableObject {
     const u = new URL(req.url);
     if (req.headers.get('Upgrade') === 'websocket') {
       if (!await this.exists()) return new Response('No quiz', { status: 404 });
-      await this.switches(u.searchParams.get('live') || u.pathname.slice(-5)); this.sweepLinks(); this.comes_(u.searchParams.has('again'));
+      await this.visited(); await this.switches(u.searchParams.get('live') || u.pathname.slice(-5)); this.sweepLinks(); this.comes_(u.searchParams.has('again'));
       // Links that are still to take over count as well
       if (this.all().length >= 200 || this.links().filter(w => w.readyState === 1).length >= 260) return new Response('Too many screens', { status: 503 });
       const [client, server] = Object.values(new WebSocketPair());
@@ -902,7 +945,7 @@ export class Quiz extends DurableObject {
     const came = Date.now(), t = await req.text(); if (t.length > TAKE) return json({ error: 'size' }, 413); let b; try { b = JSON.parse(t); } catch {} if (!b || typeof b !== 'object') return json({ error: 'json' }, 400);
     if (b.open) {
       if (!await this.exists()) return json({ error: 'No quiz' }, 404);
-      await this.switches(u.pathname.slice(-5)); this.sweepLinks(); this.comes_(b.open === 'again'); if (this.all().length >= 200) return json({ error: 'Too many screens' }, 503);
+      await this.visited(); await this.switches(u.pathname.slice(-5)); this.sweepLinks(); this.comes_(b.open === 'again'); if (this.all().length >= 200) return json({ error: 'Too many screens' }, 503);
       const w = new Stand(w => this.bye(w)); w.old = b.open === 'again'; await this.arrive(w, req, u, false, !!b.v); const r = say(w.line({ s: w.token }) + w.rest()); r.headers.set('x-new', '1'); return r;
     }
     const w = typeof b.s === 'string' && this.stands.get(b.s); if (!w) return json({ gone: true }, 410);
@@ -2184,11 +2227,6 @@ async function mail(env, to, subject, text, name) {
 const last = (l, k, v, most) => { l.delete(k); l.set(k, v); while (l.size > most) l.delete(l.keys().next().value); return v; };
 // A quiz that has been deleted has no files any more
 const unfiled = (env, code) => env.PURSE ? purse_(env).unfiled(code).catch(() => {}) : null;
-// The purse, for whoever asks it something: one object for everybody. No answer is waited for longer than three seconds. Then it fails as 'late', and what was asked may still be done. whole: what only the owner asks for, which takes as long as it takes
-const purse_ = (env, whole) => {
-  const p = env.PURSE.get(env.PURSE.idFromName('purse')); if (whole) return p;
-  return new Proxy({}, { get: (_, k) => k === 'then' ? undefined : async (...a) => { let t; try { return await Promise.race([p[k](...a), new Promise((_, no) => { t = setTimeout(no, 3000, new Error('late')); })]); } finally { clearTimeout(t); } } });
-};
 // Whether an address has looked up more than sixty codes this minute
 const looks = new Map();
 function often(ip) { const m = Math.floor(Date.now() / 60000), l = looks.get(ip), n = l?.m === m ? l.n + 1 : 1; last(looks, ip, { m, n }, 5000); return n > 60; }
@@ -2390,8 +2428,8 @@ export default {
       }
       return new Response('Quiz maker', { status: p === '/' ? 200 : 404, headers: { ...CORS, 'content-type': 'text/plain' } });
     } catch (e) {
-      // An object still running the version before doesn't know everything yet
-      if (/does not implement/.test(e?.message)) return json({ error: 'later' }, 503);
+      // An object still running the version before doesn't know everything yet, and a purse may take too long (ask.js)
+      if (/does not implement|^late$/.test(e?.message)) return json({ error: 'later' }, 503);
       return json({ error: 'failed' }, e instanceof SyntaxError ? 400 : 500);
     }
   }

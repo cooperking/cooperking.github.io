@@ -539,8 +539,8 @@ function qr(text){
 
 // ---- After a screen is drawn: words are made to fit, pictures get their shape, and scores move
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),$1=(s,e=document)=>e.querySelector(s);
-// Whether some words are wider than their box, by however little. The browser's own figures are whole numbers
-const wider=(words,box)=>{const r=document.createRange();r.selectNodeContents(words);return r.getBoundingClientRect().width>box.getBoundingClientRect().width+.1};
+// Whether some words are wider than their box, by however little: a browser cuts a word that is a 64th of a pixel too long for its line. The browser's own figures are whole numbers
+const wider=(words,box)=>{const r=document.createRange();r.selectNodeContents(words);return r.getBoundingClientRect().width>box.getBoundingClientRect().width+.01};
 // Makes lettering smaller until over() is false
 function shrink(e,over,min){
   e.style.fontSize='';let s=parseFloat(getComputedStyle(e).fontSize);

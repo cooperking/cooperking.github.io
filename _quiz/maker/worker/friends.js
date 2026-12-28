@@ -10,6 +10,7 @@ import * as Rooms from './rooms.js';
 import { Leagues, leagues, fresh, KEPT } from './league.js';
 import { Broken } from './broke.js';
 import { Month } from './month.js';
+import { purse_ } from './ask.js';
 import { Files } from './files.js';
 
 // ---- What it may cost. Every limit on these games is here
@@ -292,7 +293,7 @@ export class Room extends DurableObject {
     super(ctx, env); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); this.pace = new WeakMap(); this.gone = new WeakSet(); this.saying = new WeakMap(); this.new_ = new Set(); this.lists = this.fresh_ = null;
     ctx.blockConcurrencyWhile(async () => { const m = await ctx.storage.get(['g', 'z', 'a', 'u', 'h']); this.g = m.get('g') || null; this.z = m.get('z') || []; this.a = m.get('a') || {}; this.u = m.get('u') || null; this.h = m.get('h') || {}; if (this.g) { for (const k of ['quiet', 'came', 'likes', 'also', 'turns', 'away', 'reads', 'did', 'asked']) this.g[k] ||= {}; this.g.best ||= []; Object.assign(this, await load()); } });
   }
-  get purse() { return this.env.PURSE.get(this.env.PURSE.idFromName('purse')); }
+  get purse() { return purse_(this.env); }
   used() { const u = this.u; return cost(Math.max(Date.now(), u.last) - u.from, u.joins, u.messages, u.steps, u.rows); }
   // Every event ends by writing down what it changed, and what it cost
   save(...keys) { for (const k of keys) this.new_.add(k); const l = ['u', ...this.new_]; this.new_.clear(); this.u.last = Math.max(this.u.last, Date.now()); this.u.rows += l.length * ROW; this.ctx.storage.put(Object.fromEntries(l.map(k => [k, this[k]]))); }
@@ -818,7 +819,8 @@ export class Room extends DurableObject {
   async again(want) {
     if (this.busy) return; this.busy = true; const u = this.u, had = { ...u }, from = Date.now();
     try {
-      const o = await this.purse.again(this.g.code, this.used()); if (!this.g) return;
+      // A purse that doesn't answer is as good as no room just now, and the next press asks again
+      const o = await this.purse.again(this.g.code, this.used()).catch(e => { if (e?.message !== 'late') throw e; return { no: 'busy' }; }); if (!this.g) return;
       if (o.no) { this.g.no = o.no; this.news(); return this.save('g'); }
       // Whatever came in while the purse was asked belongs to the new allowance, and every link may say as much as in the first game
       this.u = { from, last: from, joins: u.joins - had.joins, messages: u.messages - had.messages, steps: u.steps - had.steps, rows: u.rows - had.rows };
@@ -840,12 +842,12 @@ const lighten = l => { while (l.size > 5000) l.delete(l.keys().next().value); };
 // Whether an address has done something more than so many times in so many ms
 const often = (k, most, ms = MIN) => { const now = Date.now(), l = know.often, x = l.get(k); if (!x || now > x.until) { l.delete(k); l.set(k, { n: 1, until: now + ms }); lighten(l); return false; } return ++x.n > most; };
 const until = (k, ms) => { know.shut.delete(k); know.shut.set(k, Date.now() + ms); lighten(know.shut); }, still = k => know.shut.get(k) > Date.now();
-const purse = env => env.PURSE.get(env.PURSE.idFromName('purse')), room = (env, code) => env.ROOM.get(env.ROOM.idFromName(code));
-// Whether there is a game with this code. The purse is asked about one that isn't known here, five times quickly and then once in twenty seconds
+const purse = purse_, room = (env, code) => env.ROOM.get(env.ROOM.idFromName(code));
+// Whether there is a game with this code. The purse is asked about one that isn't known here, five times quickly and then once in twenty seconds. While it doesn't answer whoever asks may come again
 async function find(env, code) {
   const now = Date.now(); if (still('over ' + code)) return 'over'; if (know.rooms.get(code) > now) return 'on';
   know.asks = Math.min(5, know.asks + (now - know.at) / know.pause); know.at = now; if (know.asks < 1) return 'wait'; know.asks--;
-  const o = await purse(env).list(code); know.rooms = new Map(o.rooms); know.pause = o.pause; const u = know.rooms.get(code); if (u > now) return 'on'; if (u !== undefined) until('over ' + code, HOUR); return u === undefined ? 'none' : 'over';
+  const o = await purse(env).list(code).catch(e => { if (e?.message !== 'late') throw e; }); if (!o) return 'wait'; know.rooms = new Map(o.rooms); know.pause = o.pause; const u = know.rooms.get(code); if (u > now) return 'on'; if (u !== undefined) until('over ' + code, HOUR); return u === undefined ? 'none' : 'over';
 }
 
 // Answers a request about these games, or gives nothing when it is about something else. json makes an answer, ip is the address and owner() says whether the owner is asking
@@ -865,7 +867,7 @@ export async function friends(req, env, u, { json, ip, owner }) {
   if (mine(/^\/link\/([A-Z]{5})$/.exec(p)?.[1] || '')) return json({ error: 'live' }, 400);
   if (p === '/api/exists' && mine(code)) { const is = often('is ' + ip, 20) ? 'wait' : await find(env, code); return is === 'wait' ? json({ error: 'wait' }, 429) : json({ exists: is === 'on', ...(is === 'over' ? { over: true } : {}) }); }
   if (mine(code) || mine(/^\/(?:m|up)\/([A-Z]{5})\//.exec(p)?.[1] || '')) return json({ error: 'none' }, 404);
-  if (p === '/api/owner/friends') { if (!await owner()) return json({ error: 'key' }, 403); const on = req.method === 'POST' ? (await req.json()).on === true : undefined; if (on !== undefined) { know.start = know.door = null; know.leagues = fresh(); } return json(await purse(env).owner(on)); }
+  if (p === '/api/owner/friends') { if (!await owner()) return json({ error: 'key' }, 403); const on = req.method === 'POST' ? (await req.json()).on === true : undefined; if (on !== undefined) { know.start = know.door = null; know.leagues = fresh(); } return json(await purse(env, true).owner(on)); }
   // Whether the home page has these games on offer: asked of the purse once a minute at most
   if (p === '/api/friends/door') { if (!(know.door?.until > Date.now())) know.door = { on: !['off', 'month'].includes((await purse(env).look()).no), until: Date.now() + MIN }; return json({ on: know.door.on }); }
   if (p === '/api/league') return leagues(req, env, know.leagues, { json, ip, often, until, still, sha });

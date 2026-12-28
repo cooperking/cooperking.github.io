@@ -18,7 +18,7 @@ async function world(copies = 1, on = true) {
     delete: async k => { w.map.delete(k); row(1); }, list: async ({ prefix, limit = 1e9, startAfter = '' }) => new Map([...w.map].filter(([k]) => k.startsWith(prefix) && k > startAfter).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(0, limit).map(copy)), getAlarm: async () => w.alarm, setAlarm: async t => { w.alarm = +t; row(1); }
   };
   const purse = async () => { if (!w.it) { let ready; w.it = new w.isolates[0].Purse({ storage, blockConcurrencyWhile: f => (ready = f()) }, {}); await ready; } return w.it; };
-  w.env = { PURSE: { idFromName: n => n, get: () => new Proxy({}, { get: (_, m) => m === 'then' ? undefined : async (...a) => { w.paid.req++; w.now = 0; const r = copy(await (await purse())[m](...copy(a))); if (m === 'league') w.most = Math.max(w.most, w.now); return r; } }) } };
+  w.env = { PURSE: { idFromName: n => n, get: () => new Proxy({}, { get: (_, m) => m === 'then' ? undefined : async (...a) => { w.paid.req++; if (w.hangs) return new Promise(() => {}); w.now = 0; const r = copy(await (await purse())[m](...copy(a))); if (m === 'league') w.most = Math.max(w.most, w.now); return r; } }) } };
   for (let i = 0; i < copies; i++) w.isolates.push(await import(`../worker/friends.js?${++turn}`));
   w.ask = async (method, path, body, { ip = '1.1.1.1', at = 0, owner = false } = {}) => { const u = new URL('https://x' + path); return w.isolates[at].friends({ method, url: u.href, headers: new Headers(), text: async () => typeof body === 'string' ? body : JSON.stringify(body), json: async () => body }, w.env, u, { json: (o, status = 200) => ({ status, body: o }), ip, owner: async () => owner }); };
   // Whoever joins has an invitation of their own from whoever began it, unless the test says otherwise: plain is the family's link alone
@@ -187,6 +187,10 @@ const TESTS = {
   },
   async 'sixty days without play and a league is deleted, by itself, even while the switch is off'() {
     const w = await world(), { l: [dawn], id } = await three(w), other = (await w.do(person('Zed'), { op: 'start', n: 'Zed' })).id; await play(w, dawn, id, 10); await w.go(6 * DAY); ok(w.league(other), 'six days'); await w.go(3 * DAY); ok(!w.league(other), 'one that nobody joined goes after a week'); await w.go(49 * DAY); ok(w.league(id), 'fifty-eight days'); await play(w, dawn, id, 10); await w.turn(false); await w.go(4 * DAY); ok(w.league(id), 'played in again, so it stays'); await w.go(60 * DAY); ok(!w.league(id), 'and in time the other'); same(w.map.get('ln'), [], 'the list'); const had = w.paid.req; await w.go(30 * DAY); ok(w.paid.req - had <= 1, 'it goes on waking for nothing');
+  },
+  async 'a purse that never answers: a page hears so after three seconds, and sends its result again'() {
+    const w = await world(), { l: [a, b], id } = await three(w), quick = async f => { const at = performance.now(), v = await f().catch(e => e.message); return [v, performance.now() - at < 4500]; }; w.hangs = true; const send = () => play(w, a, id, 17);
+    same(await quick(send), ['late', true], 'a result'); same(await quick(() => w.do(a, { op: 'see', ids: [id] })), ['late', true], 'and looking'); w.hangs = false; const r = await send(); ok(!r.no, 'sent again: ' + JSON.stringify(r)); same((await w.do(b, { op: 'see', ids: [id] })).leagues[0].on.length, 1, 'and the others see that somebody has played');
   },
   async 'the switch, and what it costs to be refused'() {
     const w = await world(1, false), p = person('a'); same((await w.do(p, { op: 'start', n: 'a' })).no, 'off', 'off'); let had = w.paid.req; for (let i = 0; i < 500; i++) { await w.do(person('a'), { op: 'see', ids: [] }); await w.do(person('a'), { op: 'result', ids: [], r: R(today()) }); } same(w.paid.req, had, 'the object is woken while it is off'); await w.turn(true); const { id } = await three(w); ok(id, 'on, at once'); same((await w.ask('GET', '/api/league')).status, 404, 'only POST');
