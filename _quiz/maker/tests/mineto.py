@@ -30,7 +30,7 @@ def play(b,own):
     if own:x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(900)
     x.goto(B+'#'+code);x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.tap('#in:visible');x.wait_for_timeout(1500)
     if x.locator('#ctl').is_visible():x.tap('#qm');x.wait_for_timeout(500)
-    g.goto(B+'#'+code);join(g,'Ann');f=x.frame_locator('#ctl iframe')
+    g.goto(B+'#'+code);g.wait_for_selector('#tname',state='visible');g.wait_for_timeout(300);join(g,'Ann');ok(g.locator('#join').is_hidden(),f'{t}: Ann is in');f=x.frame_locator('#ctl iframe')
     def on():
         x.tap('#qm');f.locator('#next').wait_for();x.wait_for_timeout(700);f.locator('#next').tap();x.wait_for_timeout(700)
         if f.locator('#dlg[open]').count():f.locator('#dlg button').first.tap();x.wait_for_timeout(400)

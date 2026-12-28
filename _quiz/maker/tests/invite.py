@@ -21,7 +21,10 @@ def play(b,own,cams):
     if own:x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(900)
     x.goto(B+'#'+code);x.wait_for_timeout(300);x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.wait_for_timeout(200);x.tap('#in:visible');x.wait_for_timeout(2500)
     if x.locator('#ctl').is_visible():x.tap('#qm');x.wait_for_timeout(700)
-    g=phone(b);g.goto(B+'#'+code);join(g,'Ann',cams);g.wait_for_timeout(1800);name=lambda n:t.replace(' ','-').replace(',','')+'-'+n
+    g=phone(b);g.goto(B+'#'+code);g.wait_for_selector('#tname',state='visible')
+    # The door says that there are cameras a moment after it is there
+    if cams:g.wait_for_function("()=>/camera/.test(document.querySelector('#in').innerText)")
+    join(g,'Ann',cams);g.wait_for_timeout(1800);ok(g.locator('#join').is_hidden() and g.evaluate("()=>Object.keys(localStorage).some(k=>/^quiz-team-/.test(k)&&JSON.parse(localStorage.getItem(k))?.n==='Ann')"),f'{t}: Ann is in');name=lambda n:t.replace(' ','-').replace(',','')+'-'+n
     def there(w,n):
         x.wait_for_function("()=>document.querySelector('#u-say')?.hidden!==false",timeout=20000);x.wait_for_timeout(500);s=x.evaluate(SEE);shot(x,name(n));ok(s['p'] and s['p']['t']==f'Players’ code {code}' and s['p']['free'],f'{t}, {w}: the players’ code is in sight',s);ok(s['b'] and s['b']['t']=='Invite people' and s['b']['free'] and s['b']['h']>=44 and s['b']['bottom']<=s['strip'],f'{t}, {w}: and Invite people',s);ok('Invite people' not in s['more'],f'{t}, {w}: and not a second time under More',s['more']);return s
     if not own:there('before anything has been opened','first')
@@ -35,6 +38,7 @@ def play(b,own,cams):
     else:x.tap('#qm');f=x.frame_locator('#ctl iframe');f.locator('#next').wait_for();x.wait_for_timeout(900);f.locator('#next').tap();x.wait_for_timeout(900);x.tap('#qm')
     x.wait_for_function("()=>/Rivers|Wales/.test(document.querySelector('#root').innerText)");x.wait_for_timeout(1500);s=x.evaluate(SEE);ok('Invite people' in s['more'] and not s['b'],f'{t}: once it has begun it is under More',s['more']);ok('Invite people' not in g.evaluate(SEE)['more'],f'{t}: and not on a guest’s page');x.tap('#tools');x.tap('#minv');x.wait_for_timeout(400);ok(x.locator('#bring').is_visible(),f'{t}: and opens the same');x.locator('#j-no').scroll_into_view_if_needed();x.tap('#j-no')
     if cams:
+        for y in(x,g):y.wait_for_function("()=>document.querySelectorAll('#faces .face span').length===2")
         x.wait_for_timeout(800);l=[*x.evaluate(SEE)['names'],*g.evaluate(SEE)['names']];ok(len(l)==4 and any('Quizmaster' in n for n in l)==(not own),f'{t}: '+('nobody is called Quizmaster' if own else 'whoever runs it is called Quizmaster'),l);shot(x,name('begun'))
     x.context.close();g.context.close()
 with sync_playwright() as pw:

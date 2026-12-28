@@ -223,7 +223,7 @@ sv=serve('2026-12-28T07:30:00Z')
 try:
     with sync_playwright() as pw:
         b=engine.launch(pw)
-        for f in (week,links,screen,late,second,child,chances,reminder,people,away,half,aloud,without,everyone,remote):
+        for f in engine.share((week,links,screen,late,second,child,chances,reminder,people,away,half,aloud,without,everyone,remote)):
             if any(o in f.__name__ for o in only.split(',')):print('--',f.__name__);f(b)
         b.close()
 finally:sv.kill()

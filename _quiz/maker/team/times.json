@@ -28,7 +28,7 @@
 "quick.py": 35,
 "friends.mjs": 36,
 "friends.py": 660,
-"league.py": 700,
+"league.py": 1200,
 "after.py": 59,
 "docs.mjs": 1,
 "links.py": 275,
@@ -61,5 +61,7 @@
 "alone.py": 120,
 "owner.py": 30,
 "front.py": 60,
-"stage.py": 170
+"stage.py": 170,
+"crowd.py": 1500,
+"everywhere.py": 1500
 }

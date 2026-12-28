@@ -143,7 +143,7 @@ def remotes(b):
 TESTS=dict(drawing=drawing,two=two,about=about,teams=teams,pens=pens,remotes=remotes)
 if __name__=='__main__':
     with sync_playwright() as pw:
-        for n in sys.argv[1:] or TESTS:
+        for n in sys.argv[1:] or engine.share(TESTS):
             b=engine.launch(pw,args=CAMS);print('--',n,flush=True)
             try:TESTS[n](b)
             except Exception as e:

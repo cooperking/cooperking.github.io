@@ -2,12 +2,15 @@
 # Lays out on a computer of GitHub's what the tests expect: the pages on 8540, the service on 8541, stand-ins for the mailer and the video service, and a password and an owner's key of its own.
 # ground.sh MAKER [OLD]: MAKER is the folder to test, OLD the one that is live. They are copied to w4/g/maker and w4/old in /home/claude, or on a Mac, which has no such place, in the user's own folder, and the copies say so
 # ENGINE=webkit puts Safari's engine beside Chromium
+LETTERS="archivo baloo-2 bitter chango gabarito grenze-gotisch righteous unbounded"
 set -e; M=$(cd "$1" && pwd); H=$(cd "$(dirname "$0")" && pwd); R=/home/claude; [ "$(uname)" = Linux ] || R=$HOME/claude; G=$R/w4/g
 if [ "$(uname)" = Linux ]; then sudo mkdir -p $R; sudo chown -R "$(id -u)" $R; fi
-mkdir -p $G $R/wm; cp -R "$M" $G/maker; [ -z "$2" ] || cp -R "$2" $R/w4/old; cp "$H/kit.py" $G/kit.py; touch $R/mails.jsonl
+mkdir -p $G $R/wm $R/w/d; cp -R "$M" $G/maker; [ -z "$2" ] || cp -R "$2" $R/w4/old; cp "$H/kit.py" $G/kit.py; touch $R/mails.jsonl
 if [ $R != /home/claude ]; then grep -rl /home/claude $G/kit.py $G/maker/tests $([ -z "$2" ] || echo $R/w4/old/tests) | while read -r f; do sed -i.bak "s#/home/claude#$R#g" "$f"; rm "$f.bak"; done; H=$G/maker/tests/ground; fi
 echo '{"password":"try-it-out","owner":"try-owner-try-owner","salt":"00112233445566778899aabbccddeeff"}' > $R/maker-secrets.json; for d in $G/maker ${2:+$R/w4/old}; do node "$H/own.mjs" "$d/worker/worker.js"; done
-(cd $R/wm && npm init -y >/dev/null && npm install --silent --no-fund --no-audit wrangler@4.171.1 playwright@1.63.0 >/dev/null) &
+(cd $R/wm && npm init -y >/dev/null && npm install --silent --no-fund --no-audit wrangler@4.171.1 playwright@1.63.0 >/dev/null
+ # The letters that the pages fetch from elsewhere, where font() in kit-all.py looks for them
+ mkdir -p $R/w/letters && cd $R/w/letters && npm init -y >/dev/null && npm install --silent --no-fund --no-audit $(for f in $LETTERS; do echo @fontsource/$f@5.3.1; done) >/dev/null && ln -sfn $R/w/letters/node_modules/@fontsource $R/w/d/fonts) &
 (python3 -m pip install --quiet --break-system-packages playwright==1.63.0 aiortc aiohttp pillow numpy opencv-python-headless 2>&1 | tail -2; python3 -m playwright install --with-deps chromium $([ "$ENGINE" != webkit ] || echo webkit) >/dev/null 2>&1) & wait
 mkdir -p $G/wm; cd $G/wm; ln -sfn $G/maker/worker/worker.js worker.js; ln -sfn $R/wm/node_modules node_modules; cp $G/maker/worker/wrangler.toml .; echo '{"name":"wm"}' > package.json
 printf 'REALTIME_APP_ID=test\nREALTIME_APP_SECRET=test\nREALTIME_BASE=http://localhost:8792\nMAILER_URL=http://localhost:8791\nMAILER_KEY=testkey\n' > .dev.vars

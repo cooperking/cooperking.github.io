@@ -382,13 +382,13 @@ function polls(l,votes=[]){
   return a.map(o=>({...o,m:most&&(two===2||n(o)===most)?1:0}));
 }
 const outOf=n=>`${n} out of 5`;
-// How the marks came out, in one line. l: [{mark, n names}]
-const verdict=l=>{const [a,b]=[...l].sort((a,b)=>(b.mark||0)-(a.mark||0));return!b?.mark?'Only one mark came in, so both score':a.mark===b.mark?'The same mark, so both score':a.n?.[0]?`The higher mark goes to ${a.n[0]}`:'The higher mark wins'};
+// How the marks came out, in one line. l: [{mark, n names}]. all: both score, whatever the marks are
+const verdict=(l,all)=>{const [a,b]=[...l].sort((a,b)=>(b.mark||0)-(a.mark||0));return!b?.mark?'Only one mark came in, so both score':a.mark===b.mark?'The same mark, so both score':a.n?.[0]?`The higher mark goes to ${a.n[0]}${all?', and both score':''}`:all?'Both score':'The higher mark wins'};
 // How it went for one of the two, by name
-const fate=(l,me)=>{const o=l.find(o=>o.n?.includes(me)),b=l.find(x=>x!==o);return!o?null:!o.mark?{t:'No mark came in for yours, so you score',yes:1}:!b?.mark?{t:`${outOf(o.mark)}, and you both score`,yes:1}:o.mark===b.mark?{t:`${outOf(o.mark)} each`,yes:1}:o.mark>b.mark?{t:`${outOf(o.mark)}, the higher mark`,yes:1}:{t:outOf(o.mark)}};
+const fate=(l,me,all)=>{const o=l.find(o=>o.n?.includes(me)),b=l.find(x=>x!==o);return!o?null:!o.mark?{t:'No mark came in for yours, so you score',yes:1}:!b?.mark?{t:`${outOf(o.mark)}, and you both score`,yes:1}:o.mark===b.mark?{t:`${outOf(o.mark)} each`,yes:1}:o.mark>b.mark?{t:`${outOf(o.mark)}, the higher mark`,yes:1}:all?{t:`${outOf(o.mark)}, and you both score`,yes:1}:{t:outOf(o.mark)}};
 // Five buttons under what the other team made. h: its markup, k: its key
-function marking(box,h,k,value,set){
-  box.innerHTML=`<div class="y-duel"><p class="y-note">The higher mark wins.</p><div class="y-theirs ${/<(svg|img)/.test(h)?'':'y-said'}">${h}</div><div class="y-pick y-marks" role="group" aria-label="Your mark for theirs, out of five">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${outOf(n)}">${n}<i aria-hidden="true"></i></button>`).join('')}</div></div>`;
+function marking(box,h,k,value,set,all){
+  box.innerHTML=`<div class="y-duel"><p class="y-note">${all?'You both score, whatever the marks are.':'The higher mark wins.'}</p><div class="y-theirs ${/<(svg|img)/.test(h)?'':'y-said'}">${h}</div><div class="y-pick y-marks" role="group" aria-label="Your mark for theirs, out of five">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${outOf(n)}">${n}<i aria-hidden="true"></i></button>`).join('')}</div></div>`;
   const g=box.querySelector('.y-marks'),show=v=>{const m=marked(v);for(const b of g.children)b.setAttribute('aria-pressed',m.k===k&&m.n===+b.dataset.n)};show(value);
   g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=`${k}=${b.dataset.n}`;show(v);set(v)};return{update:show,stop(){}};
 }

@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='52793ff37d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='76e1e96a13'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('52793ff37d'));
+if(q===l.search)l.replace(to('76e1e96a13'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Themes, pictures and the players' screens. Screens are drawn here from plain data, with every word escaped
@@ -386,7 +386,7 @@ function calling(f,own){
   // Nobody is left to buzz
   if(b?.said&&!b.on)return say('who',b.said.n,NOPE(b.said,true),HAND);
   // On a television the line at its foot says it, and what there is to choose from has the room
-  return f.phase==='vote'&&!f.quiet&&VOTE[f.y]!==''&&!document.body.classList.contains('tv')?f.v?.two?say('vote','Give theirs a mark out of five','The higher mark wins'):say('vote',VOTE[f.y]||'Vote for your favourite',VOTE[f.y]?'':'Not your own'):'';
+  return f.phase==='vote'&&!f.quiet&&VOTE[f.y]!==''&&!document.body.classList.contains('tv')?f.v?.two?say('vote','Give theirs a mark out of five',f.v.all?'You both score':'The higher mark wins'):say('vote',VOTE[f.y]||'Vote for your favourite',VOTE[f.y]?'':'Not your own'):'';
 }
 // How many had it right, and who was quickest. g.who: the names of all who had it right, the quickest first, which are only sent when few are playing
 // topped: the kind's own part says who got it all. part: that part's markup. When everybody's name is in it already, they aren't named again

@@ -23,7 +23,7 @@ def questions(ids):
     plain=[{'t':'What does Yusuf call the television remote?','a':'The clicker, or the blipper','n':'','p':1},{'t':LONG,'a':'Blackpool','n':'','p':1,'m':pic(0)},{'t':'','a':'The Eiffel Tower','n':'','p':1,'m':pic(1)},{'t':'Largest planet?','a':'Jupiter','n':'','p':1,'o':['Mars','Jupiter','Venus','Saturn']},{'t':'Which of these did Queen Victoria do in 1840, the year that the first stamps were sold?','a':'She married Prince Albert','n':'','p':1,'o':['She married Prince Albert','She moved to Buckingham Palace','She learned to ride a bicycle','She opened Parliament for the first time']},{'t':'The ashes of the man who invented the Pringles tube are buried in one.','a':'True','n':'','p':1,'y':'truth','x':{'a':True}}]
     return plain,l,[{'t':f'Name this place, number {n+1}' if n%2 else '','a':'Blackpool','n':'','p':1,'m':pic(n%4)} for n in range(6)]
 # A second device in the team that answers every question that is open, and says yes to whoever asks to join
-BOT="""([code,qs])=>new Promise(done=>{const w=new WebSocket(location.origin.replace('8460','8461').replace('http','ws')+'/live/'+code+'?v=1'),s={said:{}};window.bot=s;s.w=w;
+BOT="""([code,qs,api])=>new Promise(done=>{const w=new WebSocket(api.replace('http','ws')+'/live/'+code+'?v=1'),s={said:{}};window.bot=s;s.w=w;
 const value=q=>q.y?String(QZ.kindOf(q).pretend?.(q,true)??''):q.o?q.a:q.a;s.answer=()=>{for(const [r,l] of Object.entries(qs))l.forEach((q,i)=>{const v=value(q);if(v)w.send(JSON.stringify({ans:{r,q:i,t:v}}))})};
 w.onmessage=e=>{if(e.data==='pong')return;const m=JSON.parse(e.data);if(m.place&&!s.in){s.in=1;w.send(JSON.stringify({in:{place:m.place,on:1}}));w.send(JSON.stringify({join:{n:'Noor'}}))}for(const x of m.wants||[])w.send(JSON.stringify({wants:{yes:x.id}}));if(m.team)done(true)}})"""
 # What is wrong on a page. Words over the edge of what they stand in, words or boxes cut off, words that lie over other words, and small letters
@@ -43,8 +43,8 @@ with sync_playwright() as pw:
     ids=[upload(code,key,picture(w,*s)) for w,s in (('A',(900,600,'#2a6fb0')),('B',(500,900,'#7a3b8f')),('C',(800,800,'#2f7a43')),('D',(1200,500,'#a0522d')))]
     plain,kinds,pics=questions(ids);kinds=[q for q in kinds if q['y']!='truth']+[{'t':'How long is the Great Wall of China, all its branches counted, and in which century was most of what stands today put up?','a':'13,171 miles, in the fourteenth','n':'','p':2}];parts=[('Odds and ends',plain)]+[(f'Every kind, part {n//6+1}',kinds[n:n+6]) for n in range(0,len(kinds),6)]+[('Pictures',pics)]
     o=call('GET',f'/api/quiz?code={code}',None,key)[1];z=o['quiz'];z['rounds']=[{**R(f'rnd{n+1:05}',t,n%8,[]),'q':q,'ask':'Where is this?' if t=='Pictures' else ''} for n,(t,q) in enumerate(parts)];s=call('PUT',f'/api/quiz?code={code}',{'quiz':z,'rev':o['rev']},key);z=call('GET',f'/api/quiz?code={code}',None,key)[1]['quiz'];ok(len(z['rounds'])==len(parts),'the quiz is made',s)
-    c=page(b,f'run.html#{code}-{key}',1280,900);c.wait_for_selector('#next');bot=page(b,'#'+code,390,600,signed=False);bot.evaluate(BOT,[code,{r['id']:r['q'] for r in z['rounds']}]);P=[]
-    for n,w,h,tv in SCREENS:
+    c=page(b,f'run.html#{code}-{key}',1280,900);c.wait_for_selector('#next');bot=page(b,'#'+code,390,600,signed=False);bot.evaluate(BOT,[code,{r['id']:r['q'] for r in z['rounds']},API]);P=[]
+    for n,w,h,tv in engine.share(SCREENS):
         if ONLY in n:x=page(b,'#'+code,w,h,tv=tv,signed=False);join(x,'Noor');P.append((n,x,tv))
     done=set();boxed=set()
     for _ in range(260):

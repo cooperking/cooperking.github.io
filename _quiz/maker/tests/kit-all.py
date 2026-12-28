@@ -45,7 +45,6 @@ def font(r):
         n=f.split(':')[0].replace('+',' ');d=n.lower().replace(' ','-')
         for w in (400,500,700,800,900):
             p=f'{FD}{d}/files/{d}-latin-{w}-normal.woff2'
-            if n=='Gabarito':p=f'/tmp/f/package/files/gabarito-latin-{w}-normal.woff2'
             if os.path.exists(p):o+="@font-face{font-family:'%s';font-weight:%d;src:url(data:font/woff2;base64,%s)}"%(n,w,base64.b64encode(open(p,'rb').read()).decode())
     r.fulfill(status=200,content_type='text/css',body=o)
 # A script that loads this has a place on this machine before it goes on, by the rule that the hub has: place.py. Where there is no hub, on GitHub's computers, there is nobody to share with

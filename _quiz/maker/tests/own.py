@@ -88,7 +88,7 @@ def play_here(b,label,phone=True,others=0,holly=False):
 HERE=[('phone-alone',True,0,False),('phone-with-others',True,2,False),('laptop-alone',False,0,False),('phone-with-holly',True,1,True)]
 with sync_playwright() as pw:
     b=engine.launch(pw,args=['--disable-gpu','--renderer-process-limit=2'])
-    for a in HERE:
+    for a in engine.share(HERE):
         if len(sys.argv)<2 or sys.argv[1] in a[0]:
             try:play_here(b,*a)
             except Exception as e:ok(False,a[0],str(e)[:700])

@@ -116,6 +116,19 @@ const TESTS = {
     }
     const b = w.book(); console.log(`     ${n} games of ten questions used ${Math.round(b.used.gbs / n)} GB-s, ${Math.round(b.used.req / n)} requests and ${Math.round(b.used.rows / n)} rows each: about ${Math.floor(limit('gbs') / (b.used.gbs / n))} such games in a month`);
   },
+  async 'who got it: by name with six or fewer, the quickest first, and never before the answer'() {
+    for (const [names, right] of [[['Sam', 'Jo', 'Kit'], ['Kit', 'Sam']], [['Sam', 'Jo', 'Kit'], ['Jo']], [['Sam', 'Jo'], []], [['Sam', 'Jo', 'Kit', 'Ann', 'Bob', 'Cat'], ['Cat', 'Bob', 'Ann', 'Kit', 'Jo', 'Sam']], [['Sam', 'Jo', 'Kit', 'Ann', 'Bob', 'Cat', 'Dan'], ['Dan', 'Sam']]]) {
+      const w = await world(), p = await party(w, names, { quiz: 'mix', n: 10 }), by = n => p.l[names.indexOf(n)]; let seen = 0, done = ''; await w.say(p.l[0], { friends: { start: 1 } }); const z = w.room(p.code).it.z;
+      for (let k = 0; k < 900 && p.g()?.phase === 'play'; k++) {
+        const f = last(p.l[0], 'frame'), q = z[f.i], x = f.open?.[0]; for (const s of p.l) await w.say(s, 'ping');
+        if (f.k === 'q' && !f.ans) ok(!('got' in f), 'before the answer');
+        if (f.k === 'q' && f.ans && !q.y && f.got && done === f.rid + f.i) { done = ''; seen++; same([f.got.n, f.got.who], [right.length, right.length && names.length < 7 ? right : undefined], `${names.length} playing, ${right.length} right`); }
+        if (f.k === 'q' && x && !f.ans && !q.y && done !== f.rid + f.i) { done = f.rid + f.i; for (const n of [...right, ...names.filter(n => !right.includes(n))]) { await w.go(400); await w.say(by(n), { ans: { r: x.id, q: x.only, t: right.includes(n) ? q.a : 'Banana' } }); } }
+        await w.go(1000);
+      }
+      ok(seen > 1, `${names.length} playing: ${seen} questions seen`);
+    }
+  },
   async 'pages that have been altered can’t start, answer or see out of turn'() {
     const w = await world(), o = await w.start(), a = await w.join(o.code), b = await w.join(o.code, { ip: '5.5.5.5' }), g = () => w.room(o.code).it.g; await w.say(a, { friends: { key: o.key } }); await w.say(a, { join: { n: 'Sam' } }); await w.say(b, { join: { n: 'Jo' } });
     for (const m of [{ friends: { start: 1 } }, { friends: { key: 'wrong' } }, { friends: { start: 1 } }, { friends: { again: { quiz: 'hard', n: 20 } } }]) await w.say(b, m); same(g().phase, 'wait', 'started by a guest'); ok(!b.log.some(m => JSON.stringify(m).includes(o.key)), 'the starter’s key went to a guest');

@@ -84,18 +84,19 @@ def pair(b):
     asked(G,'Stand on one leg');[x.click('#sheet .y-go') for x in G.values()];t=marks((5,1),'dare','The higher mark goes to Ann');ok('5 out of 5' in t and '1 out of 5' in t,'a dare as well',t)
     asked(G,'Nobody at the zoo');write(j,'the penguin’s other family');write(a,'Kevin');t=marks((5,0),'alone','Only one mark came in, so both score');ok('5 out of 5' in t,'and the one mark there was',t);tv.wait_for_timeout(9000);shot('pair-end',P);print('at the end:',root(tv))
 def ends(b):
-    "A whole quiz with two people, to the last leaderboard, three times: marks out of five, one mark alone, and the plain votes of pages from the version before, which are never told of marks. John is right in the second question, and Ann isn't"
+    "A whole quiz with two people, to the last leaderboard, four times: marks out of five, the same where each vote is a point and so both score, one mark alone, and the plain votes of pages from the version before, which are never told of marks. John is right in the second question, and Ann isn't"
     first=b.new_context
     def unaware(**k):
         c=first(**k)
         def way(ws):s=ws.connect_to_server();s.on_message(lambda d:ws.send(d.replace(',"two":1','') if isinstance(d,str) else d));ws.on_message(lambda d:s.send(d))
         c.route_web_socket(re.compile('.*'),way);return c
-    for n,given,said,want in (('marks',(2,4),'The higher mark goes to John',{'John':2,'Ann':0}),('one mark alone',(0,3),'Only one mark came in, so both score',{'John':2,'Ann':1}),('plain votes',(1,1),'1 vote',{'John':2,'Ann':1})):
+    for n,given,said,want in (('marks',(2,4),'The higher mark goes to John',{'John':2,'Ann':0}),('a point for each',(2,4),'The higher mark goes to John, and both score',{'John':2,'Ann':1}),('one mark alone',(0,3),'Only one mark came in, so both score',{'John':2,'Ann':1}),('plain votes',(1,1),'1 vote',{'John':2,'Ann':1})):
         b.new_context=unaware if n=='plain votes' else first
-        code,key=quiz([Z('Nobody at the zoo will talk about…','line',{'by':'vote','how':'finish'},secs=10),{'t':'Which is the largest planet?','a':'Jupiter','o':['Mars','Jupiter','Venus'],'n':'','p':1,'pack':1}]);j,start=person(b,code,key);a=phone(b,code,'Ann');start();G={'John':j,'Ann':a}
+        code,key=quiz([Z('Nobody at the zoo will talk about…','line',{'by':'each' if n=='a point for each' else 'vote','how':'finish'},secs=10),{'t':'Which is the largest planet?','a':'Jupiter','o':['Mars','Jupiter','Venus'],'n':'','p':1,'pack':1}]);j,start=person(b,code,key);a=phone(b,code,'Ann');start();G={'John':j,'Ann':a}
         asked(G,'Nobody at the zoo');write(j,'the penguin’s other family');write(a,'Kevin')
         for (w,x),m in zip(G.items(),given):
             x.wait_for_selector('#sheet .y-pick button',timeout=15000);k=x.locator('.y-marks button').count();ok(k==(0 if n=='plain votes' else 5),f'{n}: what {w} is asked for',k)
+            if k:x.wait_for_timeout(700);t=re.sub(r'\s+',' ',x.inner_text('body'));ok(('You both score' in t,'The higher mark wins' in t)==((True,False) if n=='a point for each' else (False,True)),f'{n}: what {w} is told of the points beforehand',t[-400:]);shot('ask-'+n.replace(' ','-'),{w:x})
             if m:x.locator('#sheet .y-pick button').nth(m-1).click()
         until(a,said,40000);x=root(a);ok(x.count('1 vote')==2 if n=='plain votes' else 'out of 5' in x,f'{n}: how it came out',x)
         j.locator('.opts button',has_text='Jupiter').first.click(timeout=45000);a.locator('.opts button',has_text='Mars').first.click(timeout=9000);until(a,'Final leaderboard',90000);a.wait_for_timeout(3500);x=root(a);l={w:re.search(w+r'\D{0,12}(\d+)',x) for w in want};l={w:int(m[1]) if m else x for w,m in l.items()};ok(l==want,f'{n}: the last leaderboard has the points for it',l,x);shot('end-'+n.replace(' ','-'),G)
@@ -104,7 +105,7 @@ def ends(b):
 TESTS=dict(made=made,crowd=crowd,remote=remote,pair=pair,ends=ends)
 if __name__=='__main__':
     with sync_playwright() as pw:
-        for n in sys.argv[1:] or TESTS:
+        for n in sys.argv[1:] or engine.share(TESTS):
             b=engine.launch(pw,args=CAMS);print('--',n,flush=True)
             try:TESTS[n](b)
             except Exception as e:ok(False,n+' stopped: '+str(e)[:300]);[print('   ',re.sub(r'\s+',' ',x.inner_text('body'))[:260]) for c in b.contexts for x in c.pages]

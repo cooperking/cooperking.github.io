@@ -19,9 +19,11 @@ class Addresses:
         # The service takes in what has been built a moment later
         for _ in range(240 if s.runs else 0):
             try:
-                if all(s.get(NEW+n)[2]==open(f'{s.src}/move/pages/{n}','rb').read() for n in('index.html','carry.html','solo.html','guide.html')):break
+                if all(s.get(NEW+n)[2]==open(f'{s.src}/move/pages/{n}'+('index.html' if n.endswith('/') else ''),'rb').read() for n in('index.html','carry.html','solo.html','guide.html','tv/')):break
             except Exception:pass
             time.sleep(.5)
+            # What was read while the pages were being written is read again when one of them is touched
+            if _ and _%40==0:os.utime(s.src+'/move/pages/tv/index.html')
     def start(s,d,port,look):
         e={**os.environ,'CI':'1','WRANGLER_SEND_METRICS':'false','WRANGLER_REGISTRY_PATH':s.top+'/registry'};w=f'{s.src}/{d}'
         s.runs.append(subprocess.Popen([w+'/node_modules/.bin/wrangler','dev','--port',str(port),'--inspector-port',str(look),'--local','--persist-to',s.top+'/state'],cwd=w,stdout=open(f'{s.top}/{d}.log','a'),stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,**child,env=e))

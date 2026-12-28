@@ -271,7 +271,7 @@ const fillAll=()=>{for(const i of ['sheet','cs','root'])fill($(i));backs.refresh
 function moment(){
   const f=frame||{},r=f.rid,q=+f.i,o=r?open(r):null,s=theCall(),list=f.k==='title'||f.k==='all',l=o&&list?Array.from({length:o.k},(_,i)=>i).filter(i=>can(o.id,i)&&takes(kindAt(o.id,i))):[],k=f.k==='q'&&f.y?QZ.kindOf(f):null;
   return{tv:TV,room:TV&&!!R?.others(),joined:joined&&!preview,able:able(),alone:people_(),phones:!!f.phones,paper:!f.phones&&!f.aloud,aloud:!!f.aloud,screen:TV&&only,free:!me&&!!f.phones&&!only,k:f.k,how:!!f.how,y:f.y,d:f.d,o:f.o,read:f.read&&!f.eg?f.read:null,eg:!!f.eg&&!/^b-/.test(r||''),ans:!!f.ans,phase:f.phase||'',boxes:!!f.boxes,buzz:!!f.buzz,taken:!!f.buzz?.who,clock:!!f.timer,
-    role:f.act?isUp(r||'',q)?'up':'rest':'',turn:f.act?.s||0,got:!!f.act?.g?.includes(me?.id),guesses:!!k?.hit,waits:!!k?.secret&&!f.act,can:list?l.length>0:!!r&&can(r,q),val:f.y==='higher'?/^[hl]/.test((my[r]?.[q]||'').split(' ')[(f.d?.s||1)-1]||''):!!filled(my[r]?.[q]),knew:!!r&&knows(r,q),left:l.filter(i=>!hersQ(r,i)&&(!(my[r]?.[i]||'').trim()||half[r+'/'+i])).length,wrote:!!r&&hersQ(r,q),maker:as==='main'&&!!frame_(),sealed:!!r&&sealed.has(r+'/'+q),half:!F&&!!r&&(list?l.some(i=>half[r+'/'+i]):!!half[(can('v-'+r,q)?'v-':'')+r+'/'+q]&&(can(r,q)||can('v-'+r,q))),waited:waitedFor(),voting:!!r&&can('v-'+r,q)&&!knows(r,q),vote:!!my['v-'+r]?.[q],two:!!f.v?.two,togo:parted.get(r+'/'+q)?.n||0,over:over.has(r+'/'+q),sure:parted.has(r+'/'+q),closed:!!o||!!f.timer||kept[r+'/'+q]==='shut',
+    role:f.act?isUp(r||'',q)?'up':'rest':'',turn:f.act?.s||0,got:!!f.act?.g?.includes(me?.id),guesses:!!k?.hit,waits:!!k?.secret&&!f.act,can:list?l.length>0:!!r&&can(r,q),val:f.y==='higher'?/^[hl]/.test((my[r]?.[q]||'').split(' ')[(f.d?.s||1)-1]||''):!!filled(my[r]?.[q]),knew:!!r&&knows(r,q),left:l.filter(i=>!hersQ(r,i)&&(!(my[r]?.[i]||'').trim()||half[r+'/'+i])).length,wrote:!!r&&hersQ(r,q),maker:as==='main'&&!!frame_(),sealed:!!r&&sealed.has(r+'/'+q),half:!F&&!!r&&(list?l.some(i=>half[r+'/'+i]):!!half[(can('v-'+r,q)?'v-':'')+r+'/'+q]&&(can(r,q)||can('v-'+r,q))),waited:waitedFor(),voting:!!r&&can('v-'+r,q)&&!knows(r,q),vote:!!my['v-'+r]?.[q],two:!!f.v?.two,all:!!f.v?.all,togo:parted.get(r+'/'+q)?.n||0,over:over.has(r+'/'+q),sure:parted.has(r+'/'+q),closed:!!o||!!f.timer||kept[r+'/'+q]==='shut',
     rounds:(f.open||[]).some(o=>!/^([vs]-|joker$)/.test(o.id)&&Array.from({length:o.k},(_,i)=>i).some(i=>can(o.id,i)&&takes(kindAt(o.id,i)))),any:Object.keys(my).length>0,owed:able()?backs.count():0,last:!!f.last,call:callable()||!!s,live:!!s,has:!!s?.has,mic:!!s?.mic&&!s?.held,cam:!!s?.cam,team:talkTeam,muted,chat:maySay(),game:F?.help()||null};
 }
 function guide(){if(!preview)QZ.guide?.show(moment())}
@@ -424,7 +424,14 @@ function sheet(){
   letters();if($('pre')&&typesIt(f))ready__();else if(one&&!usesKeys&&matchMedia('(hover:hover) and (pointer:fine)').matches)cursor(now);
 }
 // Where there is a real keyboard the box of a new question has the cursor by itself, once nobody is in the middle of a word: what is still being typed was meant for the question before. now: what the sheet had when it was drawn
-const PAUSE=800;let keyed=0,cursorT=0;addEventListener('keydown',()=>{keyed=Date.now()},true);
+// The rest of what is being typed, when its box has gone, does nothing on the page: a space, Enter or a letter would pick something in the next question, or buzz. inBox: when the last letter was typed of a run that began in a box. A run ends with a rest of PAUSE, with Enter in the box, and with a key that goes somewhere, such as Tab
+const PAUSE=800,writesIn=e=>e.tagName==='TEXTAREA'||e.tagName==='INPUT'&&!/^(checkbox|radio|range|file|button|submit)$/.test(e.type);let keyed=0,inBox=0,cursorT=0;
+addEventListener('keydown',e=>{
+  if(/^(Shift|CapsLock|Control|Alt|AltGraph|Meta)$/.test(e.key))return;const now=Date.now(),was=now-inBox<PAUSE;keyed=now;if((e.ctrlKey||e.metaKey)&&!e.getModifierState?.('AltGraph'))return;
+  const letter=e.key?.length===1||/^(Backspace|Process|Dead)$/.test(e.key);if(e.target.tagName&&writesIn(e.target)){inBox=letter?now:0;return}
+  if(!was||!letter&&e.key!=='Enter'){inBox=0;return}
+  inBox=now;e.preventDefault();e.stopImmediatePropagation();
+},true);
 function cursor(now){
   clearTimeout(cursorT);if(drawn!==now||layer()!==document.body||!$('ctl').hidden)return;const left=PAUSE-(Date.now()-keyed);if(left>0){cursorT=setTimeout(()=>cursor(now),left+20);return}
   if(!$('sheet').contains(document.activeElement))$('sheet').querySelector('.af input,.yin input:not([type]),.yin input[type=text]')?.focus({preventScroll:true});
@@ -1123,9 +1130,9 @@ function knocked(){const was=knocks;knocks=Math.max(0,asks_-fresh_.length);if(kn
 let fresh_=[],news_='',newHere=false,letT=0,newsT=0,newsAt=0;
 const typingNow=()=>{const a=document.activeElement;return document.body.classList.contains('kb')||!!QZ.pad?.isOpen?.()||!!a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'&&!/^(checkbox|radio|range|file|button)$/.test(a.type))};
 const lateKey=()=>`quiz-late-${code}`,both_=(a,b)=>frame?.chat===false?a:`${a} and ${b}`;
-// People are asked about one at a time, whoever has waited longest first, and one stays until they are answered or have gone, whoever else comes meanwhile. Televisions without a name are one question, after the people. From CROWD on they are one question first: one by one, or no to all of them. There is no yes for all, and a no to one of them leads back to it. byOne: whether they are gone through one by one. one_: the id of the one who is asked about. since_: when each was first heard of here. askedAt: since when the line has had its words
+// People are asked about one at a time, whoever has waited longest first, and one stays until they are answered or have gone, whoever else comes meanwhile. Televisions without a name are one question, after the people. From CROWD on they are one question, also when one of them was being asked about: one by one, or no to all of them. There is no yes for all, and a no to one of them leads back to it. byOne: whether they are gone through one by one. one_: the id of the one who is asked about. since_: when each was first heard of here. askedAt: since when the line has had its words
 const CROWD=4;let byOne=false,one_='',askedAt=0;const nameless=x=>x.tv&&!x.n,PRESS=700,since_={};
-const askedOf=()=>{fresh_.forEach(x=>{since_[x.id]||=Date.now()});const l=fresh_.filter(x=>!nameless(x)).sort((a,b)=>since_[a.id]-since_[b.id]),at=l.find(x=>x.id===one_);if(l.length<CROWD)byOne=false;if(!at&&!byOne&&l.length>=CROWD){one_='';return l}const x=at||l[0];one_=x?.id||'';return x?[x]:fresh_};
+const askedOf=()=>{fresh_.forEach(x=>{since_[x.id]||=Date.now()});const l=fresh_.filter(x=>!nameless(x)).sort((a,b)=>since_[a.id]-since_[b.id]),at=l.find(x=>x.id===one_);if(l.length<CROWD)byOne=false;if(!byOne&&l.length>=CROWD)return l;const x=at||l[0];one_=x?.id||'';return x?[x]:fresh_};
 const many_=l=>l.length>1&&!l.every(nameless);
 const freshWords=l=>l.every(nameless)?`${l.length>1?`${l.length} televisions`:'A television'} would like to join the call`:many_(l)?`${l.length} people joined late, without camera${frame?.chat===false?'':' or messages'}`:`${l[0].n?String(l[0].n).slice(0,40):'Somebody new'} joined late. Let them use the ${both_('camera','messages')}?`,moreWords=l=>{const n=fresh_.length-l.length;return n>0&&!many_(l)&&!l.every(nameless)?` <small>${n} more ${n>1?'are':'is'} waiting</small>`:''};
 const NEWS={wait:()=>[`You’re in. Your ${frame?.chat===false?'camera comes when somebody lets you have it':'camera and messages come when somebody lets you have them'}.`,[['ok','OK']]],
@@ -1154,7 +1161,8 @@ $('letin').onclick=e=>{
   const k=e.target.closest('[data-in]')?.dataset.in;if(!k||Date.now()-askedAt<PRESS)return;if(k==='ok'||k==='call'){heardNews();if(k==='call')pickCall(true);return}
   if(k==='one'){byOne=true;return letIn()}
   let ids=[];try{ids=JSON.parse($('letin').dataset.all)}catch{}if(!Array.isArray(ids)||!ids.length)return;if(ws?.readyState!==1)return U?.say('No connection just now. Try again in a moment');
-  ws.send(JSON.stringify({newcomers:{[k]:ids}}));fresh_=fresh_.filter(x=>!ids.includes(x.id));if(k==='no')byOne=false;letIn();
+  // The service takes forty in one message
+  for(let i=0;i<ids.length;i+=40)ws.send(JSON.stringify({newcomers:{[k]:ids.slice(i,i+40)}}));fresh_=fresh_.filter(x=>!ids.includes(x.id));if(k==='no')byOne=false;letIn();
 };
 addEventListener('focusout',()=>setTimeout(letIn,400));
 // Whether the controls of the one whose turn it is are open on some page
@@ -1191,7 +1199,7 @@ let srT,srL=[];function tellSr(t){if(!t)return;clearTimeout(srT);srL.push(t);$('
 // A new screen in words: the question, its answer and how this team did, or the heading
 function announce(f){
   if(!joined||preview||backs.isOpen()||$('play')?.classList.contains('unfolds'))return;const end=t=>String(t||'').trim();
-  if(f.k==='q'&&f.ans){const crowd=/^(draw|line|likely|poll|rather|knows|fib|show|hunt|dare|share)$/.test(f.y||''),shown=end($('root').querySelector('.kpart')?.innerText).replace(/\s*\n\s*/g,', ').slice(0,300),a=crowd?'':end(f.ans.a)||shown,m=end($('root').querySelector('.mine')?.innerText).replace(/\s*\n\s*/g,', ');return tellSr([a?`The answer: ${a.replace(/\.$/,'')}`:shown,m].filter(Boolean).join('. '))}
+  if(f.k==='q'&&f.ans){const crowd=/^(draw|line|likely|poll|rather|knows|fib|show|hunt|dare|share)$/.test(f.y||'')||f.y==='free'&&!f.r?.a,shown=end($('root').querySelector('.kpart')?.innerText).replace(/\s*\n\s*/g,', ').slice(0,300),a=crowd?'':end(f.ans.a)||shown,m=end($('root').querySelector('.mine')?.innerText).replace(/\s*\n\s*/g,', ');return tellSr([a?`The answer: ${a.replace(/\.$/,'')}`:shown,m].filter(Boolean).join('. '))}
   if(f.k==='q')return tellSr(`${f.eg?end(f.eg):`Question ${+f.i+1}`}: ${end(f.t)}${f.m?` (with a ${f.m.k==='pic'?'picture':f.m.k==='sound'?'sound':'clip'})`:''}`);
   if(['intro','win','hal'].includes(f.k))return;tellSr([...$('root').querySelectorAll('h1,h2')].slice(0,2).map(e=>end(e.textContent)).filter(Boolean).join(': '));
 }
@@ -1534,6 +1542,8 @@ function step(k){
 }
 addEventListener('keydown',e=>{
   if(preview||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='SELECT')return;
+  // A dialog has the keys to itself. Nothing behind it is picked or pressed
+  if(document.querySelector('dialog[open]')){if(e.key==='Escape'&&back())e.preventDefault();return}
   const typing=['INPUT','TEXTAREA'].includes(e.target.tagName),bz=$('buzz');
   // OK on a remote is the buzzer, wherever the frame was left, as long as the buzzer is open and nothing lies over it
   if(TV&&bz&&!typing&&(e.key==='Enter'||e.keyCode===23)&&layer()===document.body&&bz.getAttribute('aria-disabled')==='false'&&(e.target===document.body||e.target===bz)){e.preventDefault();if(!e.repeat)buzzNow();return}
@@ -1553,6 +1563,8 @@ addEventListener('keydown',e=>{
 let leaving=0;
 function back(){
   if(window.quizPlay?.leaves?.())return true;
+  // One that has to be answered says no to this, and stays
+  {const d=[...document.querySelectorAll('dialog[open]')].pop();if(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true}}
   // The app of a television calls this and presses no key, so what has the highlight is given one first: a pen or a pin that is taken up is put down with it
   if(TV&&!QZ.pad?.isOpen()&&document.activeElement&&document.activeElement!==document.body&&!document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',cancelable:true})))return true;
   if(QZ.pad?.isOpen()){skipped=QZ.pad.key();const o=putAway();o?.i?.focus();return true}
@@ -1669,7 +1681,7 @@ function play(c,sent){
       }
       // The count comes just before the list of those who would like to join the call, which are taken out of it
       if('asks'in m){asks_=+m.asks||0;clearTimeout(asksT);asksT=setTimeout(knocked,150);return}
-      if(m.newcomers&&Array.isArray(m.newcomers.l)){fresh_=m.newcomers.l.filter(x=>x&&typeof x.id==='string').slice(0,40);letIn();clearTimeout(asksT);knocked();return}
+      if(m.newcomers&&Array.isArray(m.newcomers.l)){fresh_=m.newcomers.l.filter(x=>x&&typeof x.id==='string').slice(0,300);letIn();clearTimeout(asksT);knocked();return}
       if('who'in m){turned(m);return}
       if(Array.isArray(m.chats))earlier(m.chats);
       if(m.now&&!timing){const d=m.now-Date.now();QZ.skew=skew=Math.abs(d)>2000?d:0}

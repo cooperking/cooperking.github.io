@@ -165,7 +165,7 @@ def on_paper(b):
 
 want=sys.argv[1] if len(sys.argv)>1 else ''
 with sync_playwright() as pw:
-    for f in (the_first_quiz,opened_again,two_quizmasters,mixed_teams,television,runs_itself,on_paper):
+    for f in engine.share((the_first_quiz,opened_again,two_quizmasters,mixed_teams,television,runs_itself,on_paper)):
         if want not in f.__name__:continue
         print(f.__name__);b=engine.launch(pw)
         try:f(b)

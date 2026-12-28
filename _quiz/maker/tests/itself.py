@@ -144,7 +144,7 @@ def cameras(pw):
 CASES=[gone,alone,holding,near,last,voice,shows,clip,deaf]+([cameras] if os.environ.get('CAMERAS') else [])
 if __name__=='__main__':
     with sync_playwright() as pw:
-        for f in CASES:
+        for f in engine.share(CASES):
             if len(sys.argv)<2 or sys.argv[1] in f.__name__:
                 print('--',f.__doc__,flush=True)
                 try:f(pw)

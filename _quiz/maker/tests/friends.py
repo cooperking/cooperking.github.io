@@ -96,7 +96,7 @@ def around(b):
         if x.locator('#in').is_visible():press(x,'#in')
         x.wait_for_timeout(700);return x
     here=lambda x:x.locator('.f-wait .meet li').count()
-    a=new('Raj');code=begin_(a,'mix');s=come(code,'Siobhan');t=come(code,'siobhan',375,667);text(t,'#f-twin','Is that you, Siobhan, on another device?','the same name: asked whether it is the same person');shot(t,'around-twin');press(t,'#f-twin [data-y]');a.wait_for_timeout(500);ok(here(a)==2 and not t.locator('#f-twin').is_visible(),'one player on two devices')
+    a=new('Raj');code=begin_(a,'mix');s=come(code,'Siobhan');t=come(code,'siobhan',375,667);text(t,'#f-twin','Is that you, Siobhan, on another device?','the same name: asked whether it is the same person');shot(t,'around-twin');t.keyboard.press('Escape');t.wait_for_timeout(300);ok(t.locator('#f-twin').is_visible(),'Escape doesn’t answer it');press(t,'#f-twin [data-y]');a.wait_for_timeout(500);ok(here(a)==2 and not t.locator('#f-twin').is_visible(),'one player on two devices')
     u=come(code,'Siobhan',360,640);press(u,'#f-twin [data-n]');text(u,'#f-twin','here already','somebody else of the same name');u.fill('#f-other','Siobhan B');press(u,'#f-twin .solid');a.wait_for_timeout(600);l=a.eval_on_selector_all('.f-wait .meet li>b','l=>l.map(e=>[e.textContent,getComputedStyle(e).backgroundColor])');ok(len({x[0] for x in l})==3==len({x[1] for x in l}),f'three people, and every letter and colour different: {[x[0] for x in l]}');shot(a,'around-in')
     press(s,'[data-f=more]');text(a,'#f-toast','Siobhan wants more time','one press asks for more time');press(a,'#f-toast button');text(s,'.f-wait','plenty of time','and one gives it')
     press(a,'.f-door [data-f=lock]');p=come(code,'Pest');text(p,'#door','The game is locked','a locked game says that it is');shot(p,'around-locked');press(a,'.f-door [data-f=lock]');p.wait_for_timeout(1200);ok(p.locator('#door').count()==0,'and opens when it is unlocked')
@@ -164,7 +164,7 @@ def telly(b):
     for x in (a,t):x.context.close()
 call('POST','/api/owner/friends',{'on':True},OWN);time.sleep(1)
 with sync_playwright() as pw:
-    for w in sys.argv[1:] or ['tabs','alone','guest','lies','around','help','telly','typing']:
+    for w in sys.argv[1:] or engine.share(['tabs','alone','guest','lies','around','help','telly','typing']):
         b=engine.launch(pw,args=CAMS);print(w,flush=True)
         try:{'tabs':tabs,'alone':alone,'guest':guest,'lies':lies,'around':around,'help':help_,'telly':telly,'typing':typing}[w](b)
         except Exception as e:ok(False,f'{w}: {str(e)[:900]}')

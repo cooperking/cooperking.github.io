@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='52793ff37d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='76e1e96a13'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('52793ff37d'));
+if(q===l.search)l.replace(to('76e1e96a13'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Kinds of question. Each kind is one object that knows how a question of that kind is written, asked, answered, shown and marked.
@@ -390,13 +390,13 @@ function polls(l,votes=[]){
   return a.map(o=>({...o,m:most&&(two===2||n(o)===most)?1:0}));
 }
 const outOf=n=>`${n} out of 5`;
-// How the marks came out, in one line. l: [{mark, n names}]
-const verdict=l=>{const [a,b]=[...l].sort((a,b)=>(b.mark||0)-(a.mark||0));return!b?.mark?'Only one mark came in, so both score':a.mark===b.mark?'The same mark, so both score':a.n?.[0]?`The higher mark goes to ${a.n[0]}`:'The higher mark wins'};
+// How the marks came out, in one line. l: [{mark, n names}]. all: both score, whatever the marks are
+const verdict=(l,all)=>{const [a,b]=[...l].sort((a,b)=>(b.mark||0)-(a.mark||0));return!b?.mark?'Only one mark came in, so both score':a.mark===b.mark?'The same mark, so both score':a.n?.[0]?`The higher mark goes to ${a.n[0]}${all?', and both score':''}`:all?'Both score':'The higher mark wins'};
 // How it went for one of the two, by name
-const fate=(l,me)=>{const o=l.find(o=>o.n?.includes(me)),b=l.find(x=>x!==o);return!o?null:!o.mark?{t:'No mark came in for yours, so you score',yes:1}:!b?.mark?{t:`${outOf(o.mark)}, and you both score`,yes:1}:o.mark===b.mark?{t:`${outOf(o.mark)} each`,yes:1}:o.mark>b.mark?{t:`${outOf(o.mark)}, the higher mark`,yes:1}:{t:outOf(o.mark)}};
+const fate=(l,me,all)=>{const o=l.find(o=>o.n?.includes(me)),b=l.find(x=>x!==o);return!o?null:!o.mark?{t:'No mark came in for yours, so you score',yes:1}:!b?.mark?{t:`${outOf(o.mark)}, and you both score`,yes:1}:o.mark===b.mark?{t:`${outOf(o.mark)} each`,yes:1}:o.mark>b.mark?{t:`${outOf(o.mark)}, the higher mark`,yes:1}:all?{t:`${outOf(o.mark)}, and you both score`,yes:1}:{t:outOf(o.mark)}};
 // Five buttons under what the other team made. h: its markup, k: its key
-function marking(box,h,k,value,set){
-  box.innerHTML=`<div class="y-duel"><p class="y-note">The higher mark wins.</p><div class="y-theirs ${/<(svg|img)/.test(h)?'':'y-said'}">${h}</div><div class="y-pick y-marks" role="group" aria-label="Your mark for theirs, out of five">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${outOf(n)}">${n}<i aria-hidden="true"></i></button>`).join('')}</div></div>`;
+function marking(box,h,k,value,set,all){
+  box.innerHTML=`<div class="y-duel"><p class="y-note">${all?'You both score, whatever the marks are.':'The higher mark wins.'}</p><div class="y-theirs ${/<(svg|img)/.test(h)?'':'y-said'}">${h}</div><div class="y-pick y-marks" role="group" aria-label="Your mark for theirs, out of five">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${outOf(n)}">${n}<i aria-hidden="true"></i></button>`).join('')}</div></div>`;
   const g=box.querySelector('.y-marks'),show=v=>{const m=marked(v);for(const b of g.children)b.setAttribute('aria-pressed',m.k===k&&m.n===+b.dataset.n)};show(value);
   g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=`${k}=${b.dataset.n}`;show(v);set(v)};return{update:show,stop(){}};
 }

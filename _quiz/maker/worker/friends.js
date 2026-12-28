@@ -625,10 +625,11 @@ export class Room extends DurableObject {
     if (vote) return { ...f, phase: 'vote', v: safe(() => QZ.kindOf(q).gallery(q, l, seed), { l: [] }), open: [{ id: 'v-' + rid, ...one }] };
     return { ...f, open: [{ id: rid, ...one, ...(q.o ? { o: [...gap, q.o] } : {}), ...(y.y ? { d: [...gap, { y: y.y, d: y.d }] } : {}) }] };
   }
-  // How many got it, and the quickest of them
+  // How many got it, and the quickest of them. who: the names of those who did, the quickest first and those without a time after them as they stand in the game, while six people or fewer are playing
   got(q, l, m) {
     const k = this.QZ.kindOf(q); if (!l.length || k.pointless || k.counts || ['bluff', 'would'].includes(q.y) || l.some(e => m[e.id] > 0 && m[e.id] < 1)) return {};
-    const yes = l.filter(e => m[e.id] >= 1), f = yes.filter(e => e.at > 0).sort((a, b) => a.at - b.at)[0]; return { got: { n: yes.length, of: l.length, ...(f && yes.length > 1 ? { first: f.n, ms: f.at } : {}) } };
+    const yes = l.filter(e => m[e.id] >= 1), timed = yes.filter(e => e.at > 0).sort((a, b) => a.at - b.at), f = timed[0], few = this.g.teams.filter(t => !this.g.quiet[t.id] || l.some(e => e.id === t.id)).length <= 6;
+    return { got: { n: yes.length, of: l.length, ...(yes.length && few ? { who: [...timed, ...yes.filter(e => !(e.at > 0))].map(e => e.n) } : {}), ...(f && yes.length > 1 ? { first: f.n, ms: f.at } : {}) } };
   }
 
   // ---- Answers. a[team][question] is {t what it said, at ms after it was asked, h what it had said as each clue came}. Votes are under 'v-' and the question

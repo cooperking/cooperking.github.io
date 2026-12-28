@@ -202,7 +202,7 @@ CALLS={'a quick game with cameras','a second house','without a television, and o
 if __name__=='__main__':
     call('POST','/api/owner/friends',{'on':True},SEC['owner']);at_=time.time()
     with sync_playwright() as pw:
-        for name,f in PROOFS:
+        for name,f in engine.share(PROOFS):
             if only not in name:continue
             print('==',name,flush=True);b=engine.launch(pw,args=CAMS)
             if name in CALLS and not engine.has(b,'calls'):b.close();continue

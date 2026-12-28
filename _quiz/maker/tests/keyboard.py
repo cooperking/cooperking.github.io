@@ -45,7 +45,7 @@ def play(b,name,cams,w,h,kb):
 if __name__=='__main__':
     with sync_playwright() as pw:
         b=engine.launch(pw,args=CAMS)
-        for name in ROUNDS:
+        for name in engine.share(ROUNDS):
             if only not in name:continue
             for cams,w,h,kb in ((True,390,664,336),(False,390,664,336),(True,375,553,260)):
                 if cams and not engine.has(b,'calls'):continue

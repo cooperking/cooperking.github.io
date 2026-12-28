@@ -2,7 +2,7 @@
 // the next game with the same people, letting people in and taking them out, and what is said when a game has closed
 {
 const $=i=>document.getElementById(i),{esc}=QZ,MINE=/^[CJSW][AEIOU][BDGHKLMNPRTVZ][AEIOU][BDGHKLMNPRTVZ]$/,COUNT={5:'five',10:'ten',20:'twenty'};
-const and=l=>l.length<2?l.join(''):l.length>4?`${l.slice(0,3).join(', ')} and ${l.length-3} more`:`${l.slice(0,-1).join(', ')} and ${l[l.length-1]}`,num=n=>String(Math.round(n*100)/100);
+const and=l=>l.length<2?l.join(''):l.length>4?`${l.slice(0,3).join(', ')} and ${l.length-3} more`:`${l.slice(0,-1).join(', ')} and ${l[l.length-1]}`,num=n=>Math.abs(n%1)===.5?`${Math.trunc(n)||''}½`:String(Math.round(n*100)/100);
 // p: what the players' page lends: {store,code(),frame(),me(),teams(),joined(),send(o),tell(t),tv,only(),said() this device's answer to the question on the screen,vote() whether it has something to choose,flush(),clock(t),back(e)}
 window.quizFriends=p=>{
   if(!MINE.test(p.code()))return null;
@@ -111,7 +111,7 @@ window.quizFriends=p=>{
     const e=$('f-bar'),f=p.frame(),m=mode(f);if(!e||!m||!x)return;const now=pace||{},at=now.p??f.next;if(at!==place){place=at;fun={n:{}};mineFun=new Set();joining=-1}
     if(m==='told'&&(hush()||waits(f))){e.dataset.h=e.innerHTML='';e.className='';return}if(m==='ask'&&(f.times||1)>1&&ended!==f.rid+f.times){const n=ended;ended=f.rid+f.times;const w=f.times>2?'triple points':'double points';if(n!==ended&&innerHeight>=700)toast(f.fin?`The last one, for ${w}`:`From here on, ${w}`)}
     const got=new Map((f.score||[]).map(s=>[s[0],s])),l=people().filter(t=>got.has(t.id)||m==='ask'||m==='go').sort((a,b)=>(got.get(b.id)?.[2]||0)-(got.get(a.id)?.[2]||0)),best=fun.best||[],plus=id=>best.includes(id)?fun.pt||1:0,sum=id=>(got.get(id)?.[2]||0)+plus(id),top=Math.max(0,...l.map(t=>sum(t.id))),wait=now.wait||[],inn=now.in||[],off=now.off||[],mine=me(),own=!!mine&&!p.only();
-    const table=m==='go'||m==='told'&&f.fin?'':`<ul class="f-tab ${l.length>4?'few':''} ${l.length>4&&l.length<7?'five':''}" style="--n:${Math.min(6,l.length)}">${l.map(t=>{const s=sum(t.id),d=(got.get(t.id)?.[3]||0)+plus(t.id),is=m==='ask'?inn.includes(t.id)?'in':wait.includes(t.id)?'wait':'away':off.includes(t.id)?'away':'';return`<li class="${is} ${t.id===mine?'me':''} ${top&&s===top?'top':''}">${dot(t)}<span>${esc(t.id===mine?'You':t.n)}</span>${m==='told'?`<em>${num(s)}</em>${d?`<u>+${num(d)}</u>`:''}`:`<small>${is==='in'?'In':is==='wait'?'<i></i><i></i><i></i><span class="vh">not yet</span>':'Away'}</small>`}</li>`}).join('')}</ul>`;
+    const table=m==='go'||m==='told'&&f.fin?'':`<ul class="f-tab ${l.length>4?'few':''} ${l.length>4&&l.length<7?'five':''}" style="--n:${Math.min(6,l.length)}">${l.map(t=>{const s=sum(t.id),d=(got.get(t.id)?.[3]||0)+plus(t.id),is=m==='ask'?inn.includes(t.id)?'in':wait.includes(t.id)?'wait':'away':off.includes(t.id)?'away':'';return`<li class="${is} ${t.id===mine?'me':''} ${top&&s===top?'top':''}">${dot(t)}<span>${esc(t.id===mine?'You':t.n)}</span>${m==='told'?`<em>${num(s)}</em>${d?`<u class="${d>9||d%1?'f-wide':''}">+${num(d)}</u>`:''}`:`<small>${is==='in'?'In':is==='wait'?'<i></i><i></i><i></i><span class="vh">not yet</span>':'Away'}</small>`}</li>`}).join('')}</ul>`;
     document.body.classList.toggle('f-busy',m==='ask'&&own&&!inn.includes(mine));if(m==='told')document.querySelector('#play .q')?.classList.add('f-out');let line='',b='';
     if(m==='ask'){
       const others=wait.filter(id=>id!==mine),has=own&&!!p.said();
@@ -130,7 +130,7 @@ window.quizFriends=p=>{
     const said=m==='told'&&f.said?.length?`<div class="f-said"><h3>Also said</h3><ul>${[...f.said].sort((a,b)=>isMe(b[1])-isMe(a[1])).map(([k,n,t])=>`<li class="${isMe(n)?'f-me':''} ${claims(k,n)?'f-ask':''}" ${mends(f)?`data-f="right" data-k="${k}" tabindex="0" role="button" aria-label="${esc(t)}, ${esc(and(n))}: count it as right too"`:''}><q>${esc(t)}</q><span>${esc(and(n))}</span>${claims(k,n)?'<button type="button" class="f-lite" data-f="mine">Count mine?</button>':''}<div class="f-hold">${ha(k,n,t)}${tops({n})?'<b class="f-pt"><span class="vh">Best line</span></b>':''}</div></li>`).join('')}</ul></div>`:'';
     const h=`${best_?`<p class="f-star ${star.length?'has':''}" role="status">${best_}</p>`:''}${tip?`<p class="f-tip" role="status">${tip}</p>`:''}${said}${table}${line||b||m==='ask'?`<div class="f-row"><p role="status">${esc(line)}</p>${m==='told'&&now.end?`<em class="f-left" aria-hidden="true">${leftSay(f)}</em>`:''}${b}</div>`:''}`;e.className=m+(f.phase==='vote'&&!f.ans?' vote':'')+(m==='ask'&&(['order','pairs','sort','list','jumble'].includes(f.y)||f.m&&!f.y&&!f.o)?' slim':'')+(m==='ask'&&(f.m||f.y==='pics')?f.m&&f.y==='pics'?' seen four':' seen':'')+(line||b?'':' idle');document.body.classList.toggle('f-mine',m==='told'&&(f.said||[]).some(s=>s[1].includes(p.me()?.n)));
     if(e.dataset.h!==h){const a=e.contains(document.activeElement)?document.activeElement.dataset.f+'|'+(document.activeElement.dataset.k||''):'',was=e.dataset.h;e.dataset.h=h;e.innerHTML=h;if(a){const [k,n]=a.split('|');(e.querySelector(`[data-f="${k}"]${n?`[data-k="${n}"]`:''}:not(:disabled)`)||(p.tv?e.querySelector('button:not(:disabled)'):null))?.focus({preventScroll:true})}if(!was)e.classList.add('fresh')}
-    if(m==='told'&&['bluff','poll','would'].includes(f.y)){faces(f);fit()}if(m==='told')tight();
+    if(m==='told'&&['bluff','poll','would'].includes(f.y)){faces(f);fit()}if(m==='told'){tight();whole()}
   }
   // Where everything that was said is on the screen itself, so are the buttons to laugh at it
   function faces(f){
@@ -143,14 +143,18 @@ window.quizFriends=p=>{
   })}
   // The largest letters that show all that was written, in one to four columns, and never smaller than can be read from where people sit. When that isn't enough the words run on in one line each,
   // then a television leaves out the ones that fooled nobody and says how many, and any other screen scrolls. The truth, one's own and the ones that fooled somebody come first
-  let fitted='',watched=null;const sizes=window.ResizeObserver?new ResizeObserver(()=>{fit();tight()}):null,watch=q=>{if(watched!==q&&sizes){sizes.disconnect();sizes.observe(watched=q)}};
+  let fitted='',watched=null;const sizes=window.ResizeObserver?new ResizeObserver(()=>{fit();tight();whole()}):null,watch=q=>{if(watched!==q&&sizes){sizes.disconnect();sizes.observe(watched=q)}};
   function fit(){
     const l=document.querySelector('#root .y-lies'),kb=l?.closest('.kpart');if(!kb||hush())return;const q=kb.closest('.q'),li=[...l.children].filter(e=>!e.matches('.y-hush,.f-n,.f-rest')),B=document.body.classList.contains('f-big'),id=[q.clientWidth,q.clientHeight,innerWidth,li.map(e=>e.textContent).join().length,B].join();if(id===fitted&&l.style.getPropertyValue('--fs'))return;fitted=id;watch(q);
-    const tv=p.tv,phone=innerWidth<=700,least=(tv?28:phone?17:20)*(B?1.2:1),low=least,most=Math.max(least,Math.min(tv?44:34,innerWidth*.045)),put=(c,s)=>{l.style.setProperty('--fc',c);l.style.setProperty('--fs',Math.round(s)+'px')},in_=()=>kb.scrollHeight<=kb.clientHeight+2;
+    const tv=p.tv,phone=innerWidth<=700,least=(tv?28:phone?17:20)*(B?1.2:1),low=least,most=Math.max(least,Math.min(tv?44:34,innerWidth*.045)),put=(c,s)=>{l.style.setProperty('--fc',c);l.style.setProperty('--fs',Math.round(s)+'px')},kf=l.closest('.kf'),s=$('stage'),in_=()=>kb.scrollHeight<=kb.clientHeight+2&&kf.offsetHeight<=kb.clientHeight+2;
+    // What is in the middle of its place sticks out at both ends of it, and only the lower one counts as something to scroll to
+    s.classList.remove(...GIVEN);
     q.classList.add('f-lies');q.classList.remove('f-dense','f-more');l.querySelector('.f-rest')?.remove();
     for(const e of li){e.classList.remove('f-gone');e.classList.toggle('f-did',!!e.querySelector('em'));e.classList.toggle('f-wide',phone&&(!!e.querySelector('em')||e.querySelector('b').textContent.length>15))}
     const find=least=>{const W=kb.clientWidth,wide=tv?210:230;let best=null;for(const c of phone?[2]:[1,2,3,4].filter(c=>W/c>=wide))for(let s=most;s>=least;s-=Math.max(1,(most-least)/9)){put(c,s);if(in_()){if(!best||s>best[1]+1.5)best=[c,s];break}}if(best)put(...best);return!!best};
     if(tv)q.classList.add('f-dense');if(find(least))return void(kb.scrollTop=0);
+    // On a television the note about the answer gives way before anybody's line does
+    if(tv){s.classList.add('f-bare');if(find(least))return void(kb.scrollTop=0)}
     if(phone){
       // What there is to know goes under the lines when one's own would be out of sight below it
       put(2,least);q.classList.add('f-more');kb.scrollTop=0;const own=l.querySelector('.f-me:not(.y-yes)'),n=l.querySelector('.y-yes>.f-n');if(own&&n&&own.getBoundingClientRect().bottom>kb.getBoundingClientRect().bottom-4){const e=document.createElement('li');e.className='f-n';e.textContent=n.textContent;n.remove();l.append(e)}return;
@@ -160,7 +164,7 @@ window.quizFriends=p=>{
       else{
         const n=[...li].reverse(),can=[...n.filter(e=>!e.matches('.f-did,.f-me,.f-top,.y-yes')),...n.filter(e=>e.matches('.f-did')&&!e.matches('.f-top,.f-me,.y-yes')),...n.filter(e=>e.matches('.f-top:not(.f-me)'))],r=document.createElement('li');r.className='f-rest';
         const cut=c=>{put(c,low);r.remove();for(const e of can)e.classList.remove('f-gone');let k=0;for(const e of can){if(in_())break;e.classList.add('f-gone');r.innerHTML=`<b>And ${++k} more</b>`;l.append(r)}
-          for(const e of [...can].reverse().filter(e=>e.matches('.f-gone'))){e.classList.remove('f-gone');if(in_())r.innerHTML=`<b>And ${--k} more</b>`;else e.classList.add('f-gone')}if(!k)r.remove();return k},best=[2,3].map(c=>[cut(c),c]).sort((a,b)=>a[0]-b[0])[0];cut(best[1]);
+          for(const e of [...can].reverse().filter(e=>e.matches('.f-gone'))){e.classList.remove('f-gone');if(in_())r.innerHTML=`<b>And ${--k} more</b>`;else e.classList.add('f-gone')}if(!k)r.remove();return k},best=()=>[2,3].map(c=>[cut(c),in_()?0:1,c]).sort((a,b)=>a[1]-b[1]||a[0]-b[0])[0];cut(best()[2]);if(!in_()){s.classList.add('f-still');cut(best()[2])}
       }
     }
     kb.scrollTop=0;
@@ -170,7 +174,15 @@ window.quizFriends=p=>{
     const l=document.querySelector('#f-bar .f-said ul'),s=$('sheet'),q=document.querySelector('#root .q');if(!l)return;if(q)watch(q);l.style.maxHeight='';const least=Math.max(48,(l.querySelector('.f-me')?.offsetHeight||0)+(l.children.length>1?20:2)),low=over=>{if(over>1)l.style.maxHeight=Math.max(least,l.offsetHeight-over)+'px'};
     low(s.scrollHeight-s.clientHeight);if(q&&innerWidth<=700)low(Math.max(q.scrollHeight-q.clientHeight,q.querySelector('.kpart')?q.querySelector('.kpart').scrollHeight-q.querySelector('.kpart').clientHeight:0));
   }
-  addEventListener('resize',()=>{for(const t of [80,350])setTimeout(()=>{fit();tight()},t)});
+  // The right answer of a question with choices is whole and in sight. Where there isn't room for all, the wrong ones go first and it has their width, then the question is written smaller, then the note goes, then the line about who got it, and last the repeat of what one said oneself, though not whether it was right
+  const GIVES=['','f-only','f-only f-brief','f-only f-bare','f-only f-brief f-bare','f-only f-still','f-only f-brief f-still','f-only f-brief f-still f-least'],GIVEN=['f-only','f-brief','f-bare','f-still','f-least'];
+  function whole(){
+    const s=$('stage'),li=s?.querySelector('.opts.done li:not(.wrong)'),q=li?.closest('.q'),a=s?.querySelector(':scope>.ans.on');if(!li||hush())return;s.classList.remove(...GIVEN);watch(q);
+    // Some looks have an edge that stands up over the note
+    const edge=a?Math.min(16,innerHeight*.025):0,fits=()=>{const r=li.getBoundingClientRect(),b=q.getBoundingClientRect(),h=q.querySelector('h2').getBoundingClientRect();return r.top>=b.top-1&&h.top>=b.top-1&&r.bottom<=b.bottom+1&&(!a?.offsetHeight||r.bottom<=a.getBoundingClientRect().top-edge)};
+    for(const c of GIVES){for(const g of GIVEN)s.classList.toggle(g,c.split(' ').includes(g));if(fits())return}
+  }
+  addEventListener('resize',()=>{for(const t of [80,350])setTimeout(()=>{bar();fit();tight();whole()},t)});
   // Whether a line has the most laughs, which earns its writer a point
   const tops=o=>!!fun.best&&o.n.some(n=>fun.best.includes(people().find(t=>t.n===n)?.id));
   // Whoever has the say can count two answers as one

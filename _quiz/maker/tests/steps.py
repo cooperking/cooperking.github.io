@@ -54,7 +54,7 @@ with sync_playwright() as pw:
         if y=='free':
             for p,w in ((a,'Because the ground was taken'),(b,'Nobody has complained')):p.type(w,'.yin textarea');p.x.click('#fin')
             for p,o in ((a,'Nobody has complained'),(b,'Because the ground was taken')):p.x.wait_for_selector('#sheet .y-marks button',timeout=15000);s=p.x.inner_text('#sheet .y-theirs');ok(p.x.locator('#sheet .y-marks button').count()==5 and s.strip()==o,'free: nobody runs it, so each of the two gives a mark, and to the other’s',s)
-            shot('free-vote');a.x.locator('#sheet .y-marks button').nth(1).click();b.x.locator('#sheet .y-marks button').nth(3).click();told(q,'4 out of 5, the higher mark: 4 points');told(q,'2 out of 5: 2 points',b);ok('quizmaster' not in a.x.inner_text('body'),'free: and nobody waits for a quizmaster')
+            shot('free-vote');a.x.evaluate("()=>{const e=document.getElementById('said');window.HEARD=[];new MutationObserver(()=>HEARD.push(e.textContent)).observe(e,{childList:true,characterData:true,subtree:true})}");a.x.locator('#sheet .y-marks button').nth(1).click();b.x.locator('#sheet .y-marks button').nth(3).click();told(q,'4 out of 5, the higher mark: 4 points');told(q,'2 out of 5: 2 points',b);a.x.wait_for_timeout(1500);x=a.x.evaluate('()=>HEARD.filter(Boolean)');ok('quizmaster' not in ' '.join([*x,a.x.inner_text('body')]) and any('The higher mark goes to Ann' in t for t in x),'free: and nobody waits for a quizmaster, nor hears of one from a screen reader',x)
         a.x.wait_for_timeout(1200);shot(y)
         for p in (a,b):l=p.x.evaluate(SEEN);ok(not l,f'{y}: the whole answer is in sight on {p.n}’s phone',l)
     f.close()

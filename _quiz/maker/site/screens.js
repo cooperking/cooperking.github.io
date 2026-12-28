@@ -378,7 +378,7 @@ function calling(f,own){
   // Nobody is left to buzz
   if(b?.said&&!b.on)return say('who',b.said.n,NOPE(b.said,true),HAND);
   // On a television the line at its foot says it, and what there is to choose from has the room
-  return f.phase==='vote'&&!f.quiet&&VOTE[f.y]!==''&&!document.body.classList.contains('tv')?f.v?.two?say('vote','Give theirs a mark out of five','The higher mark wins'):say('vote',VOTE[f.y]||'Vote for your favourite',VOTE[f.y]?'':'Not your own'):'';
+  return f.phase==='vote'&&!f.quiet&&VOTE[f.y]!==''&&!document.body.classList.contains('tv')?f.v?.two?say('vote','Give theirs a mark out of five',f.v.all?'You both score':'The higher mark wins'):say('vote',VOTE[f.y]||'Vote for your favourite',VOTE[f.y]?'':'Not your own'):'';
 }
 // How many had it right, and who was quickest. g.who: the names of all who had it right, the quickest first, which are only sent when few are playing
 // topped: the kind's own part says who got it all. part: that part's markup. When everybody's name is in it already, they aren't named again

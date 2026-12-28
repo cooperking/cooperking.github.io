@@ -251,5 +251,5 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         PARTS=dict(evening=evening,george=george,typed=typed,alone=alone,paper=paper)
         for W,H in SIZES:
-            for f in [PARTS[a] for a in ARGS if not a[0].isdigit()] or PARTS.values():b=engine.launch(pw,args=CAMS if f is paper else ());f(b,W,H);b.close()
+            for f in [PARTS[a] for a in ARGS if not a[0].isdigit()] or engine.share(PARTS.values()):b=engine.launch(pw,args=CAMS if f is paper else ());f(b,W,H);b.close()
     print(f'{len(bad)} FAILED' if bad else 'All right');sys.exit(1 if bad else 0)

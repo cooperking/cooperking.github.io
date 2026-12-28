@@ -92,7 +92,7 @@ def evening(a,b):
 
 @proof('ways in')
 def ways(a,b):
-    s=Seen(b);p=s.go(NEW+'check.html',11000);t=p.inner_text('body');ok(t.count('Works')==3 and 'You can play' in t,'the check of the connection finds the service, the live link and the second way in',t[:900]);s.shot(p,'check')
+    s=Seen(b);p=s.go(NEW+'check.html',11000);t=p.inner_text('body');ok(all(re.search(r'Works\s+'+w,t) for w in('Reaching the quiz service','The live link','The second way in')) and re.search('You can play|You’re ready to play',t),'the check of the connection finds the service, the live link and the second way in',t[:900]);s.shot(p,'check')
     c,k=quiz(a)
     for way in('web','stream','poll'):
         r=p.evaluate("([c,w])=>new Promise(y=>{const l=QuizLink(QUIZ_API,c,w);l.onmessage=e=>{y([l.way,e.data.length>20]);l.close()};l.onclose=e=>y(['closed',e.reason]);setTimeout(()=>y(['nothing']),12000)})",[c,way]);ok(r==[way,True],f'a page reaches the quiz by "{way}" at the new address',r)
@@ -192,7 +192,7 @@ def every(a,b):
     # The short address for a television's Downloader: a television gets the app, and everybody else the steps, whichever address they typed
     for at in(OLD,NEW):
         for x in('tv','tv/'):
-            p,w=follow(s,at+x);ok(p.url==NEW+'television.html',f'{at.split("//")[1]}{x} gives a computer the steps, at the new address',(p.url,w));p.close()
+            p,w=follow(s,at+x);ok(p.url==NEW+'television.html',f'{at.split("//")[1]}{x} gives a computer the steps, at the new address',(p.url,w,p.title(),re.sub(r'\s+',' ',p.inner_text('body'))[:300],p.evaluate('()=>performance.getEntries().map(e=>e.name).slice(0,12)')));p.close()
         t=Seen(b,960,540,ua='Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7704) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/90.0 Mobile Safari/537.36');p=t.c.new_page()
         with p.expect_download() as d:p.goto(at+'tv',wait_until='commit')
         ok(d.value.url==at+'tv.apk' and open(d.value.path(),'rb').read()==b'the app','and a television the app, from the same address',d.value.url);t.c.close()

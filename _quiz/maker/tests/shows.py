@@ -40,7 +40,7 @@ def itself(b):
     a.wait_for_function("()=>/Peru/.test(document.querySelector('#root').innerText)",timeout=40000);a.wait_for_selector('#interval',timeout=90000);s=time.time();a.wait_for_selector('#show.s-cat',timeout=90000);ok(True,'the cat comes by itself when the interval is over');late=page(b,'#'+code,1280,720,signed=False);join(late,'Bob');late.wait_for_selector('#show.s-cat',timeout=9000);ok(True,'somebody who comes late sees it too');a.wait_for_function("()=>!document.querySelector('#show')",timeout=60000);a.wait_for_function("()=>/Two|Italy/.test(document.querySelector('#root').innerText)",timeout=30000);ok(True,'and the quiz goes on after it')
 with sync_playwright() as pw:
     b=engine.launch(pw,args=CAMS)
-    for n,f in (('choose',choose),('play',play),('self',itself)):
+    for n,f in engine.share((('choose',choose),('play',play),('self',itself))):
         if part in('',n):f(b)
     b.close()
 print('all fine' if not bad else 'FAILED',bad);sys.exit(bool(bad))

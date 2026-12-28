@@ -89,18 +89,27 @@ def there_(given):
     for _,end_,secs,name in[z.rstrip('\n').split('\t') for z in open(given+'/jobs')]:
         try:t=open(f"{given}/{re.sub('[^A-Za-z0-9.]','-',name)}.txt",encoding='utf-8',errors='replace').read()
         except OSError:t=''
-        had=len(re.findall(r'(?m)^\s*ok\b',t)) or next((int(m) for m in re.findall(r'(?m)^.*?\b([1-9]\d*) (?:checks|of|things|pairs|lists|rounds|passed)\b',t)),0);no=re.findall(r'(?m)^\s*(?:NO|FAILED|NOT RIGHT)\b.*',t) or (re.findall(r'(?m)^\s*[\w.]*(?:Error|Exception)\b.*',t)[-1:] if end_!='success' else []);same='Left out, as both versions make the same pages: a page kept' in t
-        came[name]=(end_=='success' and(same or had>0 and not no and 'LEFT OUT' not in t),had,no,'it ran out of time' if end_=='cancelled' else 'it says nothing that it looked at' if end_=='success' and not had else f'{len(no)} things aren’t right' if len(no)>1 else 'it failed',int(secs))
+        # The test's own words end at the line that one.sh puts after them, and are judged as they are here. A log from before that line is searched for a number of things
+        own=re.match(r'(?s)(.*)\nTHE TEST ENDED WITH \d+',t);good,had,no,why,_=judged({'code':0 if end_=='success' else 1,'said':own[1] if own else t})
+        if not own:had=len(re.findall(r'(?m)^\s*ok\b',t)) or next((int(m) for m in re.findall(r'(?m)^.*?\b([1-9]\d*) (?:checks|of|things|pairs|lists|rounds|passed|screens|asked|sentences)\b',t)),0);good=end_=='success' and had>0 and not no
+        same='Left out, as both versions make the same pages: a page kept' in t;good=good and 'LEFT OUT' not in t or end_=='success' and same
+        came[name]=(good,had,no,'it ran out of time' if end_=='cancelled' else 'it isn’t over' if end_=='unfinished' else 'it was left out' if 'LEFT OUT' in t else 'it says nothing that it looked at' if end_=='success' and not had else why if not good else '',int(secs))
     return note['note'].split()[0],came
+def shared(tests,d):
+    "The tests as they are given to GitHub's computers: one that takes more than five minutes, and can be shared out, in as many as bring each under that"
+    out=[];times=who.load('times.json')
+    for t in tests:
+        f=f'{d}/tests/{t.split()[0]}';n=min(6,-(-times.get(t,times.get(t.split()[0],0))//300)) if os.path.exists(f) and 'engine.share(' in open(f,encoding='utf-8').read() else 1;out+=[f'{t} {i+1}/{n}' for i in range(n)] if n>1 else [t]
+    return out
 def daily():
     "Every test there is, on what is live"
     git('fetch','-q','-f','origin','refs/tags/live:refs/tags/live');live=git('rev-parse','--short','live^{commit}').stdout.strip();c,came=there_(given) if given else (live,{});every=[t.split('/')[1] for t in git('ls-tree','--name-only',c,'tests/').stdout.split() if t.endswith(('.py','.mjs'))];h=set(json.loads(git('show',c+':team/owners.json').stdout).get('helpers',[]))|set(who.ALL['helpers'])
     # places.py is about this machine, and cameras.py runs others that are in the list themselves
     light=[t for t in every if t.endswith('.mjs') and "import './place.mjs'" not in git('show',f'{c}:tests/{t}').stdout and t not in h];l=[{'tv.py':'tv.py 960x540','foot.py':'foot.py 375 553'}.get(t,t) for t in every if t not in h and t not in light and t not in('places.py','cameras.py')]
+    top=TOP+'/live';os.makedirs(top);subprocess.run(['tar','x','-C',top],input=git('archive',c,text=False).stdout,check=True);l=shared(l,top)
     if not given:return print(f'Every test, on what is live, {live}: {len(l)} there, and {len(light)} small ones here when it is read back. For the head agent to start:\n'+shlex.join([f'{place.TOP}/cloud.sh',live,*l])+'\nAnd then: python3 team/check.py --daily --from FOLDER')
     bad=[]
     if c!=live:print(f'That run was of {c}. What is live now is {live}')
-    top=TOP+'/live';os.makedirs(top);subprocess.run(['tar','x','-C',top],input=git('archive',c,text=False).stdout,check=True)
     for t in light:
         r=subprocess.run(['timeout','-k','5','120','node','tests/'+t],cwd=top,capture_output=True,text=True,env={**os.environ,'QUIZ_KIT':KIT,'QUIZ_OLD':top+'/worker/worker.js'});good,had,no,why,said=judged({'code':r.returncode,'said':r.stdout+r.stderr+('\nIt ran out of time, after 120 seconds' if r.returncode==124 else '')});came[t]=(good,had,no or said[-1:],why,0)
     for t in[*l,*light]:
@@ -131,14 +140,14 @@ def go():
         c=git('rev-parse','--short','HEAD').stdout.strip();git('fetch','-q','origin','+refs/heads/*:refs/remotes/origin/*');may=subprocess.run([sys.executable,f'{place.TOP}/cloud-may.py',c],capture_output=True,text=True)
         why='there are changes that aren’t committed' if dirty else f'{c} isn’t on the hub yet' if not git('branch','-r','--contains',c).stdout.strip() else (may.stdout+may.stderr).strip()[:600] if may.returncode else ''
         if why:return print('IT HAS TO RUN HERE, as it is now: '+why) or 1
-        return print('For the head agent to start:\n'+shlex.join([f'{place.TOP}/cloud.sh',c,*heavy,*parts])+'\nAnd then, with the folder that it names at its end: python3 team/check.py --from FOLDER')
+        return print('For the head agent to start:\n'+shlex.join([f'{place.TOP}/cloud.sh',c,*shared(heavy,NOW),*parts])+'\nAnd then, with the folder that it names at its end: python3 team/check.py --from FOLDER')
     came={}
     if given:
         try:c,came=there_(given)
         except Exception as e:return print(f'IT CAN’T GO OUT: {given} can’t be used ({type(e).__name__}: {e})') or 1
         if dirty or git('rev-parse',c+'^{tree}').stdout!=git('rev-parse','HEAD^{tree}').stdout:return print(f'IT CAN’T GO OUT: that run was of {c}, and this copy isn’t the same') or 1
         print(f'From GitHub’s computers, {c}, {len(came)} at once, the longest {max(v[4] for v in came.values())} s:')
-        for t in [*heavy,*parts]:
+        for t in [*shared(heavy,NOW),*parts]:
             v=came.get(t);print(f"{'ok ' if v and v[0] else 'NO '} {t}: "+('it wasn’t run there' if not v else f'{v[1]} right, {v[4]} s' if v[0] and v[1] else 'left out, as both versions make the same pages' if v[0] else v[3]),*(f'\n    {z.strip()[:300]}' for z in (v[2][:6] if v and not v[0] else [])))
             if not(v and v[0]):bad.append(f"{t}: {v[3] if v else 'it wasn’t run there'}")
         tests=[t for t in tests if t not in heavy]

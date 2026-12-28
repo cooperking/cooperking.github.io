@@ -23,8 +23,18 @@ def iphone(pw):
     d=pw.devices.get('iPhone 17') or pw.devices.get('iPhone 15') or pw.devices['iPhone 13'];return{k:d[k] for k in('user_agent','device_scale_factor','is_mobile','has_touch')}
 def is_phone(o):
     v=o.get('viewport') or {};w,h=v.get('width',1280),v.get('height',720);return min(w,h)<500 and(max(w,h)<1000) and(w<500 or bool(o.get('has_touch') or o.get('is_mobile')))
-def launch(pw,args=(),**k):
-    "A browser as playwright's launch() gives it. args are Chromium's"
+def share(l):
+    "The part of a list that this run does. QUIZ_SHARE=1/2 does every other one from the first, 2/2 the rest. Without it, all of them"
+    n,m=map(int,(os.environ.get('QUIZ_SHARE') or '1/1').split('/'));l=list(l)[n-1::m]
+    if not l:print(f'Nothing is left for share {n} of {m}',flush=True);sys.exit(LEFT)
+    return l
+def calm(b):
+    "Every page of this browser asks for little movement, as somebody can who is made ill by it"
+    new,page=b.new_context,b.new_page;b.new_context=lambda **o:new(**{'reduced_motion':'reduce',**o});b.new_page=lambda **o:page(**{'reduced_motion':'reduce',**o});return b
+def launch(pw,args=(),still=False,**k):
+    "A browser as playwright's launch() gives it. args are Chromium's. still, or QUIZ_STILL=1 for any test: with little movement, which is for tests that don't look at movement and takes a third off the browser's work"
+    b=start(pw,args,**k);return calm(b) if still or os.environ.get('QUIZ_STILL') else b
+def start(pw,args=(),**k):
     args=list(args)
     if not WEBKIT:return pw.chromium.launch(args=args,**k)
     b=pw.webkit.launch(**k);new,shut=b.new_context,b.close;cams=any('fake-device-for-media-stream' in a for a in args);tv=[]
