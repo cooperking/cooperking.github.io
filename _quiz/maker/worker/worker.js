@@ -1972,14 +1972,14 @@ export class Quiz extends DurableObject {
   }
   // ---- Cameras and typed messages close to newcomers. In a quiz with cameras everybody who joins has both until its first question comes up. Then the circle closes: whoever has joined by then is in, also a device that is asleep, and somebody new plays like everybody else but has neither until somebody says yes. It goes by the device, whose place the service has signed, and never by a name.
   // circle: {at: when it closed, or 0 while it is open, in: {device: {at, f: 1 when it was in from the start, s: 1 for a screen that nobody has named}}, no: {device: 1}}. A no lasts until there is a yes, also when the quiz is started again
-  // Gives it while it is closed, or while somebody has had a no, and closes it when the quiz is under way. here: it begins this moment, so whoever has a page open is in too. Otherwise it was under way already, and only those are who had come in before. It opens again when the quiz is started again, and when it hasn't been used for six hours
+  // Gives it while it is closed, or while somebody has had a no, and closes it when the quiz is under way. here: it begins this moment, so whoever has a page open is in too. Otherwise it was under way already, and only those are who had come in before. It opens again when the quiz is started again, and when it hasn't been used for six hours. A quiz without cameras keeps who is in as well, and gives nothing: when its cameras are turned on later, whoever came after the first question is new then
   async circle(here) {
-    const s = this.store, m = await s.get(['circle', 'quiz', 'sync', 'folk', 'door', 'teams']), c = m.get('circle'), y = m.get('sync'), now = Date.now(); if (!m.get('quiz')?.cams) return this.ring = null;
-    const used = Math.max(c?.at || 0, y?.on ?? now), open = c && Object.keys(c.no).length ? { ...c, at: 0 } : null; if (c?.at && now - used < Door.RECENT) return this.ring = c; if (!y?.pos || y.pos === 'hold' || now - used >= Door.RECENT) return this.ring = open;
+    const s = this.store, m = await s.get(['circle', 'quiz', 'sync', 'folk', 'door', 'teams']), c = m.get('circle'), y = m.get('sync'), now = Date.now(), is = x => this.ring = m.get('quiz')?.cams ? x : null; if (!m.get('quiz')) return is(null);
+    const used = Math.max(c?.at || 0, y?.on ?? now), open = c && Object.keys(c.no).length ? { ...c, at: 0 } : null; if (c?.at && now - used < Door.RECENT) return is(c); if (!y?.pos || y.pos === 'hold' || now - used >= Door.RECENT) return is(open);
     const folk = new Map((m.get('folk') || []).map(p => [p.id, p])), l = {}; for (const k in c?.in) l[k] = c.in[k].s ? c.in[k] : { at: c.in[k].at, f: 1 };
     for (const [k, x] of Object.entries(m.get('door')?.in || {})) if (now - x.at < Door.RECENT) l[k] = x.t || folk.get(x.id)?.n || folk.get(x.id)?.team ? { at: now, f: 1 } : { at: now, s: 1 };
     if (here) for (const [, a] of this.players()) if (this.settled(a)) l[a.dev || a.pid] = this.byName(a) ? { at: now, f: 1 } : { at: now, s: 1 };
-    for (const k in c?.no) delete l[k]; this.ring = { at: now, in: l, no: { ...c?.no } }; await s.put('circle', this.ring); if (await s.get('keyless')) await s.delete('keyless'); await this.later(); return this.ring;
+    for (const k in c?.no) delete l[k]; const o = { at: now, in: l, no: { ...c?.no } }; await s.put('circle', o); if (await s.get('keyless')) await s.delete('keyless'); await this.later(); return is(o);
   }
   // Whether a screen is new, as the circle was when it was last read. One that was in without a name is new once somebody comes by name on it
   isNew(a) { const c = this.ring, k = a.dev || a.pid, x = c?.in[k]; return !!c && !a.host && !a.as && (c.at ? !x || !!x.s && this.byName(a) : !!c.no[k]); }

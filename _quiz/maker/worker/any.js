@@ -67,6 +67,8 @@ export class Any {
   constructor(o, kit) { this.o = o; Object.assign(this, kit); this.memo = new Map(); this.starts = new Map(); this.busy = new Map(); this.version = 0; this.table = null; }
   get s() { return this.o.store; }
   // Whether nothing is taken that people type for others to read: it is turned off for everybody, or this quiz has no typed messages as it is stored now, whatever the copy says that is played. play() and host() read it first
+  // What players have typed isn't told to others in a quiz for children, as the quiz is now
+  get young() { const q = this.s.map.get('quiz'); return !q || !!q.young; }
   get quiet() { const q = this.s.map.get('quiz'); return !!this.o.offs?.chat || !q || q.chat === false || !!q.young; }
   forget() { this.memo.clear(); this.table = null; this.starts.clear(); this.version++; }
   // Called after the quiz is saved. Turning it on or off takes effect at once; a change to a question goes in when the typing has stopped
@@ -223,7 +225,7 @@ export class Any {
     const b = await this.board(QZ, any), fair = b.qs.filter(q => q.fair && q.n > 1).sort((a, b) => a.share - b.share), name = q => q.t || `Question ${q.i + 1}${q.round ? `, ${q.round}` : ''}`, show = q => q && { id: q.id, q: name(q), a: q.a, share: Math.round(q.share * 100), n: q.n };
     const hard = b.done.length > 1 && fair.length > 1 && fair[0].share < fair.at(-1).share ? fair[0] : null, easy = hard ? fair.at(-1) : null;
     // A wrong answer several people gave comes first, then the ones to the easier questions
-    const wrong = b.qs.filter(q => q.wrong).sort((a, b) => b.wrong.k - a.wrong.k || b.share - a.share).slice(0, 5).map(q => ({ q: name(q), t: q.wrong.t, a: q.a, k: q.wrong.k }));
+    const wrong = b.qs.filter(q => q.wrong && !this.young).sort((a, b) => b.wrong.k - a.wrong.k || b.share - a.share).slice(0, 5).map(q => ({ q: name(q), t: q.wrong.t, a: q.a, k: q.wrong.k }));
     return { of: b.of, table: b.done.map(p => ({ no: p.no, n: p.n, points: p.points, ...(p.wait ? { wait: p.wait } : {}), ...(p.say && !this.quiet ? { say: p.say } : {}), ...(p.same ? { same: p.same.slice(0, 5) } : {}), ...(p.id === id ? { you: true } : {}) })), playing: b.on.map(p => p.n).slice(0, 40), hard: show(hard), easy: show(easy), wrong, until: any.until || 0, shut: !!this.shut(any), ...(this.quiet ? { typed: false } : {}) };
   }
 
@@ -245,7 +247,7 @@ export class Any {
     const t = await this.board(QZ, any), res = await this.results(QZ, any), own = q => q.by === role, seen = x => x && t.qs.some(q => own(q) && q.id === x.id) ? x : null;
     const row = p => ({ id: p.id, n: p.n, points: p.points, no: p.no, wait: p.wait, k: p.k, done: p.at, ...(p.say && !this.quiet ? { say: p.say } : {}), ...(p.same ? { same: p.same.slice(0, 5), knew: p.knew } : {}) }), at = b.op === 'person' && typeof b.p === 'string' ? await s.get('y:p:' + b.p) : null;
     return { ...o, of: t.of, total: t.total, done: t.done.map(row), playing: t.on.map(row), hard: seen(res.hard), easy: seen(res.easy),
-      wrong: t.qs.filter(q => own(q) && q.wrong).sort((a, b) => b.wrong.k - a.wrong.k || b.share - a.share).slice(0, 12).map(q => ({ q: q.t, a: q.a, t: q.wrong.t, k: q.wrong.k, key: q.wrong.key })),
+      wrong: t.qs.filter(q => own(q) && q.wrong && !this.young).sort((a, b) => b.wrong.k - a.wrong.k || b.share - a.share).slice(0, 12).map(q => ({ q: q.t, a: q.a, t: q.wrong.t, k: q.wrong.k, key: q.wrong.key })),
       qs: t.qs.map(q => ({ r: q.r, round: q.round, i: q.i, n: q.n, share: Math.round(q.share * 100), ...(own(q) ? { id: q.id, t: q.t, a: q.a } : { hid: true }) })),
       check: t.check.filter(own).slice(0, 300).map(({ by, ...c }) => { const q = t.qs.find(q => q.id === c.id); return { ...c, t: q.t, a: q.a }; }),
       ...(b.op === 'question' ? { question: await this.saidTo(QZ, any, b.id, role) } : {}),
