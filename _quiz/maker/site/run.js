@@ -52,7 +52,7 @@ const COUNTED=['pts','left','hits','wit','done'],uncounted=l=>l.filter(([p])=>!C
 const from=l=>{const o={};for(const x of l)if(x){const r=x.replace(/^b-/,'');o[r]||=QZ.sumOf(answers,r,S.marks)}return Object.keys(o).length?{from:o}:{}};
 const copy=o=>JSON.parse(JSON.stringify(o)),plainO=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const turn=()=>trial?role:S.brk?'main':whose(z,P[S.p]||P[0]),mine=()=>unseen||turn()===role,known=rid=>{const r=R.find(r=>r.id===rid.replace(/^b-/,''));return!!r&&!r.hid};
-const MORE=['stage','phase','buzz','act','joker','auto','turns','fin','off','words','drop','same','extra','only','on','tfor','endfor','how','hows','met','inv','ear','keep','again','last','hits','wit','picks','done','seen','past','since','sum','tlead','even'];
+const MORE=['stage','phase','buzz','act','joker','auto','turns','fin','off','words','drop','same','extra','only','on','tfor','endfor','how','hows','met','inv','ear','keep','again','last','hits','wit','picks','done','seen','past','since','sum','tlead','even','looked'];
 function pack(){
   if(!follows())count();
   return{pos:P[S.p].id,i:S.i,brk:S.brk,mins:S.mins,len:S.len,end:S.end,shown,list,lead,clipAt,intro,hal,sound,hand,who:turn(),order:S.teams.map(t=>t.id),tn:Object.fromEntries(S.teams.map(t=>[t.id,t.n])),tp:Object.fromEntries(S.teams.map(t=>[t.id,t.p])),marks:S.marks,reach:S.reach,pts:S.pts,left:S.left,mt:S.mt,shut:S.shut,opts:S.opts,led:S.led,tend:S.tend,tlen:S.tlen,num:S.num,...Object.fromEntries(MORE.map(k=>[k,S[k]]))};
@@ -64,7 +64,7 @@ function unpack(o){
   shown=o.shown||0;list=!!o.list;lead=!!o.lead;clipAt=o.clipAt||0;intro=o.intro||0;hal=o.hal||0;sound=o.sound||0;hand=o.hand||0;
   S.teams=(o.order||[]).map(id=>({id,n:o.tn?.[id]||'',p:{...o.tp?.[id]}}));
   for(const k of ['marks','reach','pts','left','mt','shut','opts','led','buzz','act','joker','auto','turns','fin','off','words','drop','same','extra','only','keep','again','last','hits','wit','picks','done','seen','past','even'])S[k]=copy(o[k]||{});
-  S.on=o.on||0;S.since=o.since||0;S.sum=o.sum||'';S.tlead=o.tlead||0;S.stage=o.stage||1;S.phase=o.phase||'';S.tfor=o.tfor||'';S.endfor=o.endfor||'';S.how=o.how||'';S.hows=o.hows||'';S.met=copy(o.met||{});S.inv=!!o.inv;S.ear=copy(o.ear||{});
+  S.on=o.on||0;S.since=o.since||0;S.sum=o.sum||'';S.tlead=o.tlead||0;S.looked=o.looked||0;S.stage=o.stage||1;S.phase=o.phase||'';S.tfor=o.tfor||'';S.endfor=o.endfor||'';S.how=o.how||'';S.hows=o.hows||'';S.met=copy(o.met||{});S.inv=!!o.inv;S.ear=copy(o.ear||{});
 }
 // The differences between two states, as places and their new values
 function diff(a,b,at=[]){
@@ -413,7 +413,7 @@ function players_(g,x){
   // Late rounds: their questions can be looked up from when they were shown until they are answered
   const li=R.findIndex((q,i)=>ends(q)&&S.p>at('round',i)&&S.p<at('answers',i)),l=R[li],busy=(r&&solo(r)&&g.t!=='scores')||x.k==='bonus'||x.k==='reveal';
   const clues=l&&!busy&&!solo(l)?{id:l.id,n:rname(l),...(l.hid?{ask:true}:{q:l.q.map(q=>q.t)})}:undefined;
-  if(g.t==='scores')return show(lead?{k:'board',h:g.last?'Final scores':'Scores',rows:rows(g.id),all:U?.frame(),...guesses(),clues}:{k:'card',p:g.last?S.auto.on&&undecided()?'A last look at the marks':S.auto.on&&passed.has('look')&&unmarked()?`${cap(inWords(unmarked()))} ${unmarked()===1?'answer has':'answers have'} the fairest guess`:'That’s the quiz':'Adding up',h:g.last?'Final scores coming up':z.scores==='end'?'The scores are a secret until the end':'Scores',art:8,clues});
+  if(g.t==='scores')return show(lead?{k:'board',h:g.last?'Final scores':'Scores',rows:rows(g.id),all:U?.frame(),...guesses(),clues}:{k:'card',p:g.last?S.auto.on&&undecided()?'A last look at the marks':S.auto.on&&seenAll()&&unmarked()?`${cap(inWords(unmarked()))} ${unmarked()===1?'answer has':'answers have'} the fairest guess`:'That’s the quiz':'Adding up',h:g.last?'Final scores coming up':z.scores==='end'?'The scores are a secret until the end':'Scores',art:8,clues});
   const at_=g.t==='answers'&&x.k==='q'&&!older()?top+': answers':top,bar=g.t==='round'?outs(r.id,x.k==='q'?x.i+(shown?1:0):x.k==='stake'?x.i:0):[],base={c,top:at_,rid:r.id,clues,...(r.rules?.exact?{ex:1}:{}),...(bar.length?{bar:{ids:bar,top:!!S.only[r.id]?.length,n:S.teams.filter(t=>t.n.trim()&&!bar.includes(t.id)).map(t=>t.n)}}:{})};
   if(x.k==='bonus'||x.k==='reveal'){
     const q=r.bonus,on=x.k==='reveal'&&!!shown;
@@ -1130,7 +1130,7 @@ function playing_(r){
 const older=()=>z.how===undefined;
 // The teams that share first place when the last scores are up and every answer has been marked
 function levelled(g){
-  if(!boss||practising||!g?.last||lead||passed.has('tie')||S.brk||unmarked()&&!passed.has('look'))return null;const l=standing().filter(e=>e.n===1),asked=R.filter(r=>r.spot==='tie'&&S.reach[r.id]).at(-1);
+  if(!boss||practising||!g?.last||lead||passed.has('tie')||S.brk||unmarked()&&!seenAll())return null;const l=standing().filter(e=>e.n===1),asked=R.filter(r=>r.spot==='tie'&&S.reach[r.id]).at(-1);
   // A tie-break that nobody answered leaves it a tie
   if(asked&&!S.teams.some(t=>said(t,asked.id,0)||S.marks[t.id]?.[asked.id]?.[0]>0))return null;
   return l.length>1&&l[0].s>0?l.map(e=>e.t):null;
@@ -1542,8 +1542,10 @@ function aloud(g,x){
 const pace=()=>{const a=z.auto||{},n=(v,d)=>+v>0?+v*1000:d;return{read:n(a.read,5000),think:n(a.think,20000),tell:n(a.tell,8000)}};
 const selfKey=()=>JSON.stringify([P[S.p].id,S.i,S.how,shown,list,lead,S.stage,S.phase,Math.sign(clipAt),...(hal?[hal]:[]),S.buzz.who||0,S.buzz.id||0,S.act.id||0,S.act.go||0,phones?0:S.teams.map(t=>t.p),hand,!!S.tend,!!S.end,Object.keys(S.past).sort(),S.again,S.last,...(typing_()?[S.tend]:[]),...(S.act.s===1&&kindOf(asked_(...here())).first?[S.act.id,upDid().on]:[]),...(undecided()?[undecided()]:[])]);
 // How many answers still to mark could change who is in the first three, when the last scores are about to come. Whoever made the quiz has a last look at them, and after that they earn the fairest guess
+// Whether everybody has waited for those already. Kept with the quiz, with how many there were, as a tie-break comes between and the scores after it are the same ones. Only more of them than that are waited for again
+const seenAll=()=>passed.has('look')||S.looked>0&&unmarked()<=S.looked,lookOver=()=>{passed.add('look');S.looked=unmarked()};
 function undecided(){
-  const g=P[S.p];if(!phones||older()||g?.t!=='scores'||!g.last||lead||S.brk||z.scores==='never'||passed.has('look')||!unmarked())return 0;
+  const g=P[S.p];if(!phones||older()||g?.t!=='scores'||!g.last||lead||S.brk||z.scores==='never'||seenAll()||!unmarked())return 0;
   const l=named().map(t=>{let n=0,most_=0;for(const r of R)for(const rid of [r.id,...(r.bonus?['b-'+r.id]:[])])if(!r.hid&&S.pts[rid]&&!decides(r))QS(rid).forEach((q,i)=>{if(S.drop[rid]?.[i]||!said(t,rid,i)||markOf(t,rid,i)!==null)return;const u=r.rules||{};n++;most_+=worth(q)*(+u.pts||1)*(u.stake?3:u.speed?2:1)*(z.joker?2:1)});return{n,s:total(t),most_}}),third=l.map(x=>x.s-x.most_).sort((a,b)=>b-a)[2]??-Infinity;
   return l.reduce((n,x)=>n+(x.n&&x.s+x.most_>=third?x.n:0),0);
 }
@@ -1581,7 +1583,7 @@ function step_(){
   if(g.t==='intro')return[(intro||now)-now+1000*(QZ.opening.length(cfg())+2),press_];
   if(g.t==='win')return[ranks().length?45000:5000,press_];
   if(g.t==='interval')return hal?[hal-now+1000*(again__().end+3),press_]:[Math.max(0,S.end-now)+800,z.prank?.on?()=>{hal=tnow();draw()}:press_];
-  if(g.t==='scores')return lead?[12000,press_]:!phones?[12e4,()=>live().some(t=>total(t)>0)?press_():(moved=0,on(true))]:undecided()?[!unseen||tnow()-W.heard()<=QUIET?40000:8000,()=>{passed.add('look');draw()}]:[passed.has('look')&&unmarked()?4500:2500,press_];
+  if(g.t==='scores')return lead?[12000,press_]:!phones?[12e4,()=>live().some(t=>total(t)>0)?press_():(moved=0,on(true))]:undecided()?[!unseen||tnow()-W.heard()<=QUIET?40000:8000,()=>{lookOver();draw()}]:[seenAll()&&unmarked()?4500:2500,press_];
   const m=current();
   // What there is to hear or see with the answer plays by itself, a moment after the answer, and for LISTEN at the most
   if(shown&&!clipAt&&q?.am&&isClip(q.am))return[1800,()=>{clipAt=tnow();draw()}];
@@ -1834,9 +1836,9 @@ function asking(){
 const next=()=>{if(P[S.p].t==='board'&&!S.brk&&U?.up())return U.open();if(P[S.p].t==='hold'&&!S.brk&&!inside&&playsHere()&&(owed!=='mix'||!plays_()))return goPlay(owed!=='mix');if((many&&!mine())||tnow()-moved<450||adding||ask_('next'))return;
   // While players' screens wait for somebody who is still writing, another press is for not waiting. What comes next has a press of its own
   if(hold){moved=tnow();return letGo()}
-  const n=S.auto.on||practising?0:undecided();if(n&&!$('dlg').open)return sure(`${n} ${n===1?'answer':'answers'} still to mark`,`${n===1?'It':'They'} could change who comes in the first three.`,`Mark ${n===1?'it':'them'} now`,markOpen,'Go on anyway','solid',()=>{passed.add('look');moved=0;draw();going(next_)});going(next_)};
+  const n=S.auto.on||practising?0:undecided();if(n&&!$('dlg').open)return sure(`${n} ${n===1?'answer':'answers'} still to mark`,`${n===1?'It':'They'} could change who comes in the first three.`,`Mark ${n===1?'it':'them'} now`,markOpen,'Go on anyway','solid',()=>{lookOver();moved=0;draw();going(next_)});going(next_)};
 // Whoever goes on without the marks that everybody waits for does what the clock would have done: the fairest guess is taken and said to be one, and two who are level then still have their tie-break
-const without=()=>S.auto.on&&!!undecided()&&(passed.add('look'),draw(),true);
+const without=()=>S.auto.on&&!!undecided()&&(lookOver(),draw(),true);
 function next_(){if(noRoom_())return draw();moved=tnow();if(!practising&&!unseen)QZ.coach.done();if(!hand&&without())return;if(S.again.id&&!S.brk&&!hand)return unask();if(owed&&!hand&&!S.brk){if(owed==='reveal')return reveal();if(owed==='play'){clipAt=tnow();if(duty(P[S.p],here()[1])==='buzz')openBuzzers();return draw()}if(DO[owed])return doing(owed);lead=true;return draw()}if(trial&&S.p===P.length-1&&S.i===steps(P[S.p]).length-1&&!S.brk)return leave();on()}
 function on(sured){
   if(hand&&!S.brk){hand=0;explain();return draw()}
@@ -1971,7 +1973,7 @@ function choosePerson(here){
 }
 $('pass').onclick=()=>tell({here:true});
 const sure=(h,t,yes,then,no='Cancel',cls='solid',other)=>{$('dlg').innerHTML=`<h2>${h}</h2>${t?`<p>${t}</p>`:''}<div class="acts"><button id="yes" class="${cls}">${yes}</button><button id="no">${no}</button></div>`;$('yes').onclick=()=>{$('dlg').close();then()};$('no').onclick=()=>{$('dlg').close();other?.()};$('dlg').showModal();$(other?'yes':'no').focus()};
-$('reset').onclick=()=>{sure('Start the quiz again?',`This deletes every score, mark and phone answer. Team names stay.${full&&!trial?` It couldn’t begin again until ${untilWhen()}: this month’s allowance is used up.`:''}`,'Delete scores and start again',()=>{S.teams.forEach(t=>{t.p={}});S.marks={};S.reach={};S.pts={};S.left={};S.shut={};S.opts={};S.led={};S.fin={};S.off={};S.words={};S.turns={};S.joker={};S.auto=S.auto.on===undefined?{}:S.auto.on?own_({key:''}):{on:false};S.drop={};S.same={};S.extra={};S.only={};S.on=0;S.keep={};S.again={};S.last={};S.hits={};S.wit={};S.picks={};S.done={};S.seen={};S.tfor='';toldRes={};answers={};times={};tell({clear:true});$('goto').hidden=true;go(0);tidyUp();backUp()},'Cancel','del');$('dlg').firstElementChild.dataset.about='place'};
+$('reset').onclick=()=>{sure('Start the quiz again?',`This deletes every score, mark and phone answer. Team names stay.${full&&!trial?` It couldn’t begin again until ${untilWhen()}: this month’s allowance is used up.`:''}`,'Delete scores and start again',()=>{S.teams.forEach(t=>{t.p={}});S.marks={};S.reach={};S.looked=0;S.pts={};S.left={};S.shut={};S.opts={};S.led={};S.fin={};S.off={};S.words={};S.turns={};S.joker={};S.auto=S.auto.on===undefined?{}:S.auto.on?own_({key:''}):{on:false};S.drop={};S.same={};S.extra={};S.only={};S.on=0;S.keep={};S.again={};S.last={};S.hits={};S.wit={};S.picks={};S.done={};S.seen={};S.tfor='';toldRes={};answers={};times={};tell({clear:true});$('goto').hidden=true;go(0);tidyUp();backUp()},'Cancel','del');$('dlg').firstElementChild.dataset.about='place'};
 // The way home. In the middle of a quiz it first says what happens to the players
 $('home').onclick=e=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey||S.p===0||['win','board'].includes(P[S.p].t)||!mine()||served())return;e.preventDefault();

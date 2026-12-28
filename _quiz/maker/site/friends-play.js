@@ -371,7 +371,8 @@ window.quizFriends=p=>{
       // What this device has had goes with its first word in a game, and again whenever the link does
       if(m.friends)able=!!m.friends.had;if(m.team&&able&&!guest)p.send({had:QZ.seen?.pack()||''});if(m.team)$('f-twin')?.close();
       if(m.friends){const was=x?.phase;x=m.friends;if(x.phase!==was||x.no)going=false;if(x.phase!==was)$('f-toast')?.replaceChildren();if(!was)p.back?.();if(x.phase==='wait'&&was&&was!=='wait')asked=false;if(x.why==='twin'||x.why==='same')twin();else if(x.why){$('tm').textContent=x.why==='full'?'This game has all the people it can take.':'That name won’t do. Try another.'}}
-      if(m.ans&&lending)lent();if(m.spell){spell=m.spell;QZ.fx?.('pop')}if(m.ans&&spell&&m.ans.q===spell.q)spell=null;if(m.frame){spell=null;staying=false}
+      // A better spelling is offered at the foot, which was drawn when Done was pressed: it is drawn again when the offer comes, and when it no longer holds
+      const offer=()=>spell?`${spell.r}/${spell.q}/${spell.to}`:'',had=offer();if(m.ans&&lending)lent();if(m.spell){spell=m.spell;if(offer()!==had)QZ.fx?.('pop')}if(m.ans&&spell&&m.ans.q===spell.q)spell=null;if(m.frame){spell=null;staying=false}if(offer()!==had)setTimeout(bar);
       if(m.pace){pace=m.pace;halt();if(pace.end)p.clock({end:pace.end,len:pace.len});setTimeout(bar)}
       if(m.fun&&m.fun.p===pace?.p){fun=m.fun;bar()}if(m.game)news(m.game);if(m.poke)poked(m.poke);
       if(m.friends||m.teams)setTimeout(all);

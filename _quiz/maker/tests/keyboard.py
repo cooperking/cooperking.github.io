@@ -25,14 +25,19 @@ ROUNDS={
  'a list':({**R('rnd00001','Lists',5,[],show='each'),'q':[q('list','Name the planets of the solar system that are nearer to the Sun than Jupiter','',{'l':['Mercury','Venus','Earth','Mars'],'n':4})]},'planets|Jupiter|Sun'),
  'the bonus question':({**R('rnd00001','Bonus',6,Q[:1]),'bonus':{'t':'Name the film','a':'Casablanca','n':'1942'}},'film|lungs|Round 1'),
 }
+def stopped(b):
+    "Says what each page that is still open shows, and what there is to press in its foot, and closes them"
+    for c in engine.contexts(b):
+        for x in c.pages:
+            try:print('   stopped:',x.evaluate("()=>{const v=e=>e&&e.getClientRects().length>0&&getComputedStyle(e).visibility==='visible',w=e=>(e.innerText||e.getAttribute('aria-label')||e.id).replace(/\\s+/g,' ').trim();return'the controls are '+(v(document.getElementById('ctl'))?'open over it':'shut')+' | in the foot: '+[...document.querySelectorAll('#strip button,#auto button,#tray button')].filter(v).map(b=>w(b)+(b.disabled?' (off)':'')).filter((t,i,l)=>l.indexOf(t)===i).join(', ')+' | '+document.body.innerText.replace(/\\s+/g,' ').slice(0,600)}"),flush=True)
+            except Exception as e:print('   stopped, and the page can’t be read:',str(e)[:200],flush=True)
+        c.close()
 def play(b,name,cams,w,h,kb,shorter=False):
     r,want=ROUNDS[name];code,key=newquiz(title='Keys',me='John',cams=True,sides='people',plays=True,wrote='count',auto={'on':True,'read':1,'think':60,'tell':3},intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},rounds=[r])
     c=b.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True);c.set_default_timeout(30000);c.add_init_script(KEYS%(kb,shorter));c.add_init_script("try{localStorage.setItem('quiz-who','x')}catch{}");c.route(re.compile('fonts.g(oogleapis|static)'),font);x=c.new_page();x.on('pageerror',lambda e:ok(False,f'{name}: an error',str(e)[:200]))
     x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.click('[data-way=play]');x.wait_for_timeout(500);x.click('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','John');x.wait_for_timeout(200);x.tap('#in:visible' if cams else '#in2:visible');at=f'{name}, {w} by {h}, '+('with the camera on' if cams else 'without a camera')+(', where the page gets shorter' if shorter else '')
     x.wait_for_function(f"()=>document.body.classList.contains('cams')==={'true' if cams else 'false'}")
-    # Whoever pressed Start on the controls sees this button for a moment, until the quiz begins by itself
-    x.wait_for_timeout(1000)
-    if x.locator('#auto [data-do=start]').is_visible():x.tap('#auto [data-do=start]')
+    # Start was pressed on the controls, so the quiz begins by itself. Its button is in the foot of the page for a moment until then
     BOX=':is(#sheet,#root) :is(input[data-r],.yin input):visible';n=2 if name=='the bonus question' else 1
     for k in range(n):
         x.wait_for_selector(BOX,timeout=60000);x.wait_for_timeout(900);x.locator(BOX).first.tap();x.wait_for_timeout(900);s=x.evaluate(SEE)
@@ -65,11 +70,11 @@ if __name__=='__main__':
             if only not in name:continue
             if name in('laptop','pushes'):
                 try:(laptop if name=='laptop' else pushes)(b)
-                except Exception as e:ok(False,name+' stopped',str(e)[:400])
+                except Exception as e:ok(False,name+' stopped',str(e)[:400]);stopped(b)
                 continue
             for cams,w,h,kb,shorter in ((True,390,664,336,False),(False,390,664,336,False),(True,375,553,260,False),(True,390,664,260,True),(False,390,664,260,True)):
                 if cams and not engine.has(b,'calls'):continue
                 try:play(b,name,cams,w,h,kb,shorter)
-                except Exception as e:ok(False,f'{name} {cams} {w} {shorter} stopped',str(e)[:400])
+                except Exception as e:ok(False,f'{name} {cams} {w} {shorter} stopped',str(e)[:400]);stopped(b)
         b.close()
     print('NOT RIGHT: '+'; '.join(bad) if bad else 'All right');sys.exit(bool(bad))

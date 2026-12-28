@@ -342,10 +342,13 @@ const BUTTONS='button,a[href],summary,select';let finger=null;
 const beside=(on,x,y)=>new Map(on.closest?.('input,textarea,label,canvas,.y-paper,[contenteditable]')?[]:[10,20].flatMap(d=>[[d,0],[-d,0],[0,d],[0,-d],[d,d],[-d,d],[d,-d],[-d,-d]]).map(([a,b])=>document.elementFromPoint(x+a,y+b)?.closest(BUTTONS)).filter(Boolean).map(b=>[b,b.getBoundingClientRect()]));
 // The only one there was, or one that has stayed where it was
 const meant=(near,b)=>{const r=near?.get(b),n=r&&b.getBoundingClientRect();return!!r&&(near.size===1||Math.hypot(n.left-r.left,n.top-r.top)<=4)};
-addEventListener('pointerdown',e=>{finger=e.pointerType==='touch'&&e.isPrimary?{on:e.target,at:Date.now(),near:e.target.closest?.(BUTTONS)?null:beside(e.target,e.clientX,e.clientY)}:null},true);addEventListener('pointercancel',()=>{finger=null},true);
+// What a button is known by when it is drawn again: its name, its data and what a screen reader calls it, and in a question or its answers which question that is. Its words count where it has neither name nor data, and for Pause, which is Carry on as well. Others may change theirs, as when somebody else in the team types
+const known_=b=>{if(!b)return b;const own=b.id||Object.keys(b.dataset).length;return JSON.stringify([b.tagName,b.id,Object.entries(b.dataset).filter(([k])=>k!=='h').sort(),b.getAttribute('aria-label'),b.closest('#sheet,#ms,#root .q')?[frame?.rid,frame?.i]:0,!own||b.dataset.do==='pause'?b.textContent:0])};
+addEventListener('pointerdown',e=>{const b=e.target.closest?.(BUTTONS)||null;finger=e.pointerType==='touch'&&e.isPrimary?{on:e.target,b,known:known_(b),at:Date.now(),near:b?null:beside(e.target,e.clientX,e.clientY)}:null},true);addEventListener('pointercancel',()=>{finger=null},true);
 addEventListener('click',e=>{
-  const f=finger;finger=null;if(!f||!e.isTrusted||!f.on.isConnected||Date.now()-f.at>1500)return;
-  const was=f.on.closest(BUTTONS),is=e.target.closest?.(BUTTONS)||null;if(was===is||!was&&meant(f.near,is))return;
+  const f=finger;finger=null;if(!f||!e.isTrusted||Date.now()-f.at>1500)return;
+  // One that has gone isn't pressed, and neither is what came in its place, unless it is the same button drawn again
+  const was=f.b,is=e.target.closest?.(BUTTONS)||null;if(was===is||(was?!was.isConnected&&known_(is)===f.known:meant(f.near,is)))return;
   e.stopImmediatePropagation();e.preventDefault();if(was&&!was.disabled&&was.getClientRects().length)was.click();
 },true);
 document.addEventListener('click',e=>{if(!pen||F||!joined)return;const b=e.target.closest?.('button,a[href],summary,select');if(!b||b.closest('#pad')||b.id==='nudge')return;
@@ -1076,7 +1079,11 @@ function frameIn(){const f=document.createElement('iframe');f.title='Quizmaster�
 // Start was pressed on the controls, which this page has taken the place of
 const starting=()=>{try{return Date.now()-(+sessionStorage.getItem('quiz-start-'+code)||0)<9e5}catch{return false}};
 const started_=()=>{try{sessionStorage.removeItem('quiz-start-'+code)}catch{}};
-function goNow(){if(run?.full&&starting()){started_();lobby()}if(joined&&starting()&&run?.at==='hold'&&run.ready){started_();tellFrame({do:'start'})}}
+// When this page last told the controls to begin. Until the first screen comes there is nothing left to press
+let begins=0;const beginning=()=>starting()||Date.now()-begins<8000;
+function goNow(){if(run?.full&&starting()){started_();lobby()}if(joined&&starting()&&run?.at==='hold'&&run.ready){started_();begins=Date.now();setTimeout(autoBar,8100);orders(3)}}
+// The order to begin goes again while the quiz still waits, as one is lost when the controls load again. Once it has begun they take no notice of it
+function orders(n){if(!n||!joined||run?.at!=='hold'||run.mix||run.full)return;if(run.ready)tellFrame({do:'start'});setTimeout(()=>orders(n-1),2500)}
 let since=0;
 function autoBar(){
   const e=$('auto'),r=run,b=(k,t,c='')=>`<button type="button" data-do="${k}" class="${c}">${t}</button>`;let h='',c='';
@@ -1092,6 +1099,7 @@ function autoBar(){
     // The month has no room for another quiz
     else if(r.at==='hold'&&r.full){c='full';h=`<span>New quizzes can’t begin until ${esc(new Date(r.full).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}))}: this month’s allowance is used up. Quizzes that have begun go on.</span>`}
     else if(r.at==='hold'&&r.mix){c='full';h=`<span>Once everybody’s here, mix the teams.</span>${b('start','Mix the teams','go')}`}
+    else if(r.at==='hold'&&beginning()){c='quiet begins';h='<span role="status">It begins now</span>'}
     else if(r.at==='hold'){c='full';h=`<span>${r.serves?'Start when you like. It goes on by itself, even with your phone asleep.':'The quiz runs from this page. Close it, or let the screen go off, and it waits for you.'}</span>${b('start','Start the quiz','go')}`}
     else if(r.at==='brk'){c='full';h=`<span>Players see the holding page</span>${b('back','Carry on','go')}`}
     else if(r.at==='board'){c='full';h=mine_?'':`${nearCard(r.near)}<span>That’s the quiz</span>${b('places','Go to…')}${frame?.k==='board'&&U?.page?.()?b('open','The next quiz'):b('results','See the results','go')}`}

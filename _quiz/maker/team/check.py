@@ -33,7 +33,11 @@ class Server(http.server.ThreadingHTTPServer):
     def handle_error(s,*a):
         if not isinstance(sys.exc_info()[1],(BrokenPipeError,ConnectionResetError)):super().handle_error(*a)
 def one(version,test,most):
-    cmd=shlex.split(test);name=cmd[0];asked=time.time();heavy=name.endswith('.py') or "import './place.mjs'" in open(f'{version}/tests/{name}',encoding='utf-8').read();has=place.take() if heavy else None;began=time.time();top=tempfile.mkdtemp(prefix='quiz-check-');runs=[];said='';code=None
+    # "own.py 1/2" is a share of a test, and "still own.py" has little movement, as on GitHub's computers
+    cmd=shlex.split(test);how={}
+    if cmd[0]=='still':cmd=cmd[1:];how['QUIZ_STILL']='1'
+    if re.fullmatch(r'\d+/\d+',cmd[-1]):how['QUIZ_SHARE']=cmd.pop()
+    name=cmd[0];asked=time.time();heavy=name.endswith('.py') or "import './place.mjs'" in open(f'{version}/tests/{name}',encoding='utf-8').read();has=place.take() if heavy else None;began=time.time();top=tempfile.mkdtemp(prefix='quiz-check-');runs=[];said='';code=None
     try:
         # As a developer's folder is: maker/, out/ with the pages, wm/ with the service, and kit.py with their addresses
         web,api,look,league,deploy=free(5);shutil.copytree(version,top+'/maker',symlinks=True);os.makedirs(top+'/wm');os.symlink(os.path.realpath(KIT+'/wm/node_modules'),top+'/wm/node_modules');box=top+'/mails.jsonl';open(box,'w').close()
@@ -55,7 +59,7 @@ def one(version,test,most):
                     if runs[0].poll() is not None:break
             else:pass
             if runs[0].poll() is not None:raise SystemExit('The service didn’t start: '+open(top+'/service.log').read()[-600:])
-        env={**os.environ,'QUIZ_KIT':top,'QUIZ_API':f'http://localhost:{api}','DOOR_API':f'http://localhost:{api}','QUIZ_PORT':str(deploy),'LEAGUE_PORT':str(league),'QUIZ_OLD':os.path.join(os.path.dirname(version),'live/worker/worker.js'),'MAILS':box,'HAVE_SLOT':'1','PYTHONUNBUFFERED':'1'};at=time.time()
+        env={**os.environ,'QUIZ_KIT':top,'QUIZ_API':f'http://localhost:{api}','DOOR_API':f'http://localhost:{api}','QUIZ_PORT':str(deploy),'LEAGUE_PORT':str(league),'QUIZ_OLD':os.path.join(os.path.dirname(version),'live/worker/worker.js'),'MAILS':box,'HAVE_SLOT':'1','PYTHONUNBUFFERED':'1',**how};at=time.time()
         p=subprocess.Popen([*(['node'] if name.endswith('.mjs') else [sys.executable]),'tests/'+name,*cmd[1:]],cwd=top+'/maker',env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,**child);runs.append(p);l=[];r=threading.Thread(target=lambda:[l.append(x) for x in p.stdout],daemon=True);r.start()
         try:code=p.wait(most)
         except subprocess.TimeoutExpired:l.append(f'It ran out of time, after {most} seconds\n');os.killpg(p.pid,signal.SIGKILL);p.wait();code=-9
@@ -114,6 +118,11 @@ def everything(d):
 tree=lambda c:git('rev-parse',c+'^{tree}').stdout.strip()
 # Lines of a test without their numbers, to tell whether two versions fail in the same way
 mark=lambda l:{re.sub(r'\d+','',z)[:90] for z in l}
+def beside(a,b,at='    '):
+    "The lines in which a test fails here, each under it as it is on what is live, where the two differ: a number may have got worse"
+    for z in a[:8]:
+        w=next((y for y in b if mark([y])==mark([z])),None)
+        if w and w.strip()!=z.strip():print(f'{at}  here: {z.strip()[:400]}\n{at}  live: {w.strip()[:400]}')
 def taken(folders):
     "What came of a run, and of later ones of the same version: a test that wasn't right counts when it is right there more than once, and each time. Gives the commit, what came of each test, and those that were right only the second time"
     c,came,_=there_(folders[0]);twice=[]
@@ -213,7 +222,7 @@ def go():
             v=came.get(t);print(f"{'ok ' if v and v[0] else 'NO '} {t}: "+('it wasn’t run there' if not v else f'{v[1]} right, {v[4]} s' if v[0] and v[1] else 'left out, as both versions make the same pages' if v[0] else v[3]),*(f'\n    {z.strip()[:300]}' for z in (v[2][:6] if v and not v[0] else [])))
             if v and v[0]:continue
             w=lived and lived[3].get(t)
-            if v and w and not w[0] and v[2] and mark(v[2])<=mark(w[2]):notes.append(f'{t} isn’t right on what is live either, in the same way ({os.path.basename(lived[1])})');print('    It isn’t right on what is live either, in the same way')
+            if v and w and not w[0] and any(re.match(r'\s*(NO|FAILED|NOT RIGHT)\b|[\w.]*(Error|Exception)\b',z) for z in v[2]) and mark(v[2])<=mark(w[2]):notes.append(f'{t} isn’t right on what is live either, in the same way'+(', with other numbers' if any(z.strip() not in{y.strip() for y in w[2]} for z in v[2]) else '')+f' ({os.path.basename(lived[1])})');print('    It isn’t right on what is live either, in the same way'+(', but with other numbers. Look at both:' if any(z.strip() not in{y.strip() for y in w[2]} for z in v[2]) else ', to the letter'));beside(v[2],w[2])
             else:bad.append(f"{t}, for {who.mends(t)}: {v[3] if v else 'it wasn’t run there'}")
         less({t:v for t,v in came.items() if t in heavy},all_[0],given) if whole else None;red=[t for t in [*heavy,*parts] if t in came and not came[t][0]]
         if red:print('To run those again, twice each, on this and on what is live:\n'+'\n'.join(shlex.join([f'{place.TOP}/cloud.sh',x,*k]) for x,k in((c,[t for t in red for _ in(1,2)]),(live,[t for t in red if not t.startswith('proof ') for _ in(1,2)])) if k)+f"\nAnd then: python3 team/check.py --from {' '.join(given)} FOLDER")
@@ -243,7 +252,7 @@ def go():
         if not os.path.exists(f'{LIVE}/tests/{t.split()[0]}'):bad.append(f'{t}: {why}');print('    What is live has no such test');continue
         *_,s,p=begin(LIVE,t);p.wait();q=judged(result(s))
         if q[0]:bad.append(f'{t}: {why}');print('    It passes on what is live')
-        elif mark(no or said[-1:])<=mark(q[2] or q[4][-1:]):notes.append(f'{t} fails on what is live too, in the same way');print('    It fails on what is live too, in the same way')
+        elif no and mark(no)<=mark(q[2]):m=q[2];other=any(z.strip() not in{y.strip() for y in m} for z in no);notes.append(f'{t} fails on what is live too, in the same way'+(', with other numbers' if other else ''));print('    It fails on what is live too, in the same way'+(', but with other numbers. Look at both:' if other else ', to the letter'));beside(no,m)
         else:bad.append(f'{t}: {why}');print(f'    It fails on what is live too, but not in the same way: {q[3]}',*(f'\n      {z[:200]}' for z in (q[2][:4] or q[4][-3:])))
     if x['needs'] and not given:
         key=who.key(old,new);f=f'{place.TOP}/proofs/safe-{key}'

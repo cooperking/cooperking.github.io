@@ -13,9 +13,11 @@ bad=[];SHOTS=os.environ.get('SHOTS')
 def ok(v,t):print('ok ' if v else 'NO ',t,flush=True);v or bad.append(t)
 def shot(x,n):SHOTS and x.screenshot(path=f'{SHOTS}/{n}.png')
 OWN=json.load(open('/home/claude/maker-secrets.json'))['owner'];BAR="()=>document.querySelector('#f-bar')?.className.split(' ')[0]||''"
-# mine: a browser that is signed in, has a name, a team and two other quizzes
-def browser(b,w,h,mine=True):
+# mine: a browser that is signed in, has a name, a team and two other quizzes. late: how many ms everything from the service takes to get there, as over a real connection. On one machine it comes at once, and hides what a page forgets to draw
+LATE="(()=>{const W=WebSocket;window.WebSocket=class extends W{set onmessage(f){super.onmessage=e=>setTimeout(()=>f.call(this,e),%d)}get onmessage(){return super.onmessage}}})()"
+def browser(b,w,h,mine=True,late=0):
     c=b.new_context(viewport={'width':w,'height':h},has_touch=w<900);c.route(re.compile('fonts.g(oogleapis|static)'),lambda r:r.abort());l=[dict(zip(('code','key'),newquiz(title=t)),title=t) for t in ('Another quiz','One more')] if mine else []
+    if late:c.add_init_script(LATE%late)
     if mine:c.add_init_script("try{if(!localStorage.seeded){localStorage.seeded=1;const s=(k,v)=>localStorage.setItem(k,JSON.stringify(v));localStorage.setItem('quiz-who','x');s('quiz-name','John');s('quiz-team-last','The Evans');s('quiz-maker-mine',%s)}}catch{}"%json.dumps(l))
     return c
 def tab(c,url):x=c.new_page();x.on('pageerror',lambda e:ok(False,'an error on the page: '+str(e)[:300]));x.goto(B+url);x.wait_for_timeout(900);return x
@@ -121,12 +123,12 @@ def start_(c,n,quiz,w=390,h=844):
     x=tab(c,'friends.html');x.fill('#name',n);press(x,f'.fp-q label:has(input[value={quiz}])');press(x,'.fp-n label');press(x,'#get');x.wait_for_selector('#hold [data-f=send]',timeout=20000);return x,x.url.split('#')[1]
 def joins(c,code,n):x=tab(c,'#'+code);x.wait_for_selector('#tname',state='visible');x.fill('#tname',n);x.keyboard.press('Enter');x.wait_for_selector('.f-wait');return x
 def help_(b):
-    a,code=start_(browser(b,390,844,False),'Paul','bluff');c=joins(browser(b,360,640,False),code,'Alfie');e=joins(browser(b,820,1180,False),code,'Edna')
+    a,code=start_(browser(b,390,844,False),'Paul','bluff');c=joins(browser(b,360,640,False,150),code,'Alfie');e=joins(browser(b,820,1180,False),code,'Edna')
     press(c,'[data-f=self]');c.wait_for_timeout(300);bad_=c.evaluate("()=>{const l=[...document.querySelectorAll('#f-self button')].map(e=>[e.textContent,e.getBoundingClientRect()]);return l.flatMap(([a,r],i)=>l.slice(i+1).filter(([,s])=>r.left<s.right-1&&s.left<r.right-1&&r.top<s.bottom-1&&s.top<r.bottom-1).map(([b])=>a+' over '+b))}");ok(not bad_,f'every button has its place {bad_}');ok(c.locator('#f-self li').count()==1,'he can say it for himself');shot(c,'help-self');press(c,'#f-self [data-u="2"]');press(c,'#f-self [data-kid]');press(c,'#f-self [data-close]');text(e,'.f-wait','+','everybody sees the head start');ok('nder 13' not in e.inner_text('body'),'and not that he is a child')
     press(a,'[data-f=self]');ok(a.locator('#f-self li').count()==3 and a.locator('#f-self [data-kid][aria-pressed=true]').count()==1,'whoever began it sees it, and can say it for all');shot(a,'help-self-all');press(a,'#f-self [data-close]')
     press(e,'#tools');press(e,'#f-big');ok(e.evaluate("document.body.classList.contains('f-big')"),'larger letters');e.reload();e.wait_for_timeout(1200);e.locator('#in').is_visible() and press(e,'#in');e.wait_for_timeout(500);ok(e.evaluate("document.body.classList.contains('f-big')"),'and still after a reload')
     press(a,'[data-f=start]');a.wait_for_selector('#f-bar.ask',timeout=30000)
-    c.bring_to_front();c.locator('#sheet .yin input').fill('chese');press(c,'[data-f=done]');text(c,'#f-bar','cheese','a likely misspelling is offered to its writer');shot(c,'help-spell');ok('cheese' not in a.inner_text('body') and 'cheese' not in e.inner_text('body'),'and to nobody else');press(c,'[data-f=spell][data-k="1"]');c.wait_for_timeout(400);ok(c.input_value('#sheet .yin input')=='cheese','one press puts it right')
+    c.bring_to_front();c.locator('#sheet .yin input').fill('chese');press(c,'[data-f=done]');text(c,'#f-bar','cheese','a likely misspelling is offered to its writer, without anything else having to happen',4000);shot(c,'help-spell');ok('cheese' not in a.inner_text('body') and 'cheese' not in e.inner_text('body'),'and to nobody else');press(c,'[data-f=spell][data-k="1"]');c.wait_for_timeout(400);ok(c.input_value('#sheet .yin input')=='cheese','one press puts it right')
     text(e,'#f-bar','Give me one','one of the game’s own is offered');shot(e,'help-lend');press(e,'[data-f=lend]');e.wait_for_timeout(500);ok(len(e.input_value('#sheet .yin input'))>1,'and is there to change')
     e.locator('[data-f=done]').count() and press(e,'[data-f=done]');press(c,'#tools');press(c,'#f-pause');text(a,'#f-halt','Alfie','a pause, and who');shot(a,'help-pause');a.wait_for_timeout(3000);press(e,'#f-halt button');a.wait_for_function("!document.querySelector('#f-halt')");ok(True,'anybody ends it')
     press(a,'#tools');press(a,'#f-stop');press(a,'#f-sure [data-y]')
