@@ -64,6 +64,8 @@ let e=null,said=null;
 function show(s){
   if(!e){e=document.createElement('p');e.id='todo';e.innerHTML='<span></span><button type="button" id="fin" hidden>I’ve finished</button><button type="button" id="counts" hidden>Count my own questions too</button>'}const t=line(s),[words,fin,counts]=e.children,sheet=$('sheet'),box=!sheet.hidden&&!sheet.querySelector('.buzz,.priv')?sheet:null;
   const none=box?.querySelector('.yb>.y-note:only-child');e.hidden=!t||!!none&&s.phase==='vote';if(words.textContent!==t)words.textContent=t;fin.hidden=!(s.half&&s.able);counts.hidden=!(s.wrote&&!(s.turn&&s.role==='up')&&s.k==='q'&&!s.ans&&s.able&&s.maker);e.classList.toggle('fins',!fin.hidden);e.classList.toggle('types',!!box&&s.k==='q'&&s.can&&!!box.querySelector('.af input,.yin :is(input:not([type=range]):not([type=file]),textarea)'));
+  // One's own question that doesn't count has nothing to type in, until it is made to count
+  sheet.classList.toggle('hers',!!(s.wrote&&!(s.turn&&s.role==='up')&&s.k==='q'&&!s.ans&&s.able));
   if(box){if(box.firstElementChild!==e)box.prepend(e)}else if(e.nextElementSibling!==$('strip'))$('strip').before(e);
   e.classList.toggle('in-sheet',!!box);if(said!==null&&!$('howdo').hidden)panel(s);
 }

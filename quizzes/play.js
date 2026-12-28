@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='d2e6b9e5c7'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='14d4192e6d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('d2e6b9e5c7'));
+if(q===l.search)l.replace(to('14d4192e6d'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -17,7 +17,7 @@ let ready_=false;const where=k=>F?.guest()&&/^quiz-(team|place|answers)-/.test(k
 
 let U=null,F=null,D=null,A=null,W=null,R=null;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=d2e6b9e5c7';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=14d4192e6d';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -803,7 +803,8 @@ function lobby(){
   $('jt').textContent=joined?(alone?'Your name':'Your team'):frame?.k==='interval'?'The quiz':frame?.title||U?.title()||'Quiz';
   $('jb').hidden=!back&&!known;$('jb').textContent=known?cameIn&&!byName?`Joining as ${known}`:byName?`Playing as ${known}`:`Your team: ${known}`:t?.n&&teamed?`Welcome back, ${t.n}`:mix&&person()?`Welcome back, ${person()}`:'Welcome back';
   $('team').hidden=!ask;$('ways').hidden=!ask&&!cam;$('w2').hidden=!cam;$('join').classList.toggle('ask',ask);$('join').classList.toggle('two',cam);
-  $('tnew').textContent=byName?'What’s your name?':TV?some?'Or type your name':'Type your name, or your team’s':'What’s your team called?';$('join').classList.toggle('early',!U?.sort()&&!frame&&!slow_);$('tname').placeholder=byName?'Sam, or Sam in Lisbon':'';
+  $('tnew').textContent=byName?'What’s your name?':TV?some?'Or type your name':'Type your name, or your team’s':'What’s your team called?';{// Until the service has said what sort of quiz it is there is nothing to join, and no way to know what to ask for
+    const met=!!U?.sort()||!!frame,early=!met&&!(slow_&&(TV||F)),w=$('jw'),l=joined||TV||F||preview||myKey()?[]:met?U?.whose()||[]:slow_?['Opening the quiz…','This page goes on by itself.']:[],h=l.map(t=>`<span>${esc(t)}</span>`).join(' ');$('join').classList.toggle('early',early);if(w.innerHTML!==h)w.innerHTML=h;w.hidden=!h}$('tname').placeholder=byName?'Sam, or Sam in Lisbon':'';
   $('tsay').textContent=mix&&!joined?'The quizmaster mixes everyone into teams, wherever they are.':alone?'Everyone plays for themselves.':TV&&some?'':'Use one screen or several, in one home or many.';
   // The teams that are here come under everything there is to press, so that one that turns up moves nothing. A television has them first
   const them=some&&(ask||!!known&&!byName)?teams.filter(t=>t.n.trim()&&t.id!==me?.id&&t.n.trim().toLowerCase()!==known.toLowerCase()):[],l=them.length?`<p>${TV?'Is your team here? Choose its name':'Or are you with one of these?'}</p>${them.map(t=>`<button type="button" data-t="${esc(t.id)}">${esc(t.n)}</button>`).join('')}`:'';
@@ -1382,17 +1383,17 @@ function askIn(){
   QZ.join.panel(d,{title:frame?.title||U?.title()||'Quiz',when:frame?.when,answers:answers_()?'phones':frame?.aloud?'':'paper',cams:!!sort().cams,theme:frame?.theme,sides:sort().sides},code);
 }
 $('minv').onclick=askIn;
-// The holding page says who is here: everyone on the call, and the teams nobody on it belongs to
+// The holding page says who is here: everyone on the call, and the teams nobody on it belongs to. So does the page of somebody who is in before there is anything to show
 function meet(){
-  const say=$('root').querySelector('#hold .say');if(!say)return R?.here();if(F)return F.draw();
+  const say=$('root').querySelector('#hold .say')||!frame&&joined&&!F&&!TV&&!preview&&$('root').querySelector('.u-wait');if(!say)return R?.here();if(F)return F.draw();
   bringIn();
-  const s=theCall(),pics=document.body.classList.contains('cams'),people=(s?.people||[]).filter(p=>!p.tv),sides=frame.sides;
+  const s=theCall(),pics=document.body.classList.contains('cams'),people=(s?.people||[]).filter(p=>!p.tv),sides=sort().sides,box=say.closest('main')||say;
   const l=[...(pics?people.filter(p=>!p.cam):people).map(p=>p.n),...(sides==='mix'?[]:teams).filter(t=>t.n.trim()&&!people.some(p=>inTeam(p,t))).map(t=>t.n)],most=innerWidth<700?8:16;
   U?.draw();
-  {const h=say.querySelector('h1'),n=people_()?me?.n:person()||me?.n;if(h&&!F&&!frame.back&&n&&!(TV&&only)){const t=me?.other&&!person()?whose_(`You’re in ${me.n}’s team`):`You’re in, ${n}!`;if(h.textContent!==t)h.textContent=t}}
-  const wait=sides==='mix'&&joined&&!me&&!TV,mine=sides==='mix'&&me,h=l.length||wait||mine?`${mine?`<p class="wait">${esc(person()?`${person()}, y`:'Y')}ou’re in ${esc(me.n)}</p>`:''}${wait?`<p class="wait">${esc(person()?`Hello, ${person()}. `:'')}${as==='main'?'You mix the teams, with the button below.':'The quizmaster makes the teams. You’ll see yours here.'}</p>`:''}${l.length?`<h2>${pics?'Also here':sides==='people'||sides==='mix'?'Here so far':'Teams so far'}</h2><ul>${l.slice(0,most).map((n,i)=>`<li><b aria-hidden="true" style="--c:${QZ.theme(frame.theme).pal[(n.length*7+n.charCodeAt(0))%10].join(';--i:')}">${esc(n.replace(/^the /i,'').slice(0,1).toUpperCase())}</b>${esc(n)}</li>`).join('')}${l.length>most?`<li>and ${l.length-most} more</li>`:''}</ul>`:''}`:'';
+  {const h=frame?say.querySelector('h1'):$('wait'),n=people_()?me?.n:person()||me?.n;if(h&&!F&&!frame?.back&&n&&!(TV&&only)){const t=me?.other&&!person()?whose_(`You’re in ${me.n}’s team`):`You’re in, ${n}!`;if(h.textContent!==t)h.textContent=t}}
+  const wait=sides==='mix'&&joined&&!me&&!TV,mine=sides==='mix'&&me,h=l.length||wait||mine?`${mine?`<p class="wait">${esc(person()?`${person()}, y`:'Y')}ou’re in ${esc(me.n)}</p>`:''}${wait?`<p class="wait">${esc(person()?`Hello, ${person()}. `:'')}${as==='main'?'You mix the teams, with the button below.':'The quizmaster makes the teams. You’ll see yours here.'}</p>`:''}${l.length?`<h2>${pics?'Also here':sides==='people'||sides==='mix'?'Here so far':'Teams so far'}</h2><ul>${l.slice(0,most).map((n,i)=>`<li><b aria-hidden="true" style="--c:${QZ.theme(frame?.theme).pal[(n.length*7+n.charCodeAt(0))%10].join(';--i:')}">${esc(n.replace(/^the /i,'').slice(0,1).toUpperCase())}</b>${esc(n)}</li>`).join('')}${l.length>most?`<li>and ${l.length-most} more</li>`:''}</ul>`:''}`:'';
   let d=say.querySelector('.meet');if(!h){d?.remove();return}if(!d){d=document.createElement('div');d.className='meet';say.append(d)}
-  if(d.dataset.h!==h){d.dataset.h=h;d.innerHTML=h;const m=say.closest('main').style;m.marginRight=m.marginRight?'':'.5px'}
+  if(d.dataset.h!==h){d.dataset.h=h;d.innerHTML=h;const m=box.style;if(frame)m.marginRight=m.marginRight?'':'.5px'}
 }
 
 // ---- A name for the person on this device, beside the team's
@@ -1723,7 +1724,7 @@ function play(c,sent){
           const late=same?my:{},open_=same?half:{};my=m.mine||{};half={...m.half};
           for(const r in my)for(const q in my[r])kept[r+'/'+q]=my[r][q];
           for(const r in late)if(open(r.replace(/^f-/,'')))for(const q in late[r])if((my[r]?.[q]||'')!==late[r][q]){(my[r]||={})[q]=late[r][q];if(open_[r+'/'+q])half[r+'/'+q]=open_[r+'/'+q];else delete half[r+'/'+q];send(r,q)}store.set(halfKey(),half);if(!half[pen])setPen('');
-          store.set(`quiz-answers-${code}`,my);drawn='-';sheet();yours();lobby();if(frame)clues(frame.clues);if(new_&&frame?.y){last='';lastY='';put(frame)}
+          store.set(`quiz-answers-${code}`,my);drawn='-';sheet();yours();lobby();if(frame)clues(frame.clues);else meet();if(new_&&frame?.y){last='';lastY='';put(frame)}
         }
       }
       if(m.kept){kept[m.kept.r+'/'+m.kept.q]=m.kept.t;fillAll()}

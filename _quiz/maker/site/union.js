@@ -75,7 +75,8 @@ window.quizUnion=p=>{
 
   // ---- The holding page: the same question, in the jokes' place until all five are answered
   function hold(){
-    const w=document.querySelector('#root>#wait');if(w&&!document.querySelector('#root>.say')){const d=document.createElement('div');d.className='say u-wait';d.innerHTML=`<p>${about?.when>Date.now()?`It starts on ${when(about.when)}. `:''}This page opens by itself.</p>`;w.after(d)}
+    // Whoever is in already is told so in the heading, and what they wait for under it
+    const w=document.querySelector('#root>#wait');if(w){let d=document.querySelector('#root>.say');if(!d){d=document.createElement('div');d.className='say u-wait';d.append(document.createElement('p'));w.after(d)}const t=`${about?.when>Date.now()?`It starts on ${when(about.when)}. `:p.joined()&&p.me()?`${about?.me?`${about.me} hasn’t`:'The quizmaster hasn’t'} started it yet. `:''}This page opens by itself.`,l=d.querySelector('p');if(l.textContent!==t)l.textContent=t}
     const s=document.querySelector('#root #hold .say,#root>.u-wait');if(!s||!about?.wait||p.preview||!p.joined()||p.frame()?.back)return;
     let e=s.querySelector('.u-ice');if(!e){e=document.createElement('div');e.className='u-ice';const j=s.querySelector('.joke');if(j)j.after(e);else s.append(e)}
     const all=set().every((_,q)=>picks()[q]!==undefined)&&seen<0,h=TVS?tvHtml():all?'':myName()?iceHtml():'';fill(e,h);s.classList.toggle('u-asking',!!h);$('hold')?.classList.toggle('asking',!!h)
@@ -183,7 +184,7 @@ window.quizUnion=p=>{
     else told_='';
   }
   // Says who has just come into this team, and nothing about the people who were in it already
-  function joined(l){const me=p.me();if(!me||!p.joined())return void(mates=null);const now=l.filter(x=>x.n&&x.team===me.id).map(x=>x.n),is=mates?.id===me.id;if(is){const new_=now.filter(n=>!mates.l.includes(n)&&n!==p.person());if(new_.length&&!['people'].includes(p.frame()?.sides))say(`${names(new_)} ${new_.length>1?'have':'has'} joined your team`)}mates={id:me.id,l:is?[...new Set([...mates.l,...now])]:now}}
+  function joined(l){const me=p.me();if(!me||!p.joined())return void(mates=null);const now=l.filter(x=>x.n&&x.team===me.id).map(x=>x.n),is=mates?.id===me.id;if(is){const new_=now.filter(n=>!mates.l.includes(n)&&n!==p.person());if(new_.length&&(p.frame()?.sides||about?.sides)!=='people')say(`${names(new_)} ${new_.length>1?'have':'has'} joined your team`)}mates={id:me.id,l:is?[...new Set([...mates.l,...now])]:now}}
   // This team's name is kept on this device for the next time the same group plays
   async function remember(){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('group:'+page.group)),g=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,12);if(p.me())p.store.set('quiz-group-'+g,p.me().n)}catch{}}
   function draw(){invite();hold();after()}
@@ -192,6 +193,8 @@ window.quizUnion=p=>{
   return{
     draw,alone,after,say,invited:invite,when:()=>+about?.when||0,page:()=>page,asks:()=>asking&&!!p.me()&&may===undefined,title:()=>about?.t||'',look:()=>about?.look,
     // How the quiz is played, before its first screen has come
+    // Under the quiz's name, before joining: whose it is, as the invitation has it, and how far it has got. Never who is in it
+    whose(){if(!about)return[];const f=p.frame(),s=f?.sofar,on=f?f.k!=='hold'||!!f.back:!!about.on;return[about.me&&`A quiz with ${about.me}.`,f?.k==='board'&&f.last?'It has got to the final scores.':on?`It has begun${s?.of>1?`: round ${+s.n} of ${+s.of}`:''}.`:'It hasn’t begun yet.'].filter(Boolean)},
     sort:()=>about?.sides?{phones:about.phones,cams:about.cams,sides:about.sides}:null,
     // The team this device was in the last time this group played
     before:()=>about?.g&&p.store.get('quiz-group-'+about.g)||'',

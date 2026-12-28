@@ -16,7 +16,7 @@ OWN=json.load(open('/home/claude/maker-secrets.json'))['owner'];BAR="()=>documen
 # mine: a browser that is signed in, has a name, a team and two other quizzes
 def browser(b,w,h,mine=True):
     c=b.new_context(viewport={'width':w,'height':h},has_touch=w<900);c.route(re.compile('fonts.g(oogleapis|static)'),lambda r:r.abort());l=[dict(zip(('code','key'),newquiz(title=t)),title=t) for t in ('Another quiz','One more')] if mine else []
-    if mine:c.add_init_script("try{if(!localStorage.seeded){localStorage.seeded=1;const s=(k,v)=>localStorage.setItem(k,JSON.stringify(v));localStorage.setItem('quiz-who','x');s('quiz-name','John');s('quiz-team-last','The Griffiths');s('quiz-maker-mine',%s)}}catch{}"%json.dumps(l))
+    if mine:c.add_init_script("try{if(!localStorage.seeded){localStorage.seeded=1;const s=(k,v)=>localStorage.setItem(k,JSON.stringify(v));localStorage.setItem('quiz-who','x');s('quiz-name','John');s('quiz-team-last','The Evans');s('quiz-maker-mine',%s)}}catch{}"%json.dumps(l))
     return c
 def tab(c,url):x=c.new_page();x.on('pageerror',lambda e:ok(False,'an error on the page: '+str(e)[:300]));x.goto(B+url);x.wait_for_timeout(900);return x
 def press(x,s):x.bring_to_front();x.locator(s).first.click(force=True);x.wait_for_timeout(250)

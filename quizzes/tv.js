@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='d2e6b9e5c7'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='14d4192e6d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('d2e6b9e5c7'));
+if(q===l.search)l.replace(to('14d4192e6d'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A television worked by a remote: letters and figures on the page that the arrows and OK type with, for any box, and what every arrow press does.
@@ -30,7 +30,7 @@ function after_(v,k,set,most=12000,fresh=false){
   if(fresh)v+=' ';return v+(!v||/[ \-]$/.test(v)?k.toUpperCase():k.toLowerCase());
 }
 // ---- Whole words that begin with what is typed: the names of the people here, then the list in words.js. Nothing about the question is looked at
-let asked=false;const list=()=>{if(QZ.words||asked)return;asked=true;const s=document.createElement('script');s.src='words.js?v=d2e6b9e5c7';s.onload=()=>show();s.onerror=()=>{asked=false;s.remove()};document.head.append(s)};
+let asked=false;const list=()=>{if(QZ.words||asked)return;asked=true;const s=document.createElement('script');s.src='words.js?v=14d4192e6d';s.onload=()=>show();s.onerror=()=>{asked=false;s.remove()};document.head.append(s)};
 const SMALL=/^(of|the|and|in|a|on|with|da|de|le|by)$/,LOUD=/^(bbc|nasa|et|u2)$/,titled=t=>t.split(' ').map((w,i)=>LOUD.test(w)?w.toUpperCase():i&&SMALL.test(w)?w:w.replace(/^.|-./g,c=>c.toUpperCase())).join(' ');
 const bare=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'');
 let flat_=null;const flat=()=>flat_||=!QZ.words?null:[...QZ.words.flatMap(l=>l.map((t,i)=>({t,b:bare(t),i}))).reduce((m,x)=>{const y=m.get(x.b);if(!y||y.i>x.i)m.set(x.b,x);return m},new Map()).values()];

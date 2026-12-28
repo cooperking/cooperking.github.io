@@ -617,7 +617,10 @@ function fitted(){
     // The badge with the number is never taller than there is room for
     const no_=$1('.n:not(.eg)',q);if(no_){no_.style.fontSize='';const r=room()*.86;if(no_.offsetHeight>r&&r>30)no_.style.fontSize=(parseFloat(getComputedStyle(no_).fontSize)*r/no_.offsetHeight).toFixed(1)+'px'}
     const run=(over,min)=>{q.style.removeProperty('--k');for(let k=1;k>min&&over();){k*=.93;q.style.setProperty('--k',k.toFixed(3))}};
+    const size=()=>+q.style.getPropertyValue('--k')||1;q.classList.remove('byside');
     run(()=>tx.offsetHeight>room()||wide(),least(tv?18:17));
+    // On an upright phone the number goes beside the words where they come out small under it, if they are larger so
+    if(narrow&&size()<.8&&no_&&!document.body.matches('.cams,.friends')&&!q.matches('.pic,.pick,.bonus,.note')){const was=size(),tall=no_.style.fontSize;no_.style.fontSize='';q.classList.add('byside');run(()=>tx.offsetHeight>room()||wide(),least(17));if(size()<=was&&tx.offsetHeight>room()+2){q.classList.remove('byside');no_.style.fontSize=tall;run(()=>tx.offsetHeight>room()||wide(),least(17))}}
     // Where there is room to spare the words take it, up to the size they have on a screen of their own
     if(h&&!narrow&&!q.classList.contains('pick')&&!q.style.getPropertyValue('--k')){
       const most=innerHeight*(fig?.055:h.textContent.length<60?.115:h.textContent.length<130?.078:.062);let k=1;while(k<4&&px(h)*1.06<most){q.style.setProperty('--k',(k*1.06).toFixed(3));if(tx.offsetHeight>room()*.94||wide()){break}k*=1.06}

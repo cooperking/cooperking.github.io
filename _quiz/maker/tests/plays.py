@@ -15,9 +15,12 @@ def go(b,where):
     if where=='before':x.locator('[data-count=count]:visible').first.click();x.wait_for_selector('[data-count=skip]:visible');ok(True,'pressed: they count')
     x.click('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','John');x.click('#in',force=True)
     for n,(q,a) in enumerate((('Peru','Lima'),('first car','Mini'),('first dog','Rex'))):
-        x.wait_for_function(SEE,arg=q);x.wait_for_selector(BOX);x.wait_for_timeout(400);said='You wrote this one' in x.inner_text('body');own=n==1 and where=='question'
+        own=n==1 and where=='question';x.wait_for_function(SEE,arg=q);x.wait_for_selector('#counts:visible' if own else BOX);x.wait_for_timeout(400);said='You wrote this one' in x.inner_text('body')
         ok(said==own,f'{where}: question {n+1} '+('is said to be his own' if own else 'is his to answer'),x.inner_text('#sheet')[:200])
-        if own:ok(x.locator('#counts').is_visible(),'with a button to count it');x.click('#counts');x.wait_for_function("()=>!document.body.innerText.includes('You wrote this one')");ok(True,'which counts it at once')
+        # What doesn't count has nothing to type in, and the button has room for its words
+        if own:
+            ok(x.locator('#counts').is_visible() and not x.locator(BOX).count(),'with a button to count it, and no box to type in');r=x.evaluate("()=>{const e=document.querySelector('#counts'),r=document.createRange();r.selectNodeContents(e);return[new Set([...r.getClientRects()].map(r=>Math.round(r.top))).size,e.offsetHeight]}");ok(r[0]==1 and r[1]>=44,'its words are on one line',r)
+            x.click('#counts');x.wait_for_function("()=>!document.body.innerText.includes('You wrote this one')");x.wait_for_selector(BOX);ok(True,'which counts it at once, and there is the box')
         for y in (x,ann):f=y.locator(BOX).first;f.fill(a);f.press('Enter')
         x.wait_for_function("()=>/Right/.test(document.querySelector('.mine')?.innerText||'')",timeout=25000);ok(True,'and his answer is right')
     x.wait_for_function("()=>(t=>/John/.test(t)&&/Ann/.test(t)&&/3/.test(t))(document.querySelector('#root #scores')?.innerText||'')",timeout=120000);x.wait_for_timeout(2500);t=x.inner_text('#root #scores');ok(len(re.findall(r'(?<!\d)3(?!\d)',t))>=2,'both have three points at the end',t[:200]);c.close();ann.context.close()
