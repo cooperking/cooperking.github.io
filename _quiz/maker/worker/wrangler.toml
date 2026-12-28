@@ -21,6 +21,11 @@ class_name = "Purse"
 name = "ROOM"
 class_name = "Room"
 
+# Emails go through Cloudflare's Email Sending, from this address and no other
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["hello@griffquiz.com"]
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Quiz", "Desk"]
