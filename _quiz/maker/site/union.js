@@ -110,8 +110,33 @@ window.quizUnion=p=>{
     if(!b){b=document.createElement('button');b.id='u-alone';b.type='button';b.textContent='On your own? Join and ask for a team';$('watch').before(b);b.onclick=()=>{const n=$('tname').value.trim();if(!n){$('tm').textContent='Type your own name, then press this again.';$('tname').focus();return}p.store.set('quiz-name',n.slice(0,30));lone=true;($('in2').hidden?$('in'):$('in2')).click()}}
   }
   let lone=false,mates=null,toast=0;
-  // A line that comes and goes by itself, with a button when there is something to do about it
-  function say(t,b,go,low){let e=$('u-say');if(!e){e=document.createElement('p');e.id='u-say';e.setAttribute('role','status');document.body.append(e)}e.classList.toggle('low',!!low);{const f=low&&$('strip')?.getBoundingClientRect();e.style.bottom=f&&f.height&&f.top>innerHeight/2?innerHeight-f.top+12+'px':''}e.textContent=t;if(b){const x=document.createElement('button');x.type='button';x.textContent=b;x.onclick=()=>{e.hidden=true;go()};e.append(x)}e.hidden=false;clearTimeout(toast);toast=setTimeout(()=>{e.hidden=true},b?low?9000:14000:7000)}
+  // A line that comes and goes by itself, with a button when there is something to do about it. low: it begins above the foot, and not at the top. It never lies over anything that can be pressed: it takes the nearest place that is free, moves when something to press comes up under it, and waits unseen while there is no room. Its time counts from when it is first seen, and after half a minute without room it is dropped, or as soon as another question has come, which it wasn't about
+  const PRESS='button,input,textarea,select,summary,a[href],[role=button],[role=application]',EDGE=8,NO_ROOM=30000;let placing=0;
+  // What can be pressed on the screen as it is, from its top to its bottom. The pictures of a call can lie under a line
+  function presses(e){
+    const o=[],w=innerWidth,h=innerHeight;for(const b of document.querySelectorAll(PRESS)){
+      if(e.contains(b)||b.disabled||b.closest('#faces,[hidden]'))continue;const r=b.getBoundingClientRect(),x=Math.max(r.left,0)+Math.min(r.right,w),y=Math.max(r.top,0)+Math.min(r.bottom,h);if(r.width<2||r.height<2||r.bottom<=1||r.top>=h-1||r.right<=1||r.left>=w-1)continue;
+      const top=document.elementsFromPoint(x/2,y/2).find(t=>!e.contains(t));if(top&&(b.contains(top)||top.contains(b)&&top.closest('label')))o.push(r);
+    }return o;
+  }
+  // The place for a line that is this high and wide: where it is, at the top, above the foot, or in the nearest gap, off the headings too when there is such a place. null: there is none
+  function room(e,low){
+    const h=e.offsetHeight,w=e.offsetWidth/2,mid=innerWidth/2,s=$('strip')?.getBoundingClientRect(),end=(s?.height&&s.top>innerHeight/2?s.top-12:innerHeight-14)-h,near=r=>r.height>0&&r.right>mid-w&&r.left<mid+w,press=presses(e).filter(near),heads=[...document.querySelectorAll('#root :is(h1,h2)')].map(x=>x.getBoundingClientRect()).filter(near);
+    const was=e.dataset.y===undefined?NaN:+e.dataset.y,first=low?[end,14]:[14,end];
+    // With a keyboard on the screen there is room for the question and its box and no more, so the headings count like buttons
+    for(const l of document.body.classList.contains('kb')?[[...press,...heads]]:[[...press,...heads],press]){
+      const free=y=>y>=EDGE&&y<=end&&l.every(r=>r.bottom<=y-2||r.top>=y+h+2),y=[was,...first,...l.flatMap(r=>[r.top-h-EDGE,r.bottom+EDGE]).sort((a,b)=>Math.abs(a-first[0])-Math.abs(b-first[0]))].find(free);if(y!==undefined)return y;
+    }return null;
+  }
+  function say(t,b,go,low){
+    let e=$('u-say');if(!e){e=document.createElement('p');e.id='u-say';e.setAttribute('role','status');document.body.append(e)}
+    e.classList.toggle('low',!!low);delete e.dataset.y;e.style.visibility='hidden';e.textContent=t;if(b){const x=document.createElement('button');x.type='button';x.textContent=b;x.onclick=()=>{e.hidden=true;go()};e.append(x)}e.hidden=false;clearTimeout(toast);clearInterval(placing);
+    const on=()=>{const f=p.frame?.()||{};return f.rid+'/'+f.i},about_=on(),since=Date.now();let seen=false;const put=()=>{
+      if(!seen&&on()!==about_)e.hidden=true;if(e.hidden)return clearInterval(placing);const y=room(e,low);
+      if(y===null){e.style.visibility='hidden';delete e.dataset.y;if(!seen&&Date.now()-since>NO_ROOM)e.hidden=true;return}
+      if(e.dataset.y!==String(y)){e.dataset.y=y;e.style.top=y+'px';e.style.bottom='auto'}if(e.style.visibility){e.style.visibility='';if(!seen){seen=true;toast=setTimeout(()=>{e.hidden=true},b?low?9000:14000:7000)}}
+    };put();placing=setInterval(put,200);
+  }
   // One with a button closes when anything is opened over the page
   const opened=new MutationObserver(l=>{const e=$('u-say');if(e&&!e.hidden&&e.querySelector('button')&&l.some(m=>!m.target.hidden))e.hidden=true});
   for(const i of ['ms','menu','tray','chat','howdo','sc','cs','call'])if($(i))opened.observe($(i),{attributes:true,attributeFilter:['hidden']});

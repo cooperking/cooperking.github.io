@@ -189,7 +189,8 @@ def onward(run):
 SEEN="""(()=>{if(window.SEEN)return;const S=window.SEEN={last:'',at:0,ans:{},buzz:0,calm:false};let t,till=0;const stir=ms=>{S.calm=false;clearTimeout(t);t=setTimeout(()=>{S.calm=true},Math.max(ms,till-performance.now()))};stir(270);
 addEventListener('click',()=>{till=performance.now()+470;stir(470)},true);const W=window.WebSocket;window.WebSocket=class extends W{constructor(...a){super(...a);this.addEventListener('message',e=>{if(e.data==='pong')return;let m={};try{m=JSON.parse(e.data)}catch{}const has=(t,r,q,w)=>{S.ans[t+'/'+r+'/'+q]=w};if(m.ans)has(m.ans.team,m.ans.r,m.ans.q,m.ans.t);if(m.host)for(const t in m.answers||{})for(const r in m.answers[t])for(const q in m.answers[t][r])has(t,r,q,m.answers[t][r][q]);if(m.buzz)S.buzz++;stir(270)})}
 send(x){if(x!=='ping'){if(typeof x==='string'&&x.startsWith('{"frame"')){S.last=x;S.at=Date.now()}stir(270)}super.send(x)}}})()"""
-CORE="f=>f?JSON.stringify([f.k,f.rid,f.i,f.t,f.h,f.p,f.phase,f.stage,!!f.ans,(f.items||[]).length,(f.items||[]).filter(x=>x.a).length]):''"
+# What tells one screen from another, for knowing that the last one sent has come: also what can be answered on it, by whom, and whose turn it is, as one can follow another with nothing else changed
+CORE="f=>f?JSON.stringify([f.k,f.rid,f.i,f.t,f.h,f.p,f.phase,f.stage,!!f.ans,(f.items||[]).length,(f.items||[]).filter(x=>x.a).length,(f.open||[]).map(o=>[o.id,o.k,o.only,o.to]),f.act?.team,f.act?.s,f.buzz?.on]):''"
 # Three teams that join one after another, or as many as MANY says. When all of them have a screen they answer whatever can be answered on it, and vote for the same things whatever order they come in, the same way every time: Reds first, Blues once the service has all of theirs and GAP ms have gone by, then Greens
 # FRAMES: every screen that arrives. DUE: whether they are still doing something, or have sent something and not been told of it. SAID: what the service has taken
 GAP=120
@@ -257,6 +258,11 @@ def all_(l,most):
 
 # ---- What may differ between the screens the two versions send. Anything else is a difference to look at
 WHY={'sofar':'how far the quiz has got, for somebody who joins late'}
+# For the one release that names who got it: what may be there now and wasn't before, and only so. named_: with the answer, on a screen whose number of those who got it is the number of names, which are those of teams that play, each once. Never in a quiz that keeps its scores a secret until the end, or has none. Anything else about `got` is a difference like any other
+def named_(o,g,teams):
+    w=o.get('who');return bool(g.get('ans')) and isinstance(w,list) and 0<len(w)<=6 and len({*w})==len(w)==o.get('n') and {*w}<={*teams.values()} and o['n']<=o.get('of',0)
+ONCE={'got':('how many got an ordinary question, and who',lambda m,n,g,teams:m is None and not g.get('y') and isinstance(n,dict) and bool(g.get('ans')) and ({*n}=={'n','of'} and n['n']==0<n['of'] or {*n}=={'n','of','who'} and named_(n,g,teams) or {*n}=={'n','of','who','first','ms'} and named_(n,g,teams) and n['n']>1 and n['first']==n['who'][0] and n['ms']>0)),
+ 'got.who':('who got it, beside how many',lambda m,n,g,teams:m is None and named_(g['got'],g,teams))}
 SAME=re.compile(r'^(at|end|play|timer\..*|buzz\.id|got\.ms|v_|win_)$')
 def plain(f,teams):
     "A screen without what is made anew for every quiz: a team's name where its id was, and the things there are votes for in the order of what they say and not of the draw, without the ids that come from the teams' and the quiz's. votes: how many each had, in the order they were shown in"
@@ -518,7 +524,8 @@ def alike(name,z,o,r):
     else:
         for (_,f),(_,g) in zip(x,y):
             for p,m,n in differences(plain(f,o['teams']),plain(g,r['teams'])):
-                if p in WHY:meant.add(f"{WHY[p]} ({str(m)[:200]} and {str(n)[:200]}, at {f.get('t') or f.get('h')})")
+                if p in ONCE and z.get('scores') not in('end','never') and ONCE[p][1](m,n,g,r['teams']):meant.add(ONCE[p][0]+(', with the quickest' if isinstance(n,dict) and 'first' in n else ''))
+                elif p in WHY:meant.add(f"{WHY[p]} ({str(m)[:200]} and {str(n)[:200]}, at {f.get('t') or f.get('h')})")
                 elif not SAME.match(p):odd.append((p,str(m)[:80],str(n)[:80],f.get('t') or f.get('h')))
     say(not odd,f'players are sent the same screens ({len(y)})',str(list({d[0]:d for d in reversed(odd)}.values())[:8]));N={x['id']:x['name'] for x in z['rounds']};say(o['pts']==r['pts'],'the same answers earn the same points',str([(N.get(k,k),o['pts'].get(k),r['pts'].get(k)) for k in {**o['pts'],**r['pts']} if o['pts'].get(k)!=r['pts'].get(k)]));e=leaks(z,r['frames']);say(not e,'no answer or note is sent early',str(e));say(not r['shut'],'no link was closed');say(not r['late'],'everything that is sent comes',str(r['late'][:4]))
     return l,'; '.join(sorted(meant))

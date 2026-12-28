@@ -18,9 +18,10 @@ const settle = async () => { for (let i = 0; i < 12; i++) await new Promise(r =>
 const TIES = JSON.parse(fs.readFileSync(new URL('../site/library-hownum.json', import.meta.url))).q, truth = f => +TIES.find(q => q.t === f.t).x.n;
 const Q = (t, a) => ({ t, a, n: '', p: 1 }), WORDS = ['Lima', 'Cardiff', 'Oslo', 'Rome', 'Paris', 'Quito', 'Delhi', 'Cairo'];
 // back(screen, log): whether whoever made the quiz presses Back two and a half seconds into a screen, on a page that only follows, or a list of what they ask for. old: the version that the quiz begins on. 'new' in that list puts this one in its place, which finds what is stored and nothing else. maker: the number of the team that whoever made the quiz plays in, with ready-made questions. tie(team, frame): what each says to a tie-break. scene: more that happens. says_: pages say whether they can be seen, and answer when they are asked
+// kind: what makes every question one of a newer kind
 // mend(i, q): a team writes its answer again once everybody is in: [after how long, for how long, what it says then]
-async function evening({ teams, rounds, each, by, says = (i, q) => i % 3 ? WORDS[q] : 'Lyon', tie = (i, f) => String(truth(f) + 5 + i * 7), flag = () => false, dead = {}, maker = -1, show = 'each', am = null, pack = 'warm', rules, back = null, old = null, scene = null, says_ = false, mend = null }) {
-  const quiz = { title: 'Evening', me: 'Ivy', theme: 'party', answers: 'phones', how: false, wait: true, between: true, cams: false, after: 2, intro: { on: false }, interval: { on: true, mins: 5, after: 2 }, win: { on: false }, auto: { on: true, read: 5, think: 30, tell: 8 }, rounds: Array.from({ length: rounds }, (_, r) => ({ id: 'rnd0000' + r, name: 'Round ' + (r + 1), c: r, art: r, show, ask: '', eg: [], bonus: null, ...(rules ? { rules } : {}), q: Array.from({ length: each }, (_, q) => ({ ...Q(`Question ${r + 1}.${q + 1}?`, WORDS[q]), ...(maker < 0 ? {} : { pack }) })) })), ...(maker < 0 ? {} : { plays: true, wrote: 'skip' }) };
+async function evening({ teams, rounds, each, by, says = (i, q) => i % 3 ? WORDS[q] : 'Lyon', tie = (i, f) => String(truth(f) + 5 + i * 7), flag = () => false, dead = {}, maker = -1, show = 'each', am = null, pack = 'warm', rules, back = null, old = null, scene = null, says_ = false, mend = null, kind = null, scores = undefined }) {
+  const quiz = { title: 'Evening', me: 'Ivy', theme: 'party', answers: 'phones', how: false, wait: true, between: true, cams: false, after: 2, intro: { on: false }, interval: { on: true, mins: 5, after: 2 }, ...(scores ? { scores } : {}), win: { on: false }, auto: { on: true, read: 5, think: 30, tell: 8 }, rounds: Array.from({ length: rounds }, (_, r) => ({ id: 'rnd0000' + r, name: 'Round ' + (r + 1), c: r, art: r, show, ask: '', eg: [], bonus: null, ...(rules ? { rules } : {}), q: Array.from({ length: each }, (_, q) => ({ ...Q(`Question ${r + 1}.${q + 1}?`, WORDS[q]), ...(maker < 0 ? {} : { pack }), ...kind })) })), ...(maker < 0 ? {} : { plays: true, wrote: 'skip' }) };
   if (am) for (const r of quiz.rounds) for (const q of r.q) q.am = am;
   const map = new Map([['quiz', quiz], ['rev', 1], ['lock', 'x']]), paid = { alarms: 0, messages: 0, wrote: 0, read: 0, awake: 0, woken: 0, set: 0 }, socks = [], waits = []; let alarm = null, it = null, last = T, from = T, version = old || New; globalThis.QZ = version.QZ;
   const row = (k, n) => { paid[k] += n; }, storage = {
@@ -175,5 +176,22 @@ const stayed = r => r.log.flatMap(([t, f], i) => f?.k === 'q' && !f.ans && r.log
 }
 {
   const r = await evening({ teams: 5, rounds: 1, each: 4, by: () => 8000, says: (i, q) => i < 4 ? WORDS[q] : q === 3 ? 'Rome and Milan' : 'Lyon' }); ok(!r.log.some(([, f]) => f?.p === 'A last look at the marks') && r.end, 'an answer that can’t change the first three holds nothing up');
+}
+{
+  // Who got it, by name: with six teams or fewer, the quickest first, and only with the answer
+  const truth_ = { y: 'truth', a: 'True', x: { r: 0, w: ['True', 'False'] } }, names = l => l.map(i => 'Team ' + (i + 1));
+  for (const [teams, right] of [[3, [2, 0]], [6, [5, 3, 4, 0, 1, 2]], [3, []], [7, [6, 1]]]) {
+    const r = await evening({ teams, rounds: 1, each: 2, kind: truth_, by: i => 6000 + (right.includes(i) ? right.indexOf(i) : 7) * 1000, says: i => right.includes(i) ? '1' : '2' }), q = r.log.map(x => x[1]).filter(f => f?.k === 'q' && /^rnd/.test(f.rid)), told = q.filter(f => f.ans);
+    ok(told.length === 2 && told.every(f => f.got?.n === right.length && f.got.of === teams && JSON.stringify(f.got.who) === JSON.stringify(right.length && teams < 7 ? names(right) : undefined)), `${teams} teams, ${right.length} right: ${teams > 6 ? 'too many to name' : right.length ? 'each of them named, the quickest first' : 'nobody to name'}`, told.map(f => f.got));
+    ok(q.some(f => !f.ans) && !q.some(f => !f.ans && 'got' in f), 'and nothing of it before the answer');
+  }
+  // The same of an ordinary question, typed or with choices, and nothing at all where the scores are a secret or there are none
+  const right = [2, 0], by = i => 6000 + (right.includes(i) ? right.indexOf(i) : 7) * 1000, says = (i, q) => right.includes(i) ? WORDS[q] : 'Zagreb', run = async o => { const r = await evening({ teams: 3, rounds: 1, each: 2, by, says, ...o }), q = r.log.map(x => x[1]).filter(f => f?.k === 'q' && /^rnd/.test(f.rid)); return [q.filter(f => f.ans).map(f => f.got), q.some(f => !f.ans && 'got' in f)]; };
+  for (const [kind, what] of [[null, 'typed'], [{ o: ['Lima', 'Cardiff', 'Zagreb'] }, 'with choices']]) {
+    const [l, soon] = await run({ kind }); ok(l.length === 2 && l.every(g => g?.n === 2 && g.of === 3 && JSON.stringify(g.who) === JSON.stringify(names(right)) && g.first === 'Team 3' && g.ms > 0) && !soon, `an ordinary question, ${what}: how many, who and the quickest, and only with the answer`, l);
+    const [m] = await run({ kind, teams: 7 }); ok(m.length === 2 && m.every(g => g?.n === 2 && g.of === 7 && !('who' in g) && !('first' in g)), `${what}, with seven teams: only how many`, m);
+    for (const scores of ['end', 'never']) { const [n] = await run({ kind, scores }); ok(n.length === 2 && n.every(g => g === undefined), `${what}, with ${scores === 'end' ? 'the scores a secret until the end' : 'no scores'}: nothing of it`, n); }
+  }
+  for (const scores of ['end', 'never']) { const [n] = await run({ kind: truth_, says: i => right.includes(i) ? '1' : '2', scores }); ok(n.length === 2 && n.every(g => !g?.who), `a newer kind, with ${scores === 'end' ? 'the scores a secret until the end' : 'no scores'}: no names`, n); }
 }
 console.log(bad ? `${bad} failed` : 'All passed'); process.exit(bad ? 1 : 0);

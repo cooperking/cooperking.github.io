@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='b1585cc382'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='a600e5b2b3'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('b1585cc382'));
+if(q===l.search)l.replace(to('a600e5b2b3'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -17,7 +17,7 @@ let ready_=false;const where=k=>F?.guest()&&/^quiz-(team|place|answers)-/.test(k
 
 let U=null,F=null,D=null,A=null,W=null,R=null;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=b1585cc382';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=a600e5b2b3';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -248,6 +248,8 @@ let tapped=false;
 function view(f){
   // A screen without a buzzer shows who was first at once
   if(f.k==='q'&&quick&&f.buzz&&!f.buzz.who&&quick.at===f.buzz.id&&!(f.buzz.out||[]).includes(quick.id)&&!able())f={...f,buzz:{...f.buzz,who:quick.n}};
+  // Whoever marks the answers and plays is told that some are theirs to mark
+  if(+f.guess>0&&marker())f={...f,judge:1};
   if(f.k==='q'&&f.y&&able())f={...f,ctx:{me:me?.n||'',mine:my[f.rid]?.[f.i]||'',acting:f.act?isUp(f.rid,f.i):undefined,secret:isUp(f.rid,f.i)&&secret||undefined,pen:penOf(f.rid,f.i)}};
   if(f.k==='q'&&f.y&&able()&&!f.ans){const q=f.i,vote=f.phase==='vote'&&can('v-'+f.rid,q),k=kindAt(f.rid,q);if(vote)f={...f,voting:true,both:true};else if(k&&takes(k)&&can(f.rid,q)&&f.phase!=='show')f={...f,both:true}}
   if(TV&&only&&f.k==='hold'&&f.join&&!f.back)f={...f,join:'big',tv:F?.note?.()||' '};
@@ -1101,7 +1103,7 @@ function autoBar(){
     else if(r.at==='brk'){c='full';h=`<span>Players see the holding page</span>${b('back','Carry on','go')}`}
     else if(r.at==='board'){c='full';h=mine_?'':`${nearCard(r.near)}<span>That’s the quiz</span>${b('places','Go to…')}${frame?.k==='board'&&U?.page?.()?b('open','The next quiz'):b('results','See the results','go')}`}
     else if(r.who&&!by){c='full';h=`<span>${esc(held?`It’s ${whose_(`${r.who}’s`)} turn`:`Waiting for ${r.who}. Open the controls to run it yourself`)}</span>`}
-    else if(r.on||by){c='four';h=nearCard(r.near)+four(p,r.n,r.say==='Waiting for you')}
+    else if(r.on||by){c='four';h=nearCard(r.near,r.wait)+four(p,r.n,r.say==='Waiting for you')}
   }
   // Everybody else is told when the page that runs the quiz has gone quiet
   else if(selfrun===1&&!held&&joined&&!preview&&!as&&frame&&!['hold','board','win'].includes(frame.k)){if(!since)since=Date.now();if(Date.now()-since>3500){c='quiet';h='<span role="status">The quiz has stopped for a moment: the screen it runs from is away. It goes on when that’s back.</span>'}else setTimeout(autoBar,3600)}
@@ -1109,14 +1111,14 @@ function autoBar(){
   setTimeout(laterFace);document.body.classList.toggle('auto',!!h);e.className=c;e.hidden=!h;mineBar();if(stage||document.body.classList.contains('staged'))footer();
   if(e.dataset.h!==h){const on=e.contains(document.activeElement)&&document.activeElement.dataset.do;e.dataset.h=h;
     // The words change every second, and the buttons are left alone while they are the same
-    const was=e.querySelector(':scope>span'),d=document.createElement('div');d.innerHTML=h;const now=d.querySelector(':scope>span'),rest=x=>[...x.querySelectorAll('button')].map(b=>b.outerHTML).join('');
+    const was=e.querySelector(':scope>span'),d=document.createElement('div');d.innerHTML=h;const now=d.querySelector(':scope>span'),rest=x=>[...x.querySelectorAll('button,.near p')].map(b=>b.outerHTML).join('');
     if(was&&now&&rest(e)===rest(d)){if(was.innerHTML!==now.innerHTML)was.innerHTML=now.innerHTML}else{e.innerHTML=h;if(on)e.querySelector(`[data-do="${on}"]`)?.focus()}}
 }
 // An answer that is close, put to whoever made the quiz while players look at an answer or the scores, never while there is a question to answer. nb: the words, as they were typed
 // The first few ways of giving an answer that has many
 const few_=a=>{const l=a.split(' / ');return l.length>3?`${l.slice(0,3).join(', ')} and others`:a};
-const nearCard=n=>{const f=frame;if(!n||!f||f.paused||!$('letin').hidden||!(f.k==='q'?f.ans:['board','card','title','list','interval','note'].includes(f.k)))return'';
-  return`<div class="near"><p><b>${n.h||`“${esc(n.v)}”`}</b> from ${esc(n.n)}${n.a?`. The answer: ${esc(few_(n.a))}`:''}</p>${[[0,'✓','Right'],[1,'½','Half right'],[2,'✗','Wrong']].map(([i,t,w])=>`<button type="button" data-near="${i}" data-k="${n.r}/${n.q}" aria-label="${w}: ${esc(n.v||'picture')}">${t}</button>`).join('')}</div>`};
+const nearCard=(n,wait)=>{const f=frame;if(!n||!f||f.paused||!$('letin').hidden||!(f.k==='q'?f.ans:['board','card','title','list','interval','note'].includes(f.k)))return'';
+  return`<div class="near"><p>${wait?'<small>Everybody is waiting</small>':''}<b>${n.h||`“${esc(n.v)}”`}</b> from ${esc(n.n)}${n.a?`. The answer: ${esc(few_(n.a))}`:''}</p>${[[0,'✓','Right'],[1,'½','Half right'],[2,'✗','Wrong']].map(([i,t,w])=>`<button type="button" data-near="${i}" data-k="${n.r}/${n.q}" aria-label="${w}: ${esc(n.v||'picture')}">${t}</button>`).join('')}</div>`};
 // Back, Pause, Carry on and Next, where the service runs the quiz: it is asked by this page itself
 function steered(k){if(k==='pause')paused_=!frame?.paused;if(ws?.readyState===1)ws.send(JSON.stringify(k==='pause'&&carry_&&frame?.paused?{carry:1}:{steer:{do:k,...(k==='pause'?{v:!frame?.paused}:{})}}));else U?.say('No connection just now. Try again in a moment')}
 // Whoever made the quiz and plays can have the questions they wrote count as well, from the question itself

@@ -111,7 +111,7 @@ window.quizFriends=p=>{
     const e=$('f-bar'),f=p.frame(),m=mode(f);if(!e||!m||!x)return;const now=pace||{},at=now.p??f.next;if(at!==place){place=at;fun={n:{}};mineFun=new Set();joining=-1}
     if(m==='told'&&(hush()||waits(f))){e.dataset.h=e.innerHTML='';e.className='';return}if(m==='ask'&&(f.times||1)>1&&ended!==f.rid+f.times){const n=ended;ended=f.rid+f.times;const w=f.times>2?'triple points':'double points';if(n!==ended&&innerHeight>=700)toast(f.fin?`The last one, for ${w}`:`From here on, ${w}`)}
     const got=new Map((f.score||[]).map(s=>[s[0],s])),l=people().filter(t=>got.has(t.id)||m==='ask'||m==='go').sort((a,b)=>(got.get(b.id)?.[2]||0)-(got.get(a.id)?.[2]||0)),best=fun.best||[],plus=id=>best.includes(id)?fun.pt||1:0,sum=id=>(got.get(id)?.[2]||0)+plus(id),top=Math.max(0,...l.map(t=>sum(t.id))),wait=now.wait||[],inn=now.in||[],off=now.off||[],mine=me(),own=!!mine&&!p.only();
-    const table=m==='go'||m==='told'&&f.fin?'':`<ul class="f-tab ${l.length>4?'few':''} ${l.length>4&&l.length<7?'five':''}" style="--n:${Math.min(6,l.length)}">${l.map(t=>{const s=sum(t.id),d=(got.get(t.id)?.[3]||0)+plus(t.id),is=m==='ask'?inn.includes(t.id)?'in':wait.includes(t.id)?'wait':'away':off.includes(t.id)?'away':'';return`<li class="${is} ${t.id===mine?'me':''} ${top&&s===top?'top':''}">${dot(t)}<span>${esc(t.id===mine?'You':t.n)}</span>${m==='told'?`<em>${num(s)}</em>${d?`<u class="${d>9||d%1?'f-wide':''}">+${num(d)}</u>`:''}`:`<small>${is==='in'?'In':is==='wait'?'<i></i><i></i><i></i><span class="vh">not yet</span>':'Away'}</small>`}</li>`}).join('')}</ul>`;
+    const table=m==='go'||m==='told'&&f.fin?'':`<ul class="f-tab ${l.length>4?'few':''} ${l.length>4&&l.length<7?'five':''}" style="--n:${Math.min(6,l.length)}">${l.map(t=>{const s=sum(t.id),d=(got.get(t.id)?.[3]||0)+plus(t.id),is=m==='ask'?inn.includes(t.id)?'in':wait.includes(t.id)?'wait':'away':off.includes(t.id)?'away':'';return`<li class="${is} ${t.id===mine?'me':''} ${top&&s===top?'top':''} ${m==='told'&&d&&((num(s)+num(d)).length>2||l.length===4)?'f-both':''}">${dot(t)}<span>${esc(t.id===mine?'You':t.n)}</span>${m==='told'?`<em>${num(s)}</em>${d?`<u class="${d>9||d%1?'f-wide':''}">+${num(d)}</u>`:''}`:`<small>${is==='in'?'In':is==='wait'?'<i></i><i></i><i></i><span class="vh">not yet</span>':'Away'}</small>`}</li>`}).join('')}</ul>`;
     document.body.classList.toggle('f-busy',m==='ask'&&own&&!inn.includes(mine));if(m==='told')document.querySelector('#play .q')?.classList.add('f-out');let line='',b='';
     if(m==='ask'){
       const others=wait.filter(id=>id!==mine),has=own&&!!p.said();
@@ -128,8 +128,8 @@ window.quizFriends=p=>{
     const lines=m==='told'&&own&&(f.y==='bluff'?(f.r?.l||[]).filter(o=>!o.yes&&o.n.length):f.y==='poll'||f.y==='would'?f.r?.l||[]:f.said?.map(([,n,t])=>({n,t}))||[]),star=(m==='told'&&fun.best?(f.r?.l&&['bluff','poll','would'].includes(f.y)?f.r.l.filter(o=>!o.yes):(f.said||[]).map(([,n,t])=>({n,t}))).filter(tops):[]),reads=f.read&&m==='told'&&!f.fin&&(star.length||f.r?.l&&['bluff','poll','would'].includes(f.y))?f.read===p.me()?.n?star.length?'Read the best one out loud':'Read them out loud to everybody':star.length?`${esc(f.read)} reads the best one out loud`:`${esc(f.read)} reads them out loud`:'',tip=!lines?'':joining>=0?`Now press the one that means the same as “${esc(f.r.l[joining]?.t)}”.`:joins(f)&&lines.length>1?'Two that mean the same? Press one, then the other.':!laughed&&people().length>2&&lines.some(o=>!o.n.includes(p.me()?.n))?`Funny? Press ${FACE} Most laughs: ${f.times||1} ${f.times>1?'points':'point'}.`:mends(f)&&lines.length&&!mended?'Does one of them count as right? Press it.':'',best_=star.length&&reads&&(p.tv||innerWidth<=700)?`<b>${f.read===p.me()?.n?'Read out':`${esc(f.read)} reads out`}:</b> “${esc(star[0].t)}”`:star.length?`${reads?`<b>${reads}:</b> `:'<b>Funniest so far:</b> '}${esc(and(star.slice(0,star.length>1&&star[0].t.length+star[1].t.length<36?2:1).map(o=>`“${o.t}”`)))}`:reads?`<b>${reads}.</b>`:'';
     const isMe=n=>n.includes(p.me()?.n),claims=(k,n)=>own&&!acts()&&x.more&&isMe(n)&&claimed!==f.rid+f.i&&['','clues','vowels','first','jumble'].includes(f.y||'');
     const said=m==='told'&&f.said?.length?`<div class="f-said"><h3>Also said</h3><ul>${[...f.said].sort((a,b)=>isMe(b[1])-isMe(a[1])).map(([k,n,t])=>`<li class="${isMe(n)?'f-me':''} ${claims(k,n)?'f-ask':''}" ${mends(f)?`data-f="right" data-k="${k}" tabindex="0" role="button" aria-label="${esc(t)}, ${esc(and(n))}: count it as right too"`:''}><q>${esc(t)}</q><span>${esc(and(n))}</span>${claims(k,n)?'<button type="button" class="f-lite" data-f="mine">Count mine?</button>':''}<div class="f-hold">${ha(k,n,t)}${tops({n})?'<b class="f-pt"><span class="vh">Best line</span></b>':''}</div></li>`).join('')}</ul></div>`:'';
-    const h=`${best_?`<p class="f-star ${star.length?'has':''}" role="status">${best_}</p>`:''}${tip?`<p class="f-tip" role="status">${tip}</p>`:''}${said}${table}${line||b||m==='ask'?`<div class="f-row"><p role="status">${esc(line)}</p>${m==='told'&&now.end?`<em class="f-left" aria-hidden="true">${leftSay(f)}</em>`:''}${b}</div>`:''}`;e.className=m+(f.phase==='vote'&&!f.ans?' vote':'')+(m==='ask'&&(['order','pairs','sort','list','jumble'].includes(f.y)||f.m&&!f.y&&!f.o)?' slim':'')+(m==='ask'&&(f.m||f.y==='pics')?f.m&&f.y==='pics'?' seen four':' seen':'')+(line||b?'':' idle');document.body.classList.toggle('f-mine',m==='told'&&(f.said||[]).some(s=>s[1].includes(p.me()?.n)));
-    if(e.dataset.h!==h){const a=e.contains(document.activeElement)?document.activeElement.dataset.f+'|'+(document.activeElement.dataset.k||''):'',was=e.dataset.h;e.dataset.h=h;e.innerHTML=h;if(a){const [k,n]=a.split('|');(e.querySelector(`[data-f="${k}"]${n?`[data-k="${n}"]`:''}:not(:disabled)`)||(p.tv?e.querySelector('button:not(:disabled)'):null))?.focus({preventScroll:true})}if(!was)e.classList.add('fresh')}
+    const h=`${best_?`<p class="f-star ${star.length?'has':''} ${reads?'':'f-only-best'}" role="status">${best_}</p>`:''}${tip?`<p class="f-tip" role="status">${tip}</p>`:''}${said}${table}${line||b||m==='ask'?`<div class="f-row"><p role="status">${esc(line)}</p>${m==='told'&&now.end?`<em class="f-left" aria-hidden="true">${leftSay(f)}</em>`:''}${b}</div>`:''}`;e.className=m+(f.phase==='vote'&&!f.ans?' vote':'')+(m==='ask'&&(['order','pairs','sort','list','jumble'].includes(f.y)||f.m&&!f.y&&!f.o)?' slim':'')+(m==='ask'&&(f.m||f.y==='pics')?f.m&&f.y==='pics'?' seen four':' seen':'')+(line||b?'':' idle');document.body.classList.toggle('f-mine',m==='told'&&(f.said||[]).some(s=>s[1].includes(p.me()?.n)));
+    if(e.dataset.h!==h){afresh();const a=e.contains(document.activeElement)?document.activeElement.dataset.f+'|'+(document.activeElement.dataset.k||''):'',was=e.dataset.h;e.dataset.h=h;e.innerHTML=h;if(a){const [k,n]=a.split('|');(e.querySelector(`[data-f="${k}"]${n?`[data-k="${n}"]`:''}:not(:disabled)`)||(p.tv?e.querySelector('button:not(:disabled)'):null))?.focus({preventScroll:true})}if(!was)e.classList.add('fresh')}
     if(m==='told'&&['bluff','poll','would'].includes(f.y)){faces(f);fit()}if(m==='told'){tight();whole()}
   }
   // Where everything that was said is on the screen itself, so are the buttons to laugh at it
@@ -143,13 +143,17 @@ window.quizFriends=p=>{
   })}
   // The largest letters that show all that was written, in one to four columns, and never smaller than can be read from where people sit. When that isn't enough the words run on in one line each,
   // then a television leaves out the ones that fooled nobody and says how many, and any other screen scrolls. The truth, one's own and the ones that fooled somebody come first
-  let fitted='',watched=null;const sizes=window.ResizeObserver?new ResizeObserver(()=>{fit();tight();whole()}):null,watch=q=>{if(watched!==q&&sizes){sizes.disconnect();sizes.observe(watched=q)}};
+  let fitted='',watched=null;const sizes=window.ResizeObserver?new ResizeObserver(()=>rests(()=>{fit();tight();whole()})):null,watch=q=>{if(watched!==q&&sizes){sizes.disconnect();sizes.observe(watched=q);sizes.observe($('sheet'));marked?.disconnect();marked?.observe(q,{attributes:true,attributeFilter:['class']})}};
+  // The page marks a question that doesn't fit after it has been drawn, and then it stands at the top of its place. whole() doesn't change those marks
+  const marked=window.MutationObserver?new MutationObserver(()=>rests(whole)):null;
+  // Each of these can set off the other. Marks and sizes that come up a third time would go round for ever: then all stays as it is, until there is something new to show or the window changes
+  let been=new Map(),now_='';const afresh=()=>{been.clear();now_=''},rests=work=>{if(been.get('')||hush())return;work();const e=[$('stage')?.className,document.querySelector('#root .q')?.className,document.querySelector('#f-bar .f-said ul')?.style.maxHeight].join('|');if(e===now_)return;now_=e;const n=(been.get(e)||0)+1;been.set(e,n);if(n>2)been.set('',1)};
   function fit(){
     const l=document.querySelector('#root .y-lies'),kb=l?.closest('.kpart');if(!kb||hush())return;const q=kb.closest('.q'),li=[...l.children].filter(e=>!e.matches('.y-hush,.f-n,.f-rest')),B=document.body.classList.contains('f-big'),id=[q.clientWidth,q.clientHeight,innerWidth,li.map(e=>e.textContent).join().length,B].join();if(id===fitted&&l.style.getPropertyValue('--fs'))return;fitted=id;watch(q);
     const tv=p.tv,phone=innerWidth<=700,least=(tv?28:phone?17:20)*(B?1.2:1),low=least,most=Math.max(least,Math.min(tv?44:34,innerWidth*.045)),put=(c,s)=>{l.style.setProperty('--fc',c);l.style.setProperty('--fs',Math.round(s)+'px')},kf=l.closest('.kf'),s=$('stage'),in_=()=>kb.scrollHeight<=kb.clientHeight+2&&kf.offsetHeight<=kb.clientHeight+2;
     // What is in the middle of its place sticks out at both ends of it, and only the lower one counts as something to scroll to
     s.classList.remove(...GIVEN);
-    q.classList.add('f-lies');q.classList.remove('f-dense','f-more');l.querySelector('.f-rest')?.remove();
+    q.classList.add('f-lies');q.classList.remove('f-dense','f-more','f-curt');l.querySelector('.f-rest')?.remove();
     for(const e of li){e.classList.remove('f-gone');e.classList.toggle('f-did',!!e.querySelector('em'));e.classList.toggle('f-wide',phone&&(!!e.querySelector('em')||e.querySelector('b').textContent.length>15))}
     const find=least=>{const W=kb.clientWidth,wide=tv?210:230;let best=null;for(const c of phone?[2]:[1,2,3,4].filter(c=>W/c>=wide))for(let s=most;s>=least;s-=Math.max(1,(most-least)/9)){put(c,s);if(in_()){if(!best||s>best[1]+1.5)best=[c,s];break}}if(best)put(...best);return!!best};
     if(tv)q.classList.add('f-dense');if(find(least))return void(kb.scrollTop=0);
@@ -157,32 +161,46 @@ window.quizFriends=p=>{
     if(tv){s.classList.add('f-bare');if(find(least))return void(kb.scrollTop=0)}
     if(phone){
       // What there is to know goes under the lines when one's own would be out of sight below it
-      put(2,least);q.classList.add('f-more');kb.scrollTop=0;const own=l.querySelector('.f-me:not(.y-yes)'),n=l.querySelector('.y-yes>.f-n');if(own&&n&&own.getBoundingClientRect().bottom>kb.getBoundingClientRect().bottom-4){const e=document.createElement('li');e.className='f-n';e.textContent=n.textContent;n.remove();l.append(e)}return;
+      put(2,least);q.classList.add('f-more');kb.scrollTop=0;const own=l.querySelector('.f-me:not(.y-yes)'),n=l.querySelector('.y-yes>.f-n');if(own&&n&&own.getBoundingClientRect().bottom>kb.getBoundingClientRect().bottom-4){const e=document.createElement('li');e.className='f-n';e.textContent=n.textContent;n.remove();l.append(e)}
+      // And who found it and who was fooled is said in one line each, when that isn't enough
+      if(own&&stands_(own).bottom>stands_(kb).bottom-4)q.classList.add('f-curt');return;
     }
     q.classList.add('f-dense');if(!find(low)){
       if(!tv){put(Math.max(1,Math.min(4,Math.floor(kb.clientWidth/250))),low);q.classList.add('f-more')}
       else{
         const n=[...li].reverse(),can=[...n.filter(e=>!e.matches('.f-did,.f-me,.f-top,.y-yes')),...n.filter(e=>e.matches('.f-did')&&!e.matches('.f-top,.f-me,.y-yes')),...n.filter(e=>e.matches('.f-top:not(.f-me)'))],r=document.createElement('li');r.className='f-rest';
         const cut=c=>{put(c,low);r.remove();for(const e of can)e.classList.remove('f-gone');let k=0;for(const e of can){if(in_())break;e.classList.add('f-gone');r.innerHTML=`<b>And ${++k} more</b>`;l.append(r)}
-          for(const e of [...can].reverse().filter(e=>e.matches('.f-gone'))){e.classList.remove('f-gone');if(in_())r.innerHTML=`<b>And ${--k} more</b>`;else e.classList.add('f-gone')}if(!k)r.remove();return k},best=()=>[2,3].map(c=>[cut(c),in_()?0:1,c]).sort((a,b)=>a[1]-b[1]||a[0]-b[0])[0];cut(best()[2]);if(!in_()){s.classList.add('f-still');cut(best()[2])}
+          for(const e of [...can].reverse().filter(e=>e.matches('.f-gone'))){e.classList.remove('f-gone');if(in_())r.innerHTML=`<b>And ${--k} more</b>`;else e.classList.add('f-gone')}if(!k)r.remove();return k},best=()=>[2,3].map(c=>[cut(c),in_()?0:1,c]).sort((a,b)=>a[1]-b[1]||a[0]-b[0])[0];cut(best()[2]);if(!in_()){s.classList.add('f-still');cut(best()[2])}if(!in_()){q.classList.add('f-curt');cut(best()[2])}
       }
     }
     kb.scrollTop=0;
   }
   // What was said takes the room there is, and the scores and Next stay in sight under it
+  // Some looks have an edge that stands up over the note
+  const EDGE=()=>Math.min(16,innerHeight*.025);
+  // Where something stands, from its top to its foot, whatever moves it for a moment as it comes in
+  const stands_=e=>{let y=0;for(let n=e;n;n=n.offsetParent)y+=n.offsetTop;return{top:y,bottom:y+e.offsetHeight}};
   function tight(){
-    const l=document.querySelector('#f-bar .f-said ul'),s=$('sheet'),q=document.querySelector('#root .q');if(!l)return;if(q)watch(q);l.style.maxHeight='';const least=Math.max(48,(l.querySelector('.f-me')?.offsetHeight||0)+(l.children.length>1?20:2)),low=over=>{if(over>1)l.style.maxHeight=Math.max(least,l.offsetHeight-over)+'px'};
-    low(s.scrollHeight-s.clientHeight);if(q&&innerWidth<=700)low(Math.max(q.scrollHeight-q.clientHeight,q.querySelector('.kpart')?q.querySelector('.kpart').scrollHeight-q.querySelector('.kpart').clientHeight:0));
+    const l=document.querySelector('#f-bar .f-said ul'),s=$('sheet'),q=document.querySelector('#root .q');if(!l)return;if(q)watch(q);l.style.maxHeight='';const least=Math.max(48,(l.querySelector('.f-me')?.offsetHeight||0)+(l.children.length>1&&!p.tv?20:2)),low=over=>{if(over>1)l.style.maxHeight=Math.max(least,l.offsetHeight-over)+'px'};
+    low(s.scrollHeight-s.clientHeight);if(!q)return;const k=q.querySelector('.kpart'),h=q.querySelector('h2'),a=document.querySelector('#stage>.ans.on');if(innerWidth<=700)low(Math.max(q.scrollHeight-q.clientHeight,k?k.scrollHeight-k.clientHeight:0));
+    // On a television nobody can scroll, so there are only whole lines
+    const lines=()=>{if(!p.tv||l.scrollHeight<=l.offsetHeight+1)return;const top=stands_(l).top;let m=least;for(const c of l.children){const b=stands_(c).bottom-top;if(c.offsetHeight&&b<=l.offsetHeight+1)m=Math.max(m,b)}l.style.maxHeight=m+'px'};
+    // A question in the middle of its place sticks out at both ends of it
+    if(!k&&h)for(let i=0;i<3;i++){const r=stands_(h),b=stands_(q),out=Math.max(b.top-r.top,r.bottom-Math.min(b.bottom,a?.offsetHeight?stands_(a).top-EDGE():1e9));if(out<=1)break;low(out*2)}lines();
   }
-  // The right answer of a question with choices is whole and in sight. Where there isn't room for all, the wrong ones go first and it has their width, then the question is written smaller, then the note goes, then the line about who got it, and last the repeat of what one said oneself, though not whether it was right
+  // The right answer is whole and in sight, and the question over it: one of the choices, or, when it was typed, the heading of the note. Where there isn't room for all, the wrong ones go first and it has their width, then the question is written smaller, then the note goes, then the line about who got it, and last the repeat of what one said oneself, though not whether it was right. On a television that goes too, as the scores under it say so. With it go the hint and the heading over what was said, and on a phone the line that names the funniest, which has its star in the list
   const GIVES=['','f-only','f-only f-brief','f-only f-bare','f-only f-brief f-bare','f-only f-still','f-only f-brief f-still','f-only f-brief f-still f-least'],GIVEN=['f-only','f-brief','f-bare','f-still','f-least'];
   function whole(){
-    const s=$('stage'),li=s?.querySelector('.opts.done li:not(.wrong)'),q=li?.closest('.q'),a=s?.querySelector(':scope>.ans.on');if(!li||hush())return;s.classList.remove(...GIVEN);watch(q);
-    // Some looks have an edge that stands up over the note
-    const edge=a?Math.min(16,innerHeight*.025):0,fits=()=>{const r=li.getBoundingClientRect(),b=q.getBoundingClientRect(),h=q.querySelector('h2').getBoundingClientRect();return r.top>=b.top-1&&h.top>=b.top-1&&r.bottom<=b.bottom+1&&(!a?.offsetHeight||r.bottom<=a.getBoundingClientRect().top-edge)};
-    for(const c of GIVES){for(const g of GIVEN)s.classList.toggle(g,c.split(' ').includes(g));if(fits())return}
+    const s=$('stage'),li=s?.querySelector('.opts.done li:not(.wrong)'),a=s?.querySelector(':scope>.ans.on'),q=li?.closest('.q')||a?.querySelector(':scope>b')&&s.querySelector('.q:not(.kind)');if(!q||hush())return;s.classList.remove(...GIVEN);watch(q);
+    // A pixel is let through here as in tight(), so that the two never work against each other
+    const edge=a?EDGE():0,over=()=>{const h=stands_(q.querySelector('h2')),r=li?stands_(li):h,b=stands_(q),no=q.querySelector('.qt>.n'),n=no?.offsetHeight?stands_(no):h;return Math.max(b.top-Math.min(r.top,h.top,n.top),Math.max(n.bottom,r.bottom)-b.bottom,a?.offsetHeight?r.bottom-stands_(a).top+edge:0)};
+    for(const c of GIVES){for(const g of GIVEN)s.classList.toggle(g,c.split(' ').includes(g));if(over()<=1)return}
+    // Where what was said can be moved with a finger, it gives what is still missing, down to one line. A question in the middle of its place gets half of that at each end
+    const l=document.querySelector('#f-bar .f-said ul');if(l&&!p.tv)for(let i=0;i<8;i++){const o=over(),h=l.offsetHeight;if(o<=1||h<=48)break;l.style.maxHeight=Math.max(48,h-o)+'px'}
   }
-  addEventListener('resize',()=>{for(const t of [80,350])setTimeout(()=>{bar();fit();tight();whole()},t)});
+  // The question is drawn afresh at times, without the people and buttons under it
+  if($('root'))new MutationObserver(()=>{if(mode(p.frame())==='told'&&document.querySelector('#f-bar.told')){afresh();fit();tight();whole()}}).observe($('root'),{childList:true});
+  addEventListener('resize',()=>{for(const t of [80,350])setTimeout(()=>{afresh();bar();fit();tight();whole()},t)});
   // Whether a line has the most laughs, which earns its writer a point
   const tops=o=>!!fun.best&&o.n.some(n=>fun.best.includes(people().find(t=>t.n===n)?.id));
   // Whoever has the say can count two answers as one

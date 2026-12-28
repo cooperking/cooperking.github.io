@@ -30,7 +30,8 @@ def page(b,url,w=1280,h=800,tv=False,signed=True):
     x=c.new_page();x.on('pageerror',lambda e:print('PAGE ERROR',str(e)[:400]));x.goto(url if url.startswith('http') else B+url);x.wait_for_timeout(700);return x
 def join(x,team,cam=False):
     "Names the team and joins, with the camera or without. On a device that is known it only joins"
-    x.wait_for_timeout(300)
+    # The page asks the service whether there is such a quiz, and says that it is opening, before there is anything to press
+    x.wait_for_function("()=>['tvway','in','in2','tkeys'].some(i=>{const e=document.getElementById(i);return e?.getClientRects().length&&getComputedStyle(e).visibility==='visible'})");x.wait_for_timeout(300)
     if x.locator('#tvway').is_visible():x.click('#tvway [data-w=here]');x.wait_for_timeout(200)
     if x.locator('#team').is_visible():(x.focus('#tname'),x.keyboard.type(team)) if x.evaluate("document.body.classList.contains('tv')") else x.fill('#tname',team);x.wait_for_timeout(100)
     # A television is asked how it will be used first, and joining a team that is there already is asked about

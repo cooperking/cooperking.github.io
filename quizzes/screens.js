@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='b1585cc382'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='a600e5b2b3'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('b1585cc382'));
+if(q===l.search)l.replace(to('a600e5b2b3'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Themes, pictures and the players' screens. Screens are drawn here from plain data, with every word escaped
@@ -395,7 +395,7 @@ function tally(g,topped,part=''){
   if(!g||!(+g.of>0))return'';const n=Math.max(0,+g.n||0),of=+g.of,q=g.first||g.fast,s=+g.ms>0?` in ${(g.ms/1000).toFixed(g.ms<9950?1:0)} seconds`:'';
   if(topped)return q&&n?`<span class="got"><u>Quickest: ${esc(q)}${s}</u></span>`:'';
   const l=n&&Array.isArray(g.who)?g.who.map(x=>String(x??'').trim()).filter(Boolean).slice(0,6):[],w=names_(part,l)?[]:l,best=q?w.indexOf(String(q).trim()):-1;
-  return `<span class="got"><u>${n>=of&&of>1?'Everyone got it':n?`${n} of ${of} got it`:'Nobody got it'}</u>${w.length&&(!q||best>=0)?`<ul class="gots">${w.map((x,i)=>`<li>${esc(x)}${i===best?`<small>quickest${s}</small>`:''}</li>`).join('')}</ul>`:q&&n?`<u>Quickest: ${esc(q)}${s}</u>`:''}</span>`;
+  return `<span class="got"><u>${n>=of&&of>1?'Everyone got it':n?`${n} of ${of} got it`:'Nobody got it'}</u>${w.length&&(!q||best>=0)?`<ul class="gots">${w.map((x,i)=>`<li${i===best?' class="quick"':''}>${esc(x)}${i===best?`<small>quickest${s}</small>`:''}</li>`).join('')}</ul>`:q&&n?`<u>Quickest: ${esc(q)}${s}</u>`:''}</span>`;
 }
 // A title, message, picture or clip from the running order
 function remark(f,U,o){
@@ -433,7 +433,7 @@ ${link?`<aside class="scanme">${qr((window.QUIZ_HOME||HOME)+'#'+code)}<p>Scan to
 // The leaderboard. Rows carry where they were, so they can move from there
 function board(f,o){
   const l=(f.rows||[]).slice(0,60),m=Math.max(0,...l.map(x=>+x.s||0)),n=l.length;
-  return `<main id="scores" class="${f.last?'last':''} ${o.cls||''}">${o.wipe||''}${scene()}<header><h1>${esc(f.h)}</h1></header><div id="lead" style="--rows:${Math.max(4,n)}">${m?l.map((x,i)=>{const top=parseInt(x.p)===1||x.p===undefined&&+x.s===m,up=o.moves?(parseInt(x.wp)||0)-(parseInt(x.p)||0):0;return `<div class="${top?'top':''}" data-s="${+x.s}" ${x.was!==undefined&&x.was!==null?`data-was="${+x.was}" data-wp="${parseInt(x.wp)||0}"`:''}><span class="pl">${top?CROWN:''}<u>${esc(x.p)}</u></span><span>${esc(x.n)}${x.x?`<small class="why">${esc(x.x)}</small>`:''}</span><i style="width:${Math.max(0,Math.min(100,x.s/m*100))}%">${up>0&&x.s/m>.4?`<small class="up">Up ${up} ${up===1?'place':'places'}</small>`:''}</i><b>${+x.s}</b></div>`}).join(''):'<p>No points yet</p>'}</div>${f.all&&+f.all.of||+f.guess>0?`<div class="between">${f.all&&+f.all.of?`<p><b>Between you: ${+f.all.n} of ${+f.all.of} right</b></p>`:''}${(Array.isArray(f.all?.only)?f.all.only:[]).slice(0,1).map(x=>`<p>Only ${esc(x.n)} knew: ${esc(x.q)}</p>`).join('')}${+f.guess>0?`<p>${+f.guess===1?'One answer has':`${+f.guess} answers have`} the fairest guess for a mark, until the quizmaster looks</p>`:''}</div>`:''}</main>`;
+  return `<main id="scores" class="${f.last?'last':''} ${o.cls||''}">${o.wipe||''}${scene()}<header><h1>${esc(f.h)}</h1></header><div id="lead" style="--rows:${Math.max(4,n)}">${m?l.map((x,i)=>{const top=parseInt(x.p)===1||x.p===undefined&&+x.s===m,up=o.moves?(parseInt(x.wp)||0)-(parseInt(x.p)||0):0;return `<div class="${top?'top':''}" data-s="${+x.s}" ${x.was!==undefined&&x.was!==null?`data-was="${+x.was}" data-wp="${parseInt(x.wp)||0}"`:''}><span class="pl">${top?CROWN:''}<u>${esc(x.p)}</u></span><span>${esc(x.n)}${x.x?`<small class="why">${esc(x.x)}</small>`:''}</span><i style="width:${Math.max(0,Math.min(100,x.s/m*100))}%">${up>0&&x.s/m>.4?`<small class="up">Up ${up} ${up===1?'place':'places'}</small>`:''}</i><b>${+x.s}</b></div>`}).join(''):'<p>No points yet</p>'}</div>${f.all&&+f.all.of||+f.guess>0?`<div class="between">${f.all&&+f.all.of?`<p><b>Between you: ${+f.all.n} of ${+f.all.of} right</b></p>`:''}${(Array.isArray(f.all?.only)?f.all.only:[]).slice(0,1).map(x=>`<p>Only ${esc(x.n)} knew: ${esc(x.q)}</p>`).join('')}${+f.guess>0?`<p>${+f.guess===1?'One answer has':`${+f.guess} answers have`} the fairest guess for a mark, until ${f.judge?`you mark ${+f.guess===1?'it':'them'}`:'the quizmaster looks'}</p>`:''}</div>`:''}</main>`;
 }
 
 // ---- An answer that comes up a piece at a time. Its kind lists the pieces (unfold), and here each has its moment. un: the one on this screen, its pieces, and when it began.
@@ -601,7 +601,18 @@ function dealt(g,W,R,tv,phone){
   const over=()=>l.some(e=>e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1),big=c=>{const row=lay(c,R);let f=Math.min(64,row*.42,W/c*.13);const at=n=>{f=n;set('--f',n+'px')};at(f);if(over()){let lo=13,hi=f;for(let i=0;i<5;i++){at((lo+hi)/2);over()?hi=f:lo=f}at(lo);if(lo===13&&over())return 4}return f};
   const tries=order.slice(0,2).map(c=>[big(c),c]).sort((a,b)=>b[0]-a[0]);if(big(tries[0][1])<13&&!tv){g.style.cssText='';g.classList.add('list')}
 }
+// How many got it, and who, gives way to the question, its answer and its picture: where they don't all fit, first every name but the quickest goes, then that one, and last the number as well. A game with friends has an order of its own, whole() in friends-play.js
+const LESS=['only-best','only-count','no-tally'];
 function fitting(){
+  const a=$1('#root>main .ans.on.tally'),q=$1('#root>main .q');a?.classList.remove(...LESS);fitted();if(!a||!q||document.body.classList.contains('friends'))return;
+  const seen=()=>{
+    if(q.classList.contains('spill')||q.classList.contains('kind')&&(q.classList.contains('rolls')||$1('.kf.scaled',q)||document.body.classList.contains('crowd')))return false;
+    const Q=q.getBoundingClientRect(),top=a.getBoundingClientRect().top,fig=$1('figure',q);if(fig&&$1('img',fig)&&fig.offsetHeight<(innerWidth<=700?130:Math.min(150,innerHeight*.28)))return false;
+    return[$1('h2',q),$1('.opts',q)].every(e=>{const r=e?.getBoundingClientRect();return!r||!r.height||r.top>=Q.top-1&&r.bottom<=Math.min(Q.bottom,top)+1});
+  };
+  for(const k of LESS){if(seen())return;if(k==='only-best'&&!$1('.gots .quick',a)||k==='only-count'&&!$1('.gots,.got u+u',a))continue;a.classList.remove(...LESS);a.classList.add(k);fitted()}
+}
+function fitted(){
   const main=$1('#root>main');if(!main||!main.clientWidth)return;
   const tv=document.body.classList.contains('tv'),low=tv?22:17,narrow=innerWidth<=700,H=document.body.classList.contains('gal')?main.clientHeight:0;
   main.querySelectorAll('figure img').forEach(shape);main.classList.add('fitting');QZ.how?.fit?.(main);

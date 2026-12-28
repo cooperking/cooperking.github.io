@@ -260,7 +260,7 @@ function connect(){
       ready=true;confirms=!!m.now;canCall=m.call;serves=unseen||!!m.runs;if(m.chats)msgs=m.chats.filter(c=>c.to!=='team');quiet_=m.typed===false&&z.chat!==false;messages();maker_=m.maker||'';answers=m.answers||{};times=m.times||{};half=m.half||{};toldRes=m.res||{};stale();
       if(m.now){const d=m.now-Date.now();ahead=Math.abs(d)>2000?d:0;seen=tnow()}
       const mineToo=catchUp(m.sync||{});if(m.sync?.order){base=copy(m.sync);unpack(put(copy(m.sync),mineToo))}else base={};firm=copy(base);pinged=0;
-      merge(m.teams);call.up(true);talkBar();status(true);show.last='';if(m.frame&&(!mine()||follows()))see(m.frame);draw();
+      merge(m.teams);call.up(true);talkBar();status(true);show.last='';if(m.frame&&(!mine()||follows()))see(m.frame);draw();asking();
       if(unseen)U?.latecomers(true);for(const t of early_.splice(0))w.onmessage({data:t});
       if(waitsFor){const w=waitsFor;waitsFor='';setTimeout(()=>pressed[w]?.())}
       listed();
@@ -312,7 +312,7 @@ function connect(){
     if(m.cleared){answers={};times={};half={};toldRes={};stale()}
     if('players'in m){players=m.players;status(true);if(mixed)soon()}
     if(m.teams&&merge(m.teams))draw();
-    if(m.ans){halve(m.ans);letters_(m.ans);const id=[m.ans.team,m.ans.r,m.ans.q].join('/');if(m.ans.w)writers[id]={team:m.ans.team,r:m.ans.r,q:+m.ans.q,at:tnow(),slow:m.ans.w===2};else if(writers[id]){delete writers[id];if(hold&&!hold.l.some(w=>writers[[w.team,w.r,w.q].join('/')]))setTimeout(letGo,250)}((answers[m.ans.team]||={})[m.ans.r]||={})[m.ans.q]=m.ans.t;if(m.ans.at!==undefined)((times[m.ans.team]||={})[m.ans.r]||={})[m.ans.q]=m.ans.at;stale();soon()}
+    if(m.ans){halve(m.ans);letters_(m.ans);const id=[m.ans.team,m.ans.r,m.ans.q].join('/');if(m.ans.w)writers[id]={team:m.ans.team,r:m.ans.r,q:+m.ans.q,at:tnow(),slow:m.ans.w===2};else if(writers[id]){delete writers[id];if(hold&&!hold.l.some(w=>writers[[w.team,w.r,w.q].join('/')]))setTimeout(letGo,250)}((answers[m.ans.team]||={})[m.ans.r]||={})[m.ans.q]=m.ans.t;if(m.ans.at!==undefined)((times[m.ans.team]||={})[m.ans.r]||={})[m.ans.q]=m.ans.at;stale();asking();soon()}
   };
   w.onclose=e=>{if(w===ws){why=e.reason||`code ${e.code}, step ${step}`;ready=false;misses=step>2?0:misses+1;call.up(false);talkBar();status(false);clearTimeout(again_);again_=setTimeout(connect,misses?1500:300)}};
 }
@@ -322,7 +322,7 @@ function madeSure({r,...m}){
   if(m.res){for(const t in toldRes)for(const x of [r,'b-'+r])delete toldRes[t][x];for(const t in m.res)Object.assign(toldRes[t]||={},m.res[t])}
   const own=x=>!x.startsWith('f-')&&x.replace(/^[vs]-/,'').replace(/^b-/,'')===r;
   for(const [now,l] of [[answers,m.answers],[times,m.times],[half,m.half]]){for(const t in now)for(const x of Object.keys(now[t]))if(own(x))delete now[t][x];for(const t in l||{})for(const x in l[t])if(own(x))(now[t]||={})[x]=l[t][x]}
-  redrawAll();
+  redrawAll();asking();
 }
 // Teams that join on their own phones appear in the scores
 function merge(l){
@@ -432,7 +432,7 @@ function players_(g,x){
 
 // What a newer kind adds to its screen: its own part, how far it has got, everyone's answers and, once it is given, the answer
 function extras(g,x,q,rid,i,on){
-  const out=g.t==='round'&&x.k==='q'&&R[g.r].rules?.out?{out:outs(rid,i)}:{};if(media(q)?.fx&&(g.t==='round'||g.t==='bonus'))out.at=S.since;if(!q?.y)return out;
+  const out=g.t==='round'&&x.k==='q'&&R[g.r].rules?.out?{out:outs(rid,i)}:{};if(media(q)?.fx&&(g.t==='round'||g.t==='bonus'))out.at=S.since;if(!q?.y)return q&&on&&phones&&x.k!=='eg'?{...out,...gotIt(rid,i,kindOf(q),true)}:out;
   const asking=g.t==='round'||g.t==='bonus',k=kindOf(q),many_=phasesOf(q).length>1,phase=asking?S.phase:many_?'show':'',seenNow=phase||(asking&&k.live&&!on&&S.act.id),p=partOf(q,rid,i,asking&&!on?S.stage:0);
   // v is what is shown of everyone's answers. Without any it is emptied, as every screen has a v of its own
   return{...out,...p,v:null,...(stagesOf(q)>1?{stage:asking&&!on?S.stage:stagesOf(q)}:{}),...(phase?{phase}:{}),...(seenNow?{v:safe(()=>k.gallery?.(byVote(q,rid,i),entriesOf(rid,i),seedOf(rid,i),named().length),undefined)}:{}),
@@ -448,12 +448,14 @@ function told(q,rid,i,k){
   if(o.r.none&&turns_())o.r.none=entriesOf(rid,i).length<2?3:2;if(turns_()&&S.turns[rid]?.[i]&&o.r.n==='')o.r.n=nameById(S.turns[rid][i]);o.r.s=l.filter(x=>x[1]!==null).map(([n,m])=>[n,Math.round(m*1000)/1000]);if(l.every(x=>x[1]!==null))delete o.r.wait;
   const r=R.find(r=>r.id===rid.replace(/^b-/,'')),not=named().filter(t=>!out.includes(t.id)&&!isOwn(t,r)&&!hers(t,rid,i)&&(!hereNow||hereNow.has(t.id))&&!l.some(x=>x[0]===t.n)).length;if(not)o.r.quiet=not;return o;
 }
-// How many teams got it, of all that are playing, and the quickest of them, once nothing is left to check
-function gotIt(rid,i,k){
+// How many teams got it, of all that are playing, and the quickest of them, once nothing is left to check. who: the names of those who did, the quickest first and those without a time after them as the teams stand, while six teams or fewer are playing, and in no quiz that keeps its scores a secret or has none
+// plain: an ordinary question, typed or with choices. Where those scores are a secret it says nothing at all, and with more than six teams only how many
+function gotIt(rid,i,k,plain){
+  const open_=z.scores!=='end'&&z.scores!=='never';if(plain&&!open_)return{};
   if(k.pointless||k.secret||k.buzz||k.even&&turns_()||phasesOf(QS(rid)[i]).length>1)return{};
-  const r=R.find(r=>r.id===rid.replace(/^b-/,'')),out=outs(rid,i),l=named().filter(t=>!hers(t,rid,i)&&(said(t,rid,i)||!out.includes(t.id)&&!isOwn(t,r)&&(!hereNow||hereNow.has(t.id)))).map(t=>({n:t.n,said:!!said(t,rid,i),m:markOf(t,rid,i),ms:times[t.id]?.[rid]?.[i]||0})),yes=l.filter(e=>e.m>=1);
-  if(!l.some(e=>e.said)||l.some(e=>e.m===null||e.m>0&&e.m<1)||k.counts)return{};const f=yes.filter(e=>e.ms>0).sort((a,b)=>a.ms-b.ms)[0];
-  return{got:{n:yes.length,of:l.length,...(f&&yes.length>1?{first:f.n,ms:f.ms}:{})}};
+  const r=R.find(r=>r.id===rid.replace(/^b-/,'')),out=outs(rid,i),here_=t=>!hereNow||hereNow.has(t.id),l=named().filter(t=>!hers(t,rid,i)&&(said(t,rid,i)||!out.includes(t.id)&&!isOwn(t,r)&&here_(t))).map(t=>({n:t.n,said:!!said(t,rid,i),m:markOf(t,rid,i),ms:times[t.id]?.[rid]?.[i]||0})),yes=l.filter(e=>e.m>=1);
+  if(!l.some(e=>e.said)||l.some(e=>e.m===null||e.m>0&&e.m<1)||k.counts)return{};const timed=yes.filter(e=>e.ms>0).sort((a,b)=>a.ms-b.ms),f=timed[0],few=named().filter(t=>said(t,rid,i)||here_(t)).length<=6;
+  return{got:{n:yes.length,of:l.length,...(yes.length&&few&&open_?{who:[...timed,...yes.filter(e=>!(e.ms>0))].map(e=>e.n)}:{}),...(f&&yes.length>1&&(few||!plain)?{first:f.n,ms:f.ms}:{})}};
 }
 // Whether the players' screens have one for messages
 const notes_=unseen||safe(()=>!!QZ.render({k:'note',theme:WEAR,p:'a',h:'b'},CODE).h,false);
@@ -767,7 +769,7 @@ const stopped_=()=>S.auto.on?'Holding page':'Paused';
 function waitFor(g){
   const w=turn(),n=esc(called(w)),l=P.slice(S.p+1).filter(x=>x.r!==undefined&&whose(z,x)===role),next=l[0],away=next?P.slice(S.p+1,P.indexOf(next)).filter(x=>x.t==='round').length:0;
   const mineNext=next&&!R[next.r].hid?R[next.r]:null,todo=owing().reduce((n,[id])=>n+unchecked(id),0);
-  return(todo?sec('',`<div class="mh"><h2>${todo} ${todo===1?'answer':'answers'} of yours to mark</h2><button data-marks class="solid">Mark ${todo===1?'it':'them'}</button></div><p>Nobody’s screen changes.</p>`,'owed'):'')+sec(`${esc(Called(w))} has the controls`,`<p class="ask">${esc(S.brk?stopped_():name(g))}</p><p>${hand?`Waiting for ${n} to press Start.`:next?'':boss?'You have the scores and the shows between rounds.':'You have no more rounds to run. Enjoy the rest.'}</p>${hand&&boss&&!S.brk&&S.p>0&&!R[g.r]?.was&&whose(z,P[S.p-1])===role?'<div class="acts"><button id="retake">Take the controls back</button></div>':''}${g.t==='board'&&U?.up()?'<div class="acts"><button data-un="open">See the results</button></div>':''}`,'say')
+  return(todo?sec('',`<div class="mh"><h2>${waitedOn()?'Everybody is waiting: ':''}${todo} ${todo===1?'answer':'answers'} of yours to mark</h2><button data-marks class="solid">Mark ${todo===1?'it':'them'}</button></div><p>Nobody’s screen changes.</p>`,'owed'):'')+sec(`${esc(Called(w))} has the controls`,`<p class="ask">${esc(S.brk?stopped_():name(g))}</p><p>${hand?`Waiting for ${n} to press Start.`:next?'':boss?'You have the scores and the shows between rounds.':'You have no more rounds to run. Enjoy the rest.'}</p>${hand&&boss&&!S.brk&&S.p>0&&!R[g.r]?.was&&whose(z,P[S.p-1])===role?'<div class="acts"><button id="retake">Take the controls back</button></div>':''}${g.t==='board'&&U?.up()?'<div class="acts"><button data-un="open">See the results</button></div>':''}`,'say')
     +(next?sec(away||next.t!=='round'?'Your next turn':'You’re next',`<p class="big">${esc(name(next))}</p><p>${away?`After ${away===1?'one more round':`${inWords(away)} more rounds`}. `:''}The controls come to you by themselves.</p>${mineNext?`<details data-keep="look" ${kept.has('look')?'open':''}><summary>Look over your questions</summary>${qa(mineNext)}</details>`:''}`):'')
     +(R[g.r]?.hid&&!S.brk?sec('',`<details data-keep="cant" ${kept.has('cant')?'open':''}><summary>If ${n} can’t run this</summary><p>If you run it, you’ll see its questions and answers.</p><div class="acts"><button id="mineNow">${armed==='mine'?'Press again to see the answers':'Run it myself'}</button><button id="other">Ask someone else</button>${boss?'<button id="skip">Skip it</button>':''}</div></details>`,'fold'):'');
 }
@@ -897,7 +899,7 @@ const unmarked=()=>phones?COLS.reduce((n,c)=>n+(c.id==='bonus'?0:S.p>given(c.i)?
 function table(g){$('grid').classList.toggle('wide',wide);
   const now=tap?[]:P.filter(q=>q.part===g.part&&(q.t==='answers'||q.t==='reveal'||(q.t==='round'&&straight(R[q.r])))).map(q=>q.t==='reveal'?'bonus':R[q.r].id),left=unmarked(),owns=phones&&many?S.teams.flatMap(t=>COLS.filter(c=>c.id!=='bonus'&&got(t,c.id)==='own').map(c=>`${esc(tname(t))}: their own quizmaster ran round ${no(c.i)}, so ${z.own==='none'?'the team gets no points for it':fair(t,c)===''?'the team gets its average for it once it has played another round':'the team gets its average for it'}.`)):[];
   const ex_=S.teams.some(t=>Object.keys(S.extra[t.id]||{}).length);
-  $('grid').innerHTML=`${left?`<button id="s-check">${left} ${left===1?'answer':'answers'} to mark. ${left===1?'It counts':'They count'} ${S.auto.on?'by the fairest guess':'as 0'} until ${left===1?'it is':'they are'}</button>`:''}<table><thead><tr><th class="w">${alone_?'Name':'Team'}</th>${COLS.map(c=>`<th class="${now.includes(c.id)?'now':'old'}" style="--c:${c.c[0]};--t:${c.c[1]}" title="${esc(c.n)}">${c.id==='bonus'?'Bonus':`${no(c.i)}<small>${esc(c.n)}</small>`}</th>`).join('')}${ex_?'<th class="w r">Extra</th>':''}<th class="w r">Total</th><th class="w r pl">Place</th><th class="w x"></th></tr></thead><tbody>${lines('table').map(({t,i})=>i<0?`<tr class="gone"><td colspan="${COLS.length+(ex_?4:3)}">${esc(tname(t))} has been taken out <button data-b="${esc(t.id)}">Put back</button></td><td></td></tr>`:`<tr><td><input id="n${i}" data-i="${i}" maxlength="40" autocomplete="off" aria-label="Name of ${TM} ${i+1}" placeholder="Team ${i+1}" value="${esc(t.n)}"></td>${COLS.map((c,j)=>`<td class="${now.includes(c.id)?'':'old'}"><input id="p${i}-${j}" data-i="${i}" data-j="${j}" inputmode="decimal" maxlength="5" autocomplete="off" aria-label="Team ${i+1}, ${esc(c.n)} points" value="${esc(t.p[c.id]??'')}"><small id="m${i}-${j}"></small></td>`).join('')}${ex_?`<td class="r">${Object.keys(S.extra[t.id]||{}).length?signed(extraOf(t)).replace(/^−0$/,'0'):''}</td>`:''}<td class="tot" id="tot${i}"></td><td class="pl" id="pl${i}"></td><td class="x"><button data-x="${i}" aria-label="Remove team ${i+1}">×</button></td></tr>`).join('')}</tbody></table><div class="acts"><button id="s-add">${alone_?'Add a name':'Add team'}</button><button id="s-pts">Give or take points</button>${phones&&marked_().length?'<button id="s-mark">Change a mark</button>':''}<button id="s-all">${wide?'Show only these rounds':'Show every round'}</button></div><p style="padding:4px">${phones?`Points come from ${many?'each quizmaster’s':'your'} marks. A number you type replaces them until you clear the box.${owns.length?'<br>'+owns.join('<br>'):''}`:tap?'Points come from the names you press. A number you type replaces them until you clear the box.':'Outlined columns are the ones to fill in now.'}${R.some(decides)?`<br>${esc(R.filter(decides).map(rname).join(' and '))} settles the places of whoever played it, and adds nothing to the totals.`:''}</p>`;
+  $('grid').innerHTML=`${waitedOn()?`<button id="s-check" class="wait"><b>Everybody is waiting</b>Mark ${left} ${left===1?'answer':'answers'}. The scores come without ${left===1?'it':'them'} <span id="owait">soon</span></button>`:left?`<button id="s-check">${left} ${left===1?'answer':'answers'} to mark. ${left===1?'It counts':'They count'} ${S.auto.on?'by the fairest guess':'as 0'} until ${left===1?'it is':'they are'}</button>`:''}<table><thead><tr><th class="w">${alone_?'Name':'Team'}</th>${COLS.map(c=>`<th class="${now.includes(c.id)?'now':'old'}" style="--c:${c.c[0]};--t:${c.c[1]}" title="${esc(c.n)}">${c.id==='bonus'?'Bonus':`${no(c.i)}<small>${esc(c.n)}</small>`}</th>`).join('')}${ex_?'<th class="w r">Extra</th>':''}<th class="w r">Total</th><th class="w r pl">Place</th><th class="w x"></th></tr></thead><tbody>${lines('table').map(({t,i})=>i<0?`<tr class="gone"><td colspan="${COLS.length+(ex_?4:3)}">${esc(tname(t))} has been taken out <button data-b="${esc(t.id)}">Put back</button></td><td></td></tr>`:`<tr><td><input id="n${i}" data-i="${i}" maxlength="40" autocomplete="off" aria-label="Name of ${TM} ${i+1}" placeholder="Team ${i+1}" value="${esc(t.n)}"></td>${COLS.map((c,j)=>`<td class="${now.includes(c.id)?'':'old'}"><input id="p${i}-${j}" data-i="${i}" data-j="${j}" inputmode="decimal" maxlength="5" autocomplete="off" aria-label="Team ${i+1}, ${esc(c.n)} points" value="${esc(t.p[c.id]??'')}"><small id="m${i}-${j}"></small></td>`).join('')}${ex_?`<td class="r">${Object.keys(S.extra[t.id]||{}).length?signed(extraOf(t)).replace(/^−0$/,'0'):''}</td>`:''}<td class="tot" id="tot${i}"></td><td class="pl" id="pl${i}"></td><td class="x"><button data-x="${i}" aria-label="Remove team ${i+1}">×</button></td></tr>`).join('')}</tbody></table><div class="acts"><button id="s-add">${alone_?'Add a name':'Add team'}</button><button id="s-pts">Give or take points</button>${phones&&marked_().length?'<button id="s-mark">Change a mark</button>':''}<button id="s-all">${wide?'Show only these rounds':'Show every round'}</button></div><p style="padding:4px">${phones?`Points come from ${many?'each quizmaster’s':'your'} marks. A number you type replaces them until you clear the box.${owns.length?'<br>'+owns.join('<br>'):''}`:tap?'Points come from the names you press. A number you type replaces them until you clear the box.':'Outlined columns are the ones to fill in now.'}${R.some(decides)?`<br>${esc(R.filter(decides).map(rname).join(' and '))} settles the places of whoever played it, and adds nothing to the totals.`:''}</p>`;
   S.teams.forEach((t,i)=>COLS.forEach((c,j)=>check($(`p${i}-${j}`))));
   totals();
 }
@@ -964,7 +966,7 @@ function draw(){
   // What takes the place of the table, and the table itself, begins at its top
   if(other)$('grid').scrollTop=$('desk').scrollTop=0;
   fill('who',(S.brk||g.t==='hold'?K.section()+who(g,x):who(g,x)+K.section())+(U?.side(g)||''));
-  $('peek').textContent=owed==='right'?'Wrong':owed?'Skip':slimPage.matches&&/^Hide (answer|result)$/.test(peek)?'Hide':peek;$('peek').hidden=!owed&&(!peek||!S.auto.on&&/^Hide (answer|result)$/.test(peek));$('peek').setAttribute('aria-label',owed?{right:'Wrong',play:`Go on without playing the ${kind(m)}`,reveal:'Go on without revealing',lead:'Go on without the leaderboard'}[owed]||`Skip: ${DO[owed]?.(g,x)||''}`:peek);
+  $('peek').textContent=owed==='right'?'Wrong':owed?'Skip':slimPage.matches&&/^Hide (answer|result)$/.test(peek)?'Hide':peek;$('peek').hidden=waitedOn()||!owed&&(!peek||!S.auto.on&&/^Hide (answer|result)$/.test(peek));$('peek').setAttribute('aria-label',owed?{right:'Wrong',play:`Go on without playing the ${kind(m)}`,reveal:'Go on without revealing',lead:'Go on without the leaderboard'}[owed]||`Skip: ${DO[owed]?.(g,x)||''}`:peek);
   let ex='';
   if(!off&&!hand&&(S.brk||g.t==='hold'))ex='Test everyone’s sound';
   if(!busy&&!play){
@@ -987,7 +989,7 @@ function draw(){
   $('prev').hidden=S.brk;$('prev').disabled=off||(!S.brk&&!lay&&!(shown&&canShow)&&(first_()||(!boss&&!trial&&S.i===0&&whose(z,P[before_(S.p)])!==role)));
   const to=x.k==='how'?(S.how==='again'?'Back to the question':nx.k==='q'?`Question ${nx.i+1}`:nx.k==='title'?'Start the round':nx.k==='eg'?'Example':nx.k==='stake'?'Choose stakes':'All the questions'):nx&&x.k!=='ready'&&howFor(g,nx)?'How it works':nx?(nx.k==='stake'||nx.k==='q'?`Question ${nx.i+1}`:nx.k==='title'?x.k==='ready'?'Start the round':rname(r):nx.k==='eg'?'Example':nx.k==='all'?'All the questions':'Answers list'):ng?name(ng):'';
   const pass=!trial&&!nx&&ng&&whose(z,ng)!==role;
-  const label=owed==='play'?`Play ${kind(m)}`:owed==='reveal'?peek:owed==='lead'?'Show leaderboard':DO[owed]?DO[owed](g,x):g.t==='hold'&&to?'Start the quiz':pass?`Hand over to ${called(whose(z,ng))}`:['Start the round','Back to the question'].includes(to)?to:to?`Next: ${to.length>26?to.slice(0,25)+'…':to}`:trial?'End rehearsal':'The end';
+  const for_=waitedOn(),label=for_?`Go on without ${for_===1?'it':'them'}`:owed==='play'?`Play ${kind(m)}`:owed==='reveal'?peek:owed==='lead'?'Show leaderboard':DO[owed]?DO[owed](g,x):g.t==='hold'&&to?'Start the quiz':pass?`Hand over to ${called(whose(z,ng))}`:['Start the round','Back to the question'].includes(to)?to:to?`Next: ${to.length>26?to.slice(0,25)+'…':to}`:trial?'End rehearsal':'The end';
   const ends_=g.t==='board'&&!S.brk&&!!U?.up();$('next').textContent=ends_?'See the results':owed==='mix'&&!inside&&playsHere()&&!plays_()?'Join on this phone':off?g.t==='board'?'The end':`Waiting for ${called(turn())}`:S.brk?'Carry on':hand?'Start':lay==='again'?'Back to where we were':armed==='go'?`Press again: ${label.replace(/^Next: /,'')}`:label;$('next').disabled=ends_?false:off||noRoom_()||(!S.brk&&!lay&&!to&&!hand&&!owed&&!trial);
   fill('still',S.brk||S.last.ids||off&&!boss&&R.every(r=>r.hid)?'':still.section());still.draw();
   fill('priv',tipHere(g,x)+notes(g,x));
@@ -1011,7 +1013,7 @@ function hint(g,x){
   else if(owed==='reveal'&&g.t==='round'&&x.k==='q'&&phones&&!S.fin[R[g.r].id]?.[x.i]&&!kindOf(R[g.r].q[x.i]).buzz&&!kindOf(R[g.r].q[x.i]).secret){
     const rid=R[g.r].id,out=outs(rid,x.i),slow=named().filter(t=>!isOwn(t,R[g.r])&&!out.includes(t.id)&&!in_(t,rid,x.i)&&!hers(t,rid,x.i));t=slow.length?`Still answering: ${slow.length===named().length&&slow.length>2?'everyone':slow.map(t=>t.n).join(', ')}.`:'';
   }
-  else if(g.t==='scores'&&g.last&&!lead&&!S.brk&&!hand&&(!many||mine())){const n=unmarked(),u=undecided();if(u)t=`${u} ${u===1?'answer':'answers'} still to mark could change who comes in the first three.${S.auto.on?' Skip goes on without marking '+(u===1?'it':'them')+'.':''}`;else if(n)t=`${n} ${n===1?'answer still counts':'answers still count'} ${S.auto.on?'by the fairest guess':'as 0'}.`}
+  else if(g.t==='scores'&&g.last&&!lead&&!S.brk&&!hand&&(!many||mine())){const n=unmarked(),u=undecided();if(u)t=waitedOn()?'':`${u} ${u===1?'answer':'answers'} still to mark could change who comes in the first three.${S.auto.on?' Skip goes on without marking '+(u===1?'it':'them')+'.':''}`;else if(n)t=`${n} ${n===1?'answer still counts':'answers still count'} ${S.auto.on?'by the fairest guess':'as 0'}.`}
   if(large&&large===place_())t=`That was too large to show, so players still see the screen before. ${S.phase||shown?'Take a drawing or two off, or go on.':'Go on to the next one.'}`;
   $('hint').textContent=t;$('hint').hidden=!t;
 }
@@ -1478,7 +1480,7 @@ function goPlay(start){save();try{if(start)sessionStorage.setItem('quiz-start-'+
 let toldUp='',waitsFor='';
 function tellUp(){
   if(!inside||parent===window)return;const [g]=here(),a=S.auto,on_=!!a.on&&mine()&&!S.brk&&g.t!=='hold'&&g.t!=='board';
-  const m={running:on_,run:{on:!!a.on,...(first_()?{first:1}:{}),keep:playsHere(),serves,at:S.brk?'brk':['hold','board'].includes(g.t)?g.t:'',paused:!!a.paused,...(noRoom_()?{full:full.until}:{}),say:on_?$('when').textContent:'',n:on_&&!a.paused&&a.next?Math.max(0,Math.ceil((a.next-tnow())/1000)):0,who:mine()?'':called(turn()),mark:!!a.on&&phones?owing().reduce((n,[id])=>n+unchecked(id),0):0,ready,mix:owed==='mix'?1:0,near:nearly()}},t=JSON.stringify(m);
+  const m={running:on_,run:{on:!!a.on,...(first_()?{first:1}:{}),keep:playsHere(),serves,at:S.brk?'brk':['hold','board'].includes(g.t)?g.t:'',paused:!!a.paused,...(noRoom_()?{full:full.until}:{}),say:on_?$('when').textContent:'',n:on_&&!a.paused&&a.next?Math.max(0,Math.ceil((a.next-tnow())/1000)):0,who:mine()?'':called(turn()),mark:!!a.on&&phones?owing().reduce((n,[id])=>n+unchecked(id),0):0,ready,mix:owed==='mix'?1:0,near:nearly(),...(waitedOn()?{wait:1}:{})}},t=JSON.stringify(m);
   if(t!==toldUp){toldUp=t;parent.postMessage(m,location.origin)}
 }
 const pressed={
@@ -1545,6 +1547,10 @@ function undecided(){
   const l=named().map(t=>{let n=0,most_=0;for(const r of R)for(const rid of [r.id,...(r.bonus?['b-'+r.id]:[])])if(!r.hid&&S.pts[rid]&&!decides(r))QS(rid).forEach((q,i)=>{if(S.drop[rid]?.[i]||!said(t,rid,i)||markOf(t,rid,i)!==null)return;const u=r.rules||{};n++;most_+=worth(q)*(+u.pts||1)*(u.stake?3:u.speed?2:1)*(z.joker?2:1)});return{n,s:total(t),most_}}),third=l.map(x=>x.s-x.most_).sort((a,b)=>b-a)[2]??-Infinity;
   return l.reduce((n,x)=>n+(x.n&&x.s+x.most_>=third?x.n:0),0);
 }
+// Everybody waits for whoever has those answers to mark, in a quiz that runs itself: how many of them this page can mark
+const waitedOn=()=>S.auto.on&&!S.auto.paused&&!practising&&undecided()?owing().reduce((n,[id])=>n+unchecked(id),0):0;
+// By how much they wait, every second, without drawing the card again
+function waitLeft(){const e=$('owait');if(!e)return;const n=S.auto.next?Math.ceil((S.auto.next-tnow())/1000):0,t=n>0?`in ${n} ${n===1?'second':'seconds'}`:'soon';if(e.textContent!==t)e.textContent=t}
 // Why a team has no answer yet, for the quizmaster. most: at least half of the others have one. dead: the teams whose phones the service hears nothing from
 let dead=[];const stands=(t,rid,i,most)=>hers(t,rid.replace(/^[vs]-/,''),i)?'wrote it':writes(t,rid,i)?'writing':dead.includes(t.id)||hereNow&&!hereNow.has(t.id)?'away':said(t,'f-'+rid,i)==='1'?straight(R.find(r=>r.id===rid)||{})?'skipped it':'coming back to it':most?'not begun':'';
 // Whether everyone who can has answered, voted or chosen
@@ -1653,7 +1659,7 @@ function selfBar(){
   $('self').hidden=!on_;$('selfrun').hidden=!boss;$('pause').textContent=S.auto.paused?'Carry on':'Pause';$('pause').classList.toggle('on',!!S.auto.paused);$('hop').hidden=!along;$('hop').textContent=!phones&&g.t==='scores'&&!lead?$('next').textContent:'Next';selfTime();tellUp();
 }
 const ALONE='Paused while nobody was here';
-function selfTime(){if(unseen)return;
+function selfTime(){if(unseen)return;waitLeft();
   if($('self').hidden)return tellUp();const a=S.auto,n=Math.ceil((a.next-tnow())/1000);
   const t=a.paused?a.alone?ALONE:'Paused':a.next?n>90?`Goes on in ${Math.ceil(n/60)} minutes`:n>0?`Goes on in ${n}`:'Going on':a.key&&a.key===selfKey()?'Waiting for you':'';if($('when').textContent!==t)$('when').textContent=t;tellUp();
 }
@@ -1796,18 +1802,31 @@ function go(p,i=0,fresh,back){
   draw();$('desk').scrollTop=0}
 // The number of the question being read goes to players who don't have its words
 function tellRead(){const [g,x]=here();notesOnly();if(mine()&&R[g.r]&&readOut(g,x,R[g.r]))players_(g,x)}
-// Who has answered what the next press closes, when that is fewer than a third of the teams. Not in a quiz from before `how`. null: nothing closes, or enough are in. some: part of a round has been answered
-function early(){
+// Who has answered what the next press closes. Not in a quiz from before `how`. null: nothing closes. l: the teams that can answer. inn: those who have written something. fin: those who have finished it. some: part of a round has been answered
+const FEW=(n,l)=>n<l.length/3,early=()=>{const c=atStake();return c&&FEW(c.inn.length,c.l)?c:null};
+function atStake(){
   if(!phones||trial||older()||S.auto.on||S.brk||hand||S.again.id||S.last.ids||S.tend&&!left()||(many&&!mine()))return null;
   const [g,x]=here(),r=R[g.r];if(!r||!['round','bonus'].includes(g.t)||x.k==='eg'||S.how)return null;const [rid,i]=spotOf(g,x),q=asked_(g,x),k=kindOf(q),own=named().filter(t=>!isOwn(t,r)&&!hers(t,rid,i));
-  const tell_=(l,done,what,some)=>{const inn=l.filter(done);return l.length&&inn.length<l.length/3?{inn,what,some}:null};
-  if(q&&(['reveal','show','vote'].includes(owed)&&!S.phase||!owed&&x.k==='q'&&closes(r)==='q')&&!k.buzz&&!k.secret&&!shown&&!S.fin[rid]?.[i])return tell_(own.filter(t=>!outs(rid,i).includes(t.id)),t=>said(t,rid,i),'this question');
-  if(!onward())return null;const c=closing(after_(S.p)).filter(([id])=>known(id)),l=c.map(c=>c[0]);return l.length?tell_(own,t=>l.some(id=>{const n=QS(id).slice(0,S.reach[id]).map((q,i)=>[q,i]).filter(([q])=>forHand(q));return n.filter(([,i])=>said(t,id,i)).length>=n.length/2}),`answers to ${c.map(c=>c[3]).join(' and ')}`,own.some(t=>l.some(id=>QS(id).slice(0,S.reach[id]).some((_,i)=>said(t,id,i))))):null;
+  const tell_=(l,done,what,some)=>l.length?{l,inn:l.filter(done(said)),fin:l.filter(done(in_)),what,some}:null;
+  if(q&&(['reveal','show','vote'].includes(owed)&&!S.phase||!owed&&x.k==='q'&&closes(r)==='q')&&!k.buzz&&!k.secret&&!shown&&!S.fin[rid]?.[i])return tell_(own.filter(t=>!outs(rid,i).includes(t.id)),has=>t=>has(t,rid,i),'this question');
+  if(!onward())return null;const c=closing(after_(S.p)).filter(([id])=>known(id)),l=c.map(c=>c[0]);return l.length?tell_(own,has=>t=>l.some(id=>{const n=QS(id).slice(0,S.reach[id]).map((q,i)=>[q,i]).filter(([q])=>forHand(q));return n.filter(([,i])=>has(t,id,i)).length>=n.length/2}),`answers to ${c.map(c=>c[3]).join(' and ')}`,own.some(t=>l.some(id=>QS(id).slice(0,S.reach[id]).some((_,i)=>said(t,id,i))))):null;
 }
-// Goes on, after asking first when hardly anybody has answered
+// Goes on, after asking first when hardly anybody has answered. asks: what has been asked, while its box is open: at which moment, on which screen, and what is done if the answer is yes
+// What comes within a MOMENT of the press, and is enough, counts as if it had been there: the box goes, and on it goes. Later than that the box's words follow the answers, and it stays until one of its buttons is pressed
+let asks=null;const MOMENT=1000,askWords=c=>{
+  const n=c.fin.length,few=FEW(n,c.l),w=few||n<4?QZ.typed.some(c.fin.map(t=>t.n)):`${n} of ${c.l.length}`,has=n===1?'has':'have';
+  return few&&c.some?`Most ${TMS} haven’t finished yet`:!n?'Nobody has answered yet':few?`Only ${w} ${has} answered`:n===c.l.length&&n>1?'Everybody has answered':`${w} ${has} answered`};
 function going(f){
   const e=early();if(!e)return f();if($('dlg').open)return;
-  sure(e.some?`Most ${TMS} haven’t finished yet`:!e.inn.length?'Nobody has answered yet':`Only ${esc(QZ.typed.some(e.inn.map(t=>t.n)))} ${e.inn.length===1?'has':'have'} answered`,`Going on closes ${esc(e.what)}.`,'Wait for them',()=>{},'Go on anyway','solid',()=>{moved=0;f()});
+  sure(esc(askWords(e)),`Going on closes ${esc(e.what)}.`,'Wait for them',()=>{},'Go on anyway','solid',()=>{moved=0;f()});
+  // Its buttons keep their width whatever they say, so neither slides under a finger that was on its way to the other
+  const h=$('dlg').firstElementChild;h.dataset.about='early';h.setAttribute('aria-live','polite');for(const b of [$('yes'),$('no')])b.style.minWidth=Math.ceil(b.getBoundingClientRect().width)+'px';asks={at:tnow(),on:place_(),f};
+}
+// An answer has come, or all of them at once: the service sends every one it has when one was missing here, and when the link is back
+function asking(){
+  if(!asks)return;const d=$('dlg'),h=d.firstElementChild,put=(e,t)=>{if(e.textContent!==t)e.textContent=t};if(!d.open||h?.dataset.about!=='early'||asks.on!==place_()){asks=null;return}
+  const c=atStake();if(!c)return;if(tnow()-asks.at<MOMENT&&!FEW(c.fin.length,c.l)){const f=asks.f;asks=null;d.close();moved=0;return f()}
+  const all=c.fin.length===c.l.length;put(h,askWords(c));put($('yes'),all?'Stay here':'Wait for them');put($('no'),all?'Go on':'Go on anyway');
 }
 const next=()=>{if(P[S.p].t==='board'&&!S.brk&&U?.up())return U.open();if(P[S.p].t==='hold'&&!S.brk&&!inside&&playsHere()&&(owed!=='mix'||!plays_()))return goPlay(owed!=='mix');if((many&&!mine())||tnow()-moved<450||adding||ask_('next'))return;
   // While players' screens wait for somebody who is still writing, another press is for not waiting. What comes next has a press of its own
