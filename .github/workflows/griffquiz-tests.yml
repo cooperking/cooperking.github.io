@@ -50,7 +50,7 @@ jobs:
           PATCH: ${{ inputs.patch }}
         run: |
           cp -R _quiz/maker /tmp/old
-          [ -z "$PATCH" ] || printf %s "$PATCH" | base64 -d | gunzip -c | git apply --directory=_quiz/maker --whitespace=nowarn
+          [ -z "$PATCH" ] || { printf %s "$PATCH" | base64 -d > "$RUNNER_TEMP/patch"; { gunzip -c < "$RUNNER_TEMP/patch" 2>/dev/null || xz -dc < "$RUNNER_TEMP/patch"; } | git apply --directory=_quiz/maker --whitespace=nowarn; }
       - name: Lay out the ground
         run: bash _quiz/maker/tests/ground/ground.sh _quiz/maker /tmp/old
       - name: Test
