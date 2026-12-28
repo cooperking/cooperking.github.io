@@ -452,6 +452,25 @@ export default {
       out.shrink = await env.SOTD.get('shrinkSeen');
       await env.MEDIA.put('diag/last-items.json', JSON.stringify(out, null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(async e => { if (env.MEDIA) await env.MEDIA.put('diag/last-items.json', JSON.stringify({ error: String(e && e.message) }), { httpMetadata: { contentType: 'application/json' } }).catch(() => {}); }));
+    ctx.waitUntil((async () => {   // once: John's playlist read now, for Oxygen (added 23:50 on 27 Dec 2026, not read overnight)
+      if (await env.SOTD.get('readNow321')) return;
+      await env.SOTD.put('readNow321', String(Date.now()));
+      await readPlaylist(env, ctx);
+      await caches.default.delete(new Request('https://sotd-playlists.cooperking.workers.dev/songs.json?v=5')).catch(() => {});
+    })().catch(e => console.log('readNow321: ' + (e && e.message))));
+    ctx.waitUntil((async () => {   // until done: Oxygen signed off and published as soon as its facts are written (John, 28 Dec 2026: "Please sign it off and publish to live urgently when it does")
+      if (await env.SOTD.get('pub321')) return;
+      const t = '0ii6ytTE08WxjkzoBuhVId';
+      const pend = await (await fetch(SITE_SONGS + 'facts-pending.json?t=' + Date.now(), { cf: { cacheTtl: 0 } })).json().catch(() => ({})), e = ((pend || {}).songs || {})[t];
+      if (!e) return;
+      await env.SOTD.put('pub321', String(Date.now()));
+      const signed = (await env.SOTD.get('factsSigned', 'json')) || {}, at = new Date().toISOString();
+      const a = {}; for (const [k, v] of Object.entries(e.a || {})) a[k] = { name: String(v.name || '').slice(0, 200), f: (v.f || []).map(cleanFact).filter(Boolean) };
+      signed[t] = { at, s: (e.s || []).map(cleanFact).filter(Boolean), a };
+      await env.SOTD.put('factsSigned', JSON.stringify(signed));
+      const job = await startFactsJob(env, at);
+      if (env.MEDIA) await env.MEDIA.put('diag/pub321.json', JSON.stringify({ at, job, s: signed[t].s.length }, null, 1), { httpMetadata: { contentType: 'application/json' } });
+    })().catch(async e => { await env.SOTD.delete('pub321').catch(() => {}); console.log('pub321: ' + (e && e.message)); }));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
       await env.SOTD.put('diagCollab4', String(Date.now()));
