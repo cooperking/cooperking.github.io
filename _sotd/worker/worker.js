@@ -440,6 +440,18 @@ export default {
       await env.SOTD.put('diagArtistRuns2', String(Date.now()));
       await env.MEDIA.put('diag/artist-runs2.json', JSON.stringify((await env.SOTD.get('artistRuns', 'json')) || [], null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(e => console.log('diagArtistRuns: ' + (e && e.message))));
+    ctx.waitUntil((async () => {   // once: the last items of John's Spotify playlist as Spotify gives them, for checking (28 Dec 2026: a 321st song the calendar doesn't have)
+      if (!env.MEDIA || await env.SOTD.get('diagLastItems1')) return;
+      await env.SOTD.put('diagLastItems1', String(Date.now()));
+      const token = await getToken(env), out = {};
+      for (const m of ['GB', '']) {
+        const j = await spotify(token, '/playlists/' + SOURCE_PLAYLIST + '/items?limit=3&offset=318' + (m ? '&market=' + m : ''));
+        out[m || 'none'] = (j.items || []).map(it => { const t = it.item || it.track || {}; return { added: it.added_at, by: it.added_by && it.added_by.id, local: it.is_local, id: t.id, name: t.name, artists: (t.artists || []).map(a => a.name), playable: t.is_playable, restr: t.restrictions, linked: t.linked_from && t.linked_from.id, uri: t.uri, type: t.type }; });
+        out.total = j.total;
+      }
+      out.shrink = await env.SOTD.get('shrinkSeen');
+      await env.MEDIA.put('diag/last-items.json', JSON.stringify(out, null, 1), { httpMetadata: { contentType: 'application/json' } });
+    })().catch(async e => { if (env.MEDIA) await env.MEDIA.put('diag/last-items.json', JSON.stringify({ error: String(e && e.message) }), { httpMetadata: { contentType: 'application/json' } }).catch(() => {}); }));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
       await env.SOTD.put('diagCollab4', String(Date.now()));
