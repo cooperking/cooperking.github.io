@@ -5,10 +5,10 @@
 import fs from 'node:fs';import path from 'node:path';import vm from 'node:vm';import {fileURLToPath} from 'node:url';
 const DAY=864e5,FIRST='2026-11-25',iso=t=>new Date(t).toISOString().slice(0,10),SITE=d=>fs.existsSync(path.join(d,'site','alone.js'))?path.join(d,'site'):d;
 export const lastDay=(now=Date.now())=>{const d=Date.parse(iso(now+20*36e5)),wd=(new Date(d).getUTCDay()+6)%7;return iso(d+(6-wd)*DAY)};
-// The pages for playing on your own, without a browser: what they choose is worked out by their own code
-export async function open(dir){
+// The pages for playing on your own, without a browser: what they choose is worked out by their own code. store: what the device keeps, an object that several can share
+export async function open(dir,store={}){
   const site=SITE(dir),packs={};for(const n of fs.readdirSync(site).sort())if(/^library-(?!all).*\.json$/.test(n))packs[n.slice(8,-5)]=JSON.parse(fs.readFileSync(path.join(site,n),'utf8')).q;
-  const el=()=>new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>'':k==='classList'?{contains:()=>false,add(){},remove(){}}:k==='length'?0:k==='querySelectorAll'?()=>[]:el(),apply:()=>el(),set:()=>true}),store={},box={getItem:k=>store[k]??null,setItem(k,v){store[k]=String(v)},removeItem(k){delete store[k]}};
+  const el=()=>new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>'':k==='classList'?{contains:()=>false,add(){},remove(){}}:k==='length'?0:k==='querySelectorAll'?()=>[]:el(),apply:()=>el(),set:()=>true}),box={getItem:k=>store[k]??null,setItem(k,v){store[k]=String(v)},removeItem(k){delete store[k]}};
   const page={console,setTimeout,clearTimeout,setInterval:()=>0,clearInterval(){},URL,URLSearchParams,Math,Date,JSON,TextEncoder,TextDecoder,atob,btoa,location:{hash:'',href:'https://x/quizzes/solo.html',origin:'https://x',pathname:'/quizzes/solo.html',search:''},navigator:{},history:{pushState(){},replaceState(){}},matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(){},requestAnimationFrame(){},localStorage:box,sessionStorage:box,
     fetch:async u=>{u=String(u);if(/library-all/.test(u))return{ok:true,json:async()=>JSON.parse(JSON.stringify(packs))};const f=path.join(site,path.basename(u.split('?')[0])),ok=/\.json$/.test(f)&&fs.existsSync(f);return{ok,status:ok?200:404,json:async()=>JSON.parse(fs.readFileSync(f,'utf8'))}},
     document:{addEventListener(){},querySelectorAll:()=>[],querySelector:()=>null,getElementById:()=>el(),createElement:()=>el(),documentElement:{style:{setProperty(){}}},head:el(),body:el()},

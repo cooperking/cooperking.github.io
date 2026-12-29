@@ -23,8 +23,8 @@ def questions(b):
       const near=T.soon().near,facts=new Set(),free=T.ALL.filter(e=>T.inIt(e)&&!near.has(e)),pool=free.filter(e=>{if(e.kin.some(k=>facts.has(k)))return false;facts.add(e);return true}).length;let games=0,rep=0;const had=new Set();
       while(had.size<pool-20&&games<80){const l=T.choose(null,10,'mix');games++;let t=0;for(const i of l){if(had.has(i))t++;had.add(i);s[i]=Date.now()+games}rep+=t;localStorage.setItem('quiz-solo-seen',JSON.stringify(s))}
       const kids=[...had].some(i=>T.YOUNG.includes(T.BY.get(i).pack));localStorage.removeItem('quiz-solo-seen');const lv=k=>{const l=T.choose(null,20,k).map(i=>T.BY.get(i).lv);return l.reduce((a,b)=>a+b,0)/l.length};
-      return{kids,games,rep,pool,easy:lv('easy'),mix:lv('mix'),hard:lv('hard'),levels:Object.fromEntries(T.SUBJECTS.map(s=>[s.id,[1,2,3].map(v=>T.ALL.filter(e=>s.packs.includes(e.pack)&&e.lv===v).length)])),sizes:T.SUBJECTS.map(s=>[s.id,T.ALL.filter(e=>s.packs.includes(e.pack)).length,new Set(T.choose(s.packs,20,'mix')).size])}}""")
-    print(r);ok(not r['kids'],'nothing for children in a surprise');ok(r['rep']==0,f"nothing twice in {r['games']} games");ok(r['easy']<1.3 and r['hard']>2.5,'easier and harder are what they say');ok(all(n>=30 for _,n,_ in r['sizes']),'every subject has thirty or more');ok(all(min(v)>0 for k,v in r['levels'].items() if k!='kids'),'every subject has easy, middling and hard ones')
+      return{kids,games,rep,pool,easy:lv('easy'),mix:lv('mix'),hard:lv('hard'),levels:Object.fromEntries(T.SUBJECTS.map(s=>[s.id,[1,2,3].map(v=>T.ALL.filter(e=>s.packs.includes(e.pack)&&e.lv===v).length)])),sizes:T.SUBJECTS.filter(s=>!s.season).map(s=>[s.id,T.ALL.filter(e=>s.packs.includes(e.pack)).length,new Set(T.choose(s.packs,20,'mix')).size])}}""")
+    print(r);ok(not r['kids'],'nothing for children in a surprise');ok(r['rep']==0,f"nothing twice in {r['games']} games");ok(r['easy']<1.3 and r['hard']>2.5,'easier and harder are what they say');ok(all(n>=30 for _,n,_ in r['sizes']),'every subject has thirty or more, but for one of a time of year');ok(all(min(v)>0 for k,v in r['levels'].items() if k!='kids'),'every subject has easy, middling and hard ones')
     # A subject on its own, played again and again: nothing comes back at any level while there are twenty that haven't been asked, and then the one from longest ago comes first. Among the last few some give away others, and wait for the next game
     r=x.evaluate("""()=>{const T=QZ.aloneTest,out=[];for(const s of T.SUBJECTS)for(const level of ['easy','mix','hard']){const from=s.only||s.packs,pool=T.ALL.filter(e=>T.inIt(e,from)),facts=new Set(),apart=pool.filter(e=>{if(e.kin.some(k=>facts.has(k)))return false;facts.add(e);return true}).length,seen={},had=new Set();localStorage.removeItem('quiz-solo-seen');let early=0,soonest=1e9;
       for(let g=0;had.size<pool.length&&g<90;g++){const l=T.choose(from,10,level),left=pool.filter(e=>!had.has(e.id)&&!e.kin.some(k=>had.has(k.id))).length;if(l.length!==Math.min(10,pool.length))out.push([s.id,level,'length',l.length]);const old=l.filter(i=>had.has(i)||T.BY.get(i).kin.some(k=>had.has(k.id)));if(left>=20)early+=old.length;for(const i of old)if(seen[i])soonest=Math.min(soonest,g+1-seen[i]);for(const i of l){had.add(i);seen[i]=g+1}localStorage.setItem('quiz-solo-seen',JSON.stringify(seen));if(left<10)break}
@@ -48,11 +48,21 @@ def questions(b):
       return l}""")
     for i in r:print('  ',i)
     ok(not r,'every question: right is right, wrong is wrong, nothing is nothing, and the answer isn’t sent with it');x.context.close()
+def seasons(b):
+    "A round of a time of year is the first of the subjects and of the ready-made rounds in its days, and in neither on the others"
+    x=page(b,'solo.html',390,844);x.wait_for_selector('.a-more');c=x.context
+    for day,there in(('2026-12-26',0),('2026-12-27',1),('2027-01-02',1),('2027-01-03',0)):
+        c.clock.set_system_time(day+'T12:00:00Z');x.goto('about:blank');x.goto(B+'solo.html');x.wait_for_selector('.a-more li');x.wait_for_timeout(400);l=x.locator('.a-more li [data-s]').evaluate_all('l=>l.map(e=>e.dataset.s)')
+        r=x.evaluate("()=>{const d=document.createElement('div');document.body.append(d);const p=QZ.library.pick(d,()=>{}),l=[...d.querySelectorAll('[data-pack]')].map(e=>e.dataset.pack);p.stop();d.remove();return l}")
+        ok(((l[0],r[0])==('newyear','newyear')) if there else 'newyear' not in l+r and len(l)>9 and len(r)>40,f"New Year on {day}: {'first in both lists' if there else 'in neither list'} ({l[0]}, {r[0]})")
+        if there:x.click('.a-more li [data-s=newyear]');x.wait_for_timeout(600);x.click('.a-step [type=submit]');x.wait_for_selector('.s-play h2');ok(x.evaluate("()=>QZ.aloneTest.game.ids.every(i=>QZ.aloneTest.BY.get(i).pack==='newyear')"),'and it can be played alone')
+    c.close()
 def offline(b):
     "Without a connection, once it has loaded and after closing it"
     x=page(b,'solo.html#play=today',390,844);x.wait_for_selector('.s-play h2');x.wait_for_timeout(2500);c=x.context;c.set_offline(True)
     for i in range(3):x.click('[data-a=skip]');x.wait_for_timeout(400)
     ok('4 of 10' in x.inner_text('.s-top'),'it goes on without a connection')
+    if engine.WEBKIT:engine.say(engine.NOLINE);return c.close()
     y=c.new_page();y.on('pageerror',lambda e:print('PAGE ERROR',e))
     try:y.goto(B+'solo.html#play=today');y.wait_for_timeout(1500);ok('4 of 10' in y.inner_text('.s-top'),'it opens without a connection and carries on')
     except Exception as e:ok(False,'it opens without a connection '+str(e)[:200])
@@ -169,6 +179,13 @@ def beaten(b):
     a.goto('about:blank');a.goto(link);a.wait_for_selector('.a-msg');ok('This one’s yours' in a.inner_text('.a-msg'),'your own challenge isn’t played against yourself')
     a.click('.a-msg .solid');a.wait_for_selector('.a-day')
     a.context.close();x.context.close();c=person(b,reply);c.wait_for_selector('[data-was]');c.click('[data-was]');c.wait_for_selector('.s-news');ok('You beat Ben' in c.inner_text('.s-news'),'on another device you say who you are');c.context.close()
+def kept(b):
+    "The name that a challenge goes from is seen before anything goes, and Change beside it asks for another"
+    a=person(b);a.set_viewport_size({'width':375,'height':553});a.wait_for_selector('.a-day');ids=a.evaluate("QZ.aloneTest.ALL.filter(e=>e.pack==='food').slice(0,5).map(e=>e.id)");game(a,ids)
+    for i in range(5):answer(a,True)
+    a.wait_for_timeout(1500);t=sent(a,'Test');ok('#b=' in t,'the first time it asks for a name, and goes');a.evaluate("navigator.clipboard.writeText('nothing')");a.reload();a.wait_for_selector('.s-acts button',timeout=20000);a.wait_for_timeout(1500);a.locator('.s-acts button',has_text='Challenge').click();a.wait_for_selector('.a-from');t=' '.join(a.inner_text('.a-from').split());a.screenshot(path='/tmp/alone-from.png');r=a.evaluate("()=>{const d=document.querySelector('.a-dlg'),q=d.getBoundingClientRect();return[q.top>=0&&q.bottom<=innerHeight&&q.left>=0&&q.right<=innerWidth,[...d.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44),document.activeElement.type]}")
+    ok(t=='From Test Change' and r==[True,True,'submit'] and a.evaluate('navigator.clipboard.readText()')=='nothing',f'the next time it says who it goes from, all of it in sight, and nothing has gone: {t} {r}');a.click('.a-from [data-other]');ok(a.input_value('.a-dlg input')=='Test','Change asks for another name, with this one there');a.fill('.a-dlg input','John');a.press('.a-dlg input','Enter');a.wait_for_timeout(400);link=a.evaluate('navigator.clipboard.readText()').split()[-1];x=person(b,link);x.wait_for_selector('[data-first]');ok('John has challenged you' in x.inner_text('.a-msg') and 'Test' not in x.inner_text('.a-msg'),'it goes with the new one');x.context.close()
+    a.reload();a.wait_for_selector('.s-acts button',timeout=20000);a.wait_for_timeout(1500);a.locator('.s-acts button',has_text='Challenge').click();a.wait_for_selector('.a-from');ok(a.inner_text('.a-from b')=='John','which is the one that is kept');a.evaluate("navigator.clipboard.writeText('nothing')");a.click('.a-dlg [type=submit]');a.wait_for_timeout(400);ok('#b=' in a.evaluate('navigator.clipboard.readText()'),'and one press sends it');a.context.close()
 def back(b):
     "Coming back: the row of days, what got away, remarks, spelling, nearness, going to a question and on, and the end of the time"
     x=person(b);x.wait_for_selector('.a-day');ok(x.locator('.a-been').count()==0 and x.locator('.a-rows').count()==0,'nothing about earlier days for somebody new')
@@ -183,13 +200,13 @@ def back(b):
     ok(far[0]<far[1]<far[2] and far[0]<12,'a near guess is drawn near and a far one far')
     game(x,ids[:2],secs=2);x.wait_for_selector('.s-band');ok(x.inner_text('.s-v')=='Out of time.' and x.locator('.s-time').is_hidden(),'it says when the time has gone, and the countdown goes too')
     x.evaluate("()=>{const d=n=>{const t=new Date();t.setDate(t.getDate()-n);return QZ.been.dayId(t)};localStorage.setItem('quiz-solo-me',JSON.stringify({days:{[d(1)]:8,[d(3)]:6.5},best:{},games:2}))}");x.goto(B);x.wait_for_selector('#ownplay');t=x.inner_text('.door.own');ok('You got 8 yesterday' in t and x.locator('.door.own .been li').count()==2,'the home page remembers yesterday');ok(x.evaluate("()=>[...document.querySelectorAll('#ownplay,#code,.make .big')].every(e=>e.getBoundingClientRect().bottom<=innerHeight)"),'with all three ways in still in sight')
-    x.goto(B+'solo.html');x.wait_for_selector('.a-been');ok(x.locator('.a-been .been li').count()==2 and 'Play' not in x.inner_text('.a-been'),'only the days that were played are in the row');x.click('.a-more li button');x.wait_for_selector('.a-step');ok('Children' in x.inner_text('.a-step') and x.evaluate("document.activeElement.innerText")=='Start','a subject asks how long and how hard, with Start ready');x.click('.a-step [data-x="5"]');x.keyboard.press('Enter') if False else x.click('.a-step .solid');x.wait_for_selector('.s-play h2');ok('of 5' in x.inner_text('.s-all'),'five of them');x.context.close()
+    x.goto(B+'solo.html');x.wait_for_selector('.a-been');ok(x.locator('.a-been .been li').count()==2 and 'Play' not in x.inner_text('.a-been'),'only the days that were played are in the row');x.click('.a-more li [data-s=kids]');x.wait_for_selector('.a-step');ok('Children' in x.inner_text('.a-step') and x.evaluate("document.activeElement.innerText")=='Start','a subject asks how long and how hard, with Start ready');x.click('.a-step [data-x="5"]');x.keyboard.press('Enter') if False else x.click('.a-step .solid');x.wait_for_selector('.s-play h2');ok('of 5' in x.inner_text('.s-all'),'five of them');x.context.close()
 with sync_playwright() as pw:
     b=engine.launch(pw);new=b.new_context
     # As it is while leagues and games with friends are off, whatever the local service says. tests/league.py has the other half
     def alone_(**k):c=new(**k);c.route('**/api/friends/door',lambda r:r.fulfill(json={'on':False}));return c
     b.new_context=alone_
-    for f in (questions,offline,countdown,player,remote,beaten,back):
+    for f in (questions,seasons,offline,countdown,player,remote,beaten,kept,back):
         if any(o in f.__name__ for o in only.split(',')):print('--',f.__name__);f(b)
     b.close()
 print('FAILED' if bad else 'all fine',bad);sys.exit(bool(bad))

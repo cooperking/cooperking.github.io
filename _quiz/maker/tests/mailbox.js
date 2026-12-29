@@ -1,0 +1,4 @@
+// A stand-in for Cloudflare's Email Sending, for posted.js and clocked.js: what a service has as env, with an EMAIL that a test can read and steer. Each email goes to MAILER_URL as {key, to, subject, text, name, from, replyTo}. The answer {ok: true} takes it, {error: CODE} is what Cloudflare would have thrown, and anything else is a failure without a code
+export const mailbox = env => Object.create(env, { EMAIL: { value: { async send({ to, from, replyTo, subject, text }) {
+  const r = await fetch(env.MAILER_URL, { method: 'POST', body: JSON.stringify({ key: env.MAILER_KEY, to, subject, text, name: from.name, from: from.email, replyTo }) }), o = await r.json(); if (!o.ok) throw Object.assign(new Error('It didn’t go'), o.error ? { code: o.error } : {}); return { messageId: 'test' };
+} } } });

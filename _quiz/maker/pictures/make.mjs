@@ -1,6 +1,6 @@
 // Draws every picture and writes the pack that asks about them: node maker/pictures/make.mjs. The countries need d3-geo, topojson-client and world-atlas from npm; ATLAS is the package.json of the folder that has them. LOOK=folder writes each picture there as well, with a list
 import fs from 'node:fs'; import { pictures, questions } from './lib.mjs';
-for (const f of (process.env.ONLY || 'countries flags signs puzzles series spot').split(' ')) await import(`./${f}.mjs`);
+for (const f of (process.env.ONLY || 'countries flags signs puzzles series spot stars').split(' ')) await import(`./${f}.mjs`);
 const site = new URL('../site/', import.meta.url), used = new Set([...JSON.stringify(questions).matchAll(/"(pic-[a-z0-9]+)"/g)].map(m => m[1])), l = Object.entries(pictures).filter(([id]) => used.has(id));
 const row = ({ in: in_, lv, age, f, ...q }) => JSON.stringify({ lv, ...(in_ ? { in: in_ } : {}), ...(age ? { age } : {}), ...(f ? { f } : {}), ...q });
 if (!process.env.ONLY) {

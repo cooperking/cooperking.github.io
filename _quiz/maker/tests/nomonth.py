@@ -36,7 +36,7 @@ with sync_playwright() as pw:
         code,key=newquiz(title='No room',me='Alex',plays=True,cams=False,after=1,how=False,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':True,'read':1,'think':600,'tell':3},rounds=[R('rnd00001','Rivers',1,[('What is the longest river in Wales?','Towy')],show='each')])
         c=b.new_context(viewport={'width':W,'height':H},is_mobile=True,has_touch=True,device_scale_factor=2);c.set_default_timeout(30000);c.route(re.compile('fonts.g(oogleapis|static)'),font);c.add_init_script("try{localStorage.setItem('quiz-who','x');localStorage.setItem('quiz-maker-mine',JSON.stringify([{code:%r,key:%r}]))}catch{}"%(code,key))
         x=c.new_page();x.on('pageerror',lambda e:ok(False,f'an error in the page: {e}'));x.route_web_socket(re.compile('.*'),link)
-        x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(900)
+        x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(900)
         # Start was pressed a moment before the month was used up
         x.evaluate("c=>sessionStorage.setItem('quiz-start-'+c,Date.now())",code)
         x.goto(B+'#'+code);x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.wait_for_timeout(300);x.tap('#in:visible')

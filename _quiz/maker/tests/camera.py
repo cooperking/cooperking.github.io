@@ -19,6 +19,6 @@ with sync_playwright() as p:
         x.click('#cam');x.wait_for_timeout(700);ok('off' in x.evaluate("document.querySelector('#cam').getAttribute('aria-label')"),'off again');x.click('#cam');x.wait_for_timeout(700)
         # Out without it, and in again
         x.evaluate("c=>localStorage.setItem('quiz-call-'+c,JSON.stringify({how:'listen'}))",code);x.reload();x.wait_for_timeout(1800);ok(v('#in') and 'camera' in x.inner_text('#in2') and v('#in2'),'coming back in offers the camera',x.inner_text('#join'))
-        x.click('#jc');x.wait_for_timeout(300);ok(v('#tname') and v('#in') and v('#in2'),'changing the name offers both',x.inner_text('#join'));x.fill('#tname','Jack%d'%w);x.click('#in');x.wait_for_timeout(2500);ok(x.evaluate("document.querySelector('#cam').getAttribute('aria-label')").startswith('Your camera is on'),'with a new name and the camera on');c.close()
+        x.click('#jmc' if v('#jmc') else '#jc');x.wait_for_timeout(300);ok(v('#tname') and v('#in') and v('#in2'),'changing the name offers both',x.inner_text('#join'));x.fill('#tname','Jack%d'%w);x.click('#in');x.wait_for_timeout(2500);ok(x.evaluate("document.querySelector('#cam').getAttribute('aria-label')").startswith('Your camera is on'),'with a new name and the camera on');c.close()
     b.close()
 print('all fine' if not bad else 'FAILED',bad);sys.exit(bool(bad))

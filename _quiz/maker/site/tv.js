@@ -51,9 +51,11 @@ function board(set,o={}){
 }
 // Three buttons for whole words
 const offers=()=>{const e=make('div','pad-offer');e.append(...[0,1,2].map(()=>key('word','','word')));for(const b of e.children)b.hidden=true;return e};
+// Words and hidden are only written where they are different: every page looks again at what has the highlight after each change
+const put_=(e,t)=>{if(e.textContent!==t)e.textContent=t},hide_=(e,on)=>{if(e.hidden!==on)e.hidden=on};
 // Puts the whole words that go with what is typed on their buttons
 function offer(e,v,names,on,only){
-  const l=on?words(v,names,3,only):[];e.querySelectorAll('.word').forEach((b,i)=>{const w=l[i];b.hidden=!w;if(w){b.textContent=w.t;b.dataset.from=w.from;b.title=w.t;b.classList.toggle('long',w.t.length>11)}});
+  const l=on?words(v,names,3,only):[];e.querySelectorAll('.word').forEach((b,i)=>{const w=l[i];hide_(b,!w);if(w){put_(b,w.t);b.dataset.from=w.from;b.title=w.t;b.classList.toggle('long',w.t.length>11)}});
 }
 // Keys that stay on a page, for one box that is always there: a code, or a name, where first names are offered
 function keys(i,done,press){
@@ -97,8 +99,8 @@ function start(){(at()?.value.trim()&&!now.unfinished?$q('[data-k=done]'):$q(FIG
 function show(){
   const i=at();if(!box||!i)return;const v=i.value,k=now.set,p=FIGURES[k]?.pick,c=p&&parts(v,k).p,b=$q('.pad-box b'),n=now.name?.()||first_()?.textContent||'',d=$q('[data-k=done]'),t=now.done?.(v.trim())||(v.trim()?'Done':'Skip');
   if(b.textContent!==v){b.textContent=v;$q('.pad-text').scrollLeft=1e6}if($q('input')!==document.activeElement||$q('input').value!==v)$q('input').value=v;
-  const [pre,,,post]=$q('.pad-text').children;pre.textContent=i.dataset.pre||'';post.textContent=i.dataset.post||'';const of=$q('.pad-of');if(of.textContent!==n)of.textContent=n;of.hidden=!n;
-  if(p)for(const x of $q('.pad-pick').children)x.setAttribute('aria-pressed',c?x.dataset.k===c:k==='year'&&x.dataset.k==='AD');if(d.textContent!==t)d.textContent=t;d.classList.toggle('none',!v.trim());
+  const [pre,,,post]=$q('.pad-text').children;put_(pre,i.dataset.pre||'');put_(post,i.dataset.post||'');const of=$q('.pad-of');put_(of,n);hide_(of,!n);
+  if(p)for(const x of $q('.pad-pick').children)x.setAttribute('aria-pressed',c?x.dataset.k===c:k==='year'&&x.dataset.k==='AD');put_(d,t);d.classList.toggle('none',!v.trim());
   if($q('.pad-offer'))offer($q('.pad-offer'),v,now.names?.()||[],k==='words');
 }
 // What has become of the answer: 'In', 'Sending' and so on, beside the box

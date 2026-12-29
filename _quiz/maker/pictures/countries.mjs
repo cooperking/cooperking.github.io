@@ -12,9 +12,9 @@ const which = (lv, c, a, o, n, more) => one(lv, big(c), say(c) + '.', 'Which cou
 const row = (lv, t, right, others, n, more) => four(lv, t, [right, ...others].map((c, i) => [small(c), NAMES[c] || c, say(c), !i]), n, more);
 const NAMES = { 'United States of America': 'United States' };
 
-which(1, 'Italy', 'Italy', null, 'The island at the toe of the boot is Sicily.');
+which(1, 'Italy', 'Italy / Italia', null, 'The island at the toe of the boot is Sicily.', { was: 456802 });
 which(1, 'United Kingdom', 'United Kingdom / UK / The UK / Britain / Great Britain / The United Kingdom', null, 'Shetland and the Hebrides have been left out, for which we’re sorry.', { f: 'ukshape' });
-which(1, 'Australia', 'Australia', null, 'The island at the bottom is Tasmania.');
+which(1, 'Australia', 'Australia / Oz / Aus', null, 'The island at the bottom is Tasmania.', { was: 404055 });
 which(1, 'Japan', 'Japan', null, 'The four big islands are Hokkaido, Honshu, Shikoku and Kyushu.');
 which(1, 'New Zealand', 'New Zealand / NZ', null, 'The two big islands are called the North Island and the South Island.');
 which(1, 'United States of America', 'United States', ['China', 'Canada', 'Brazil'], 'Alaska and Hawaii have been left out.');
@@ -24,6 +24,10 @@ which(1, 'Brazil', 'Brazil', ['Argentina', 'Australia', 'Nigeria'], 'It touches 
 which(2, 'Mexico', 'Mexico', ['Panama', 'Canada', 'Thailand'], 'The long finger on the left is called Baja California.');
 which(2, 'Denmark', 'Denmark', ['The Netherlands', 'Estonia', 'Greece'], 'The island on its own is Bornholm. Greenland is Danish as well, and fifty times as big as all of this.');
 which(2, 'Vietnam', 'Vietnam', ['Chile', 'Cambodia', 'Malaysia'], undefined, { age: 13 });
+which(2, 'Chile', 'Chile', ['Portugal', 'Vietnam', 'Norway'], 'It’s more than 4,000 kilometres from top to bottom.');
+which(2, 'Iceland', 'Iceland', ['Ireland', 'Cuba', 'Jamaica'], 'The claw at the top left is called the Westfjords.');
+which(2, 'Madagascar', 'Madagascar', ['Sri Lanka', 'Taiwan', 'Ireland'], 'It’s the fourth biggest island in the world.');
+which(2, 'Turkey', 'Turkey', ['Greece', 'Ukraine', 'Iran'], 'The small piece at the top left is in Europe, and the rest is in Asia.');
 which(3, 'Panama', 'Panama', ['Costa Rica', 'Cuba', 'Croatia'], 'The canal goes through it near the middle, from top to bottom.');
 which(3, 'Mongolia', 'Mongolia', ['Kazakhstan', 'Bolivia', 'Afghanistan'], 'It has two neighbours, Russia and China, and no coast.');
 one(3, big('South Africa'), 'A country with a point at the top right and a hole in it, near the right-hand side.', 'This is South Africa. The hole in it isn’t a lake, but another country. Which one?', 'Lesotho', ['Eswatini', 'Malawi', 'Rwanda'], 'It’s a kingdom in the mountains, with South Africa all the way round it.');
@@ -39,12 +43,17 @@ row(2, 'Which of these is Croatia?', 'Croatia', ['Austria', 'Denmark', 'Mexico']
 row(3, 'Which of these is Switzerland?', 'Switzerland', ['Austria', 'Czechia', 'Hungary'], 'None of the four has a coast.');
 row(3, 'Which of these is Laos?', 'Laos', ['Cambodia', 'Vietnam', 'Thailand'], 'It’s the only one of the four without a coast.');
 row(2, 'Three of these countries are islands. Which one isn’t?', 'Uruguay', ['Iceland', 'Madagascar', 'Sri Lanka'], 'Uruguay has Brazil on one side and Argentina on the other.');
+row(2, 'Three of these countries have a coast. Which one hasn’t?', 'Hungary', ['Greece', 'Vietnam', 'Portugal'], 'It has a very big lake instead, the Balaton.');
 
 const gone = (lv, id, a, o, alt, n, more) => one(lv, id, alt, 'One name is missing from this map. Which country is it?', a, o, n, more);
 gone(1, map('France', [2.4, 46.8], [['Spain', 'Spain', [-3.6, 40.2]], ['Italy', 'Italy', [11.6, 43.6]], ['Germany', 'Germany', [10.2, 51]]], [[-8, 38], [16, 53]]), 'France', ['Portugal', 'Belgium', 'Austria'], 'A map with Spain at the bottom left, Italy at the bottom right and Germany at the top right. The country with no name touches all three.');
 gone(1, map('Sweden', [15.2, 62], [['Norway', 'Norway', [7.5, 61]], ['Finland', 'Finland', [27, 63]]], [[0, 54], [34, 71]]), 'Sweden', ['Denmark', 'Iceland', 'Poland'], 'A map with Norway on the left and Finland on the right. The country with no name is between them.');
+gone(1, map('Portugal', [-8.1, 39.4], [['Spain', 'Spain', [-3.8, 40]], ['France', 'France', [2, 46.4]]], [[-15, 35], [7, 49]]), 'Portugal', ['Italy', 'Ireland', 'Greece'], 'A map with Spain in the middle and France at the top right. The country with no name is to the left of Spain, beside the sea.');
+gone(1, map('Germany', [10.2, 50.8], [['France', 'France', [3, 47]], ['Poland', 'Poland', [19.2, 52.2]], ['Austria', 'Austria', [14, 47.4]]], [[-2, 44], [25, 56]]), 'Germany', ['Spain', 'Sweden', 'Hungary'], 'A map with France at the bottom left, Poland at the right and Austria at the bottom. The country with no name touches all three.');
 gone(2, map('Netherlands', [5.8, 52.2], [['Belgium', 'Belgium', [4.8, 50.6]], ['Germany', 'Germany', [9.2, 51.4]], ['France', 'France', [2.9, 49.5]]], [[1.5, 49], [11, 54.2]]), 'The Netherlands', ['Denmark', 'Luxembourg', 'Switzerland'], 'A map with Belgium below and Germany to the right of the country with no name. The sea is above it and to the left.');
 gone(2, map('Austria', [14.4, 47.5], [['Germany', 'Germany', [11.2, 49.4]], ['Italy', 'Italy', [11.2, 45.2]], ['Hungary', 'Hungary', [19.4, 47.1]]], [[8, 43.5], [21, 51]]), 'Austria', ['Poland', 'Switzerland', 'Croatia'], 'A map with Germany above the country with no name, Italy below it and Hungary to the right.');
+gone(2, map('Belgium', [4.6, 50.7], [['France', 'France', [2.8, 48.9]], ['Germany', 'Germany', [9, 51.2]], ['Netherlands', 'The Netherlands', [5.6, 52.6]]], [[0, 48], [11.5, 54]]), 'Belgium', ['Denmark', 'Switzerland', 'Poland'], 'A map with France below the country with no name, the Netherlands above it and Germany to the right.');
+gone(2, map('Switzerland', [8.2, 46.8], [['France', 'France', [3.4, 46.8]], ['Germany', 'Germany', [10, 49.8]], ['Italy', 'Italy', [10.6, 44.4]], ['Austria', 'Austria', [14, 47.5]]], [[0, 43], [17, 51.5]]), 'Switzerland', ['Belgium', 'Slovakia', 'Denmark'], 'A map with France to the left of the country with no name, Germany above it, Italy below it and Austria to the right.');
 gone(2, map('Uruguay', [-56, -33], [['Argentina', 'Argentina', [-64.5, -33.5]], ['Brazil', 'Brazil', [-51.5, -27.2]]], [[-67, -38], [-46, -24.5]]), 'Uruguay', ['Bolivia', 'Chile', 'Colombia'], 'A map with Argentina on the left and Brazil at the top right. The country with no name is between them, beside the sea.');
 gone(2, map('Tanzania', [34.8, -6.4], [['Kenya', 'Kenya', [38, -0.4]], ['Mozambique', 'Mozambique', [37.6, -13.8]], ['Zambia', 'Zambia', [29.6, -12.6]]], [[24, -16], [46, 1.5]]), 'Tanzania', ['Nigeria', 'Ethiopia', 'Namibia'], 'A map with Kenya at the top right, Mozambique at the bottom and Zambia at the bottom left. The country with no name is in the middle, beside the sea.', 'Kilimanjaro is in it, just below the border with Kenya.', { age: 13 });
 gone(3, map('Cambodia', [105, 12.6], [['Thailand', 'Thailand', [101, 15.6]], ['Vietnam', 'Vietnam', [109.2, 13]], ['Laos', 'Laos', [105.2, 16.6]]], [[97, 6.5], [114, 18.5]]), 'Cambodia', ['Malaysia', 'Nepal', 'Myanmar'], 'A map with Thailand on the left, Laos above and Vietnam on the right. The country with no name is between them.');

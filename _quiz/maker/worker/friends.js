@@ -5,13 +5,17 @@ import './page.js';
 import '../site/games.js';
 import { honest } from './any.js';
 import * as Door from './door.js';
-import { telly, wait, show } from './telly.js';
+import { telly, wait, waits, show } from './telly.js';
 import * as Rooms from './rooms.js';
 import { Leagues, leagues, fresh, KEPT } from './league.js';
 import { Broken } from './broke.js';
 import { Month } from './month.js';
+import { Reports, fits as reports, low, MOST as REPORTS } from './reports.js';
 import { purse_ } from './ask.js';
 import { Files } from './files.js';
+import { News } from './news.js';
+import { mail } from './mail.js';
+import { Makers } from './makers.js';
 
 // ---- What it may cost. Every limit on these games is here
 // What the Workers Paid plan includes in a month: for Durable Objects gb-seconds, requests and rows written, for the Worker requests and milliseconds of processor time
@@ -71,7 +75,7 @@ export const wanted = b => { const g = typeof b?.quiz === 'string' && gameOf(b.q
 
 // ---- The month's allowance. A game takes the most it could use before it starts, and what it didn't use comes back when it has closed
 export class Purse extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); this.leagues = new Leagues(ctx.storage); this.broken = new Broken(ctx.storage); this.month = new Month(ctx.storage); this.files = new Files(ctx.storage); ctx.blockConcurrencyWhile(async () => { this.b = await ctx.storage.get('book') || { on: false, month: '', day: '', used: none(), today: 0, games: 0, gamesToday: 0, wrong: 0, rooms: {}, use: {}, salt: pick(LETTERS, 32) }; }); }
+  constructor(ctx, env) { super(ctx, env); this.leagues = new Leagues(ctx.storage); this.broken = new Broken(ctx.storage); this.month = new Month(ctx.storage); this.reports = new Reports(ctx.storage); this.files = new Files(ctx.storage); this.makers = new Makers(ctx.storage); this.post = new News(ctx.storage, () => this.stands(), async (to, subject, text) => (await mail(env, to, subject, text, true)).ok); ctx.blockConcurrencyWhile(async () => { this.b = await ctx.storage.get('book') || { on: false, month: '', day: '', used: none(), today: 0, games: 0, gamesToday: 0, wrong: 0, rooms: {}, use: {}, salt: pick(LETTERS, 32) }; }); }
   // The book as it is now. A new month or day starts from nothing, apart from the games that are still going: each of those counts in full. A clock that goes back changes nothing
   now() {
     const b = this.b; b.use ||= {}; delete b.who; const at = Date.now(), day = new Date(at).toISOString().slice(0, 10), month = day.slice(0, 7);
@@ -130,43 +134,77 @@ export class Purse extends DurableObject {
   // Leagues are under the same switch, and count what they cost by themselves. They are tidied once a night
   async league(b, who, ip) { if (!this.b.on) return { no: 'off', for: MIN }; return this.leagues.run(b, who, (await sha(this.b.salt + ip)).slice(0, 12)); }
   async leagueList() { return this.b.on ? this.leagues.list() : { no: 'off', for: MIN }; }
-  // One alarm for four jobs. Each has its turn, also when one before it fails, and a failure is passed on, so that the alarm comes again
-  async alarm() { let bad; for (const f of [() => this.leagues.tidy(), () => this.broken.tidy(), () => this.month.tidy(), async () => this.lapse(await this.switches()), () => this.passOn()]) try { await f(); } catch (e) { bad = e; } if (bad) throw bad; }
-  // ---- What the owner has turned off for everybody: cams (cameras and the call), chat (typed messages) and pics (photos and pictures that players send), each the time it was turned off, or null, and open: the time the owner let quizzes begin whatever the month has left. v counts the changes.
-  // 'q:' and a code: a quiz that is in use, at when it last said so, and v the change it has heard of
-  async switches() { return { cams: null, chat: null, pics: null, open: null, v: 0, at: 0, ...await this.ctx.storage.get('off') }; }
-  // A quiz says that it is in use, and hears how things are. For some hours it is told of every change. gbs: what it has used of the month since it last said so. full: why it can't begin now
-  async hears(code, gbs) {
-    const o = await this.switches(); await this.ctx.storage.put('q:' + code, { at: Date.now(), v: o.v }); if (gbs === undefined) return o;
-    try { const full = await this.month.add(gbs), now = await this.lapse(o); return { ...now, ...(full ? { full } : {}) }; } catch (e) { console.error(e); return o; }
+  // One alarm for all of these. Each has its turn, also when one before it fails, and a failure is passed on, so that the alarm comes again
+  async alarm() { let bad; for (const f of [() => this.leagues.tidy(), () => this.broken.tidy(), () => this.month.tidy(), () => this.reports.tidy(), async () => this.lapse(await this.switches()), () => this.passOn(), () => this.post.look()]) try { await f(); } catch (e) { bad = e; } if (bad) throw bad; }
+  // ---- What the owner has turned off for everybody: cams (cameras and the call), chat (typed messages) and pics (photos and pictures that players send), each the time it was turned off, or null, open: the time the owner let quizzes begin whatever the month has left, and asks: since when somebody new needs the owner's yes to cameras and messages (makers.js). v counts the changes.
+  // 'q:' and a code: a quiz that is in use, at when it last said so, v the change it has heard of, and q who made it
+  async switches() { return { cams: null, chat: null, pics: null, open: null, asks: null, v: 0, at: 0, ...await this.ctx.storage.get('off') }; }
+  // A quiz says that it is in use, and hears how things are. For some hours it is told of every change. gbs: what it has used of the month since it last said so. q: who made it, {by, at}. full: why it can't begin now
+  async hears(code, gbs, q) {
+    // salt: letters that the addresses of its screens are made into sums with, so that reports from one address can be counted (reports.js). They change every day, so that a sum says nothing later on
+    const o = await this.switches(), salt = (await sha(this.b.salt + 'report' + new Date().toISOString().slice(0, 10))).slice(0, 24); await this.ctx.storage.put('q:' + code, { at: Date.now(), v: o.v, ...(q ? { q } : {}) }); if (gbs === undefined) return { ...await this.forQuiz(o, q), salt };
+    try { const full = await this.month.add(gbs), now = await this.lapse(o); if (full && !now.open) await this.post.full().catch(e => console.error(e)); return { ...await this.forQuiz(now, q), salt, ...(full ? { full } : {}) }; } catch (e) { console.error(e); return { ...await this.forQuiz(o, q), salt }; }
   }
   // What the owner has let go past the month's limit ends by itself (over() in month.js). Gives how things are after that. The other quizzes hear of it from the alarm, so that nobody waits for them
   async lapse(o) {
     if (!o.open) return o; const s = this.ctx.storage, was = await s.get('lifted'), { over, top } = await this.month.over(o.open, was); if (!over) { if (top !== (was?.open === o.open ? was.top : 0)) await s.put('lifted', { open: o.open, top }); return o; }
     await s.delete('lifted'); const now = Date.now(), at = await s.getAlarm(), n = { ...o, open: null, v: o.v + 1, at: now }; await s.put('off', n); if (!at || at > now + 1000) await s.setAlarm(now + 1000); return n;
   }
-  // Files (files.js): what a quiz or a group has, one that has been deleted, what hasn't been counted, and the sums for the owner's page
+  // How things are for one quiz. mine: why it has no cameras and messages of its own, 'asked' or 'no'
+  async forQuiz(o, q) { const mine = await this.makers.quiz(q, o.asks); return mine ? { ...o, mine } : o; }
+  // Whoever makes quizzes: what one may, asking for a yes, the owner's answer, and everybody's entries. Quizzes in use hear of an answer at once. That somebody has asked is only told to theirs, and nobody waits for that
+  async mayOf(no) { return this.makers.of(no, (await this.switches()).asks); }
+  async askYes(no, t) {
+    const o = await this.switches(), was = await this.makers.of(no, o.asks), may = await this.makers.ask(no, t, o.asks); if (may === was) return may;
+    this.ctx.waitUntil(Promise.all([...await this.ctx.storage.list({ prefix: 'q:' })].filter(([, x]) => x.q?.by === no && Date.now() - x.at < HEARS).slice(0, 50).map(async ([k, x]) => { let t; try { await Promise.race([this.env.QUIZ.get(this.env.QUIZ.idFromName(k.slice(2))).turned(await this.forQuiz(o, x.q)), new Promise(r => { t = setTimeout(r, 4000); })]); } catch {} clearTimeout(t); }))); return may;
+  }
+  async allow(no, yes) { if (await this.makers.say(no, yes)) await this.changed(); }
+  // Whether this address is the owner's: the one where the owner hears by email, or did until that was stopped. Only the owner's key puts it in. Somebody the owner has invited has the yes (Desk, chosen()), and whether an earlier no stands in the way
+  async owns(email) { const { own } = await this.post.owner(); return !!own && own === email; }
+  async give(no) { if (await this.makers.give(no)) await this.changed(); }
+  async barred(no) { return this.makers.barred(no); }
+  // The same person under another number: a yes goes along, and never over a no
+  async pass(from, to) { if (await this.makers.has(from)) await this.give(to); }
+  async mays() { return { asks: (await this.switches()).asks, l: Object.fromEntries(await this.makers.read()) }; }
+  // From this day on somebody new has to ask. l: the numbers of those who get the yes by that, who make quizzes today. Ended and begun again it goes by the same day, and l are those who made their first quiz in between (askDay)
+  async askDay() { const o = await this.switches(); return { asks: o.asks, ended: o.first ? o.ended || 0 : 0 }; }
+  async askFrom(on, l = []) { const o = await this.switches(), yes = on && !o.asks ? await this.makers.all(l) : 0; if (!!o.asks === on) return { asks: o.asks, yes, waiting: await this.passOn() }; if (on) o.asks = o.first ||= Date.now(); else { o.asks = null; o.ended = Date.now(); } return { asks: o.asks, yes, waiting: await this.changed(o) }; }
+  // How many would have the yes by that, now. None while it is so
+  async wouldAsk(l) { const o = await this.switches(); return { asks: o.asks, yes: o.asks ? 0 : (await this.makers.without(l)).length }; }
+  // Somebody's address has gone. What they wrote when they asked goes too, and an answer stays, for the quizzes they made
+  async goneFor(no) { await this.makers.gone(no); }
+  // Something has changed that quizzes have to hear of. Gives how many haven't yet
+  async changed(o) { o ||= await this.switches(); o.v++; o.at = Date.now(); await this.ctx.storage.put('off', o); return this.passOn(); }
+  // Files (files.js): what a quiz or a group has, one that has been deleted, whether there is room for more, what hasn't been counted, and the sums for the owner's page
   async filed(k, o) { await this.files.say(k, o); }
   async unfiled(k) { await this.files.gone(k); }
+  async roomFor(k, own, by, q) { const { asks } = await this.switches(); return this.files.room(k, own, by, by ? await this.makers.of(by, asks) === 'yes' : true, !await this.makers.quiz(q, asks)); }
   async uncounted(codes, since) { return this.files.missing(codes, since); }
   async filesNow() { return this.files.owner(); }
+  // What the owner is told by email, and where. to: an address, or '' to take it out
+  async news(to) { return typeof to === 'string' ? this.post.set(to) : this.post.owner(); }
+  async stands() { const m = await this.ofMonth(), f = await this.files.owner(); this.now(); return { used: m.used, until: m.until, open: m.open, files: f.own, games: this.no()?.no === 'month', video: { gb: this.sent(), stop: videoGB(this.env) * STOP, end: videoGB(this.env) * END } }; }
   // For the owner's page: what quizzes have used of the month, and whether they may begin whatever is left
   async ofMonth(on) { if (typeof on === 'boolean') await this.turn({ open: on }); return { ...await this.month.owner(), open: (await this.lapse(await this.switches())).open }; }
   // From the owner's page: true turns one off, false on again. waiting: how many quizzes haven't heard of it yet
   async turn(m) {
     const o = await this.switches(), was = JSON.stringify(o); for (const k of ['cams', 'chat', 'pics', 'open']) if (typeof m?.[k] === 'boolean') o[k] = m[k] ? o[k] || Date.now() : null;
-    if (JSON.stringify(o) !== was) { o.v++; o.at = Date.now(); await this.ctx.storage.put('off', o); } return { cams: o.cams, chat: o.chat, pics: o.pics, waiting: await this.passOn() };
+    if (JSON.stringify(o) !== was) { o.v++; o.at = Date.now(); await this.ctx.storage.put('off', o); } return { cams: o.cams, chat: o.chat, pics: o.pics, asks: o.asks, waiting: await this.passOn() };
   }
   // Tells the quizzes that haven't heard of the last change, many at a time, and again after twenty seconds those that didn't answer, for an hour. Gives how many are left
   async passOn() {
     const s = this.ctx.storage, o = await this.switches(), now = Date.now(), old = [], l = []; for (const [k, x] of await s.list({ prefix: 'q:' })) if (now - x.at > HEARS) old.push(k); else if (x.v !== o.v) l.push([k, x]);
     for (let i = 0; i < old.length; i += 100) await s.delete(old.slice(i, i + 100)); if (!l.length || now - o.at > HOUR) return l.length; let left = l.length;
     for (let i = 0; i < Math.min(l.length, 900); i += 60) {
-      const done = {}; await Promise.all(l.slice(i, i + 60).map(async ([k, x]) => { let t; try { if (await Promise.race([this.env.QUIZ.get(this.env.QUIZ.idFromName(k.slice(2))).turned(o), new Promise(r => { t = setTimeout(r, 4000); })])) done[k] = { ...x, v: o.v }; } catch {} clearTimeout(t); }));
+      const done = {}; await Promise.all(l.slice(i, i + 60).map(async ([k, x]) => { let t; try { if (await Promise.race([this.env.QUIZ.get(this.env.QUIZ.idFromName(k.slice(2))).turned(await this.forQuiz(o, x.q)), new Promise(r => { t = setTimeout(r, 4000); })])) done[k] = { ...x, v: o.v }; } catch {} clearTimeout(t); }));
       if (Object.keys(done).length) { await s.put(done); left -= Object.keys(done).length; }
     }
     if (left) { const at = await s.getAlarm(); if (!at || at > now + 20000) await s.setAlarm(now + 20000); } return left;
   }
+  // What players have reported (reports.js)
+  async report(o, a, pic) { const k = 'rep:' + o.id, had = await this.ctx.storage.get(k), is = await this.reports.add(o, a, pic); if (!had && await this.ctx.storage.get(k)) await this.post.reported().catch(e => console.error(e)); return is; }
+  async reportsNow(done) { if (done) await this.reports.done(done); return this.reports.list(); }
+  async reportPic(id) { return this.reports.pic(id); }
   // What pages say when something in them has broken, and the list of it for the owner
   async breaks(o) { return this.broken.add(o); }
   async breakages() { return this.broken.list(); }
@@ -330,6 +368,7 @@ export class Room extends DurableObject {
   }
 
   // A television's first page is sent a quiz to show (telly.js)
+  waits() { return waits(this.ctx); }
   show(quiz, by) { return show(this.ctx, quiz, by); }
   // For rooms.js
   calledBy(a) { return this.team(a.team)?.n || ''; }
@@ -410,6 +449,7 @@ export class Room extends DurableObject {
     // There is no call in these games, whatever a page asks for
     if (m.rtc) return void ws.send(J({ rtc: { re: m.rtc.n, error: 'off' } }));
     if (m.door && typeof m.door === 'object') return void this.keeper(a, m.door);
+    if (m.report) return void this.report(ws, a, m.report).catch(e => console.error(e));
     if (m.join && typeof m.join === 'object') return void this.join(ws, a, m.join);
     if (m.ans && typeof m.ans === 'object') return void this.answer(ws, a, m.ans);
     // The questions this device has had, once
@@ -445,6 +485,23 @@ export class Room extends DurableObject {
     if (g.phase !== 'play') return; const by = this.team(id)?.n || g.by; if (Array.isArray(f.join) && at(f.p)) return void this.pair(f.join); if (Number.isInteger(f.right) && at(f.p)) return void this.right(f.right);
     if (at(f.skip)) { const x = this.asking(); if (!x && !this.out_()) return; if (x) { this.met(this.z[x.i]); while (g.plan[g.p][0] !== 'told') g.p++; this.tell({ game: { say: `${by} skipped that one` } }); } return void this.on(); }
     if (f.stop) { this.keep(); while (g.plan[g.p + 1][0] !== 'win') g.p++; this.tell({ game: { say: `${by} has stopped the game` } }); this.on(); }
+  }
+  // ---- Reports (reports.js): of a name, or of words that somebody in this game wrote. Nobody runs a game, so the owner alone hears of it, and never from whom it came. What it is about is taken from here and never from the page. 'rep' in g: {a device: what it has reported}
+  async report(ws, a, m) {
+    const g = this.g, o = reports(m, (t, n) => String(t || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n), ['name', 'words']), say = x => { try { ws.send(J({ reported: { k: m.k, id: m.id, ...x } })); } catch {} }, x = o && this.team(a.team) && (o.k === 'name' ? this.called(o.of) : this.saidBy(o.of)); if (!x) return say({ no: 'gone' });
+    const by = g.rep ||= {}, had = by[a.dev] || [], key = o.k + ' ' + low(o.of); if (had.includes(key)) return say({ ok: 1 }); if (had.length >= REPORTS.device || Object.values(by).flat().length >= REPORTS.game) return say({ no: 'fast' });
+    // It counts as sent before it is, so that the same one pressed twice is one. When the purse can't be reached the page hears nothing, and offers to send it again
+    by[a.dev] = [...had, key]; this.new_.add('g'); this.u.rows += 6; let is = ''; try { is = await this.env.PURSE.get(this.env.PURSE.idFromName('purse')).report({ id: Date.now().toString(36) + pick(LETTERS, 8), code: g.code, title: `A game with friends: ${gameOf(g.want.quiz).name}`, ...o, ...x, of: x.t, own: 'game', at: Date.now() }, 'game ' + g.code); } catch (e) { console.error(e); }
+    if (is === 'ok') return say({ ok: 1 }); by[a.dev] = by[a.dev].filter(k => k !== key); if (this.g === g) { this.new_.add('g'); this.save(); } if (is === 'fast') say({ no: 'fast' });
+  }
+  called(of) { const t = this.g.teams.find(t => low(t.n) === low(of)); return t ? { n: t.n, t: t.n } : null; }
+  // Somebody's words, once everybody has seen them: in a question that has got as far as choosing or its answer, or among what is kept for the end. n: everybody who wrote them. A page has some of them cut short
+  saidBy(of) {
+    const g = this.g, QZ = this.QZ, like = t => String(t || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || low(t), x = like(of), is = t => { const y = t && like(t); return !!y && (y === x || x.length > 40 && y.startsWith(x.replace(/ ?\S*$/, ''))); };
+    for (const i of new Set((g.plan || []).slice(0, g.p + 1).filter(([k]) => k === 'vote' || k === 'told').map(([, i]) => i).reverse())) {
+      const q = this.z[i]; if (!q) continue; const d = q.y ? safe(() => QZ.ask(q, QZ.stages(q), `${g.code}/${this.rid()}/${i}`).d, {}) : {}, said = e => (q.y ? safe(() => QZ.kindOf(q).text(d, e.v), '') : '') || e.v, l = this.entries(i).filter(e => is(e.v) || is(said(e))); if (l.length) return { n: l.map(e => e.n).join(', '), t: String(said(l[0])).slice(0, 300) };
+    }
+    const b = g.best?.find(x => is(x.t)); return b ? { n: b.n.join(', '), t: b.t } : null;
   }
   enough() { const { need, n } = this.pressing(); return n >= need && this.out_() && !this.held_() && !this.g.paused; }
   is(t, o) { const g = this.g; if (Number.isInteger(o.u) && o.u >= 0 && o.u < 3) o.u ? t.u = o.u : delete t.u; if (typeof o.y === 'boolean') { o.y ? t.y = 1 : delete t.y; this.fresh_ = null; } this.new_.add('g'); this.tell({ teams: this.folk() }); this.news(); }

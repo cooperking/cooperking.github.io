@@ -104,7 +104,7 @@ details.sec+details.sec{margin-top:12px}
 @media(max-width:760px){.kx .y-rows li{gap:5px}.kx .y-rows li>input.y-brief{flex:0 1 5.500em}.kx .y-rows li>input{padding:9px 9px}@supports selector(:has(*)){.q .in .kx{margin-left:-38px;padding:12px 10px}.q:has(.kx)>button.grip::after{display:none}.q .in:has(.kx)~.t{margin-left:-40px}}}
 
 /* Inside the controls, while the quiz runs */
-.inrun :is(#home,#run,#codes,#side2,#rehearse,#stand){display:none!important}[data-at=front] :is(#bar #run,#bar #codes){display:none}
+.inrun :is(#home,#run,#codes,#side2,#rehearse,#stand,.privacy){display:none!important}.privacy{margin-top:34px}.privacy a{display:inline-flex;align-items:center;min-height:46px;color:var(--blue);font-weight:700;font-size:17px;text-underline-offset:4px}[data-at=front] :is(#bar #run,#bar #codes){display:none}
 
 /* Rules, setting up, and choosing from other quizzes */
 .mr_{margin-top:12px}.mr_>summary{cursor:pointer;min-height:44px;padding:8px 0}.mr_>summary .hint{display:block}.mr_>summary b{font-size:18px}

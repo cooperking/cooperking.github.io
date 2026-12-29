@@ -1,0 +1,108 @@
+name: Griffquiz, by itself
+run-name: ${{ (github.event_name == 'schedule' && github.event.schedule != '38 5 * * *' && github.event.schedule != '52 1 * * 1' || inputs.what == 'fail') && 'Griffquiz, a trial of the mail' || 'Griffquiz, by itself' }}
+# Goes on testing Griffquiz while nobody works on it. It belongs in .github/workflows of the public repository, and is started by GitHub's own clock.
+# Every morning: a look at griffquiz.com that only reads. Every Monday as well: every test there is, on what is live, against a copy of the service that runs beside it. A test counts as red when it is red three times running.
+# When something isn't right the last job fails, and GitHub sends mail about it to whoever last changed the times below. Once a week at the most: after such a mail the next ones keep quiet for six and a half days, and say on their own page what they found.
+on:
+  schedule:
+    - cron: "38 5 * * *"
+    - cron: "52 1 * * 1"
+    # Any other time is a trial: it fails on purpose, once, to see that the mail of a run by the clock arrives. It doesn't count as that week's mail. The day and the month are set to the next day as this file is put in place: minute hour day month *
+    - cron: "23 8 30 12 *"
+  workflow_dispatch:
+    inputs:
+      what:
+        description: "look, all, or fail: fails on purpose. That mail goes to whoever started it, and the mail of a run by the clock to whoever last changed the times"
+        type: choice
+        options: [look, all, fail]
+        default: look
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: griffquiz-by-itself-${{ github.event.schedule || inputs.what }}
+jobs:
+  look:
+    name: A look at griffquiz.com
+    if: github.event.schedule == '38 5 * * *' || inputs.what == 'look'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look
+        run: mkdir red; python3 _quiz/maker/tests/ground/look.py | tee look.txt; [ "${PIPESTATUS[0]}" = 0 ] || { echo "The look at griffquiz.com:"; tail -20 look.txt; } > red/look.txt; [ -s red/look.txt ] || rm -f red/look.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: red-look
+          path: red
+          if-no-files-found: ignore
+  list:
+    name: Which tests there are
+    if: github.event.schedule == '52 1 * * 1' || inputs.what == 'all'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      tests: ${{ steps.all.outputs.tests }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: all
+        run: echo "tests=$(python3 _quiz/maker/team/check.py --names)" >> "$GITHUB_OUTPUT"
+  test:
+    name: ${{ matrix.test }}
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        test: ${{ fromJSON(needs.list.outputs.tests) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Lay out the ground
+        run: cp -R _quiz/maker /tmp/old && bash _quiz/maker/tests/ground/ground.sh _quiz/maker /tmp/old
+      - name: Test, three times at the most
+        env:
+          TEST: ${{ matrix.test }}
+        run: |
+          mkdir red
+          for n in 1 2 3; do echo "== $TEST, time $n"; bash _quiz/maker/tests/ground/one.sh "$TEST" 2>&1 | tee said.txt; [ "${PIPESTATUS[0]}" != 0 ] || exit 0; done
+          { echo "$TEST, three times out of three:"; grep -E '^ *(NO|FAILED|NOT RIGHT|[A-Za-z.]*Error)' said.txt | cut -c1-300 | head -6; } > red/test.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: red-${{ strategy.job-index }}
+          path: red
+          if-no-files-found: ignore
+  what:
+    name: What was found
+    needs: [look, list, test]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      mail: ${{ steps.found.outputs.mail }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: red-*
+          path: found
+      - id: found
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENDED: ${{ join(needs.*.result, ' ') }}
+          PURPOSE: ${{ (github.event_name == 'schedule' && github.event.schedule != '38 5 * * *' && github.event.schedule != '52 1 * * 1') && 'trial' || inputs.what }}
+        run: bash _quiz/maker/tests/ground/found.sh found
+  mail:
+    name: "Griffquiz needs looking at: show this page to Claude"
+    needs: what
+    if: always() && needs.what.outputs.mail != 'no'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "What was found is on this run's own page, under What was found."; exit 1

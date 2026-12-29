@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c99bbe6952'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='ac83b5eefb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c99bbe6952'));
+if(q===l.search)l.replace(to('ac83b5eefb'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Several screens of a quiz in one room: this screen's part (worker/rooms.js has the service's). In a room one screen plays the sound, a television wherever there is one, and the others are quiet, so that nothing is heard twice.
@@ -57,6 +57,8 @@ window.quizRoom=p=>{
     if(o){if(ticked??o.on){const mic=opens()?{m:'free'}:{};if(mic.m)view={i:o.i,s:[],on:[],n:0,m:{id:0},me:0};mine={...mine,i:o.i,by:mine.by||o.by,had:1};save();say({...mic,...(o.with?{with:1}:{})});setTimeout(()=>isMic()?heard():quietly(),1200)}else if(o.on||ticked===false){mine={out:1};save()}}
     apply();
   }
+  // told: when this phone has said who is in the room with it. What comes after that waits until it can have been read
+  let told=0;const READ=6000;
   // Says what being the room's microphone does
   const heard=()=>p.say(`This ${THIS} is the room’s microphone. The others’ voices come from it, so that nobody hears an echo`,'Turn it off',talk);
   // The link is new: the service hears again what this screen is
@@ -64,11 +66,11 @@ window.quizRoom=p=>{
   // ---- The microphone of the room
   function talk(){const on=isMic();if(!inside())return;say({m:on?0:1})}
   function hears(v){
-    const was=view,mic=isMic();if(!mine.i){if(!v.s.some(x=>x.id===v.me))return;mine={i:v.i,s:1,by:'with',had:1};save();setTimeout(()=>p.say(`${v.w.length?some(v.w):'Somebody'} ${v.w.length>1?'are':'is'} in the room with you. This ${THIS} plays the sound, and theirs is quiet`),300)}
+    const was=view,mic=isMic();if(!mine.i){if(!v.s.some(x=>x.id===v.me))return;mine={i:v.i,s:1,by:'with',had:1};save();told=Date.now()+300;setTimeout(()=>p.say(`${v.w.length?some(v.w):'Somebody'} ${v.w.length>1?'are':'is'} in the room with you. This ${THIS} plays the sound, and theirs is quiet`),300)}
     view=v;if(v.i!==mine.i)return;for(const i of v.on)met.add(i);if(!p.tv&&!!mine.mic!==isMic()){mine={...mine,mic:isMic()?1:undefined};save()}const s=v.s.some(x=>x.id===v.me);if(!p.tv&&!!mine.s!==s){const lost=mine.s;mine={...mine,s:s?1:undefined};save();if(lost&&v.s.length)setTimeout(quietly,300)}
     // A phone that plays the sound is the microphone as well when it has one
     if(mine.s&&!p.tv&&!v.m&&p.call()?.mic)say({m:'free'});apply();
-    if(isMic()&&!mic&&was)heard();else if(mic&&!isMic()&&v.m&&was)p.say(`${v.m.n||'Another'}${v.m.n?'’s':''} phone is the room’s microphone now`);else if(mic&&!isMic()&&was)p.say('The room’s microphone is off');
+    if(isMic()&&!mic&&was){const ms=told+READ-Date.now();ms>0?setTimeout(()=>{if(isMic())heard()},ms):heard()}else if(mic&&!isMic()&&v.m&&was)p.say(`${v.m.n||'Another'}${v.m.n?'’s':''} phone is the room’s microphone now`);else if(mic&&!isMic()&&was)p.say('The room’s microphone is off');
     // Nothing plays the sound: the television has been turned off, or the phone that did has gone
     clearTimeout(gone);if(!p.tv&&!v.s.length)gone=setTimeout(()=>{if(view&&!view.s.length&&p.joined())button()},8000);
   }

@@ -27,7 +27,7 @@ def play(b,W,H,KB,cam,least):
     def on():x.tap('#auto [data-do=skip]');x.wait_for_timeout(1700)
     def types(t,name,high):
         f=x.locator('#sheet input[data-r]:visible').first;f.tap();x.wait_for_timeout(900);x.keyboard.type('Wal',delay=60);x.wait_for_timeout(300);look(t+', while typing',name+'-typing',high);x.evaluate('__away()');x.wait_for_timeout(600)
-    x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(500);x.tap('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.evaluate('__away()');x.wait_for_timeout(500);x.tap('#in:visible',force=True);x.wait_for_selector('#sheet input[data-r]:visible');x.wait_for_timeout(2200)
+    x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(500);x.tap('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.evaluate('__away()');x.wait_for_timeout(500);x.tap('#in:visible',force=True);x.wait_for_selector('#sheet input[data-r]:visible');x.wait_for_timeout(2200)
     def to(js,n=8):
         for _ in range(n):
             if x.evaluate(js):x.wait_for_timeout(900);return

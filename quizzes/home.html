@@ -1,10 +1,63 @@
 <!DOCTYPE html>
-<html lang="en-GB"><head><meta charset="utf-8">
+<html lang="en-GB"><head><meta charset="utf-8"><script>(function () {
+try {
+var w = window, d = document, l = location, n = navigator, V = 'ac83b5eefb', here = /^(localhost|127\.)/.test(l.hostname), page = (/([^\/]*?)(\.html)?$/.exec(l.pathname) || [])[1] || 'index', gone = false, cut = false, blank = 0, had = {};
+if (page === 'owner' || n.webdriver && !here) return;
+var KINDS = /^(Error|TypeError|ReferenceError|RangeError|SyntaxError|URIError|EvalError|AggregateError|DataCloneError|DataError|EncodingError|HierarchyRequestError|IndexSizeError|InvalidAccessError|InvalidCharacterError|InvalidStateError|NotFoundError|NotSupportedError|OperationError|QuotaExceededError|SecurityError|UnknownError)$/;
+var LOST = /fetch|load failed|network|connection|cancell?ed|offline|internet|timed? ?out|aborted|interrupted|access control|importing a module|dynamically imported/i, REFUSED = /^(AbortError|NotAllowedError|NotReadableError|OverconstrainedError|NetworkError|TimeoutError)$/, THEIRS = /-extension:|webkit\.messageHandlers|_AutofillCallback|__firefox__|zaloJSV2|JavaBridge|Java object is gone|ResizeObserver loop/i;
+var api = function () { var a = w.QUIZ_API || 'https://quiz-maker.cooperking.workers.dev'; return here && !/^https?:\/\/(localhost|127\.)/.test(a) ? '' : a; };
+var place = function (t, line, col) {
+var a = l.protocol + '//' + l.host + '/', m; t = String(t || ''); if (t.indexOf(a) !== 0 || (/[?&]v=(\w+)/.exec(t) || [0, V])[1] !== V) return '';
+m = /^([^?#]*\/)?([^\/?#]*)/.exec(t.slice(a.length)); m = m && m[2] || 'index.html'; return /^[a-z][a-z-]{0,17}\.(js|html)$/.test(m) && +line > (/html$/.test(m) ? 1 : 0) ? m + ':' + +line + ':' + (+col || 0) : '';
+};
+var stack = function (e) { var s = String(e && e.stack || '').split('\n'), i, m, p; for (i = 0; i < s.length; i++) { m = /(https?:\/\/.*?):(\d+):(\d+)\)?\s*$/.exec(s[i]); p = m && place(m[1], m[2], m[3]); if (p) return p; } return ''; };
+var kind = function (e) { return e && e.name && KINDS.test(e.name) ? e.name : 'other'; };
+var browser = function () {
+var u = n.userAgent || '', at = function (r) { var m = r.exec(u); return m && m[1].slice(0, 3); }, os = /iPhone|iPod/.test(u) ? 'iphone' : /iPad/.test(u) || /Macintosh/.test(u) && n.maxTouchPoints > 1 ? 'ipad' : /QUIZTV|GRIFFLIXTV|\bAFT[A-Z0-9]/.test(u) ? 'fire' : /Android TV|Google ?TV|BRAVIA|SMART-TV|SmartTV|Tizen|Web0S|CrKey|HbbTV/i.test(u) ? 'tv' : /Android/.test(u) ? 'android' : /Macintosh/.test(u) ? 'mac' : /Windows/.test(u) ? 'windows' : /Linux|CrOS/.test(u) ? 'linux' : 'other';
+var L = [['edge', /Edg\w*\/(\d+)/], ['samsung', /SamsungBrowser\/(\d+)/], ['silk', /Silk\/(\d+)/], ['opera', /OPR\/(\d+)/], ['firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['webview', /; wv\).*Chrome\/(\d+)/], ['chrome', /(?:Chrome|CriOS)\/(\d+)/], ['safari', /Version\/(\d+).*Safari/]], i, v; for (i = 0; i < L.length; i++) if (v = at(L[i][1])) return os + ' ' + L[i][0] + ' ' + v; return os + ' other 0';
+};
+var may = function (k) {
+var o = null, day = new Date().toISOString().slice(0, 10), p = page + ' ', i, c = 0; if (had[k]) return false; had[k] = 1; try { o = JSON.parse(localStorage.getItem('quiz-fault')); } catch (e) {} if (!o || o.d !== day || !(o.l instanceof Array)) o = { d: day, l: [] };
+for (i = 0; i < o.l.length; i++) { if (o.l[i] === p + k) return false; if (o.l[i].indexOf(p) === 0) c++; } if (c >= 5) return false; o.l.push(p + k); try { localStorage.setItem('quiz-fault', JSON.stringify(o)); } catch (e) {} c = 0; for (i in had) c++; return c <= 5;
+};
+var say = function (o) {
+try {
+var a = api(), r = d.getElementById('root'), y = r && r.querySelector('[class^="y-"],[class*=" y-"]'), b = d.body, vv = w.visualViewport, t = function (x) { return Math.max(1, Math.min(999, Math.floor(x / 10))) + '0'; }; if (!a || gone || cut || w.quizKept || n.onLine === false || !may([o.what, o.kind, o.at].join(' '))) return;
+o.page = page; o.v = V; o.dev = browser(); o.size = t(w.innerWidth) + 'x' + t(w.innerHeight); o.cam = b && b.classList.contains('cams') ? 1 : 0; o.keys = vv && w.innerHeight - vv.height > 120 || b && b.classList.contains('kb') ? 1 : 0; y = y && /(?:^|\s)y-([a-z]{1,12})(?:\s|$)/.exec(y.getAttribute('class')); if (y) o.screen = 'q/' + y[1];
+a += '/api/broke'; o = JSON.stringify(o); if (!(n.sendBeacon && n.sendBeacon(a, o))) { var q = new XMLHttpRequest(); q.open('POST', a); q.onerror = null; q.send(o); }
+} catch (e) {}
+};
+addEventListener('error', function (e) {
+try {
+if (e.target && e.target !== w) { if (e.target.tagName === 'SCRIPT' && place(e.target.src, 2)) cut = true; return; }
+var x = e.error, at = place(e.filename, e.lineno, e.colno); if (!at || THEIRS.test(e.message + ' ' + (x && x.stack || '')) || x && REFUSED.test(x.name)) return; say({ what: 'crash', kind: x ? kind(x) : (/(\w+Error)\b/.exec(e.message) || [])[1] && KINDS.test(RegExp.$1) ? RegExp.$1 : 'other', at: at });
+} catch (e) {}
+}, true);
+addEventListener('unhandledrejection', function (e) {
+try { var x = e.reason, at = x && typeof x === 'object' && stack(x); if (!at || REFUSED.test(x.name) || x.name === 'SyntaxError' || LOST.test(x.message) || THEIRS.test(x.message + ' ' + x.stack)) return; say({ what: 'crash', kind: kind(x), at: at }); } catch (e) {}
+});
+addEventListener('pagehide', function () { gone = true; }); addEventListener('pageshow', function () { gone = false; blank = 0; }); d.addEventListener('visibilitychange', function () { blank = 0; });
+var FOOT = { faces: 1, strip: 1, tray: 1, menu: 1, clock: 1, floats: 1 }, readable = function () {
+var f = w.frameElement, q = f && f.getBoundingClientRect(); if (w.innerWidth < 100 || w.innerHeight < 100 || f && (q.width < 100 || q.height < 100 || f.ownerDocument.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) !== f)) return true;
+var vv = w.visualViewport, up = vv ? vv.offsetTop : 0, W = w.innerWidth, low = up + (vv ? vv.height : w.innerHeight), t = d.createTreeWalker(d.body, 5, null, false), x, e, r, h, p, i = 0;
+while ((x = t.nextNode()) && i++ < 6000) {
+if (x.nodeType === 3) { if (!/\S/.test(x.data)) continue; e = x.parentNode; if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION)$/i.test(e.tagName)) continue; r = d.createRange(); r.selectNodeContents(x); r = r.getClientRects()[0]; }
+else { e = x; if (!/^(img|svg|canvas|video|iframe|input|textarea|select|progress)$/i.test(e.tagName)) continue; r = e.getBoundingClientRect(); if (!/^(input|textarea|select|progress)$/i.test(e.tagName) && r.width * r.height < W * (low - up) / 50) continue; }
+if (!r || r.width < 2 || r.height < 2 || r.bottom < up + 2 || r.top > low - 2 || r.right <= 2 || r.left >= W - 2 || getComputedStyle(e).visibility === 'hidden') continue;
+for (p = e; p && p !== d.body; p = p.parentNode) if (FOOT[p.id]) break; if (p && p !== d.body) continue;
+h = d.elementFromPoint(Math.max(1, Math.min(W - 2, r.left + r.width / 2)), Math.max(up + 1, Math.min(low - 2, r.top + r.height / 2))); if (!h || h === d.body || h === d.documentElement || e.contains(h) || h.contains(e) || getComputedStyle(e).pointerEvents === 'none') return true;
+}
+return i >= 6000;
+};
+var look = function () { try { if (d.hidden || cut || gone || w.quizKept || !d.body) { blank = 0; return; } blank = readable() ? 0 : blank + 1; if (blank === 2) say({ what: 'empty' }); } catch (e) {} };
+addEventListener('load', function () { setInterval(look, 5000); });
+} catch (e) {}
+})();</script>
 <title>Quizzes</title>
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="type.css?v=c99bbe6952">
-<link rel="stylesheet" href="types.css?v=c99bbe6952"><link rel="stylesheet" href="types-party.css?v=c99bbe6952"><link rel="stylesheet" href="quiz.css?v=c99bbe6952"><link rel="stylesheet" href="play.css?v=c99bbe6952"><link rel="stylesheet" href="doors.css?v=c99bbe6952"><link rel="stylesheet" href="league.css?v=c99bbe6952"><link rel="stylesheet" href="home.css?v=c99bbe6952"><link rel="stylesheet" href="lately.css?v=c99bbe6952"><link rel="stylesheet" href="telly.css?v=c99bbe6952">
+<link rel="stylesheet" href="type.css?v=ac83b5eefb">
+<link rel="stylesheet" href="types.css?v=ac83b5eefb"><link rel="stylesheet" href="types-party.css?v=ac83b5eefb"><link rel="stylesheet" href="quiz.css?v=ac83b5eefb"><link rel="stylesheet" href="play.css?v=ac83b5eefb"><link rel="stylesheet" href="doors.css?v=ac83b5eefb"><link rel="stylesheet" href="league.css?v=ac83b5eefb"><link rel="stylesheet" href="home.css?v=ac83b5eefb"><link rel="stylesheet" href="lately.css?v=ac83b5eefb"><link rel="stylesheet" href="telly.css?v=ac83b5eefb">
 </head><body class="qm" data-friends="0" data-grow>
 <script>
 // The one address everyone sees: this page shows itself at the folder's own address
@@ -12,13 +65,13 @@ history.replaceState(null,'','./'+location.search+location.hash);
 // The third door is Play with friends while that is on: as this device last heard, until home.js has asked again
 try{if(JSON.parse(localStorage.getItem('quiz-friends'))?.on)document.body.dataset.friends=1}catch{}
 </script>
-<script src="size.js?v=c99bbe6952"></script>
+<script src="size.js?v=ac83b5eefb"></script>
 <p id="opening" hidden>Opening…</p>
 <header id="top"><a href="./" id="name">Quizzes</a><span id="who" hidden></span><button id="addem" hidden>Add your email address</button><button id="out" hidden>Sign out</button><a href="#signin" id="in_">Sign in</a></header>
-<main id="front" hidden><div id="last" class="l-box" hidden></div><h1 id="hello">Fancy a quiz?</h1>
+<main id="front" hidden><section id="onnow" aria-label="Your quiz" hidden></section><a id="waits" href="owner.html" hidden></a><div id="last" class="l-box" hidden></div><h1 id="hello">Fancy a quiz?</h1>
 <section id="none" aria-label="Your quizzes" hidden></section>
-<div id="family" hidden></div>
-<section id="yours" hidden aria-labelledby="yh"><h2 id="yh">Your quizzes</h2><div id="ylist"></div></section>
+<section id="daily" aria-label="Together, every day" hidden><h2 id="dh" hidden><button type="button" class="fold" id="db" aria-controls="family"></button></h2><div id="family" hidden></div></section>
+<section id="yours" hidden aria-labelledby="yh"><h2 id="yh"></h2><div id="ylist"></div></section>
 <div id="doors">
 <section class="door own" aria-labelledby="d-own"><svg class="pic" viewBox="18 30 180 180" aria-hidden="true"><rect x="18" y="30" width="180" height="180" rx="22" fill="#ffd9a0"/><circle cx="66" cy="78" r="22" fill="#f6b91c"/><path d="M18 188h180v0a22 22 0 0 1-22 22H40a22 22 0 0 1-22-22z" fill="#e8a85a"/><circle cx="150" cy="104" r="21" fill="#7a4a2c"/><path d="M112 188q2-56 38-56t38 56z" fill="#1261ad"/><rect x="62" y="116" width="50" height="86" rx="9" fill="#1c1420"/><rect x="67" y="124" width="40" height="66" rx="4" fill="#fff"/><path d="M72 131h30v8H72z" fill="#1c1420"/><path d="M72 145h30v10H72zM72 173h30v10H72z" fill="#c9cfdc"/><path d="M72 159h30v10H72z" fill="#1b7a43"/></svg><div class="say"><h2 id="d-own">Play on your own</h2><p id="ownsay">Ten questions, starting now. Five for children: <a href="solo.html#play=kids">under 8</a> or <a href="solo.html#play=kids8">8&nbsp;to&nbsp;12</a>.</p></div><div class="do"><a class="big" id="ownplay" href="solo.html#play=today">Play today’s quiz</a><a class="less" href="solo.html">Pick a subject</a></div></section>
 <section class="door join" aria-labelledby="d-join"><svg class="pic" viewBox="226 12 188 188" aria-hidden="true"><rect x="226" y="12" width="188" height="188" rx="22" fill="#2b2f6b"/><path d="M226 172h188v6a22 22 0 0 1-22 22H248a22 22 0 0 1-22-22z" fill="#1a1d47"/><rect x="250" y="34" width="140" height="84" rx="8" fill="#1c1420"/><rect x="257" y="41" width="126" height="70" rx="4" fill="#0b8a6b"/><path d="M309 62q1-13 13-13 12 0 12 11 0 6-6 10-4 3-4 8h-7q0-8 5-12 4-3 4-6 0-4-4-4-5 0-5 7z" fill="#fff"/><circle cx="321" cy="86" r="4.500" fill="#fff"/><path d="M277 98h88" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/><circle cx="283" cy="146" r="17" fill="#f0b98c"/><path d="M252 200q2-40 31-40t31 40z" fill="#f49ab4"/><circle cx="352" cy="140" r="18" fill="#d6d3da"/><path d="M319 200q2-45 33-45t33 45z" fill="#f6b91c"/></svg><div class="say"><h2 id="d-join">Join a quiz</h2><p>Type the five letters your quizmaster gave you.</p></div><form id="cf" class="do"><input id="code" aria-label="Players’ code, five letters" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCDE"><button class="big">Join</button></form><p id="cm" role="status"></p></section>
@@ -29,26 +82,25 @@ try{if(JSON.parse(localStorage.getItem('quiz-friends'))?.on)document.body.datase
 <aside id="everyday" hidden><p><b>Together, every day</b> The same ten questions for all of you, whenever it suits each of you.</p><a href="solo.html#play=together">Send a link</a></aside>
 <aside id="telly"><p><b>On your television</b> A Fire Stick, a smart TV, or any other.</p><a href="television.html">Show me how</a><a href="solo.html#tv" id="tlink" hidden>Link a television</a></aside>
 <div class="desk" id="deskbox">
-<section id="others" hidden aria-label="More of your quizzes"><h2 id="oh">Your other quizzes</h2><div id="yother"></div><details id="older" hidden><summary>Earlier quizzes</summary><div id="olist"></div></details></section>
 <section id="invite" hidden><details><summary><b>Invite someone to make their own quizzes</b><span>To give someone a round in one of yours, open that quiz and choose Quizmasters.</span></summary><form id="if"><div class="row"><input id="in" maxlength="40" autocomplete="name" aria-label="Your name" placeholder="Your name"><input id="ie" type="email" maxlength="190" autocomplete="off" aria-label="Their email address" placeholder="Their email address"><button class="solid">Send the invitation</button><button type="button" id="il">Copy a link instead</button></div><p id="im" role="status">It signs them in, so there’s no password.</p></form></details></section>
 </div>
-<nav id="foot" aria-label="Help"><a href="guide.html">Read the guide</a><a href="run.html?practice=1">Practise running a quiz</a><a href="check.html">Check your connection</a></nav>
+<nav id="foot" aria-label="Help"><a href="guide.html">Read the guide</a><a href="run.html?practice=1">Practise running a quiz</a><a href="check.html">Check your connection</a><a href="privacy.html">Privacy</a></nav>
 </main>
 <main id="tvshow" class="telly-p" hidden></main>
 <main id="signin" hidden><h1 tabindex="-1">Sign in</h1><p class="lead">To make a quiz, or open one of yours.</p>
-<div id="byinv" hidden><p><b>Have you been invited?</b> Open the link in the email or the message, and you’re in. Or have a code sent to the address you were invited with.</p><p><b>Not yet?</b> Ask somebody who makes quizzes here. <b>Invite someone</b> is at the foot of their home page.</p></div>
+<div id="byinv" hidden><p><b>Have you been invited?</b> Open the link in the email or the message, and you’re in. Or have a code sent to the address you were invited with.</p><p><b>Not yet?</b> Ask somebody who makes quizzes here. They have <b>Invite someone</b> at the foot of griffquiz.com.</p></div>
 <form id="wf" hidden><label for="wp">The password for making quizzes</label><div class="row"><input id="wp" type="password" autocomplete="off" required><button class="solid">Go on</button></div><button type="button" id="wback">I have an invitation instead</button></form>
 <form id="ef"><label for="em">Your email address</label><div class="row"><input id="em" type="email" autocomplete="email" required maxlength="190"><button class="solid">Email me a code</button></div></form>
 <form id="kf" hidden><label for="kc">The six numbers in the email</label><div class="row"><input id="kc" inputmode="numeric" autocomplete="one-time-code" maxlength="9" required><button class="solid">Sign in</button></div><button type="button" id="again">Use another address, or send a new code</button></form>
-<p id="sm" role="status"></p><p id="haspw" hidden><button type="button" class="alt">I have the password</button></p><aside class="now_" id="neither" hidden><h2>No invitation and no password?</h2><p>Play with friends now. A game is chosen for you: give your name and send them the link. Nobody signs in.</p><div class="row"><a class="solid" href="friends.html">Start a game with friends</a></div></aside><p class="also">You can <a href="solo.html">play on your own</a> or <a href="./">join a quiz</a> without signing in.</p></main>
+<p id="sm" role="status"></p><p id="haspw" hidden><button type="button" class="alt">I have the password</button></p><aside class="now_" id="neither" hidden><h2>No invitation and no password?</h2><p>Play with friends now. A game is chosen for you: give your name and send them the link. Nobody signs in.</p><div class="row"><a class="solid" href="friends.html">Start a game with friends</a></div></aside><p class="also">You can <a href="solo.html">play on your own</a> or <a href="./">join a quiz</a> without signing in.</p><p class="also privacy"><a href="privacy.html">Privacy</a></p></main>
 <main id="making" hidden><a href="./" class="up" id="mup">Back</a><h1 tabindex="-1">Make a quiz</h1>
-<section id="nomake" hidden><p class="lead" id="nowhy">Quizzes are made by invitation for now, and you haven’t got one yet.</p><p>An invitation is a link, in an email or a message, and opening it is all there is to do. If you have none, ask whoever runs your quizzes: <b>Invite someone</b> is at the foot of their home page.</p><form id="pf"><label for="pw">The password for making quizzes</label><div class="row"><input id="pw" type="password" autocomplete="off"><button class="solid">Go on</button></div><p id="pm" role="status"></p></form><aside class="now_"><h2>No invitation and no password?</h2><p>Play with friends now. A game is chosen for you: give your name and send them the link. Nobody signs in.</p><div class="row"><a class="solid" href="friends.html">Start a game with friends</a></div></aside></section>
+<section id="nomake" hidden><p class="lead" id="nowhy">Quizzes are made by invitation for now, and you haven’t got one yet.</p><p>An invitation is a link, in an email or a message. If you have none, ask whoever runs your quizzes. They have <b>Invite someone</b> at the foot of griffquiz.com.</p><form id="pf"><label for="pw">The password for making quizzes</label><div class="row"><input id="pw" type="password" autocomplete="off"><button class="solid">Go on</button></div><p id="pm" role="status"></p></form><aside class="now_"><h2>No invitation and no password?</h2><p>Play with friends now. A game is chosen for you: give your name and send them the link. Nobody signs in.</p><div class="row"><a class="solid" href="friends.html">Start a game with friends</a></div></aside></section>
 <section id="make" hidden><p class="lead" id="mwhy">Say what you’re planning, and the rest is set for you.</p>
 <div id="plan"><h2 class="sr">What are you planning?</h2><button type="button" id="msame" hidden></button><div id="plans"></div><div class="row"><button type="button" id="mready" hidden>Choose a ready-made quiz</button><button type="button" id="mfile">Start from a file</button><input id="ff" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" hidden></div></div>
-<form id="mf" hidden><p class="chosen" id="mwhat"></p><label>Name of the quiz<input id="mt" maxlength="60" autocomplete="off" enterkeyhint="next"></label><fieldset id="mplay"><legend>Are you playing too?</legend><div class="two_"><label><input type="radio" name="mplay" value="no"><span><b>No, I’ll run it</b><small>You see the answers, and you say when to go on.</small></span></label><label><input type="radio" name="mplay" value="yes"><span><b>Yes</b><small>It runs itself, and you answer like everybody else.</small></span></label></div></fieldset><label id="mwb" hidden>When is it?<input id="mw" type="datetime-local"><small>Everyone who played last time sees the date on their own home page, with a button to say they’ll be there. You can leave it for later.</small></label>
+<form id="mf" hidden><p class="chosen" id="mwhat"></p><label>Name of the quiz<input id="mt" maxlength="60" autocomplete="off" enterkeyhint="next"></label><fieldset id="mplay"><legend>Are you playing too?</legend><div class="two_"><label><input type="radio" name="mplay" value="no"><span><b>No, I’ll run it</b><small>You see the answers, and you say when to go on.</small></span></label><label><input type="radio" name="mplay" value="yes"><span><b>Yes</b><small>It runs itself, and you answer like everybody else.</small></span></label></div></fieldset><label id="mwb" hidden>When is it?<input id="mw" type="datetime-local"><small>Everyone who played last time sees the date at griffquiz.com, with a button to say they’ll be there. You can leave it for later.</small></label>
 <fieldset><legend>Look</legend><div id="mlooks" class="few"></div><button type="button" id="mall">All the looks</button></fieldset>
 <div class="row"><button class="solid">Make it</button></div></form>
-<p id="mm" role="status"></p></section></main>
+<p id="mm" role="status"></p></section><p class="also privacy"><a href="privacy.html">Privacy</a></p></main>
 <script>
 // The doors can be used while the scripts are on their way. home.js opens the code that was typed
 {const f=document.getElementById('front');if(!location.hash&&!/[?&](to|copy|again|group)=/.test(location.search))f.hidden=false;for(const x of f.querySelectorAll('form'))x.onsubmit=e=>e.preventDefault()}
@@ -56,5 +108,5 @@ try{if(JSON.parse(localStorage.getItem('quiz-friends'))?.on)document.body.datase
 <div id="codes" hidden></div>
 <dialog id="dlg"></dialog>
 <script>window.QUIZ_HOME='https://griffquiz.com/'</script>
-<script src="link.js?v=c99bbe6952"></script><script src="screens.js?v=c99bbe6952"></script><script src="sounds.js?v=c99bbe6952"></script><script src="effects.js?v=c99bbe6952"></script><script src="types.js?v=c99bbe6952"></script><script src="types-think.js?v=c99bbe6952"></script><script src="types-party.js?v=c99bbe6952"></script><script src="making.js?v=c99bbe6952"></script><script src="paste.js?v=c99bbe6952"></script><script src="library.js?v=c99bbe6952"></script><script src="been.js?v=c99bbe6952"></script><script src="lately.js?v=c99bbe6952"></script><script src="league.js?v=c99bbe6952"></script><script src="telly.js?v=c99bbe6952"></script><script src="home.js?v=c99bbe6952"></script>
+<script src="link.js?v=ac83b5eefb"></script><script src="screens.js?v=ac83b5eefb"></script><script src="sounds.js?v=ac83b5eefb"></script><script src="effects.js?v=ac83b5eefb"></script><script src="types.js?v=ac83b5eefb"></script><script src="types-think.js?v=ac83b5eefb"></script><script src="types-party.js?v=ac83b5eefb"></script><script src="making.js?v=ac83b5eefb"></script><script src="paste.js?v=ac83b5eefb"></script><script src="library.js?v=ac83b5eefb"></script><script src="been.js?v=ac83b5eefb"></script><script src="name.js?v=ac83b5eefb"></script><script src="lately.js?v=ac83b5eefb"></script><script src="league.js?v=ac83b5eefb"></script><script src="telly.js?v=ac83b5eefb"></script><script src="home.js?v=ac83b5eefb"></script>
 </body></html>

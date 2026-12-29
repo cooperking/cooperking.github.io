@@ -1,5 +1,5 @@
 # People in different homes for the tests of leagues: each with a browser, a place in the world and a clock that is moved. The service is its own code on a pretend Cloudflare: node maker/tests/league.mjs serve
-import os,sys,re,json,subprocess,datetime,random,urllib.request as U
+import os,sys,re,json,subprocess,datetime,random,time,urllib.parse,urllib.request as U
 HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(HERE)))
 from kit import *
 PORT=int(os.environ.get('LEAGUE_PORT','8420'));SHOTS=os.environ.get('SHOTS');bad=[]
@@ -12,9 +12,13 @@ def serve(at):sv=subprocess.Popen(['node',os.path.join(HERE,'league.mjs'),'serve
 def raw(p,o,ip='z'):return json.loads(U.urlopen(U.Request(f'http://localhost:{PORT}{p}',data=json.dumps(o).encode(),method='POST',headers={'x-ip':ip})).read())
 def person(b,name,w=390,h=844,tv=False,zone='Europe/London'):
     c=b.new_context(viewport={'width':w,'height':h},timezone_id=zone,permissions=['clipboard-read','clipboard-write'],accept_downloads=True,**({'user_agent':'Mozilla/5.0 (Linux; Android 9; AFTMM) AppleWebKit/537.36 Chrome/120 QUIZTV/1'} if tv else {'has_touch':w<900}))
-    c.add_init_script('navigator.share=undefined');c.route(re.compile('fonts.g(oogleapis|static)'),lambda r:r.abort());connect(c,name)
-    x=c.new_page();x.on('pageerror',lambda e:ok(False,f'an error in {name}’s page: {str(e)[:300]}'));x.set_default_timeout(15000);return x
-def connect(c,name,on=True):c.unroute(re.compile('^'+re.escape(API)));c.route(re.compile('^'+re.escape(API)),(lambda r:r.continue_(url=r.request.url.replace(API,f'http://localhost:{PORT}'),headers={**r.request.headers,'x-ip':name})) if on else (lambda r:r.abort()))
+    c.add_init_script('navigator.share=undefined');c.route(re.compile('fonts.g(oogleapis|static)'),lambda r:r.abort())
+    # A page is told where the leagues' service is, and whose home it is in, by its address. Requests that a script turns aside don't do: solo.html has a service worker, and in Safari's engine nothing that such a page asks can be turned aside any more
+    c.add_init_script("Object.defineProperty(window,'QUIZ_API',{get:()=>%s,set(){}})"%json.dumps(f'http://localhost:{PORT}/as/{urllib.parse.quote(name)}'));connect(name)
+    x=c.new_page();x.on('request',lambda q:q.url.startswith(API+'/') and ok(False,f'{name}’s page asks another service than the leagues’ own: {q.url[:120]}'));x.on('pageerror',lambda e:ok(False,f'an error in {name}’s page: {str(e)[:300]}'));x.set_default_timeout(15000);return x
+def connect(name,on=True):
+    "Whether the service can be reached from somebody's home"
+    raw('/cut',{'who':name,'on':not on})
 def when(xs,iso):
     "Moves everybody's clock, and the service's, to a time in UTC"
     t=datetime.datetime.fromisoformat(iso).replace(tzinfo=datetime.timezone.utc);raw('/clock',{'at':int(t.timestamp()*1000)})
@@ -29,8 +33,8 @@ def check(x):
     if x.locator('[data-a=check]').is_visible() and x.locator('[data-a=check]').is_enabled():x.click('[data-a=check]')
 def play(x,wrong=(),say={},stop=99):
     "Plays the quiz that is open by its own controls where an answer is pressed or typed, and leaves the rest to I don't know. wrong: the ones to get wrong, from 0. say: words to type or press for some of them. stop: leaves before that one. Gives the score it ends with"
-    x.wait_for_selector('.s-play h2');lost=0
-    for _ in range(400):
+    x.wait_for_selector('.s-play h2');lost=0;until=time.time()+240
+    while time.time()<until:
         x.wait_for_timeout(120)
         if x.locator('.s-page').count():break
         if x.locator('.s-band').count():
@@ -51,8 +55,13 @@ def play(x,wrong=(),say={},stop=99):
             r=x.evaluate("i=>{const T=QZ.aloneTest,q=T.BY.get(T.game.ids[i]).q;return q.y==='truth'?(q.x.w||['True','False'])[q.x.r]:q.x.l.find(o=>o.r).t}",i);x.locator('.s-a button',has_text=re.compile('^\\W*[A-F]?\\s*'+re.escape(r)+'$')).first.click()
         elif y=='pics':
             r=x.evaluate("i=>{const T=QZ.aloneTest;return T.BY.get(T.game.ids[i]).q.x.l.find(o=>o.r).id}",i);l=x.locator('.s-a [data-f]');t=[e.get_attribute('data-f') for e in l.all()];l.nth(next(k for k,v in enumerate(t) if (v!=r)==(i in wrong))).click()
+        elif y=='higher':
+            # One press for each thing in the chain, and there is nothing else to press but Skip. The next one is up a moment after a press, and a second press in between begins that moment again
+            t=x.inner_text('.s-a .y-ktip');f=q['a'].split()[int(t.split()[0])-1][0];x.locator(f".s-a [data-f={f if i not in wrong else 'l' if f=='h' else 'h'}]").first.click();x.wait_for_function("t=>!!document.querySelector('.s-band,.s-page')||document.querySelector('.s-a .y-ktip')?.innerText!==t",arg=t)
         elif x.evaluate("()=>!!window.QZ?.pad?.isOpen?.()"):x.evaluate("()=>QZ.pad.shut()");x.wait_for_timeout(200);x.locator('[data-a=skip]:visible,[data-a=aloud]:visible').first.click()
         elif x.locator('[data-a=show]:visible').count():x.click('[data-a=show]')
         elif x.locator('[data-a=aloud]').count():x.click('[data-a=aloud]')
         else:x.click('[data-a=skip]')
-    x.wait_for_selector('.s-page');x.wait_for_timeout(1600);h=x.locator('.s-page h1').get_attribute('aria-label');return h and h.split(' out')[0]
+    try:x.wait_for_selector('.s-page')
+    except Exception:raise AssertionError(f"The quiz doesn’t come to its end. The page shows: {' '.join(x.inner_text('body').split())[:400]}") from None
+    x.wait_for_timeout(1600);h=x.locator('.s-page h1').get_attribute('aria-label');return h and h.split(' out')[0]

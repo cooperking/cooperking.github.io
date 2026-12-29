@@ -159,7 +159,7 @@ const like=(...l)=>{const n=newer(),out=[];for(const x of l){const k=n.find(k=>x
 const PLANS=[
   {id:'night',name:'A quiz night',hint:'Several rounds, for teams. Run it, or play too',title:'Quiz night',look:'pub',icon:'<path d="M7 4h10v7a5 5 0 0 1-10 0zM7 6H4q0 5 4 5M17 6h3q0 5-4 5M12 16v4M8 20h8"/>',rounds:()=>['','',''],set:{}},
   {id:'each',name:'Everyone writes a round',hint:'You invite people, and they take turns to run it',title:'Our quiz',look:'seventies',icon:'<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.500"/><path d="M2 20q0-7 6-7t6 7M15 14q6-1 7 5"/>',rounds:()=>[''],set:{},go:'people'},
-  {id:'quick',name:'A quick game now',hint:'It runs itself, so you can play too',title:'Quick quiz',look:'space',icon:'<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>',rounds:()=>['mc'],set:{sides:'people',plays:true,auto:{on:true,read:5,think:20,tell:7},intro:0},rules:{now:true},go:'play'},
+  {id:'quick',name:'A quick game now',hint:'It runs itself, and you can play',title:'Quick quiz',look:'space',icon:'<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>',rounds:()=>['mc'],set:{sides:'people',plays:true,auto:{on:true,read:5,think:20,tell:7},intro:0},rules:{now:true},go:'play'},
   {id:'party',name:'A party',hint:'Drawing, guessing and dares',title:'Party games',look:'party',icon:'<path d="M4 21L9 8l7 7zM14 4q2 2 0 4M20 10q-2-2-4 0M18 3l1 1M21 6l.5.5"/>',rounds:()=>{const l=like(/draw/,/\b(act|mime|charade)|describe/,/dare|photo|show/,/vote|bluff|likely|caption/);return l.length?l:['quote','mc']},set:{sides:'mix'},rules:{now:true}},
   {id:'kids',name:'Something for children',hint:'Pictures and choices, no typing and no rush',title:'Children’s quiz',look:'summer',icon:'<circle cx="12" cy="12" r="9"/><path d="M8.500 14.500q3.500 3.500 7 0M9 9.500v.5M15 9.500v.5"/>',rounds:()=>['mc',newer().some(k=>k.id==='truth')?'y:truth':'tf',...(like(/match|pair|memory/).slice(0,1))],set:{young:true,chat:false,cams:false,intro:1},rules:{now:true}},
   {id:'work',name:'An office',hint:'Everyone for themselves, against the clock',title:'Quiz',look:'classic',icon:'<path d="M3 5h18v11H3zM8 20h8M12 16v4M7 12l3-3 3 2 4-4"/>',rounds:()=>['mc'],set:{sides:'people',cams:false,intro:0},rules:{secs:30,speed:true,now:true}},
@@ -186,7 +186,7 @@ function begin(id,title,look,rounds,plays){
 // The empty rounds a plan starts with. One can be a kind, or {k, name, rules}
 const planned=p=>p.rounds().map((x,i)=>{const o=typeof x==='string'?{k:x}:x,r={...QZ.blankR(i),q:[]};if(o.k){startAs(r,o.k);const k=roundKind(r);if(k?.open){r.open=k.open;r.late=k.open==='end'}}if(o.name)r.name=o.name;if(o.rules)r.rules={...o.rules};return r});
 // A quiz for children has no typed messages. Turned off, it stays without them until they are turned on
-const forYoung=(z,on)=>{if(on){z.young=true;z.chat=false}else delete z.young;return z};
+const forYoung=(z,on)=>{if(on){z.young=true;z.chat=false;delete z.talk}else delete z.young;return z};
 // Puts a plan's settings on a quiz there is already. One that is for children stays so, and no plan turns its call on. fresh: none of its rounds has been started, so they can be the plan's as well
 function settle(z,p,fresh){
   const {intro=1,...set}=p.set,off=z.young&&!z.cams;for(const k of ['sides','auto','chat','talk','scores','rules','joker','plays'])delete z[k];
@@ -198,9 +198,53 @@ const copy=o=>JSON.parse(JSON.stringify(o));
 const adopt=(l,have)=>l.map((r,i)=>({...QZ.blankR(have.length+i),...copy(r),id:QZ.id(),by:undefined,was:undefined,hid:undefined,c:(have.length+i)%10}));
 
 // ---- The running order as a list. A quiz has one of its own in `order` once someone has arranged it
-function listOf(z){
-  // Rounds nobody has written yet have their places as well
-  const R=z.rounds.map(r=>r.q?.some(filled)||filled(r.bonus)?r:{...r,q:[{t:'?',a:'?',n:''}]}).map(r=>QZ.ruled(z,r)),y={...z,order:undefined,rounds:R};
+// The rounds that the quiz leaves out have their places in it as well, and change nothing about the others: which are answered together, the scores and the interval are worked out without them, as they are when it is played.
+// The list is also what is kept once somebody arranges it, and those rounds may be written afterwards. So one of them is in a group only while that has fewer rounds than are answered together. The rest have groups of their own.
+// l: the list. off: the places in it of scores, and of an interval, that are left out while those rounds are empty
+function laid(z){
+  const R=z.rounds,out=new Set(unplayed(z)),on=R.filter(r=>!out.has(r)),most=z.after>0?z.after:Infinity;if(!out.size||!on.length)return{l:usual(z),off:[]};
+  const G=[],of=r=>G.find(g=>g.l.includes(r)),plain=usual({...z,rounds:on});for(let i=0;i<on.length;i+=most)G.push({l:on.slice(i,i+most),own:[]});
+  for(let i=0,j;i<R.length;i=j+1){
+    for(j=i;out.has(R[j]);)j++;const E=R.slice(i,j),a=of(R[i-1]),b=of(R[j]),more=[];if(!E.length)continue;
+    if(a&&(a===b||!b))a.l.push(...E.splice(0,most-a.l.length));
+    while(E.length&&E.length>=most)more.push(E.splice(0,most));if(E.length)if(b&&b!==a&&b.l.length+E.length<=most)b.l.push(...E);else more.push(E);
+    // Inside a group that is played they have only their answers. Between two groups they have scores as well, when there are as many of them as in any other
+    if(a&&a===b)a.own.push(...more);else G.splice(b?G.indexOf(b):G.length,0,...more.map(l=>({l,own:[],small:l.length<most})));
+  }
+  const by=(a,b)=>R.indexOf(a)-R.indexOf(b),L=[],off=[],late=[],open=r=>!!QZ.staysOpen?.(QZ.ruled(z,written(r)),z),who=r=>r.was||r.by||'main';
+  // The answers of these rounds. Those of rounds that stay open wait for the end
+  const give=(l,to=late)=>{const a=usual({...z,after:0,intro:{},interval:{},win:{},rounds:l}).filter(e=>e.k==='answers');if(l.some(r=>open(r)&&written(r).q.length))to.push(...a.pop().ids);return a},scored=(l,a)=>a.length>0||z.how===undefined||!l.some(open);
+  // An empty round goes with those of a played group when the same person gives all of them, and otherwise each has its answers by itself
+  const answers=l=>{
+    const p=l.filter(r=>!out.has(r)),e=l.filter(r=>out.has(r));if(!p.length||!e.length)return give(l);const a=give(p),alone=new Set(p.map(who)).size>1||new Set(l.map(who)).size>1&&!(a[0]?.ids.length>1);let with_=alone?null:a[0];
+    for(const r of e){const [x]=give([r]);if(!x)continue;if(!alone&&who(r)===who(p[0])){if(with_){with_.ids.push(r.id);continue}with_=x}a.push(x)}
+    const no=id=>R.findIndex(r=>r.id===id);for(const x of a)x.ids.sort((a,b)=>no(a)-no(b));return a.sort((a,b)=>no(a.ids[0])-no(b.ids[0]));
+  };
+  const iv=plain.findIndex(e=>e.k==='interval'),before=plain.slice(0,Math.max(0,iv)).filter(e=>e.k==='round').at(-1)?.id,mid=iv>0&&plain[iv-1].k==='round';
+  if(plain[0]?.k==='intro')L.push(plain[0]);
+  G.forEach((g,n)=>{
+    const end=n===G.length-1,l=[...g.l].sort(by);
+    for(const r of [...l,...g.own.flat()].sort(by)){L.push({k:'round',id:r.id});if(mid&&r.id===before)L.push(plain[iv]);const o=g.own.find(o=>o.at(-1)===r);if(o)L.push(...answers(o))}
+    const a=answers(l);L.push(...a);if(end&&late.length)L.push({k:'answers',ids:R.map(r=>r.id).filter(id=>late.includes(id))});
+    // What is played has scores after this group when its own rounds have something to score. After the last of them come the final ones
+    const p=l.filter(r=>!out.has(r)),had=p.length>0&&scored(p,give(p,[])),last=!G.slice(n+1).some(g=>g.l.some(r=>!out.has(r)));
+    if(end||had||!g.small&&scored(l,a)){if(!end&&(!had||last))off.push(L.length);L.push({k:'scores'})}
+    if(!mid&&iv>=0&&g.l.some(r=>r.id===before))L.push(plain[iv]);
+  });
+  if(plain.at(-1)?.k==='win')L.push(plain.at(-1));
+  // An interval that isn't played, as with one round written, has the place that it will have
+  if(z.interval?.on&&iv<0){
+    const all=usual(z),n=all.findIndex(e=>e.k==='interval'),id=all.slice(0,Math.max(0,n)).filter(e=>e.k==='round').at(-1)?.id;
+    if(id){let p=L.findIndex(e=>e.k==='round'&&e.id===id)+1;if(all[n-1].k!=='round')while(L[p]?.k==='answers'||L[p]?.k==='scores'&&L.slice(p+1).some(e=>e.k==='scores'))p++;L.splice(p,0,all[n]);off.forEach((x,i)=>{if(x>=p)off[i]++});off.push(p)}
+  }
+  return{l:copy(L),off};
+}
+const listOf=z=>laid(z).l,idle=z=>z.order?.length?[]:laid(z).off;
+// A round without its empty questions, or as it is once something is written in it
+const written=r=>r.q?.some(filled)||filled(r.bonus)?{...r,q:(r.q||[]).filter(filled)}:{...r,q:[{t:'?',a:'?',n:''}]};
+// The usual order of these rounds. Those with nothing written count too
+function usual(z){
+  const R=z.rounds.map(written).map(r=>QZ.ruled(z,r)),y={...z,order:undefined,rounds:R};
   if(QZ.order?.list)return copy(QZ.order.list(y));
   const n=R.length,iv=z.interval||{},l=[],P=safe(()=>QZ.order.plan(y),[]);
   for(const g of P){
@@ -286,8 +330,8 @@ function lack(q,bonus){
 }
 // The rounds that a quiz plays, by their ids. blank: whether it would play this question although nothing has been put in it, as some kinds have their answer from the start
 const played=z=>new Set(ready(z).rounds.map(r=>r.id)),blank=x=>!!x?.y&&!begun(x)&&!!ready({rounds:[{q:[x]}]}).rounds.length;
-// The rounds of one person that the quiz leaves out, as nothing has been begun in them. leftOut() says so
-const empties=(z,role='main')=>{const on=played(z);return z.rounds.filter(r=>(r.by||'main')===role&&!r.hid&&!on.has(r.id)&&!r.q.some(begun))};
+// The rounds that the quiz leaves out, as nothing has been begun in them, and those of one person. leftOut() says so
+const unplayed=z=>{const on=played(z);return z.rounds.filter(r=>!on.has(r.id)&&!r.q.some(begun))},empties=(z,role='main')=>unplayed(z).filter(r=>(r.by||'main')===role&&!r.hid);
 const leftOut=z=>{const l=empties(z),n=l.map(r=>z.rounds.indexOf(r)+1);return!l.length?'':l.length===1?`${l[0].name||`Round ${n[0]}`} has no questions, so it’s left out`:`Rounds ${n.slice(0,-1).join(', ')} and ${n.at(-1)} have no questions, so they’re left out`};
 // Everything left, in the order of the quiz: t the words, at the round, q the place in it. role: whose rounds are looked into. people: the other quizmasters. A round that is left out is on the list only while there is nothing else to play, and one that would be played with a blank question always is
 function left(z,role='main',people=[]){
@@ -304,15 +348,17 @@ function left(z,role='main',people=[]){
 }
 // When a quiz got to its end, who won and the first three. An older one only has the place it was left at
 const ended=y=>y?.done?.at?{w:[],l:[],...y.done}:y?.pos==='board'?{at:y.on||0,w:[],l:[]}:null;
-// Where somebody's quizzes stand on the home page. l: for each {done: when it got to its end, live: it has begun and isn't over, on: when it was last moved on, when: its date}, in the order that they are in otherwise. Gives the places in l of those in sight, the one to go on with first, and of the earlier ones
+// Where somebody's quizzes stand on the home page. l: for each {done: when it got to its end, live: it has begun and isn't over, on: when it was last moved on, when: its date}, in the order that they are in otherwise. Gives the places in l of those in sight, the one to go on with first, of the earlier ones, how many of the first are on, soon or left in the middle, and how many are on
 // One that was moved on in the last twelve hours comes first, then one that starts within four hours, and then one that was left in the middle in the last two days, unless another has been played since. Then the last one played, for a week, and then the others by their date. After a week the last one played is behind them. A date that is twelve hours past, or an earlier end, is among the earlier ones
 function standing(l,now=Date.now()){
   const H=36e5,i=l.map((_,i)=>i),is=k=>l[k],going=k=>!!is(k).live&&now-(+is(k).on||0)<12*H,near=k=>+is(k).when&&is(k).when-now<4*H,since=Math.max(0,...l.map(x=>+x.done||0)),left=k=>!going(k)&&!!is(k).live&&now-(+is(k).on||0)<48*H&&since<is(k).on&&(!+is(k).when||near(k)),gone=k=>!going(k)&&!left(k)&&+is(k).when&&+is(k).when<now-12*H,by=(a,b)=>(+is(a).when||Infinity)-(+is(b).when||Infinity)||0;
   const over=i.filter(k=>is(k).done).sort((a,b)=>is(b).done-is(a).done),last=over.slice(0,1),fresh=last.length&&now-is(last[0]).done<7*24*H,rest=i.filter(k=>!is(k).done&&!gone(k)).sort(by),first=[...rest.filter(going),...rest.filter(k=>!going(k)&&!left(k)&&near(k)),...rest.filter(left)],then=rest.filter(k=>!first.includes(k));
-  return{now:[...first,...(fresh?[...last,...then]:[...then,...last])],old:[...i.filter(k=>!is(k).done&&gone(k)),...over.slice(1)].sort((a,b)=>(is(b).done||+is(b).when)-(is(a).done||+is(a).when))};
+  return{first:first.length,on:rest.filter(going).length,now:[...first,...(fresh?[...last,...then]:[...then,...last])],old:[...i.filter(k=>!is(k).done&&gone(k)),...over.slice(1)].sort((a,b)=>(is(b).done||+is(b).when)-(is(a).done||+is(a).when))};
 }
 // What stands with Run the quiz: that pressing it begins nothing yet
 const starts='Run the quiz opens your controls. Nothing starts until you press Start the quiz.';
-QZ.make={starts,standing,ended,same,untouched,begun,lack,left,empties,leftOut,length,roundLength,spell,secs,when,away,clock,sameAgain,choices,choose,shuffle,LET,teamSheet,ownSheet,poster,fill,fileIds,again,send,phone,inviteText,nudgeText,
-  ICON,icon,asks,rounds,kinds,roundKind,startAs,playing,playToo,forYoung,picker,lately,PLANS,begin,settle,adopt,running,after,places,place,there,elsewhere,invite,calendar,zoneName};
+// The owner has invited somebody they have said no to, and that no stays
+const saidNo='You’ve said no to cameras for this person. You can change that on your page.';
+QZ.make={starts,saidNo,standing,ended,same,untouched,begun,lack,left,unplayed,empties,leftOut,length,roundLength,spell,secs,when,away,clock,sameAgain,choices,choose,shuffle,LET,teamSheet,ownSheet,poster,fill,fileIds,again,send,phone,inviteText,nudgeText,
+  ICON,icon,asks,rounds,kinds,roundKind,startAs,playing,playToo,forYoung,picker,lately,PLANS,begin,settle,adopt,running,idle,after,places,place,there,elsewhere,invite,calendar,zoneName};
 }

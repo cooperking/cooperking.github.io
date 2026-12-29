@@ -1,0 +1,18 @@
+{"q":[
+{"lv":1,"t":"What do people in Scotland call New Year’s Eve?","a":"Hogmanay","n":"Nobody is sure where the word comes from."},
+{"lv":1,"t":"Which song do people sing at midnight on New Year’s Eve, with their arms crossed?","a":"Auld Lang Syne / Old Lang Syne","n":"Robert Burns said that he’d got it from an old man, who sang it to him."},
+{"lv":1,"t":"How many times does Big Ben strike at midnight?","a":"12 / Twelve / Twelve times / 12 times","n":"It was first heard on the radio on New Year’s Eve in 1923."},
+{"lv":1,"t":"What do you call a promise to yourself for the new year?","a":"A resolution / Resolution / New Year’s resolution / A New Year’s resolution / Resolutions","n":"People are said to have made them in Babylon, about 4,000 years ago."},
+{"lv":1,"t":"In which city does a great glittering ball come down a pole at midnight on New Year’s Eve?","a":"New York / New York City / NYC / Times Square","n":"It came down for the first time at the end of 1907."},
+{"lv":1,"t":"In Colombia, some people walk round the block at midnight on New Year’s Eve with an empty suitcase. What do they hope for?","a":"A year of travelling","o":["A bigger house","A year of travelling","A visit from an aunt","New clothes"]},
+{"lv":2,"t":"What do people in Denmark throw at their friends’ front doors on New Year’s Eve?","a":"Old plates","o":["Snowballs","Slippers","Old plates","Slices of rye bread"],"n":"A big heap of bits in the morning means that you have a lot of friends."},
+{"lv":2,"t":"Which of these countries is the first to get to the New Year?","a":"Kiribati","o":["Kiribati","Japan","New Zealand","Fiji"],"n":"Some of its islands in the Pacific are 14 hours ahead of London."},
+{"lv":2,"t":"In Scotland, the first person through the door after midnight should bring something for luck. What might it be?","a":"A piece of coal","o":["An umbrella","A turnip","A pair of socks","A piece of coal"],"n":"It’s called first-footing. Shortbread and whisky are welcome as well."},
+{"lv":2,"t":"In the Philippines, which pattern do people wear on New Year’s Eve, because it looks like coins?","a":"Spots / Dots / Polka dots / Polka dot / Circles / Spotty / Dotty / Round spots","n":"There’s round fruit on the table too, and often twelve kinds of it."},
+{"lv":2,"t":"It’s New Year’s Eve. Where does midnight come first? Put them in order.","y":"order","x":{"l":[{"t":"Sydney","d":"11 hours before London"},{"t":"Tokyo","d":"9 hours before London"},{"t":"Delhi","d":"5 and a half hours before London"},{"t":"London"},{"t":"New York","d":"5 hours after London"}],"top":"First","end":"Last","part":""},"p":3},
+{"lv":2,"t":"In Scotland, 2 January is a bank holiday as well.","y":"truth","x":{"r":0,"w":["True","False"]},"n":"It isn’t one in the rest of the United Kingdom."},
+{"lv":3,"t":"Until 1752, on which day did the year begin in England?","a":"25 March","o":["1 May","25 March","29 September","21 December"],"n":"In Scotland, it had begun on 1 January since 1600."},
+{"lv":3,"t":"How many times does a temple bell in Japan ring, to see the old year out?","a":"108","o":["12","24","108","365"],"n":"There’s one for each of the things that people want too much."},
+{"lv":3,"t":"What was done for the first time in Britain at midnight on 1 January 1985?","a":"A call on a mobile phone","o":["A draw of the National Lottery","A trip through the Channel Tunnel","An email to the Queen","A call on a mobile phone"],"n":"A young man rang his father from Parliament Square."},
+{"lv":3,"t":"In which month is New Year’s Day in Ethiopia?","a":"September","o":["March","June","September","November"],"n":"There are 13 months in the calendar there. The last one has five or six days."}
+]}

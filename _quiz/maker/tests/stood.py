@@ -24,7 +24,7 @@ def goes_in(x,n=''):
 def begins(b):
     "A quiz whose maker plays and has started it. Gives the code, the maker's browser and their page"
     code,key=newquiz(title='Stood still',me='Alex',plays=True,cams=False,after=1,how=False,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':True,'read':1,'think':90,'tell':3},rounds=[R('rnd00001','Rivers',1,[('What is the longest river in Wales?','Towy'),('Which river runs through Cardiff?','Taff')],show='each')])
-    c=ctx(b);c.add_init_script("try{localStorage.setItem('quiz-who','x')}catch{}");x=opens(c,f'run.html#{code}-{key}');x.click('[data-way=play]');x.wait_for_timeout(500);x.click('#next');goes_in(x,'Alex');x.wait_for_function("/longest river/.test(document.querySelector('#root').innerText)");return code,c,x
+    c=ctx(b);c.add_init_script("try{localStorage.setItem('quiz-who','x')}catch{}");x=opens(c,f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(500);x.click('#next');goes_in(x,'Alex');x.wait_for_function("/longest river/.test(document.querySelector('#root').innerText)");return code,c,x
 with sync_playwright() as pw:
     b=engine.launch(pw,args=CAMS)
     try:

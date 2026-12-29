@@ -46,9 +46,11 @@ with sync_playwright() as pw:
     c=page(b,f'run.html#{code}-{key}',1280,900);c.wait_for_selector('#next');bot=page(b,'#'+code,390,600,signed=False);bot.evaluate(BOT,[code,{r['id']:r['q'] for r in z['rounds']},API]);P=[]
     for n,w,h,tv in engine.share(SCREENS):
         if ONLY in n:x=page(b,'#'+code,w,h,tv=tv,signed=False);join(x,'Noor');P.append((n,x,tv))
-    done=set();boxed=set()
+    done=set();boxed=set();later=set()
     for _ in range(260):
         k=P[0][1].evaluate("()=>[document.querySelector('#root .recap h2')?.innerText||'',document.querySelector('#rn')?.innerText||'']")
+        # later: the rounds whose answers come after all their questions. The others are told question by question, and the second device answers none of those
+        if k[1].endswith(': answers'):later.add(re.sub(r'^\d+\. |: answers$','',k[1]))
         if k[0].startswith('All') and k[1] not in done:
             done.add(k[1]);c.wait_for_timeout(300);bot.evaluate("()=>bot.answer()");c.wait_for_timeout(1400);t=re.sub(r'^\d+\. ','',k[1]);r=[n for n,_ in parts].index(t);want=[re.sub(r'\s+',' ',q['t'])[:30] for q in parts[r][1] if q['t']]
             for n,x,tv in P:
@@ -73,7 +75,7 @@ with sync_playwright() as pw:
     def closed(n,x,tv,when):
         x.evaluate("()=>document.querySelector('#mya').click()");x.wait_for_timeout(700);shot(x,f'{n}-closed{when and "-again"}');measure(x,f'{n}: my answers once closed{when}','#ms',21 if tv else 16);return x.eval_on_selector_all('#ms .done',"l=>l.map(e=>e.innerText.replace(/\\s+/g,' ').trim())")
     for n,x,tv in P:
-        shot(x,f'{n}-end');said[n]=closed(n,x,tv,'');ok(len(said[n])>=sum(len(q) for _,q in parts)-3,f'{n}: every answer is there',len(said[n]))
+        shot(x,f'{n}-end');said[n]=closed(n,x,tv,'');want=sum(len(q) for t,q in parts if t in later);ok(len(said[n])>=want>=36,f'{n}: every answer is there',len(said[n]),'of',want)
         x.goto('about:blank');x.goto(B+'#'+code);x.wait_for_timeout(2500);shot(x,f'{n}-next-day')
         if x.locator('#tvway').is_visible():x.click('#tvway [data-w=here]')
         if x.locator('#in').is_visible():x.locator('#in').click(force=True);x.wait_for_timeout(1500)

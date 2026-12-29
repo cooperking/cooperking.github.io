@@ -1,38 +1,91 @@
 <!DOCTYPE html>
-<html lang="en-GB"><head><meta charset="utf-8">
+<html lang="en-GB"><head><meta charset="utf-8"><script>(function () {
+try {
+var w = window, d = document, l = location, n = navigator, V = 'ac83b5eefb', here = /^(localhost|127\.)/.test(l.hostname), page = (/([^\/]*?)(\.html)?$/.exec(l.pathname) || [])[1] || 'index', gone = false, cut = false, blank = 0, had = {};
+if (page === 'owner' || n.webdriver && !here) return;
+var KINDS = /^(Error|TypeError|ReferenceError|RangeError|SyntaxError|URIError|EvalError|AggregateError|DataCloneError|DataError|EncodingError|HierarchyRequestError|IndexSizeError|InvalidAccessError|InvalidCharacterError|InvalidStateError|NotFoundError|NotSupportedError|OperationError|QuotaExceededError|SecurityError|UnknownError)$/;
+var LOST = /fetch|load failed|network|connection|cancell?ed|offline|internet|timed? ?out|aborted|interrupted|access control|importing a module|dynamically imported/i, REFUSED = /^(AbortError|NotAllowedError|NotReadableError|OverconstrainedError|NetworkError|TimeoutError)$/, THEIRS = /-extension:|webkit\.messageHandlers|_AutofillCallback|__firefox__|zaloJSV2|JavaBridge|Java object is gone|ResizeObserver loop/i;
+var api = function () { var a = w.QUIZ_API || 'https://quiz-maker.cooperking.workers.dev'; return here && !/^https?:\/\/(localhost|127\.)/.test(a) ? '' : a; };
+var place = function (t, line, col) {
+var a = l.protocol + '//' + l.host + '/', m; t = String(t || ''); if (t.indexOf(a) !== 0 || (/[?&]v=(\w+)/.exec(t) || [0, V])[1] !== V) return '';
+m = /^([^?#]*\/)?([^\/?#]*)/.exec(t.slice(a.length)); m = m && m[2] || 'index.html'; return /^[a-z][a-z-]{0,17}\.(js|html)$/.test(m) && +line > (/html$/.test(m) ? 1 : 0) ? m + ':' + +line + ':' + (+col || 0) : '';
+};
+var stack = function (e) { var s = String(e && e.stack || '').split('\n'), i, m, p; for (i = 0; i < s.length; i++) { m = /(https?:\/\/.*?):(\d+):(\d+)\)?\s*$/.exec(s[i]); p = m && place(m[1], m[2], m[3]); if (p) return p; } return ''; };
+var kind = function (e) { return e && e.name && KINDS.test(e.name) ? e.name : 'other'; };
+var browser = function () {
+var u = n.userAgent || '', at = function (r) { var m = r.exec(u); return m && m[1].slice(0, 3); }, os = /iPhone|iPod/.test(u) ? 'iphone' : /iPad/.test(u) || /Macintosh/.test(u) && n.maxTouchPoints > 1 ? 'ipad' : /QUIZTV|GRIFFLIXTV|\bAFT[A-Z0-9]/.test(u) ? 'fire' : /Android TV|Google ?TV|BRAVIA|SMART-TV|SmartTV|Tizen|Web0S|CrKey|HbbTV/i.test(u) ? 'tv' : /Android/.test(u) ? 'android' : /Macintosh/.test(u) ? 'mac' : /Windows/.test(u) ? 'windows' : /Linux|CrOS/.test(u) ? 'linux' : 'other';
+var L = [['edge', /Edg\w*\/(\d+)/], ['samsung', /SamsungBrowser\/(\d+)/], ['silk', /Silk\/(\d+)/], ['opera', /OPR\/(\d+)/], ['firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['webview', /; wv\).*Chrome\/(\d+)/], ['chrome', /(?:Chrome|CriOS)\/(\d+)/], ['safari', /Version\/(\d+).*Safari/]], i, v; for (i = 0; i < L.length; i++) if (v = at(L[i][1])) return os + ' ' + L[i][0] + ' ' + v; return os + ' other 0';
+};
+var may = function (k) {
+var o = null, day = new Date().toISOString().slice(0, 10), p = page + ' ', i, c = 0; if (had[k]) return false; had[k] = 1; try { o = JSON.parse(localStorage.getItem('quiz-fault')); } catch (e) {} if (!o || o.d !== day || !(o.l instanceof Array)) o = { d: day, l: [] };
+for (i = 0; i < o.l.length; i++) { if (o.l[i] === p + k) return false; if (o.l[i].indexOf(p) === 0) c++; } if (c >= 5) return false; o.l.push(p + k); try { localStorage.setItem('quiz-fault', JSON.stringify(o)); } catch (e) {} c = 0; for (i in had) c++; return c <= 5;
+};
+var say = function (o) {
+try {
+var a = api(), r = d.getElementById('root'), y = r && r.querySelector('[class^="y-"],[class*=" y-"]'), b = d.body, vv = w.visualViewport, t = function (x) { return Math.max(1, Math.min(999, Math.floor(x / 10))) + '0'; }; if (!a || gone || cut || w.quizKept || n.onLine === false || !may([o.what, o.kind, o.at].join(' '))) return;
+o.page = page; o.v = V; o.dev = browser(); o.size = t(w.innerWidth) + 'x' + t(w.innerHeight); o.cam = b && b.classList.contains('cams') ? 1 : 0; o.keys = vv && w.innerHeight - vv.height > 120 || b && b.classList.contains('kb') ? 1 : 0; y = y && /(?:^|\s)y-([a-z]{1,12})(?:\s|$)/.exec(y.getAttribute('class')); if (y) o.screen = 'q/' + y[1];
+a += '/api/broke'; o = JSON.stringify(o); if (!(n.sendBeacon && n.sendBeacon(a, o))) { var q = new XMLHttpRequest(); q.open('POST', a); q.onerror = null; q.send(o); }
+} catch (e) {}
+};
+addEventListener('error', function (e) {
+try {
+if (e.target && e.target !== w) { if (e.target.tagName === 'SCRIPT' && place(e.target.src, 2)) cut = true; return; }
+var x = e.error, at = place(e.filename, e.lineno, e.colno); if (!at || THEIRS.test(e.message + ' ' + (x && x.stack || '')) || x && REFUSED.test(x.name)) return; say({ what: 'crash', kind: x ? kind(x) : (/(\w+Error)\b/.exec(e.message) || [])[1] && KINDS.test(RegExp.$1) ? RegExp.$1 : 'other', at: at });
+} catch (e) {}
+}, true);
+addEventListener('unhandledrejection', function (e) {
+try { var x = e.reason, at = x && typeof x === 'object' && stack(x); if (!at || REFUSED.test(x.name) || x.name === 'SyntaxError' || LOST.test(x.message) || THEIRS.test(x.message + ' ' + x.stack)) return; say({ what: 'crash', kind: kind(x), at: at }); } catch (e) {}
+});
+addEventListener('pagehide', function () { gone = true; }); addEventListener('pageshow', function () { gone = false; blank = 0; }); d.addEventListener('visibilitychange', function () { blank = 0; });
+var FOOT = { faces: 1, strip: 1, tray: 1, menu: 1, clock: 1, floats: 1 }, readable = function () {
+var f = w.frameElement, q = f && f.getBoundingClientRect(); if (w.innerWidth < 100 || w.innerHeight < 100 || f && (q.width < 100 || q.height < 100 || f.ownerDocument.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) !== f)) return true;
+var vv = w.visualViewport, up = vv ? vv.offsetTop : 0, W = w.innerWidth, low = up + (vv ? vv.height : w.innerHeight), t = d.createTreeWalker(d.body, 5, null, false), x, e, r, h, p, i = 0;
+while ((x = t.nextNode()) && i++ < 6000) {
+if (x.nodeType === 3) { if (!/\S/.test(x.data)) continue; e = x.parentNode; if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION)$/i.test(e.tagName)) continue; r = d.createRange(); r.selectNodeContents(x); r = r.getClientRects()[0]; }
+else { e = x; if (!/^(img|svg|canvas|video|iframe|input|textarea|select|progress)$/i.test(e.tagName)) continue; r = e.getBoundingClientRect(); if (!/^(input|textarea|select|progress)$/i.test(e.tagName) && r.width * r.height < W * (low - up) / 50) continue; }
+if (!r || r.width < 2 || r.height < 2 || r.bottom < up + 2 || r.top > low - 2 || r.right <= 2 || r.left >= W - 2 || getComputedStyle(e).visibility === 'hidden') continue;
+for (p = e; p && p !== d.body; p = p.parentNode) if (FOOT[p.id]) break; if (p && p !== d.body) continue;
+h = d.elementFromPoint(Math.max(1, Math.min(W - 2, r.left + r.width / 2)), Math.max(up + 1, Math.min(low - 2, r.top + r.height / 2))); if (!h || h === d.body || h === d.documentElement || e.contains(h) || h.contains(e) || getComputedStyle(e).pointerEvents === 'none') return true;
+}
+return i >= 6000;
+};
+var look = function () { try { if (d.hidden || cut || gone || w.quizKept || !d.body) { blank = 0; return; } blank = readable() ? 0 : blank + 1; if (blank === 2) say({ what: 'empty' }); } catch (e) {} };
+addEventListener('load', function () { setInterval(look, 5000); });
+} catch (e) {}
+})();</script>
 <title>Quick start for quizmasters</title>
 <meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="type.css?v=c99bbe6952">
-<link rel="stylesheet" href="docs.css?v=c99bbe6952"><link rel="stylesheet" href="quick.css?v=c99bbe6952">
+<link rel="stylesheet" href="type.css?v=ac83b5eefb">
+<link rel="stylesheet" href="docs.css?v=ac83b5eefb"><link rel="stylesheet" href="quick.css?v=ac83b5eefb">
 </head><body>
-<div class="bar"><a href="guide.html#quizmasters">The full guide</a><button onclick="print()">Print two pages</button></div>
+<div class="bar"><a href="guide.html#quizmasters">The full guide</a><a href="privacy.html">Privacy</a><button onclick="print()">Print two pages</button></div>
 <main>
 <section class="sheet">
 <h1>Running a quiz</h1>
-<p>Quick start for quizmasters. Page 1 is for before, and page 2 is to keep beside you.</p>
+<p>Page 1 is for before. Keep page 2 beside you.</p>
 <div class="code"><span>Players’ code</span><span>Starts at</span></div>
 <h2>Make it</h2>
 <ol><li>Open your invitation’s link. Or go to <span class="addr">griffquiz.com</span>, press <b>Sign in</b> and type the six numbers we email you.</li>
-<li>Press <b>Make a quiz</b>, choose what you’re planning, give it a name, say whether you’re playing too and press <b>Make it</b>.</li>
+<li>Press <b>Make a quiz</b>, choose a plan, give it a name and press <b>Make it</b>.</li>
 <li>Open a round, choose its kind and write eight to twelve questions. Put a slash between two answers you’d accept.</li>
 <li>Go back to <b>Whole quiz</b>, and finish what the box at the top says is left.</li>
-<li>Open <b>Invite people</b> and send the message. Never send the address of the page where you write: it shows the answers.</li></ol>
+<li>Open <b>Invite people</b> and send the message. Never send the address of the page where you write. It shows the answers.</li></ol>
 <h2>Choose how it’s played</h2>
-<table><tbody><tr><td>Teams in different homes</td><td>Leave <b>How it’s played</b> as it is.</td></tr><tr><td>A pub or a hall, on paper</td><td><b>On paper</b>. Print the answer sheets under <b>Printing</b>.</td></tr><tr><td>A class, one screen</td><td><b>Out loud</b>. You press the names.</td></tr><tr><td>You want to play too</td><td><b>Are you playing too?</b> <b>Yes</b>. It runs itself.</td></tr><tr><td>Time to think all evening</td><td><b>When answering closes</b>: <b>At the end of the quiz</b></td></tr><tr><td>Friends write a round each</td><td><b>Quizmasters</b>, then <b>Invite</b></td></tr></tbody></table>
+<table><tbody><tr><td>Teams in different homes</td><td>If <b>How it’s played</b> has <b class="v">Ask for cameras and typed messages</b>, press it some days before.</td></tr><tr><td>A pub or a hall, on paper</td><td><b>On paper</b>. Print the answer sheets under <b>Printing</b>.</td></tr><tr><td>A class, one screen</td><td><b>Out loud</b>. You press the names.</td></tr><tr><td>You want to play too</td><td><b>Are you playing too?</b> <b>Yes</b>. It runs itself.</td></tr><tr><td>Time to think all evening</td><td><b>When answering closes</b>: <b>At the end of the quiz</b></td></tr><tr><td>Friends write a round each</td><td><b>Quizmasters</b>, then <b>Invite</b></td></tr></tbody></table>
 <div class="two"><div><h2>The day before</h2><ul class="tick"><li>Two-minute practice done</li><li><b>Rehearse</b>, playing every clip</li><li>Message sent again</li><li>Other quizmasters’ rounds finished</li><li>Sheets printed, if on paper</li></ul></div>
-<div><h2>The hour before</h2><ul class="tick"><li>Laptop plugged in</li><li>Zoom and Teams closed</li><li><b>Run</b> pressed on the home page, camera on</li><li>Phone pointed at the square on the television, and the quiz chosen</li><li>Old scores cleared: <b>Go to…</b>, <b>Start the quiz again</b></li></ul></div></div>
+<div><h2>The hour before</h2><ul class="tick"><li>Laptop plugged in</li><li>Zoom and Teams closed</li><li><b>Run</b> pressed at griffquiz.com, camera on</li><li>Phone pointed at the square on the television, and the quiz chosen</li><li>Old scores cleared: <b>Go to…</b>, <b>Start the quiz again</b></li></ul></div></div>
 <h2>The five minutes before</h2>
-<ul class="tick"><li>Sound tested, from <b>Before you start</b></li><li>Every team’s name has appeared</li><li>One device in each room on the call</li><li>A drink within reach</li></ul>
+<ul class="tick"><li>Sound tested, under <b>Is everything ready?</b></li><li>Every team’s name has appeared</li><li>One device in each room on the call</li><li>A drink within reach</li></ul>
 </section>
 <section class="sheet">
 <h1>On the night</h1>
-<p><strong>The big yellow button always does the next thing.</strong> Players see only what’s under <b>Players see</b>.</p>
+<p>The big yellow button always does the next thing. Players see only what’s under <b>Players see</b>.</p>
 <h2>Each round</h2>
-<ol><li>Read out how it works. Press the yellow button.</li><li>Read each question twice. In a round you read out, press each one as you come to it. Names turn green when the answer’s in.</li><li>Press <b>30</b> for a countdown when you want to hurry people.</li><li>Going on closes the round. The line above the button says who’s still going.</li><li>Mark the yellow answers: <b>✓</b> right, <b>½</b> half, <b>✗</b> wrong. <b>The rest are wrong</b> crosses what’s left. Everything else is marked for you.</li><li>Reveal each answer and read it out.</li><li>Read the leaderboard from the bottom. If a table comes first, press <b>Show leaderboard</b>.</li></ol>
+<ol><li>Read out how it works. Press the yellow button.</li><li>Read each question twice. In a round you read out, press each one as you come to it. Names turn green when the answer’s in.</li><li>Press <b>30</b> for a countdown when you want to hurry people.</li><li>Going on closes the round. The line above the button says who’s still going.</li><li>Mark the yellow answers: <b>✓</b> right, <b>½</b> half, <b>✗</b> wrong. <b>The rest are wrong</b> crosses what’s left.</li><li>Reveal each answer and read it out.</li><li>Read the leaderboard from the bottom. If a table comes first, press <b>Show leaderboard</b>.</li></ol>
 <h2>When you need to</h2>
 <table><tbody>
-<tr><td>Stop for a moment</td><td><b>Show holding page</b>, then <b>Carry on</b></td></tr>
-<tr><td>Go somewhere else</td><td><b>Back</b>, or <b>Go to…</b> at the top</td></tr>
+<tr><td>Stop for a moment</td><td><b>Pause</b>, then <b>Carry on</b></td></tr>
+<tr><td>Go somewhere else</td><td><b>Back</b>, or <b>Go to…</b> beside it</td></tr>
 <tr><td>Start from the beginning</td><td><b>Go to…</b>, <b>Start the quiz again</b></td></tr>
 <tr><td>Quieten everybody</td><td><b>Mute everyone</b></td></tr>
 <tr><td>Let them finish a round later</td><td><b>Still open</b>, <b>Keep it open</b></td></tr>
@@ -47,7 +100,7 @@
 <tr><td>Hide the answers from someone beside you</td><td><b>More</b>, <b>Everything else</b>, <b>Cover the answers</b></td></tr></tbody></table>
 <h2>If something goes wrong</h2>
 <table><tbody>
-<tr><td>Your page or computer stops</td><td>Sign in on any device and press <b>Carry on</b>. It’s where you left it.</td></tr>
+<tr><td>Your page or computer stops</td><td>Sign in on any device and press <b>Carry on</b>.</td></tr>
 <tr><td>A player drops out</td><td>They open the link again. Their answers are kept.</td></tr>
 <tr><td>Somebody hears nothing</td><td>They press <b>Test your sound</b> and do what it says.</td></tr>
 <tr><td>An echo</td><td>All in one room? <b>More</b>, <b>We’re all in one room</b>. If not, one of the two devices in that room leaves the call.</td></tr>

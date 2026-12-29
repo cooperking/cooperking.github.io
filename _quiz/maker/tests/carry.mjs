@@ -31,6 +31,7 @@ const has=(b,at)=>b.l(at).all(),leaks=(b,...w)=>b.been.some(u=>w.some(x=>u.inclu
 {
   const b=new Browser();give(b,OLD,things);const end=await b.open(OLD+'run.html?rehearse=1#BADEN-key');
   ok(end===NEW+'run.html?rehearse=1#BADEN-key','an old link ends at the same page of the new address',end);ok(has(b,NEW)['quiz-who']===SECRET&&has(b,NEW)['quiz-name']==='"Nán ½"'&&!has(b,NEW)['other-site'],'with the quizzes’ own things, and nothing else');ok(!leaks(b,SECRET,'abcd-efgh'),'none of it can be read in an address');
+  {const c=new Browser();give(c,OLD,{...things,'quiz-fault':'{"d":"2026-12-28","l":["index crash"]}'});await c.open(OLD);ok(has(c,NEW)['quiz-who']===SECRET&&!('quiz-fault'in has(c,NEW))&&has(c,OLD)['quiz-fault'],'what a page has said of its own breakages stays where it is')}
   const n=b.been.length;ok(await b.open(OLD+'#BADEN')===NEW+'#BADEN'&&!b.been.slice(n).some(u=>/carry/.test(u)),'the next link goes straight there',b.been.slice(n));give(b,OLD,{'quiz-sounds':'off','quiz-who':'older'});await b.open(OLD);ok(has(b,NEW)['quiz-sounds']==='off'&&has(b,NEW)['quiz-who']===SECRET,'what is done there later comes too, and changes nothing that is there');
 }
 {const b=new Browser();give(b,OLD,things);const t=b.tab();ok(await b.open(NEW+'solo.html#day=2026-12-25',t)===NEW+'solo.html#day=2026-12-25'&&has(b,NEW)['quiz-who']===SECRET,'the new address first: the same');}

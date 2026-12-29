@@ -1,10 +1,63 @@
 <!DOCTYPE html>
-<html lang="en-GB"><head><meta charset="utf-8">
+<html lang="en-GB"><head><meta charset="utf-8"><script>(function () {
+try {
+var w = window, d = document, l = location, n = navigator, V = 'ac83b5eefb', here = /^(localhost|127\.)/.test(l.hostname), page = (/([^\/]*?)(\.html)?$/.exec(l.pathname) || [])[1] || 'index', gone = false, cut = false, blank = 0, had = {};
+if (page === 'owner' || n.webdriver && !here) return;
+var KINDS = /^(Error|TypeError|ReferenceError|RangeError|SyntaxError|URIError|EvalError|AggregateError|DataCloneError|DataError|EncodingError|HierarchyRequestError|IndexSizeError|InvalidAccessError|InvalidCharacterError|InvalidStateError|NotFoundError|NotSupportedError|OperationError|QuotaExceededError|SecurityError|UnknownError)$/;
+var LOST = /fetch|load failed|network|connection|cancell?ed|offline|internet|timed? ?out|aborted|interrupted|access control|importing a module|dynamically imported/i, REFUSED = /^(AbortError|NotAllowedError|NotReadableError|OverconstrainedError|NetworkError|TimeoutError)$/, THEIRS = /-extension:|webkit\.messageHandlers|_AutofillCallback|__firefox__|zaloJSV2|JavaBridge|Java object is gone|ResizeObserver loop/i;
+var api = function () { var a = w.QUIZ_API || 'https://quiz-maker.cooperking.workers.dev'; return here && !/^https?:\/\/(localhost|127\.)/.test(a) ? '' : a; };
+var place = function (t, line, col) {
+var a = l.protocol + '//' + l.host + '/', m; t = String(t || ''); if (t.indexOf(a) !== 0 || (/[?&]v=(\w+)/.exec(t) || [0, V])[1] !== V) return '';
+m = /^([^?#]*\/)?([^\/?#]*)/.exec(t.slice(a.length)); m = m && m[2] || 'index.html'; return /^[a-z][a-z-]{0,17}\.(js|html)$/.test(m) && +line > (/html$/.test(m) ? 1 : 0) ? m + ':' + +line + ':' + (+col || 0) : '';
+};
+var stack = function (e) { var s = String(e && e.stack || '').split('\n'), i, m, p; for (i = 0; i < s.length; i++) { m = /(https?:\/\/.*?):(\d+):(\d+)\)?\s*$/.exec(s[i]); p = m && place(m[1], m[2], m[3]); if (p) return p; } return ''; };
+var kind = function (e) { return e && e.name && KINDS.test(e.name) ? e.name : 'other'; };
+var browser = function () {
+var u = n.userAgent || '', at = function (r) { var m = r.exec(u); return m && m[1].slice(0, 3); }, os = /iPhone|iPod/.test(u) ? 'iphone' : /iPad/.test(u) || /Macintosh/.test(u) && n.maxTouchPoints > 1 ? 'ipad' : /QUIZTV|GRIFFLIXTV|\bAFT[A-Z0-9]/.test(u) ? 'fire' : /Android TV|Google ?TV|BRAVIA|SMART-TV|SmartTV|Tizen|Web0S|CrKey|HbbTV/i.test(u) ? 'tv' : /Android/.test(u) ? 'android' : /Macintosh/.test(u) ? 'mac' : /Windows/.test(u) ? 'windows' : /Linux|CrOS/.test(u) ? 'linux' : 'other';
+var L = [['edge', /Edg\w*\/(\d+)/], ['samsung', /SamsungBrowser\/(\d+)/], ['silk', /Silk\/(\d+)/], ['opera', /OPR\/(\d+)/], ['firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['webview', /; wv\).*Chrome\/(\d+)/], ['chrome', /(?:Chrome|CriOS)\/(\d+)/], ['safari', /Version\/(\d+).*Safari/]], i, v; for (i = 0; i < L.length; i++) if (v = at(L[i][1])) return os + ' ' + L[i][0] + ' ' + v; return os + ' other 0';
+};
+var may = function (k) {
+var o = null, day = new Date().toISOString().slice(0, 10), p = page + ' ', i, c = 0; if (had[k]) return false; had[k] = 1; try { o = JSON.parse(localStorage.getItem('quiz-fault')); } catch (e) {} if (!o || o.d !== day || !(o.l instanceof Array)) o = { d: day, l: [] };
+for (i = 0; i < o.l.length; i++) { if (o.l[i] === p + k) return false; if (o.l[i].indexOf(p) === 0) c++; } if (c >= 5) return false; o.l.push(p + k); try { localStorage.setItem('quiz-fault', JSON.stringify(o)); } catch (e) {} c = 0; for (i in had) c++; return c <= 5;
+};
+var say = function (o) {
+try {
+var a = api(), r = d.getElementById('root'), y = r && r.querySelector('[class^="y-"],[class*=" y-"]'), b = d.body, vv = w.visualViewport, t = function (x) { return Math.max(1, Math.min(999, Math.floor(x / 10))) + '0'; }; if (!a || gone || cut || w.quizKept || n.onLine === false || !may([o.what, o.kind, o.at].join(' '))) return;
+o.page = page; o.v = V; o.dev = browser(); o.size = t(w.innerWidth) + 'x' + t(w.innerHeight); o.cam = b && b.classList.contains('cams') ? 1 : 0; o.keys = vv && w.innerHeight - vv.height > 120 || b && b.classList.contains('kb') ? 1 : 0; y = y && /(?:^|\s)y-([a-z]{1,12})(?:\s|$)/.exec(y.getAttribute('class')); if (y) o.screen = 'q/' + y[1];
+a += '/api/broke'; o = JSON.stringify(o); if (!(n.sendBeacon && n.sendBeacon(a, o))) { var q = new XMLHttpRequest(); q.open('POST', a); q.onerror = null; q.send(o); }
+} catch (e) {}
+};
+addEventListener('error', function (e) {
+try {
+if (e.target && e.target !== w) { if (e.target.tagName === 'SCRIPT' && place(e.target.src, 2)) cut = true; return; }
+var x = e.error, at = place(e.filename, e.lineno, e.colno); if (!at || THEIRS.test(e.message + ' ' + (x && x.stack || '')) || x && REFUSED.test(x.name)) return; say({ what: 'crash', kind: x ? kind(x) : (/(\w+Error)\b/.exec(e.message) || [])[1] && KINDS.test(RegExp.$1) ? RegExp.$1 : 'other', at: at });
+} catch (e) {}
+}, true);
+addEventListener('unhandledrejection', function (e) {
+try { var x = e.reason, at = x && typeof x === 'object' && stack(x); if (!at || REFUSED.test(x.name) || x.name === 'SyntaxError' || LOST.test(x.message) || THEIRS.test(x.message + ' ' + x.stack)) return; say({ what: 'crash', kind: kind(x), at: at }); } catch (e) {}
+});
+addEventListener('pagehide', function () { gone = true; }); addEventListener('pageshow', function () { gone = false; blank = 0; }); d.addEventListener('visibilitychange', function () { blank = 0; });
+var FOOT = { faces: 1, strip: 1, tray: 1, menu: 1, clock: 1, floats: 1 }, readable = function () {
+var f = w.frameElement, q = f && f.getBoundingClientRect(); if (w.innerWidth < 100 || w.innerHeight < 100 || f && (q.width < 100 || q.height < 100 || f.ownerDocument.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) !== f)) return true;
+var vv = w.visualViewport, up = vv ? vv.offsetTop : 0, W = w.innerWidth, low = up + (vv ? vv.height : w.innerHeight), t = d.createTreeWalker(d.body, 5, null, false), x, e, r, h, p, i = 0;
+while ((x = t.nextNode()) && i++ < 6000) {
+if (x.nodeType === 3) { if (!/\S/.test(x.data)) continue; e = x.parentNode; if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION)$/i.test(e.tagName)) continue; r = d.createRange(); r.selectNodeContents(x); r = r.getClientRects()[0]; }
+else { e = x; if (!/^(img|svg|canvas|video|iframe|input|textarea|select|progress)$/i.test(e.tagName)) continue; r = e.getBoundingClientRect(); if (!/^(input|textarea|select|progress)$/i.test(e.tagName) && r.width * r.height < W * (low - up) / 50) continue; }
+if (!r || r.width < 2 || r.height < 2 || r.bottom < up + 2 || r.top > low - 2 || r.right <= 2 || r.left >= W - 2 || getComputedStyle(e).visibility === 'hidden') continue;
+for (p = e; p && p !== d.body; p = p.parentNode) if (FOOT[p.id]) break; if (p && p !== d.body) continue;
+h = d.elementFromPoint(Math.max(1, Math.min(W - 2, r.left + r.width / 2)), Math.max(up + 1, Math.min(low - 2, r.top + r.height / 2))); if (!h || h === d.body || h === d.documentElement || e.contains(h) || h.contains(e) || getComputedStyle(e).pointerEvents === 'none') return true;
+}
+return i >= 6000;
+};
+var look = function () { try { if (d.hidden || cut || gone || w.quizKept || !d.body) { blank = 0; return; } blank = readable() ? 0 : blank + 1; if (blank === 2) say({ what: 'empty' }); } catch (e) {} };
+addEventListener('load', function () { setInterval(look, 5000); });
+} catch (e) {}
+})();</script>
 <title>Guide to Quizzes</title>
 <meta name="robots" content="noindex,nofollow"><meta name="description" content="How to play a quiz, and how to make and run one.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="type.css?v=c99bbe6952">
-<link rel="stylesheet" href="docs.css?v=c99bbe6952">
+<link rel="stylesheet" href="type.css?v=ac83b5eefb">
+<link rel="stylesheet" href="docs.css?v=ac83b5eefb">
 </head><body>
 <a class="skip" href="#text">Go to the text</a>
 <header class="top"><a class="home" href="./">Quizzes</a><form id="find" role="search"><label for="q">Search this page</label><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Camera, joker, printing"></form><button type="button" id="toc" aria-expanded="false" aria-controls="contents">Contents</button></header>
@@ -12,626 +65,530 @@
 <nav id="contents" aria-label="Contents"></nav>
 <main id="text">
 <h1>Guide</h1>
-<p class="lead">Everything starts at one address: <span class="addr">griffquiz.com</span></p>
-<p>The page there is called the home page in this guide.</p>
+<p class="lead">Open <span class="addr">griffquiz.com</span> on a phone, tablet, computer or television.</p>
+<p>There’s nothing to install or pay. Words in <b class="v">bold</b> are on the screen.</p>
 <div class="ways">
-<a class="w-own" href="#own"><b>Play on your own</b><span>Ten questions, starting now. No code, no signing in</span></a>
-<a class="w-join" href="#players"><b>Join a quiz</b><span>For players: joining, answering, cameras, television</span></a>
+<a class="w-own" href="#own"><b>Play on your own</b><span>Ten questions, no code</span></a>
+<a class="w-join" href="#players"><b>Join a quiz</b><span>Joining, answering, cameras, television</span></a>
 <a class="w-friends" href="#friends"><b>Play with friends</b><span>A game now, or the same ten questions every day</span></a>
-<a class="w-make" href="#quizmasters"><b>Make a quiz</b><span>For quizmasters: writing it, every setting, running it</span></a>
+<a class="w-make" href="#quizmasters"><b>Make a quiz</b><span>Writing it, every setting, running it</span></a>
 </div>
-<figure class="wide"><img src="guide-home.webp" width="1280" height="720" alt="The home page. Three large panels side by side: Play on your own, Join a quiz with a box for the code, and Play with friends. Under them is a strip: Together, every day." loading="lazy"><figcaption>The home page.</figcaption></figure>
-<p class="also">To print: <a href="quick-players.html">one page for players</a> and <a href="quick-quizmasters.html">two pages for quizmasters</a>. For whoever looks after the app: the <a href="technical.html">technical manual</a>.</p>
+<figure class="wide"><img src="guide-home.webp" width="1280" height="720" alt="griffquiz.com on a computer. Three large panels side by side: Play on your own, Join a quiz with a box for the code, and Play with friends. Under them is a strip: Together, every day." loading="lazy"><figcaption>griffquiz.com on a computer.</figcaption></figure>
+<p class="also">To print: <a href="quick-players.html">one page for players</a> and <a href="quick-quizmasters.html">two pages for quizmasters</a>. For whoever looks after the code: the <a href="technical.html">technical manual</a>.</p>
 
 <section class="part" id="own" data-part="Play on your own">
 <h2 class="ph">Play on your own</h2>
-<p>You need a phone, tablet, computer or television with a browser. There’s nothing to install and nothing to pay. Words in <b class="v">bold</b> are the words on the screen.</p>
 <h3 id="p-own">Starting</h3>
 <ol>
-<li>On the home page, under <b>Play on your own</b>, press <b>Play today’s quiz</b>. The first question comes up straight away.</li>
-<li>Press an answer and you see at once whether it’s right. Where you type, or put things in order, press <b>Check</b>. <b>I don’t know</b> shows you the answer.</li>
-<li>Press <b>Next</b>. If you’re stuck, <b>Skip</b> leaves the question until the end.</li>
-<li>After the last question press <b>See how you did</b>. You see your score, and every question with its answer.</li>
+<li>At griffquiz.com press <b>Play today’s quiz</b>.</li>
+<li>Press an answer. If you type it, or put things in order, press <b>Check</b>. <b>I don’t know</b> shows the answer.</li>
+<li>Press <b>Next</b>. <b>Skip</b> leaves a question until the end.</li>
+<li>Press <b>See how you did</b> for your score and all the answers.</li>
 </ol>
-<figure class="phones"><img src="guide-home-phone.webp" width="390" height="844" alt="The home page on a phone. Play on your own is at the top, with the buttons Play today’s quiz and Pick a subject." loading="lazy"><img src="guide-solo.webp" width="390" height="844" alt="A question with four choices to press, and a line at the top that says how far through the quiz it is." loading="lazy"><img src="guide-subjects.webp" width="390" height="844" alt="The page called Play on your own, with today’s quiz, Surprise me and a list of subjects." loading="lazy"><figcaption>The home page, a question, and the subjects.</figcaption></figure>
-<p>Today’s quiz is ten questions, the same ten for everyone that day. It gets harder as it goes, and on Saturdays it ends with sixteen words to sort into four groups. If you stop part of the way, <b>Carry on</b> takes you back to where you were.</p>
-<p>After nine or ten out of ten you’re offered <b>Five harder ones</b>. They don’t change your score for the day.</p>
-<p>The page that <b>Pick a subject</b> opens keeps your scores, and how many days in a row you’ve played. A day off doesn’t end the run. <b>Earlier days</b> has the last fourteen. Questions you missed are kept as the ones that got away: get one right and it’s gone.</p>
+<figure class="phones"><img src="guide-home-phone.webp" width="390" height="844" alt="griffquiz.com on a phone. Play on your own is at the top, with the buttons Play today’s quiz and Pick a subject." loading="lazy"><img src="guide-solo.webp" width="390" height="844" alt="A question with four choices to press, and a line at the top that says how far through the quiz it is." loading="lazy"><img src="guide-subjects.webp" width="390" height="844" alt="The page called Play on your own, with today’s quiz, Surprise me and a list of subjects." loading="lazy"><figcaption>griffquiz.com on a phone, a question, and the subjects.</figcaption></figure>
+<p>Today’s quiz is the same ten questions for everyone that day. If you stop part of the way, <b>Carry on</b> takes you back to it. After nine or ten out of ten you can try <b>Five harder ones</b>, which don’t change your score.</p>
 <h4 id="p-subject">Choosing a subject</h4>
-<ol>
-<li>On the home page press <b>Pick a subject</b>.</li>
-<li>Press a subject, or <b>Surprise me</b> for a bit of everything.</li>
-<li>Choose 5, 10 or 20 questions, then <b>Easier</b>, <b>A mixture</b> or <b>Harder</b>, and a countdown if you want one. Press <b>Start</b>. It remembers what you chose.</li>
-</ol>
-<p>It leaves out anything that’s in today’s quiz this week or in the next two.</p>
+<p>Press <b>Pick a subject</b>, then a subject or <b>Surprise me</b>. Choose 5, 10 or 20 questions, how hard they are, and a countdown if you want one. Your scores, the last fourteen days and the questions you missed are on the same page.</p>
 <h4 id="p-children">For children</h4>
-<p><b>Under 8</b> and <b>8 to 12</b> are five easier questions, new each day. They get harder or easier by themselves, by how the child does. <b>Read it to me</b> reads them out, on a device that has a voice of its own.</p>
+<p><b>Under 8</b> and <b>8 to 12</b> have five new questions each day, and get easier or harder by how the child does. <b>Read it to me</b> reads them out, if the device can speak.</p>
 <h4 id="p-letters">Larger letters</h4>
-<p>Press <b>Larger letters</b> at the top of the page, and then <b>Larger still</b> if you need it. <b>Usual letters</b> puts them back. They also follow the size you’ve chosen in your browser.</p>
-<h4 id="p-score">Scoring without a quizmaster</h4>
-<p>Most answers are marked for you, and a small slip in the spelling is still right.</p>
-<ul>
-<li><strong>A number</strong> scores by how near it is. Within a tenth of the answer, or within a few years, is a whole point. Up to three times as far off is half. A sum has one right answer.</li>
-<li><strong>Clues.</strong> A whole point with one clue or two and no wrong guess. After that, half.</li>
-<li><strong>Nearly right.</strong> You see the answer and are asked whether it’s what you meant: press <b>I had it</b> or <b>I didn’t</b>. A television asks the same when you say your answer out loud.</li>
-<li><strong>Part of it is missing.</strong> <b>Check</b> says how much first. A second press checks what there is.</li>
-</ul>
+<p>Press <b>Larger letters</b> at the top of the page, then <b>Larger still</b>.</p>
+<h4 id="p-score">Scoring</h4>
+<p>A number within a tenth of the answer, or a few years, is a whole point. Up to three times as far off is half.</p>
 <h4 id="p-off">Without a connection</h4>
-<p>Once these pages have been opened with a connection, they work without one. Your scores stay on your device. Your marks are also counted, without your name, in how everyone did.</p>
+<p>Once you’ve opened these pages, they work without one. Your scores stay on your device. Your marks are counted, without your name, in how everyone did.</p>
 
-<h3 id="p-any">A quiz somebody has sent you to play any time</h3>
-<p>Some quizzes are open for days. Open the link you were sent, type your name and press <b>Start</b>. Each round begins with its name and another <b>Start</b>. Press <b>Check</b> after each answer, or <b>Lock it in</b> if the answers come at the end. After that it can’t be changed. You can stop and carry on later on the same device. When you finish you see your score, the table of everyone who has finished, the hardest and easiest questions, and a place to leave a line for the others. Names, answers and messages are deleted 60 days after the last person plays.</p>
+<h3 id="p-any">A quiz to play any time</h3>
+<p>Open the link you were sent, type your name and press <b>Start</b>. After <b>Check</b> or <b>Lock it in</b> an answer can’t be changed. You can stop, and carry on later on the same device. At the end you see everyone’s scores, and can leave them a line. Names, answers and messages are deleted 60 days after the last person plays.</p>
 </section>
 
 <section class="part" id="players" data-part="Join a quiz: players">
 <h2 class="ph">Join a quiz</h2>
-<p>For players. You need the link or the five-letter code from your quizmaster. You don’t sign in.</p>
+<p>You need the link or the five-letter code from your quizmaster.</p>
 
 <h3 id="p-join">Joining</h3>
 <h4 id="p-phone">On a phone or tablet</h4>
 <ol>
-<li>Open the link you were sent. Or point the camera at the square code on the quizmaster’s screen, poster or television, and press the link that appears. Or type the five letters under <b>Join a quiz</b> on the home page and press <b>Join</b>.</li>
-<li>Type a name for your team. The teams that are here are at the foot of the page: to join one, press its name. You’re asked first, and <b class="v">That’s not my team</b> takes you out again. People in different homes can be in one team. In some quizzes everyone plays for themselves, and you type your own name instead.</li>
-<li>Press <b>Join the quiz</b>. If the quiz has a call, there are two buttons instead: <b>Join with your camera</b> and <b>Join without a camera</b>. See <a href="#p-call">Camera and sound</a>.</li>
-<li>Next time, the page knows your name, and one press is enough.</li>
-<li>You see <b>You’re in!</b> Keep the page open and the sound on.</li>
+<li>Open the link, or point the camera at the square code on the quizmaster’s screen. Or go to griffquiz.com, type the code under <b>Join a quiz</b> and press <b>Join</b>.</li>
+<li>Type a name for your team. If your team is already there, press its name at the foot of the page. If everyone’s playing for themselves, type your own.</li>
+<li>Press <b>Join the quiz</b>. If the quiz has a call, it’s <b>Join with your camera</b> or <b>Join without a camera</b>.</li>
+<li>When it says <b>You’re in!</b> keep the page open and the sound on.</li>
 </ol>
-<figure class="phones"><img src="guide-join.webp" width="390" height="844" alt="The page for joining, with a box for the team’s name and buttons for joining with the camera and without it." loading="lazy"><img src="guide-hold.webp" width="390" height="844" alt="The holding page after joining. It says You’re in, with the quizmaster’s picture and your own below." loading="lazy"><figcaption>Joining on a phone, and the holding page.</figcaption></figure>
+<figure class="phones"><img src="guide-join.webp" width="390" height="844" alt="The page for joining, with a box for the team’s name and buttons for joining with the camera and without it." loading="lazy"><img src="guide-hold.webp" width="390" height="844" alt="The holding page after joining. It says You’re in, with the quizmaster’s picture and your own below." loading="lazy"><figcaption>Joining, and waiting for the start.</figcaption></figure>
 <h4 id="p-laptop">On a computer</h4>
-<p>The steps are the same. A computer has room for the question and everyone’s pictures side by side, so it suits a team that shares one screen. Letter keys <kbd>A</kbd> to <kbd>F</kbd> choose an answer, and the space bar presses the buzzer.</p>
+<p>Join in the same way. Keys <kbd>A</kbd> to <kbd>F</kbd> choose an answer, and the space bar is the buzzer.</p>
 <h4 id="p-telly">On a television</h4>
-<ul>
-<li><strong>Fire TV Stick:</strong> open the home page in Silk, Amazon’s own browser. Or get the Griffquiz app, which is easier with a remote.</li>
-<li><strong>Any other television with a browser:</strong> open the home page there.</li>
-<li><strong>Any television:</strong> connect a computer with a cable, or show the computer’s screen on it.</li>
-</ul>
-<p>The steps for each are on <a href="television.html">On your television</a>. Once it’s open, point a phone’s camera at the square under <b>Watch on this TV</b>, and choose what the television shall show. Or put in the five letters of the code with the remote. Then the television asks what it’s for: <b>Watch on this TV</b>, while everyone answers on a phone, or <b>Play here, with the remote</b> if there’s no phone in the room. More in <a href="#p-room">Everybody in one room</a> and <a href="#p-tv">Using a television</a>.</p>
-<h4 id="p-alone-in">If you’re on your own, or only watching</h4>
-<p>On your own in a quiz for teams, press <b>On your own? Join and ask for a team</b>. You play as you are until the quizmaster puts you with some others. To watch without answering, press <b>I’m not answering, just watching</b>.</p>
+<p>Open griffquiz.com in the television’s browser, or get the Griffquiz app for a Fire TV Stick. See <a href="television.html">On your television</a> for the steps.</p>
+<p>Point a phone’s camera at the square under <b>Watch on this TV</b> and choose the quiz. With no phones, put in the code with the remote and choose <b>Play here, with the remote</b>.</p>
+<h4 id="p-alone-in">On your own, or only watching</h4>
+<p>To be put in a team, press <b>On your own? Join and ask for a team</b>. To watch, press <b>I’m not answering, just watching</b>.</p>
 <h4 id="p-late">Early, late, or coming back</h4>
 <ul>
-<li>Opened more than half an hour early, the link can show an invitation: when the quiz is by your own clock, who’s coming, <b>I’ll be there</b> and <b>Add it to my calendar</b>. It changes to the joining page by itself.</li>
-<li>If the quiz has started, join in the same way. You see which round it’s at, the score so far and who’s here. <b>Right, let’s play</b> takes you in, and <b>Answer the earlier ones first</b> opens what you can still answer. The quizmaster can give you points for what you missed.</li>
-<li>When somebody else joins late, a line says so, and you can press <b>Say hello</b>.</li>
-<li>If you close the page, open the link again. Your team, your answers and your camera choices are remembered on that device. For a new phone, see <a href="#p-newphone">When something goes wrong</a>.</li>
+<li>The link can show an invitation until half an hour before the start. It changes to the joining page by itself.</li>
+<li>If you’re late, <b>Answer the earlier ones first</b> opens what you can still answer.</li>
+<li>If you close the page, open the link again. Your team and answers are still there.</li>
 </ul>
 
 <h3 id="p-answer">Answering</h3>
-<p>Boxes and buttons appear when there’s something to answer. When you’ve typed an answer, press <b>I’ve finished</b>, or the button on your keyboard that ends a line. Going on to another box does the same. <b>In</b> beside an answer means it counts as given. If the time runs out first, what you’ve typed is kept. A line above the answers says what to do, and <b>?</b> opens <b>How do I…?</b>, which answers for the moment you’re in.</p>
-<figure class="phones"><img src="guide-boxes.webp" width="390" height="844" alt="Four numbered boxes, three with typed answers. Three are marked In." loading="lazy"><img src="guide-choice.webp" width="390" height="844" alt="A multiple choice question with four buttons. One is chosen." loading="lazy"><img src="guide-order.webp" width="390" height="844" alt="Four animals to put in order. They can be dragged, or moved with the buttons Up and Down." loading="lazy"><figcaption>Typed answers, multiple choice and putting things in order.</figcaption></figure>
+<p>When you’ve typed an answer, press <b>I’ve finished</b>. <b>In</b> beside it means it counts. If time runs out first, what you’ve typed is kept. <b>?</b> says what to do now.</p>
+<figure class="phones"><img src="guide-boxes.webp" width="390" height="844" alt="Four numbered boxes, three with typed answers. Three are marked In." loading="lazy"><img src="guide-choice.webp" width="390" height="844" alt="A multiple choice question with four buttons. One is chosen." loading="lazy"><img src="guide-order.webp" width="390" height="844" alt="Four animals to put in order. They can be dragged, or moved with the buttons Up and Down." loading="lazy"><figcaption>Three ways to answer.</figcaption></figure>
 <ul>
-<li><strong>Questions read out.</strong> Your screen shows the name of the round and a numbered box for each question. Listen, and type beside the right number. If you can’t hear, press <b>Can’t hear? Ask to see the questions</b>, and the quizmaster can put them on the screen.</li>
-<li><strong>A question on the screen.</strong> Answer it there: press a choice, type, drag things into order, move a slider, or put a pin in a picture. In a list, you can also press a line and then <b>Up</b> or <b>Down</b>.</li>
-<li><strong>All questions.</strong> After the last question of a round, one screen can list them all, with room for each answer. Finish or change any of them there.</li>
+<li><strong>Questions read out.</strong> Type beside the right number. If you can’t hear, press <b>Can’t hear? Ask to see the questions</b>.</li>
 <li><strong>Spelling.</strong> A small slip is still right, unless the round says <b>Spelling counts.</b></li>
-<li><strong>A countdown.</strong> Answering closes when it runs out. In some rounds quicker answers earn more.</li>
-<li><strong>Nearly time.</strong> If the quizmaster goes on while you’re typing, a line at the top says so. You have up to six seconds to finish.</li>
-<li><strong>A buzzer.</strong> Press it the moment you know, then say your answer out loud. The quizmaster says whether it’s right. When the quiz runs itself, a box comes up instead: type your answer in it. If it’s wrong, or time runs out, the others can buzz. A slow connection is allowed for, up to a quarter of a second.</li>
-<li><strong>Your team is up.</strong> For acting, humming, drawing or describing, a secret appears on your team’s screens only. Everyone else guesses.</li>
-<li><strong>A vote.</strong> Everyone’s answers go up without names. Vote for one. You can’t vote for your own.</li>
-<li><strong>A photo.</strong> Take one or choose one from your device. Everyone in the quiz can see it.</li>
-<li><strong>How sure are you?</strong> Before each question of some rounds you choose 1, 2 or 3. If you’re right your points are multiplied by it. A wrong 2 loses one question’s worth of points, and a wrong 3 loses two.</li>
-<li><strong>A joker.</strong> If the quiz has them, press <b>Play our joker</b> as a round begins. Your points in that round are doubled. You have one for the whole quiz, and you can take it back until the round starts.</li>
-<li><strong>On paper, or out loud.</strong> The screen shows the questions, and the quizmaster adds up the points.</li>
+<li><strong>A countdown.</strong> Answering closes when it runs out. If the quizmaster goes on while you’re typing, you have up to six seconds to finish.</li>
+<li><strong>A buzzer.</strong> Press it, then say your answer out loud. If the quiz runs itself, type it in the box that comes up.</li>
+<li><strong>A photo.</strong> Everyone in the quiz can see it.</li>
+<li><strong>How sure are you?</strong> If you’re right, your points are multiplied by the 1, 2 or 3 you choose. A wrong 2 loses one question’s points, and a wrong 3 loses two.</li>
+<li><strong>A joker.</strong> Press <b>Play our joker</b> as a round begins to double your points in it. You have one for the whole quiz, and can take it back until the round starts.</li>
 </ul>
 
 <h3 id="p-back">Changing an answer, and coming back to one</h3>
-<p>Answer again: the last answer counts. You can change an answer for as long as the question is open. The quizmaster chooses how long that is, round by round:</p>
-<div class="scroll"><table><thead><tr><th>The round closes</th><th>What you can do</th></tr></thead><tbody>
-<tr><td>Straight after each question</td><td>Answer while the question is on the screen.</td></tr>
-<tr><td>When its answers are given</td><td>Go back to any question in the round until then.</td></tr>
-<tr><td>At the end of the quiz</td><td>Keep going back to it, all evening.</td></tr></tbody></table></div>
-<ol>
-<li>Press <b>My answers</b> at the bottom of the screen. If some are unanswered it shows how many, such as <b class="v">2 to finish</b>. One you answered and marked to come back to is counted apart, as <b class="v">1 to revisit</b>. On a phone it can be under <b>More</b>.</li>
-<li>Press a question to open it. Its words, picture or sound are there, with your answer.</li>
-<li>Answer it. <b>Next to finish</b> goes to the next one you haven’t done.</li>
-<li>Nothing to say to a question? Press <b>Skip</b>. Nobody waits for you then, and you can still come back to it while the round is open.</li>
-<li>Not sure of an answer you’ve given? Press <b>Come back to this</b>, and it’s marked in <b>My answers</b>.</li>
-<li>Press <b>Back to the quiz</b>. The quiz carries on while you look, and a line at the top says what’s on the screen now.</li>
-</ol>
-<figure class="phones"><img src="guide-back.webp" width="390" height="844" alt="My answers, with a list of the questions that are still open and which ones are not answered yet." loading="lazy"><figcaption>My answers. The questions still to finish are marked.</figcaption></figure>
-<p>Near the end the quizmaster may show <b>Last chance</b>, which lists what’s still open.</p>
+<p>Answer again: the last answer counts. The quizmaster chooses when each round closes: after each question, when its answers are given, or at the end of the quiz.</p>
+<p>To go back to a question, press <b>My answers</b>, at the bottom of the screen or under <b>More</b>. If some are left it says how many, such as <b class="v">2 to finish</b>. <b>Back to the quiz</b> takes you back.</p>
+<p><b>Skip</b> leaves a question, and nobody waits for you. <b>Come back to this</b> marks an answer you aren’t sure of.</p>
+<figure class="phones"><img src="guide-back.webp" width="390" height="844" alt="My answers, with a list of the questions that are still open and which ones are not answered yet." loading="lazy"><figcaption>My answers.</figcaption></figure>
 
 <h3 id="p-call">Camera and sound</h3>
-<p>Many quizzes have a call on the same page, so you don’t need another app. Nobody sees or hears you until you choose:</p>
-<div class="scroll"><table><thead><tr><th>Button</th><th>When to use it</th></tr></thead><tbody>
-<tr><td><b>Join with your camera</b></td><td>You want to be seen and heard. Choose <b>Allow</b> when the browser asks.</td></tr>
-<tr><td><b>Join without a camera</b></td><td>You see and hear everyone. They don’t see or hear you.</td></tr>
-<tr><td><b>Another way in</b>, then <b>Someone here is already on the call</b></td><td>Another device in the same room is on the call. Use this on every other one, or you’ll all hear an echo.</td></tr></tbody></table></div>
-<p>To look at yourself first, join without the camera. Then press the camera button at the bottom of the screen: you see your own picture, and a green bar moves when your microphone hears you. Nobody else sees it until you press <b>Join the call</b>.</p>
-<p>During the quiz the microphone and camera buttons are at the bottom. <b>More</b> has the rest: <b>Bigger pictures</b> and <b>Smaller pictures</b>, <b>Hide everyone</b>, <b>Leave the call</b>, <b>Turn sound off</b> and <b>Test your sound</b>. The quizmaster can mute you, and your button then says <b>Muted by the quizmaster</b>. Everyone is quiet while a clip plays.</p>
-<h4 id="p-sound">Testing your sound</h4>
-<p>Press <b>Test your sound</b>. It plays some music and then a clip, and asks <b>Which parts did you hear?</b> If you didn’t hear both, it says what to try on your kind of device.</p>
-
-<h3 id="p-team">Team talk, messages and reactions</h3>
+<p>Many quizzes have a call on the same page. Nobody sees or hears you until you choose.</p>
 <ul>
-<li><strong>Team talk.</strong> When the quizmaster turns it on, you hear only your own team and the quizmaster, and the other teams can’t hear you. A green line above the buttons says <b>Only your team can hear you</b>. It goes when everyone can hear everyone again.</li>
-<li><strong>Messages.</strong> Press <b>Message everyone</b> or <b>Message your team</b>, choose <b>Everyone</b> or <b>My team</b>, type and press <b>Send</b>. While a question can be answered, a message to everyone that could be somebody’s answer waits until the question has closed. One to your team goes at once. The quizmaster can take a message down, and can turn messages off and on for everybody.</li>
-<li><strong>Reactions.</strong> Press <b>React</b> and pick one. It floats up on every screen with your name.</li>
+<li><b>Join with your camera</b>: choose <b>Allow</b> when the browser asks.</li>
+<li><b>Join without a camera</b>: you see and hear everyone, and they don’t see or hear you.</li>
+<li>If another device in the room is on the call already, press <b>Another way in</b>, then <b>Someone here is already on the call</b>. Two in one room make an echo.</li>
+</ul>
+<p>To see yourself first, choose <b>Join without a camera</b>, then press the camera button at the bottom of the screen. Nobody else sees you until you press <b>Join the call</b>. If you’re already in with your microphone or camera, the camera button shows you to everyone at once.</p>
+<p><b>Hide everyone</b>, <b>Leave the call</b> and <b>Turn sound off</b> are under <b>More</b>. The quizmaster can mute you.</p>
+<h4 id="p-sound">Testing your sound</h4>
+<p>Press <b>Test your sound</b>, under <b>More</b>. If you don’t hear the music and the clip, it says what to try.</p>
+
+<h3 id="p-team">Team talk and messages</h3>
+<ul>
+<li><strong>Team talk.</strong> When the quizmaster turns it on, only your team and the quizmaster hear you.</li>
+<li><strong>Messages.</strong> Press <b>Message everyone</b> or <b>Message your team</b>, type and press <b>Send</b>. A message to everyone that could be somebody’s answer waits until the question has closed. The quizmaster can take a message down, and can turn messages off.</li>
+</ul>
+
+<h3 id="p-report">Reporting something</h3>
+<p>If a message, a camera, a photo, a drawing or a name isn’t right, press <b>More</b>, then <b>Report something</b>, on a phone or a computer. A message also has <b>Report</b> beside it. Say what’s wrong if you want to, and press <b>Send the report</b>.</p>
+<ul>
+<li>You stop seeing or hearing it. <b>Show it again</b> brings it back. The others still have it until whoever runs the quiz takes it away.</li>
+<li>The report goes to whoever runs the quiz and to Griffquiz. If it’s about whoever runs the quiz, or was for your team only, it goes to Griffquiz alone.</li>
+<li>Nobody is told that it came from you, but words that you add could give it away.</li>
+<li>Griffquiz keeps a report for up to <span data-kept="reports">90</span> days, with whose it is, the words and what you wrote. The copy of a photo or drawing goes after <span data-kept="pictures">30</span> days at most. Deleting the quiz doesn’t change that. When a camera is reported, no picture of it is taken.</li>
 </ul>
 
 <h3 id="p-room">Everybody in one room</h3>
-<p>One screen plays the sound: the television, if there is one. The phones in the room are quiet and their microphones are off, so nothing is heard twice. Cameras can be on.</p>
+<p>The television plays the sound. The phones in the room are quiet, with their microphones off. Cameras can be on.</p>
 <ul>
-<li>Pointing a phone at the television’s square puts it in the room, and so does joining from the same home as a television that shows the quiz. On the way in, <b>I’m in the room with the television</b> is ticked then. Without a television it says <b>I’m in the same room as</b> and a name. Tick it if that’s so, or untick it if it isn’t.</li>
-<li>A quiet phone has <b>Quiet</b> at its foot. Press it to turn the sound on there. <b>Make it quiet again</b> undoes that, and so does <b>I’m in the room with the television</b>, under <b>More</b>.</li>
-<li>If some of you are somewhere else, their voices come from the television. For them to hear your room, press <b>Talk</b> on one phone. That phone is the room’s microphone, and their voices come from it instead, so that nobody hears an echo. Only one phone at a time can be.</li>
-<li>If the television goes off, the phones say <b>No sound</b>. Press that on the one that shall play it.</li>
+<li>As you join, tick <b>I’m in the room with the television</b>, or <b>I’m in the same room as</b> and a name. If it’s ticked already and you aren’t, untick it.</li>
+<li>To hear the sound on a phone, press <b>Quiet</b> at its foot. <b>Make it quiet again</b> undoes that.</li>
+<li>If some of you are somewhere else, press <b>Talk</b> on one phone for them to hear the room.</li>
+<li>If the television goes off, press <b>No sound</b> on the phone that should play it.</li>
 </ul>
 
 <h3 id="p-tv">Using a television</h3>
 <ul>
-<li>The arrows on the remote move a yellow ring, and OK chooses what it’s round. In Silk they move a pointer. Back closes whatever is open. In the Griffquiz app, press it twice to leave the quiz.</li>
-<li>To answer on the television after all, press <b>Play here, with the remote</b>. It’s under <b>More</b> while phones in the room are playing. To go back, press <b>More</b>, then <b>Just watch on this TV</b>.</li>
-<li>Somebody else has arrived? <b>More</b>, then <b>Show how to join</b>, brings the square back.</li>
-<li>When a question has to be typed, the letters come up under it. After two letters whole words are offered: OK takes one. A number has figures, with <b>BC</b>, <b>am</b> and <b>pm</b> beside them. <b>Done</b> says you’ve finished, and <b>Skip</b> goes on without an answer.</li>
-<li><b>TV keyboard</b>, beside the letters, brings up the television’s own. On many remotes the microphone button takes words there.</li>
-<li>If you left some out, the first button at the bottom of the screen says how many. It opens them one after another.</li>
-<li>When there’s nothing to do, the buttons go after twelve seconds. Press any key to bring them back.</li>
-<li>If the quiz has a call, everyone’s pictures come up by themselves. The television has no camera, so nobody sees you there. If the television is slow, press <b>More</b>, <b>Show everyone, or only the quiz</b>, and choose <b>No, just the quiz</b>.</li>
-<li>Afterwards, <b>See the results</b> on the last screen has every score, and your own answers beside the right ones. The down arrow reads on.</li>
+<li>The arrows on the remote move a yellow ring, and OK chooses. In Silk they move a pointer. Back closes whatever is open. In the Griffquiz app, press it twice to leave the quiz.</li>
+<li>To answer on the television, press <b>Play here, with the remote</b>. It can be under <b>More</b>. <b>Just watch on this TV</b> goes back.</li>
+<li>If somebody else arrives, press <b>More</b>, then <b>Show how to join</b>.</li>
+<li>To type, use the letters under the question. <b>TV keyboard</b> brings up the television’s own, and on many remotes the microphone button works there.</li>
+<li>The buttons go after twelve seconds. Any key brings them back.</li>
+<li>The television shows the call, and has no camera of its own. If it’s slow, press <b>More</b>, <b>Show everyone, or only the quiz</b>, then <b>No, just the quiz</b>.</li>
 </ul>
 <figure class="wide"><img src="guide-tv.webp" width="960" height="540" alt="A question on a television, with four choices, and the quizmaster’s picture beside it." loading="lazy"><figcaption>A question on a television.</figcaption></figure>
 
 <h3 id="p-after">After the quiz</h3>
-<p>Press <b>See the results</b> for the scores round by round, every question and answer, and what people said. It’s there once the quizmaster has put it up, and the link you joined by leads to it for good. Until then, <b>Save a picture of the results</b> keeps the final scores. You’re asked first whether your team’s wrong answers, drawings and photos can go on the page. <b>Yes, use ours</b> says they can, and <b>Only our score</b> keeps them off. <b>Take our answers off the results</b>, under <b>More</b>, changes your mind. You can stay and talk for as long as you like.</p>
+<p><b>See the results</b> has the scores and every question and answer, once the quizmaster has put it up. The link you joined by leads to it for good.</p>
+<p>Your team is asked whether its wrong answers, drawings and photos can go on the page. To change your mind, press <b>More</b>, then <b>Take our answers off the results</b>.</p>
 
 <h3 id="p-wrong">When something goes wrong</h3>
-<div class="scroll"><table class="fix"><thead><tr><th>What you see</th><th>Why</th><th>What to do</th></tr></thead><tbody>
-<tr><td>The code isn’t accepted</td><td>A letter is wrong, or the quiz has been deleted. Codes are five letters.</td><td>Check it with the quizmaster, or ask for the link.</td></tr>
-<tr><td><b>Reconnecting…</b></td><td>Your connection dropped.</td><td>Wait. Your answers are kept and sent when it comes back. If it lasts more than a minute, press <b>Check your connection</b> if it’s offered, switch between Wi-Fi and mobile data, and open the link again.</td></tr>
-<tr><td><b>Waiting for the quizmaster</b></td><td>The quizmaster hasn’t opened the quiz yet.</td><td>Leave the page open. It changes by itself.</td></tr>
-<tr><td>No boxes to answer in</td><td>You haven’t joined a team, the question has closed, or it isn’t time to answer yet.</td><td>Press <b>?</b> and read the first answer. If it offers <b>Join a team</b>, press that.</td></tr>
-<tr><td>No sound</td><td>Silent mode, volume, or the browser waiting for a press.</td><td>Press <b>Tap to play</b> or <b>Tap to hear everyone</b> if it’s there. Otherwise press <b>Test your sound</b> and follow what it says.</td></tr>
-<tr><td>An echo</td><td>Two devices in one room are playing the sound.</td><td>The quizmaster can press <b>We’re all in one room</b>, if you are. Otherwise press <b>More</b> and <b>Leave the call</b> on all but one, or join again and tick <b>I’m in the same room as</b> and the name.</td></tr>
-<tr><td>You came in without your camera</td><td></td><td>Press the camera with a line through it, at the bottom of the screen. After leaving, press <b>Go back in with your camera</b>. Changing your name on the way in offers it too.</td></tr>
-<tr><td>The browser won’t allow the camera</td><td>Somebody pressed Block, or another app is using it.</td><td>Press the icon beside the web address, allow Camera and Microphone, and press <b>Join the call</b>. Close Zoom, Teams or FaceTime.</td></tr>
-<tr><td>Pictures freeze or stop</td><td>A slow connection. Sound comes first, so pictures shrink and then stop.</td><td>They come back by themselves. <b>Hide everyone</b> also helps.</td></tr>
-<tr><td><b>The call is full. You can still play the quiz.</b></td><td>A call holds 40 devices.</td><td>Play without it, or share a screen with somebody.</td></tr>
-<tr><td>You have to go</td><td></td><td>Press <b>More</b>, then <b>Leave the quiz</b>. Your points stay, nobody waits for you, and the same link has the results afterwards.</td></tr>
-<tr><td>You’re in the wrong team</td><td>The name was typed differently.</td><td>Press <b>More</b>, then <b>Change team</b>. If others are in the team you choose, one of them presses <b>Yes</b>, or the quizmaster does. You answer together from the next question.</td></tr>
-<tr id="p-newphone"><td>Your phone has stopped, and you have another</td><td>The quiz doesn’t know the new one yet.</td><td>Open the link on it and choose your team’s name. Somebody in your team presses <b>Yes</b>, or the quizmaster does. If nobody from your team is here, somebody in another team and another home can press <b>Yes, it’s them</b>, and everybody is told who did. Your answers and points are there as before.</td></tr>
-<tr><td><b>The quiz is locked</b></td><td>The quizmaster has stopped anyone new coming in. A second phone or another browser counts as new.</td><td>Type your name and press <b>Ask to come in</b>. The page opens by itself when they let you in.</td></tr>
-<tr><td><b>The quizmaster has ended your visit to this quiz</b></td><td>You’ve been removed.</td><td>If it’s a mistake, press <b>Ask to come back</b>. You can ask once.</td></tr>
-<tr><td>A television is blank or very slow</td><td>Its browser is too old.</td><td>Connect a computer to it, or use a Fire TV Stick.</td></tr></tbody></table></div>
+<div class="scroll"><table class="fix"><thead><tr><th>What you see</th><th>What to do</th></tr></thead><tbody>
+<tr><td>The code isn’t accepted</td><td>Check the five letters with the quizmaster, or ask for the link.</td></tr>
+<tr><td><b>Reconnecting…</b></td><td>Wait. Your answers are kept. After a minute, switch between Wi-Fi and mobile data and open the link again.</td></tr>
+<tr><td>No boxes to answer in</td><td>The question has closed, or you aren’t in a team. Press <b>?</b>, and <b>Join a team</b> if it’s there.</td></tr>
+<tr><td>No sound</td><td>Press <b>Tap to play</b> or <b>Tap to hear everyone</b> if it’s there. Check the volume and silent mode, then press <b>Test your sound</b>.</td></tr>
+<tr><td>An echo</td><td>Two devices in one room are playing the sound. Press <b>More</b>, <b>Leave the call</b> on all but one.</td></tr>
+<tr><td>The browser won’t allow the camera</td><td>Press the icon beside the web address and allow Camera and Microphone. Close Zoom, Teams and FaceTime.</td></tr>
+<tr><td>Pictures freeze or stop</td><td>The connection is slow. They come back by themselves.</td></tr>
+<tr><td><b>The call is full. You can still play the quiz.</b></td><td>A call holds 40 devices. Play without it, or share a screen with somebody.</td></tr>
+<tr><td>You have to go</td><td><b>More</b>, <b>Leave the quiz</b>. Your points stay.</td></tr>
+<tr><td>You’re in the wrong team</td><td>Press <b>More</b>, <b>Change team</b>. Somebody in the new team presses <b>Yes</b>, or the quizmaster does.</td></tr>
+<tr id="p-newphone"><td>Your phone has stopped, and you have another</td><td>Open the link on it and choose your team’s name. Somebody in your team presses <b>Yes</b>, or the quizmaster does. If nobody from your team is here, somebody in another team and another home can press <b>Yes, it’s them</b>, and everybody is told who did. Your answers and points are still there.</td></tr>
+<tr><td><b>The quiz is locked</b></td><td>Type your name and press <b>Ask to come in</b>. A second phone or another browser has to ask as well.</td></tr>
+<tr><td><b>The quizmaster has ended your visit to this quiz</b></td><td>If it’s a mistake, press <b>Ask to come back</b>. You can ask once.</td></tr>
+<tr><td>A television is blank or very slow</td><td>Its browser is too old. Connect a computer to it, or use a Fire TV Stick.</td></tr></tbody></table></div>
 </section>
 
 <section class="part" id="friends" data-part="Play with friends">
 <h2 class="ph">Play with friends</h2>
-<p>These are ready-made questions to play with anyone you know, near or far. Nobody signs in, and nobody is the quizmaster. If a button isn’t there, that game is turned off for now.</p>
+<p>Ready-made questions, with no quizmaster and no signing in. If a button isn’t there, that game is turned off for now.</p>
 
 <h3 id="p-friends">A game now</h3>
 <ol>
-<li>On the home page press <b>Start a game</b>.</li>
+<li>At griffquiz.com press <b>Start a game</b>.</li>
 <li>Choose a game, type your name and press <b>Get the link</b>.</li>
-<li>Send the link to up to eleven others. Whoever opens it is in, even after you’ve started.</li>
-<li>Choose <b>Usual time</b> or <b>Plenty of time</b> to answer, and start.</li>
+<li>Send the link to up to eleven others. They can come in after you’ve started.</li>
+<li>Choose <b>Usual time</b> or <b>Plenty of time</b>, and start.</li>
 </ol>
-<ul>
-<li><b>Strange but true</b> is the one to begin with. Everyone makes up an answer to something odd, then looks for the real one. You score for finding it, and for everyone you fool. If what you type is the truth, only you are told: you score for knowing, and make up something else.</li>
-<li><b>What would they say?</b> is about you. Each of you has a turn. The others write an answer for you, and you choose the truest, or the funniest. The others guess which one you’ll choose.</li>
-<li><b>What will everyone say?</b> has no right answers. You score by saying what most of you say.</li>
-</ul>
+<p>Begin with <b>Strange but true</b>. You make up an answer to something odd, then look for the real one.</p>
 <p>While you play:</p>
 <ul>
-<li>Press <b>Done</b> when you’ve finished typing. It goes on as soon as everyone has answered. Press <b>Next</b> when you’ve talked about the answer.</li>
-<li>Anybody can press <b>Ask for more time</b>, and whoever began the game gives it with one press.</li>
-<li>Stuck for something to make up? Press <b>Give me one</b>. Whoever it fools brings you half as much. If something you wrote looks misspelt, only you are asked about it, and you can keep it as it is.</li>
-<li>Someone younger, or new to it? Before a game, <b>A head start, or a child playing?</b> gives them points to begin with, which all of you see. When somebody under 13 is playing, some questions are ones that children know best.</li>
-<li><b>Pause for everybody</b> is under <b>More</b>, for dinner or the door. Anybody can press it, and anybody can press <b>Carry on</b>. <b>Larger letters</b> is there too, for your own screen.</li>
-<li>Press the face beside something that made you laugh. With three or more of you, the most laughs scores. <b>Send the best bits</b> makes a picture of the best.</li>
-<li>Later questions are worth double and the last one three times. The scores stay hidden until the winner is named.</li>
-<li>If a wrong answer was right after all, or two answers mean the same, whoever began the game presses it, and the game waits while they decide. If it was yours, press <b>Count mine?</b> to ask.</li>
-<li><b>Lock the game</b> stops anybody new coming in. <b>More</b> has the code and the address, for a friend or for another phone of yours. It also has <b>Skip this question</b>, <b>Stop the game</b> and <b>Leave the game</b>.</li>
-<li>One person chooses the next game. The others press <b>Say what you’d like to play</b>.</li>
+<li>Anybody can press <b>Ask for more time</b>. Whoever began the game gives it.</li>
+<li><b>Give me one</b> makes something up for you, for half the points.</li>
+<li>For a child, or somebody new, press <b>A head start, or a child playing?</b> before the game. All of you see the points they begin with.</li>
+<li>If your wrong answer was right after all, press <b>Count mine?</b> Whoever began the game decides.</li>
+<li><b>Lock the game</b> stops anybody new coming in. <b>More</b> has the code, <b>Pause for everybody</b>, <b>Skip this question</b> and <b>Stop the game</b>.</li>
 </ul>
-<p>You won’t get a question that any of you has had before, on your own or together. When a game has run out of new ones it says so before you start, and suggests another.</p>
+<p>You won’t get a question that any of you has had before.</p>
 
 <h3 id="p-league">Together, every day</h3>
-<p>Up to twenty of you get today’s quiz, each play when it suits you, and see how the others did.</p>
+<p>Up to twenty of you play today’s quiz, each when it suits you, and compare scores.</p>
 <ol>
-<li>On the home page, beside <b>Together, every day</b>, press <b>Send a link</b>. Type your name and press <b>Next</b>.</li>
-<li>Type who it’s for and press <b>Make their link</b>. It lets that one person straight in, once. Or press <b>One link for several people</b>: whoever opens it types a name and can play at once, and is in when one of you presses <b>Yes, let them in</b>.</li>
-<li>From then on you have a place at the top of the home page: who has played today, how yesterday ended, and one button. Later, <b>Invite someone</b> is there too.</li>
+<li>At griffquiz.com, beside <b>Together, every day</b>, press <b>Send a link</b>. Type your name and press <b>Next</b>.</li>
+<li>Type who it’s for and press <b>Make their link</b>. It lets one person in, once. Or press <b>One link for several people</b>: whoever opens it can play at once, and is in when one of you presses <b>Yes, let them in</b>.</li>
+<li>The scores are then at griffquiz.com, with <b>Invite someone</b>.</li>
 </ol>
 <h4 id="p-week">Scores and messages</h4>
 <ul>
-<li>Until you’ve finished a day you see nothing of what the others answered. After that you see everyone’s score, and what they said to the questions that caught you both.</li>
-<li>The best five days of the week count. A day you missed, or left half done, can be finished until Sunday night. It has a star in the table.</li>
-<li>You make a score together as well: everyone’s points for the week, with any from five harder ones, against your best week so far. You also see how many days running two or more of you have played.</li>
-<li>Monday begins with how last week went, and a button to <b>Tell the others</b>. If you had less than the winner, you can take <b>a head start</b> for the week. Everyone sees that you have it.</li>
-<li>Press <b>Say something</b> beside a result to clap or to choose from a short list, and <b>Answer</b> what somebody said of yours. Nothing can be typed.</li>
-<li>When somebody hasn’t played for a day or two, <b>Nudge</b> has a message ready. You send it yourself, however you like.</li>
-<li><b>Share your score</b> makes a message for anyone, with the day and how you did. It has no names, no answers and no way in.</li>
+<li>You see the others’ scores and answers when you’ve finished the day.</li>
+<li>Your best five days of the week count. You can finish a day you missed until Sunday night.</li>
+<li><b>Say something</b> claps, or sends a line from a short list. Nothing can be typed.</li>
+<li><b>Share your score</b> makes a message for anyone. It has no names, no answers and no way in.</li>
 </ul>
-<h4 id="p-people">People, and having a break</h4>
-<p>Press <b>People</b> for these:</p>
+<h4 id="p-people">Having a break, or leaving</h4>
 <ul>
-<li><b>Change</b> what somebody is called on your phone, or your own name.</li>
-<li><b>A reminder</b> goes in your own calendar, on the days you choose.</li>
-<li><b>Have a break</b> keeps your place and your scores. The others see it, and it ends when you next play.</li>
-<li><b>Leave</b> takes only you. Children you added go on playing on your phone. Press <b>Come back</b> and everything is where you left it.</li>
+<li><b>Have a break</b>, under <b>People</b>, keeps your place and your scores until you next play. The others see it.</li>
+<li><b>Leave</b> takes only you. Children you added go on playing on your phone. <b>Come back</b> undoes it.</li>
 <li>Whoever began it can take somebody out, and put them back. They’re told.</li>
 </ul>
 <h4 id="p-kids">Children</h4>
-<p>Under <b>People</b>, <b>Add a child</b> gives a child five questions of their own each day, by first name or nickname. The home page then asks <b>Who’s playing?</b>, with a button for each of you. A child gets a sticker for every day they play. Say roughly how old they are, and the questions get harder or easier from there. To choose for them, press <b>Change</b> beside their name, then <b>Harder or easier questions</b>.</p>
-<p>For a tablet the children share, make a link for one of them, open it there, press <b>This is for a child</b> and type the same name. The others are there as well. <b>Someone else plays here</b> adds a grown-up.</p>
+<p>Under <b>People</b>, <b>Add a child</b> gives a child five questions of their own each day. Use a first name or a nickname, and say roughly how old they are. After that griffquiz.com asks <b>Who’s playing?</b> To make the questions harder or easier, press <b>Change</b> beside their name, then <b>Harder or easier questions</b>.</p>
+<p>For a tablet the children share, make a link for one of them, open it there, press <b>This is for a child</b> and type the same name. The others are there as well.</p>
 <h4 id="p-tvlink">On a television</h4>
-<p>Link the television once to a phone that plays already. After that it asks <b>Who’s playing?</b>, and everybody plays on it as themselves. The steps are on <a href="television.html#together">On your television</a>.</p>
+<p>Link it once to a phone that plays already. See <a href="television.html#together">On your television</a>.</p>
 <h4 id="p-second">On another device of yours</h4>
-<p>Make a link for yourself, open it there, type the same name and press <b>Yes, that’s me</b>. It knows what you’ve played, and a quiz you left half done goes on where it was. Your first go at a quiz is the one that counts.</p>
+<p>Make a link for yourself, open it there, type the same name and press <b>Yes, that’s me</b>. Your first go at a quiz is the one that counts.</p>
 <h4 id="p-kept">What is kept</h4>
 <p>Only people who’ve been let in see your name, your scores and what you answered. All of it is deleted after 60 days without play.</p>
 
-<h3 id="p-dare">Challenging someone just once</h3>
-<ol>
-<li>When you finish a quiz on your own, press <b>Challenge someone</b>, or <b>Play with someone</b> and then <b>Just this once</b>. Send the link. It says how you did, and has the same questions in the same order.</li>
-<li>Your friend plays, sees straight away who won, and presses the button that says to tell you. That sends you a link back.</li>
-<li>Open it and you see who won, and who knew what.</li>
-</ol>
+<h3 id="p-dare">Challenging someone once</h3>
+<p>After a quiz on your own, press <b>Challenge someone</b>, or <b>Play with someone</b>, <b>Just this once</b>. Send the link. Your friend gets the same questions, then a button that sends a link back to you. Open it to see who won.</p>
 </section>
 
 <section class="part" id="quizmasters" data-part="Make a quiz: quizmasters">
 <h2 class="ph">Make a quiz</h2>
-<p>For quizmasters. This part is in the order you meet things. If your quiz is tonight, read <a href="#q-ready">Getting ready</a> and <a href="#q-run">Running it</a>, and do the two-minute practice.</p>
+<p>If your quiz is tonight, read <a href="#q-ready">Getting ready</a> and <a href="#q-run">Running it</a>, and do the two-minute <a href="#q-practice">practice</a>.</p>
 
 <h3 id="q-signin">1. Signing in</h3>
-<p>You sign in on the home page. There’s no password.</p>
 <ol>
-<li>If somebody sent you an invitation, open its link. It signs you in, and you can leave out the rest. It works for thirty days.</li>
-<li>Otherwise press <b>Sign in</b> at the top of the home page.</li>
-<li>Type your email address and press <b>Email me a code</b>.</li>
+<li>If you have an invitation, its link signs you in. It works for thirty days.</li>
+<li>Otherwise press <b>Sign in</b> at the top of griffquiz.com, type your email address and press <b>Email me a code</b>.</li>
 <li>Type <b>The six numbers in the email</b> and press <b>Sign in</b>. The code works for ten minutes. If it isn’t there, look in your junk mail.</li>
 </ol>
-<p>You stay signed in on that device until you haven’t used it for half a year. If a browser forgets you sooner, the quizzes you made on that device still open there, and signing in again brings back the rest. Safari clears what a page has kept after seven days of using Safari without touching the page. The home page is the same page when you’re signed in. Once you have a quiz, the ways in are smaller, and the one to go on with is above them, under <b>Your quizzes</b>. Any others are further down. Each one shows what to do next, such as <b class="v">Write round 2</b> or <b>Run the quiz</b>, with <b>Edit</b>, <b>Run</b> and <b>More</b>.</p>
-<figure class="wide"><img src="guide-home-in.webp" width="1280" height="800" alt="The home page for somebody signed in. Two quizzes are at the top, each with what to do next, and the ways of playing are under them." loading="lazy"><figcaption>The home page when you’re signed in.</figcaption></figure>
-<p>To make quizzes of your own you need an invitation from someone who already makes them here. Anybody who has been given a round can make quizzes too. If you have the password for making quizzes, press <b>I have the password</b>.</p>
-<p>To invite somebody, open <b>Invite someone to make their own quizzes</b> at the bottom of the home page.</p>
-<p><a id="q-practice"></a><strong>Practice.</strong> Press <b>Practise running a quiz</b> at the bottom of the home page. Three pretend teams play, and one thing at a time is explained. It takes two minutes, needs no signing in, and involves no players and no real quiz.</p>
+<p>Your quizzes are at griffquiz.com when you’re signed in. <b>My quizzes</b> is one line until you press it. Press a quiz for its buttons. Each has <b>Edit</b>, <b>Run</b> and <b>More</b>. You’re signed out after half a year without use. Safari can forget you after seven days. Sign in again and they come back.</p>
+<figure class="wide"><img src="guide-home-in.webp" width="1280" height="800" alt="griffquiz.com for somebody signed in. The ways of playing are at the top. Under them My quizzes is open, with a line for each of two quizzes and the buttons of one." loading="lazy"><figcaption>griffquiz.com when you’re signed in.</figcaption></figure>
+<p>To make quizzes you need an invitation from someone who already makes them here. Being given a round counts. If you have the password, press <b>I have the password</b>.</p>
+<p>To invite somebody, open <b>Invite someone to make their own quizzes</b> at the bottom of griffquiz.com.</p>
+<p><a id="q-practice"></a><b>Practise running a quiz</b>, also at the bottom, takes two minutes.</p>
 
 <h3 id="q-make">2. Making a quiz</h3>
-<p>On the home page press <b>Make your own quiz</b>, or <b>Make a quiz</b> when you’re signed in, and say what you’re planning. Each plan is only a set of settings, and you can change every one of them later.</p>
-<div class="scroll"><table><thead><tr><th>Plan</th><th>What it sets</th></tr></thead><tbody>
-<tr><td><b>A quiz night</b></td><td>Teams, phones, a call, three rounds and an opening show. An interval is offered when it is an hour long</td></tr>
-<tr><td><b>Everyone writes a round</b></td><td>The same with one round, and it opens at the page for inviting quizmasters</td></tr>
-<tr><td><b>A quick game now</b></td><td>Everyone for themselves. You choose ready-made questions, ask the others in with a square, a code or a link, and play. It runs itself, with each answer straight after its question</td></tr>
-<tr><td><b>A party</b></td><td>Mixed teams, with drawing, acting, dares and votes</td></tr>
-<tr><td><b>Something for children</b></td><td>Choices, true or false and pairs, with no typing, no messages and no countdown. The call is off until you turn it on</td></tr>
-<tr><td><b>An office</b></td><td>Everyone for themselves, 30 seconds a question, quicker answers earn more, no call</td></tr>
-<tr><td><b>A class on one screen</b></td><td>Answers out loud. You press the names</td></tr>
-<tr><td><b>Revision or a language</b></td><td>Everyone for themselves. Missed questions are asked again</td></tr>
-<tr><td><b>A wedding or a birthday</b></td><td>Rounds about people, with pictures and quotations, no call</td></tr>
-<tr><td><b>A game show</b></td><td>Buzzers, a race against the clock, and a final for the top two</td></tr>
-<tr><td><b>A treasure trail</b></td><td>Each right answer opens the next clue. No call</td></tr>
-<tr><td><b>Music or pictures</b></td><td>A music round and a picture round</td></tr>
-<tr><td><b>Just for talking</b></td><td>Questions with no scores and no winner</td></tr></tbody></table></div>
-<p>The last seven are under <b>More ideas</b>. Then give it a name, say whether you’re playing too, choose a look and press <b>Make it</b>.</p>
-<p><a id="q-play-too"></a><strong>Are you playing too?</strong> With <b>Yes</b>, the quiz runs itself and you answer like everybody else. The answers to ready-made questions stay covered while you make it. Questions you wrote yourself don’t count for you: for those you get what the others got on average, so that the table is fair. If you’d rather they counted, press <b>Count my own questions too</b>, before you start or at the first of them. You can change both later at the top of <b>How it’s played</b>.</p>
-<p>Three other ways to begin:</p>
+<ol>
+<li>At griffquiz.com press <b>Make your own quiz</b>, or <b>Make a quiz</b> when you’re signed in.</li>
+<li>Choose a plan. You can change every setting later.</li>
+<li>Give the quiz a name, say whether you’re playing too, choose a look and press <b>Make it</b>.</li>
+</ol>
+<p><b>A quick game now</b> uses ready-made questions and runs itself. <b>Something for children</b> has no typing, no messages, no countdown, and no call until you turn it on.</p>
+<p><a id="q-play-too"></a><strong>Are you playing too?</strong> With <b>Yes</b>, the quiz runs itself and you answer like everybody else. The answers to ready-made questions stay covered while you make it. For questions you wrote yourself you get what the others got on average, unless you press <b>Count my own questions too</b> before you start.</p>
+<p>Other ways to begin:</p>
 <ul>
-<li><b>Choose a ready-made quiz</b> comes with questions already written.</li>
-<li><b>Start from a file</b> opens a quiz you saved, or a list of questions in a text file or spreadsheet.</li>
-<li><b>Make a copy</b>, on the home page under <b>More</b> beside one of your quizzes, uses your rounds again, with the same questions. Scores and dates aren’t copied. For new questions, use <a href="#q-after">The same again, with new questions</a>.</li>
+<li><b>Start from a file</b> opens a quiz you saved, or a text file or spreadsheet.</li>
+<li><b>Make a copy</b>, under <b>More</b> beside a quiz of yours, has the same questions without the scores. For new ones, see <a href="#q-after">The same again, with new questions</a>.</li>
 </ul>
 
-<h3 id="q-editor">3. The pages where you write it</h3>
-<p>A quiz opens at <b>Whole quiz</b>. The box at the top says where it stands, the settings come next, and then the <a href="#q-order">running order</a>. In a new quiz there are only its rounds, until a question is written.</p>
-<figure class="phones"><img src="guide-whole.webp" width="390" height="844" alt="The page called Whole quiz on a phone. A box says Ready to run, with how long the quiz is, when it starts and the players’ code. Under it are the settings and the start of the running order." loading="lazy"><img src="guide-left.webp" width="390" height="844" alt="The same page for a quiz that isn’t finished. The box says Not ready yet, and lists two things that are left." loading="lazy"><figcaption>Whole quiz, for one that is ready and one that isn’t.</figcaption></figure>
-<ul>
-<li><b>Not ready yet</b> comes with what’s left. Press a line to go to it. A round with no questions is left out, and the quiz can be run without it.</li>
-<li><b>Ready to run</b> comes with <b>Run the quiz</b>, <b>Invite people</b> and <b>Rehearse</b>. <b>It could be better still</b> lists things that may be fine, such as a question that’s there twice.</li>
-<li>On a phone, <b>Done</b> at the foot of a round goes back to it, and so does <b>Whole quiz</b> at the top of every page. On a computer the pages and rounds are always listed on the left.</li>
-</ul>
-<figure class="wide"><img src="guide-edit.webp" width="1280" height="800" alt="The page for writing a quiz: a list of settings and rounds on the left, a round’s questions in the middle, and what players see on the right." loading="lazy"><figcaption>Settings and rounds on the left, the open page in the middle, and what players see on the right.</figcaption></figure>
-<ul>
-<li>Everything is saved as you type. <b>Saved</b> at the top says so. Without a connection your changes are kept in the browser and go in when you’re back.</li>
-<li><b>Undo</b> and <b>Redo</b> go back and forward through what you’ve changed since you opened the page.</li>
-<li><b>What players see</b> shows the question you’re writing. You can try the answer there. <b>On a phone</b> shows the phone’s version.</li>
-</ul>
+<h3 id="q-editor">3. Whole quiz</h3>
+<p>A quiz opens here. The box at the top says <b>Ready to run</b>, or <b>Not ready yet</b> and what’s left. Press a line to go to it.</p>
+<figure class="phones"><img src="guide-whole.webp" width="390" height="844" alt="The page called Whole quiz on a phone. A box says Ready to run, with how long the quiz is, when it starts and the players’ code. Under it are the settings and the start of the running order." loading="lazy"><img src="guide-left.webp" width="390" height="844" alt="The same page for a quiz that isn’t finished. The box says Not ready yet, and lists two things that are left." loading="lazy"><figcaption>Ready, and not ready yet.</figcaption></figure>
+<p>Everything is saved as you type. Without a connection your changes are kept in the browser, and go in when you’re back.</p>
+<figure class="wide"><img src="guide-edit.webp" width="1280" height="800" alt="The page for writing a quiz: a list of settings and rounds on the left, a round’s questions in the middle, and what players see on the right." loading="lazy"><figcaption>Writing a round on a computer.</figcaption></figure>
 
 <h3 id="q-round">4. Rounds and questions</h3>
 <ol>
-<li>Open a round from the list and give it a name.</li>
-<li><b>Choose a ready-made round</b> gives you one already written, and a name you’ve given the round stays. <b>Swap</b> puts another question in the place of one, and if you’re playing too, <b>Show the answer</b> uncovers it. <b>Paste in a list</b> takes questions from a document or spreadsheet.</li>
-<li>To write your own, type the question, press Enter, and type the answer. An empty question is always waiting below. Under the first one are kinds of round to start from, such as pictures or buzzers: one sets things up, and you can still mix in any kind of question.</li>
-<li>To change what kind of question it is, press the name of its kind under it.</li>
+<li>Open a round and give it a name.</li>
+<li>Type a question, press Enter and type the answer. To change what kind of question it is, press the name of its kind under it.</li>
+<li>For questions already written, press <b>Choose a ready-made round</b>. <b>Swap</b> changes one for another.</li>
 </ol>
-<p>Eight to twelve questions make a good round.</p>
-<h4 id="q-typed">Answers that can be typed more than one way</h4>
-<p>Put a slash between them: <em>Mercury / quicksilver</em>. The word “or” does the same. Anything in brackets is optional: <em>Elizabeth (the first)</em>. Capitals, accents, “the” and “and” don’t matter, 7 and seven are the same, and a small slip in a word of five letters or more is accepted. So are words from the question round the answer, such as “six sides” for 6, and one of a thing for several. Words that look alike and mean different things, such as Monet and Manet, don’t pass for each other.</p>
+<h4 id="q-typed">More than one right answer</h4>
+<p>Put a slash between them: <em>Mercury / quicksilver</em>. Put what’s optional in brackets: <em>Elizabeth (the first)</em>. Capitals, accents, “the” and “and” don’t matter, 7 and seven are the same, and a word of five letters or more can have a small slip.</p>
 <h4 id="q-under">Under each question</h4>
 <ul>
-<li><b>Picture or clip</b> adds a picture, a sound or a clip: a file, or one from the list of film clips. A picture can come clear slowly, and a sound can play faster, slower or backwards. Both are under <b>Effects</b>. Files can be up to 40 MB each and 300 MB for a quiz.</li>
-<li><b>Give me an idea</b> suggests a question, for kinds that have ideas.</li>
-<li><b>More</b> has points for this question (half a point to 10), a time of its own, a picture shown with the answer, moving, copying and removing.</li>
-<li><b>Note shown with the answer</b> is a line everyone sees once the answer is out.</li>
+<li><b>Picture or clip</b> adds a picture, a sound or a clip. A file can be up to 40 MB, and a quiz 300 MB. All your quizzes together have 600 MB, or 100 MB before you’ve had a yes to <a href="#s-ask">cameras and typed messages</a>.</li>
+<li><b>More</b> has the question’s points (half a point to 10), a time of its own, and a picture shown with the answer.</li>
 </ul>
 <h4 id="q-pasting">Pasting a list</h4>
-<p>Put each question on its own line, with its answer after it or on the line below. For multiple choice, start the choices with a), b) and c), and put a star after the right one. A line such as “Round 2: Food” starts another round, and so does a heading above a numbered list. Columns copied from a spreadsheet work too. You see how each question was understood before you add it. In a round of one kind, such as Put in order, pasted questions become that kind where they can.</p>
+<p>Press <b>Paste in a list</b>. Put each question on its own line, with its answer after it or on the line below. For multiple choice, start the choices with a), b) and c), and put a star after the right one. A line such as “Round 2: Food” starts another round. Columns from a spreadsheet work too.</p>
 <h4 id="q-roundset">Each round’s own settings</h4>
-<div class="scroll"><table class="set"><thead><tr><th>Setting</th><th>What it does</th><th>At first</th><th>Can’t go with</th></tr></thead><tbody>
-<tr><th scope="row"><b>Who runs this round?</b></th><td><b>Me</b>, or <b>Someone else</b>: type their name and press <b>Give them this round</b>, then send them the invitation. Its questions are then hidden from you.</td><td><b>Me</b></td><td></td></tr>
-<tr><th scope="row"><b>Add a bonus question</b></th><td>One question after the round, on a screen of its own. Its points have their own column.</td><td>None</td><td></td></tr>
-<tr><th scope="row"><b>When answering closes</b></th><td>The same choice as for <a href="#s-close">the whole quiz</a>, for this round. It’s there when people answer on phones.</td><td>As the quiz</td><td>See <a href="#s-close">the reasons there</a></td></tr>
-<tr><th scope="row"><b>Rules</b></th><td>The same rules as for <a href="#s-rules">every round</a>, for this round only. <b>Use the same rules as the rest of the quiz</b> undoes that.</td><td>As the quiz</td><td></td></tr>
-<tr><th scope="row"><b>Who plays</b></th><td><b>A final: only the top two</b>, the top three, the top four, or <b>Only the ones you choose</b>. The round decides their places, and its points stay out of the totals. Teams that are level for the last place all play.</td><td><b>Everyone</b></td><td></td></tr>
-<tr><th scope="row"><b>How you ask it</b></th><td><b>Read the questions out</b>: players see only the round’s name. <b>Show one question at a time</b>: each has a screen.</td><td>One question at a time, unless you choose a round to read out</td><td>Reading out isn’t possible when a question has choices to tap, a picture, sound or clip, or needs a screen of its own, or with a countdown, bets or answers as you go. Each of those belongs to one question on the screen.</td></tr>
-<tr><th scope="row"><b>Colour</b>, <b>Picture for the round</b></th><td>How its title screen looks.</td><td>Different for each round</td><td></td></tr>
-<tr><th scope="row"><b>Examples</b></th><td>Shown before the questions, with the answer. Nobody scores.</td><td>None</td><td></td></tr></tbody></table></div>
+<div class="scroll"><table class="set"><thead><tr><th>Setting</th><th>What it does</th></tr></thead><tbody>
+<tr><th scope="row"><b>Who runs this round?</b></th><td><b>Someone else</b>: type their name, press <b>Give them this round</b> and send them the invitation. Its questions are then hidden from you.</td></tr>
+<tr><th scope="row"><b>When answering closes</b>, <b>Rules</b></th><td>The same choices as for <a href="#s-close">the whole quiz</a> and <a href="#s-rules">every round</a>, for this one only.</td></tr>
+<tr><th scope="row"><b>Who plays</b></th><td><b>A final: only the top two</b>, three or four, or <b>Only the ones you choose</b>. The round decides their places, and its points stay out of the totals.</td></tr>
+<tr><th scope="row"><b>How you ask it</b></th><td><b>Read the questions out</b>: players see only the round’s name. <b>Show one question at a time</b>: each has a screen. A round with choices, pictures, sounds, a countdown or bets can’t be read out.</td></tr></tbody></table></div>
 
 <h3 id="q-kinds">5. Every kind of question</h3>
-<p>“By itself” means the app marks it. “Waits for you” means a yellow line in the controls, where you press right, half right or wrong. You can change any mark. A question is worth one point unless you change it, and kinds with several parts start higher.</p>
+<p>Answers are marked for you, unless it says something else here. A typed one that doesn’t match can wait for you. You can change any mark. A question is worth one point, and kinds with several parts start higher. In those, each right part earns a share of the points.</p>
 <h4 id="k-answer">Answer</h4>
-<div class="scroll"><table class="kinds"><thead><tr><th>Kind</th><th>Good for</th><th>How it’s marked</th><th>Example</th></tr></thead><tbody>
-<tr id="kind-text"><th scope="row"><b>Type the answer</b></th><td>Almost anything. The quickest kind to write.</td><td>By itself when the words match, with small slips and number words allowed. Several answers can be accepted with a slash or “or” between them. Anything else that was typed waits for you.</td><td>Which metal is liquid at room temperature? Mercury / quicksilver</td></tr>
-<tr id="kind-number"><th scope="row"><b>Guess the number</b></th><td>Questions nobody knows for certain. Everyone has a chance.</td><td>By itself. Points go to <b>The closest team</b>, <b>The closest without going over</b>, <b>Everyone near enough</b> or <b>Exact answers only</b>. It can be a number, a slider, a year, money, a time of day or a length of time.</td><td>How many steps are there up the lighthouse? 199</td></tr>
-<tr id="kind-list"><th scope="row"><b>Name as many as you can</b></th><td>A long pause while people think.</td><td>A share of the question’s points for each right one, up to the number you ask for.</td><td>Name the planets. Up to 5 of the 8</td></tr>
-<tr id="kind-blanks"><th scope="row"><b>Fill in the blanks</b></th><td>Sayings, rules, recipes, a line from a report.</td><td>A share for each right word, or only when all are right. Players type the words or choose from a list.</td><td>Water boils at [100] degrees and freezes at [0].</td></tr>
-<tr id="kind-vowels"><th scope="row"><b>Missing vowels</b></th><td>A quick round with a groan at the end.</td><td>By itself. Something else with the same consonants waits for you.</td><td>Something to eat: FSH NDCH PS</td></tr>
-<tr id="kind-first"><th scope="row"><b>First letters</b></th><td>Sayings, titles and well-known numbers.</td><td>By itself. Other words with the same first letters wait for you.</td><td>7 D in a W</td></tr>
-<tr id="kind-letters"><th scope="row"><b>Letter by letter</b></th><td>Building up to an answer everyone wants to shout.</td><td>All the points at the first stage and fewer at each one after, never less than a quarter.</td><td>An animal, a few letters at a time: hedgehog</td></tr>
-<tr id="kind-clues"><th scope="row"><b>One clue at a time</b></th><td>Who am I, what am I, where am I.</td><td>The same: all the points with one clue, fewer with each one after, never less than a quarter.</td><td>I have hands. I have a face. I tell the time.</td></tr>
-<tr id="kind-free"><th scope="row"><b>In your own words</b></th><td>Explanations, excuses, revision.</td><td>You decide. There’s a place to write what a good answer says. When the quiz runs itself, everyone votes for the best one.</td><td>Explain cricket to someone from space</td></tr>
-<tr id="kind-trail"><th scope="row"><b>Trail</b></th><td>A treasure hunt round a house or a town. Each player goes at their own pace.</td><td>A share for each clue solved.</td><td>What’s under the kettle? The first word on the note</td></tr>
-<tr id="kind-buzzer"><th scope="row"><b>Buzzer</b></th><td>Speed, noise and arguments.</td><td>You press <b>Right</b> or <b>Wrong</b>. After a wrong answer the others can buzz. When the quiz runs itself, the answer is typed and marked for you.</td><td>What is the capital of Italy?</td></tr>
+<div class="scroll"><table class="kinds"><thead><tr><th>Kind</th><th>How it works</th></tr></thead><tbody>
+<tr id="kind-text"><th scope="row"><b>Type the answer</b></th><td>Put a slash between two right answers.</td></tr>
+<tr id="kind-number"><th scope="row"><b>Guess the number</b></th><td>The closest wins, or the closest without going over, or everyone near enough. It can be a year, money or a time.</td></tr>
+<tr id="kind-list"><th scope="row"><b>Name as many as you can</b></th><td><em>Name the planets.</em> You set how many are enough.</td></tr>
+<tr id="kind-blanks"><th scope="row"><b>Fill in the blanks</b></th><td><em>Water boils at [100] degrees.</em> Typed, or chosen from a list.</td></tr>
+<tr id="kind-vowels"><th scope="row"><b>Missing vowels</b></th><td><em>FSH NDCH PS</em></td></tr>
+<tr id="kind-first"><th scope="row"><b>First letters</b></th><td><em>7 D in a W</em></td></tr>
+<tr id="kind-letters"><th scope="row"><b>Letter by letter</b></th><td>The answer comes a few letters at a time. Each stage is worth less, but never under a quarter.</td></tr>
+<tr id="kind-clues"><th scope="row"><b>One clue at a time</b></th><td>The same, with clues.</td></tr>
+<tr id="kind-free"><th scope="row"><b>In your own words</b></th><td>You mark it. When the quiz runs itself, everyone votes.</td></tr>
+<tr id="kind-trail"><th scope="row"><b>Trail</b></th><td>Each right answer opens the next clue.</td></tr>
+<tr id="kind-buzzer"><th scope="row"><b>Buzzer</b></th><td>You press <b>Right</b> or <b>Wrong</b>. When the quiz runs itself, the answer is typed.</td></tr>
 </tbody></table></div>
 <h4 id="k-choose">Choose</h4>
-<div class="scroll"><table class="kinds"><thead><tr><th>Kind</th><th>Good for</th><th>How it’s marked</th><th>Example</th></tr></thead><tbody>
-<tr id="kind-choice"><th scope="row"><b>Multiple choice</b></th><td>All ages, and people who’d rather not type.</td><td>By itself. Two to six choices, one of them right.</td><td>Which is the largest? An elephant, a blue whale, a giraffe</td></tr>
-<tr id="kind-truth"><th scope="row"><b>True or false</b></th><td>A fast round anyone can win. The words on the buttons can be your own.</td><td>By itself.</td><td>The Moon is bigger than the Earth.</td></tr>
-<tr id="kind-several"><th scope="row"><b>Several right answers</b></th><td>Making people think twice about each one.</td><td>One share for each right choice, less one for each wrong choice. Or only when all of it is right.</td><td>Which of these are in Africa?</td></tr>
-<tr id="kind-odd"><th scope="row"><b>Odd one out</b></th><td>Things that look alike.</td><td>By itself. The reason you give appears with the answer.</td><td>Pear, plum, cup, fig</td></tr>
-<tr id="kind-pics"><th scope="row"><b>Choose a picture</b></th><td>Young children, and people who know a thing by sight.</td><td>By itself. Two to six pictures.</td><td>Which of these is a wombat?</td></tr>
-<tr id="kind-either"><th scope="row"><b>This or that</b></th><td>A run of quick choices.</td><td>A share for each right one, or only when all are right.</td><td>Which came first? The telephone or the fax machine</td></tr>
-<tr id="kind-higher"><th scope="row"><b>Higher or lower</b></th><td>Suspense. One figure is shown at a time.</td><td>A share for each right step. A choice can’t be changed once its figure shows.</td><td>Is the next building taller or shorter?</td></tr>
+<div class="scroll"><table class="kinds"><thead><tr><th>Kind</th><th>How it works</th></tr></thead><tbody>
+<tr id="kind-choice"><th scope="row"><b>Multiple choice</b></th><td>Two to six choices.</td></tr>
+<tr id="kind-truth"><th scope="row"><b>True or false</b></th><td>The words on the buttons can be your own.</td></tr>
+<tr id="kind-several"><th scope="row"><b>Several right answers</b></th><td>A wrong choice takes away a share.</td></tr>
+<tr id="kind-odd"><th scope="row"><b>Odd one out</b></th><td>The reason you give appears with the answer.</td></tr>
+<tr id="kind-pics"><th scope="row"><b>Choose a picture</b></th><td>Two to six pictures.</td></tr>
+<tr id="kind-either"><th scope="row"><b>This or that</b></th><td><em>Which came first, the telephone or the fax machine?</em></td></tr>
+<tr id="kind-higher"><th scope="row"><b>Higher or lower</b></th><td><em>Is the next building taller or shorter?</em></td></tr>
 </tbody></table></div>
 <h4 id="k-arrange">Arrange</h4>
-<div class="scroll"><table class="kinds"><thead><tr><th>Kind</th><th>Good for</th><th>How it’s marked</th><th>Example</th></tr></thead><tbody>
-<tr id="kind-order"><th scope="row"><b>Put in order</b></th><td>Dates, sizes, distances.</td><td>A share for each thing in its right place, or for each in the right place next to another, or only when all are right.</td><td>Shortest first: ant, cat, horse, whale</td></tr>
-<tr id="kind-pairs"><th scope="row"><b>Match the pairs</b></th><td>Two lists that belong together.</td><td>A share for each right pair, or only when all are right.</td><td>Match each country to its capital</td></tr>
-<tr id="kind-sort"><th scope="row"><b>Sort into groups</b></th><td>Two, three or four groups and up to sixteen things.</td><td>A share for each thing in its right group, or only when all are right.</td><td>River or mountain?</td></tr>
-<tr id="kind-wall"><th scope="row"><b>Wall of sixteen</b></th><td>A long, hard one for people who like puzzles.</td><td>A quarter of the points for each group of four. Four words are checked at a time, and four wrong goes end it. <b>Checked</b> can change that to all together, at the end.</td><td>Four groups of four words, with some that seem to fit two</td></tr>
-<tr id="kind-jumble"><th scope="row"><b>Anagram</b></th><td>Names and places.</td><td>By itself. The right letters in another order wait for you.</td><td>A place in London: KNGIBUCAHM LCAEAP</td></tr>
+<div class="scroll"><table class="kinds"><thead><tr><th>Kind</th><th>How it works</th></tr></thead><tbody>
+<tr id="kind-order"><th scope="row"><b>Put in order</b></th><td>Dates, sizes, distances.</td></tr>
+<tr id="kind-pairs"><th scope="row"><b>Match the pairs</b></th><td><em>Match each country to its capital.</em></td></tr>
+<tr id="kind-sort"><th scope="row"><b>Sort into groups</b></th><td>Two to four groups, up to sixteen things.</td></tr>
+<tr id="kind-wall"><th scope="row"><b>Wall of sixteen</b></th><td>Four groups of four words. Four wrong goes end it.</td></tr>
+<tr id="kind-jumble"><th scope="row"><b>Anagram</b></th><td>The right letters in another order wait for you.</td></tr>
 </tbody></table></div>
 <h4 id="k-look">Look and listen</h4>
-<div class="scroll"><table class="kinds"><thead><tr><th>Kind</th><th>Good for</th><th>How it’s marked</th><th>Example</th></tr></thead><tbody>
-<tr id="kind-pic"><th scope="row"><b>Pictures</b></th><td>One clear thing in each picture. This is any typed or multiple choice question with a picture added.</td><td>As the question it is.</td><td>What is this?</td></tr>
-<tr id="kind-music"><th scope="row"><b>Music and sounds</b></th><td>Ten to twenty seconds of each. Any question can have a sound or a clip.</td><td>As the question it is.</td><td>Name this song</td></tr>
-<tr id="kind-pin"><th scope="row"><b>Pin on a picture</b></th><td>Maps, photographs, plans of a street.</td><td>By itself. The closest pin wins, or every pin that’s near enough.</td><td>Where is Machu Picchu?</td></tr>
-<tr id="kind-glimpse"><th scope="row"><b>Quick look</b></th><td>A picture that goes away after a few seconds, or one that changes.</td><td>By itself for a number or matching words. Anything else waits for you.</td><td>How many sheep were there?</td></tr>
+<div class="scroll"><table class="kinds"><thead><tr><th>Kind</th><th>How it works</th></tr></thead><tbody>
+<tr id="kind-pic"><th scope="row"><b>Pictures</b></th><td>A typed or multiple choice question with a picture.</td></tr>
+<tr id="kind-music"><th scope="row"><b>Music and sounds</b></th><td>Ten to twenty seconds is enough.</td></tr>
+<tr id="kind-pin"><th scope="row"><b>Pin on a picture</b></th><td>The closest pin wins, or every pin near enough.</td></tr>
+<tr id="kind-glimpse"><th scope="row"><b>Quick look</b></th><td>A picture that goes after a few seconds, or changes.</td></tr>
 </tbody></table></div>
 <h4 id="k-everyone">Everyone together</h4>
-<div class="scroll"><table class="kinds"><thead><tr><th>Kind</th><th>Good for</th><th>How it’s marked</th><th>Example</th></tr></thead><tbody>
-<tr id="kind-draw"><th scope="row"><b>Draw it</b></th><td>Finding out who can’t draw.</td><td>By a vote: the most votes, a point for each vote, your choice, or everyone who has a go.</td><td>Draw a lighthouse</td></tr>
-<tr id="kind-sketch"><th scope="row"><b>Draw and guess</b></th><td>One team draws, the rest guess as the drawing appears.</td><td>Whoever guesses it scores, and so does the team that drew.</td><td>What is it?</td></tr>
-<tr id="kind-bluff"><th scope="row"><b>Bluff</b></th><td>Inventing an answer that sounds true.</td><td>A point for finding the truth, and one for each team you fool. A team that types the truth is told, scores for knowing, and makes up a lie as well.</td><td>Snails can sleep for how long?</td></tr>
-<tr id="kind-line"><th scope="row"><b>Funniest line</b></th><td>A caption for a picture, or the end of a sentence.</td><td>By a vote, as for Draw it.</td><td>I knew the party was over when…</td></tr>
-<tr id="kind-who"><th scope="row"><b>Who is it?</b></th><td>Baby photographs, and things people have said.</td><td>By itself. Players choose from names you list, or from the teams.</td><td>Who said this?</td></tr>
-<tr id="kind-likely"><th scope="row"><b>Most likely to</b></th><td>People who know each other.</td><td>The most popular choice scores, when at least two agree. Or it’s just for fun.</td><td>Who’s most likely to be late?</td></tr>
-<tr id="kind-poll"><th scope="row"><b>Match the crowd</b></th><td>Agreeing without talking.</td><td>The most popular answer scores, or answers nobody else gave, or it’s just for fun. Once the answers are in, press two that mean the same in the controls and they count as one.</td><td>Name a yellow fruit</td></tr>
-<tr id="kind-rather"><th scope="row"><b>Would you rather?</b></th><td>A start to a conversation.</td><td>The most popular choice scores, or it’s just for fun.</td><td>Fly, or be invisible</td></tr>
-<tr id="kind-knows"><th scope="row"><b>How well do you know them?</b></th><td>One team answers about itself.</td><td>Everyone who guesses what they said scores, and so do they.</td><td>What’s their favourite biscuit?</td></tr>
-<tr id="kind-fib"><th scope="row"><b>Two truths and a fib</b></th><td>People who think they know each other.</td><td>A point for spotting the fib, and one to the teller for each team fooled.</td><td>One team writes three things about itself</td></tr>
-<tr id="kind-share"><th scope="row"><b>All about us</b></th><td>Homes in different places.</td><td>No points.</td><td>What can you see from your window?</td></tr>
+<div class="scroll"><table class="kinds"><thead><tr><th>Kind</th><th>How it works</th></tr></thead><tbody>
+<tr id="kind-draw"><th scope="row"><b>Draw it</b></th><td>Points by a vote, or for having a go, or you choose.</td></tr>
+<tr id="kind-sketch"><th scope="row"><b>Draw and guess</b></th><td>One team draws. Whoever guesses it scores, and so do they.</td></tr>
+<tr id="kind-bluff"><th scope="row"><b>Bluff</b></th><td>Make up an answer. A point for finding the truth, and one for each team you fool.</td></tr>
+<tr id="kind-line"><th scope="row"><b>Funniest line</b></th><td><em>I knew the party was over when…</em> Points as for Draw it.</td></tr>
+<tr id="kind-who"><th scope="row"><b>Who is it?</b></th><td>Players choose from names you list, or from the teams.</td></tr>
+<tr id="kind-likely"><th scope="row"><b>Most likely to</b></th><td>The most popular choice, or it’s for fun.</td></tr>
+<tr id="kind-poll"><th scope="row"><b>Match the crowd</b></th><td>The most popular answer, or one nobody else gave. If two mean the same, press both in the controls.</td></tr>
+<tr id="kind-rather"><th scope="row"><b>Would you rather?</b></th><td>The most popular choice, or it’s for fun.</td></tr>
+<tr id="kind-knows"><th scope="row"><b>How well do you know them?</b></th><td>One team answers about itself. Everyone who guesses it scores, and so do they.</td></tr>
+<tr id="kind-fib"><th scope="row"><b>Two truths and a fib</b></th><td>A point for spotting the fib, and one to the teller for each team fooled.</td></tr>
+<tr id="kind-share"><th scope="row"><b>All about us</b></th><td><em>What can you see from your window?</em> No points.</td></tr>
 </tbody></table></div>
 <h4 id="k-up">Up on your feet</h4>
-<div class="scroll"><table class="kinds"><thead><tr><th>Kind</th><th>Good for</th><th>How it’s marked</th><th>Example</th></tr></thead><tbody>
-<tr id="kind-act"><th scope="row"><b>Act it out</b></th><td>A room with some space, and a camera.</td><td>Whoever guesses it scores, and so does the team that acted.</td><td>Flying a kite</td></tr>
-<tr id="kind-hum"><th scope="row"><b>Hum it</b></th><td>Humming, singing without words, or saying something backwards or very slowly.</td><td>The same.</td><td>What’s the tune?</td></tr>
-<tr id="kind-noise"><th scope="row"><b>Make the noise</b></th><td>Children, and adults by nine o’clock.</td><td>The same.</td><td>A kettle</td></tr>
-<tr id="kind-describe"><th scope="row"><b>Describe it</b></th><td>A race through a list of words. Make one question for each team.</td><td>A point to the team that’s up for each word guessed.</td><td>Lighthouse, umbrella, toast</td></tr>
-<tr id="kind-show"><th scope="row"><b>Show us</b></th><td>A photo of something at home.</td><td>By a vote, as for Draw it.</td><td>Show us your oldest mug</td></tr>
-<tr id="kind-hunt"><th scope="row"><b>Treasure hunt</b></th><td>Finding something and holding it up.</td><td>The first back scores, or everyone who finds one, or you choose.</td><td>Find something red</td></tr>
-<tr id="kind-dare"><th scope="row"><b>Dare</b></th><td>Something silly on camera. Anyone can skip it, and nobody is told who did.</td><td>A point for doing it, or the most votes, or you choose.</td><td>Stand on one leg</td></tr>
+<div class="scroll"><table class="kinds"><thead><tr><th>Kind</th><th>How it works</th></tr></thead><tbody>
+<tr id="kind-act"><th scope="row"><b>Act it out</b></th><td>Whoever guesses it scores, and so does the team that acted.</td></tr>
+<tr id="kind-hum"><th scope="row"><b>Hum it</b></th><td>As for Act it out.</td></tr>
+<tr id="kind-noise"><th scope="row"><b>Make the noise</b></th><td>As for Act it out.</td></tr>
+<tr id="kind-describe"><th scope="row"><b>Describe it</b></th><td>A list of words against the clock, a point each. Make one question for each team.</td></tr>
+<tr id="kind-show"><th scope="row"><b>Show us</b></th><td>A photo of something at home. Points as for Draw it.</td></tr>
+<tr id="kind-hunt"><th scope="row"><b>Treasure hunt</b></th><td>The first back, everyone who finds one, or you choose.</td></tr>
+<tr id="kind-dare"><th scope="row"><b>Dare</b></th><td>A point for doing it, or a vote, or you choose. Anyone can skip it, and nobody is told who did.</td></tr>
 </tbody></table></div>
 
-<h3 id="q-settings">6. Every setting of a quiz</h3>
-<p>“At first” is what a new quiz night has. Other plans start with some of these changed. Quizzes made before a setting existed don’t have it turned on.</p>
+<h3 id="q-settings">6. Settings</h3>
 <h4 id="s-look">Name, date and look</h4>
-<div class="scroll"><table class="set"><thead><tr><th>Setting</th><th>What it does</th><th>At first</th></tr></thead><tbody>
-<tr><th scope="row"><b>Name of the quiz</b></th><td>On every screen, in the invitation and in the opening show. Up to 60 letters.</td><td>From the plan</td></tr>
-<tr><th scope="row"><b>When it starts</b></th><td>A countdown on the holding page, and the date in the invitation and the calendar file. It doesn’t start the quiz: you press <b>Start the quiz</b>. A day without a time means half past seven in the evening.</td><td>Empty</td></tr>
-<tr><th scope="row"><b>Look</b></th><td>Lettering, colours and scenery on every screen. <b>Make a look of your own</b> sets a name, colours, scenery and lettering.</td><td>From the plan</td></tr></tbody></table></div>
+<p><b>When it starts</b> goes in the invitation and the calendar file. It doesn’t start the quiz: you press <b>Start the quiz</b>. A day without a time means half past seven in the evening.</p>
 <h4 id="s-how">How it’s played</h4>
-<p><b>Set it up for…</b> puts one of the plans’ settings on the quiz. Questions you’ve written stay as they are.</p>
-<div class="scroll"><table class="set"><thead><tr><th>Setting</th><th>What it does</th><th>At first</th><th>Can’t go with, and why</th></tr></thead><tbody>
-<tr id="s-sides"><th scope="row"><b>Who plays</b></th><td><b>Teams</b>: everyone sharing a screen, or giving the same name, is a team. <b>Everyone for themselves</b>: each person gives a name and scores alone. <b>Mixed teams</b>: people give names, and you mix them into teams across homes.</td><td><b>Teams</b></td><td>Everyone for themselves has no team talk, as there are no teams to talk in.</td></tr>
-<tr id="s-answers"><th scope="row"><b class="v">How teams answer</b></th><td><b>On their phones</b>: answers arrive in the controls and most are marked for you. <b>On paper</b>: you type in the points. <b>Out loud</b>: you press the names of whoever got it.</td><td><b>On their phones</b></td><td>Paper and out loud turn off <b>Let it run itself</b>, as somebody has to mark. Jokers, votes, photos and secrets need phones.</td></tr>
-<tr id="s-close"><th scope="row"><b>When answering closes</b></th><td><b>Straight after each question</b>, <b>When you give its answers</b>, or <b>At the end of the quiz</b>. The last two let players come back to a question. It’s there when people answer on phones.</td><td><b>When you give its answers</b></td><td>A round closes after each question when it has a countdown, gives each answer at once, knocks people out, or has buzzers, votes or a team acting. The answer is out by then, or time is up. The round’s page says which it is, and a button offers the nearest thing.</td></tr>
-<tr id="s-scores"><th scope="row"><b>Scores</b></th><td><b>Shown as you go</b>, <b>Secret until the end</b> or <b>No scores</b>.</td><td><b>Shown as you go</b></td><td>No scores leaves out the Scores screens and the winners’ show.</td></tr>
-<tr><th scope="row"><b>This quiz is for children</b></th><td>Nobody can send typed messages, and they can’t be turned on while it’s played. Names, team names and answers are still shown. Unticked, messages stay off until you turn them on under <b>More settings</b>.</td><td>Off. On in <b>Something for children</b></td><td></td></tr>
-<tr id="s-cams"><th scope="row"><b>See and hear each other on the quiz page</b></th><td>A call for up to 40 devices. Each person chooses whether to be seen and heard.</td><td>On. Off in <b>Something for children</b> and the other plans with no call</td><td></td></tr>
-<tr id="s-auto"><th scope="row"><b>Let it run itself</b></th><td>Questions, countdowns and answers follow one another. You set the seconds to read (5), to answer (20) and on the answer (7). You can pause it, and you can play.</td><td>Off</td><td>Turning it on changes answers to phones. Kinds that need your decision still wait for you, and the page names them.</td></tr></tbody></table></div>
+<div class="scroll"><table class="set"><thead><tr><th>Setting</th><th>What it does</th></tr></thead><tbody>
+<tr id="s-sides"><th scope="row"><b>Who plays</b></th><td><b>Teams</b>, <b>Everyone for themselves</b>, or <b>Mixed teams</b>, where you mix people into teams across homes.</td></tr>
+<tr id="s-answers"><th scope="row"><b class="v">How teams answer</b></th><td><b>On their phones</b>: most answers are marked for you. <b>On paper</b>: you type in the points. <b>Out loud</b>: you press the names. Jokers, votes, photos and <b>Let it run itself</b> need phones.</td></tr>
+<tr id="s-close"><th scope="row"><b>When answering closes</b></th><td><b>Straight after each question</b>, <b>When you give its answers</b> or <b>At the end of the quiz</b>. A round always closes after each question when it has a countdown, gives each answer at once, knocks people out, or has buzzers, votes or a team acting.</td></tr>
+<tr><th scope="row"><b>This quiz is for children</b></th><td>Nobody can send typed messages, and no team can talk without the others hearing. Neither can be turned on while it’s played. Names, team names and answers are still shown. It’s on in <b>Something for children</b> and <b>The children’s quiz</b>. Unticked, messages stay off until you turn them on under <b>More settings</b>.</td></tr>
+<tr id="s-cams"><th scope="row"><b>See and hear each other on the quiz page</b></th><td>A call for up to 40 devices. Each person chooses whether to be seen and heard. It’s off in <b>Something for children</b> and <b>The children’s quiz</b>.</td></tr>
+<tr id="s-auto"><th scope="row"><b>Let it run itself</b></th><td>You set the seconds to read (5), to answer (20) and on the answer (7). Kinds that need your decision still wait for you.</td></tr></tbody></table></div>
+<h4 id="s-ask">Asking for cameras and typed messages</h4>
+<p>Cameras and typed messages are for people we’ve said yes to, so that nobody is bothered by a stranger. If your quizzes don’t have them yet, there’s a box in place of those settings on the page <b>How it’s played</b>. Say in a few words who your quizzes are for, and press <b class="v">Ask for cameras and typed messages</b>. You have to be signed in with your email address. The answer shows there, and nobody sends an email. A yes is for all the quizzes you make.</p>
+<p>A quiz that was made without signing in can’t have them. The same box offers a copy of it that can.</p>
 <h4 id="s-rules">Rules for every round</h4>
-<div class="scroll"><table class="set"><thead><tr><th>Setting</th><th>What it does</th><th>At first</th><th>Can’t go with, and why</th></tr></thead><tbody>
-<tr><th scope="row"><b>A right answer is worth</b></th><td>1, 2, 3, 5 or 10 points, multiplied by the question’s own points.</td><td>1 point</td><td></td></tr>
-<tr><th scope="row"><b>Time for each question</b></th><td>A countdown that starts by itself, from 10 seconds to 2 minutes. When it runs out the question closes.</td><td><b>As long as you like</b></td><td>Reading out, and coming back later: the time belongs to one question on the screen.</td></tr>
-<tr><th scope="row"><b>Give each answer straight after its question</b></th><td>Instead of all together later.</td><td>Off</td><td>Coming back later: the answer is out.</td></tr>
-<tr><th scope="row"><b>Quicker answers earn more</b></th><td>Up to nearly double, falling to the ordinary points as time runs out.</td><td>Off</td><td>It needs a countdown, so it sets 30 seconds if there’s none. Taking the countdown off turns it off. Answers on paper or out loud: the app doesn’t know who said what, or when.</td></tr>
-<tr><th scope="row"><b>A wrong answer</b></th><td>Costs nothing, or loses half a point, 1, 2 or 3 points. No answer loses nothing.</td><td><b>Costs nothing</b></td><td>Bets, which have losses of their own. Answers on paper or out loud: the app doesn’t know who said what, or when.</td></tr>
-<tr><th scope="row"><b>Bet on yourself</b></th><td>Before each question players choose 1, 2 or 3. Right: the points are multiplied by it. Wrong: 2 loses one question’s worth and 3 loses two.</td><td>Off</td><td>A wrong answer that loses points. Answers on paper or out loud: the app doesn’t know who said what, or when.</td></tr>
-<tr><th scope="row"><b>One wrong answer and you’re out</b></th><td>The rest of the round goes on without them. If everyone left would go out at once, they all stay in.</td><td>Off</td><td>Coming back later: each answer is given at once, to see who’s out. Answers on paper.</td></tr>
-<tr><th scope="row"><b>Ask the missed ones again</b></th><td>At the end of the round, questions a quarter of the players or more got wrong are asked again, up to three times.</td><td>Off</td><td>It turns on answers straight after each question, and goes off with them. Not on paper, as the app doesn’t know who was wrong.</td></tr>
-<tr><th scope="row"><b>Spelling and accents count</b></th><td>For languages and spelling. Capitals and full stops still don’t matter.</td><td>Off</td><td>Answers on paper or out loud, which you mark yourself.</td></tr></tbody></table></div>
+<div class="scroll"><table class="set"><thead><tr><th>Setting</th><th>What it does</th></tr></thead><tbody>
+<tr><th scope="row"><b>Time for each question</b></th><td>10 seconds to 2 minutes. The question closes when it runs out.</td></tr>
+<tr><th scope="row"><b>Quicker answers earn more</b></th><td>Up to nearly double. It sets 30 seconds if there’s no countdown.</td></tr>
+<tr><th scope="row"><b>A wrong answer</b></th><td>Loses up to 3 points, if you like. No answer loses nothing.</td></tr>
+<tr><th scope="row"><b>Bet on yourself</b></th><td>Before each question players choose 1, 2 or 3. See <a href="#p-answer">How sure are you?</a></td></tr>
+<tr><th scope="row"><b>Ask the missed ones again</b></th><td>Questions that a quarter of the players or more got wrong come back at the end of the round, up to three times.</td></tr></tbody></table></div>
 <h4 id="s-more">More settings</h4>
-<div class="scroll"><table class="set"><thead><tr><th>Setting</th><th>What it does</th><th>At first</th><th>Needs</th></tr></thead><tbody>
-<tr><th scope="row"><b>Give everyone a joker</b></th><td>Each team can double its points in one round of the quiz, chosen before that round starts.</td><td>Off</td><td>Answers on phones, and scores</td></tr>
-<tr><th scope="row"><b>Team talk</b></th><td>While a round can be answered, each team hears only itself and the quizmaster.</td><td>Off</td><td>The call, and teams</td></tr>
-<tr><th scope="row"><b>Typed messages</b></th><td>Players can write to everyone or to their own team. While the quiz is on, <b class="v">Turn messages off for everybody</b> is under the messages on the controls, and in <b>Messages</b> on your own page when you play.</td><td>On</td><td></td></tr>
-<tr><th scope="row"><b>Questions you wrote yourself</b></th><td>At the top of the page, when you play too. <b>Don’t count for you</b>: nobody waits for your answer, and you get what the others got on average. <b>Count for you too</b>: the same as anybody’s. <b>You play for fun, outside the table</b>: your score is shown under it. A ready-made question is yours once you’ve opened its answer. While you’re the only one playing, everything counts.</td><td><b>Don’t count for you</b></td><td>Playing too</td></tr>
-<tr><th scope="row"><b>Explain each new kind of round</b></th><td>A screen with up to four lines and an example, before the first round of each sort.</td><td>On</td><td></td></tr>
-<tr><th scope="row"><b>An invitation, and something to do while waiting</b></th><td>Before the day the link shows who’s coming. While waiting, players answer five questions with no right answers.</td><td>On</td><td>A date, for the invitation</td></tr>
-<tr><th scope="row"><b>What everyone knew between them</b></th><td>Each Scores screen counts the questions that at least one team got right.</td><td>On</td><td>Answers on phones</td></tr>
-<tr><th scope="row"><b>When somebody joins late</b></th><td><b>They start with the average</b> of the other teams in the rounds they missed, or <b>They start from nought</b>. This is for a quiz that runs itself. When you run it, you’re asked each time.</td><td><b>They start with the average</b></td><td>Answers on phones</td></tr>
-<tr><th scope="row"><b>When a team’s own quizmaster runs a round</b></th><td><b>Give the team its average</b> of its other rounds, or <b>No points</b>. If somebody in the team answers, those answers count instead.</td><td><b>Give the team its average</b></td><td>More than one quizmaster</td></tr></tbody></table></div>
+<div class="scroll"><table class="set"><thead><tr><th>Setting</th><th>What it does</th></tr></thead><tbody>
+<tr><th scope="row"><b>Team talk</b></th><td>While a round can be answered, each team hears only itself and the quizmaster. Not in a quiz for children.</td></tr>
+<tr><th scope="row"><b>Typed messages</b></th><td>Players can write to everyone or to their own team. While the quiz is on, <b class="v">Turn messages off for everybody</b> is under the messages on the controls, and in <b>Messages</b> on your own page when you play.</td></tr>
+<tr><th scope="row"><b>When somebody joins late</b></th><td><b>They start with the average</b> of the other teams, or from nought. When you run the quiz, you’re asked.</td></tr>
+<tr><th scope="row"><b>When a team’s own quizmaster runs a round</b></th><td><b>Give the team its average</b> of its other rounds, or <b>No points</b>. If somebody in the team answers, those answers count instead.</td></tr></tbody></table></div>
 
 <h3 id="q-order">7. The running order</h3>
-<p><b>Running order</b>, on the page <b>Whole quiz</b>, lists everything that happens, from top to bottom. Press a line to change it. Drag it, or use its arrows, to move it. <b>See it</b> plays a line as players see it.</p>
+<p><b>Running order</b>, on <b>Whole quiz</b>, lists everything that happens. Press a line to change it, and drag it to move it.</p>
 <ul>
-<li>Four extras have a switch: <b>Opening show</b>, <b>Interval</b>, <b>Pretend restart</b> and <b>Winners’ show</b>. They’re in the list even when they’re off, with what they do.</li>
-<li><b>Opening show</b>: music and every round’s name, about 40 seconds. Choose one of four: <b>Curtain up</b>, <b>Lift-off</b>, <b>Silent film</b> or <b>The news</b>. Its words and the names of who’s here are yours to change. <b>Curtain up</b> can have a picture as well, and <b>Keep it short</b> makes it 16 seconds.</li>
-<li><b>Interval</b>: offered when a quiz is an hour long. It has a name, a length from 1 to 99 minutes, a picture, and what it says when time’s up.</li>
-<li><b>Pretend restart</b>: when the interval ends, you press a button in the controls and something goes wrong. When the quiz runs itself, it comes by itself. Choose one of four: <b>It sings Daisy</b>, <b>It installs updates</b>, <b>A cat gets in the way</b> or <b>It goes back too far</b>. Nothing has really been restarted.</li>
-<li><b>Winners’ show</b>: third, second, then the winners’ name in lights.</li>
-<li><b>Add something</b> puts in a round, another interval, a message, scores, or a film clip, picture or sound on a screen of its own.</li>
-<li><b>When you give the answers</b>, under the list: after every round, every two or three rounds, or all at the end. Answers never come before their round.</li>
-<li><b>Put it back to the usual order</b> undoes your arranging.</li>
+<li><b>Opening show</b>: about 40 seconds. <b>Keep it short</b> makes it 16.</li>
+<li><b>Pretend restart</b>: when the interval ends, something goes wrong on every screen. You press a button for it. Nothing has really been restarted.</li>
+<li><b>When you give the answers</b> is under the list.</li>
 </ul>
-<figure class="wide"><img src="guide-order-page.webp" width="1280" height="800" alt="The page called Whole quiz on a computer. The box at the top says Ready to run, and the running order starts under it with the opening show and the first round." loading="lazy"><figcaption>Whole quiz on a computer, with what players see on the right.</figcaption></figure>
+<figure class="wide"><img src="guide-order-page.webp" width="1280" height="800" alt="The page called Whole quiz on a computer. The box at the top says Ready to run, and the running order starts under it with the opening show and the first round." loading="lazy"><figcaption>Whole quiz on a computer.</figcaption></figure>
 
 <h3 id="q-share">8. Sharing it</h3>
-<p>The page called <b>Invite people</b> has the players’ code, a link, a square code to scan, a message to send, a poster to print and a calendar file. You can send the link before the questions are written. If somebody’s joining from another country, add where they are: their own time goes in the message.</p>
-<p>The players’ code lets people play. Your own link opens your questions, so never send the address of the page where you write the quiz.</p>
+<p><b>Invite people</b> has the players’ code, a link, a message to send, a poster to print and a calendar file. You can send the link before the questions are written.</p>
+<p>Never send the address of the page where you write the quiz. It opens your questions.</p>
 <h4 id="q-any">Letting people play any time</h4>
 <ol>
 <li>On <b>Invite people</b>, choose <b>Any time, on their own</b>.</li>
-<li>If it says <b>Not open yet</b>, do what’s listed. Every question has to be finished, and each other quizmaster has to say that their round is ready.</li>
-<li>Choose <b>An answer after each question</b> or <b>All the answers at the end</b>, and a day when it closes if you want one.</li>
-<li>Send the message. <b>See the results</b> opens the table, the answers waiting for your mark, how many people got each question right, and the best wrong answers. Open a name to see that person’s answers and change a mark.</li>
+<li>If it says <b>Not open yet</b>, do what’s listed.</li>
+<li>Choose when the answers come, and send the message. <b>See the results</b> has the table, and the answers waiting for your mark.</li>
 </ol>
-<p>Kinds that need people together, such as buzzers, votes and acting, are left out. Bets, jokers and being knocked out don’t count. Up to 300 people can play. You can still run the same quiz live.</p>
+<p>Up to 300 people can play. Buzzers, votes and acting are left out. You can still run the same quiz live.</p>
 
 <h3 id="q-masters">9. Several quizmasters</h3>
 <ol>
 <li>Open <b>Quizmasters</b> and type your own name.</li>
-<li>Type the other person’s name, and their email address if you have it, and press <b>Invite</b>. They get an empty round and an email with a link that signs them in. Without an address, press <b>Copy their link</b> and send it yourself.</li>
-<li>Their link opens a page that says what you’ve asked them to do, with the button <b>Write your round</b>. After that the quiz is on their own home page. Nobody else can see their questions, and that includes you.</li>
-<li>On the night everybody opens the quiz as a player. When it’s somebody’s turn, their controls open on the same page. You, the main quizmaster, have the scores, the shows and everything between rounds.</li>
+<li>Type the other person’s name and email address and press <b>Invite</b>. They get an empty round, and an email with a link that signs them in. Without an address, press <b>Copy their link</b> and send it yourself.</li>
+<li>They open it and press <b>Write your round</b>. Nobody else can see their questions, and that includes you.</li>
+<li>On the night everybody opens the quiz as a player. When it’s somebody’s turn, their controls open on the same page. You have the scores and everything between rounds.</li>
 </ol>
 <ul>
-<li>At the end of a round the big button says <b class="v">Hand over to</b> and a name. They press <b>Start</b> when they’re ready.</li>
-<li>If somebody can’t run their round, open <b class="v">If Sam can’t run this</b> in the controls. <b>Run it myself</b> shows you its questions and answers. <b>Ask someone else</b> offers it to another person, who can say no. <b>Skip it</b> goes past it.</li>
-<li><b>Pass this round to someone else</b>, under <b>More</b> and then <b>Everything else</b>, moves a round of your own.</li>
+<li>At the end of a round press <b class="v">Hand over to</b> and their name. They press <b>Start</b>.</li>
+<li>If somebody can’t run their round, open <b class="v">If Sam can’t run this</b> in the controls, and choose <b>Run it myself</b>, <b>Ask someone else</b> or <b>Skip it</b>.</li>
 <li><b>Make a new link</b> stops somebody’s old link working.</li>
 </ul>
 
-<h3 id="q-other">10. Paper, a classroom, one television, or no quizmaster</h3>
+<h3 id="q-other">10. Other ways to run it</h3>
 <h4 id="q-paper">On paper</h4>
-<ol><li>Under <b>How it’s played</b> choose <b>On paper</b>.</li><li>Print an answer sheet for each team from <b>Printing</b>, and your own questions and answers if you like to read from paper.</li><li>In the controls, under <b>Before you start</b>, press <b>Open it</b> beside the big screen. In the window that opens press <b>Join the quiz</b>, and put that window on the television or projector. Keep the controls to yourself.</li><li>Press <b>Add them</b> and type the teams’ names.</li><li>After each round, teams swap sheets and mark while you give the answers. Type each score in its box on the Scores screen.</li></ol>
+<ol>
+<li>Under <b>How it’s played</b> choose <b>On paper</b>. Print an answer sheet for each team from <b>Printing</b>.</li>
+<li>In the controls, under <b>Is everything ready?</b>, press <b>Open it</b> beside the big screen. In the window that opens press <b>Join the quiz</b>, and put that window on the television or projector. Keep the controls to yourself.</li>
+<li>Press <b>Add them</b> and type the teams’ names.</li>
+<li>After each round, teams swap sheets and mark while you give the answers. Type the scores on the Scores screen.</li>
+</ol>
 <h4 id="q-class">In a classroom, answers out loud</h4>
-<ol><li>Choose the plan <b>A class on one screen</b>, or set <b>Out loud</b>.</li><li>In the controls, under <b>Before you start</b>, press <b>Add them</b> and paste the names into the first box: each line becomes one.</li><li>Press <b>Open it</b> beside the big screen. In the window that opens press <b>Join the quiz</b>, and put that window on the projector.</li><li>Ask a question. After it, press the names of whoever got it.</li></ol>
+<p>Choose the plan <b>A class on one screen</b>. In the controls press <b>Add them</b> and paste the names into the first box, one on each line. Put the quiz on the projector as for paper. After each question, press the names of whoever got it.</p>
 <h4 id="q-onetv">Everyone in one room, with a television</h4>
-<p>Open Griffquiz on the television and point your phone at the square there. Choose the quiz, and it’s on the television. The others join by pointing their phones at it. Or press <b>Show it on a television</b> in the controls or under <b>Invite people</b>, and type the five letters beside the square.</p>
-<ul><li>The television plays the sound, and phones are quiet. <a href="#p-room">Everybody in one room</a> has the rest.</li><li>No television, or some phones are still loud? Press <b>More</b> in the controls, then <b>We’re all in one room</b>. Every phone goes quiet, and anybody can turn their own back on. If you play as well, it’s under <b>More</b> on the page you play on.</li><li>For a game at once, point a phone at the square and choose <b>A quick game with your cameras on</b>. Pick a round, join, and press <b>Start the quiz</b> when everybody’s in.</li><li>With no phones in the room, choose <b>Play here, with the remote</b>.</li></ul>
+<p>Open griffquiz.com on the television, point your phone at the square there and choose the quiz. The others join by pointing their phones at it.</p>
+<p>If some phones are still loud, or there’s no television, press <b>More</b> in the controls, then <b>We’re all in one room</b>. See <a href="#p-room">Everybody in one room</a>.</p>
 <h4 id="q-self">Letting it run itself</h4>
-<p>On the holding page, under <b>Who runs the quiz?</b>, choose <b>It runs itself</b>, or <b>It runs itself and I play</b>. With the second, <b>Start the quiz</b> takes you to the players’ page. You join and answer there like everybody else, so one phone is enough.</p>
-<ul><li><b>Back</b>, <b>Pause</b>, <b>Next</b> and <b>Go to…</b> are at the foot of your page. The number under <b>Next</b> is how many seconds it waits before it goes on by itself.</li><li><b>Go to…</b> lists every part of the quiz. Press a round, a question, the answers or the scores to show it. At the top are <b>The final scores</b> and <b>Start the quiz again</b>, which deletes every score and answer and keeps the team names.</li><li>When an answer needs you, a button under them says how many there are to mark.</li><li>To end a pause, press <b>Carry on</b>. It’s at the foot of your page, in the dark band under the question, and on the controls.</li><li>For anything else, press <b>More</b>, then <b>Open the controls</b>. They show the answers.</li><li>Once it has begun it needs no page of yours. Your phone can sleep, or be closed, and the quiz goes on for everyone, to the last leaderboard.</li><li>When you pause it, everybody sees that you have. The time that was left comes back when you press <b>Carry on</b>.</li><li>It goes on as soon as everybody has finished, or has pressed <b>Come back to this</b>. If somebody is still writing or hasn’t begun, the others see who, and most of them can press <b>Go on</b>. A phone that has gone isn’t waited for after that question.</li><li>An answer that’s nearly right is put to you while everyone looks at the answer: <b>Right</b>, <b>Half right</b> or <b>Wrong</b>. If you don’t look, it earns the fairest guess, and the team is told so. You can change it later, with <b>Mark</b>.</li><li>Before the winner is shown you have 40 seconds for any answer that could change who comes in the first three. <b>Next</b> goes on without marking it.</li><li>If you play on the television and not on your phone, tick <b>I’ll play on another device, such as the television. This one keeps Back, Pause and Next</b>.</li></ul>
-<p>It can read the questions out loud, in browsers that can speak.</p>
+<p>In the controls, before you start, press <b>Change</b> beside who runs the quiz, and choose <b>It runs itself</b> or <b>It runs itself and I play</b>.</p>
+<ul>
+<li><b>Back</b>, <b>Pause</b>, <b>Next</b> and <b>Go to…</b> are at the foot of your page. <b>Start the quiz again</b>, under <b>Go to…</b>, deletes every score and answer and keeps the team names.</li>
+<li>Your phone can sleep, and the quiz goes on.</li>
+<li>If somebody is still writing, most of the others can press <b>Go on</b>.</li>
+<li>If you don’t mark an answer that needs you, it earns the fairest guess, and the team is told so. <b>Mark</b> changes it later.</li>
+<li>For anything else, press <b>More</b>, then <b>Open the controls</b>. They show the answers.</li>
+</ul>
 
 <h3 id="q-ready">11. Getting ready</h3>
 <h4 id="q-day">The day before</h4>
-<ol><li>Open the quiz, and finish everything that the box at the top says is left.</li><li>Press <b>Rehearse</b> in that box, or <b>Rehearse your part</b> if you were invited to run a round. Pretend teams answer, players see nothing and nothing is kept. Play every clip. <b>End rehearsal</b> takes you back.</li><li>Send the message from <b>Invite people</b> again.</li><li>Ask any other quizmasters whether their rounds are finished. The list of rounds shows how many questions each one has.</li><li>If you’ll use paper, print now.</li></ol>
+<ol>
+<li>Open the quiz, and finish what the box at the top says is left.</li>
+<li>Press <b>Rehearse</b> in that box, and play every clip. Pretend teams answer, players see nothing and nothing is kept.</li>
+<li>Send the message from <b>Invite people</b> again. Ask the other quizmasters whether their rounds are finished.</li>
+</ol>
 <h4 id="q-hour">The hour before</h4>
-<ol><li>Plug in the device you’ll run it on. A laptop is easiest.</li><li>Close other things that use the camera, such as Zoom or Teams.</li><li>On the home page press <b>Run</b> beside the quiz, or <b>Run the quiz</b>. This lets people in: until then they see <b>Waiting for the quizmaster</b>. Join the call from the controls.</li><li>On the television, open the home page. Point your phone at its square and choose the quiz.</li><li>If it’s been run before, press <b>More</b>, <b>Everything else</b>, <b>Start the quiz again</b> to clear the old scores.</li></ol>
+<ol>
+<li>Plug in your laptop. Close Zoom and Teams.</li>
+<li>At griffquiz.com press <b>Run</b> beside the quiz. People can come in from then on. Join the call from the controls.</li>
+<li>Put the quiz <a href="#q-onetv">on the television</a>.</li>
+<li>If the quiz has been run before, press <b>More</b>, <b>Everything else</b>, <b>Start the quiz again</b> to clear the old scores.</li>
+</ol>
 <h4 id="q-five">The five minutes before</h4>
-<ol><li>Go through <b>Before you start</b> on the holding page. It ticks what’s done: teams in, sound tested, your camera on.</li><li>Press <b>Test it</b> beside the sound test, or <b>Test everyone’s sound</b>. Each player’s answer comes back to you.</li><li>Watch the teams’ names arrive. <b>Show how to join</b> puts the code in large letters on every screen.</li><li>In mixed teams, press <b>Mix the teams</b>, set how many teams there are, and press <b>Mix</b>. To move somebody, press their name and then a team. Then press <b>Use these teams</b>. Each player is told which team they’re in.</li><li>Press <b>Start the quiz</b>.</li></ol>
+<ol>
+<li>Go down the list under <b>Is everything ready?</b> It has a sound test for everyone.</li>
+<li>For mixed teams, press <b>Mix the teams</b>, set how many there are, and press <b>Mix</b>. To move somebody, press their name and then a team. Then press <b>Use these teams</b>.</li>
+<li>Press <b>Start the quiz</b>.</li>
+</ol>
 
 <h3 id="q-run">12. Running it</h3>
-<figure class="wide"><img src="guide-run.webp" width="1280" height="800" alt="The controls during a question: what to say, the answer, what players see, who has answered, and the big yellow button." loading="lazy"><figcaption>The controls. Your notes on the left, what players see on the right, and the yellow button at the bottom.</figcaption></figure>
-<p>The big yellow button always does the next thing, and its words say what that is. Players see only what’s under <b>Players see</b>. Tips tell you what to say and do at each step until you’ve done it once.</p>
-<div class="scroll"><table><thead><tr><th>Step</th><th>What you do</th></tr></thead><tbody>
-<tr><td>Holding page</td><td>Say hello. Press <b>Start the quiz</b>.</td></tr>
-<tr><td>Opening show</td><td>Watch it. Press the yellow button when the name of the quiz has come up.</td></tr>
-<tr><td>How it works</td><td>Read the lines out. <b>Stop showing these</b> leaves the rest out.</td></tr>
-<tr><td>A round you read out</td><td>Press each question as you come to it, and players see its number. Read it twice. They type as you go, and names turn green when every answer is in. If somebody can’t hear you, you’re told: <b>Show the questions</b> puts them on every screen.</td></tr>
-<tr><td>A round on the screen</td><td>Read the question. If it has a sound or clip, the yellow button plays it first. Go on when the names are green. A name that isn’t can say <b>writing</b>, <b>not begun</b>, <b>coming back to it</b> or <b>away</b>.</td></tr>
-<tr><td>All the questions</td><td>A list of the round’s questions, for players to finish or change. Read out any they want to hear again. It’s left out when everybody has answered everything.</td></tr>
-<tr><td>Answers</td><td>Going on closes the round, and a line above the button says who’s still going. If hardly anybody has answered, you’re asked first. If somebody is still typing, players’ screens wait up to six seconds, and <b>Don’t wait</b>, or the yellow button again, goes straight on. Mark what’s waiting, then reveal each answer and read it out.</td></tr>
-<tr><td>Scores</td><td>The points are added up for you, and the leaderboard goes up by itself. With an answer still to mark, you see the table first: press <b>Show leaderboard</b>. <b>Enter points</b> goes back to the table. If answers still to mark could change who comes in the first three, you’re asked before the winners are named: <b class="v">Mark them now</b>, or <b>Go on anyway</b>.</td></tr>
-<tr><td>Interval</td><td><b>Add a minute</b> and <b>Take off a minute</b> change the clock. The quiz goes on when you press the button, not before.</td></tr>
-<tr><td>Winners’ show</td><td>Third, second, then the winners. There’s nothing to read out.</td></tr></tbody></table></div>
+<figure class="wide"><img src="guide-run.webp" width="1280" height="800" alt="The controls during a question: what to say, the answer, what players see, who has answered, and the big yellow button." loading="lazy"><figcaption>The controls.</figcaption></figure>
+<p>The big yellow button always does the next thing. Players see only what’s under <b>Players see</b>.</p>
+<ul>
+<li><strong>A round you read out.</strong> Press each question as you come to it, and read it twice. Names turn green when every answer is in. If somebody can’t hear you, press <b>Show the questions</b>.</li>
+<li><strong>A round on the screen.</strong> Read the question, and go on when the names are green.</li>
+<li><strong>Answers.</strong> Going on closes the round. If somebody is typing, it waits up to six seconds. Mark what’s waiting, then reveal each answer and read it out.</li>
+<li><strong>Scores.</strong> The points are added up for you. If a table comes first, press <b>Show leaderboard</b>.</li>
+</ul>
 <h4 id="q-mark">Marking</h4>
-<p>Answers that match are ticked. The yellow ones are for you: <b>✓</b> right, <b>½</b> half right, <b>✗</b> wrong. The same words from several teams are marked together. Where the answer is a number, another number is marked wrong for you. <b>The rest are wrong</b> crosses everything that’s left, with <b>Undo</b>. <b class="v">Show every team’s answer</b> lets you change a mark that was made for you. Rows stay where they are while you mark, and <b class="v">Undo</b> is always in the same place. As soon as an answer is showing, each team sees on its own screen whether it was right, and a team whose mark changes is told at once. If somebody argues later, <b>Change a mark</b>, under <b>More</b> and on the Scores screen, lists every answer so far, and nobody’s screen goes back. An answer you haven’t marked counts as nought until you do. The Scores screen has a button for marking what’s left, and nobody’s screen changes while you do. Another quizmaster marks their own round: their controls, or the button on their phone, say how many are waiting.</p>
+<p>Mark the yellow answers: <b>✓</b> right, <b>½</b> half right, <b>✗</b> wrong. <b>The rest are wrong</b> crosses everything that’s left. <b class="v">Show every team’s answer</b> lets you change a mark that was made for you.</p>
+<p><b>Change a mark</b>, under <b>More</b>, lists every answer so far. One you haven’t marked counts as nought.</p>
 <h4 id="q-clock">The countdown</h4>
-<p>Press <b>15</b>, <b>30</b> or <b>60</b>. <b>Add 15</b> gives more time. This countdown is only a hint to players. A round’s own countdown closes the question.</p>
+<p>Press <b>15</b>, <b>30</b> or <b>60</b>. This one is only a hint. A round’s own countdown closes the question.</p>
 <h4 id="q-buzz">Buzzers, turns and votes</h4>
 <ul>
-<li><strong>Buzzer.</strong> Read the question, then press <b>Open the buzzers</b>. The first team’s name appears. Press <b>Right</b> or <b>Wrong</b>. When the quiz runs itself, that team types its answer and it’s marked at once. After a wrong one the buzzers open again for the others.</li>
-<li><strong>One team is up.</strong> Press a team’s name, then <b class="v">Send the words to</b> and its name. Press <b>Start the countdown</b>. Then press who got it, or each word as it’s guessed. In <a href="#kind-fib">Two truths and a fib</a>, a team may forget to say which one is the fib. The controls then ask you: ask the team, and press it.</li>
-<li><strong>Votes.</strong> Press <b>Start the vote</b>, then reveal the result. <b>Take off</b> removes an answer from everyone’s screens.</li>
+<li><strong>Buzzer.</strong> Read the question, then press <b>Open the buzzers</b>. Press <b>Right</b> or <b>Wrong</b>. After a wrong answer the others can buzz.</li>
+<li><strong>One team is up.</strong> Press a team’s name, then <b class="v">Send the words to</b> and its name, then <b>Start the countdown</b>. Press who got it, or each word as it’s guessed.</li>
+<li><strong>Votes.</strong> <b>Take off</b> removes an answer from everyone’s screens.</li>
 </ul>
-<h4 id="q-back">Going back, and staying open</h4>
+<h4 id="q-back">Pausing, going back, and staying open</h4>
 <ul>
-<li><b>Back</b> goes to the screen before. <b>Go to…</b>, beside Back, goes to any part of the quiz. It asks first if that would close a round.</li>
-<li><b>Still open</b>, beside what players see, lists the rounds that can be answered and who has some left. <b>See and change</b> opens the full list.</li>
-<li>In that list, <b>Keep it open</b> leaves a round open while you go on. <b>Open it again</b> opens one that has closed, until its answers are given. <b>Close it now</b> closes it.</li>
-<li><b>Ask a question again</b> puts an earlier question back on everyone’s screens. <b>Back to where we were</b> returns.</li>
-<li><b>Last chance</b> shows everyone what’s still open before you give the answers. It can have a countdown of 30 seconds, one minute or two.</li>
+<li><b>Pause</b>, at the top, hides everything until you press <b>Carry on</b>. When the quiz runs itself, the question stays up. <b>Back</b> goes to the screen before, and <b>Go to…</b> to any part of the quiz.</li>
+<li><b>Still open</b> lists the rounds that can be answered. Press <b>See and change</b>, then <b>Keep it open</b>, <b>Open it again</b> or <b>Close it now</b>. A round can be opened again until its answers are given.</li>
+<li><b>Ask a question again</b>, in the same list, puts an earlier question back on the screens.</li>
 </ul>
-<h4 id="q-pause">Stopping for a moment</h4>
-<p><b>Show holding page</b> hides everything. <b>Carry on</b> brings it back where it was.</p>
 <h4 id="q-lock">Locking the quiz, and removing somebody</h4>
-<p>Anyone with the code can come in until you lock the quiz. <b>Lock the quiz</b> is beside the teams’ names, and you’re offered it once just after you start. On a phone it’s under <b>More</b>, <b>Who’s in</b>.</p>
+<p>Anyone with the code can come in until you press <b>Lock the quiz</b>, beside the teams’ names. On a phone it’s under <b>More</b>, <b>Who’s in</b>.</p>
 <ul>
-<li>Everyone who’s in stays in. If they reload the page or lose their connection, they get back by themselves.</li>
+<li>Everyone who’s in stays in, and gets back by themselves if they lose their connection.</li>
 <li>Somebody new has to ask. Their name appears above the buttons: press <b>Let in</b> or <b>No</b>.</li>
 <li><b>Unlock</b> opens it again. So does clearing the answers. While it’s locked, nobody new can start playing it any time.</li>
-<li><b>Who’s in</b> lists everyone by team. <b>Remove</b> ends one person’s visit, and <b class="v">Remove the team</b> everyone’s in it. On the call you can also press somebody’s picture, then <b>Remove</b>.</li>
-<li>Somebody you remove sees, hears and says nothing more. If their team is empty, you choose whether to keep its points and answers. Leave <b class="v">Lock the quiz too</b> ticked, or they could come in again on another device.</li>
+<li>To remove somebody, press <b>Who’s in</b>, then <b>Remove</b>, or <b class="v">Remove the team</b>. They see, hear and say nothing more. Leave <b class="v">Lock the quiz too</b> ticked, or they could come in again on another device.</li>
 <li><b>Undo</b> is there for a few seconds. After that, <b>Let them back</b> is on <b>Who’s in</b>. Other quizmasters can’t be removed there.</li>
 </ul>
 <h4 id="q-keys">Keys</h4>
-<div class="scroll"><table><thead><tr><th>Key</th><th>What it does</th></tr></thead><tbody>
-<tr><td><kbd>Space</kbd>, <kbd>Enter</kbd> or <kbd>→</kbd></td><td>The yellow button. It takes a second press before anything that can’t be undone.</td></tr>
-<tr><td><kbd>←</kbd></td><td>Back</td></tr><tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>The next question you’re reading out, or the one before</td></tr>
-<tr><td><kbd>A</kbd></td><td>Reveal or hide the answer</td></tr><tr><td><kbd>X</kbd></td><td>Wrong, when someone has buzzed</td></tr>
-<tr><td><kbd>M</kbd></td><td>Mute or unmute everyone</td></tr><tr><td><kbd>P</kbd></td><td>Pause, when it runs itself</td></tr><tr><td><kbd>?</kbd></td><td>Help</td></tr></tbody></table></div>
-<p>A clicker for slides works: next and back are the same keys.</p>
-<p><b>More</b>, at the top, shows what matters at that moment. <b>Everything else</b> in it shows the rest.</p>
-<p>If somebody can see your screen, press <b>More</b>, <b>Everything else</b>, <b>Cover the answers</b>. Press an answer to look at it.</p>
+<p><kbd>→</kbd> is the yellow button and <kbd>←</kbd> goes back, so a clicker for slides works. <kbd>A</kbd> reveals the answer, <kbd>X</kbd> is wrong when someone has buzzed, <kbd>M</kbd> mutes everyone and <kbd>?</kbd> is help.</p>
+<p>If somebody can see your screen, press <b>More</b>, <b>Everything else</b>, <b>Cover the answers</b>.</p>
 
 <h3 id="q-change">13. Changing things while it runs</h3>
 <ul>
-<li><b>Change it</b>, under a question, opens it for correcting. <b>Change the quiz</b>, under <b>More</b>, opens everything else. Players see nothing until you press <b>Done</b>. A question that has been asked keeps its place. If you correct an answer, its marks are worked out again.</li>
-<li><b>Leave it out of the scores</b> makes a question count for nobody. <b>Count it again</b> undoes it.</li>
-<li><b>Give or take points</b> adds or takes points with a reason, which everyone sees with the scores.</li>
-<li><b>Team names</b>, on <b>Who’s in</b>, corrects a name, adds a team, or joins two teams into one with the better score of the two in each round. On paper or out loud, it’s under <b>More</b>.</li>
-<li>A team that joins late can be given the average so far. The controls offer it.</li>
-<li>In mixed teams, somebody who joins late goes into the smallest team.</li>
-<li><strong>A tie.</strong> When first place is level at the final scores and every answer is marked, the yellow button offers <b>Settle it with a tie-break</b>. It shows a question with a number for its answer. <b>Another one</b> changes it, and <b>Write my own</b> lets you ask yours. Press <b>Ask it</b>: only the level teams play, and the closest answer wins. <b>Leave it a tie</b> does that.</li>
-<li>Points typed in a box on the Scores screen replace the ones worked out for you, until you clear the box.</li>
+<li><b>Change it</b>, under a question, corrects it. <b>Change the quiz</b>, under <b>More</b>, opens everything else. Players see nothing until you press <b>Done</b>. If you correct an answer, its marks are worked out again.</li>
+<li><b>Leave it out of the scores</b> makes a question count for nobody.</li>
+<li><b>Give or take points</b> asks for a reason, which everyone sees with the scores.</li>
+<li><b>Team names</b>, on <b>Who’s in</b>, corrects a name, adds a team or joins two into one.</li>
+<li><strong>A tie for first place.</strong> Press <b>Settle it with a tie-break</b>, then <b>Ask it</b>. Only the level teams play, and the closest number wins. <b>Leave it a tie</b> skips it.</li>
+<li id="q-reported"><strong>Something was reported.</strong> A number on <b>More</b> says so. <b>Reported</b> lists what it is, whose it is and what’s wrong with it, but never who said so. Beside each is what you can do, such as <b>Take down</b>, <b>Hide and mute</b> or <b>Change the name</b>. <b>Done</b> takes it off your list. The person isn’t told about the report.</li>
 </ul>
 
 <h3 id="q-call">14. The call</h3>
 <ul>
-<li>Before the start, press <b>Turn it on</b> beside <b class="v">Your camera isn’t on</b>. After that, <b>Turn on your camera and microphone</b> is at the bottom of the controls. Players always hear the quizmaster, even when everyone is muted and while music plays.</li>
-<li>Once you’re on the call, <b>Mute everyone</b> and the pictures are at the side. <b>Bigger pictures</b> gives them more room, and <b>Hide pictures</b> is under <b>More</b>. Press one picture to bring it forward, mute that person or hide them.</li>
-<li><b class="v">Team talk off</b> and <b class="v">Team talk on</b> is a switch under <b>More</b>. While it’s on, <b>Visit a team</b> lets you talk to one team, who alone hear you.</li>
+<li>Press <b>Turn on your camera and microphone</b>, at the bottom of the controls. Players always hear the quizmaster, even when everyone is muted.</li>
+<li>Press a picture to mute that person or hide them.</li>
+<li><b class="v">Team talk on</b> is under <b>More</b>. While it’s on, <b>Visit a team</b> lets you talk to one team alone.</li>
 <li>Join once from each room. If you’re also playing on a phone beside you, choose <b>Someone here is already on the call</b> there.</li>
 </ul>
 
-<h3 id="q-after">15. Staying afterwards</h3>
-<ol>
-<li>The last screen is <b>Final leaderboard</b>. The call stays open for as long as anyone wants it.</li>
-<li>Press <b>See the results</b>. It puts up a page to send to everyone: who won, what each round did to the scores and who ran it, every question with its answer and how many got it, and an award or two. Only people with its link can see it. <b>Send it</b> passes it on, and players get a button for it on their own screens.</li>
-<li>Each team is asked whether its funniest wrong answers, drawings and photos can go on it too. When one says yes, the best of them go up by themselves. Under <b>The results page</b> you can untick any of them, or choose others. The page keeps up with whatever you change on the controls. <b>Take it down</b> removes it for everyone.</li>
-<li><b>Make it, for the same people</b> starts the next quiz, and its date goes on the same page. <b>Hand it to someone else</b> gives them a link to make it. A player can offer: <b>I’ll make the next quiz</b> is under <b>More</b> on their screen, and <b class="v">Hand it over to</b> and their name then appears for you.</li>
-<li><b>Home</b> takes you to your quizzes. It’s at the top of the controls all the time. In the middle of a quiz it asks first: players keep the screen they have, and <b>Carry on</b> on the home page brings you back.</li>
-<li>A quiz that has been played says who won on the home page. <b class="v">Make the next one for the same people</b> begins with <b>The same again, with new questions</b>: the same rounds, look and settings, with other ready-made questions, and empty places where yours were. It asks for a name and a date, and the date goes to everyone who played: on their home pages, with a button to say they’ll be there, and on the results page. When only one team played, this is under <b>More</b>, and <b class="v">Play it again</b> comes first. <b>See the results</b> opens its page, on the night or months later, and <b class="v">Send everyone the results</b> has them ready to send. <b class="v">Play it again</b> has the same questions and a new players’ code, so last time’s scores are kept. You run every round of it, and a round that wasn’t asked to its end last time stays out. Under <b>More</b>, <b>For people who missed it</b> opens it to play any time. While it’s open, the questions, the answers and what people said are kept off the results page.</li>
-<li><b>Delete this quiz</b>, under <b>Copies and deleting</b>, removes its questions, pictures and scores for good. If its results are on a page, a tick box says whether the page goes too. Left up, nobody can take it down afterwards. Save it as a file first if you might want it.</li>
-</ol>
+<h3 id="q-after">15. Afterwards</h3>
+<ul>
+<li>The call stays open for as long as anyone wants it. <b>Home</b> takes you to your quizzes.</li>
+<li><b>See the results</b> puts up a page with the scores and every question. Only people with its link can see it. <b>Take it down</b> removes it for everyone.</li>
+<li>A team’s wrong answers, drawings and photos go on the page only if the team says yes. Under <b>The results page</b> you can untick any of them.</li>
+<li><b>The same again, with new questions</b> keeps the rounds, look and settings. Press <b class="v">Make the next one for the same people</b> beside the quiz at griffquiz.com. The date goes to everyone who played.</li>
+<li><b class="v">Play it again</b> has the same questions and a new code.</li>
+<li><b>For people who missed it</b>, under <b>More</b>, opens the quiz to play any time.</li>
+<li><b>Delete this quiz</b>, under <b>Copies and deleting</b>, removes its questions, pictures and scores for good. If its results are on a page, a tick box says whether the page goes too. Left up, nobody can take it down afterwards. If something in the quiz was reported, that report is kept for a while, with its words or a copy of the picture: see <a href="#p-report">Reporting something</a>. Save the quiz as a file first if you might want it.</li>
+</ul>
 
 <h3 id="q-wrong">16. When something goes wrong</h3>
-<div class="scroll"><table class="fix"><thead><tr><th>What you see</th><th>Why</th><th>What to do</th></tr></thead><tbody>
-<tr><td>You need an invitation to make a quiz</td><td>Signing in doesn’t give permission by itself.</td><td>Ask somebody who already makes quizzes here to invite you, using the same email address.</td></tr>
-<tr><td>No code arrives by email</td><td>Junk mail, or a slip in the address.</td><td>Look in junk mail. Then press <b>Use another address, or send a new code</b>. After five codes in an hour you have to wait.</td></tr>
-<tr><td>A round is missing from the quiz</td><td>It has no finished questions, so it’s left out.</td><td>Open the quiz. The box at the top says what’s left.</td></tr>
-<tr><td>An option is grey</td><td>Something else in the round rules it out.</td><td>Read the line beside it. It says what, and a button may offer to change it.</td></tr>
-<tr><td><b class="v">Not connected</b> at the top of the controls</td><td>Your connection dropped. Players’ screens stay as they are.</td><td>Wait a few seconds. If it lasts, change to another network and reload the page. The quiz is where you left it, and your marks are kept.</td></tr>
-<tr><td>You closed the controls</td><td></td><td>On the home page, press <b>Carry on</b> beside the quiz. Everything is as it was.</td></tr>
-<tr><td>Your computer has stopped</td><td></td><td>Sign in on another device, or a phone, and press <b>Carry on</b>.</td></tr>
-<tr><td>The yellow button is grey and says it’s waiting for somebody</td><td>It’s another quizmaster’s turn.</td><td>Open <b class="v">If Sam can’t run this</b>.</td></tr>
-<tr><td>Teams can’t answer</td><td>The question closed, or it hasn’t opened.</td><td>Look at the words beside the title. In <b>Still open</b>, press <b>See and change</b>, then <b>Open it again</b>.</td></tr>
-<tr><td>You went on too soon</td><td></td><td>Press <b>Back</b>. If no answer has been shown, answering opens again by itself. Otherwise open the round again from <b>Still open</b>.</td></tr>
-<tr><td>A right answer is marked wrong, or waits</td><td>It was put another way.</td><td>Press <b class="v">Show every team’s answer</b> and mark it. Add the other way with a slash, and the marks are worked out again.</td></tr>
-<tr><td>A clip plays for you and not for somebody else</td><td>Their browser waits for a press, or their sound is off.</td><td>They press <b>Tap to play</b>. Or play it again.</td></tr>
-<tr><td>Echo or whistling on the call</td><td>Two devices in one room are on it.</td><td>If you’re all in one room, press <b>More</b>, then <b>We’re all in one room</b>. If not, mute people one at a time until it stops. That room keeps one device on the call.</td></tr>
-<tr><td>The same team is there twice</td><td>Two spellings of one name.</td><td>Press <b>Who’s in</b>, <b>Team names</b>, then <b>Join with…</b></td></tr>
-<tr><td>Something rude is on the screen</td><td></td><td>Press <b>Take off</b> beside a drawing or answer, or <b>Take down</b> beside a message. To end somebody’s visit, see <a href="#q-lock">Locking the quiz, and removing somebody</a>.</td></tr>
-<tr><td>The cameras or the pictures are off, and it says this month’s allowance is used up</td><td>All the quizzes here share a monthly limit for the call.</td><td>Carry on. Questions and answers aren’t affected. To talk, use a phone call or another app.</td></tr>
-<tr><td><b class="v">The quiz has changed: update</b></td><td>Somebody changed the screen that’s showing, from another page.</td><td>Press it when you’re ready for players to see the change.</td></tr>
-<tr><td>Too large to show</td><td>Many drawings at once.</td><td>Take one or two off, or go on.</td></tr></tbody></table></div>
+<div class="scroll"><table class="fix"><thead><tr><th>What you see</th><th>What to do</th></tr></thead><tbody>
+<tr><td>You need an invitation to make a quiz</td><td>Ask somebody who already makes quizzes here to invite you, at the same email address.</td></tr>
+<tr><td>No code arrives by email</td><td>Look in junk mail. Then press <b>Use another address, or send a new code</b>. After five codes in an hour you have to wait.</td></tr>
+<tr><td>A round is missing from the quiz</td><td>It has no finished questions. The box at the top of the quiz says what’s left.</td></tr>
+<tr><td><b class="v">Not connected</b> at the top of the controls</td><td>Wait a few seconds. If it lasts, change to another network and reload the page. Your place and your marks are kept.</td></tr>
+<tr><td>You closed the controls, or your computer has stopped</td><td>Sign in at griffquiz.com on any device, and press <b>Carry on</b> beside the quiz.</td></tr>
+<tr><td>The yellow button is grey and says it’s waiting for somebody</td><td>It’s another quizmaster’s turn. Open <b class="v">If Sam can’t run this</b>.</td></tr>
+<tr><td>You went on too soon, and teams can’t answer</td><td>Press <b>Back</b>. If answering doesn’t open again, press <b>Still open</b>, <b>See and change</b>, <b>Open it again</b>.</td></tr>
+<tr><td>A right answer is marked wrong, or waits</td><td>Press <b class="v">Show every team’s answer</b> and mark it. Or add the other way of saying it, with a slash.</td></tr>
+<tr><td>Echo or whistling on the call</td><td>Two devices in one room are on it. Press <b>More</b>, <b>We’re all in one room</b>, if you are. If not, mute people one at a time until it stops. That room keeps one device on the call.</td></tr>
+<tr><td>The same team is there twice</td><td>Press <b>Who’s in</b>, <b>Team names</b>, then <b>Join with…</b></td></tr>
+<tr><td>Something rude is on the screen</td><td>Press <b>Take off</b> beside a drawing or answer, or <b>Take down</b> beside a message. To end somebody’s visit, see <a href="#q-lock">Locking the quiz, and removing somebody</a>.</td></tr>
+<tr><td>It says that new quizzes can’t begin until a certain day</td><td>This month’s allowance for all the quizzes here is used up. Choose that day or a later one. You can still write and rehearse.</td></tr>
+<tr><td>There’s no room for another picture, sound or clip</td><td>Take some out of this quiz, or delete a quiz you don’t need any more.</td></tr>
+<tr><td>The cameras or the pictures are off, and it says this month’s allowance is used up</td><td>Carry on without them. To talk, use a phone call or another app.</td></tr>
+<tr><td><b class="v">The quiz has changed: update</b></td><td>Somebody changed the screen that’s showing. Press it when players should see the change.</td></tr></tbody></table></div>
 </section>
+<p class="foot"><a href="privacy.html">Privacy</a></p>
 </main></div>
-<script src="docs.js?v=c99bbe6952"></script>
+<script src="docs.js?v=ac83b5eefb"></script>
 </body></html>

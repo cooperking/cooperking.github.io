@@ -2,19 +2,26 @@
 if(!quizPlay.preview){
 const $=i=>document.getElementById(i),{API}=QZ,say=t=>{$('cm').textContent=t},mark=t=>t.replace(/^.*#/,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const back=t=>{if(!TV){try{if(t)sessionStorage.setItem('quiz-say',t)}catch{}return location.replace('home.html')}$('opening').hidden=$('tpick').hidden=true;$('front').hidden=false;say(t);if(TV)setTimeout(()=>{show_();quizPlay.choose()},100)};
+const late=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
 // room: a phone has sent this quiz here, so the television shows it, and its question of what it is for is answered
+// turn: the last of the codes that were asked for. times: how often in a row there was no answer
+let turn=0,times=0;
 async function open(raw,room){
-  const t=mark(raw);
+  const t=mark(raw),my=++turn;
   if(t.length===17)return location.replace(`home.html#${t.slice(0,5)}-${t.slice(5).toLowerCase().replace(/(.{4})(?=.)/g,'$1-')}`);
   if(t.length!==5)return back(t?'A code is five letters.':'Type the five letters your quizmaster gave you.');
   if(QZ.telly.LETTERS.test(t))return TV?back('Those are a television’s letters. A quiz’s code is on its quizmaster’s phone.'):location.replace('home.html#tv='+t);
   say('Looking for it…');let any=false;
   try{
-    const r=await(await QuizLink.fetch(`${API}/api/exists?code=${t}`)).json();
-    if(r.error==='wait')return back('Too many tries. Wait a minute and try again.');
+    const r=await(await QuizLink.fetch(`${API}/api/exists?code=${t}`,{signal:late(20000)},$('opening').hidden?3:1)).json();if(my!==turn)return;
+    if(r.error==='wait'){if($('opening').hidden)return back('Too many tries. Wait a minute and try again.');times=9;throw 0}
     if(r.exists===undefined)throw 0;
     if(!r.exists)return back(r.over?'That game has finished.':`There’s no quiz with the code ${t}. Check it with your quizmaster.`);any=!!r.any;
-  }catch{return back('That didn’t get through. Check your connection and try again.')}
+  }catch{
+    // A link that has been opened stays on this page, which asks again after two seconds, then four, and so on up to thirty, or as soon as the connection is back
+    if(my!==turn)return;if($('opening').hidden)return back('That didn’t get through. Check your connection and try again.');
+    await new Promise(y=>{setTimeout(y,1000*([2,4,8,15][times++]||30));addEventListener('online',()=>{times=0;y()},{once:true})});return my===turn?open(raw,room):undefined;
+  }
   if(TV)try{localStorage.setItem('quiz-last',t);if(room)localStorage.setItem('quiz-tv-'+t,'"phones"')}catch{}wait?.stop();wait=null;
   history.replaceState(null,'','#'+t);$('front').hidden=$('opening').hidden=true;if($('anyp')){$('anyp').hidden=!any;$('anyp').href='any.html#'+t}quizPlay.play(t,room);
 }
@@ -53,8 +60,10 @@ if(TV){
   // Back, from the games to the first page
   quizPlay.leaves=()=>{if($('tpick').hidden)return false;$('tpick').hidden=true;$('front').hidden=false;$('tgame').focus();return true};
 }
+// While the page asks whether there is such a quiz
+function opens(){const e=$('opening'),draw=()=>{const h=quizPlay.opening();if(opens.h===h)return;opens.h=h;e.innerHTML=h;if(TV)e.querySelector('button')?.focus()};draw();e.hidden=false;const t=setInterval(()=>{if(e.hidden)clearInterval(t);else draw()},500)}
 const start=mark(decodeURIComponent(location.hash.slice(1)));
-if([5,17].includes(start.length)){$('opening').hidden=false;open(start)}else{const typed=TV?'':mark($('code').value);if([5,17].includes(typed.length))open(typed);else back('')}
+if([5,17].includes(start.length)){{const k=QZ.lately?.of(start)?.look;if(k)QZ.wear(k)}opens();open(start)}else{const typed=TV?'':mark($('code').value);if([5,17].includes(typed.length))open(typed);else back('')}
 // The quiz whose letters are still in the box on a television, once it has been played
 {const x=TV&&QZ.lately?.of(mark($('code').value));if(x?.done?.at)document.querySelector('#front .join .say p').textContent=`${x.t||'The last quiz'}, ${QZ.lately.when(x.done.at)}: ${x.done.w?.length?`${QZ.typed.some(x.done.w)} won`:'it’s over'}. Join shows how it went.`}
 // What has been played on this television, on the way in to playing on your own, which is beside this page wherever this copy of it is. When it asks who's playing, the highlight starts on the first of them

@@ -33,7 +33,7 @@ def reach(x,t):
 def start(b,own):
     code,key=newquiz(title='Many at once',me='Alex',cams=True,plays=True,wrote='count',how=False,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':own,'read':2,'think':900,'tell':900},rounds=[R('rnd00001','Rivers',1,[('What is the longest river in Wales?','Towy'),('Which river runs through Cardiff?','Taff')],show='each')])
     x=phone(b,(code,key))
-    if own:x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(700)
+    if own:x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(700)
     a=phone(b);a.goto(B+'#'+code);a.wait_for_selector('#tname',state='visible');a.wait_for_function("()=>/camera/.test(document.querySelector('#in').innerText)");join(a,'Ann',True);x.goto(B+'#'+code);x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.wait_for_timeout(200);x.tap('#in:visible');x.wait_for_function("()=>document.body.classList.contains('cams')")
     if own:x.tap('#auto [data-do=start]')
     else:

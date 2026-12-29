@@ -33,11 +33,16 @@ with sync_playwright() as pw:
     x.goto(B+'#make');see(x,'#plans button','the next one can be made without a code');x.locator('#plans button').first.click();x.fill('#mt','The next one');x.click('#mf .solid');x.wait_for_url('**/edit.html*');ok(True,'and is')
     # A browser that clears what pages keep, as Safari does after seven days of use without a visit
     x.goto(B);x.evaluate("()=>{localStorage.clear();sessionStorage.clear()}");x.goto(B+'#signin');x.fill('#em',ivy);x.click('#ef .solid');see(x,'#kc','with everything cleared away, a code');x.fill('#kc',code_(ivy));x.click('#kf .solid');see(x,'#ylist','brings back what was on her account','New Year');shot(x,'back')
+    # Somebody who came by a link to pass on, and adds an address on the same device
+    who=x.evaluate("()=>localStorage.getItem('quiz-who')");link=call('POST','/api/invite',{'page':B},who)[1]['link'];g=device(b);g.context.clock.set_system_time(T0+560*DAY);g.goto(link);see(g,'#out','a link signs somebody in');g.goto('about:blank');g.goto(B+'#make');see(g,'#plans button','and they can make a quiz');g.locator('#plans button').first.click();g.fill('#mt','Made by link');g.click('#mf .solid');g.wait_for_url('**/edit.html*');g.goto(B);see(g,'#ylist article','with a quiz of their own','Made by link')
+    kim=f'kim{T0}@example.com';g.click('#addem');g.fill('#em',kim);g.click('#ef .solid');see(g,'#kc','and then with an address');g.fill('#kc',code_(kim));g.click('#kf .solid');see(g,'#ylist article','the quiz is there','Made by link');me=call('GET','/api/me',None,g.evaluate("()=>localStorage.getItem('quiz-who')"))[1];ok(me['email']==kim and [q['title'] for q in me['quizzes']]==['Made by link'],'under the address',me);ok(call('POST','/api/signin',{'invite':link.split('#in=')[1]})[0]==403,'they are the same person for the service: the link opens nowhere any more');g.context.close()
     # More codes than there are
     z=device(b);z.context.clock.set_system_time(T0+560*DAY);z.goto(B+'#signin');owen=f'owen{T0}@example.com'
+    # He is known already, as somebody has asked him to write a round, so what he meets is the limit by the hour
+    c,k=newquiz(title='His round');ok(call('POST',f'/api/masters?code={c}',{'op':'add','n':'Owen','email':owen},k)[0]==200,'somebody has asked him to write a round')
     for i in range(6):
-        z.fill('#em',owen);z.click('#ef .solid');z.wait_for_timeout(500)
-        if i<5:ok(z.locator('#kc').is_visible(),f'code {i+1}');z.click('#again');z.wait_for_timeout(100)
-    t=z.inner_text('#sm');ok('last one still works' in t and re.search(r'another at \d+(\.\d\d)?(am|pm)',t) and z.locator('#kc').is_visible(),'at the limit it says when there can be another, and the last one is still taken',t);shot(z,'limit');z.fill('#kc',code_(owen));z.click('#kf .solid');z.wait_for_function(WHO);ok(True,'and works')
+        z.fill('#em',owen);z.click('#ef .solid')
+        if i<5:see(z,'#kc',f'code {i+1}');z.click('#again');z.wait_for_timeout(100)
+    see(z,'#sm','no more this hour','That’s all the codes');t=z.inner_text('#sm');ok('last one still works' in t and re.search(r'another at \d+(\.\d\d)?(am|pm)',t) and z.locator('#kc').is_visible(),'at the limit it says when there can be another, and the last one is still taken',t);shot(z,'limit');z.fill('#kc',code_(owen));z.click('#kf .solid');z.wait_for_function(WHO);ok(True,'and works')
     b.close()
 call('POST','/clock',{'at':int(time.time()*1000)});print('All passed' if not bad else 'FAILED: '+'; '.join(bad));sys.exit(1 if bad else 0)

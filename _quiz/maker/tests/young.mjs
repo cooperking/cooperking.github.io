@@ -1,12 +1,14 @@
-// A quiz for children has no typed messages, and its call is off until somebody turns it on: begun as one, set up as something else, copied, played again and made anew. node maker/tests/young.mjs
+// A quiz for children has no typed messages and no team talk, and its call is off until somebody turns it on: begun as one, set up as something else, copied, played again and made anew, or one of the ready-made quizzes. node maker/tests/young.mjs
 import fs from 'node:fs';import path from 'node:path';import vm from 'node:vm';import {fileURLToPath} from 'node:url';
 const S=path.join(path.dirname(fileURLToPath(import.meta.url)),'../site/'),el=()=>({style:{},classList:{add(){},toggle(){}},append(){},setAttribute(){}}),p={console,URL,Math,Date,JSON,Intl,setTimeout,clearTimeout,setInterval(){},crypto,location:{hash:'',search:'',href:'http://x/'},URLSearchParams,navigator:{},matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(){},localStorage:{getItem:()=>null,setItem(){}},sessionStorage:{getItem:()=>null},document:{addEventListener(){},querySelectorAll:()=>[],querySelector:()=>null,getElementById:()=>null,createElement:el,documentElement:el(),head:el(),body:el()}};
 p.window=p;p.globalThis=p;vm.createContext(p);for(const f of ['screens.js','types.js','types-think.js','types-party.js','order.js','making.js'])vm.runInContext(fs.readFileSync(S+f,'utf8'),p,{filename:f});
-const {QZ}=p,M=QZ.make,copy=o=>JSON.parse(JSON.stringify(o));let bad=0,n=0;const ok=(v,t,...m)=>{n++;console.log(v?'ok ':'NO ',t,...(v?[]:m.map(x=>JSON.stringify(x))));if(!v)bad++},safe=z=>z.young===true&&z.chat===false;
+const {QZ}=p,M=QZ.make,copy=o=>JSON.parse(JSON.stringify(o));let bad=0,n=0;const ok=(v,t,...m)=>{n++;console.log(v?'ok ':'NO ',t,...(v?[]:m.map(x=>JSON.stringify(x))));if(!v)bad++},safe=z=>z.young===true&&z.chat===false&&!z.talk;
 const kids=()=>M.begin('kids','Children’s quiz','summer',null,true);ok(safe(kids()),'Something for children is for children, with no typed messages',kids().young,kids().chat);
 for(const q of M.PLANS.filter(q=>q.id!=='kids')){const z=M.begin(q.id,'A quiz',q.look);ok(!('young' in z),`${q.name}: isn’t marked by itself`,z.young);const y=M.settle(kids(),q);ok(safe(y),`a children’s quiz set up as “${q.name}” stays one`,y.young,y.chat)}
 {const z=M.settle(M.begin('night','A quiz','pub'),M.PLANS.find(q=>q.id==='kids'));ok(safe(z),'one set up as Something for children becomes one',z.young,z.chat)}
 {const z=M.forYoung(M.begin('night','A quiz','pub'),true);ok(safe(z),'marked by hand');M.forYoung(z,false);ok(!('young' in z)&&z.chat===false,'unmarked, messages stay off until somebody turns them on',z.young,z.chat)}
+// No team can talk by itself
+{const on=()=>({...M.begin('night','A quiz','pub'),talk:{team:true}}),z=M.forYoung(on(),true);ok(safe(z),'marked by hand, team talk goes',z.talk);ok(safe(M.again({...kids(),talk:{team:true}},'main','x')),'and it isn’t in a copy of one from before that had it');ok(M.again(on(),'main','x').talk?.team===true,'any other quiz keeps it')}
 // The call: off at first, and only ever on because somebody turned it on
 ok(kids().cams===false&&M.begin('night','A quiz','pub').cams===true,'Something for children starts with cameras off, and a quiz night with them on',kids().cams);
 for(const q of M.PLANS){const z=M.settle(kids(),q);ok(z.cams===false,`set up as “${q.name}”, a children’s quiz keeps them off`,z.cams)}
@@ -15,4 +17,11 @@ const full=()=>{const z=kids();z.rounds=[{...QZ.blankR(0),id:'a',q:[{t:'Q',a:'x'
 ok(safe(M.again(full(),'main','Again')),'a copy, and playing it again');ok(safe(M.again(full(),'nia','Nia’s')),'a copy that another quizmaster makes of their round',M.again(full(),'nia','x').young);
 {QZ.library={packOf:async()=>null,other:async()=>null};const z=await M.sameAgain(full(),'Next');ok(safe(z),'the same again, with new questions',z.young,z.chat)}
 {const z={...M.begin('night','Old','pub')};delete z.chat;ok(!('young' in M.again(copy(z),'main','x'))&&M.again(copy(z),'main','x').chat===undefined,'a quiz from before, or for anybody, is as it was')}
+// The ready-made quizzes: each one for children, and not for grown-ups as well, has its mark, no typed messages and its call off, with its own questions and with others
+{const text=f=>fs.readFileSync(S+f,'utf8');p.fetch=async u=>{const f=String(u).split('?')[0].split('/').pop();return{ok:fs.existsSync(S+f),json:async()=>JSON.parse(text(f))}};vm.runInContext(text('library.js'),p,{filename:'library.js'});let some=0;
+for(const s of QZ.library.quizzes){const its=/child/i.test(s.title+' '+s.who)&&!/grown-ups/i.test(s.who);for(const again of [false,true]){const z=await QZ.library.make(s.id,'',again),w=`${s.title}${again?', with other questions':''}`;if(!its&&!z.young)continue;some++;ok(safe(z)&&z.cams===false,`${w}: for children, with cameras and typed messages off`,z.young,z.chat,z.cams);
+  const on={...copy(z),cams:true};ok(M.again(on,'main','x').cams===true,`${w}: cameras stay on once somebody has turned them on`);
+  // What it asks can be done in one room: nothing in it needs a photo, and no words take a camera for granted
+  const l=[...new Set(z.rounds.flatMap(r=>r.q).filter(q=>q.y).map(q=>q.y))];ok(!l.includes('show'),`${w}: nothing in it needs a photo`,l)}}
+ok(some>1,'there is a ready-made quiz for children',some);ok(!/(to|off|on) (the )?camera\b/i.test(text('types-party.js').replace(/^\/\/.*$/gm,'')),'no kind speaks to its players as if a camera were on')}
 console.log(bad?`${bad} of ${n} FAILED`:`All ${n} passed`);process.exit(bad?1:0);

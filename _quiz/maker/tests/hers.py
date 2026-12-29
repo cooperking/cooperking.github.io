@@ -20,7 +20,7 @@ def evening(b,wrote):
     q=[{'t':'What was Yusuf’s first car?','a':'Hillman Imp','n':'','p':1},{'t':'Capital of Peru?','a':'Lima','n':'','p':1,'shut':1,'pack':'places'}]
     code,key=newquiz(title='New Year’s Eve',me='Noor',cams=False,sides='people',after=1,how=False,plays=True,wrote=wrote,auto={'on':True,'read':2,'think':40,'tell':4},intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},rounds=[{**R('rnd00001','Us',1,[],show='each',rules={'now':True}),'q':q}])
     a=b.new_context(viewport={'width':390,'height':844},has_touch=True);a.add_init_script("try{if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('quiz-maker-mine',JSON.stringify([{code:%r,key:%r}]))}}catch{}"%(code,key));a.route(re.compile('fonts.g(oogleapis|static)'),font);noor=a.new_page();noor.on('pageerror',lambda e:ok(False,f'an error in the page: {e}'))
-    noor.goto(B+f'run.html#{code}-{key}');noor.wait_for_selector('[data-way=play]');ok(noor.locator('[data-way=play]').first.get_attribute('aria-pressed')=='true','that she plays too is chosen already');P={'Noor':noor}
+    noor.goto(B+f'run.html#{code}-{key}');noor.wait_for_selector('.way');ok(noor.inner_text('.way b')=='It runs itself and I play','that she plays too is chosen already',noor.inner_text('.way'));P={'Noor':noor}
     for n,w,h,tv in (('Sam',360,640,False),('Yusuf',1280,720,True)):P[n]=page(b,'#'+code,w,h,tv=tv,signed=False);join(P[n],n)
     noor.click('#next');noor.wait_for_url('**/quizzes/#'+code);noor.wait_for_selector('#tname',state='visible');noor.fill('#tname','Noor');noor.click('#in',force=True);return code,key,P
 def say(x,t):

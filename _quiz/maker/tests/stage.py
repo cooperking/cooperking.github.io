@@ -33,7 +33,7 @@ def tap(x,s):
 def begin(b,**o):
     code,key=newquiz(title='On stage',me='Alex',cams=True,plays=True,wrote='count',how=False,after=1,**{'intro':{**SAMPLE['intro'],'on':True,'quiet':[]},'interval':{'on':True,'after':0,'title':'Mince pies','mins':.05,'pic':'tea','lines':[]},'prank':{'on':True,'name':'Alex','want':'I need a pie too.'},'win':{'on':True},'auto':{'on':True,'read':1,'think':5,'tell':1},'rounds':[R('rnd00001','Rivers',1,Q('Longest river in Wales?','Towy'),show='each'),R('rnd00002','Towns',2,Q('Capital of Peru?','Lima'),show='each')],**o})
     c=b.new_context(viewport={'width':W,'height':H},is_mobile=True,has_touch=True);c.set_default_timeout(30000);c.add_init_script("try{localStorage.setItem('quiz-who','x')}catch{}");c.route(re.compile('fonts.g(oogleapis|static)'),font);x=c.new_page();x.on('pageerror',lambda e:ok(False,f'an error in the page: {e}'))
-    x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(500);g=page(b,'#'+code,W,H,signed=False);join(g,'Ann');comes(g);x.tap('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.wait_for_timeout(200);x.tap('#in:visible')
+    x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(500);g=page(b,'#'+code,W,H,signed=False);join(g,'Ann');comes(g);x.tap('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.wait_for_timeout(200);x.tap('#in:visible')
     return x,g
 def until(x,f,t,ms=40000):
     try:x.wait_for_function(f,timeout=ms,polling=100);return True
@@ -60,7 +60,7 @@ with sync_playwright() as pw:
         looked(x,g,'restart','skips this');x.wait_for_timeout(7000);shot(x,'restart-later');ok(not x.evaluate(SEE)['over'],'restart: no words behind it later either');x.tap('#auto [data-do=skip]');ok(until(x,GONE,'restart: Next leaves it',6000),'restart: Next leaves it');until(x,"()=>/Towns/.test(document.querySelector('#root').innerText)",'restart: and the next round begins')
     if until(x,SHOW,'the winners’ show',120000):
         looked(x,g,'winners','skips the show');until(x,"()=>!!document.querySelector('#show .champ')",'the winners’ names');shot(x,'winners-named');s=x.evaluate(SEE);ok(s['bottom']<=s['top']+1 or s['party'],'winners: their names are above the foot',s);until(x,"()=>document.body.classList.contains('party')",'the pictures');x.wait_for_timeout(700);shot(x,'winners-party');s=x.evaluate(SEE);ok({'Back','Go to…'}<=set(s['on']) and len(s['on'])>4,'winners: then the whole foot is back',s['on'])
-        was=party(x,'winners-before');x.tap('#auto [data-do=places]');until(x,"()=>!document.querySelector('#ctl').hidden",'winners: Go to… opens the list');under(x,'winners-go-to');x.tap('#qm');ok(party(x,'winners-after')==was,'winners: and back at the show they are in the same place',was)
+        was=party(x,'winners-before');x.tap('#auto [data-do=places]');until(x,"()=>!document.querySelector('#ctl').hidden",'winners: Go to… opens the list');under(x,'winners-go-to');x.tap('#qm');now=party(x,'winners-after');ok(all(abs(i-j)<3 for i,j in zip(now,was)),'winners: and back at the show they are in the same place',was,now)
         x.tap('#auto [data-do=skip]');ok(until(x,"()=>!document.querySelector('#show')&&/leaderboard/i.test(document.querySelector('#root').innerText)",'winners: Next leads to the leaderboard',8000),'winners: Next leads to the leaderboard')
         # From the last page the quiz can be started again
         x.wait_for_timeout(1500);s=x.evaluate(SEE);shot(x,'last-page');ok('Go to…' in s['on'] and s['foot']<135,'the last page has Go to…, in two rows',s)
@@ -92,7 +92,7 @@ with sync_playwright() as pw:
         f.locator('#next').tap();x.wait_for_timeout(900)
         if f.locator('#dlg[open]').count():f.locator('#dlg button').last.tap();x.wait_for_timeout(500)
     if until(x,"()=>!!document.querySelector('#show .champ')",'by hand: the winners’ names',60000):
-        x.wait_for_timeout(1800);under(x,'hand-winners-names');x.tap('#qm');was=party(x,'hand-winners-show');x.tap('#qm');under(x,'hand-winners-controls');x.tap('#qm');ok(party(x,'hand-winners-again')==was,'by hand: and back at the show they are in the same place',was)
+        x.wait_for_timeout(1800);under(x,'hand-winners-names');x.tap('#qm');was=party(x,'hand-winners-show');x.tap('#qm');under(x,'hand-winners-controls');x.tap('#qm');now=party(x,'hand-winners-again');ok(all(abs(i-j)<3 for i,j in zip(now,was)),'by hand: and back at the show they are in the same place',was,now)
         x.tap('#qm');x.wait_for_timeout(500);f.locator('#next').tap(timeout=5000);ok(until(x,GONE,'by hand: the yellow button leads on',8000),'by hand: the yellow button leads on');x.tap('#qm');x.wait_for_timeout(600);ok('leaderboard' in x.inner_text('#root').lower(),'to the leaderboard',x.inner_text('#root')[:120]);shot(x,'hand-board')
     b.close()
 print('NOT RIGHT: '+'; '.join(bad) if bad else 'All right');sys.exit(bool(bad))

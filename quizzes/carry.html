@@ -4,7 +4,7 @@
 <script>
 (()=>{
 const HERE='https://cooperking.github.io/quizzes/',OTHER='https://griffquiz.com/',GIVES=true,PIECE=30000,MOST=3e6,l=location;
-const SKIP=/^quiz-(friends|link|moved|asked|ask|parcel|stay|news|cams?|runner-.*|solo-(\w+~)?league-(at|off|all))$/;
+const SKIP=/^quiz-(friends|link|moved|asked|ask|parcel|stay|news|fault|cams?|runner-.*|solo-(\w+~)?league-(at|off|all))$/;
 const mine=()=>{const o={l:{},s:{}};for(const [n,t] of [['l','localStorage'],['s','sessionStorage']])try{const S=window[t];for(let i=0;i<S.length;i++){const k=S.key(i);if(/^quiz-/.test(k)&&!SKIP.test(k))o[n][k]=S.getItem(k)}}catch{}return o};
 const some=o=>Object.keys(o.l).length+Object.keys(o.s).length,sum=o=>{let h=2166136261;const t=JSON.stringify([Object.entries(o.l).sort(),Object.entries(o.s).sort()]);for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619)>>>0;return h.toString(36)};
 const b64=b=>{let t='';b=new Uint8Array(b);for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')},un64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));

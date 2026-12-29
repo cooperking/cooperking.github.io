@@ -7,7 +7,7 @@ const all=()=>{const l=get(KEY);return Array.isArray(l)?l.filter(x=>x&&/^[A-Z]{5
 // Adds what is new about a quiz. What it says about the end goes with what was there
 function note(o){const l=all(),had=l.find(x=>x.code===o.code),next={...had,...o,...(o.done?{done:{...had?.done,...o.done}}:{})};if(JSON.stringify(next)===JSON.stringify(had))return;put(KEY,[next,...l.filter(x=>x!==had)].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,12))}
 const forget=code=>put(KEY,all().filter(x=>x.code!==code));
-const person=()=>String(get('quiz-name')||'').trim(),ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
+const person=()=>QZ.name.get(),ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
 const nth=n=>ORD[n]||n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 // How somebody did, to say to them: you won, you came second. Empty when there is no place to give
 function did(you){const n=parseInt(you?.p,10);if(!n||!(+you.s>0)&&n===1)return'';const tie=/=/.test(you.p);return n===1?tie?'you shared first place':'you won':`you came ${tie?'joint ':''}${nth(n)}`}
@@ -30,18 +30,18 @@ function table(l,of_,mine=[],o={}){
 }
 const CUP='<svg class="l-cup" viewBox="0 0 120 120" aria-hidden="true"><path d="M30 26H8q0 34 32 38M90 26h22q0 34-32 38" fill="none" stroke="#c98a0c" stroke-width="8"/><path d="M26 12h68q2 58-34 62-36-4-34-62z" fill="#f6b91c"/><path d="M76 12h18q2 58-34 62 20-14 16-62z" fill="#d9990f"/><path d="M36 20q0 28 10 40" stroke="#fff2c0" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="12" rx="34" ry="5" fill="#ffd968"/><path d="M54 72h12v16H54z" fill="#c98a0c"/><path d="M38 88h44l6 12H32z" fill="#f6b91c"/><path d="M26 100h68v14H26z" fill="#1c1420"/><path d="m60 26 5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#fff"/></svg>';
 
-// ---- On the home page: what was played last, or what is on now or coming. not: quizzes that are on the page already
+// ---- On the home page: what was played last, or what is on now or coming. not: quizzes that are on the page already. small: what was played is a line, for a page that has more on it
 const WEEK=7*864e5,KEEP=60*864e5;
-function card(not=[]){
+function card(not=[],small){
   const l=all().filter(x=>!not.includes(x.code)),now=l.find(x=>x.on&&!x.done?.at&&Date.now()-x.on<12*36e5),last=l.filter(x=>x.done?.at&&Date.now()-x.done.at<KEEP).sort((a,b)=>b.done.at-a.done.at)[0];
   const soon=l.filter(x=>!x.done?.at&&!x.on&&+x.when>Date.now()-36e5&&x.code!==last?.done.next?.code&&get(`quiz-coming-${x.code}`)).sort((a,b)=>a.when-b.when)[0];let h='';
-  if(now)h+=`<section class="l-card"><div class="l-say"><h2>${esc(now.t||'Your quiz')} is on now</h2><p>${now.n?`You’re playing as ${esc(now.n)}. `:''}Your answers are safe.</p></div><div class="l-do"><a class="go" href="./#${esc(now.code)}">Go back in</a></div></section>`;
+  if(now)h+=`<section class="l-card l-now"><div class="l-say"><h2>${esc(now.t||'Your quiz')} is on now</h2><p>${now.n?`You’re playing as ${esc(now.n)}. `:''}Your answers are safe.</p></div><div class="l-do"><a class="go" href="./#${esc(now.code)}">Go back in</a></div></section>`;
   else if(soon)h+=next({t:soon.t,when:soon.when,code:soon.code},{cls:'go'});
   if(last){
-    const d=last.done,you=did(d.you),who=person()||d.you?.n||last.n||'',w=(d.w||[]).filter(n=>!(parseInt(d.you?.p,10)===1&&same(n,d.you?.n))),T=QZ.theme(QZ.looks?.of?.({theme:last.look,look:typeof last.look==='object'?last.look:undefined})??last.look),names=[d.you?.n,last.n].filter(Boolean),fresh=Date.now()-d.at<WEEK||d.next;
+    const d=last.done,you=did(d.you),who=d.you?.n||last.n||person(),w=(d.w||[]).filter(n=>!(parseInt(d.you?.p,10)===1&&same(n,d.you?.n))),T=QZ.theme(QZ.looks?.of?.({theme:last.look,look:typeof last.look==='object'?last.look:undefined})??last.look),names=[d.you?.n,last.n].filter(Boolean),fresh=!small&&(Date.now()-d.at<WEEK||d.next);
     const h1=you?`${who?`${who}, `:''}${you}`:`That was ${last.t||'quite a quiz'}`,line=`${esc(you?last.t||'The quiz':'You played')}${you?', ':' '}${esc(when(d.at))}.${w.length?` ${esc(QZ.typed.some(w))} ${you&&parseInt(d.you.p,10)===1?'shared it with you':'won'}.`:''}`,go=`<a class="go" href="${page(d)||`./#${esc(last.code)}`}">See how it went</a>`;
     h+=fresh?`<section class="l-card" style="--a:${T.join[0]};--d:${T.join[1]};--b:${T.acc};--o:${T.on}">${CUP}<div class="l-say"><h2>${esc(h1[0].toUpperCase()+h1.slice(1))}</h2><p>${line}</p></div><div class="l-do">${go}</div></section>${d.next?next(d.next,{cls:'go'}):d.making?`<p class="l-line">${esc(d.making)} is making the next one.</p>`:''}${table(d.table,d.of,names,{few:3})}`
-      :`<p class="l-line">${esc(h1[0].toUpperCase()+h1.slice(1))}: ${line} <a href="${page(d)||`./#${esc(last.code)}`}">See how it went</a></p>`;
+      :`<p class="l-line">${esc(h1[0].toUpperCase()+h1.slice(1))}: ${line} <a href="${page(d)||`./#${esc(last.code)}`}">See how it went</a></p>${d.next?next(d.next,{cls:'go'}):''}`;
   }
   return h;
 }

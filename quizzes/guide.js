@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c99bbe6952'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='ac83b5eefb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c99bbe6952'));
+if(q===l.search)l.replace(to('ac83b5eefb'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // On a player's page: one line that says what to do now, and "How do I…?", which answers for the moment the player is in.
@@ -63,8 +63,9 @@ function list(s){
   add(s.muted?'turn the sound on?':'fix the sound?',s.muted?'It’s off on this screen.':'Test it. It says what to try if you hear nothing.',s.muted?['Turn sound on','mute']:['Test your sound','tsound']);
   if(s.live&&!s.tv)add('know who can hear me?',!s.has||!s.mic?'Nobody can. Your microphone is off.':s.team?'Only your team and the quizmaster. Everyone can again after the question.':'Everyone on the call.');
   if(s.chat&&!s.tv)add('send a message?',s.alone?'Everyone in the quiz sees it.':'Choose Everyone or My team first.',['Messages','say']);
+  if(s.report)add('report something?','A message, a camera, a picture or a name that isn’t right. It’s hidden on your screen at once, and nobody is told that it came from you.',['Report something','mrep']);
   add('get back in if the connection drops?',s.able?'Wait. It comes back by itself, and your answers are kept. If it doesn’t, open the link again.':'Wait. It comes back by itself. If it doesn’t, open the link again.');
-  if(s.able)add(s.alone?'change my name?':'play as a team on two screens?',s.alone?'Your points stay with you.':'Open the same link there and give the same team name. If the quiz is locked, it asks the quizmaster first.',[s.alone?'Change name':'Change team','tchange']);
+  if(s.able)add(s.alone?'change my name?':'play as a team on two screens?',s.alone?'A new name starts with no points. The quizmaster can change the one you have, and then they stay.':'Open the same link there and give the same team name. If the quiz is locked, it asks the quizmaster first.',[s.alone?'Change name':'Change team','tchange']);
   return l;
 }
 // The line sits at the top of the answer sheet, or above the buttons when there is no sheet

@@ -1,28 +1,81 @@
 <!DOCTYPE html>
-<html lang="en-GB"><head><meta charset="utf-8">
+<html lang="en-GB"><head><meta charset="utf-8"><script>(function () {
+try {
+var w = window, d = document, l = location, n = navigator, V = 'ac83b5eefb', here = /^(localhost|127\.)/.test(l.hostname), page = (/([^\/]*?)(\.html)?$/.exec(l.pathname) || [])[1] || 'index', gone = false, cut = false, blank = 0, had = {};
+if (page === 'owner' || n.webdriver && !here) return;
+var KINDS = /^(Error|TypeError|ReferenceError|RangeError|SyntaxError|URIError|EvalError|AggregateError|DataCloneError|DataError|EncodingError|HierarchyRequestError|IndexSizeError|InvalidAccessError|InvalidCharacterError|InvalidStateError|NotFoundError|NotSupportedError|OperationError|QuotaExceededError|SecurityError|UnknownError)$/;
+var LOST = /fetch|load failed|network|connection|cancell?ed|offline|internet|timed? ?out|aborted|interrupted|access control|importing a module|dynamically imported/i, REFUSED = /^(AbortError|NotAllowedError|NotReadableError|OverconstrainedError|NetworkError|TimeoutError)$/, THEIRS = /-extension:|webkit\.messageHandlers|_AutofillCallback|__firefox__|zaloJSV2|JavaBridge|Java object is gone|ResizeObserver loop/i;
+var api = function () { var a = w.QUIZ_API || 'https://quiz-maker.cooperking.workers.dev'; return here && !/^https?:\/\/(localhost|127\.)/.test(a) ? '' : a; };
+var place = function (t, line, col) {
+var a = l.protocol + '//' + l.host + '/', m; t = String(t || ''); if (t.indexOf(a) !== 0 || (/[?&]v=(\w+)/.exec(t) || [0, V])[1] !== V) return '';
+m = /^([^?#]*\/)?([^\/?#]*)/.exec(t.slice(a.length)); m = m && m[2] || 'index.html'; return /^[a-z][a-z-]{0,17}\.(js|html)$/.test(m) && +line > (/html$/.test(m) ? 1 : 0) ? m + ':' + +line + ':' + (+col || 0) : '';
+};
+var stack = function (e) { var s = String(e && e.stack || '').split('\n'), i, m, p; for (i = 0; i < s.length; i++) { m = /(https?:\/\/.*?):(\d+):(\d+)\)?\s*$/.exec(s[i]); p = m && place(m[1], m[2], m[3]); if (p) return p; } return ''; };
+var kind = function (e) { return e && e.name && KINDS.test(e.name) ? e.name : 'other'; };
+var browser = function () {
+var u = n.userAgent || '', at = function (r) { var m = r.exec(u); return m && m[1].slice(0, 3); }, os = /iPhone|iPod/.test(u) ? 'iphone' : /iPad/.test(u) || /Macintosh/.test(u) && n.maxTouchPoints > 1 ? 'ipad' : /QUIZTV|GRIFFLIXTV|\bAFT[A-Z0-9]/.test(u) ? 'fire' : /Android TV|Google ?TV|BRAVIA|SMART-TV|SmartTV|Tizen|Web0S|CrKey|HbbTV/i.test(u) ? 'tv' : /Android/.test(u) ? 'android' : /Macintosh/.test(u) ? 'mac' : /Windows/.test(u) ? 'windows' : /Linux|CrOS/.test(u) ? 'linux' : 'other';
+var L = [['edge', /Edg\w*\/(\d+)/], ['samsung', /SamsungBrowser\/(\d+)/], ['silk', /Silk\/(\d+)/], ['opera', /OPR\/(\d+)/], ['firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['webview', /; wv\).*Chrome\/(\d+)/], ['chrome', /(?:Chrome|CriOS)\/(\d+)/], ['safari', /Version\/(\d+).*Safari/]], i, v; for (i = 0; i < L.length; i++) if (v = at(L[i][1])) return os + ' ' + L[i][0] + ' ' + v; return os + ' other 0';
+};
+var may = function (k) {
+var o = null, day = new Date().toISOString().slice(0, 10), p = page + ' ', i, c = 0; if (had[k]) return false; had[k] = 1; try { o = JSON.parse(localStorage.getItem('quiz-fault')); } catch (e) {} if (!o || o.d !== day || !(o.l instanceof Array)) o = { d: day, l: [] };
+for (i = 0; i < o.l.length; i++) { if (o.l[i] === p + k) return false; if (o.l[i].indexOf(p) === 0) c++; } if (c >= 5) return false; o.l.push(p + k); try { localStorage.setItem('quiz-fault', JSON.stringify(o)); } catch (e) {} c = 0; for (i in had) c++; return c <= 5;
+};
+var say = function (o) {
+try {
+var a = api(), r = d.getElementById('root'), y = r && r.querySelector('[class^="y-"],[class*=" y-"]'), b = d.body, vv = w.visualViewport, t = function (x) { return Math.max(1, Math.min(999, Math.floor(x / 10))) + '0'; }; if (!a || gone || cut || w.quizKept || n.onLine === false || !may([o.what, o.kind, o.at].join(' '))) return;
+o.page = page; o.v = V; o.dev = browser(); o.size = t(w.innerWidth) + 'x' + t(w.innerHeight); o.cam = b && b.classList.contains('cams') ? 1 : 0; o.keys = vv && w.innerHeight - vv.height > 120 || b && b.classList.contains('kb') ? 1 : 0; y = y && /(?:^|\s)y-([a-z]{1,12})(?:\s|$)/.exec(y.getAttribute('class')); if (y) o.screen = 'q/' + y[1];
+a += '/api/broke'; o = JSON.stringify(o); if (!(n.sendBeacon && n.sendBeacon(a, o))) { var q = new XMLHttpRequest(); q.open('POST', a); q.onerror = null; q.send(o); }
+} catch (e) {}
+};
+addEventListener('error', function (e) {
+try {
+if (e.target && e.target !== w) { if (e.target.tagName === 'SCRIPT' && place(e.target.src, 2)) cut = true; return; }
+var x = e.error, at = place(e.filename, e.lineno, e.colno); if (!at || THEIRS.test(e.message + ' ' + (x && x.stack || '')) || x && REFUSED.test(x.name)) return; say({ what: 'crash', kind: x ? kind(x) : (/(\w+Error)\b/.exec(e.message) || [])[1] && KINDS.test(RegExp.$1) ? RegExp.$1 : 'other', at: at });
+} catch (e) {}
+}, true);
+addEventListener('unhandledrejection', function (e) {
+try { var x = e.reason, at = x && typeof x === 'object' && stack(x); if (!at || REFUSED.test(x.name) || x.name === 'SyntaxError' || LOST.test(x.message) || THEIRS.test(x.message + ' ' + x.stack)) return; say({ what: 'crash', kind: kind(x), at: at }); } catch (e) {}
+});
+addEventListener('pagehide', function () { gone = true; }); addEventListener('pageshow', function () { gone = false; blank = 0; }); d.addEventListener('visibilitychange', function () { blank = 0; });
+var FOOT = { faces: 1, strip: 1, tray: 1, menu: 1, clock: 1, floats: 1 }, readable = function () {
+var f = w.frameElement, q = f && f.getBoundingClientRect(); if (w.innerWidth < 100 || w.innerHeight < 100 || f && (q.width < 100 || q.height < 100 || f.ownerDocument.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) !== f)) return true;
+var vv = w.visualViewport, up = vv ? vv.offsetTop : 0, W = w.innerWidth, low = up + (vv ? vv.height : w.innerHeight), t = d.createTreeWalker(d.body, 5, null, false), x, e, r, h, p, i = 0;
+while ((x = t.nextNode()) && i++ < 6000) {
+if (x.nodeType === 3) { if (!/\S/.test(x.data)) continue; e = x.parentNode; if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION)$/i.test(e.tagName)) continue; r = d.createRange(); r.selectNodeContents(x); r = r.getClientRects()[0]; }
+else { e = x; if (!/^(img|svg|canvas|video|iframe|input|textarea|select|progress)$/i.test(e.tagName)) continue; r = e.getBoundingClientRect(); if (!/^(input|textarea|select|progress)$/i.test(e.tagName) && r.width * r.height < W * (low - up) / 50) continue; }
+if (!r || r.width < 2 || r.height < 2 || r.bottom < up + 2 || r.top > low - 2 || r.right <= 2 || r.left >= W - 2 || getComputedStyle(e).visibility === 'hidden') continue;
+for (p = e; p && p !== d.body; p = p.parentNode) if (FOOT[p.id]) break; if (p && p !== d.body) continue;
+h = d.elementFromPoint(Math.max(1, Math.min(W - 2, r.left + r.width / 2)), Math.max(up + 1, Math.min(low - 2, r.top + r.height / 2))); if (!h || h === d.body || h === d.documentElement || e.contains(h) || h.contains(e) || getComputedStyle(e).pointerEvents === 'none') return true;
+}
+return i >= 6000;
+};
+var look = function () { try { if (d.hidden || cut || gone || w.quizKept || !d.body) { blank = 0; return; } blank = readable() ? 0 : blank + 1; if (blank === 2) say({ what: 'empty' }); } catch (e) {} };
+addEventListener('load', function () { setInterval(look, 5000); });
+} catch (e) {}
+})();</script>
 <title>Quick start for players</title>
 <meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="type.css?v=c99bbe6952">
-<link rel="stylesheet" href="docs.css?v=c99bbe6952"><link rel="stylesheet" href="quick.css?v=c99bbe6952">
+<link rel="stylesheet" href="type.css?v=ac83b5eefb">
+<link rel="stylesheet" href="docs.css?v=ac83b5eefb"><link rel="stylesheet" href="quick.css?v=ac83b5eefb">
 </head><body>
-<div class="bar"><a href="guide.html#players">The full guide</a><button onclick="print()">Print one page</button></div>
+<div class="bar"><a href="guide.html#players">The full guide</a><a href="privacy.html">Privacy</a><button onclick="print()">Print one page</button></div>
 <main><section class="sheet">
 <h1>Playing the quiz</h1>
-<p>You need a phone, tablet, computer or television. There’s nothing to install. Everything starts at <span class="addr">griffquiz.com</span></p>
+<p>Open <span class="addr">griffquiz.com</span> on a phone, tablet, computer or television.</p>
 <h2>Play on your own</h2>
-<p>Press <b>Play today’s quiz</b>. Ten questions start at once, with no code. For more, press <b>Pick a subject</b>. To play the same ten with somebody every day, press <b>Send a link</b>.</p>
+<p>Press <b>Play today’s quiz</b> for ten questions, or <b>Pick a subject</b> for more. To play the same ten with somebody every day, press <b>Send a link</b>.</p>
 <h2>Join a quiz</h2>
 <div class="code"><span>Code</span><span>Day and time</span></div>
-<ol><li>Open the link you were sent, or type the code under <b>Join a quiz</b> and press <b>Join</b>.</li><li>Type your team’s name. If the team is listed on the page already, press its name there, and somebody in it presses <b>Yes</b>.</li><li>Press <b>Join with your camera</b> to be seen and heard, or <b>Join without a camera</b>. Turn your sound on.</li><li>If somebody in the room is playing already, or the television shows the quiz, leave <b>I’m in the same room</b> or <b>I’m in the room with the television</b> ticked. Your phone is quiet then, so nothing is heard twice.</li></ol>
+<ol><li>Open the link you were sent, or type the code under <b>Join a quiz</b> and press <b>Join</b>.</li><li>Type your team’s name. If the team is listed on the page already, press its name there, and somebody in it presses <b>Yes</b>.</li><li>Press <b>Join with your camera</b> to be seen and heard, or <b>Join without a camera</b>. Turn your sound on.</li><li>If somebody in the room is playing already, or the television shows the quiz, leave <b>I’m in the same room</b> or <b>I’m in the room with the television</b> ticked. Your phone is quiet then.</li></ol>
 <h2>Answer</h2>
-<ul><li>Boxes and buttons appear when it’s time. Press <b>I’ve finished</b> when you’ve typed your answer. <b>In</b> means it counts as given.</li><li>To change an answer, answer again. The last one counts.</li><li>To go back to an earlier question, press <b>My answers</b>. Everything you can still change is there.</li><li>Small spelling mistakes are fine, unless the round says otherwise.</li></ul>
+<ul><li>Boxes and buttons appear when it’s time. Press <b>I’ve finished</b> when you’ve typed your answer. <b>In</b> means it counts as given.</li><li>To change an answer, answer again. The last one counts.</li><li>To go back to an earlier question, press <b>My answers</b>.</li><li>Small spelling mistakes are fine, unless the round says otherwise.</li></ul>
 <h2>On a television</h2>
-<ul><li>Fire TV Stick: open the same address in Silk, or open the Griffquiz app. Other televisions: use the web browser, or connect a computer.</li><li>Point a phone’s camera at the square on it, and choose the quiz. Everybody else points at the square that comes next.</li><li>No phone in the room? Put in the code with the arrows and OK, and choose <b>Play here, with the remote</b>.</li></ul>
+<ul><li>Fire TV Stick: open griffquiz.com in Silk, or the Griffquiz app. Other televisions: use the web browser, or connect a computer.</li><li>Point a phone’s camera at the square on it, and choose the quiz. Everybody else points at the square that comes next.</li><li>No phone in the room? Put in the code with the arrows and OK, and choose <b>Play here, with the remote</b>.</li></ul>
 <h2>If something goes wrong</h2>
 <table><tbody>
 <tr><td>You’re lost</td><td>Press <b>?</b>. It says what to do now.</td></tr>
 <tr><td>No sound</td><td>Turn up the volume and turn off silent mode. Then <b>More</b>, <b>Test your sound</b>.</td></tr>
-<tr><td><b>Reconnecting…</b></td><td>Wait. Your answers are safe. If it lasts, open the link again.</td></tr>
+<tr><td><b>Reconnecting…</b></td><td>Wait. Your answers are kept. If it lasts, open the link again.</td></tr>
 <tr><td>The camera won’t start</td><td>Close Zoom, Teams and FaceTime. Choose Allow when the browser asks.</td></tr>
 <tr><td>You’ve changed phones</td><td>Open the link on the new one and choose your team’s name. Somebody in it presses <b>Yes</b>.</td></tr>
 <tr><td>No boxes to answer in</td><td>You may not be in a team. Press <b>?</b>, then <b>Join a team</b>.</td></tr></tbody></table>

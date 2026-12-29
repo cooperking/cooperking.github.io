@@ -17,7 +17,7 @@ def person(b,ctx,mine=True):
     c=b.new_context(**ctx);c.set_default_timeout(30000);c.add_init_script(SENT);mine and c.add_init_script("try{localStorage.setItem('quiz-who','x')}catch{}");c.route(re.compile('fonts.g(oogleapis|static)'),font);x=c.new_page();x.on('pageerror',lambda e:ok(False,f'an error in the page: {e}'));return x
 def begin(b,ctx,**auto):
     code,key=newquiz(title='Still typing',me='Alex',cams=False,plays=True,wrote='count',how=False,after=1,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':True,'read':1,'think':8,'tell':2,**auto},rounds=[{**R('rnd00001','Five',1,[],show='each'),'q':QS}])
-    x=person(b,ctx);x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.click('[data-way=play]');x.wait_for_timeout(500);x.click('#next');x.wait_for_selector('#tname',state='visible');x.wait_for_timeout(500);x.fill('#tname','Alex');x.wait_for_timeout(300);x.click('#in:visible',force=True);return x
+    x=person(b,ctx);x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(500);x.click('#next');x.wait_for_selector('#tname',state='visible');x.wait_for_timeout(500);x.fill('#tname','Alex');x.wait_for_timeout(300);x.click('#in:visible',force=True);return x
 UP=lambda n:f"()=>(document.querySelector('#root h2')?.innerText||'')==={QS[n]['t']!r}"
 def writes(x,n,words):
     "Types these words over and over in the box of question n, a letter every 150 ms, until two seconds into the next question"

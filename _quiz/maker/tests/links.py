@@ -1,7 +1,7 @@
 # Plays an evening in real browsers where some, the quizmaster too, can't open a WebSocket, then breaks connections in every way and reads what people are told.
 # QUIZ_TV=1 adds a television to the evening.
 # One command: python3 maker/tests/links.py [part of a test's name]. QUIZ_KIT: the folder with kit.py. It starts tests/slow.py itself; kit.py starts the video stand-in (video.py)
-import json,os,re,subprocess,sys,time
+import json,os,re,signal,subprocess,sys,time
 here=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(here)))
 from kit import *;from mates import join
 import engine
@@ -42,7 +42,7 @@ def ask(run,x,box='.af input:visible',ms=900):
 def evening(pw):
     "a whole evening: the quizmaster and some players without WebSockets, others with, and everyone's cameras"
     hold,_=proxy('hold','noweb');noweb,_=proxy('noweb');b=engine.launch(pw,args=CAMS)
-    if not engine.has(b,'calls'):return b.close()
+    if not engine.has(b,'several'):return b.close()
     code,key=newquiz(rounds=RND,cams=True,**PLAIN)
     run=go(b,f'run.html#{code}-{key}',hold);P={'Smiths':go(b,f'#{code}',hold,390,844),'Jones':go(b,f'#{code}',noweb),'Taid':go(b,f'#{code}',API,820,1180)};tv=go(b,f'#{code}',noweb,960,540,True) if os.environ.get('QUIZ_TV') else None;T=[tv] if tv else []
     for n,x in P.items():
@@ -90,11 +90,11 @@ def broken(pw):
         x.context.set_offline(True);x.wait_for_timeout(600);said=x.evaluate(SAID);ok(said[:1]==['You’re offline. Your answers are kept here and go in when you’re back.'],f'{way}: aeroplane mode',said);f.fill('Towy');x.screenshot(path=f'{O}links-offline-{way}.jpg',type='jpeg',quality=70);x.wait_for_timeout(1500);t=time.time();x.context.set_offline(False)
         ok(until(x,"()=>document.querySelector('#lost').hidden") and until(run,"()=>/Towy/.test(document.body.innerText)") or 'Towy' in json.dumps(answers(code,key)),f'{way}: back again, and what was typed meanwhile is in',f'{time.time()-t:.1f} s');x.evaluate('()=>{SAID.length=0}')
         # The network dies without a word, as when a phone leaves Wi-Fi: nothing arrives and nothing is refused
-        p.send_signal(19);t=time.time();seen=until(x,"()=>!document.querySelector('#lost').hidden",60000);ok(seen,f'{way}: a dead network is noticed',f'{time.time()-t:.0f} s: {x.evaluate(SAID)}');p.send_signal(18);t=time.time();ok(until(x,"()=>document.querySelector('#lost').hidden&&LINKS.at(-1).readyState===1",40000),f'{way}: and mended',f'{time.time()-t:.1f} s')
+        p.send_signal(signal.SIGSTOP);t=time.time();seen=until(x,"()=>!document.querySelector('#lost').hidden",60000);ok(seen,f'{way}: a dead network is noticed',f'{time.time()-t:.0f} s: {x.evaluate(SAID)}');p.send_signal(signal.SIGCONT);t=time.time();ok(until(x,"()=>document.querySelector('#lost').hidden&&LINKS.at(-1).readyState===1",40000),f'{way}: and mended',f'{time.time()-t:.1f} s')
         # The service goes away for a moment
         x.evaluate('()=>{SAID.length=0}');n=len(x.evaluate('()=>LINKS'));p.kill();p.wait();time.sleep(.6);base=int(net.rsplit(':',1)[1]);q=subprocess.Popen([sys.executable,os.path.join(here,'slow.py'),str(base),UP]);runs.append(q);x.wait_for_timeout(5000);ok(x.evaluate("()=>document.querySelector('#lost').hidden&&LINKS.at(-1).readyState===1"),f'{way}: a restart of a second',f'said {x.evaluate(SAID)}')
         # A computer that has slept: its clock jumps, and the link is dead though nothing says so
-        q.send_signal(19);x.evaluate("()=>{const d=Date.now;Date.now=()=>d()+36e5}");t=time.time();x.wait_for_timeout(200);ok(until(x,"()=>LINKS.at(-1).readyState!==1||!document.querySelector('#lost').hidden",30000),f'{way}: after an hour asleep, a dead link is noticed',f'{time.time()-t:.1f} s');q.send_signal(18);ok(until(x,"()=>LINKS.at(-1).readyState===1&&document.querySelector('#lost').hidden",30000),f'{way}: and mended');x.context.close();run.context.close()
+        q.send_signal(signal.SIGSTOP);x.evaluate("()=>{const d=Date.now;Date.now=()=>d()+36e5}");t=time.time();x.wait_for_timeout(200);ok(until(x,"()=>LINKS.at(-1).readyState!==1||!document.querySelector('#lost').hidden",30000),f'{way}: after an hour asleep, a dead link is noticed',f'{time.time()-t:.1f} s');q.send_signal(signal.SIGCONT);ok(until(x,"()=>LINKS.at(-1).readyState===1&&document.querySelector('#lost').hidden",30000),f'{way}: and mended');x.context.close();run.context.close()
     b.close()
 def answers(code,key):
     o=json.loads(subprocess.run(['node','-e',"const w=new WebSocket(process.argv[1]);w.onopen=()=>w.send(JSON.stringify({key:process.argv[2]}));w.onmessage=e=>{const m=JSON.parse(e.data);if(m.host){console.log(JSON.stringify(m.answers));process.exit()}}",API.replace('http','ws')+'/live/'+code,key],capture_output=True,text=True,timeout=10).stdout or '{}');return o

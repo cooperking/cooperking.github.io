@@ -29,7 +29,7 @@ def begin(c,name='John',quiz=0):
     a=tab(c,'friends.html');a.wait_for_selector('.fp-q label',state='visible');ok(a.input_value('#name')==name,f'the name it knows is there: {a.input_value("#name")!r}');a.fill('#name',a.input_value('#name') or 'John');press(a,f'.fp-q label >> nth={quiz}');press(a,'.fp-n label');press(a,'#get');a.wait_for_selector('#hold [data-f=start]');a.wait_for_timeout(300);return a,a.url.split('#')[1]
 # Plays to the end, every tab answering everything. A sent answer has to be taken: never Too late, Not sent yet or You wrote this one
 def play(l,most=200):
-    a=l[0];end=time.time()+most;seen=''
+    a=l[0];end=time.time()+most;seen='';late=[]
     while time.time()<end and not a.evaluate("document.body.classList.contains('f-end')"):
         s=a.evaluate(BAR);k=s+a.evaluate("(document.querySelector('#rn')?.textContent||'')+!!document.querySelector('.y-lines')")
         if not s or k==seen:a.wait_for_timeout(120);continue
@@ -39,13 +39,20 @@ def play(l,most=200):
                 x.bring_to_front();x.wait_for_timeout(150);f=x.locator('#sheet input:not([type=range])')
                 if f.count():f.first.fill(random.choice(['soup','two geese','a wizard','gravy'])+' '+str(i));x.keyboard.press('Enter')
                 elif x.locator('.yin [data-f=ok]').count():x.click('.yin [data-f=ok]')
-                else:n=x.locator(':is(.y-lines button,.choose button,.yin button):not(:disabled)');n.nth(random.randrange(n.count())).click()
+                else:
+                    n=x.locator(':is(.y-lines button,.choose button,.yin button):not(:disabled)');many=n.count()
+                    # The time can be up before the press
+                    try:many and n.nth(random.randrange(many)).click(timeout=3000)
+                    except Exception:many=0
+                    if not many:
+                        late.append(k[:60]);x.wait_for_timeout(1500)
+                        if a.evaluate(BAR)+a.evaluate("(document.querySelector('#rn')?.textContent||'')+!!document.querySelector('.y-lines')")==k:ok(False,f'{k}: nothing to press, and it is still asked')
                 x.wait_for_timeout(250);d=x.locator('[data-f=done]');d.count() and d.first.click(force=True);no=x.evaluate("[...document.querySelectorAll('#root i.no,#sheet i.no')].map(e=>e.textContent).join()");no and ok(False,f'{k}: an answer was refused: {no}')
         elif s in('go','told'):
             a.wait_for_timeout(700 if s=='go' else 1700)
             for x in l:
                 if x.locator('[data-f=next]:not(:disabled)').count():press(x,'[data-f=next]')
-    ok(a.evaluate("document.body.classList.contains('f-end')"),'played to the end');a.wait_for_timeout(1500)
+    ok(a.evaluate("document.body.classList.contains('f-end')"),'played to the end');ok(len(late)<3,f'there was something to press nearly every time {late}');a.wait_for_timeout(1500)
 def tabs(b):
     c=browser(b,1280,800);a,code=begin(c);d=tab(c,'#'+code);text(d,'#tsay','John is playing in another tab','a second tab of the same browser can be somebody else');d.fill('#tname','Bob');press(d,'#in');d.wait_for_timeout(500);names=a.locator('#hold .meet li span').all_inner_texts()
     ok([n.strip() for n in names]==['John (you)','Bob'],f'two people: {names}');ok(d.locator('[data-f=start]').count()==0,'only the first tab has the say');shot(a,'tabs-wait')
@@ -124,7 +131,8 @@ def start_(c,n,quiz,w=390,h=844):
 def joins(c,code,n):x=tab(c,'#'+code);x.wait_for_selector('#tname',state='visible');x.fill('#tname',n);x.keyboard.press('Enter');x.wait_for_selector('.f-wait');return x
 def help_(b):
     a,code=start_(browser(b,390,844,False),'Paul','bluff');c=joins(browser(b,360,640,False,150),code,'Alfie');e=joins(browser(b,820,1180,False),code,'Edna')
-    press(c,'[data-f=self]');c.wait_for_timeout(300);bad_=c.evaluate("()=>{const l=[...document.querySelectorAll('#f-self button')].map(e=>[e.textContent,e.getBoundingClientRect()]);return l.flatMap(([a,r],i)=>l.slice(i+1).filter(([,s])=>r.left<s.right-1&&s.left<r.right-1&&r.top<s.bottom-1&&s.top<r.bottom-1).map(([b])=>a+' over '+b))}");ok(not bad_,f'every button has its place {bad_}');ok(c.locator('#f-self li').count()==1,'he can say it for himself');shot(c,'help-self');press(c,'#f-self [data-u="2"]');press(c,'#f-self [data-kid]');press(c,'#f-self [data-close]');text(e,'.f-wait','+','everybody sees the head start');ok('nder 13' not in e.inner_text('body'),'and not that he is a child')
+    # The third one coming in moves everything under the names
+    c.bring_to_front();c.wait_for_function("()=>/Edna/.test(document.querySelector('.f-wait')?.innerText||'')");c.wait_for_timeout(700);press(c,'[data-f=self]');c.wait_for_timeout(300);bad_=c.evaluate("()=>{const l=[...document.querySelectorAll('#f-self button')].map(e=>[e.textContent,e.getBoundingClientRect()]);return l.flatMap(([a,r],i)=>l.slice(i+1).filter(([,s])=>r.left<s.right-1&&s.left<r.right-1&&r.top<s.bottom-1&&s.top<r.bottom-1).map(([b])=>a+' over '+b))}");ok(not bad_,f'every button has its place {bad_}');ok(c.locator('#f-self li').count()==1,'he can say it for himself');shot(c,'help-self');press(c,'#f-self [data-u="2"]');press(c,'#f-self [data-kid]');press(c,'#f-self [data-close]');text(e,'.f-wait','+','everybody sees the head start');ok('nder 13' not in e.inner_text('body'),'and not that he is a child')
     press(a,'[data-f=self]');ok(a.locator('#f-self li').count()==3 and a.locator('#f-self [data-kid][aria-pressed=true]').count()==1,'whoever began it sees it, and can say it for all');shot(a,'help-self-all');press(a,'#f-self [data-close]')
     press(e,'#tools');press(e,'#f-big');ok(e.evaluate("document.body.classList.contains('f-big')"),'larger letters');e.reload();e.wait_for_timeout(1200);e.locator('#in').is_visible() and press(e,'#in');e.wait_for_timeout(500);ok(e.evaluate("document.body.classList.contains('f-big')"),'and still after a reload')
     press(a,'[data-f=start]');a.wait_for_selector('#f-bar.ask',timeout=30000)

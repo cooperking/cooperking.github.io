@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c99bbe6952'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='ac83b5eefb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c99bbe6952'));
+if(q===l.search)l.replace(to('ac83b5eefb'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A television that shows a quiz to everybody in the room. Its first page has a square and five letters, and a phone that points at the square, or has the letters typed in, sends a quiz there (worker/telly.js).
@@ -36,7 +36,7 @@ async function send(code,quiz){
 async function bring(quiz){const c=waiting();if(!c)return;const o=await send(c,quiz);if(o.no&&o.no!=='net')waiting('')}
 // What it says when an address has tried too often. n: for how many minutes, when that is known
 const later=n=>WHY.wait.replace('a minute',(n=Math.ceil(+n))>1&&n<1e4?`${n} minutes`:'a minute');
-const WHY={code:'No television is showing those letters. Look at them again, as they change when its first page is opened again.',wait:'That’s a lot of tries. Wait a minute, and try again.',net:'That didn’t get through. Check your connection and try again.'};
+const WHY={code:'No television is showing those letters. Look at them again: they change.',wait:'That’s a lot of tries. Wait a minute, and try again.',net:'That didn’t get through. Check your connection and try again.'};
 // The television that is waiting for a quiz which is still to be made or chosen, for half an hour
 const waiting=c=>{try{if(c!==undefined)c?sessionStorage.setItem('quiz-telly',JSON.stringify({c,at:Date.now()})):sessionStorage.removeItem('quiz-telly');const o=JSON.parse(sessionStorage.getItem('quiz-telly'));return o&&Date.now()-o.at<18e5?o.c:''}catch{return''}};
 // Asks for the letters of a television, in a box over the page. d: the page's own dialog, or none. quiz: its code. done: what comes after
@@ -54,10 +54,16 @@ function offer(box,code,o){
   // One that is on now comes first, whoever made it
   const now=(QZ.lately?.all()||[]).filter(x=>!x.done?.at&&Date.now()-Math.max(x.at||0,x.on||0)<12*36e5);for(const x of now){const k=l.findIndex(q=>q.code===x.code),q=k<0?{code:x.code,t:x.t||'A quiz',to:`./#${x.code}`}:l.splice(k,1)[0];if(had.has('*'+x.code))continue;had.add('*'+x.code);l.unshift({...q,s:x.n?`You’re playing as ${x.n}`:q.s||'You’ve joined it'})}
   const row=q=>`<button type="button" class="telly-q" data-q="${esc(q.code)}"><span><b>${esc(q.t)}</b><small>${esc(q.s)}</small></span><i>Show it</i></button>`,first=l.slice(0,3),rest=l.slice(3,30);
-  box.innerHTML=`<h1 tabindex="-1">What shall the television show?</h1><p class="telly-c" aria-label="The television’s letters: ${code.split('').join(' ')}">${[...code].map(c=>`<b>${c}</b>`).join('')}</p>
-${first.length?`<div class="telly-l">${first.map(row).join('')}${rest.length?`<details><summary>Another of your quizzes</summary>${rest.map(row).join('')}</details>`:''}</div>`:''}<p role="status"></p>
-<div class="telly-n">${o.friends?`<button type="button" class="telly-g ${first.length?'':'solid'}" data-new="game"><b>Start a game now</b><small>Choose one that’s ready-made. No cameras.</small></button>`:''}${o.maker?`<button type="button" class="telly-g" data-new="quick"><b>A quick game with your cameras on</b><small>Choose a ready-made round. Everybody’s picture is on the television.</small></button><button type="button" class="telly-g" data-new="make"><b>Make a quiz</b><small>Your own questions, or ready-made ones.</small></button>`:''}</div>
-<form><label>A quiz somebody has sent you<span><input maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Its five letters"><button>Show it</button></span></label></form>${o.guest&&!o.maker?'<p class="telly-s">Do you make quizzes? <a href="#signin">Sign in</a> to show one, or to play with your cameras on.</p>':''}`;
+  const quizzes=first.length?`<div class="telly-l">${first.map(row).join('')}${rest.length?`<details><summary>Another of your quizzes</summary>${rest.map(row).join('')}</details>`:''}</div>`:'',
+    others=`<div class="telly-n">${o.friends?`<button type="button" class="telly-g ${first.length?'':'solid'}" data-new="game"><b>Start a game now</b><small>Choose one that’s ready-made. No cameras.</small></button>`:''}${o.maker?`<button type="button" class="telly-g" data-new="quick"><b>A quick game with your cameras on</b><small>Choose a ready-made round. Everybody’s picture is on the television.</small></button><button type="button" class="telly-g" data-new="make"><b>Make a quiz</b><small>Your own questions, or ready-made ones.</small></button>`:''}</div>`,
+    makes=o.guest&&!o.maker?'<p class="telly-s">Do you make quizzes? <a href="#signin">Sign in</a> to show one, or to play with your cameras on.</p>':'';
+  // Drawn again when more is known, it leaves a box alone that somebody is typing in, where it stands, and what is being said about it
+  const was=box.dataset.tv===code&&box.querySelector('form'),kept=!!was&&(was.contains(document.activeElement)||!!was.querySelector('input').value);box.dataset.tv=code;
+  if(kept){const at=was.getBoundingClientRect().top;box.querySelector('.telly-l')?.remove();box.querySelector('.telly-s')?.remove();box.querySelector('[role=status]').insertAdjacentHTML('beforebegin',quizzes);box.querySelector('.telly-n').outerHTML=others;was.insertAdjacentHTML('afterend',makes);scrollBy(0,was.getBoundingClientRect().top-at)}
+  else box.innerHTML=`<h1 tabindex="-1">What shall the television show?</h1><p class="telly-c" aria-label="The television’s letters: ${code.split('').join(' ')}">${[...code].map(c=>`<b>${c}</b>`).join('')}</p>
+${quizzes}<p role="status"></p>
+${others}
+<form><label>A quiz somebody has sent you<span><input maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Its five letters"><button>Show it</button></span></label></form>${makes}`;
   const s=box.querySelector('[role=status]'),i=box.querySelector('input');let busy=false;
   const show=async(q,to)=>{if(busy)return;busy=true;s.textContent='Sending it…';s.scrollIntoView({block:'nearest'});const r=await send(code,q);busy=false;if(!r.ok)return void(s.textContent=WHY[r.no]||WHY.net);s.textContent='It’s on the television.';location.href=typeof to==='string'?to:await o.open(to)};
   box.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.q){const q=l.find(q=>q.code===b.dataset.q);return void show(q.code,q.to||q.own)}const k=b.dataset.new;if(k==='game')location.href=`friends.html#tv=${code}`;else if(k){waiting(code);k==='quick'?o.quick():location.hash='#make'}};
@@ -65,7 +71,7 @@ ${first.length?`<div class="telly-l">${first.map(row).join('')}${rest.length?`<d
     e.preventDefault();const c=five(i.value.replace(/^.*#/,''));if(c.length!==5){s.textContent='A code is five letters.';return i.focus()}s.textContent='Looking for it…';
     try{const x=await(await QuizLink.fetch(`${API}/api/exists?code=${c}`)).json();if(x.exists===undefined&&x.error!=='wait')throw 0;if(!x.exists)return void(s.textContent=x.error==='wait'?later(x.mins):x.over?'That game has finished.':`There’s no quiz with the code ${c}. Check it with whoever sent it.`)}catch{return void(s.textContent=WHY.net)}show(c,`./#${c}`);
   };
-  box.querySelector('h1').focus({preventScroll:true});
+  if(!kept)box.querySelector('h1').focus({preventScroll:true});
 }
 QZ.telly={LETTERS,room,wait,send,bring,ask,offer,waiting,address,why:n=>WHY[n]||WHY.net};
 }

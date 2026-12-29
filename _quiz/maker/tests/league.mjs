@@ -1,6 +1,6 @@
 // Tests leagues and how everyone did, and above all that they can't cost more than their part of the month. One command: node maker/tests/league.mjs [part of a test's name]
 // The service's own code runs here with a pretend Cloudflare whose clock is moved by hand, and which counts everything that would be charged for.
-// node maker/tests/league.mjs serve PORT [ISO time]: the same as a service for real pages, for league.py. POST /clock {at} moves its clock
+// node maker/tests/league.mjs serve PORT [ISO time]: the same as a service for real pages, for league.py. POST /clock {at} moves its clock. /as/NAME/api/… is a request from that person's home, and POST /cut {who, on} cuts that home off
 import './place.mjs';
 import './cloudflare.mjs';
 const real = Date.now, T0 = Date.UTC(2026, 11, 28, 9); let T = T0; Date.now = () => T;
@@ -219,10 +219,12 @@ const TESTS = {
 
 if (process.argv[2] === 'serve') {
   const http = await import('node:http'); T = Date.parse(process.argv[4]) || real(); let from = real(); Date.now = () => T + real() - from; const w = await world(), sum = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'content-type': 'application/json' };
+  const cut = new Set();
   http.createServer(async (q, s) => {
+    const [, who, path] = /^\/as\/([^/]+)(\/.*)/.exec(q.url) || [, '', q.url], home = decodeURIComponent(who) || q.headers['x-ip'] || 'home'; if (who && cut.has(home)) return q.socket.destroy();
     let t = ''; for await (const x of q) t += x; const say = (o, c = 200) => { s.writeHead(c, sum); s.end(JSON.stringify(o)); }; if (q.method === 'OPTIONS') return say({});
-    try { if (q.url === '/clock') { const { at } = JSON.parse(t), to = at; T = T + real() - from; from = real(); const was = Date.now; Date.now = () => T; if (to > T) await w.go(to - T); else T = to; from = real(); Date.now = was; return say({ now: Date.now() }); } if (q.url === '/on') { await w.turn(JSON.parse(t).on); return say({ on: 1 }); } if (q.url === '/paid') return say({ ...w.paid, t: w.map.get('lt') });
-      const r = await w.ask(q.method, q.url, t, { ip: q.headers['x-ip'] || 'home' }); r ? say(r.body, r.status) : say({ error: 'path' }, 404); } catch (e) { console.error(e); say({ error: 'failed' }, 500); }
+    try { if (q.url === '/clock') { const { at } = JSON.parse(t), to = at; T = T + real() - from; from = real(); const was = Date.now; Date.now = () => T; if (to > T) await w.go(to - T); else T = to; from = real(); Date.now = was; return say({ now: Date.now() }); } if (q.url === '/cut') { const { who, on } = JSON.parse(t); cut[on ? 'add' : 'delete'](who); return say({}); } if (q.url === '/on') { await w.turn(JSON.parse(t).on); return say({ on: 1 }); } if (q.url === '/paid') return say({ ...w.paid, t: w.map.get('lt') });
+      const r = await w.ask(q.method, path, t, { ip: home }); r ? say(r.body, r.status) : say({ error: 'path' }, 404); } catch (e) { console.error(e); say({ error: 'failed' }, 500); }
   }).listen(+process.argv[3] || 8411, () => console.log('ready'));
 } else {
   let bad = 0, n = 0; for (const [name, f] of Object.entries(TESTS)) { if (process.argv[2] && !name.includes(process.argv[2])) continue; n++; T = T0; const at = real(); try { await f(); console.log(`ok  ${name} (${((real() - at) / 1000).toFixed(1)} s)`); } catch (e) { bad++; console.log(`NO  ${name}\n     ${e.message}\n${String(e.stack).split('\n').slice(1, 4).join('\n')}`); } }

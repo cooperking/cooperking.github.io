@@ -55,8 +55,9 @@ function list(s){
   add(s.muted?'turn the sound on?':'fix the sound?',s.muted?'It’s off on this screen.':'Test it. It says what to try if you hear nothing.',s.muted?['Turn sound on','mute']:['Test your sound','tsound']);
   if(s.live&&!s.tv)add('know who can hear me?',!s.has||!s.mic?'Nobody can. Your microphone is off.':s.team?'Only your team and the quizmaster. Everyone can again after the question.':'Everyone on the call.');
   if(s.chat&&!s.tv)add('send a message?',s.alone?'Everyone in the quiz sees it.':'Choose Everyone or My team first.',['Messages','say']);
+  if(s.report)add('report something?','A message, a camera, a picture or a name that isn’t right. It’s hidden on your screen at once, and nobody is told that it came from you.',['Report something','mrep']);
   add('get back in if the connection drops?',s.able?'Wait. It comes back by itself, and your answers are kept. If it doesn’t, open the link again.':'Wait. It comes back by itself. If it doesn’t, open the link again.');
-  if(s.able)add(s.alone?'change my name?':'play as a team on two screens?',s.alone?'Your points stay with you.':'Open the same link there and give the same team name. If the quiz is locked, it asks the quizmaster first.',[s.alone?'Change name':'Change team','tchange']);
+  if(s.able)add(s.alone?'change my name?':'play as a team on two screens?',s.alone?'A new name starts with no points. The quizmaster can change the one you have, and then they stay.':'Open the same link there and give the same team name. If the quiz is locked, it asks the quizmaster first.',[s.alone?'Change name':'Change team','tchange']);
   return l;
 }
 // The line sits at the top of the answer sheet, or above the buttons when there is no sheet

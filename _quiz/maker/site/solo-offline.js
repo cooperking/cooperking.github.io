@@ -1,5 +1,5 @@
 // Keeps the pages for playing on your own on the device, so that they open without a connection. Its scope is solo.html alone
-const V='solo-@VERSION@',FILES=['solo.html',...['quiz.css','size.js','types.css','types-party.css','solo.css','alone.css','league.css','tv.css','tv.js','screens.js','sounds.js','effects.js','types.js','types-think.js','types-party.js','how.js','library.js','seen.js','been.js','words.js','league.js','stickers.js','solo.js','alone.js','library-all.json','days.json'].map(f=>`${f}?v=@VERSION@`)];
+const V='solo-@VERSION@',FILES=['solo.html',...['quiz.css','size.js','types.css','types-party.css','solo.css','alone.css','league.css','tv.css','tv.js','screens.js','sounds.js','effects.js','types.js','types-think.js','types-party.js','how.js','library.js','seen.js','been.js','name.js','words.js','league.js','stickers.js','solo.js','alone.js','library-all.json','days.json'].map(f=>`${f}?v=@VERSION@`)];
 addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting()))});
 addEventListener('activate',e=>{e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k.startsWith('solo-')&&k!==V&&k!=='solo-fonts').map(k=>caches.delete(k)))).then(()=>clients.claim()))});
 addEventListener('fetch',e=>{

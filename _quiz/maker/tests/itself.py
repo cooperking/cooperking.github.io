@@ -16,10 +16,15 @@ def until(x,f,t,ms=30000,arg=None):
     except Exception:ok(False,t,says(x)[:200],'|',x.inner_text('#auto') if x.locator('#auto').count() else '');shot(x,'failed');return False
 def sync(code,key):return call('GET',f'/api/quiz?code={code}',None,key)[1]['sync']
 def quiz(title,rounds,auto,**more):return newquiz(**{**dict(title=title,me='Ivy',cams=False,after=1,how=False,intro={'on':False},interval={'on':False},win={'on':False},rounds=rounds,auto={'on':True,**auto}),**more})
+def through(w,cut):
+    # A page that has lost its link dials again. While it is cut off that must not reach the service, for which a new line is somebody who has just come
+    if cut['on']:return w.on_message(lambda m:None)
+    s=w.connect_to_server();w.on_message(lambda m:cut['on'] or s.send(m));s.on_message(lambda m:cut['on'] or w.send(m))
 # Whoever made it, on one phone, from the controls into the players' page
-def maker(b,code,key,cams=False):
+def maker(b,code,key,cams=False,cut=None):
+    "cut: {'on':False}. While it is on, nothing gets through either way and nobody hangs up, as on a phone without signal. The WebSocket and the ordinary requests are cut, as a page whose WebSocket has gone silent takes its second way in by requests (link.js), and is there again"
     c=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,permissions=['camera','microphone'] if cams else []);c.add_init_script("try{localStorage.setItem('quiz-who','x');localStorage.setItem('quiz-maker-mine',JSON.stringify([{code:%r,key:%r}]))}catch{}"%(code,key));c.route(re.compile('fonts.g(oogleapis|static)'),lambda r:r.abort())
-    x=c.new_page();x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play][aria-pressed=true]:visible');return x
+    cut is None or (c.route_web_socket(re.compile('.*'),lambda w:through(w,cut)),c.route(re.compile('/(link|api)/'),lambda r:r.abort() if cut['on'] else r.continue_()));x=c.new_page();x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play][aria-pressed=true]:visible');return x
 def begin(x,name='Ivy',how='#in'):
     x.click('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname',name);x.click(how+':visible');until(x,"()=>/(Pause|skips the opening)[^]*Go to…/.test(document.querySelector('#auto').innerText)",'it has begun, with what steers it at the foot')
 def answer(x,t):f=x.locator(BOX).first;f.fill(t);f.press('Enter')
@@ -46,9 +51,12 @@ def gone(pw):
 
 def alone(pw):
     "nobody but whoever made it, and the phone sleeps for part of it"
-    b=engine.launch(pw,args=['--disable-gpu']);code,key=quiz('Alone',[R('rnd00001','Food',1,FOOD,show='each')],{'read':2,'think':8,'tell':3});x=maker(b,code,key);begin(x)
+    b=engine.launch(pw,args=['--disable-gpu']);code,key=quiz('Alone',[R('rnd00001','Food',1,FOOD,show='each')],{'read':2,'think':8,'tell':3});cut={'on':False};x=maker(b,code,key,cut=cut);begin(x)
     until(x,"()=>/Paphos/.test(document.querySelector('#root').innerText)",'the first question');t=time.time();answer(x,'Cyprus');until(x,"()=>/hummus/.test(document.querySelector('#root').innerText)",'and the next as soon as she has finished');ok(time.time()-t<6,'without waiting for the time to run out',time.time()-t)
-    x.context.set_offline(True);p=page(b,'x',500,400);p.wait_for_timeout(26000);x.context.set_offline(False);y=sync(code,key);ok(y['pos']=='rrnd00001' and y['i']==2 and y['auto'].get('alone')==1,'while her phone, the only one there is, is off the network the quiz stands still at the question she had',y['pos'],y['i'],y['auto'])
+    cut['on']=True;x.context.set_offline(True);p=page(b,'x',500,400);p.wait_for_timeout(26000)
+    # Looked at before the line is back: a phone that is quick to come back has the quiz going again within a second
+    y=sync(code,key);ok(y['pos']=='rrnd00001' and y['i']==2 and y['auto'].get('alone')==1,'while her phone, the only one there is, is off the network the quiz stands still at the question she had',y['pos'],y['i'],y['auto'])
+    ok('offline' in says(x) or 'offline' in x.inner_text('body'),'and her phone says that it is offline, and that her answers are kept',x.inner_text('body')[:300]);cut['on']=False;x.context.set_offline(False)
     until(x,"()=>/hummus/.test(document.querySelector('#root').innerText)&&!!document.querySelector('.af input:not([disabled])')",'she is back: the same question, and she can still answer it',15000);until(x,"()=>/Final leaderboard/.test(document.querySelector('#root').innerText)",'and it goes on by itself to the end, with nothing pressed',90000);ok(re.search(r'Ivy\s+1\b',says(x)),'with her one point',says(x));b.close()
 
 def holding(pw):

@@ -32,6 +32,7 @@ button{background:var(--raise);touch-action:manipulation}button:disabled{cursor:
 .ask{font-size:clamp(28px,2.9vw,46px);font-weight:800;line-height:1.12;text-wrap:balance;overflow-wrap:anywhere}/* A shorter thing to say is larger, and what players see takes more of the page, when there is only one question on it */
 .roomy #desk{grid-template-columns:minmax(0,1.25fr) minmax(250px,1fr)}.roomy .ask{font-size:clamp(30px,3.1vw,56px)}.ask.l2{font-size:clamp(30px,3.5vw,62px)}.ask.l1{font-size:clamp(32px,4.4vw,78px)}#priv:has(.marking,.r-ents,.r-words,.r-first) .say .ask{font-size:clamp(24px,2.5vw,42px)}#priv:has(.r-words) .say .key{display:none}.roomy .key b{font-size:clamp(26px,2.7vw,46px)}.roomy .key small{font-size:clamp(17px,1.5vw,24px)}.roomy .picks{font-size:clamp(20px,2vw,34px)}
 .big{font-size:clamp(20px,1.7vw,26px);font-weight:800;line-height:1.15}
+.doors>p{font-size:17px}.doors .site{font-size:21px;overflow-wrap:anywhere}#desk .doors .code{margin:2px 0 0;font-size:clamp(56px,5vw,76px);white-space:nowrap}.doors .ready{margin-top:10px;border-top:1px solid var(--raise)}.doors .in-names{display:none;margin:0;color:var(--soft);font-size:16px;line-height:1.3;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.way{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.way b{flex:1;font-size:19px;line-height:1.2}.way button{flex:none}.way p{flex:1 0 100%;margin:0}body.nobody #bar #next:not(:disabled){background:var(--raise);color:#fff}
 .ask.site{font-size:clamp(20px,2vw,30px)}.code{font-size:clamp(46px,5vw,76px);font-weight:800;line-height:1;letter-spacing:.08em;color:var(--key)}.ask.count{font-size:clamp(56px,7vw,110px);font-variant-numeric:tabular-nums}
 .key{margin-top:16px;border-top:2px solid var(--raise);padding-top:10px}.key span{color:var(--soft);font-size:16px;font-weight:700}.key b{display:block;font-size:clamp(24px,2.1vw,34px);line-height:1.15;color:var(--key)}.key small,.qa small{display:block;font-size:17px;line-height:1.25;font-weight:500}
 .key.on{border-top-color:#4fd08a}.key.on span{color:#9ff0c4}
@@ -123,6 +124,8 @@ dialog dl{margin:8px 0 12px}dialog dl div{display:flex;gap:14px;padding:4px 0}di
 
 /* A tablet held upright, and phones: one column, with the words to say first */
 @media(max-width:900px) and (min-height:501px),(max-width:520px){
+  /* The names are beside it where there is room for two columns */
+  .doors .in-names{display:-webkit-box}
   #desk{display:block}#side{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;margin-top:12px}#who:empty{display:none}
   .ask,.roomy .ask{font-size:clamp(28px,5vw,44px)}.qa{font-size:22px}.key b{font-size:clamp(25px,4vw,34px)}
   #go{flex:1 0 100%}#bar #next{flex:1;min-width:0}#glist{columns:1}
@@ -146,6 +149,7 @@ dialog dl{margin:8px 0 12px}dialog dl div{display:flex;gap:14px;padding:4px 0}di
 }
 /* A phone on its side. An upright one can be as low, with a picture above the controls and buttons under them, and keeps one column */
 @media(max-height:500px) and (min-width:521px){
+  #desk .doors .code{font-size:46px}
   #warn{padding:3px 10px}.trial #trial{padding:10px 16px 2px}#head{padding:4px 0}#part{display:none}#head h1{font-size:20px}
   #desk{grid-template-columns:minmax(0,1.9fr) minmax(190px,1fr);gap:10px}#desk section{padding:9px 14px}.ask,.roomy .ask{font-size:24px}.roomy #desk{grid-template-columns:minmax(0,1.5fr) minmax(190px,1fr)}.key,.roomy .key{margin-top:8px;padding-top:6px}.key b,.roomy .key b{font-size:22px}.roomy .key small{font-size:16px}.picks,.roomy .picks{margin-top:4px;font-size:18px;gap:0 14px}.qa{font-size:18px}
   #main>#bar{padding:5px 0 6px;flex-wrap:nowrap}#main>#bar::after{content:none}#bar>button,#clock{flex:none}#bar :is(#prev,#jump){order:0}#go{display:flex;min-width:0}#bar #peek,#bar #peek[aria-label^=Hide]{order:0}#bar button{min-height:46px;padding:0 10px;font-size:16px;white-space:nowrap}#bar #next{min-width:170px;padding:0 14px;font-size:18px;white-space:normal}#clock{padding:0 0 0 8px;margin-left:0}#clock :is(span,svg){display:none}#clock button{min-height:46px}
@@ -157,7 +161,7 @@ dialog dl{margin:8px 0 12px}dialog dl div{display:flex;gap:14px;padding:4px 0}di
 
 /* Changing the quiz while it runs */
 #resbox,#edbox{position:fixed;inset:0;z-index:28;display:flex;flex-direction:column;background:#1c1420}#resbox[hidden],#edbox[hidden]{display:none}#resbox header,#edbox header{flex:none;display:flex;align-items:center;gap:12px;padding:8px 16px}#resbox header b,#edbox header b{font-size:19px}#resbox header span,#edbox header span{flex:1;min-width:0;color:var(--soft);line-height:1.15}#resbox header button,#edbox header button{min-height:46px;padding:0 24px}#resbox iframe,#edbox iframe{flex:1;border:0;width:100%;background:#fff}
-#oops{position:fixed;right:16px;bottom:92px;line-height:1.2;z-index:27;display:flex;align-items:center;gap:12px;max-width:min(430px,calc(100vw - 24px));background:#fff;color:#1c1420;border-radius:10px;padding:8px 8px 8px 16px;font-weight:700;box-shadow:0 8px 30px #0008}#oops[hidden]{display:none}#oops button{background:#1c1420;color:#fff}#oops span{padding:8px 8px 8px 0}
+#oops{position:fixed;right:16px;bottom:92px;line-height:1.2;z-index:27;display:flex;align-items:center;gap:12px;max-width:min(430px,calc(100vw - 24px));background:#fff;color:#1c1420;border-radius:10px;padding:8px 8px 8px 16px;font-weight:700;box-shadow:0 8px 30px #0008}#oops[hidden]{display:none}/* Never over somebody who is asking to come in */body:has(#knock:not([hidden])) #oops{bottom:auto;top:62px}#oops button{background:#1c1420;color:#fff}#oops span{padding:8px 8px 8px 0}
 #desk .tools{margin-top:10px;align-items:center}#desk .tools button{background:none;color:var(--soft);padding:0 10px;margin-left:-10px;margin-right:10px;text-decoration:underline;text-underline-offset:3px}#desk .tools span{color:var(--key);font-weight:700}
 .tk{font-style:normal;flex:none;display:inline-grid;place-items:center;width:24px;height:24px;margin-right:9px;border:2px solid;border-radius:7px;font-size:17px;line-height:1}
 /* What has gone keeps its room, and what has just come can't be pressed at once */
@@ -178,3 +182,7 @@ button.gone{visibility:hidden}.fresh :is(button,a){pointer-events:none}tr.gone t
 /* Your answers takes the room of a word in the top line of a phone */
 @media(max-width:480px){#warn:has(#yours:not([hidden])) #st.on::after{content:none}#warn>button,#more summary,#home{font-size:16px;padding:0 9px}}
 @media(max-width:370px){#bar #next{font-size:18px;padding:0 6px}#warn{gap:4px}#warn:has(#yours:not([hidden])){padding-inline:6px}#warn:has(#yours:not([hidden]))>:is(button,#home),#warn:has(#yours:not([hidden])) summary{padding:0 7px}#st.on::after{content:none}}
+/* What players have reported: a number on More, and a page over the controls like the one of who is in */
+#rnew{display:inline-block;margin-left:7px;min-width:22px;padding:0 5px;border-radius:11px;background:var(--key);color:#1c1420;font-size:15px;line-height:22px;text-align:center}#rnew[hidden]{display:none}#warn #more #reps.new{font-weight:800}
+#reported{position:fixed;inset:0;z-index:20;overflow:auto;background:#1c1420;padding:0 max(16px,2.5vw) 24px}#reported[hidden]{display:none}#reported>header{display:flex;align-items:center;gap:8px;padding:14px 0 10px;position:sticky;top:0;background:#1c1420;z-index:1}#reported h1{font-size:clamp(23px,3.4vw,44px);margin-right:auto}#reported>p{color:var(--soft);font-size:16px;line-height:1.3;max-width:60ch}
+#rp-list{margin-top:14px;max-width:760px}#rp-list ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}#rp-list li{background:var(--panel);border-radius:12px;padding:14px;min-width:0;overflow-wrap:anywhere}#rp-list h2{font-size:20px;line-height:1.2}#rp-list small{display:block;color:var(--soft);font-size:16px}#rp-list .acts{align-items:center}#rp-list .acts>b{padding:0 8px;color:var(--soft);font-size:17px}#rp-list .acts [data-rp=done]{margin-left:auto}#rp-list p{margin:8px 0 0;font-size:17px;line-height:1.3}#rp-list blockquote{margin:10px 0 0;padding:8px 12px;border-left:4px solid var(--soft);font-size:19px;line-height:1.3;font-weight:700;white-space:pre-wrap}#rp-list li>button{margin-top:10px}#rp-list .rp-no{color:var(--key);font-weight:700}.rp-pic{margin-top:10px;max-width:320px}.rp-pic :is(img,svg,canvas,.r-seen){display:block;width:100%;max-width:320px;height:auto;border-radius:8px}

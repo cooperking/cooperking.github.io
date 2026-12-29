@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c99bbe6952'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='ac83b5eefb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c99bbe6952'));
+if(q===l.search)l.replace(to('ac83b5eefb'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Play any time. any.html#CODE is for players: a front page, the quiz itself drawn by solo.js, and everyone's results.
@@ -24,8 +24,8 @@ async function ask(op,b={}){
 }
 const base=()=>{const t=QZ.theme(LOOK?.theme||'party');for(const x of QZ.tones(t.base,'#ffffff').split(';')){const[k,v]=x.split(':');document.documentElement.style.setProperty(k,v)}};
 let ui=null,LOOK=null,TABLE=null;
-function page(h,cls=''){ui?.stop();ui=null;QZ.wear(LOOK?.theme||'party');base();BOX.innerHTML=`<main class="n-page ${cls}">${QZ.scene(LOOK?.theme||'party')}<div class="n-body">${h}</div></main>`;QZ.solo.keys();return BOX.querySelector('.n-body')}
-const words=(h,t,b)=>{const e=page(`<h1 tabindex="-1">${h}</h1><p class="n-big">${t}</p>${b||`<a class="n-b" href="./">Go to the home page</a>`}`,'n-mid');(e.querySelector('button,a')||e.querySelector('h1')).focus();return e};
+function page(h,cls=''){ui?.stop();ui=null;QZ.wear(LOOK?.theme||'party');base();BOX.innerHTML=`<main class="n-page ${cls}">${QZ.scene(LOOK?.theme||'party')}<div class="n-body">${h}${TV?'':'<p class="n-foot"><a href="privacy.html">Privacy</a></p>'}</div></main>`;QZ.solo.keys();return BOX.querySelector('.n-body')}
+const words=(h,t,b)=>{const e=page(`<h1 tabindex="-1">${h}</h1><p class="n-big">${t}</p>${b||`<a class="n-b" href="./">Go to griffquiz.com</a>`}`,'n-mid');(e.querySelector('button,a')||e.querySelector('h1')).focus();return e};
 const lost=again=>{words('That didn’t get through','Check your connection. Anything you’ve locked in is safe.','<button type="button" class="solid" id="n-re">Try again</button>').querySelector('#n-re').onclick=again};
 const isTyping=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'');
 
@@ -49,11 +49,11 @@ ${y?`<p class="n-big">You’ve answered ${k} of ${l.n}, ${esc(y.n)}.</p><div cla
 <ul class="n-how"><li>Play whenever you like, on your own. You can stop and carry on later on this device.</li><li>${l.show==='end'?'The answers come at the end.':'The answer comes after each question.'} Skip any question and it comes back at the end.</li>${l.until?`<li>It’s open until ${esc(when(l.until))}.</li>`:''}${others.length?`<li>${esc(and(others))} ${p.length+l.more===1?'has':'have'} finished. You’ll see how they did when you have.</li>`:''}</ul>`);
   const go=e.querySelector('#n-go'),f=e.querySelector('#n-f');
   if(go){go.onclick=play;go.focus();e.querySelector('#n-not').onclick=next_;return}
-  const i=e.querySelector('#n-n'),s=e.querySelector('#n-s');i.value=mine().was?'':safe(()=>localStorage.getItem('quiz-any-name'),'')||'';if(!matchMedia('(pointer:coarse)').matches)i.focus();
+  const i=e.querySelector('#n-n'),s=e.querySelector('#n-s');i.value=mine().was?'':QZ.name.get();if(!matchMedia('(pointer:coarse)').matches)i.focus();
   f.onsubmit=async x=>{
     x.preventDefault();const n=i.value.trim(),b=f.querySelector('button');if(!n){s.textContent='Type a name first.';return i.focus()}
     b.disabled=true;let o;try{o=await ask('start',{n,was:mine().was})}catch{b.disabled=false;s.textContent='That didn’t get through. Check your connection and try again.';return}
-    if(o.me){safe(()=>localStorage.setItem('quiz-any-name',n));keep({me:o.me,was:mine().was});try{LOOK=await ask('look')}catch{return lost(boot)}if(LOOK.you)return play();return boot()}
+    if(o.me){if(!mine().was)QZ.name.set(n);keep({me:o.me,was:mine().was});try{LOOK=await ask('look')}catch{return lost(boot)}if(LOOK.you)return play();return boot()}
     b.disabled=false;if(o.error==='month')return void(s.textContent=`New quizzes can’t begin until ${new Date(o.until).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})}: this month’s allowance is used up. Quizzes that have begun go on.`);s.textContent=({name:'That name can’t be used. Try another.',fast:'A lot of people have just started from here. Try again in ten minutes.',full:'This quiz is full: 300 people are playing.',shut:'It has just closed.',locked:'The quiz is locked just now. Try again when it’s over.'})[o.error]||'That didn’t work. Try again.';
   };
 }

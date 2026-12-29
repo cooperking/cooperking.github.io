@@ -17,7 +17,7 @@ def phone(b,mine=False):
     x=c.new_page();x.on('pageerror',lambda e:ok(False,f'an error in the page: {e}'));return x
 def play(b,two):
     s='two people' if two else 'alone';code,key=newquiz(title='Second thoughts',me='Alex',plays=True,wrote='count',cams=False,how=False,after=9,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':True,'read':1,'think':60,'tell':3},rounds=[R('rnd00001','Mixed',1,Q,show='each')]);said=lambda i:next((v['rnd00001'].get(str(i)) or v['rnd00001'].get(i) for v in [t.get('a',{}) for t in x.evaluate("async([c])=>[{a:JSON.parse(localStorage.getItem('quiz-answers-'+c)||'{}')}]",[code])] if 'rnd00001' in v),None)
-    x=phone(b,True);x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(500);g=None
+    x=phone(b,True);x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(500);g=None
     if two:g=phone(b);g.goto(B+'#'+code);g.wait_for_selector('#tname',state='visible');g.fill('#tname','Mia');g.evaluate('__away()');g.wait_for_timeout(400);g.tap('#in:visible',force=True);g.wait_for_timeout(900)
     x.tap('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.evaluate('__away()');x.wait_for_timeout(400);x.tap('#in:visible',force=True)
     def first(i,t):

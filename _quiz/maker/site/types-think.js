@@ -441,6 +441,7 @@ function scramble(q){
   for(let i=0;i<60;i++){const m=shuffled(s,s.join('')+i),j=m.join('');if(j===whole)continue;best=m;if(!w.some(x=>j.includes(x))&&m.filter((c,k)=>c===l[k]).length<=l.length/3)break}
   return[best];
 }
+// The letters as they are shown are no answer, however near the right word they come: Bare isn't Bear
 kind({id:'jumble',name:'Anagram',hint:'The answer with its letters mixed up',group:ARRANGE,whole:true,full:true,
   icon:'<path d="M3 17l3-8 3 8M4 14.5h4M15 9h3a2 2 0 0 1 0 4h-3zM15 13h3.5a2 2 0 0 1 0 4H15zM10 5c2-2 5-2 7 0M17 2.5V5h-2.5"/>',
   make:()=>({p:2,x:{a:'',s:''}}),
@@ -455,7 +456,7 @@ kind({id:'jumble',name:'Anagram',hint:'The answer with its letters mixed up',gro
     draw();press(keys,f=>{if(f==='back')i.value=[...i.value.trimEnd()].slice(0,-1).join('').trimEnd();else{const n=letters(i.value).length;let sum=0;const gap=d.n.some(x=>{sum+=x;return sum===n})&&n;i.value+=(gap&&!/\s$/.test(i.value)?' ':'')+all[+f]}draw();set(i.value)});
     return{update(v){if(document.activeElement!==i)i.value=v;draw()}};
   },
-  text:(d,v)=>tidy(v),mark:(q,v)=>matches(v,q.x.a,q.t)?1:bag(letters(v))===bag(letters(answer(q)))||close(v,q.x.a)?null:0,sheet(q){return`<p style="letter-spacing:.25em">${esc(this.ask(q).w.map(w=>w.join('')).join('  '))}</p><p>${GAP(16)}</p>`},
+  text:(d,v)=>tidy(v),mark:(q,v)=>{const l=x=>x.map(base).join(''),w=l(letters(v));return w!==l(letters(answer(q)))&&w===l(scramble(q).flat())?0:matches(v,q.x.a,q.t)?1:bag(letters(v))===bag(letters(answer(q)))||close(v,q.x.a)?null:0},sheet(q){return`<p style="letter-spacing:.25em">${esc(this.ask(q).w.map(w=>w.join('')).join('  '))}</p><p>${GAP(16)}</p>`},
   pretend(q,right){return right?answer(q):scramble(q).flat().join('').toLowerCase()}
 });
 // The consonants of an answer, with new gaps between them unless its own are kept
@@ -701,7 +702,7 @@ kind({id:'trail',left:(d,v)=>d.n-words_(v).length,parts:d=>d.n*12,did:(d,r,v)=>[
   tell(q,l){return{l:steps_(q).map(r=>[r.t,ways(r.a)[1]||r.a]),w:l.map(e=>[e.n||'',this.far(q,e.v)]).filter(e=>e[0]).sort((a,b)=>b[1]-a[1]).slice(0,30)}},
   html(d,r,ctx={}){
     if(!r)return ctx.both?'':`<p class="y-pass y-s2">${esc(d.t)}</p><p class="y-say">The first of ${d.n} clues</p>`;const done=r.w.filter(e=>e[1]>=r.l.length).map(e=>e[0]);
-    const my=ctx.mine?words_(ctx.mine).length:-1;return`<ol class="y-tr ${size(r.l.map(x=>x.join('')),r.l.length*1.6)}">${r.l.map(([t,a],i)=>`<li><span>${esc(t)}</span> <b>${esc(a)}</b>${my<0?'':had(i<my)}</li>`).join('')}</ol>${r.w.length?`<p class="y-say">${done.length?`${esc(QZ.typed.some(done))} got to the end`:`Furthest: ${esc(r.w[0][0])}, ${r.w[0][1]} of ${r.l.length}`}</p>`:''}`;
+    const my=ctx.mine?words_(ctx.mine).length:-1;return`<ol class="y-tr ${size(r.l.map(x=>x.join('')),r.l.length*1.6)}">${r.l.map(([t,a],i)=>`<li><span>${esc(t)}</span> <b>${esc(a)}${my<0?'':had(i<my)}</b></li>`).join('')}</ol>${r.w.length?`<p class="y-say">${done.length?`${esc(QZ.typed.some(done))} got to the end`:`Furthest: ${esc(r.w[0][0])}, ${r.w[0][1]} of ${r.l.length}`}</p>`:''}`;
   },
   input(box,d,value,set,ctx){
     const {b,say}=shell(box,ctx);let l=words_(value),n=0;

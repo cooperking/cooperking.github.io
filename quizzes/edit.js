@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c99bbe6952'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='ac83b5eefb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c99bbe6952'));
+if(q===l.search)l.replace(to('ac83b5eefb'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The editor: the quiz's settings, rounds and questions, saved as they're changed
@@ -17,7 +17,8 @@ const inside=new URLSearchParams(location.search).has('in');document.body.classL
 // A quiz whose key is on this device already opens without signing in
 const held=(()=>{try{return(JSON.parse(localStorage.getItem('quiz-maker-mine'))||[]).some(q=>q.code===CODE&&q.key===KEY)}catch{return false}})();
 if(!inside&&!held&&!localStorage.getItem('quiz-who'))return location.replace(`home.html?to=edit#${CODE}-${KEY}`);
-let sync=null,results='',gone=[],Z,rev,role='main',people=[],base;const safe=(f,no)=>{try{return f()??no}catch{return no}};
+// may: whether whoever made this quiz may have cameras and typed messages: 'yes', 'asked' or 'no', or nothing where that isn't asked for. nobody: it was made without signing in, so it can't
+let sync=null,results='',gone=[],Z,rev,role='main',people=[],base,may='',nobody=false;const safe=(f,no)=>{try{return f()??no}catch{return no}};
 // A round with the quiz's own rules under it
 const eff=r=>QZ.ruled(Z,r),each=r=>QZ.each(eff(r));
 const copy=o=>JSON.parse(JSON.stringify(o)),same=M.same;
@@ -46,7 +47,7 @@ try{
   const r=await QuizLink.fetch(`${API}/api/quiz?code=${CODE}`,{headers:auth});
   if(r.status===403)return stop('This link doesn’t open a quiz any more. <a href="./">Go to your quizzes</a>');
   const o=await r.json();rev=o.rev;QZ.pass(CODE,o.files);
-  role=o.role||'main';people=o.masters||[];gone=o.out||[];sync=o.sync||null;results=o.page?`evenings.html#${o.page.group}/${o.page.id}`:`run.html?results=1#${CODE}-${KEY}`;Z=whole(o.quiz);base=copy(Z);
+  role=o.role||'main';may=o.may||'';nobody=!!o.nobody;people=o.masters||[];gone=o.out||[];sync=o.sync||null;results=o.page?`evenings.html#${o.page.group}/${o.page.id}`:`run.html?results=1#${CODE}-${KEY}`;Z=whole(o.quiz);base=copy(Z);
 }catch{addEventListener('online',()=>location.reload());return stop('That didn’t get through. Check your connection and reload the page.')}
 const main=role==='main',own=r=>(r.by||'main')===role,person=id=>!id||id==='main'?(main?'You':Z.me||'The main quizmaster'):people.find(p=>p.id===id)?.n||'Someone else';
 const asked=new URLSearchParams(location.search),small=()=>matchMedia('(max-width:760px),(max-height:480px)').matches,mineOnly=()=>Z.rounds.filter(own);
@@ -83,7 +84,9 @@ function settle(was,quiz){
   else if(!same(look,Z.rounds.map(r=>[r.id,r.by,r.hid,r.name,r.hid&&r.q.length]))){side();todo();if(line){openEntry=runs().findIndex(x=>sameLine(x,line));if(openEntry<0)openEntry=null}if(at==='order'||(at==='people'&&!$('main').contains(document.activeElement)))redraw()}
 }
 let out=gone;
-async function fetchNew(quiet){const at=rev,o=await(await fetch(`${API}/api/quiz?code=${CODE}`,{headers:auth})).json();if(!o.quiz)throw 0;if(quiet&&(rev!==at||saving||moving||$('saved').textContent!=='Saved'))return;rev=o.rev;out=o.out||[];people=o.masters||[];settle(base,o.quiz)}
+// The owner's answer comes with the quiz. Nothing is said while the service doesn't know
+function heardMay(o){if(!o.may||o.may===may)return;mayText=$('mayt')?.value??mayText;const had=barred();may=o.may;nobody=!!o.nobody;if(at!=='how')return;redraw();if(had&&!barred())toast(`You can have ${both()} now.`,true)}
+async function fetchNew(quiet){const at=rev,o=await(await fetch(`${API}/api/quiz?code=${CODE}`,{headers:auth})).json();if(!o.quiz)throw 0;heardMay(o);if(quiet&&(rev!==at||saving||moving||$('saved').textContent!=='Saved'))return;rev=o.rev;out=o.out||[];people=o.masters||[];settle(base,o.quiz)}
 const fresh=()=>{if(!document.hidden&&!stuck&&!saving&&!moving&&!dlg.open&&$('saved').textContent==='Saved')fetchNew(true).catch(()=>{})};
 setInterval(fresh,15000);document.addEventListener('visibilitychange',fresh);
 addEventListener('beforeunload',e=>{if($('saved').textContent!=='Saved'&&$('saved').textContent)e.preventDefault()});
@@ -338,7 +341,7 @@ $('addr').onclick=async()=>{
 // ---- Kinds of round to start from. Each sets how the round is asked and what its boxes say
 const kindOf=r=>M.roundKind(r);
 // An empty round: its first question to write, a round to take instead, and under them the kinds to start from. Then what the round's kind brings: an example for one that has been started
-const starter=r=>`<div class="sec first"><h2>Questions</h2><p class="hint" id="tally">${tally(r)}</p><div class="row">${QZ.library?.pick?'<button id="lib">Choose a ready-made round</button>':''}<button id="paste">Paste in a list</button>${mineList().length?'<button id="mine_">From another of your quizzes</button>':''}</div><p class="note" id="whole"></p><div id="qs">${cards(r)}</div></div><div class="sec" id="kinds_"><h2>Or start from a kind of round</h2><p class="hint">Pictures, buzzers, drawing and more. It only sets things up, and you can mix in any kind of question.</p><div id="pick"></div></div>`;
+const starter=r=>`<div class="sec first"><h2>Questions</h2><p class="hint" id="tally">${tally(r)}</p><div class="row">${QZ.library?.pick?'<button id="lib">Choose a ready-made round</button>':''}<button id="paste">Paste in a list</button>${mineList().length?'<button id="mine_">From another of your quizzes</button>':''}</div><p class="note" id="whole"></p><div id="qs">${cards(r)}</div></div><div class="sec" id="kinds_"><h2>Or start from a kind of round</h2><p class="hint">Pictures, buzzers, drawing and more. You can still mix in any kind of question.</p><div id="pick"></div></div>`;
 const example=r=>{
   const k=kindOf(r);if(!k||written(r).length>2)return'';const other=written(r).length?'':'<button data-kind="">Choose another kind of round</button>';
   if(!k.eg)return `<div class="good line"><i>${M.icon(k)}</i><p><b>${esc(k.name)}</b><br>${esc(k.hint||'')}</p>${other}</div>`;const [q,a,o]=k.eg;
@@ -352,7 +355,7 @@ const puzzling=r=>/\b(cryptic|crossword|puzzles?|riddles?|brain ?teasers?|anagra
 function evening(r){
   if(Z.answers!=='phones'&&!QZ.staysOpen(r,Z))return'';const i=Z.rounds.indexOf(r);
   if(QZ.staysOpen(r,Z))return`<div class="eve"><p><b>Open all evening.</b> People can come back to it until you give its answers, at the end.${i&&main?' It works best as the first round.':''}</p>${i&&main?'<button data-front>Make it the first round</button>':''}</div>`;
-  return puzzling(r)&&!QZ.whyShut(r)?'<div class="eve"><p>Puzzles like these can stay open all evening, so people come back to them.</p><button data-eve>Keep it open all evening</button></div>':'';
+  return puzzling(r)&&!QZ.whyShut(r)?'<div class="eve"><p>Puzzles like these can stay open all evening.</p><button data-eve>Keep it open all evening</button></div>':'';
 }
 // ---- The kind of one question
 const isTF=l=>l.length===2&&l[0]==='True'&&l[1]==='False';
@@ -407,6 +410,8 @@ function mount(){
 const tools={code:CODE,upload:async f=>({k:'pic',id:await picture(f)}),src:m=>QZ.src(CODE,m)};
 
 // ---- Pages
+// What stays when a quiz is deleted. The guide says for how long
+const STAYS='If something in it was reported, that report is kept for a while, with its words or a copy of the picture. <a href="guide.html#p-report" target="_blank" rel="noopener">The guide says for how long</a>';
 const F=(label,path,o={})=>`<div class="f"><label for="f-${path}">${label}</label>${o.area?`<textarea id="f-${path}" data-f="${path}" rows="${o.rows||3}" placeholder="${esc(o.ph||'')}">${esc(o.v)}</textarea>`:`<input id="f-${path}" data-f="${path}" value="${esc(o.v)}" maxlength="${o.max||80}" autocomplete="off" placeholder="${esc(o.ph||'')}" ${o.type?`type="${o.type}" min="${o.min}" max="${o.top}"`:''}>`}${o.hint?`<small>${o.hint}</small>`:''}</div>`;
 const tick=(path,on,b,s)=>`<label class="tick"><input type="checkbox" data-f="${path}" ${on?'checked':''}><span><b>${b}</b><span>${s||''}</span></span></label>`;
 const radio=(path,v,l)=>`<div class="pick">${l.map(([k,b,s])=>`<label><input type="radio" name="${path}" data-f="${path}" value="${k}" ${String(v)===String(k)?'checked':''}><span><b>${b}</b><span>${s}</span></span></label>`).join('')}</div>`;
@@ -420,12 +425,17 @@ const listed=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0]||'',st
 const roundNo=r=>Z.rounds.indexOf(r)+1;
 function lineOf(e,i,l){
   if(e.k==='round'){const r=byId(e.id),n=r.q.filter(filled).length;return[nameOf(r),!n&&!filled(r.bonus)?QZ.ready(Z).rounds.some(x=>x.id===r.id)?'No questions yet':'No questions, so it’s left out':`${howMany(n,filled(r.bonus))}${straight(r)?', with each answer as you go':QZ.staysOpen(r,Z)?', open to the end':''}${people.length?`. ${person(r.by)}${own(r)&&main?' run it':' runs it'}`:''}`]}
-  const none=M.empties(Z),to=w=>w.length===1?`to round ${roundNo(w[0])}`:`to rounds ${listed(w.map(roundNo))}`;
+  const none=M.unplayed(Z),to=w=>w.length===1?`to round ${roundNo(w[0])}`:`to rounds ${listed(w.map(roundNo))}`;
   if(e.k==='answers'){const w=[...new Set(e.ids)].map(byId),on=w.filter(r=>!none.includes(r));return on.length?['Answers',to(on)]:['Answers',to(w)+', left out as well',1]}
   if(e.k==='scores'&&Z.scores==='never')return['Scores','left out, as this quiz has none'];if(e.k==='win'&&Z.scores==='never')return['Winners’ show','Left out, as this quiz has no scores'];
   if(e.k==='scores'&&Z.scores==='end'&&l.slice(i+1).some(x=>x.k==='scores'))return['Scores',Z.answers==='paper'?'only you see them until the end':'left out, as they’re secret until the end'];
-  // In the usual order there are no scores before a round has been played, nor when every round between them and the final ones is left out
-  if(e.k==='scores'){const n=l.slice(i+1).findIndex(x=>x.k==='scores');if(n<0)return['Final scores',''];const next=l.slice(i+1,i+1+n),out=x=>x.k==='round'?none.includes(byId(x.id)):x.k==='answers'?x.ids.every(id=>none.includes(byId(id))):x.k==='interval';if(!Z.order&&!l.slice(0,i).some(x=>x.k==='round'&&!none.includes(byId(x.id))))return['Scores','left out, as nothing is played before them',1];return!Z.order&&next.some(x=>x.k==='round')&&next.every(out)?['Scores','so far, left out, as the final scores come next',1]:['Scores','so far']}
+  // In the usual order the scores of a group with nothing to score are left out, and so are the last ones before the final scores when no round is played in between
+  const plays=l=>l.some(x=>x.k==='round'&&!none.includes(byId(x.id)));
+  if(e.k==='scores'){
+    const from=l.slice(0,i).map(x=>x.k).lastIndexOf('scores');if(!l.slice(i+1).some(x=>x.k==='scores'))return['Final scores',''];
+    return!M.idle(Z).includes(i)?['Scores','so far']:plays(l.slice(from+1,i))&&!plays(l.slice(i+1))?['Scores','so far, left out, as the final scores come next',1]:['Scores','left out, as there’s nothing new to score',1];
+  }
+  if(e.k==='interval'&&M.idle(Z).includes(i))return[e.title||'Interval',`Left out, as no round is played ${plays(l.slice(0,i))?'after':'before'} it`,1];
   if(e.k==='interval'){const b=l.slice(0,i).filter(x=>x.k==='round').length;return[e.title||'Interval',`${b?`After round ${b}. `:''}${+e.mins||5} ${+e.mins===1?'minute':'minutes'}, with ${{tea:'tea and biscuits',cheese:'cheese and wine',popcorn:'popcorn'}[e.pic||'tea']||'a countdown'}`]}
   if(e.k==='note')return[e.h||e.p||'A message',e.m?`${{pic:'A picture',sound:'A sound',video:'A clip',film:'A film clip'}[e.m.k]}${e.h||e.p?' with a message':''}`:e.h||e.p?'A message on every screen':'Nothing in it yet'];
   return e.k==='intro'?['Opening show',(x=>x?`${x.n}. About ${Math.round(x.end/5)*5} seconds`:Z.intro.short?'Curtain up, the short one. 16 seconds':'Curtain up. About 35 seconds')(QZ.opening.SHOWS[Z.intro.show])]:['Winners’ show','Third, second, then the winners’ name in lights'];
@@ -478,11 +488,11 @@ function orderPage(){
 <nav class="sets_" aria-label="Settings">${SETS.filter(([k])=>k!==FRONT&&k!=='share').map(([k,n])=>`<button data-to="${k}">${n}</button>`).join('')}</nav>`;
   // Until something is written there are only the rounds to show
   if(bare_())return `${top}
-<h2 id="evh">Rounds</h2><p class="hint">Once a question is written, everything that happens in the quiz is listed here, and you can arrange it.</p>
+<h2 id="evh">Rounds</h2><p class="hint">Once a question is written, the running order is here.</p>
 <ol id="ordl">${Z.rounds.map((r,i)=>{const c=T.pal[(r.c|0)%10];return `<li><div class="card k-round"><div class="ol"><span class="og" style="--c:${c[0]};--t:${c[1]}"><i>${i+1}</i></span><button class="on" data-to="${r.id}"><span><b>${esc(nameOf(r))}</b><small>${own(r)?'No questions yet':`${esc(person(r.by))} writes it`}</small></span></button></div></div></li>`}).join('')}</ol>
 <div class="row"><button data-can_>Add a round</button></div>`;
   return `${top}
-<h2 id="evh">Running order</h2><p class="hint">Everything that happens, from top to bottom. Press a line to change it. Drag it, or use its arrows, to move it.</p>
+<h2 id="evh">Running order</h2><p class="hint">Press a line to change it. Drag it, or use its arrows, to move it.</p>
 <ol id="ordl">${isOn('intro',l)?'':`<li>${extraLine('intro',false)}</li>`}${l.map((e,i)=>`<li data-sort data-oi="${i}">${line(e,i)}${i===iv?extraLine('prank',isOn('prank',l)):''}${gap===i+1&&l.some(e=>e.k==='round')?extraLine('interval',false)+extraLine('prank',false):''}</li>`).join('')}${isOn('win',l)?'':`<li>${extraLine('win',false)}</li>`}</ol>
 <div class="row"><button id="addsome" class="solid">Add something</button>${Z.order?'<button id="ousual">Put it back to the usual order</button>':''}</div>
 <div class="f"><label for="oafter">When you give the answers</label><select id="oafter">${Z.order?'<option value="">As it’s arranged above</option>':''}${[[1,'After every round'],[2,'After every two rounds'],[3,'After every three rounds'],[0,'All at the end']].map(([v,t])=>`<option value="${v}" ${!Z.order&&+Z.after===v?'selected':''}>${t}</option>`).join('')}</select></div>`;
@@ -570,21 +580,40 @@ const firstEmpty=()=>mineOnly().find(r=>!written(r).length)||mineOnly()[0];
 let sheet='teams';
 const sheetHTML=()=>sheet==='teams'?M.teamSheet(Z,CODE):M.ownSheet(Z,own,CODE);
 let introMore=false,moreSet=false,message=null;
-const moreSays=()=>{const l=[Z.joker?'jokers':'',Z.cams&&Z.talk?.team&&Z.sides!=='people'?'team talk':'',Z.chat===false?'no typed messages':''].filter(Boolean);return l.length?listed(l).replace(/^./,c=>c.toUpperCase()):Z.answers==='phones'&&Z.scores!=='never'?'Jokers, team talk and messages':'Team talk, messages and what players see'};
+// Cameras and typed messages for somebody whose quizzes don't have them yet: they can be asked for here, and the answer comes here as well
+const barred=()=>may==='no'||may==='asked',signedIn=()=>{try{return localStorage.getItem('quiz-who')||''}catch{return''}},both=()=>Z.young?'cameras':'cameras and typed messages';
+const askBox=()=>`<fieldset id="mayb"><legend>${both().replace(/^./,c=>c.toUpperCase())}</legend>${nobody?`<p class="hint">This quiz was made without signing in, so it can’t have them. You can have them, or ask for them, in a copy that you make while you’re signed in.</p><div class="row"><a class="btn" href="home.html?copy=${CODE}${signedIn()?'':'#signin'}">${signedIn()?'Make a copy':'Sign in and make a copy'}</a></div>`
+  :may==='asked'?`<p class="hint" role="status">You’ve asked for them. The answer shows here, and nobody sends an email. Until then the quiz works without them.</p>`
+  :`<p class="hint">They’re for people we’ve said yes to, so that nobody is bothered by a stranger. The quiz works without them.</p><div class="f"><label for="mayt">Who are your quizzes for?</label><input id="mayt" maxlength="140" autocomplete="off" value="${esc(mayText)}"><small>A few words are enough, such as “My family, and friends from work”.</small></div><div class="row"><button id="mayask">Ask for ${both()}</button></div><p class="say" id="mays" role="status"></p>`}</fieldset>`;
+let mayText='';
+async function askMay(){
+  const b=$('mayask'),say=h=>{if($('mays'))$('mays').innerHTML=h};mayText=$('mayt').value.trim();b.disabled=true;say('Asking…');let o={};
+  try{o=await(await fetch(`${API}/api/ask`,{method:'POST',headers:{authorization:'Bearer '+signedIn()},body:JSON.stringify({t:mayText})})).json()}catch{}
+  if(o.may){
+    // The answer is about whoever asked. What this quiz has goes by whoever made it, and that is what the quiz says. A quiz hears of a request a moment after it has been answered, so one that still says no is asked again before it counts as somebody else's
+    let q={};const look=async()=>{try{q=await(await fetch(`${API}/api/quiz?code=${CODE}`,{headers:auth})).json()}catch{}};await look();
+    for(let i=0;i<3&&o.may==='asked'&&q.may==='no';i++){await new Promise(r=>setTimeout(r,1000));await look()}
+    if(q.may==='no')return say(`${o.may==='yes'?'You have them already':'You’ve asked'}, for the quizzes you make yourself. This one was made by somebody else, and they can ask for it.`);
+    if(!q.may&&o.may==='yes')return say('That’s a yes for you. Reload the page to see whether it’s so for this quiz.');
+    return heardMay({may:q.may||o.may,nobody:q.nobody});
+  }
+  if($('mayask'))$('mayask').disabled=false;say(o.error==='in'?signedIn()?'We need to know who’s asking. Press <b>Add your email address</b> at <a href="./">griffquiz.com</a> first.':'We need to know who’s asking. <a href="home.html#signin">Sign in</a> with your email address first.':o.error==='wait'?'You’ve asked a few times. Try again in an hour.':'That didn’t get through. Try again.');
+}
+const moreSays=()=>{const l=[Z.joker?'jokers':'',Z.cams&&Z.talk?.team&&Z.sides!=='people'&&!Z.young?'team talk':'',Z.chat===false?'no typed messages':''].filter(Boolean);return l.length?listed(l).replace(/^./,c=>c.toUpperCase()):barred()?Z.answers==='phones'&&Z.scores!=='never'?'Jokers and what players see':'What players see':Z.answers==='phones'&&Z.scores!=='never'?Z.young?'Jokers and what players see':'Jokers, team talk and messages':Z.young?'What players see':'Team talk, messages and what players see'};
 // ---- Sharing: everything that brings people to the quiz
 const front=()=>QZ.home(),players=()=>front()+'#'+CODE;
 const anyway=QZ.anyMake({code:CODE,key:KEY,main,Z:()=>Z,own,radio,theme:()=>theme(wears()).join,phone:()=>M.phone(),change:(what,f)=>{step(what);f();changed();redraw()},draw:()=>{if(at==='share')redraw()}});
 function sharePage(){
   const u=players(),on=+Z.when>Date.now()-36e5,ps=Z.places||[],say=message??M.invite(Z,u,CODE),any=QZ.ready(Z).rounds.length;
   if(!main||anyway.on()){const own_=anyway.mine();if(anyway.on())return`<h1>Invite people</h1>${anyway.choice()}${main?anyway.page():`<p class="hint lead">People play this quiz on their own, whenever they like.</p>${own_}<div class="row"><a class="btn" href="any.html#${CODE}-${KEY}">See the results</a></div>`}`}
-  return `<h1>Invite people</h1>${anyway.choice()}<p class="hint lead">Anyone with the code can join, from anywhere, on a phone, a computer or a television. There’s nothing to install.${any?'':' You can send this now and write the questions later.'}</p>
+  return `<h1>Invite people</h1>${anyway.choice()}<p class="hint lead">Anyone with the code can join, on a phone, a computer or a television.${any?'':' You can send this now and write the questions later.'}</p>
 <div class="ticket" style="--a:${theme(wears()).join[0]};--d:${theme(wears()).join[1]}"><div><p>Players’ code</p><p class="bigcode">${CODE}</p><p class="ta">${esc(u.split('#')[0].replace(/^https?:\/\//,'').replace(/\/$/,''))}</p><div class="row"><button id="cpl">Copy the link</button><button id="poster">Print a poster</button></div></div><div class="qr">${QZ.qr(u)}<span>Scan to join</span></div></div>
 <div class="f"><label for="inv">A message to send</label><textarea id="inv" rows="7">${esc(say)}</textarea></div><div class="row"><button class="solid" id="sendit">${M.phone()?'Send it':'Copy the message'}</button>${message===null?'':'<button id="invx">Start the message again</button>'}${main&&any?'<button id="runit">Run the quiz</button>':''}</div>
 <div class="sec"><h2>When it starts</h2>${on?`<p class="big_"><b>${esc(M.when(Z.when))}</b>${M.zoneName()?` ${esc(M.zoneName())} time`:''}. ${esc(M.away(Z.when))}.</p>
 <ul class="pls">${ps.map((p,i)=>`<li><span>${esc(M.elsewhere(Z,p))}</span>${main?`<button data-px="${i}" aria-label="Take out ${esc(p.n)}">Take out</button>`:''}</li>`).join('')}</ul>
 ${main?`<form id="plf" class="f"><label for="pl">Someone joining from another country? Add where they are</label><div class="row"><input id="pl" list="pll" autocomplete="off" placeholder="New York"><button>Add</button></div><datalist id="pll">${M.places().map(p=>`<option value="${esc(p.n)}">`).join('')}</datalist><small id="plm" role="status">Their own time goes in the message.</small></form>`:''}
-<div class="row"><button id="ics">${canFile()?'Send it for calendars':'Get a calendar file'}</button></div><p class="hint">It opens in any calendar, at the right time for whoever opens it.</p>`:`<p class="hint">${main?'Choose a day and a time, and they go in the message, with a file for calendars.':'It has no date yet.'}</p>${main?'<div class="row"><button data-to="look" id="setwhen">Choose when</button></div>':''}`}</div>
-<div class="sec"><h2>On a television</h2><p class="hint">It shows the quiz and plays the sound, and everybody in the room answers on a phone. Open Griffquiz on the television, and send the quiz there from here.</p><div class="row"><button id="telly">Show it on a television</button><a class="btn" href="television.html" target="_blank" rel="noopener">How to open it there</a></div></div>`;
+<div class="row"><button id="ics">${canFile()?'Send it for calendars':'Get a calendar file'}</button></div><p class="hint">It has the right time in every country.</p>`:`<p class="hint">${main?'Choose a day and a time, and they go in the message, with a file for calendars.':'It has no date yet.'}</p>${main?'<div class="row"><button data-to="look" id="setwhen">Choose when</button></div>':''}`}</div>
+<div class="sec"><h2>On a television</h2><p class="hint">Open griffquiz.com on the television, and send the quiz there from here. Everybody in the room answers on a phone.</p><div class="row"><button id="telly">Show it on a television</button><a class="btn" href="television.html" target="_blank" rel="noopener">How to open it there</a></div></div>`;
 }
 const icsFile=()=>new File([M.calendar(Z,players(),CODE)],`${(Z.title.replace(/[^\p{L}\d ._-]/gu,'').trim()||'Quiz')}.ics`,{type:'text/calendar'});
 const canFile=()=>M.phone()&&safe(()=>navigator.canShare({files:[icsFile()]}),false);
@@ -651,7 +680,7 @@ ${other?'':`<div class="f"><b>A picture</b><small>Someone’s birthday, the pub,
 ${F('Line after the names','intro.late',{v:i.late,max:60})}`}<div class="two">${F('A count of your own: how many','intro.n',{v:i.n,max:6,ph:'3'})}${F('Of what','intro.what',{v:i.what,max:26,ph:'biscuits left',hint:'It joins the count of rounds and questions.'})}</div></details>`:''}`;
 }
 const PAGES={
-  look:()=>{const n=firstEmpty();return `<h1>Name, date and look</h1>${F('Name of the quiz','title',{v:Z.title,max:60})}<fieldset class="f"><legend>When it starts</legend><div class="row when"><input type="date" id="wd" aria-label="Day" value="${Z.when?dateBox(Z.when):''}"><input type="time" id="wt" aria-label="Time" value="${Z.when?timeBox(Z.when):''}"><button id="wx" ${Z.when?'':'hidden'}>Clear</button></div><small id="ws" role="status">${esc(startSays())}</small></fieldset><fieldset><legend>Look</legend>${Z.look?'':`<div class="looks">${Object.entries(THEMES).map(([k,t])=>`<button data-theme-k="${k}" aria-pressed="${!Z.look&&Z.theme===k}" style="--a:${t.join[0]};--d:${t.join[1]}"><em style='font-family:${t.fam};font-size:${27*t.fs}px'>${t.n}</em><span>${t.pal.map(p=>`<i style="--c:${p[0]}"></i>`).join('')}</span></button>`).join('')}</div>`}<p class="hint" style="margin:10px 0">It sets the lettering and colours on every screen, the holding page and the opening show.</p>${QZ.looks?.edit?'<div id="lookbox"></div>':''}</fieldset>${n?`<div class="row"><button class="solid" data-to="${n.id}">${written(n).length?'Go to your rounds':`Write round ${Z.rounds.indexOf(n)+1}`}</button><button data-to="people">Invite a quizmaster</button><button data-to="share">Invite people</button></div>`:''}`},
+  look:()=>{const n=firstEmpty();return `<h1>Name, date and look</h1>${F('Name of the quiz','title',{v:Z.title,max:60})}<fieldset class="f"><legend>When it starts</legend><div class="row when"><input type="date" id="wd" aria-label="Day" value="${Z.when?dateBox(Z.when):''}"><input type="time" id="wt" aria-label="Time" value="${Z.when?timeBox(Z.when):''}"><button id="wx" ${Z.when?'':'hidden'}>Clear</button></div><small id="ws" role="status">${esc(startSays())}</small></fieldset><fieldset><legend>Look</legend>${Z.look?'':`<div class="looks">${Object.entries(THEMES).map(([k,t])=>`<button data-theme-k="${k}" aria-pressed="${!Z.look&&Z.theme===k}" style="--a:${t.join[0]};--d:${t.join[1]}"><em style='font-family:${t.fam};font-size:${27*t.fs}px'>${t.n}</em><span>${t.pal.map(p=>`<i style="--c:${p[0]}"></i>`).join('')}</span></button>`).join('')}</div>`}<p class="hint" style="margin:10px 0">The lettering and colours of every screen.</p>${QZ.looks?.edit?'<div id="lookbox"></div>':''}</fieldset>${n?`<div class="row"><button class="solid" data-to="${n.id}">${written(n).length?'Go to your rounds':`Write round ${Z.rounds.indexOf(n)+1}`}</button><button data-to="people">Invite a quizmaster</button><button data-to="share">Invite people</button></div>`:''}`},
   how:()=>{
     const wroteSays=()=>{const l=mineOnly().flatMap(r=>[...r.q,r.bonus]).filter(filled),k=l.filter(q=>q.pack?q.open:!q.shut).length,w=Z.wrote||'count';return w==='skip'?`For those you get what the others got on average, so that the table is fair.${k?` That’s ${k===l.length?l.length===1?'your only question':`all ${l.length}`:`${k} of ${l.length}`} so far: ready-made ones count for you until you open their answers.`:''}`:w==='fun'?'Your score is shown under the table, and you can’t win.':'You know those answers already, so you’ll do well.'};
     const a=Z.auto||{},ph=Z.answers==='phones',who=Z.sides||'teams',num=(k,t,d)=>`<div class="f"><label for="f-auto.${k}">${t}</label><input id="f-auto.${k}" data-f="auto.${k}" type="number" min="1" max="600" value="${+a[k]||d}"></div>`;
@@ -659,11 +688,11 @@ const PAGES={
 <fieldset><legend>How ${who==='teams'?'teams':'people'} answer</legend>${radio('answers',Z.answers,[['phones','On their phones','They type, tap or draw. Matching answers are ticked for you, and you check the rest.'],['paper','On paper','You type in the points after marking.'],['aloud','Out loud','Hands up, on one screen. You press the names of whoever got it.']])}</fieldset>
 ${Z.answers!=='phones'?'':QZ.closing.ofQuiz(Z,own)}
 <div class="f"><label for="f-scores">Scores</label><select id="f-scores" data-f="scores">${[['','Shown as you go'],['end','Secret until the end'],['never','No scores']].map(([k,t])=>`<option value="${k}" ${(Z.scores||'')===k?'selected':''}>${t}</option>`).join('')}</select></div>
-<details class="sec" id="hrul" ${showRules?'open':''}><summary><h2>Rules for every round</h2><span class="hint">${esc(cap_(listed(ruleList(Z.rules||{}))||'one point for each right answer'))}</span></summary><p class="hint">A round can have rules of its own as well. You’ll find them at the end of the round.</p>${ruleBoxes(Z.rules||{},true)}</details>
-${tick('young',!!Z.young,'This quiz is for children','Nobody can send typed messages. Names, team names and answers are still shown.')}${tick('cams',Z.cams,'See and hear each other on the quiz page','Everyone can join a call with cameras and talking, so you don’t need another app. Each person chooses whether to turn on their camera and microphone, and you can mute them.')}<p class="hint" id="vid" role="status">${Z.cams?'Checking the call…':''}</p>
+<details class="sec" id="hrul" ${showRules?'open':''}><summary><h2>Rules for every round</h2><span class="hint">${esc(cap_(listed(ruleList(Z.rules||{}))||'one point for each right answer'))}</span></summary><p class="hint">A round can have rules of its own, at the end of its page.</p>${ruleBoxes(Z.rules||{},true)}</details>
+${tick('young',!!Z.young,'This quiz is for children','Nobody can send typed messages, and no team can talk without the others hearing. Names, team names and answers are still shown.')}${barred()?askBox():tick('cams',Z.cams,'See and hear each other on the quiz page','Everyone can join a call with cameras and talking, so you don’t need another app. Each person chooses whether to turn on their camera and microphone, and you can mute them.')+`<p class="hint" id="vid" role="status">${Z.cams?'Checking the call…':''}</p>`}
 ${tick('auto.on',!!a.on,'Let it run itself','Questions, countdowns and answers follow one another, so you can play too. You can pause it at any time.'+(ph?'':' People answer on their phones.'))}${a.on?`<div class="three">${num('read','Seconds to read',5)}${num('think','Seconds to answer',20)}${num('tell','Seconds on the answer',7)}</div>`:''}
 <details class="sec" id="more" ${moreSet?'open':''}><summary><h2>More settings</h2><span class="hint">${esc(moreSays())}</span></summary>
-${(!ph||Z.scores==='never')&&!Z.joker?'':tick('joker',!!Z.joker,'Give everyone a joker','Played before a round starts, it doubles their points in that round. Each can be used once.')}${Z.cams&&who!=='people'?tick('talk.team',!!Z.talk?.team,'Team talk','While a round can be answered, each team hears only itself and the quizmaster.'):''}${Z.young?'':tick('chat',Z.chat!==false,'Typed messages','Players can send messages to everyone, or to their own team.')}${tick('how',!!Z.how,'Explain each new kind of round','Players see how it works, with an example, before the first one.')}${tick('wait',Z.wait===undefined?Z.how!==undefined:!!Z.wait,'An invitation, and something to do while waiting','Before the day, the players’ link says when the quiz is and who’s coming. Five quick questions, with no right answers, show who has what in common.')}${ph?tick('between',!!Z.between,'What everyone knew between them','Each Scores screen also counts the questions that anyone at all got right.'):''}
+${(!ph||Z.scores==='never')&&!Z.joker?'':tick('joker',!!Z.joker,'Give everyone a joker','Played before a round starts, it doubles their points in that round. Each can be used once.')}${Z.cams&&!barred()&&who!=='people'&&!Z.young?tick('talk.team',!!Z.talk?.team,'Team talk','While a round can be answered, each team hears only itself and the quizmaster.'):''}${Z.young||barred()?'':tick('chat',Z.chat!==false,'Typed messages','Players can send messages to everyone, or to their own team.')}${tick('how',!!Z.how,'Explain each new kind of round','Players see how it works, with an example, before the first one.')}${tick('wait',Z.wait===undefined?Z.how!==undefined:!!Z.wait,'An invitation, and something to do while waiting','Before the day, the players’ link says when the quiz is and who’s coming. Five quick questions, with no right answers, show who has what in common.')}${ph?tick('between',!!Z.between,'What everyone knew between them','Each Scores screen also counts the questions that anyone at all got right.'):''}
 ${ph&&Z.scores!=='never'?`<fieldset><legend>When somebody joins late</legend>${radio('latecomers',Z.latecomers||'zero',[['avg','They start with the average','What the other teams have averaged in the rounds they missed.'],['zero','They start from nought','They score from the round they join in.']])}<p class="hint">This is for a quiz that runs itself. When you run it, you’re asked each time.</p></fieldset>`:''}${people.length&&ph?`<fieldset><legend>When a team’s own quizmaster runs a round</legend>${radio('own',Z.own||'avg',[['avg','Give the team its average','The average of its other rounds, if nobody in the team answers.'],['none','No points','The team misses out on that round.']])}</fieldset>`:''}</details>`},
   order:orderPage,
   share:sharePage,
@@ -674,7 +703,7 @@ ${people.map(p=>{const l=Z.rounds.map((r,i)=>[r,i]).filter(([r])=>r.by===p.id),T
 ${out.length?`<div class="sec"><h2>Removed rounds</h2>${out.map(r=>`<div class="who"><div><b>${esc(r.name||`${person(r.by)}’s round`)}</b><span>${esc(person(r.by))}: ${r.q.length} ${r.q.length===1?'question':'questions'}</span></div><button data-back="${r.id}">Put it back</button></div>`).join('')}</div>`:''}`,
   none:()=>`<h1>No round yet</h1><p>Add a round of your own, or wait for ${esc(Z.me||'the main quizmaster')} to give you one.</p><div class="row"><button class="solid" id="addmine">Add a round</button></div>`,
   print:()=>{const mineN=mineOnly().filter(r=>r.q.some(filled)||filled(r.bonus)).length,any=QZ.ready(Z).rounds.length,left=Z.rounds.length-any;if(!mineN&&sheet==='mine')sheet='teams';return `<h1>Printing</h1><div class="pick">${[['teams',`Answer sheet for ${Z.sides==='people'?'players':'teams'}`,`Room for every answer. Print one for each ${Z.sides==='people'?'person':'team'}.`],...(mineN?[['mine','Your questions and answers',people.length||!main?'Your own rounds only.':'To read from on the night.']]:[])].map(([k,b,s])=>`<label><input type="radio" name="sheet" value="${k}" ${sheet===k?'checked':''}><span><b>${b}</b><span>${s}</span></span></label>`).join('')}</div>${any?`<div class="row"><button class="solid" id="print">Print</button></div>${left?`<p class="hint">${left===1?'A round':`${left} rounds`} with no questions yet ${left===1?'is':'are'} left out.</p>`:''}<div id="sheet">${sheetHTML()}</div>`:'<p class="hint" style="margin-top:16px">Write some questions first, and the sheets appear here.</p>'}`},
-  file:()=>`<h1>Copies and deleting</h1><div class="f"><b>Use it again</b><small>To make a new quiz from ${people.length?'your own rounds':'this one'}, choose Make a copy on the home page, under More beside the quiz.</small><div class="row"><a class="btn" href="home.html?copy=${CODE}">Make a copy</a></div></div><div class="f"><b>Save it as a file</b><small>Holds the questions with their pictures, sounds and clips. Open it from the quizmasters’ page.${Z.rounds.some(r=>r.hid)?' Rounds that belong to other quizmasters are left out.':''}</small><div class="row"><button id="copy">Save a file</button><span id="copym" role="status"></span></div></div><div class="f"><b>Take the questions somewhere else</b><small>As words, or as columns for a spreadsheet. Either can be pasted into another quiz.</small><div class="row"><button id="astext">Copy the questions as text</button><button id="ascsv">Save for a spreadsheet</button></div></div><div class="f"><b>Delete this quiz</b><small>Its code stops working and its questions, pictures and scores are removed for good. Save it as a file first if you might want it again.</small><div class="row"><button id="kill" class="del">Delete the quiz</button></div></div>`
+  file:()=>`<h1>Copies and deleting</h1><div class="f"><b>Use it again</b><small>To make a new quiz from ${people.length?'your own rounds':'this one'}, press Make a copy.</small><div class="row"><a class="btn" href="home.html?copy=${CODE}">Make a copy</a></div></div><div class="f"><b>Save it as a file</b><small>Holds the questions with their pictures, sounds and clips. To open it, press Make a quiz at griffquiz.com, then Start from a file.${Z.rounds.some(r=>r.hid)?' Rounds that belong to other quizmasters are left out.':''}</small><div class="row"><button id="copy">Save a file</button><span id="copym" role="status"></span></div></div><div class="f"><b>Take the questions somewhere else</b><small>As words, or as columns for a spreadsheet. Either can be pasted into another quiz.</small><div class="row"><button id="astext">Copy the questions as text</button><button id="ascsv">Save for a spreadsheet</button></div></div><div class="f"><b>Delete this quiz</b><small>Its code stops working and its questions, pictures and scores are removed for good. ${STAYS}. Save it as a file first if you might want it again.</small><div class="row"><button id="kill" class="del">Delete the quiz</button></div></div>`
 };
 const mediaBox=(q,p)=>{const m=media(q),s=m&&isClip(m)?m.secs||m.len:0;return m?`<button class="m has" data-m="${p}" aria-label="Change the ${({pic:'picture',sound:'sound',video:'clip',film:'film clip'})[m.k]}">${m.k==='pic'?`<img src="${QZ.src(CODE,m)}" alt="">`:`<span><b>${({sound:'Sound',video:'Clip',film:'Film clip'})[m.k]}</b>${m.name?`${esc(m.name).slice(0,28)}`:''}${s?` (${s} seconds)`:''}</span>`}</button>`:''};
 // The effect a picture or sound has now
@@ -728,7 +757,7 @@ ${start?'':rules(r)}
 <fieldset><legend>How you ask it</legend>${radio('show',each(r)?'each':r.show,[['theme','Read the questions out',pics?'Not available, because a question in this round has a picture, sound or clip.':each(r)&&r.show!=='each'?'Not available, because a question in this round needs a screen of its own.':one(eff(r).rules)?'Not available with a countdown, bets or answers as you go.':'Players see only the name of the round, unless you choose to show the questions.'],['each','Show one question at a time','Each question has its own screen.']]).replace('value="theme"',`value="theme" ${pics||(each(r)&&r.show!=='each')||one(eff(r).rules)?'disabled':''}`)}</fieldset>
 <fieldset><legend>Colour</legend><div class="sw">${T.pal.map((p,k)=>`<button data-c="${k}" aria-label="Colour ${k+1}" aria-pressed="${k===(r.c|0)%10}" style="--c:${p[0]};--t:${p[1]}">Aa</button>`).join('')}</div></fieldset>
 <fieldset><legend>Picture for the round</legend><div class="sw icons" style="--c:${c[0]}">${ART_NAMES.map((n,k)=>`<button data-art="${k}" aria-label="${n}" title="${n}" aria-pressed="${k===r.art}">${art(k)}</button>`).join('')}</div></fieldset>
-<h3>Examples</h3><p class="hint">Shown before the questions, with a button to reveal the answer. Useful for puzzles.</p>${r.eg.map((q,k)=>card(r,`eg/${k}`)).join('')}<div class="row"><button id="addeg">Add an example</button></div></details>
+<h3>Examples</h3><p class="hint">Shown before the questions, with a button to reveal the answer.</p>${r.eg.map((q,k)=>card(r,`eg/${k}`)).join('')}<div class="row"><button id="addeg">Add an example</button></div></details>
 ${main?`<div class="sec">${moves(r,i)}</div>`:`<div class="row sec">${mineOnly().length>1?'<button id="delr" class="del">Remove this round</button>':''}<button id="another">Add another round</button></div>`}<div id="thumb"><button id="nextq" class="solid">Next question</button><button id="see2">Preview</button>${main?'<button id="rdone">Done</button>':''}</div>`;
 }
 // The part of the guide for each page
@@ -746,7 +775,7 @@ function ownLook(){
 }
 function draw(){
   if(at==='extras')at='order';const r=roundOf();if(!r&&(!PAGES[at]||(!main&&!['none','print','share'].includes(at))))at=main?FRONT:mineOnly()[0]?.id||'none';document.body.dataset.at=at===FRONT?'front':'page';
-  $('main').innerHTML=(r=>r?roundPage(r):PAGES[at]())(roundOf());const h_=$('main').querySelector('h1');if(h_)h_.insertAdjacentHTML('beforeend',`<a class="gd" href="guide.html#${r?'q-round':GUIDE[at]||'quizmasters'}" target="_blank" rel="noopener">Guide</a>`);if($('rclose'))$('rclose').ontoggle=()=>{QZ.closing.shown=$('rclose').open};if($('rset'))$('rset').ontoggle=()=>{showSet=$('rset').open};if($('rrul'))$('rrul').ontoggle=()=>{showRules=$('rrul').open};if($('rmore'))$('rmore').ontoggle=e=>{e.stopPropagation();moreRules=$('rmore').open};if($('hrul'))$('hrul').ontoggle=()=>{showRules=$('hrul').open};if($('imore'))$('imore').ontoggle=()=>{introMore=$('imore').open};if($('more'))$('more').ontoggle=()=>{moreSet=$('more').open};ownLook();mount();side();look();todo();remarks();video();fitSheet();
+  $('main').innerHTML=(r=>r?roundPage(r):PAGES[at]())(roundOf());{const t=$('thumb'),l='<p class="privacy"><a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>';t?t.insertAdjacentHTML('beforebegin',l):$('main').insertAdjacentHTML('beforeend',l)}const h_=$('main').querySelector('h1');if(h_)h_.insertAdjacentHTML('beforeend',`<a class="gd" href="guide.html#${r?'q-round':GUIDE[at]||'quizmasters'}" target="_blank" rel="noopener">Guide</a>`);if($('rclose'))$('rclose').ontoggle=()=>{QZ.closing.shown=$('rclose').open};if($('rset'))$('rset').ontoggle=()=>{showSet=$('rset').open};if($('rrul'))$('rrul').ontoggle=()=>{showRules=$('rrul').open};if($('rmore'))$('rmore').ontoggle=e=>{e.stopPropagation();moreRules=$('rmore').open};if($('hrul'))$('hrul').ontoggle=()=>{showRules=$('hrul').open};if($('imore'))$('imore').ontoggle=()=>{introMore=$('imore').open};if($('more'))$('more').ontoggle=()=>{moreSet=$('more').open};ownLook();mount();side();look();todo();remarks();video();fitSheet();
 }
 const fitSheet=()=>{const s=$('sheet');if(s)s.style.setProperty('--z',Math.min(1,s.clientWidth/794))};
 addEventListener('resize',fitSheet);
@@ -932,7 +961,7 @@ $('main').onclick=async e=>{
   else if(d.back){const x=out.find(x=>x.id===d.back);out=out.filter(y=>y!==x);if(x&&!Z.rounds.some(y=>y.id===x.id)){step('putting a round back');Z.rounds.push(x);changed();redraw()}}
   else if(b.id==='paste')pasteList(r);else if(b.id==='mine_')fromMine(r);
   else if(b.id==='rsame'){step('using the rules of the quiz');delete r.rules;changed();redraw()}
-  else if(b.id==='idea')setUp();
+  else if(b.id==='idea')setUp();else if(b.id==='mayask')askMay();
   else if(b.id==='astext'){const w=b.textContent;M.send(QZ.paste.text(Z,own)).then(o=>{if(o)b.textContent=o==='sent'?'Sent':'Copied';setTimeout(()=>{b.textContent=w},3000)})}
   else if(b.id==='ascsv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([QZ.paste.csv(Z,own)],{type:'text/csv'}));a.download=(Z.title.replace(/[^\p{L}\d ._-]/gu,'').trim()||'Quiz')+'.csv';a.click()}
   else if(b.id==='many')$('manyf').click();
@@ -940,7 +969,7 @@ $('main').onclick=async e=>{
   else if(b.id==='kill'){
     // A page kept from the quiz can go with it
     const pages=(await fetch(`${API}/api/evening?code=${CODE}`,{headers:auth}).then(r=>r.ok?r.json():null).catch(()=>null))?.pages||0,it=pages>1?'them':'it';
-    dialog(`<h2>Delete “${esc(Z.title)}”?</h2><p>This can’t be undone. The players’ code ${CODE} stops working.</p>${pages?`<label class="tick"><input type="checkbox" id="pagetoo" checked><span><b>Take down its results ${pages>1?'pages':'page'} too</b><span>Untick this to leave the scores, drawings and photos up for everyone with the link. Nobody can take ${it} down after that.</span></span></label>`:''}<div class="row"><button class="del" id="yes">Delete it for good</button><button data-close>Keep it</button></div>`,()=>{$('yes').onclick=async()=>{const o=await fetch(`${API}/api/quiz?code=${CODE}${$('pagetoo')&&!$('pagetoo').checked?'&pages=keep':''}`,{method:'DELETE',headers:auth}).catch(()=>null);if(!o?.ok){$('yes').textContent='That didn’t work. Try again';return}stuck=true;status('');unkeep();try{localStorage.setItem('quiz-maker-mine',JSON.stringify(JSON.parse(localStorage.getItem('quiz-maker-mine')||'[]').filter(q=>q.code!==CODE)))}catch{}location.href='./'}})}
+    dialog(`<h2>Delete “${esc(Z.title)}”?</h2><p>This can’t be undone. The players’ code ${CODE} stops working.</p><p>${STAYS}.</p>${pages?`<label class="tick"><input type="checkbox" id="pagetoo" checked><span><b>Take down its results ${pages>1?'pages':'page'} too</b><span>Untick this to leave the scores, drawings and photos up for everyone with the link. Nobody can take ${it} down after that.</span></span></label>`:''}<div class="row"><button class="del" id="yes">Delete it for good</button><button data-close>Keep it</button></div>`,()=>{$('yes').onclick=async()=>{const o=await fetch(`${API}/api/quiz?code=${CODE}${$('pagetoo')&&!$('pagetoo').checked?'&pages=keep':''}`,{method:'DELETE',headers:auth}).catch(()=>null);if(!o?.ok){$('yes').textContent='That didn’t work. Try again';return}stuck=true;status('');unkeep();try{localStorage.setItem('quiz-maker-mine',JSON.stringify(JSON.parse(localStorage.getItem('quiz-maker-mine')||'[]').filter(q=>q.code!==CODE)))}catch{}location.href='./'}})}
 };
 // Prints the sheet once its pictures have arrived
 const printSheet=()=>printThis(sheetHTML(),`${Z.title}: ${sheet==='teams'?'answer sheet':'questions and answers'}`);
@@ -961,17 +990,17 @@ $('codes').onclick=()=>open('share');
 async function clip(b,t,here){const was=b.textContent,o=here?await navigator.clipboard.writeText(t).then(()=>'copied',()=>null):await M.send(t);if(o==='copied'||o==='sent')b.textContent=o==='copied'?'Copied':'Sent';else if(o===null)dialog(`<h2>Copy this</h2><textarea rows="5" readonly>${esc(t)}</textarea><div class="row"><button data-close>Close</button></div>`);setTimeout(()=>{b.textContent=was},3000)}
 
 // ---- Other quizmasters
-const ask=async b=>{const r=await fetch(`${API}/api/masters?code=${CODE}`,{method:'POST',headers:auth,body:JSON.stringify(b)}),o=await r.json();if(!o.masters)throw 0;people=o.masters;rev=o.rev;settle(base,o.quiz);return o};
+const ask=async b=>{const r=await fetch(`${API}/api/masters?code=${CODE}`,{method:'POST',headers:auth,body:JSON.stringify({...b,who:signedIn()})}),o=await r.json();if(!o.masters)throw 0;people=o.masters;rev=o.rev;settle(base,o.quiz);return o};
 const flush=async()=>{clearTimeout(timer);for(let i=0;i<40&&(saving||$('saved').textContent!=='Saved');i++){if(!saving)await push();else await new Promise(r=>setTimeout(r,150))}};
 const signIn=QZ.home(),linkOf=p=>`${signIn}#${CODE}-${p.key}`,mailbox=t=>/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(t);
 // The controls ask for everything to be saved before they take the changes in
 window.finish=async()=>{document.activeElement?.blur();await flush();return $('saved').textContent==='Saved'};
 // What was said about each invitation, for the page of their round
-const sentTo={};
+const sentTo={},unsent=o=>o.later?`no more invitations can go by email today. Send them their link yourself, or try the email again tomorrow.`:`the invitation couldn’t be emailed. Send them their link yourself.`;
 // Adds a quizmaster and says how their invitation went: {p, sent}
 async function newMaster(n,email){
   const had=new Set(people.map(p=>p.id));await flush();const o=await ask({op:'add',n,email,page:signIn}),p=people.find(p=>!had.has(p.id));
-  sentTo[p.id]=!email?'It opens the round for them, with no password.':o.sent?`An invitation is on its way to ${esc(email)}.`:`${esc(p.n)} can sign in with ${esc(email)}, but the invitation couldn’t be emailed. Send it yourself.`;return{p,sent:!!o.sent};
+  sentTo[p.id]=!email?'It opens the round for them, with no password.':o.sent?`An invitation is on its way to ${esc(email)}.`:`${esc(p.n)} can sign in with ${esc(email)}, but ${unsent(o)}`;if(o.no)sentTo[p.id]+=' '+M.saidNo;return{p,sent:!!o.sent,o};
 }
 // Gives the round on the page to someone. With nothing written in it, it only changes hands
 async function give(r,to){
@@ -987,10 +1016,10 @@ $('main').addEventListener('submit',async e=>{
   $('pm').textContent='Adding…';
   try{
     const e=$('pe').value.trim();if(e&&!mailbox(e)){$('pm').textContent='That email address doesn’t look right.';return}
-    const {p,sent}=await newMaster(n,e);
+    const {p,sent,o}=await newMaster(n,e);
     // An empty round nobody has started is used first
     let r=Z.rounds.find(r=>own(r)&&!r.name&&!r.kind&&!r.q.some(has)&&!filled(r.bonus));if(!r){r=QZ.blankR(Z.rounds.length);r.q=[];Z.rounds.push(r)}
-    r.by=p.id;back=[];ahead=[];undoing();changed();await flush();draw();const no=Z.rounds.findIndex(x=>x.id===r.id)+1;$('pm').textContent=!e?`${n} has round ${no}. Now send them their link.`:sent?`${n} has round ${no}, and an invitation is on its way to ${e}.`:`${n} is added and can sign in with ${e}, but the invitation couldn’t be emailed. Send them their link yourself.`;
+    r.by=p.id;back=[];ahead=[];undoing();changed();await flush();draw();const no=Z.rounds.findIndex(x=>x.id===r.id)+1;$('pm').textContent=!e?`${n} has round ${no}. Now send them their link.`:sent?`${n} has round ${no}, and an invitation is on its way to ${e}.`:`${n} is added and can sign in with ${e}, but ${unsent(o)}`;if(o.no)$('pm').textContent+=' '+M.saidNo;
     if(e)$('pn').focus();else $('main').querySelector(`[data-p="${p.id}"] [data-w=link]`)?.focus();
   }catch{$('pm').textContent='That didn’t get through. Try again.'}
 });
@@ -998,7 +1027,7 @@ function peopleClick(id,what,b){
   const p=people.find(p=>p.id===id);if(!p)return;
   if(what==='link')return clip(b,M.inviteText(Z,p.n,linkOf(p),Z.me));
   if(what==='more'){step('adding a round');Z.rounds.push({...QZ.blankR(Z.rounds.length),q:[],by:id});changed();redraw();return toast(`${p.n} has another round.`)}
-  if(what==='email')return dialog(`<h2>Invite ${esc(p.n)} by email</h2><form class="f" id="ief"><label for="ie">Their email address</label><input id="ie" type="email" maxlength="190" autocomplete="off"></form><p class="say" role="status"></p><div class="row"><button id="yes" class="solid" form="ief">Send the invitation</button><button data-close>Cancel</button></div>`,()=>{$('ief').onsubmit=async ev=>{ev.preventDefault();const e=$('ie').value.trim(),s=dlg.querySelector('.say');if(!mailbox(e)){s.textContent='That email address doesn’t look right.';return}s.textContent='Sending it…';try{const o=await ask({op:'email',id,email:e,page:signIn});if(o.sent){dlg.close();draw()}else s.textContent=`${p.n} can sign in with that address, but the invitation couldn’t be emailed. Send them their link yourself.`}catch{s.textContent='That didn’t get through. Try again.'}}});
+  if(what==='email')return dialog(`<h2>Invite ${esc(p.n)} by email</h2><form class="f" id="ief"><label for="ie">Their email address</label><input id="ie" type="email" maxlength="190" autocomplete="off"></form><p class="say" role="status"></p><div class="row"><button id="yes" class="solid" form="ief">Send the invitation</button><button data-close>Cancel</button></div>`,()=>{$('ief').onsubmit=async ev=>{ev.preventDefault();const e=$('ie').value.trim(),s=dlg.querySelector('.say');if(!mailbox(e)){s.textContent='That email address doesn’t look right.';return}s.textContent='Sending it…';try{const o=await ask({op:'email',id,email:e,page:signIn});if(o.sent)draw();if(o.sent&&!o.no)dlg.close();else{s.textContent=(o.sent?`An invitation is on its way to ${e}.`:`${p.n} can sign in with that address, but ${unsent(o)}`)+(o.no?' '+M.saidNo:'');if(o.sent){$('yes').hidden=true;dlg.querySelector('[data-close]').textContent='Close'}}}catch{s.textContent='That didn’t get through. Try again.'}}});
   const go=async()=>{try{await ask({op:what,id});dlg.close();draw()}catch{$('yes').textContent='That didn’t work. Try again'}};
   dialog(what==='key'?`<h2>Make a new link for ${esc(p.n)}?</h2><p>The link they have now stops working. Their questions are kept.</p><div class="row"><button id="yes" class="solid">Make a new link</button><button data-close>Cancel</button></div>`:`<h2>Remove ${esc(p.n)}?</h2><p>Their link stops working.</p><div class="row"><button id="yes" class="del">Remove</button><button data-close>Cancel</button></div>`,()=>{$('yes').onclick=go});
 }
@@ -1063,7 +1092,22 @@ function fromMine(r){
 }
 
 // ---- Pictures, sounds and clips
+// A sound or a clip without what is written in it beside: where it was made, with what and by whom. In an MP4, MOV or M4A those parts stay as long as they were, empty, so that nothing else in the file moves. An MP3 has them at its two ends
+async function bare(blob){
+  const b=new Uint8Array(await blob.arrayBuffer()),v=new DataView(b.buffer),word=(i,n=4)=>String.fromCharCode(...b.subarray(i,i+n)),back=(...a)=>new Blob([b.subarray(...a)],{type:blob.type});
+  if(word(0,3)==='ID3'||/^audio\/(mpeg|mp3)/.test(blob.type)){
+    let i=0,end=b.length;while(word(i,3)==='ID3'&&i+10<end)i+=10+(b[i+6]<<21|b[i+7]<<14|b[i+8]<<7|b[i+9])+(b[i+5]&16?10:0);if(end-i>128&&word(end-128,3)==='TAG')end-=128;return i<end?back(i,end):blob;
+  }
+  const walk=(i,end)=>{
+    while(i+8<=end){
+      let n=v.getUint32(i),h=8;if(n===1&&i+16<=end){n=v.getUint32(i+8)*2**32+v.getUint32(i+12);h=16}else if(!n)n=end-i;if(n<h||i+n>end)return;const k=word(i+4);
+      if(['udta','meta','uuid'].includes(k)){b.set([102,114,101,101],i+4);b.fill(0,i+h,i+n)}else if(['moov','trak','moof','traf'].includes(k))walk(i+h,i+n);i+=n;
+    }
+  };
+  if(['ftyp','moov','mdat','wide','free','skip'].includes(word(4)))walk(0,b.length);return back();
+}
 async function upload(blob){
+  if(!blob.type.startsWith('image/'))blob=await bare(blob);
   const go=()=>QuizLink.fetch(`${API}/api/media?code=${CODE}`,{method:'POST',headers:{...auth,'content-type':blob.type.split(';')[0]},body:blob});
   let r=await go(),o=await r.json();
   if(o.error==='full'){
@@ -1071,7 +1115,7 @@ async function upload(blob){
     const used=M.fileIds(Z);
     await fetch(`${API}/api/sweep?code=${CODE}`,{method:'POST',headers:auth,body:JSON.stringify({used})});r=await go();o=await r.json();
   }
-  if(!o.id)throw new Error({size:'That file is too big, even after shrinking. Choose a shorter piece.',full:'This quiz is full. Remove some clips first.',type:'That kind of file can’t be used here.'}[o.error]||'That didn’t get through. Try again.');
+  if(!o.id)throw new Error({size:'That file is too big, even after shrinking. Choose a shorter piece.',full:o.why==='yours'?'All your quizzes together have used their room for pictures, sounds and clips. Take some out of this one, or delete a quiz you don’t need any more.':o.why==='all'?'There’s no room for more pictures, sounds and clips here just now. Everything that’s in your quizzes stays.':'This quiz is full. Remove some clips first.',type:'That kind of file can’t be used here.'}[o.error]||'That didn’t get through. Try again.');
   return o.id;
 }
 async function picture(file){
@@ -1083,9 +1127,9 @@ async function picture(file){
 const plain=n=>n.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/^\d{1,2}[\s.)-]+/,'').trim();
 $('main').addEventListener('change',async e=>{
   if(e.target.id!=='manyf')return;const files=[...e.target.files],r=roundOf();if(!files.length||!r)return;
-  step('adding pictures');const id=r.id,now=()=>Z.rounds.find(x=>x.id===id);let n=0,bad=0;r.q=r.q.filter(noted);
-  for(const f of files){$('manym')&&($('manym').textContent=`Adding ${++n} of ${files.length}…`);try{const id=await picture(f),r=now();if(!r)return;r.q.push({t:'',a:/^(img|dsc|image|photo|screenshot|pxl)?[\s_-]*\d*$/i.test(plain(f.name))?'':plain(f.name),n:'',m:{k:'pic',id}})}catch{bad++}}
-  if(!now()?.kind&&now())now().kind='pic';changed();if(at===id)redraw();if(bad&&$('manym'))$('manym').textContent=`${bad} couldn’t be added`;
+  step('adding pictures');const id=r.id,now=()=>Z.rounds.find(x=>x.id===id);let n=0,bad=0,why='';r.q=r.q.filter(noted);
+  for(const f of files){$('manym')&&($('manym').textContent=`Adding ${++n} of ${files.length}…`);try{const id=await picture(f),r=now();if(!r)return;r.q.push({t:'',a:/^(img|dsc|image|photo|screenshot|pxl)?[\s_-]*\d*$/i.test(plain(f.name))?'':plain(f.name),n:'',m:{k:'pic',id}})}catch(x){bad++;why=x.message||''}}
+  if(!now()?.kind&&now())now().kind='pic';changed();if(at===id)redraw();if(bad&&$('manym'))$('manym').textContent=`${bad} couldn’t be added. ${why}`;
 });
 // A picture dropped or pasted on a question goes straight in
 const card_=e=>e.target.closest?.('.kx')?null:e.target.closest?.('[data-q]');
@@ -1146,7 +1190,7 @@ function pickMedia(p,key,want){
         try{
           let m;
           try{
-            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=c99bbe6952';s.onload=y;s.onerror=n;document.head.append(s)});
+            if(!window.QuizCut)await new Promise((y,n)=>{const s=document.createElement('script');s.src='cut.js?v=ac83b5eefb';s.onload=y;s.onerror=n;document.head.append(s)});
             const blob=await QuizCut(file,k,from,len,p=>say(`Cutting out the piece: ${Math.round(p*100)}%`));say('Adding it…');m={k,id:await upload(blob)};
           }catch(x){
             // A browser that can't cut it: the whole file goes in, and only the piece is played
@@ -1186,7 +1230,7 @@ let saved_=null;try{saved_=JSON.parse(localStorage.getItem(DRAFT))}catch{}
 if(saved_?.z?.rounds&&saved_.base?.rounds){Z=merge(saved_.base,saved_.z,Z);titled=!!saved_.titled;$('title').value=Z.title}
 draw();status('Saved');if(asked.has('new'))history.replaceState(history.state,'',location.pathname+location.hash);if(at==='share')anyway.look();
 if(saved_&&!same(Z,base)){changed();toast('Changes from last time are back.');$('toast').lastElementChild.hidden=true}else unkeep();
-if(asked.get('go'))go(asked.get('go'));
+if(asked.get('go')==='cams')$('mayb')?.scrollIntoView({block:'center'});else if(asked.get('go'))go(asked.get('go'));
 // A new quiz opens ready for its first question to be typed
 else if(asked.has('new')&&!small()&&roundOf()?.kind)go('q/0');
 })();

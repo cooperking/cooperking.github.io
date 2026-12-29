@@ -1,5 +1,5 @@
 # The editor, opened again: two of every kind of question in one round, each showing its right answer, and an answer changed in one leaving the others alone
-# python3 maker/tests/editor.py [first: only the first page]. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures of the screens
+# python3 maker/tests/editor.py [first: only the first page, invited: only whom the owner adds as a quizmaster]. MAILS: the file with the mail. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures of the screens
 import sys,os,subprocess,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
 import engine
@@ -11,6 +11,30 @@ L=json.loads(subprocess.run(['node',os.path.join(os.path.dirname(os.path.abspath
 Q=[{'t':q['t'],'a':q.get('a') or 'x','n':'','p':1,**({'y':q['k'],'x':q['x']} if 'k' in q else {k:q[k] for k in ('y','x') if k in q})} for q in L]+[{'t':'Largest planet?','a':'Jupiter','n':'','p':1,'o':['Mars','Jupiter','Venus']}]
 # What stands in every control of a question, and which are chosen
 STATE="""()=>[...document.querySelectorAll('#main [data-q]')].filter(e=>/q/.test(e.dataset.q)).map(e=>({y:e.querySelector('.y-ked')?1:0,on:[...e.querySelectorAll('input[type=radio],input[type=checkbox]')].map(i=>+i.checked).join(''),text:[...e.querySelectorAll('input:not([type=radio]):not([type=checkbox]):not([type=file]),textarea,select')].map(i=>i.value)}))"""
+# ---- Whoever the owner of the service adds as a quizmaster, through the page, may have cameras in their own quizzes from the moment they come
+def invited(b):
+    OWN=json.load(open('/home/claude/maker-secrets.json'))['owner'];PW=json.load(open('/home/claude/maker-secrets.json'))['password'];MAILS=os.environ.get('MAILS','/home/claude/mails.jsonl');N=time.time_ns();john,sam,nia=[f'{n}{N}@example.com' for n in('owner','sam','nia')]
+    def six(to):
+        for _ in range(60):
+            for l in reversed(open(MAILS,encoding='utf-8').read().splitlines()):
+                m=json.loads(l);c=re.search(r'\b\d{6}\b',m['text'])
+                if m['to']==to and c:return c.group()
+            time.sleep(.2)
+    def signed(who):call('POST','/api/signin',{'email':who});return call('POST','/api/signin',{'email':who,'code':six(who)})[1]['token']
+    may=lambda who:next((p['may'] for p in call('GET','/api/owner/makers',None,OWN)[1] if p['email']==who),'')
+    was=call('GET','/api/owner/mail',None,OWN)[1]['to'];began=call('GET','/api/owner/makers?day',None,OWN)[1]['asks'];tok=signed(john);call('POST','/api/new',{'password':PW},tok);call('POST','/api/owner/mail',{'to':john},OWN);call('POST','/api/owner/makers',{'on':True},OWN)
+    try:
+        code,key=newquiz(title='The owner’s quiz',me='Alex');call('POST','/api/me',{'add':[{'code':code,'key':key}]},tok)
+        x=page(b,'check.html',390,664,signed=False);x.evaluate("t=>localStorage.setItem('quiz-who',t)",tok);x.goto(B+f'edit.html?at=people#{code}-{key}');x.wait_for_selector('#padd');x.fill('#pn','Sam');x.fill('#pe',sam);x.locator('#padd button').click();x.wait_for_function("()=>/on its way/.test(document.getElementById('pm')?.textContent)");t=x.inner_text('#pm');ok('Sam has round' in t and 'said no' not in t,'the owner adds a quizmaster on the page, and hears only that the invitation is on its way',t);ok(may(sam)!='yes','nothing is given before he comes',may(sam))
+        s=signed(sam);call('POST','/api/me',{},s);ok(may(sam)=='yes','he comes, and has the owner’s yes at once',may(sam))
+        # Somebody with a no keeps it, and the owner hears of it
+        n=signed(nia);call('POST','/api/new',{'password':PW},n);call('POST','/api/new',{'quiz':{**SAMPLE,'title':'Nia’s'}},n);i=next(p['id'] for p in call('GET','/api/owner/makers',None,OWN)[1] if p['email']==nia);call('POST','/api/owner/makers',{'id':i,'may':False},OWN);x.fill('#pn','Nia');x.fill('#pe',nia);x.locator('#padd button').click();x.wait_for_function("()=>/Nia/.test(document.getElementById('pm')?.textContent)");t=x.inner_text('#pm')
+        if SHOTS:x.locator('#pm').scroll_into_view_if_needed();x.screenshot(path=f'{SHOTS}/editor-said-no.png')
+        ok('on its way to '+nia in t and t.endswith('You’ve said no to cameras for this person. You can change that on your page.') and x.evaluate('document.documentElement.scrollWidth<=innerWidth'),'one the owner has said no to: the invitation goes, and the page says that the no stays',t);ok(may(nia)=='no','and it does',may(nia))
+        x.goto(B);x.wait_for_selector('#invite summary');x.locator('#invite summary').click();x.fill('#in','Alex');x.fill('#ie',nia);x.locator('#if .solid').click();x.wait_for_function("()=>/on its way/.test(document.getElementById('im').textContent)");t=x.inner_text('#im');ok('You’ve said no to cameras for this person' in t,'the home page says the same when it invites her',t);x.context.close()
+        # From a device where nobody is signed in, the quiz's key alone gives nothing
+        x=page(b,'check.html',390,664,signed=False);x.evaluate("([c,k])=>localStorage.setItem('quiz-maker-mine',JSON.stringify([{code:c,key:k,title:'x'}]))",[code,key]);x.goto(B+f'edit.html?at=people#{code}-{key}');x.wait_for_selector('#padd');x.fill('#pn','Tom');x.fill('#pe',f'tom{N}@example.com');x.locator('#padd button').click();x.wait_for_function("()=>/Tom/.test(document.getElementById('pm')?.textContent)");t=signed(f'tom{N}@example.com');call('POST','/api/new',{'quiz':{**SAMPLE,'title':'Tom’s'}},t);ok(may(f'tom{N}@example.com')!='yes','added by whoever has the quiz’s key and isn’t signed in, nobody is given anything',may(f'tom{N}@example.com'));x.context.close()
+    finally:call('POST','/api/owner/mail',{'to':was},OWN);call('POST','/api/owner/makers',{'on':bool(began)},OWN)
 # ---- The first page: where the quiz stands, and a line for everything that happens
 def first(b):
     Q10=[{'t':f'Question about {w}?','a':w.title(),'n':'','p':1} for w in ('rivers','whales','tins','planets','crows')]
@@ -49,11 +73,12 @@ def first(b):
     c,k=quiz(rounds=[{**r,'q':([{**q,'a':'' if n==2 and i==3 else q['a']} for i,q in enumerate(r['q'])] if n!=3 else [])} for n,r in enumerate(rs(4))],interval=no,prank=no);x=op(c,k,360,640);t=box(x);ok('Not ready yet' in t and 'Round 3, question 4 has no answer' in t and 'has no questions, so it’s left out' in t and 'One thing left' in t,'what is left is listed, and a round with nothing in it isn’t among it',t);pic(x,'left')
     ok('-Interval' in x.evaluate(NAMES) and '-Pretend restart' in x.evaluate(NAMES),'what is off is there, marked as off');x.click('.todo_ button:has-text("question 4")');x.wait_for_timeout(500);ok(x.evaluate("()=>document.activeElement.closest('[data-q]')?.dataset.q")=='q/3','a press goes to the question itself',x.evaluate("()=>document.activeElement.outerHTML.slice(0,90)"))
     x.keyboard.type('Planets');x.wait_for_timeout(900);saved(x);x.click('#all');x.wait_for_timeout(500);ok('question 4' not in box(x) and 'Ready to run' in box(x) and 'left out' in box(x),'and once it is written it is off the list, and the quiz is ready without the empty round',box(x))
-    card=lambda x:(x.goto(B),x.wait_for_selector('#ylist .why',timeout=20000),re.sub(r'\s+',' ',x.inner_text('#ylist article .why >> nth=0')))[2]
-    t=card(x);ok(t=='Ready to run Say when it starts','the card on the home page says the same, and offers the date',t);pic(x,'card')
+    # The words and the link beside them are two boxes with a gap. An engine that reads both out as one text may leave the space out, so each is read by itself, and the gap is measured
+    card=lambda x:(x.goto(B),myquiz(x),[x.inner_text('#ylist [data-q] span'),x.inner_text('#ylist .facts a')])[2]
+    t=card(x);ok(t==['Ready','Say when it starts'],'its line on the home page says the same, and offers the date',t);pic(x,'card')
     # The last thing left is done: it is noticed at the top of the round, and once in the box
     x.goto('about:blank');x.goto(B+f'edit.html?at=rnd00003#{c}-{k}');x.locator('#main [data-pk=screen]').first.click();x.wait_for_selector('#main [data-q]');x.wait_for_timeout(400);e=x.locator('#main [data-q="q/0"]');e.locator('textarea').first.fill('Last one?');ok(not x.locator('#news').is_visible(),'nothing is said too soon');e.locator('[data-k=a]').fill('Yes');x.wait_for_timeout(400);ok(x.locator('#news').is_visible() and x.evaluate('document.scrollingElement.scrollWidth<=innerWidth'),'the last answer is written: the top of the page says that the quiz is ready');pic(x,'became');x.wait_for_timeout(900)
-    x.click('#all');x.wait_for_timeout(400);t=box(x);ok('That’s everything. The quiz is ready.' in t and 'Ready to run' in t and 'Say when it starts' in t,'and so does the box, with the date still to be said',t);pic(x,'box');x.locator('.sets_ button').first.click();x.wait_for_timeout(300);x.click('#all');x.wait_for_timeout(300);ok('That’s everything' not in box(x),'once');t=card(x);ok(t=='Ready to run Say when it starts','and the card is ready too',t);x.context.close()
+    x.click('#all');x.wait_for_timeout(400);t=box(x);ok('That’s everything. The quiz is ready.' in t and 'Ready to run' in t and 'Say when it starts' in t,'and so does the box, with the date still to be said',t);pic(x,'box');x.locator('.sets_ button').first.click();x.wait_for_timeout(300);x.click('#all');x.wait_for_timeout(300);ok('That’s everything' not in box(x),'once');t=card(x);ok(t==['Ready','Say when it starts'],'and its line says so too',t);x.context.close()
     # Nothing written at all: the one way on is the yellow button
     c,k=quiz(rounds=[{**R('rnd00001','',1,[]),'q':[]}],interval=no,prank=no);x=op(c,k,360,640);t=box(x);ok('Nothing written yet' in t and 'left' not in t and x.locator('#stand .solid').all_inner_texts()==['Write round 1'] and 'Choose a ready-made round' in t,'a new quiz: write round 1, or take a ready-made one',t);pic(x,'new');x.click('#stand [data-lib]');x.wait_for_selector('#libbox [data-pack]');ok(True,'ready-made rounds open from there');x.context.close()
     # Somebody else's round
@@ -67,7 +92,10 @@ def first(b):
     # The pretend restart alone brings the interval with it. Nothing is saved by looking
     c,k=quiz(interval=no,prank=no);was=read(c,k);x=op(c,k,1280,800);x.wait_for_timeout(1200);ok(read(c,k)==was,'opening it changes nothing');pic(x,'laptop');x.locator('[data-sw=prank]').check(force=True);x.wait_for_timeout(900);saved(x);z=read(c,k);ok(z['prank']['on'] and z['interval']['on'],'the pretend restart brings the interval it needs',z['interval']);x.context.close()
 with sync_playwright() as pw:
-    b=engine.launch(pw,args=CAMS);first(b)
+    b=engine.launch(pw,args=CAMS)
+    if 'first' not in sys.argv[1:]:invited(b)
+    if 'invited' in sys.argv[1:]:b.close();print('All passed' if not bad else 'FAILED: '+'; '.join(bad));sys.exit(1 if bad else 0)
+    first(b)
     if 'first' in sys.argv[1:]:b.close();print('All passed' if not bad else 'FAILED: '+'; '.join(bad));sys.exit(1 if bad else 0)
     twice=[json.loads(json.dumps(q)) for q in Q for _ in (0,1)]
     code,key=newquiz(title='Every kind',cams=False,rounds=[{**R('rnd00001','Every kind',1,[]),'q':twice[i:i+24]} if not i else {**R(f'rnd{i:05d}',f'Every kind {i}',1,[]),'q':twice[i:i+24]} for i in range(0,len(twice),24)])
@@ -85,6 +113,10 @@ with sync_playwright() as pw:
     # On a phone, whether the marked one can be told from the others without colour
     x=page(b,f'edit.html?at=rnd00001#{code}-{key}',390,844);x.wait_for_selector('#main [data-q]');x.wait_for_timeout(700)
     if SHOTS:x.screenshot(path=f'{SHOTS}/editor-phone.png',full_page=True)
+    # In a quiz for children no team can talk by itself: the tick isn't there, and one that was on goes
+    c3,k3=newquiz(title='Children',cams=True,answers='phones',talk={'team':True});x2=page(b,f'edit.html?at=how#{c3}-{k3}',390,664);x2.wait_for_selector('[data-f=young]',state='attached');x2.wait_for_timeout(500);had=x2.locator('[data-f="talk.team"]').count();x2.locator('[data-f=young]').check(force=True);x2.wait_for_timeout(1500);z=call('GET','/api/quiz?code='+c3,None,k3)[1]['quiz'];ok(had==1 and x2.locator('[data-f="talk.team"]').count()==0 and x2.locator('[data-f=cams]').is_checked() and z.get('young') and not z.get('talk') and 'no team can talk without the others hearing' in x2.inner_text('#main'),'marked as for children, Team talk goes and the cameras stay',had,z.get('talk'))
+    if SHOTS:x2.locator('[data-f=young]').scroll_into_view_if_needed();x2.screenshot(path=f'{SHOTS}/editor-children.png')
+    x2.context.close()
     # An answer that could be given shorter: offered with one press, only while it is being written
     c2,k2=newquiz(title='Grapes',cams=False,how=True,rounds=[R('rnd00001','Food',1,[('Which nut is in marzipan?','Almond')],show='each')]);x=page(b,f'edit.html?at=rnd00001#{c2}-{k2}',390,844);x.wait_for_selector('#main [data-q]');x.wait_for_timeout(500);q=x.locator('#main [data-q="q/1"]');q.locator('textarea').fill('What do Spaniards eat at midnight, one for each chime?');q.locator('[data-k=a]').click();q.locator('[data-k=a]').press_sequentially('Twelve grapes',delay=30);x.wait_for_selector('.also button',timeout=5000);ok(x.locator('.also button').all_inner_texts()==['grapes'],'Twelve grapes: also grapes',x.locator('.also').inner_text());ok(x.locator('.also button').bounding_box()['height']>=44,'on a button large enough')
     if SHOTS:x.screenshot(path=f'{SHOTS}/editor-also.png')

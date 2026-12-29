@@ -63,6 +63,10 @@ with sync_playwright() as pw:
     # ---- The rounds
     seen=[];boxes=0;argued=False;TOM="()=>document.querySelector('.mine')?.innerText||''"
     def answer():
+        # Nobody is passed over whose page hasn't got the question yet
+        t=fay.evaluate("()=>/^\\d+$/.test(document.querySelector('#pips [aria-current]')?.innerText.trim()||'')&&document.querySelector('#priv .say .ask')?.innerText.trim()||''")
+        for x in P.values():
+            if t:until(x,"t=>document.querySelector('#root').innerText.replace(/\\s+/g,' ').includes(t.replace(/\\s+/g,' '))",'the question is on every page: '+t,6000,t)
         for n,x in P.items():
             for i in range(x.locator('#root .af input[data-r]:visible,#sheet .af input[data-r]:visible').count()):
                 f=x.locator('#root .af input[data-r]:visible,#sheet .af input[data-r]:visible').nth(i);w=SAID[n][f.get_attribute('data-r')][int(f.get_attribute('data-q'))]
@@ -117,11 +121,11 @@ with sync_playwright() as pw:
     t=time.localtime(time.time()+864e2);nine=time.mktime((t.tm_year,t.tm_mon,t.tm_mday,9,0,0,0,0,-1))
     place={r['n']:r['p'] for r in winner};WORD={'1':'you won','2':'you came second','3':'you came third','4':'you came fourth','2=':'you came joint second','3=':'you came joint third','1=':'you shared first place'}
     for n,x in P.items():
-        x.context.clock.set_fixed_time(nine);x.goto(B);x.wait_for_selector('#last .l-card',timeout=15000);t=x.inner_text('#last');ok(WORD[place[n]] in t and 'The Marlow Quiz' in t and ('last night' in t or 'yesterday' in t),f'{n}’s home page remembers it',t);shot(x,'home-'+n.split()[-1])
+        x.context.clock.set_fixed_time(nine);x.goto(B);x.wait_for_selector('#last :is(.l-card,.l-line)',timeout=15000);t=x.inner_text('#last');ok(WORD[place[n]] in t and 'The Marlow Quiz' in t and ('last night' in t or 'yesterday' in t),f'{n}’s home page remembers it',t);shot(x,'home-'+n.split()[-1])
         if n=='George':ok('George’s own quiz' in x.inner_text('#yours'),'above the quizzes of his own')
-        x.click('#last .go');x.wait_for_selector('.e-hero');ok(x.locator('.e-rows .you').count()==1 and n in x.inner_text('.e-rows .you') and (place[n].startswith('1') or WORD[place[n]] in x.inner_text('.e-hero')),f'and the results page picks {n} out');shot(x,'results-'+n.split()[-1])
+        x.click('#last :is(.go,.l-line a)');x.wait_for_selector('.e-hero');ok(x.locator('.e-rows .you').count()==1 and n in x.inner_text('.e-rows .you') and (place[n].startswith('1') or WORD[place[n]] in x.inner_text('.e-hero')),f'and the results page picks {n} out');shot(x,'results-'+n.split()[-1])
     # Fay's card, and the next one for the same people
-    fay.context.clock.set_fixed_time(nine);fay.goto(B);fay.wait_for_selector('article.played');fay.wait_for_timeout(600);a=[t.strip() for t in fay.locator('article.played .acts>*:visible').all_inner_texts()];ok(a[:4]==['Make the next one for the same people','See the results','Play it again','Send everyone the results'],'on Fay’s card the next quiz comes first',a);shot(fay,'home-fay')
+    fay.context.clock.set_fixed_time(nine);fay.goto(B);myquiz(fay);fay.wait_for_selector('article.played .acts');fay.wait_for_timeout(600);a=[t.strip() for t in fay.locator('article.played .acts>*:visible').all_inner_texts()];ok(a[:4]==['Make the next one for the same people','See the results','Play it again','Send everyone the results'],'on Fay’s card the next quiz comes first',a);shot(fay,'home-fay')
     fay.context.grant_permissions(['clipboard-read','clipboard-write']);fay.click('[data-share]');fay.wait_for_timeout(400);ok(g['id'] in fay.evaluate('()=>navigator.clipboard.readText()'),'one press has the results ready to send')
     fay.click('[data-next]');fay.wait_for_selector('#making',state='visible');fay.wait_for_selector('#plans [data-plan]');fay.wait_for_timeout(700);fay.locator('#plans [data-plan]').first.click();ok(fay.input_value('#mt')=='The Marlow Quiz 2' and fay.locator('#mw').is_visible(),'it has a name already, and asks for a date',fay.input_value('#mt'));shot(fay,'next')
     fay.fill('#mw',time.strftime('%Y-%m-%dT20:00',time.localtime(nine+7*86400)));fay.click('#mf .solid');fay.wait_for_url('**/edit.html*');new=re.search(r'#([A-Z]{5})',fay.url).group(1)

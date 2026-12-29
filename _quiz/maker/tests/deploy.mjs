@@ -16,11 +16,11 @@ const say = [];let failed = 0;
 const ok = (v, t) => { if (!v) { failed++; say.push('   FAILED: ' + t); } };
 const same = (a, b, t) => ok(JSON.stringify(a) === JSON.stringify(b), `${t}: ${JSON.stringify(a)} should be ${JSON.stringify(b)}`);
 
-// ---- Stand-ins for the video service and the mailer. lost: the mailer sends nothing. asked: every request. slow: how long the next answers take. odd: answers in place of the usual ones
+// ---- Stand-ins for the video service and the mailer. lost: the mailer sends nothing. As a word it is what Cloudflare would have said to it. asked: every request. slow: how long the next answers take. odd: answers in place of the usual ones
 const asked = [], mails = [];let count = 0, slow = [], odd = [], lost = false;
 const side = http.createServer(async (q, a) => {
   let t = ''; for await (const c of q) t += c; const b = t ? JSON.parse(t) : null, answer = (o, s = 200) => { a.writeHead(s, { 'content-type': 'application/json' }); a.end(JSON.stringify(o)); };
-  if (q.url === '/mail') { if (lost) return answer({ ok: false }); mails.push(b); return answer({ ok: true }); }
+  if (q.url === '/mail') { if (lost) return answer({ ok: false, ...(lost === true ? {} : { error: lost }) }); mails.push(b); return answer({ ok: true }); }
   asked.push({ m: q.method, p: q.url, b, auth: q.headers.authorization, type: q.headers['content-type'] }); const wait = slow.shift(); if (wait) await nap(wait); const o = odd.shift(); if (o) return answer(o);
   if (/sessions\/new$/.test(q.url)) return answer({ sessionId: 's' + ++count });
   if (/tracks\/new$/.test(q.url)) return b.tracks[0].location === 'local' ? answer({ requiresImmediateRenegotiation: false, sessionDescription: { type: 'answer', sdp: 'answer' }, tracks: b.tracks }) : answer({ requiresImmediateRenegotiation: true, sessionDescription: { type: 'offer', sdp: 'offer' }, tracks: b.tracks.map((x, i) => ({ sessionId: x.sessionId, trackName: x.trackName, mid: String(i) })) });
@@ -35,14 +35,15 @@ const top = fs.mkdtempSync(path.join(os.tmpdir(), 'quiz-deploy-')), dir = top + 
 fs.symlinkSync(fs.realpathSync(KIT + '/wm/node_modules'), dir + '/node_modules');
 fs.writeFileSync(dir + '/.dev.vars', `REALTIME_APP_ID=app\nREALTIME_APP_SECRET=secret\nREALTIME_BASE=http://localhost:${side.address().port}\nMAILER_URL=http://localhost:${side.address().port}/mail\nMAILER_KEY=x\n`);
 const stop = async () => { if (!run) return; const p = run; run = null; await new Promise(r => { p.once('exit', r); process.kill(-p.pid, 'SIGTERM'); }); await nap(500); };
-// clock: with a clock that can be moved (clocked.js)
-async function start(file, clock) {
+// clock: with a clock that can be moved (clocked.js). bare: with what wrangler itself has for emails, and not the stand-in (posted.js). A version from before Email Sending has the stand-in's address
+async function start(file, clock, bare) {
   // The files beside the service go with it, and the pages' own files one folder up
   await stop(); const from = beside(file); for (const f of fs.readdirSync(dir)) if (/\.js$/.test(f)) fs.rmSync(dir + '/' + f); fs.rmSync(top + '/site', { recursive: true, force: true }); fs.cpSync(path.join(from, '../site'), top + '/site', { recursive: true });
   for (const f of fs.readdirSync(from)) if (/\.js$/.test(f)) fs.copyFileSync(path.join(from, f), dir + '/' + f); fs.copyFileSync(file, dir + '/worker.js'); const has = / Purse\b/.test(fs.readFileSync(file, 'utf8'));
   // A version from before Play with friends has the settings of its time
-  fs.writeFileSync(dir + '/wrangler.toml', fs.readFileSync(path.join(beside(file), 'wrangler.toml'), 'utf8').split(/\n(?=\[\[)/).filter(p => has || !/PURSE|ROOM|"v2"/.test(p)).join('\n').replace('main = "worker.js"', m => clock ? 'main = "../tests/clocked.js"' : m)); if (clock) { fs.mkdirSync(top + '/tests', { recursive: true }); fs.copyFileSync(path.join(HERE, 'clocked.js'), top + '/tests/clocked.js'); }
-  run = spawn(dir + '/node_modules/.bin/wrangler', ['dev', '--port', String(PORT), '--inspector-port', String(PORT + 1100), '--local'], { cwd: dir, detached: true, stdio: 'ignore', env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+  const entry = clock ? 'clocked.js' : !bare && fs.existsSync(dir + '/mail.js') && /EMAIL/.test(fs.readFileSync(dir + '/mail.js', 'utf8')) ? 'posted.js' : '';
+  fs.writeFileSync(dir + '/wrangler.toml', fs.readFileSync(path.join(beside(file), 'wrangler.toml'), 'utf8').split(/\n(?=\[\[)/).filter(p => has || !/PURSE|ROOM|"v2"/.test(p)).join('\n').replace('main = "worker.js"', m => entry ? `main = "../tests/${entry}"` : m)); if (entry) { fs.mkdirSync(top + '/tests', { recursive: true }); for (const f of [entry, 'mailbox.js']) fs.copyFileSync(path.join(HERE, f), top + '/tests/' + f); }
+  run = spawn(dir + '/node_modules/.bin/wrangler', ['dev', '--port', String(PORT), '--inspector-port', String(PORT + 1100), '--local'], { cwd: dir, detached: true, stdio: ['ignore', ...Array(2).fill(fs.openSync(top + '/service.log', 'a'))], env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
   for (let n = 0; n < 200; n++) { await nap(200); if (await fetch(API).then(r => r.ok, () => false)) return; } throw new Error('the service didn’t start');
 }
 for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, () => process.exit(1));
@@ -139,6 +140,16 @@ const TESTS = {
     await at(170); same(await list(amy), [used.code], 'half a year later'); await at(300); same(await has(used), ALL, 'opened after ten months'); await at(364); same(await has(seen), ALL, 'nearly a year later: one that nobody has opened meanwhile has everything'); same(await list(await enter('lee@example.com')), [seen.code], 'and an address that was last used the day after has its list');
     for (const d of [367, 368.2, 369.4, 370.6]) await at(d); same((await call('GET', '/api/quiz?code=' + left.code, undefined, left.key))[1].quiz.rounds.length, 3, 'when the year is over the quiz is still there'); same(await has(left), NONE, 'and nothing of what people did in it'); same([await has(used), await has(seen)], [ALL, ALL], 'those that were opened have everything'); same(await list(await enter('kim@example.com')), [], 'an address that nobody used has gone with its list'); same(await list(await enter('lee@example.com')), [seen.code], 'one that was used hasn’t');
   },
+  async 'tries at signing in and at the password: what the version before counted goes on'() {
+    if (!OLD) return say.push('   skipped: QUIZ_OLD isn’t given');
+    // They are counted by the hour of the clock, so this doesn't begin just before the next
+    { const left = 36e5 - Date.now() % 36e5; if (left < 9e4) await nap(left + 1000); }
+    // From two homes of their own, so that what comes after this isn't kept waiting
+    const from = (ip, p, b) => fetch(API + p, { method: 'POST', headers: { 'cf-connecting-ip': ip }, body: JSON.stringify(b) }).then(async r => [r.status, (await r.json()).error || '']), A = '203.0.113.7', B = '2001:db8:12:34:5:6:7:8', code = async (email, ip = A) => (await from(ip, '/api/signin', { email }))[0], word = async (ip = A) => (await from(ip, '/api/new', { password: 'not-the-one', quiz: { title: 'x', rounds: [] } }))[1], times = async (n, f) => { const l = []; for (let i = 0; i < n; i++) l.push(await f()); return l; };
+    await start(OLD); same([await times(6, () => code('dan@example.com')), await times(6, () => code('ivy@example.com', B)), await times(11, word), await times(11, () => word(B))], [[200, 200, 200, 200, 200, 429], [200, 200, 200, 200, 200, 429], [...Array(10).fill('password'), 'wait'], [...Array(10).fill('password'), 'wait']], 'five codes and ten passwords from each home, with the version before');
+    const no = async when => same([await code('dan@example.com'), await code('ivy@example.com', B), await word(), await word(B)], [429, 429, 'wait', 'wait'], when); await start(NEW); await no('the version after gives no more'); same([await code('dan@example.com', '198.51.100.9'), await word('198.51.100.9')], [200, 'password'], 'and another home has its own'); await start(NEW); await no('nor after a restart');
+    const all = await Promise.all(Array.from({ length: 12 }, () => code('fay@example.com', '198.51.100.10'))); same([all.filter(x => x === 200).length, all.filter(x => x === 429).length], [5, 7], 'twelve at once are counted one by one');
+  },
   async 'invitations: the link goes to the address only'() {
     await start(NEW); const page = 'https://cooperking.github.io/quizzes/quizmasters.html', enter = async email => { await call('POST', '/api/signin', { email }); return (await call('POST', '/api/signin', { email, code: code6() }))[1].token; }, who = async invite => { const [s, o] = await call('POST', '/api/signin', { invite }); return o.token ? (await call('GET', '/api/me', undefined, o.token))[1] : s; };
     // The addresses that anything in an answer signs in as, as an invitation or as a sign-in
@@ -150,12 +161,39 @@ const TESTS = {
     const [, l] = await call('POST', '/api/invite', { page }, alex); same((await who(invited(l.link))).email, '', 'a link for no address'); same((await call('POST', '/api/invite', { page, email: 'sam@example.com' }))[0], 403, 'somebody who isn’t signed in'); same((await call('GET', '/api/me', undefined, sam))[1].email, 'sam@example.com', 'whoever was signed in still is');
     await call('POST', '/api/masters?code=' + code, { op: 'add', n: 'Kit', email: 'kit@example.com', page }, key); same(mails.at(-1).to, 'kit@example.com', 'the email to a new quizmaster'); same((await who(invited(mails.at(-1).text))).email, 'kit@example.com', 'signs them in');
   },
+  async 'whether emails go: the service itself says so'() {
+    const own = top + '/mail.js', sum = createHash('sha256').update('owner:for-this-test').digest('hex'); fs.writeFileSync(own, fs.readFileSync(NEW, 'utf8').replace(/const OWNER = '[0-9a-f]{64}'/, `const OWNER = '${sum}'`)); await start(own); let ip = 0;
+    const code = async n => { const l = []; for (let i = 0; i < n; i++) { const r = await fetch(API + '/api/signin', { method: 'POST', headers: { 'cf-connecting-ip': '198.51.100.' + ++ip }, body: JSON.stringify({ email: `new${ip}@example.com` }) }), o = await r.json(); l.push(o.day ? 'day' : o.error || r.status); } return l.every(x => x === l[0]) ? l[0] : l; }, owner = async () => (await call('GET', '/api/owner/mail', undefined, 'for-this-test'))[1];
+    try {
+      lost = 'E_RECIPIENT_SUPPRESSED'; same([await code(4), (await owner()).mail], ['mail', true], 'addresses that take none: nothing is said of it'); lost = 'E_DAILY_LIMIT_EXCEEDED'; same([await code(1), (await owner()).mail], ['day', true], 'a day that is full: the words for that'); lost = 'E_SENDER_DOMAIN_NOT_AVAILABLE'; const at = Date.now(); same(await code(3), 'mail', 'then none can go'); const r = await fetch(API + '/api/well'); same([r.status, await r.text()], [200, '{"mail":false}'], 'anybody hears no, and nothing else'); const o = await owner(); same([o.mail, o.since >= at - 1000 && o.since <= Date.now()], [false, true], 'and the owner since when'); lost = false; same([await code(1), (await owner()).mail, (await owner()).since], [200, true, 0], 'with the next that goes it is over');
+      const m = mails.at(-1); same([m.from, m.name, m.replyTo], ['hello@griffquiz.com', 'Griffquiz', 'hello@griffquiz.com'], 'who it is from, and where an answer goes');
+    } finally { lost = false; }
+  },
+  async 'an invitation from the owner gives the yes, on the service itself'() {
+    const own = top + '/ours.js', page = 'https://griffquiz.com/', KEY = 'for-this-test', sum = createHash('sha256').update('owner:' + KEY).digest('hex'); fs.writeFileSync(own, fs.readFileSync(NEW, 'utf8').replace(/const OWNER = '[0-9a-f]{64}'/, `const OWNER = '${sum}'`)); await start(own);
+    const enter = async email => { await call('POST', '/api/signin', { email }); return (await call('POST', '/api/signin', { email, code: code6() }))[1].token; }, open = async invite => (await call('POST', '/api/signin', { invite }))[1].token, may = async t => (await call('GET', '/api/me', undefined, t))[1].may;
+    const [, first] = await call('POST', '/api/owner/makers', { on: true }, KEY); ok(first.asks, 'somebody new has to ask'); await call('POST', '/api/owner/mail', { to: 'john@example.com' }, KEY); const john = await enter('john@example.com'), [code, key] = make(); await call('POST', '/api/me', { add: [{ code, key }] }, john);
+    await call('POST', '/api/invite', { page, email: 'ann@example.com' }, john); const ann = await open(invited(mails.at(-1).text)); same(await may(ann), 'yes', 'whoever the owner invites'); await call('POST', '/api/invite', { page, email: 'bob@example.com' }, ann); same(await may(await open(invited(mails.at(-1).text))), 'no', 'whoever they invite');
+    await call('POST', '/api/masters?code=' + code, { op: 'add', n: 'Sue', email: 'sue@example.com', page, who: john }, key); same(await may(await open(invited(mails.at(-1).text))), 'yes', 'a quizmaster whom the owner adds'); same((await call('GET', '/api/owner/makers', undefined, KEY))[1].filter(x => x.may === 'yes').map(x => x.email).filter(x => /ann|bob|sue/.test(x)).sort(), ['ann@example.com', 'sue@example.com'], 'both are on the owner’s page');
+    // What comes after this has a service where nobody has to ask
+    await call('POST', '/api/owner/makers', { on: false }, KEY); await call('POST', '/api/owner/mail', { to: '' }, KEY);
+  },
+  async 'an email as the binding takes it, and nothing goes anywhere else'() {
+    // Without the stand-in: wrangler's own, for EMAIL as it is in wrangler.toml. It says in the log what it was given, and where it has put the text
+    const n = mails.length; await start(NEW, false, true); same((await call('POST', '/api/signin', { email: 'zoe@example.com' }))[0], 200, 'a code'); let m; for (let i = 0; i < 50 && !m; i++) { await nap(100); m = /From: (.*)\nTo: (.*)\nSubject: Your quiz code: (\d{6})\n+Text: (\S+)/.exec(fs.readFileSync(top + '/service.log', 'utf8').replace(/\x1b\[\d+m/g, '')); }
+    ok(m, 'the binding took it: ' + fs.readFileSync(top + '/service.log', 'utf8').slice(-600)); same([m[1], m[2], fs.readFileSync(m[4], 'utf8').includes(`is ${m[3]}.`), mails.length], ['"Griffquiz" <hello@griffquiz.com>', 'zoe@example.com', true, n], 'who it is from and for'); same(!!(await call('POST', '/api/signin', { email: 'zoe@example.com', code: m[3] }))[1].token, true, 'the code signs in');
+  },
   async 'a quiz sent to a television from another connection: it gets on the call'() {
     await start(NEW); const [code, key] = make(), h = await control(code, key), PHONE = '198.51.100.4', TV = '203.0.113.7', mari = screen(code, PHONE, 1); await mari.open; mari.hello = await mari.until(m => 'frame' in m, 'first screen'); mari.send({ in: { place: mari.hello.place, on: 1 } }); mari.send({ name: 'Mari' });
     // The television waits with its letters, and somebody else's in another home has the code alone
     const w = new WebSocket(`ws://localhost:${PORT}/live/screen?r=abc123`, { headers: { 'cf-connecting-ip': TV } }), got = []; w.onmessage = e => got.push(JSON.parse(e.data)); for (let i = 0; i < 100 && !got.length; i++) await nap(50); const letters = got[0]?.screen; ok(letters, 'the letters'); let tv = await telly(code); same(tv.call.error, 'name', 'before it was sent there'); tv.close();
     const r = await fetch(API + '/api/screen', { method: 'POST', headers: { 'cf-connecting-ip': PHONE }, body: JSON.stringify({ code: letters, quiz: code, by: 'Mari' }) }); same(await r.json(), { ok: true, room: 'abc123' }, 'what the phone is told'); await nap(300); same(got.at(-1).show, code, 'the television is told which quiz'); tv = await telly(code); same(tv.call.ok, true, 'and it is on the call');
     const other = screen(code, '192.0.2.9', 1); await other.open; other.hello = await other.until(m => 'frame' in m, 'first screen'); other.send({ in: { place: other.hello.place, on: 1, tv: 1 } }); same((await other.ask('join', { name: 'TV', tv: true })).error, 'name', 'and no other'); for (const x of [h, mari, tv, other, w]) x.close();
+  },
+  async 'a quiz sent to a television elsewhere while the version changes: it waits for a yes at worst, and never gets on unasked'() {
+    if (!OLD) return say.push('   skipped: QUIZ_OLD isn’t given');
+    const PHONE = '198.51.100.4', TV = '203.0.113.7', letters_ = async () => { const w = new WebSocket(`ws://localhost:${PORT}/live/screen?r=abc123`, { headers: { 'cf-connecting-ip': TV } }), got = []; w.onmessage = e => got.push(JSON.parse(e.data)); for (let i = 0; i < 100 && !got.length; i++) await nap(50); return got[0]?.screen; }, sends = async (code, by) => (await fetch(API + '/api/screen', { method: 'POST', headers: { 'cf-connecting-ip': PHONE }, body: JSON.stringify({ code: await letters_(), quiz: code, by }) }).then(r => r.json())).ok, comes = async code => { const m = screen(code, PHONE, 1); await m.open; m.hello = await m.until(m => 'frame' in m, 'first screen'); m.send({ in: { place: m.hello.place, on: 1 } }); m.send({ name: 'Mari' }); await nap(100); const tv = await telly(code), o = tv.call.ok || tv.call.error; tv.close(); m.close(); return o; };
+    await start(OLD); const [one] = make(), [two] = make(), [three] = make(); same([await sends(one, 'Mari'), await comes(two)], [true, 'name'], 'with the version before'); await start(NEW); same([await comes(one), await comes(two)], [true, 'name'], 'one that was sent there before is known after, and no other'); same([await sends(three, 'Mari'), await comes(three)], [true, true], 'and so is one that is sent after'); const [four] = make(); same(await sends(four, 'Mari'), true, 'sent, and the version before is put back until the television comes'); await start(OLD); same([await comes(four), await comes(three)], ['name', true], 'it waits for a yes, and one that had come already doesn’t'); await start(NEW); same(await comes(four), true, 'and is known when the new one is there again');
   },
   async 'what the owner turns off: a quiz under way hears of it at once'() {
     // The service with an owner's key that is only for this test
@@ -240,6 +278,8 @@ const TESTS = {
   },
   async 'one home: ten people can sign in, twice each, and look up the quiz'() {
     if (!run || !OLD) await start(NEW);
+    // They are known already: somebody has asked each of them to write a round. Of new ones there are five a day from one home
+    const [c, key] = make(); for (let k = 0; k < 10; k++) await call('POST', '/api/masters?code=' + c, { op: 'add', n: 'P' + k, email: `p${k}@example.com` }, key);
     const l = []; for (let k = 0; k < 20; k++) l.push((await call('POST', '/api/signin', { email: `p${k % 10}@example.com` }))[0]); same(l.filter(s => s !== 200).length, 0, 'codes refused');
     const e = await Promise.all(Array.from({ length: 30 }, () => call('GET', '/api/exists?code=BABAB'))); same(e.filter(([s]) => s !== 200).length, 0, 'look-ups refused');
   },
@@ -247,7 +287,7 @@ const TESTS = {
     const text = fs.readFileSync(NEW, 'utf8').replace(/'\.\/([\w-]+)\.js'/g, (m, n) => `'${new URL(`../worker/${n}.js`, import.meta.url)}'`).replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }'), { Desk } = await import('data:text/javascript;base64,' + Buffer.from(text).toString('base64'));
     const now = Date.now(), hour = Math.floor(now / 36e5), m = new Map(Object.entries({ password: 1, 'quiz:ABABA': {}, 'user:a@b.c': {}, 'user:link:ABABA:sam123': { quizzes: [1] }, 'user:link:abcdefghijkl': {}, 'user:link:livelivelive': {}, 'user:link:waitwaitwait': {}, 'in:1': { email: 'link:livelivelive', until: now + 1e6 }, 'in:2': { email: 'link:ABABA:sam123', until: now - 1 },
       'inv:1': { who: 'link:waitwaitwait', left: 2, until: now + 1e6 }, 'inv:2': { who: 'x', left: 0, until: now + 1e6 }, 'try:1': { at: now - 1e6, n: 1 }, 'try:2': { at: now, n: 1 }, 'n:1': { hour: hour - 1, n: 1 }, 'n:2': { hour, n: 1 }, 'mail:1': { until: now - 1 }, 'mail:2': { until: now + 1e5 } })); let alarm = 0;
-    await new Desk({ storage: { async list({ prefix }) { return new Map([...m].filter(([k]) => k.startsWith(prefix))); }, async get(k) { return Array.isArray(k) ? new Map(k.filter(x => m.has(x)).map(x => [x, m.get(x)])) : m.get(k); }, async put(l) { for (const [k, v] of Object.entries(l)) m.set(k, v); }, async delete(k) { for (const x of [k].flat()) m.delete(x); }, async getAlarm() { return null; }, async setAlarm(t) { alarm = t; } } }, {}).alarm();
+    await new Desk({ storage: { async list({ prefix }) { return new Map([...m].filter(([k]) => k.startsWith(prefix))); }, async get(k) { return Array.isArray(k) ? new Map(k.filter(x => m.has(x)).map(x => [x, m.get(x)])) : m.get(k); }, async put(l) { for (const [k, v] of Object.entries(l)) m.set(k, v); }, async delete(k) { for (const x of [k].flat()) m.delete(x); }, async getAlarm() { return null; }, async setAlarm(t) { alarm = t; } } }, { QUIZ: { idFromName: n => n, get: () => ({ begins: async () => {} }) } }).alarm();
     same([...m.keys()], ['password', 'quiz:ABABA', 'user:a@b.c', 'user:link:ABABA:sam123', 'user:link:livelivelive', 'user:link:waitwaitwait', 'in:1', 'inv:1', 'try:2', 'n:2', 'mail:2'], 'what is left'); ok(alarm > now + 8e7, 'the next clean-up');
   },
   async 'cameras: what is sent out is counted, new calls and pictures stop near the end of the month’s share, then all of it, and the quiz goes on'() {

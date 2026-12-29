@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c99bbe6952'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='ac83b5eefb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c99bbe6952'));
+if(q===l.search)l.replace(to('ac83b5eefb'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Themes, pictures and the players' screens. Screens are drawn here from plain data, with every word escaped
@@ -557,12 +557,13 @@ function shrink(e,over,min){
 // A kind's own part of the screen. It is given the space there really is as --room, its height, and sizes for its lettering,
 // which come down together until everything is in. What still doesn't fit is drawn smaller, or scrolls on a phone
 // Where an answer doesn't fit on a phone, upright or on its side, the rows above it, the line about who got it and the note give it their room first (crowd)
-function roomy(q,tv,crowd){
+// On a television the line that says who is up stands beside the question where there is no room under it (beside): without it nobody knows whom the question is about
+function roomy(q,tv,crowd,beside){
   const h=$1('h2',q),qt=$1('.qt',q),kb=$1('.kpart',q),kf=$1('.kf',q),phone=!tv&&innerWidth<=700,set=(e,n,v)=>e.style.setProperty(n,v),wide=()=>h.scrollWidth>h.clientWidth+1;
   q.classList.remove('spill','rolls','light','near','aside');kf.classList.remove('scaled');kf.style.transform=kf.style.width=h.style.width='';set(q,'--k',1);
-  const H=q.clientHeight,fig=$1('figure,#spot',q),aside=!fig&&H<340&&q.clientWidth>H*2.2&&!!$1('li,img,svg,.y-pass,.y-letters,.y-bones',kf)&&!$1('.y-wall.y-pics',kf);q.classList.toggle('aside',aside);const stacked=fig&&qt.offsetTop>fig.offsetTop+20,part=H*(stacked?.3:aside?1:$1('.y-lies',kf)&&!q.closest('.unfolds')?phone?.2:.27:.42),px=parseFloat(getComputedStyle(h).fontSize)||30,least=Math.min(1,(tv?24:18)/px);
+  const H=q.clientHeight,fig=$1('figure,#spot',q),aside=beside||!phone&&!fig&&H<340&&q.clientWidth>H*2.2&&!!$1('li,img,svg,.y-pass,.y-letters,.y-bones',kf)&&!$1('.y-wall.y-pics',kf);q.classList.toggle('aside',aside);const stacked=fig&&qt.offsetTop>fig.offsetTop+20,part=H*(stacked?.3:aside?1:$1('.y-lies',kf)&&!q.closest('.unfolds')?phone?.2:.27:.42),px=parseFloat(getComputedStyle(h).fontSize)||30,least=Math.min(1,(tv?24:18)/px);
   for(let k=1;k>least&&(qt.offsetHeight>part||wide());){k=Math.max(least,k*.93);set(q,'--k',k.toFixed(3))}
-  const W=kb.clientWidth,R=kb.clientHeight;if(!W||R<20){q.classList.add('spill');return}
+  const W=kb.clientWidth,R=kb.clientHeight;const moved=()=>tv&&!fig&&!aside&&!!$1('.y-up',kf);if(!W||R<20){if(W&&moved())return roomy(q,tv,crowd,true);q.classList.add('spill');return}
   const u=Math.min(W*(fig&&!stacked?.16:.1),R*.3,150),low=tv?22:16,over=()=>kf.scrollHeight>R+1||kf.scrollWidth>W+1;
   // Words that would have to be broken, or letters of one word on two lines
   const tight=()=>[...kf.querySelectorAll('li,li>span,p,b')].some(e=>e.clientWidth>9&&e.scrollWidth>e.clientWidth+1)||[...kf.querySelectorAll('li>span')].some(e=>e.firstChild?.nodeType===3&&e.clientWidth>9&&wider(e.firstChild,e))||[...kf.querySelectorAll('.y-word')].some(e=>e.firstElementChild&&e.offsetHeight>e.firstElementChild.offsetHeight*1.5);
@@ -586,6 +587,7 @@ function roomy(q,tv,crowd){
     return snug();
   }
   if((phone||!tv&&innerHeight<=480)&&!crowd&&q.classList.contains('given')){document.body.classList.add('crowd');return roomy(q,tv,true)}
+  if(moved())return roomy(q,tv,crowd,true);
   snug();if(phone){q.classList.add('rolls');return}
   let z=1;kf.classList.add('scaled');do{z*=.95;kf.style.width=W/z+'px'}while(z>.4&&kf.scrollHeight*z>R);
   if(!tv&&z<.8){kf.classList.remove('scaled');kf.style.width='';q.classList.add('rolls');return}
@@ -707,6 +709,33 @@ if(document.head)setInterval(()=>{
   if(q&&q.textContent!==j.q){q.textContent=j.q;again_(q)}if(a&&a.textContent!==j.a){a.textContent=j.a;if(j.a)again_(a)}
 },500);
 const again_=e=>{e.classList.remove('new');e.offsetWidth;e.classList.add('new')};
+// ---- A press. It counts for the button that it went down on, also where the words on that button are written again before it is let go: some browsers send no click then. Not where the page shows something else by then
+// A button that is drawn again meanwhile is pressed too, on a page that says what it shows (QZ.where), if it is there once and the same in everything: its data, its words, what is beside it and what the page shows
+if(document.createElement){
+  const PRESSED='button,a[href],summary',own=e=>[e.id,Object.entries(e.dataset).filter(([k])=>k!=='h').sort()];
+  const same=b=>{const l=[b.tagName,b.getAttribute('aria-label'),b.getAttribute('aria-pressed'),b.textContent,b.parentElement?.textContent,QZ.where()];for(let e=b;e&&e!==document.body;e=e.parentElement)l.push(own(e));return JSON.stringify(l)};
+  const at=(b,x,y)=>b.contains(document.elementFromPoint(x,y)),middle=b=>{const r=b.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+  // down: the button that is held. sent: when this last made up for a press. A click that comes for the same press after all is dropped, whichever button it lands on
+  let down=null,sent=null;
+  const up=(d,x,y)=>{
+    if(d.e.defaultPrevented||Math.hypot(x-d.x,y-d.y)>10)return;let b=d.b;
+    if(b.isConnected){if(d.touch||d.where!==QZ.where?.()||!at(b,x,y))return}
+    else{if(!d.same||Date.now()-d.at>1500)return;const l=[...document.querySelectorAll(PRESSED)].filter(e=>e.tagName===b.tagName&&same(e)===d.same);if(l.length!==1||!at(l[0],...middle(l[0])))return;b=l[0]}
+    if(b.matches(':disabled'))return;sent={at:Date.now()};b.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,composed:true,view:window,detail:1,clientX:x,clientY:y}));
+  };
+  addEventListener('pointerdown',e=>{
+    sent=down=null;const b=e.target.closest?.(PRESSED);if(!b||!e.isPrimary||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||b.matches(':disabled'))return;
+    down={b,e,x:e.clientX,y:e.clientY,at:Date.now(),touch:e.pointerType==='touch',where:QZ.where?.(),same:QZ.where?same(b):''};
+  },true);
+  for(const k of ['pointercancel','dragstart'])addEventListener(k,()=>{down=null},true);
+  // The click, where there is one, comes straight after a mouse is let go. After a finger it can take a moment, and only a button that was drawn again is made up for
+  addEventListener('mouseup',e=>{const d=down;if(d&&!d.touch&&!e.button)setTimeout(()=>{if(down===d){down=null;up(d,e.clientX,e.clientY)}})},true);
+  addEventListener('pointerup',e=>{const d=down;if(d?.touch&&e.isPrimary)setTimeout(()=>{if(down===d){down=null;up(d,e.clientX,e.clientY)}},350)},true);
+  addEventListener('click',e=>{
+    if(e.isTrusted&&e.detail&&sent&&Date.now()-sent.at<700){sent=null;e.stopImmediatePropagation();e.preventDefault();return}
+    if(e.isTrusted||down?.b.contains(e.target))down=null;
+  },true);
+}
 // Things on the holding page pop when they're touched, and come round again
 document.addEventListener('pointerdown',e=>{
   const i=e.target.closest?.('#hold .toys i');if(!i||i.classList.contains('pop'))return;

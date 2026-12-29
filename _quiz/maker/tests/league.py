@@ -10,7 +10,10 @@ def first(x):x.goto(B+'solo.html');x.wait_for_selector('.a-more');x.wait_for_tim
 def today(x):first(x);x.click('[data-go="play=today"]')
 def named(x,name,who=''):
     "The name of whoever starts, and then an invitation: for one person, or the link for several. Gives the message"
-    x.fill('.a-dlg input',name);x.click('.a-dlg [type=submit]');x.wait_for_selector('.a-dlg [data-all]');return invite(x,who)
+    x.fill('.a-dlg input',name);x.click('.a-dlg [type=submit]')
+    try:x.wait_for_selector('.a-dlg [data-all]')
+    except Exception:print('   stopped: the box says',' '.join(x.inner_text('.a-dlg').split())[:300] if x.locator('.a-dlg').count() else 'nothing, as it has gone',flush=True);raise
+    return invite(x,who)
 def invite(x,who):
     if who:x.fill('.a-dlg input',who);x.click('.a-dlg [type=submit]')
     else:x.click('.a-dlg [data-all]')
@@ -28,7 +31,7 @@ def week(b):
     t=begin(d,'Dawn','Gill');print('  ',t);ok(f'I got {s} out of 10' in t,'the message has the score on the screen');ok('Just you so far' in d.inner_text('.l-fam'),'and then it waits for them')
     join(g,t.split()[-1],'Gill');g.wait_for_selector('.s-play h2');ok('1 of 10' in g.inner_text('.s-all'),'the link, a name, the first question');z=play(g,(1,));g.wait_for_selector('.l-day');shot(g,'league-2-gill')
     p=g.locator('.l-day li strong').all_inner_texts();ok(sorted(p)==sorted([s,z]),f'both scores, as each saw their own: {p}');ok(g.locator('.l-caught').count()>0 and 'Dawn' in g.locator('.l-caught').first.inner_text(),'which question caught whom')
-    g.click('.s-acts .solid');g.wait_for_timeout(300);t=g.evaluate('navigator.clipboard.readText()');print('  ',t);ok(f': {z} out of 10' in t and '#' not in t and 'solo' not in t and 'Gill' not in t and 'Dawn' not in t and len(t)<230 and not any(a in t for a in g.locator('.s-la').all_inner_texts() if len(a)>3),'a score to paste in the family chat, with the link and no answers')
+    g.locator('.s-acts button',has_text='Share your score').click();g.wait_for_timeout(300);t=g.evaluate('navigator.clipboard.readText()');print('  ',t);ok(f': {z} out of 10' in t and '#' not in t and 'solo' not in t and 'Gill' not in t and 'Dawn' not in t and len(t)<230 and not any(a in t for a in g.locator('.s-la').all_inner_texts() if len(a)>3),'a score to paste in the family chat, with the link and no answers')
     when([d,g],'2026-12-28T19:00:00');t=door(d);ok('Gill' in t and s in t and 'Gill' not in d.inner_text('.door.own'),'after playing, the family’s place says how they did: '+t.replace('\n',' '));d.click('#family .solid');d.wait_for_selector('.l-day button');shot(d,'league-3-dawn');d.locator('[data-l=say]').first.click();d.wait_for_selector('.l-says');shot(d,'league-3-say');n=d.locator('.l-says [data-k]').count();d.click('.l-says [data-k]');d.wait_for_selector('.l-day .l-said');ok(n>3 and not d.locator('[data-l=say]').count(),'something to say, from a list, and once')
     sums={'Dawn':[NUM(s)],'Gill':[NUM(z)]}
     for day in range(29,35):
@@ -179,7 +182,7 @@ def aloud(b):
     x.evaluate('said.length=0');x.locator('.s-a button').first.click();x.wait_for_selector('.s-band');x.wait_for_timeout(200);ok(x.evaluate('said.length')>0,'then how it went');x.evaluate('said.length=0');x.click('[data-a=next]');x.wait_for_timeout(1300);ok(x.evaluate('said.length')>1,'and the next question by itself');x.goto('about:blank');x.goto(B+'solo.html#play=today');x.wait_for_selector('.s-play h2');ok(not x.locator('.s-loud').count(),'not in the grown-ups’ quiz');x.context.close()
 def without(b):
     "With no connection, with the switch off, and once the day's part is used up"
-    a=person(b,'Lou');when([a],'2027-01-06T08:00:00');link=start(a,'Lou','Kim');c=person(b,'Kim');when([c],'2027-01-06T08:00:00');join(c,link,'Kim');c.wait_for_selector('.s-play h2');connect(c.context,'Kim',False);s=play(c,(2,));c.wait_for_selector('.l-wait');ok('next time' in c.inner_text('.s-more'),'the quiz ends as it does, and says that the others’ scores will come');t=door(c).replace('\n',' ');ok(s in t and 'haven’t come through' in t,'and so does home: '+t);connect(c.context,'Kim');when([a,c],'2027-01-08T08:00:00');t=door(c);today(a);play(a);a.wait_for_selector('.l-day');v=view(a);ok(any(r['d'][2]==NUM(s)*2 for r in v['week']) and not v.get('late'),'the result went two days later, as soon as it could, and isn’t called late')
+    a=person(b,'Lou');when([a],'2027-01-06T08:00:00');link=start(a,'Lou','Kim');c=person(b,'Kim');when([c],'2027-01-06T08:00:00');join(c,link,'Kim');c.wait_for_selector('.s-play h2');connect('Kim',False);s=play(c,(2,));c.wait_for_selector('.l-wait');ok('next time' in c.inner_text('.s-more'),'the quiz ends as it does, and says that the others’ scores will come');t=door(c).replace('\n',' ');ok(s in t and 'haven’t come through' in t,'and so does home: '+t);connect('Kim');when([a,c],'2027-01-08T08:00:00');t=door(c);today(a);play(a);a.wait_for_selector('.l-day');v=view(a);ok(any(r['d'][2]==NUM(s)*2 for r in v['week']) and not v.get('late'),'the result went two days later, as soon as it could, and isn’t called late')
     raw('/on',{'on':False});when([a,c],'2027-01-07T08:00:00')
     for x in(a,c):x.evaluate("localStorage.removeItem('quiz-friends')")
     t=door(a);a.wait_for_timeout(300);ok('Kim' not in a.inner_text('#front') and a.locator('.ifnot .big').first.is_visible() and not a.locator('#everyday').is_visible(),'off: nothing of leagues on the home page');a.goto(B+'solo.html#day=2027-01-07');play(a,(1,));ok(a.locator('.s-acts button').all_inner_texts()==['Challenge someone','Share your score','Done'] and not a.locator('.l-fam:not(:has(.a-mine)),.l-wait').count(),'off: today’s quiz works, with a challenge by link');raw('/on',{'on':True})
@@ -191,6 +194,13 @@ def everyone(b):
         for i in range(n):raw('/api/league',{'op':'result','me':''.join(random.choice('abcdefgh') for _ in range(24)),'day':day,'ids':[],'r':{'day':day,'m':'22220'+''.join(random.choice('022') for _ in range(5)),'set':ids,'ms':90000}},f'{k}{i}')
     crowd(12,'a');a.click('[data-go="play=today"]');play(a,(0,));a.wait_for_timeout(500);ok(a.locator('.s-mineown ol').count()==0,'nothing is said of thirteen people');a.context.close()
     crowd(12,'b');c=person(b,'Nan');when([c],'2027-01-15T09:00:00');today(c);play(c,(0,));c.wait_for_selector('.s-mineown ol');t=c.inner_text('.s-mineown');print('  ',t.replace('\n',' ')[:260]);ok('26 people have played' in t and 'Question 5 caught the most people' in t,'where a score sits, and the question that caught the most');shot(c,'league-8-everyone');c.context.close()
+def ownname(b):
+    "A name that this phone kept for whoever plays on it, from before, never stands before their own"
+    a=person(b,'Carol');h=person(b,'Holly');when([a,h],'2027-01-05T08:00:00');link=start(a,'Carol','Holly');join(h,link,'Holly');h.wait_for_selector('.s-play h2');play(h);a.evaluate("localStorage.removeItem('quiz-solo-league-at')");first(a);a.wait_for_timeout(500);v=view(a);her=next(p[0] for p in v['p'] if p[1]=='Holly')
+    OLD="([l,m,o])=>localStorage.setItem('quiz-solo-calls',JSON.stringify({[l]:{g:{[m]:'Test',[o]:'Hols'}}}))";KEPT="()=>JSON.parse(localStorage.getItem('quiz-solo-calls')||'{}')"
+    a.evaluate(OLD,[v['id'],v['me'],her]);first(a);a.wait_for_timeout(500);k=a.evaluate(KEPT);a.click('[data-l=people]');t=a.inner_text('.l-who');ok('Test' not in t and 'Carol' in t and 'Hols' in t,'an old name for oneself isn’t shown, and what she calls Holly is: '+t.replace('\n',' '));ok(k=={v['id']:{'g':{her:'Hols'}}},f'it goes when the page opens, and only that: {k}')
+    a.locator('.l-who li',has_text='Carol').locator('button').first.click();a.wait_for_selector('.a-dlg input');ok(a.input_value('.a-dlg input')=='Carol' and 'as everybody sees it' in a.inner_text('.a-dlg[open]'),'her own name is the one to change');a.evaluate(OLD,[v['id'],v['me'],her]);a.fill('.a-dlg input','Caro');a.locator('.a-dlg [type=submit]').click();a.wait_for_function("()=>JSON.parse(localStorage.getItem('quiz-solo-leagues')||'[]')[0]?.v.p.some(p=>p[1]==='Caro')")
+    a.wait_for_timeout(300);r=a.evaluate("()=>[JSON.parse(localStorage.getItem('quiz-name')),JSON.parse(localStorage.getItem('quiz-solo-me')).name]");ok(r==['Caro','Caro'],f'the name that this phone offers next time follows it: {r}');first(a);a.wait_for_timeout(400);a.click('[data-l=people]');t=a.inner_text('.l-who');ok('Caro' in t and 'Test' not in t and 'Carol' not in t,'and hers is the new one: '+t.replace('\n',' '));h.evaluate("localStorage.removeItem('quiz-solo-league-at')");first(h);h.wait_for_timeout(500);ok('Caro' in h.inner_text('.a-leagues'),'for Holly as well');a.context.close();h.context.close()
 def remote(b):
     "A television: beginning one, the result and something to say, with the arrows and OK alone"
     AT="()=>{const e=document.activeElement,r=e.getBoundingClientRect();return[(e.innerText||e.tagName).trim(),r.top>=0&&r.bottom<=innerHeight+1]}";t=person(b,'TV',960,540,True);when([t],'2027-01-09T08:00:00');first(t);key=lambda k:(t.keyboard.press(k),t.wait_for_timeout(130));lost=0
@@ -223,7 +233,7 @@ sv=serve('2026-12-28T07:30:00Z')
 try:
     with sync_playwright() as pw:
         b=engine.launch(pw)
-        for f in engine.share((week,links,screen,late,second,child,chances,reminder,people,away,half,aloud,without,everyone,remote)):
+        for f in engine.share((week,links,screen,late,second,child,chances,reminder,people,away,half,aloud,without,everyone,ownname,remote)):
             if any(o in f.__name__ for o in only.split(',')):print('--',f.__name__);f(b)
         b.close()
 finally:sv.kill()

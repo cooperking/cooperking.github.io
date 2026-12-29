@@ -1,0 +1,18 @@
+{"q":[
+{"lv":1,"t":"Which day comes two days before Easter Sunday?","a":"Good Friday","f":"easterdays"},
+{"lv":1,"t":"Six children find five eggs each in the garden. How many eggs is that?","a":"30 / Thirty / 30 eggs"},
+{"lv":1,"t":"Which buns do people eat on Good Friday?","a":"Hot cross buns / Hot cross bun / Cross buns"},
+{"lv":1,"t":"In Germany, which animal is said to bring the eggs?","a":"A hare","o":["A squirrel","A hedgehog","A goose","A hare"],"n":"A German doctor wrote about it in 1682."},
+{"lv":1,"t":"What do children in Sweden and Finland dress up as at Easter?","a":"Witches","o":["Angels","Witches","Eggs","Pirates"],"n":"They go from door to door, and get sweets."},
+{"lv":2,"t":"Rabbits are a pest in Australia. Which animal with long ears do people have in chocolate instead?","a":"The bilby","o":["The bilby","The echidna","The dingo","The koala"],"n":"It really lives there, and there aren’t many left."},
+{"lv":2,"t":"In France, who or what is said to bring the eggs?","a":"The church bells","o":["The postman","A white horse","The church bells","A snowman"],"n":"They’re said to fly to Rome, and to drop the eggs on the way home."},
+{"lv":2,"t":"What do people in Norway like to read at Easter?","a":"Crime stories","o":["Poems about snow","Crime stories","Cookery books","Old letters"],"n":"There have been some on the milk cartons."},
+{"lv":2,"t":"What do people in Bermuda fly on Good Friday?","a":"Kites / A kite / Kite"},
+{"lv":2,"t":"What do children do with eggs on the lawn of the White House, the day after Easter?","a":"Roll them","o":["Juggle with them","Bury them","Hatch them","Roll them"],"n":"They’ve done it there since 1878, and most of them use a long spoon."},
+{"lv":2,"t":"Why are there usually eleven balls of marzipan on a simnel cake?","a":"One for each apostle but Judas","o":["One for each apostle but Judas","One for each player in a team","One for each month but December","One for each hour of the baking"]},
+{"lv":2,"t":"Put these days in order, as they come in the year.","f":"easterdays","p":3,"y":"order","x":{"l":[{"t":"Shrove Tuesday","d":"Pancake Day"},{"t":"Ash Wednesday","d":"The day after"},{"t":"Palm Sunday","d":"A week before Easter"},{"t":"Good Friday","d":"Two days before Easter"},{"t":"Easter Monday","d":"The day after Easter"}],"top":"First","end":"Last","part":""}},
+{"lv":2,"t":"Which colour do people in Greece dye their eggs for Easter?","a":"Red","o":["Blue","Red","Green","Gold"],"n":"Then they knock them together. The last one that isn’t cracked brings luck."},
+{"lv":3,"t":"What’s the latest that Easter Sunday can be?","a":"25 April","o":["31 March","12 April","25 April","9 May"],"n":"The earliest is 22 March."},
+{"lv":3,"t":"In which year did somebody in Britain first make an Easter egg out of chocolate?","y":"number","x":{"n":"1873","win":"close","by":0,"unit":"","lo":"","hi":"","as":"year"},"n":"It was Fry’s, in Bristol."},
+{"lv":3,"t":"What do people in the French town of Bessières make all together on Easter Monday?","a":"A giant omelette","o":["A chocolate cow","A tower of pancakes","A very long loaf","A giant omelette"],"n":"There are about 15,000 eggs in it."}
+]}

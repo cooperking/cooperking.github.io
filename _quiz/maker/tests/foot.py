@@ -10,15 +10,16 @@ def ok(v,t,*m):
     if not v:bad.append(t)
     return v
 # Watches the foot in every picture that the page draws, and keeps the ones with more than two rows of buttons
+WIDER="document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='#strip button{letter-spacing:.5px!important}';document.head.append(s)})"
 WATCH="""()=>{window.__rows=[];const look=()=>{const s=document.querySelector('#strip');if(s&&s.offsetHeight){const l=[...s.querySelectorAll('button')].filter(b=>b.offsetWidth&&!b.closest('.near')),t=[...new Set(l.map(b=>Math.round(b.getBoundingClientRect().top/12)))].length,w=l.filter(b=>{const r=b.getBoundingClientRect();return r.left<-1||r.right>innerWidth+1||r.height<43||r.width<43}).length;if(t>2||w){const x=t+' rows, '+w+' cut: '+l.map(b=>b.innerText.replace(/\\s+/g,' ').trim()||b.getAttribute('aria-label')||b.id).join(' | ');if(window.__rows.at(-1)!==x)window.__rows.push(x)}}requestAnimationFrame(look)};look()}"""
 SEE="""()=>[...document.querySelectorAll('#strip button')].filter(b=>b.offsetWidth).map(b=>(b.getAttribute('aria-label')||b.innerText).replace(/\\s+/g,' ').trim())"""
 MORE="""()=>[...document.querySelectorAll('#menu button')].filter(b=>!b.hidden).map(b=>b.innerText.trim())"""
-def start(b,way):
-    code,key=newquiz(title='Two rows',me='Alex',cams=True,plays=True,wrote='count',how=False,after=9,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':way!='me','read':2,'think':60,'tell':60},
-      rounds=[R('rnd00001','Cryptic villages of the world',1,[(f'Riddle {i}','Rome') for i in range(8)],late=True),R('rnd00002','Food and drink',2,[('Which country is Paphos in now?','Cyprus'),('What is the main ingredient of hummus?','Chickpeas')],show='each',bonus={'t':'Name the film','a':'Casablanca','n':''}),R('rnd00003','Rivers',3,[('What is the longest river in Wales?','Towy'),('Which river runs through Cardiff?','Taff')],show='each')])
-    c=b.new_context(viewport={'width':W,'height':H},is_mobile=True,has_touch=True,device_scale_factor=2);c.set_default_timeout(30000);c.add_init_script(KEYS%(H//2,0));WIDE and c.add_init_script("document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='#strip button{letter-spacing:.5px!important}';document.head.append(s)})");c.add_init_script("try{localStorage.setItem('quiz-who','x');localStorage.setItem('quiz-maker-mine',JSON.stringify([{code:%r,key:%r}]))}catch{}"%(code,key));c.route(re.compile('fonts.g(oogleapis|static)'),font);x=c.new_page();x.on('pageerror',lambda e:ok(False,f'an error in the page: {e}'))
+def start(b,way,rounds=None,after=9):
+    code,key=newquiz(title='Two rows',me='Alex',cams=True,plays=True,wrote='count',how=False,after=after,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':way!='me','read':2,'think':60,'tell':60},
+      rounds=rounds or [R('rnd00001','Cryptic villages of the world',1,[(f'Riddle {i}','Rome') for i in range(8)],late=True),R('rnd00002','Food and drink',2,[('Which country is Paphos in now?','Cyprus'),('What is the main ingredient of hummus?','Chickpeas')],show='each',bonus={'t':'Name the film','a':'Casablanca','n':''}),R('rnd00003','Rivers',3,[('What is the longest river in Wales?','Towy'),('Which river runs through Cardiff?','Taff')],show='each')])
+    c=b.new_context(viewport={'width':W,'height':H},is_mobile=True,has_touch=True,device_scale_factor=2);c.set_default_timeout(30000);c.add_init_script(KEYS%(H//2,0));WIDE and c.add_init_script(WIDER);c.add_init_script("try{localStorage.setItem('quiz-who','x');localStorage.setItem('quiz-maker-mine',JSON.stringify([{code:%r,key:%r}]))}catch{}"%(code,key));c.route(re.compile('fonts.g(oogleapis|static)'),font);x=c.new_page();x.on('pageerror',lambda e:ok(False,f'an error in the page: {e}'))
     if way=='me':x.goto(B+'#'+code)
-    else:x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(500);x.tap('#next')
+    else:x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(500);x.tap('#next')
     x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.wait_for_timeout(200);x.tap('#in:visible');x.wait_for_function("()=>document.body.classList.contains('cams')");x.evaluate(WATCH);return x
 def until(x,f,t,ms=40000):
     try:x.wait_for_function(f,timeout=ms,polling=100);return True
@@ -56,11 +57,29 @@ def play(b,way):
     typed(x,'Unforgivn it is')
     on('longest river',20);typed(x,'Towy or Taff');looked(x,say+'an answer that is in',[*EVERY,*way_,'to finish',*(['Come back|Coming back|My answers'] if hand else [])])
     x.context.close()
+def told(b):
+    "The answers to a round, when the one before it, which stays open to the end, has been passed over: an answer to mark, My answers and Look back at once, without the bar for marking and with it"
+    for blank in(0,1):
+        x=start(b,'play',[R('rnd00001','Cryptic villages',1,[(f'Riddle {i}','Rome') for i in range(3)],late=True),R('rnd00002','Food and drink',2,[('Which country is Paphos in now?','Cyprus'),('What is the main ingredient of hummus?','Chickpeas')],bonus={'t':'Name the film','a':'Casablanca','n':''})],2);f=x.frame_locator('#ctl iframe');say='the answers, 1 to finish, ' if blank else 'the answers, '
+        def on(t,most=16):
+            for _ in range(most):
+                try:x.wait_for_function(t,timeout=2500);x.wait_for_timeout(500);return True
+                except Exception:x.locator('#auto [data-do=skip]').tap()
+            return ok(False,say+'never came to '+t,x.evaluate("()=>document.querySelector('#root').innerText.slice(0,200)"),x.evaluate(SEE))
+        x.wait_for_timeout(1000);x.tap('#auto [data-do=places]');f.locator('#glist .row').first.wait_for(state='visible');x.wait_for_timeout(500);f.locator('#glist .row>:first-child',has_text='2. Food and drink').first.tap();x.wait_for_timeout(700)
+        if f.locator('#dlg[open]').count():f.locator('#dlg button').first.tap()
+        x.wait_for_selector('#ctl',state='hidden');x.wait_for_function(UP('Paphos'),timeout=20000);x.wait_for_timeout(700);typed(x,'Cypress Hill');typed(x,'Chickpeas',1);on(UP('Name the film'));blank or typed(x,'Casablanca');want=[*EVERY,'Back','Pause','Next','Go to','to mark','Look back','to finish' if blank else 'My answers']
+        on("()=>/Round 2 answers/.test(document.querySelector('#root').innerText)");looked(x,say+'nothing told yet',want);on("()=>!!document.querySelector('#auto .near')");s=looked(x,say+'with the bar for marking',want)
+        x.tap('#tools');x.wait_for_timeout(300);ok(x.locator('#strip #cb').is_visible()!=x.locator('#menu #cb2').is_visible(),say+'Look back is in one place',s)
+        if x.locator('#menu #cb2').is_visible():x.tap('#menu #cb2');x.wait_for_timeout(500);s=x.evaluate("()=>[...document.querySelectorAll('#cs,#ms')].filter(e=>e.offsetWidth).map(e=>e.innerText).join()");ok('Riddle 1' in s,say+'and opens the round that stays open',s[:200]);SHOTS and x.screenshot(path=f'{SHOTS}/foot-look-{blank}-{W}.png')
+        x.context.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
         b=engine.launch(pw,args=CAMS)
         for w in ('play','me'):
             try:play(b,w)
             except Exception as e:ok(False,f'{w} stopped',str(e)[:500])
+        try:told(b)
+        except Exception as e:ok(False,'the answers stopped',str(e)[:500])
         b.close()
     print('NOT RIGHT: '+'; '.join(bad) if bad else 'All right');sys.exit(bool(bad))

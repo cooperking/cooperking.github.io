@@ -46,7 +46,7 @@ def play_here(b,label,phone=True,others=0,holly=False):
     print('--',label,flush=True)
     code,key=newquiz(title='On one screen',me='John',cams=False,after=2,how=False,intro={'on':False},interval={'on':False},win={'on':False},auto={'on':False,'read':2,'think':14,'tell':4},rounds=json.loads(json.dumps(QS)));hk=None
     if holly:_,o=call('POST','/api/masters?code='+code,{'op':'add','n':'Holly','email':''},key);h=o['masters'][-1];hk=h['key'];call('POST','/api/masters?code='+code,{'op':'give','round':'rnd00002','to':h['id'],'id':h['id']},key)
-    x=person(b,code,key,phone);x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.locator('[data-way=play]').first.click();x.wait_for_timeout(500);t=x.inner_text('#desk');ok('You play on this' in t and 'goes on by itself' in t,'it says that the quiz goes on by itself, whatever happens to this page',t[:300]);shot(x,label+'-choose')
+    x=person(b,code,key,phone);x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(500);t=x.inner_text('#desk');ok('You play on this' in t and 'goes on by itself' in t,'it says that the quiz goes on by itself, whatever happens to this page',t[:300]);shot(x,label+'-choose')
     G=[]
     for n in ['Ann','Bob'][:others]:g=page(b,'#'+code,390,844,signed=False);join(g,n);G.append(g)
     H=None

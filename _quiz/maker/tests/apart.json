@@ -789,7 +789,7 @@
  ],
  [
   "How loud is it? A whisper, Somebody talking, A vacuum cleaner, A chainsaw, A rocket taking off",
-  "Which is loudest? Put them in order. A whisper, Somebody talking, A shout, A rocket taking off"
+  "Put them in order, the quietest first. A whisper, Somebody talking, A shout, A rocket taking off"
  ],
  [
   "How far away are they? International Space Station, The Moon, The Sun, Neptune, The next nearest star",
@@ -1794,5 +1794,1425 @@
  [
   "An Olympic gold medal is made mostly of which metal? Silver",
   "Which of these carries electricity best? Silver"
+ ],
+ [
+  "Which wild animal are all dogs descended from? Wolf / Wolves / A wolf / Grey wolf / Gray wolf",
+  "Which wild animal is what a river does, read backwards? Wolf / A wolf"
+ ],
+ [
+  "Which word ends one word and starts another? pan … walk Cake",
+  "Which word ends one word and starts another? sauce … cake Pan"
+ ],
+ [
+  "A capital city is hiding in this sentence, letters in a row: Foxes eat hens if you forget the gate. Athens",
+  "A capital city is hiding in this sentence, letters in a row: Letters came from every street in town. Rome"
+ ],
+ [
+  "A musical instrument is hiding in this sentence, letters in a row: He was a tired suburban jogger. Banjo",
+  "A musical instrument is hiding in this sentence, letters in a row: They had to cancel long journeys. Cello"
+ ],
+ [
+  "A musical instrument is hiding in this sentence, letters in a row: He was a tired suburban jogger. Banjo",
+  "A musical instrument is hiding in this sentence, letters in a row: The old hobo eats alone. Oboe"
+ ],
+ [
+  "A vegetable is hiding in this sentence, letters in a row: Nobody should let an old car rot. Carrot",
+  "A vegetable is hiding in this sentence, letters in a row: On my return I put the kettle on. Turnip"
+ ],
+ [
+  "A vegetable is hiding in this sentence, letters in a row: After the reunion I only wanted to sleep. Onion",
+  "A vegetable is hiding in this sentence, letters in a row: On my return I put the kettle on. Turnip"
+ ],
+ [
+  "A capital city is hiding in this sentence, letters in a row: Letters came from every street in town. Rome",
+  "A capital city is hiding in this sentence, letters in a row: The tortoise is also slow in water. Oslo"
+ ],
+ [
+  "A capital city is hiding in this sentence, letters in a row: The tortoise is also slow in water. Oslo",
+  "Until 1925, Christiania was the name of which capital city? Oslo"
+ ],
+ [
+  "A capital city is hiding in this sentence, letters in a row: He looked slim and very pleased with himself. Lim",
+  "A capital city is hiding in this sentence, letters in a row: Letters came from every street in town. Rome"
+ ],
+ [
+  "A capital city is hiding in this sentence, letters in a row: A storm hit the oil rig and its crew. Riga",
+  "A capital city is hiding in this sentence, letters in a row: Letters came from every street in town. Rome"
+ ],
+ [
+  "A capital city is hiding in this sentence, letters in a row: He looked slim and very pleased with himself. Lim",
+  "Which capital city shares its name with a bean? Lima"
+ ],
+ [
+  "A bird is hiding in this sentence, letters in a row: I do hope Li can come. Pelican",
+  "A bird is hiding in this sentence, letters in a row: The farmer was almost rich. Ostrich"
+ ],
+ [
+  "A bird is hiding in this sentence, letters in a row: The farmer was almost rich. Ostrich",
+  "Which bird lays the biggest egg? Ostrich"
+ ],
+ [
+  "A bird is hiding in this sentence, letters in a row: I do hope Li can come. Pelican",
+  "A bird is hiding in this sentence, letters in a row: Please try the other one. Heron"
+ ],
+ [
+  "An animal with four legs is hiding in this sentence, letters in a row: It got terribly cold on the bus. Otter",
+  "An animal with four legs is hiding in this sentence, letters in a row: Your shoes are just his size, Brad. Zeb"
+ ],
+ [
+  "An animal with four legs is hiding in this sentence, letters in a row: Your shoes are just his size, Brad. Zeb",
+  "Which animal has black and white stripes? Zebra"
+ ],
+ [
+  "A fruit is hiding in this sentence, letters in a row: A man got off the bus. Mango",
+  "An animal with four legs is hiding in this sentence, letters in a row: It got terribly cold on the bus. Otter"
+ ],
+ [
+  "A musical instrument is hiding in this sentence, letters in a row: The old hobo eats alone. Oboe",
+  "A musical instrument is hiding in this sentence, letters in a row: They had to cancel long journeys. Cello"
+ ],
+ [
+  "A musical instrument is hiding in this sentence, letters in a row: The old hobo eats alone. Oboe",
+  "Which instrument plays the note that the rest of an orchestra tunes up to? Oboe"
+ ],
+ [
+  "A fruit is hiding in this sentence, letters in a row: It rained for a whole month. Lemon",
+  "Another fruit Lemon"
+ ],
+ [
+  "A fruit Mango",
+  "A fruit is hiding in this sentence, letters in a row: A man got off the bus. Mango"
+ ],
+ [
+  "A vegetable is hiding in this sentence, letters in a row: After the reunion I only wanted to sleep. Onion",
+  "Which vegetable makes your eyes water when you cut it? Onion / Onions"
+ ],
+ [
+  "Today is Thursday. Which day is it in a hundred days? Saturday",
+  "Which day comes straight after Friday? Saturday"
+ ],
+ [
+  "The day after tomorrow is Friday. What is today? Wednesday",
+  "Today is Thursday. Which day is it in a hundred days? Saturday"
+ ],
+ [
+  "Today is Thursday. Which day is it in a hundred days? Saturday",
+  "Which god is the day named after? Tuesday, Wednesday, Thursday, Friday, Saturday"
+ ],
+ [
+  "Which is the only country whose name in English ends in the letter H? Bangladesh",
+  "Which is the only country whose name in English ends in the letter K? Denmark"
+ ],
+ [
+  "A red disc on green. Whose flag is this? Bangladesh",
+  "Which is the only country whose name in English ends in the letter H? Bangladesh"
+ ],
+ [
+  "Name the countries whose names in English end in stan. Afghanistan, Kazakhstan, Kyrgyzstan / Kirghizstan / Kir",
+  "Name the two countries whose names in English begin with A and don’t end in A. Afghanistan, Azerbaijan"
+ ],
+ [
+  "A capital city Oslo",
+  "A capital city is hiding in this sentence, letters in a row: The tortoise is also slow in water. Oslo"
+ ],
+ [
+  "A capital city Rome",
+  "A capital city is hiding in this sentence, letters in a row: Letters came from every street in town. Rome"
+ ],
+ [
+  "A wild animal Otter",
+  "An animal with four legs is hiding in this sentence, letters in a row: It got terribly cold on the bus. Otter"
+ ],
+ [
+  "Somewhere dry Desert",
+  "Two words, spelt the same and said differently: to run away from the army, and somewhere very dry. Desert"
+ ],
+ [
+  "A capital city Oslo",
+  "Until 1925, Christiania was the name of which capital city? Oslo"
+ ],
+ [
+  "A tree Maple",
+  "Which tree gives the sap that’s boiled down into a syrup for pancakes? Maple / Sugar maple"
+ ],
+ [
+  "A cheese Feta",
+  "Which Greek cheese has a name that means slice? Feta"
+ ],
+ [
+  "A fruit Plum",
+  "Which fruit does a prune start out as? Plum / Plums"
+ ],
+ [
+  "A wild animal Deer",
+  "Which animal does venison come from? Deer / A deer"
+ ],
+ [
+  "A farm animal Goat",
+  "Cashmere is wool from which animal? Goat"
+ ],
+ [
+  "A farm animal Goat",
+  "Which animal has pupils like slits lying on their sides? Goat"
+ ],
+ [
+  "A country in Africa Mali",
+  "The city of Timbuktu is in which country? Mali"
+ ],
+ [
+  "A planet Mars",
+  "Which planet is called the Red Planet? Mars"
+ ],
+ [
+  "A planet Mars",
+  "Which planet am I? Mars"
+ ],
+ [
+  "A river Nile",
+  "Which is the longest river in Africa? The Nile"
+ ],
+ [
+  "A musical instrument Lyre",
+  "Tool or musical instrument? Tool, Instrument"
+ ],
+ [
+  "A sport Golf",
+  "Which sport did the astronaut Alan Shepard play on the Moon? Golf"
+ ],
+ [
+  "Part of the body Brain",
+  "Which part of your body can’t feel pain? The brain"
+ ],
+ [
+  "Shakespeare play A Midsummer Night’s Dream",
+  "Which Shakespeare play has Oberon, Titania and Puck in it? A Midsummer Night’s Dream / Midsummer Night’s Dream"
+ ],
+ [
+  "Book Alice in Wonderland",
+  "Which children’s book came first? Put them in order. Alice’s Adventures in Wonderland, The Tale of Peter Rabbi"
+ ],
+ [
+  "Every letter has moved on by one, so DBU is a cat. Which animal is FMFQIBOU? Elephant / An elephant",
+  "Which of these is the heaviest? An elephant"
+ ],
+ [
+  "Capital city Kuala Lumpur",
+  "One capital city has a full name of more than 160 letters. By what name do most people know it? Bangkok"
+ ],
+ [
+  "Capital city Washington",
+  "Which capital city has the White House in it? Washington / Washington DC / Washington, D.C. / DC"
+ ],
+ [
+  "Capital city Buenos Aires",
+  "What is the capital of Argentina? Buenos Aires"
+ ],
+ [
+  "Capital city Kuala Lumpur",
+  "Match each country to its capital. Philippines, Cambodia, Malaysia, Pakistan, Lebanon"
+ ],
+ [
+  "Who am I? William Shakespeare / Shakespeare",
+  "Writer William Shakespeare"
+ ],
+ [
+  "Someone in history Florence Nightingale",
+  "Who am I? Florence Nightingale / Nightingale"
+ ],
+ [
+  "Famous building Leaning Tower of Pisa",
+  "Who am I? Galileo Galilei / Galileo"
+ ],
+ [
+  "West Side Story, 10 Things I Hate About You and She’s the Man are all based on plays by whom? William Shakespe",
+  "Writer William Shakespeare"
+ ],
+ [
+  "Famous building Leaning Tower of Pisa",
+  "How many metres tall is it? Taj Mahal, Leaning Tower of Pisa, Burj Khalifa, Great Pyramid, as it is now, Empir"
+ ],
+ [
+  "Famous building Leaning Tower of Pisa",
+  "How many floors has it got? The Shard, Leaning Tower of Pisa, Burj Khalifa, Eiffel Tower, Empire State Buildin"
+ ],
+ [
+  "Someone in history Leonardo da Vinci",
+  "Which artist, scientist and inventor wrote his notes back to front, so that you need a mirror to read them? Le"
+ ],
+ [
+  "Name eight plays by Shakespeare. Hamlet, Macbeth, Romeo and Juliet, Othello, King Lear / Lear, A Midsummer Nig",
+  "Shakespeare play A Midsummer Night’s Dream"
+ ],
+ [
+  "Name eight plays by Shakespeare. Hamlet, Macbeth, Romeo and Juliet, Othello, King Lear / Lear, A Midsummer Nig",
+  "Shakespeare play The Merchant of Venice"
+ ],
+ [
+  "Name eight plays by Shakespeare. Hamlet, Macbeth, Romeo and Juliet, Othello, King Lear / Lear, A Midsummer Nig",
+  "Shakespeare play Twelfth Night"
+ ],
+ [
+  "Fairy tale Little Red Riding Hood",
+  "Who did Little Red Riding Hood meet in the wood? A wolf"
+ ],
+ [
+  "Fairy tale Sleeping Beauty",
+  "What goes with each person in a fairy tale? Cinderella, Snow White, Sleeping Beauty, Jack, Aladdin"
+ ],
+ [
+  "Fairy tale Jack and the Beanstalk",
+  "What goes with each person in a fairy tale? Cinderella, Snow White, Sleeping Beauty, Jack, Aladdin"
+ ],
+ [
+  "Before it had proper words, what did Paul McCartney call Yesterday? Scrambled Eggs",
+  "Something to eat Scrambled eggs"
+ ],
+ [
+  "Famous building Sydney Opera House",
+  "There was once a concert at Sydney Opera House that was meant for dogs. "
+ ],
+ [
+  "Famous building Leaning Tower of Pisa",
+  "Put these in order of height. Leaning Tower of Pisa, Statue of Liberty and its base, Great Pyramid when it was"
+ ],
+ [
+  "Famous building Leaning Tower of Pisa",
+  "When did the Leaning Tower of Pisa begin to lean? While it was being built"
+ ],
+ [
+  "Famous building Sydney Opera House",
+  "Which city has an opera house with a roof like a row of white sails? Sydney"
+ ],
+ [
+  "Capital city Edinburgh",
+  "What is the capital city of Scotland? Edinburgh"
+ ],
+ [
+  "Shakespeare play Twelfth Night",
+  "Shakespeare: is it a comedy or a tragedy? Comedy, Tragedy"
+ ],
+ [
+  "What was the pavlova, a cake of meringue and fruit, named after? A ballet dancer",
+  "When he was young, King Louis XIV of France liked to appear on stage as … a ballet dancer"
+ ],
+ [
+  "Every winter, in the Swedish village of Jukkasjärvi, people build a hotel out of … ice",
+  "What am I? Ice / Ice cubes / An ice cube"
+ ],
+ [
+  "The most famous photograph of the Loch Ness Monster, from 1934, was really of … a toy submarine",
+  "Which lake in Scotland is said to have a monster in it? Loch Ness / Ness"
+ ],
+ [
+  "In the 1750s, people in London laughed at Jonas Hanway, because he went about with … an umbrella",
+  "What am I? An umbrella / Umbrella / Brolly"
+ ],
+ [
+  "Name the animals of the Chinese zodiac. Rat / Mouse, Ox / Bull / Cow / Buffalo / Bullock / Water buffalo, Tige",
+  "Which one doesn’t belong? The others live on a farm."
+ ],
+ [
+  "A horse can sleep standing up. ",
+  "Which of these can a horse not do? Be sick"
+ ],
+ [
+  "Match each writer to the book. Roald Dahl, A. A. Milne, Kenneth Grahame, J. M. Barrie, E. Nesbit",
+  "Which bear was in a book first, Paddington or Winnie-the-Pooh? Winnie-the-Pooh"
+ ],
+ [
+  "Which bear was in a book first, Paddington or Winnie-the-Pooh? Winnie-the-Pooh",
+  "Winnie-the-Pooh got his name from a real bear at a zoo in which city? London"
+ ],
+ [
+  "Which bear was in a book first, Paddington or Winnie-the-Pooh? Winnie-the-Pooh",
+  "Which children’s book came first? Put them in order. Alice’s Adventures in Wonderland, The Tale of Peter Rabbi"
+ ],
+ [
+  "Which did Britain have first, postage stamps or pillar boxes? Postage stamps",
+  "Which novelist brought in Britain’s first pillar boxes? Anthony Trollope"
+ ],
+ [
+  "Which began first on television, The Simpsons or Peppa Pig? The Simpsons",
+  "Which television programme am I? The Simpsons / Simpsons"
+ ],
+ [
+  "Put these television programmes in the order they began. Sesame Street, The Simpsons, Friends, Game of Thrones",
+  "Which began first on television, The Simpsons or Peppa Pig? The Simpsons"
+ ],
+ [
+  "What does a knight play with Death in Ingmar Bergman’s film The Seventh Seal? Chess / A game of chess",
+  "Which game is older, chess or snooker? Chess"
+ ],
+ [
+  "Which king or queen of England was the first to have a lavatory that flushed? Elizabeth I",
+  "Which queen came first? Elizabeth I"
+ ],
+ [
+  "Jonathan, a giant tortoise on St Helena, hatched in about 1832. Which of these didn’t exist yet? Postage stamp",
+  "Which did Britain have first, postage stamps or pillar boxes? Postage stamps"
+ ],
+ [
+  "Which game is older, chess or snooker? Chess",
+  "Which is older, chess or playing cards? Chess"
+ ],
+ [
+  "Which came first, the building of the Great Pyramid or the death of the last woolly mammoth? The Great Pyramid",
+  "Which is older, the Colosseum in Rome or the Great Pyramid in Egypt? The Great Pyramid"
+ ],
+ [
+  "Which came first, the safety pin or the zip? The safety pin",
+  "Which fastener was thought up by a man picking burrs off his dog? Velcro"
+ ],
+ [
+  "Which came first, the postage stamp or the telephone? The postage stamp",
+  "Which year? Higher means later. First postage stamp, Baird shows television to scientists, First telescope, Fi"
+ ],
+ [
+  "How old were they when they came to the throne? Queen Victoria, Henry VIII, Edward VII, Elizabeth II, Charles ",
+  "Which queen came first? Elizabeth I"
+ ],
+ [
+  "Which queen came first? Elizabeth I",
+  "Who am I? Elizabeth I / Queen Elizabeth I / Elizabeth the First / Queen Elizabeth the First / Queen Elizabeth "
+ ],
+ [
+  "Which came first, the hot-air balloon or the steam train? The hot-air balloon",
+  "Which of these could Mozart have seen? A balloon with a man in it"
+ ],
+ [
+  "Which board game grew out of an older one that was meant to show how landlords get rich at everybody else’s ex",
+  "Which game was in the shops first, Monopoly or Cluedo? Monopoly"
+ ],
+ [
+  "Name six of the characters who live in the Hundred Acre Wood. Winnie-the-Pooh / Pooh / Pooh Bear / Winnie, Pig",
+  "Which bear was in a book first, Paddington or Winnie-the-Pooh? Winnie-the-Pooh"
+ ],
+ [
+  "Which bear comes from Peru and loves marmalade? Paddington",
+  "Which bear was in a book first, Paddington or Winnie-the-Pooh? Winnie-the-Pooh"
+ ],
+ [
+  "How many letters are there in its name? August, May, September, March, June",
+  "Name the months that have 31 days. January / Jan, March / Mar, May, July / Jul, August / Aug, October / Oct, D"
+ ],
+ [
+  "How many days is it? The month of June, A fortnight, A leap year, Twelve weeks, A weekend",
+  "What does this stand for? 366 days in a leap year"
+ ],
+ [
+  "Name eight plays by Shakespeare. Hamlet, Macbeth, Romeo and Juliet, Othello, King Lear / Lear, A Midsummer Nig",
+  "What does this stand for? 6 wives of Henry VIII / 6 wives of Henry the Eighth"
+ ],
+ [
+  "Name the Tudor kings and queens, not counting Lady Jane Grey. Henry VII / Henry the Seventh / Henry 7 / Henry ",
+  "What does this stand for? 6 wives of Henry VIII / 6 wives of Henry the Eighth"
+ ],
+ [
+  "How long is it? Decade, Century, Millennium, Fortnight, Leap year",
+  "What does this stand for? 366 days in a leap year"
+ ],
+ [
+  "How many legs does a spider have? Eight",
+  "Name six of the twelve presents in The Twelve Days of Christmas. Partridge in a pear tree / Partridge, Turtle "
+ ],
+ [
+  "Name the colours of the rings on the Olympic flag. Blue, Yellow, Black, Green, Red",
+  "Red, blue, yellow and green. Which island’s flag is this? Mauritius"
+ ],
+ [
+  "Half past six is later than a quarter to seven. ",
+  "What comes next? , , , "
+ ],
+ [
+  "Which planet is called the Red Planet? Mars",
+  "Which planet is nearest to the Sun? Mercury"
+ ],
+ [
+  "What am I? A giraffe / Giraffe",
+  "Which animal has a very long neck? A giraffe"
+ ],
+ [
+  "What is the longest that a swift has been known to stay in the air without landing? Ten months",
+  "Which of these is the longest time? A year"
+ ],
+ [
+  "A clock takes five seconds to strike six. How many seconds does it take to strike twelve? 11 / Eleven / 11 sec",
+  "What is eight take away three? Five"
+ ],
+ [
+  "What is the only country whose name in English begins with the letter O? Oman",
+  "Which is the only country whose name in English ends in the letter H? Bangladesh"
+ ],
+ [
+  "What is the only country whose name in English begins with the letter O? Oman",
+  "Which is the only country whose name in English ends in the letter K? Denmark"
+ ],
+ [
+  "Match each country to its capital. France, Italy, Japan, Belgium, Finland",
+  "Which country is Paris in? France"
+ ],
+ [
+  "Name the capitals of England, Scotland, Wales, Northern Ireland and the Republic of Ireland. London, Edinburgh",
+  "What is the capital city of England? London"
+ ],
+ [
+  "Oscar the Grouch, who lives in a dustbin in Sesame Street, wasn’t always green. What colour was he at first? O",
+  "What colour is grass? Green"
+ ],
+ [
+  "It’s four o’clock. What time will it be in three hours? Seven o’clock",
+  "Lawrence of Arabia lasts more than three and a half hours. How many women speak in it? Not one"
+ ],
+ [
+  "Film Chariots of Fire",
+  "Match each composer to a film they wrote the music for. Bernard Herrmann, Ennio Morricone, Nino Rota, Maurice "
+ ],
+ [
+  "I’m long and yellow, and you peel me before you eat me. What am I? A banana",
+  "What am I? A banana / Banana"
+ ],
+ [
+  "Match each cheese to its country. Gorgonzola, Manchego, Gruyère, Edam, Camembert",
+  "Which country is Paris in? France"
+ ],
+ [
+  "In 1414 the emperor of China was given an animal that people at court took for a kind of unicorn. What was it?",
+  "Which animal has a very long neck? A giraffe"
+ ],
+ [
+  "Someone at school Teacher",
+  "Who teaches children at school? A teacher"
+ ],
+ [
+  "Name six of the twelve presents in The Twelve Days of Christmas. Partridge in a pear tree / Partridge, Turtle ",
+  "What is six and four? Ten"
+ ],
+ [
+  "Name six of the twelve presents in The Twelve Days of Christmas. Partridge in a pear tree / Partridge, Turtle ",
+  "What is eight take away three? Five"
+ ],
+ [
+  "Name six of the twelve presents in The Twelve Days of Christmas. Partridge in a pear tree / Partridge, Turtle ",
+  "What comes next? Twelve, eleven, ten, nine … Eight"
+ ],
+ [
+  "It’s four o’clock. What time will it be in three hours? Seven o’clock",
+  "Name six of the twelve presents in The Twelve Days of Christmas. Partridge in a pear tree / Partridge, Turtle "
+ ],
+ [
+  "Name the five Nordic countries. Denmark, Norway, Sweden, Finland, Iceland",
+  "Which country is this? Norway"
+ ],
+ [
+  "Which day comes just before Monday? Sunday",
+  "Which one doesn’t belong? Summer is a season. The others are days."
+ ],
+ [
+  "Put the days in order, from Monday. Monday, Tuesday, Wednesday, Thursday",
+  "Which day comes just before Monday? Sunday"
+ ],
+ [
+  "Put the months in order. January, February, March, April",
+  "Which month comes straight after January? February"
+ ],
+ [
+  "Which animal says moo? A cow",
+  "Which animal says quack? A duck"
+ ],
+ [
+  "What is eight take away three? Five",
+  "What is three and four? Seven"
+ ],
+ [
+  "What is eight take away three? Five",
+  "What is five take away two? Three"
+ ],
+ [
+  "What is eight take away three? Five",
+  "What is ten take away one? Nine"
+ ],
+ [
+  "What comes next? Twelve, eleven, ten, nine … Eight",
+  "What is ten take away one? Nine"
+ ],
+ [
+  "There are seven cakes on a plate. You eat two. How many are left? Five",
+  "Which number comes just before seven? Six"
+ ],
+ [
+  "How many wheels do two bicycles have? Four",
+  "Which number comes after three? Four"
+ ],
+ [
+  "How many legs do a cat and a hen have altogether? Six",
+  "How many legs do two ducks have altogether? Four"
+ ],
+ [
+  "You mix black paint with white paint. What colour do you get? Grey",
+  "You mix red paint with yellow paint. What colour do you get? Orange"
+ ],
+ [
+  "You mix black paint with white paint. What colour do you get? Grey",
+  "You mix red paint with white paint. What colour do you get? Pink"
+ ],
+ [
+  "What do you call a baby dog? A puppy",
+  "What is a baby cow called? A calf"
+ ],
+ [
+  "What do you call a baby dog? A puppy",
+  "What is a baby duck called? A duckling"
+ ],
+ [
+  "What do you call a baby cat? A kitten",
+  "What is a baby cow called? A calf"
+ ],
+ [
+  "Which day comes just before Monday? Sunday",
+  "Which day comes straight after Friday? Saturday"
+ ],
+ [
+  "Which day comes just before Monday? Sunday",
+  "Which of these is a day at the weekend? Sunday"
+ ],
+ [
+  "Which word rhymes with moon? Spoon",
+  "Which word rhymes with night? Kite"
+ ],
+ [
+  "Six birds are on a wall. Two fly away. How many are left? Four",
+  "Which number comes after three? Four"
+ ],
+ [
+  "How many legs does a dog have? Four",
+  "Six birds are on a wall. Two fly away. How many are left? Four"
+ ],
+ [
+  "Six birds are on a wall. Two fly away. How many are left? Four",
+  "What is eight take away three? Five"
+ ],
+ [
+  "How many legs do two ducks have altogether? Four",
+  "Six birds are on a wall. Two fly away. How many are left? Four"
+ ],
+ [
+  "What is eight take away three? Five",
+  "Zoe is seven. Her brother is two years younger. How old is he? Five"
+ ],
+ [
+  "There are seven cakes on a plate. You eat two. How many are left? Five",
+  "Zoe is seven. Her brother is two years younger. How old is he? Five"
+ ],
+ [
+  "The day after tomorrow is Friday. What is today? Wednesday",
+  "Which day comes just before Monday? Sunday"
+ ],
+ [
+  "What comes next? Twelve, eleven, ten, nine … Eight",
+  "When Sam was four, his sister was two. Sam is ten now. How old is she? Eight"
+ ],
+ [
+  "An egg box holds twelve eggs. Each cake needs three. How many cakes can you make? Four",
+  "Which number comes after three? Four"
+ ],
+ [
+  "Which animal says neigh? A horse",
+  "Which animal says quack? A duck"
+ ],
+ [
+  "Which animal says quack? A duck",
+  "Who has been walking in the snow? A duck"
+ ],
+ [
+  "Which animal has a very long neck? A giraffe",
+  "Which is the tallest animal in the world? Giraffe"
+ ],
+ [
+  "What colour is grass? Green",
+  "Which colour is it a sort of? Scarlet, Azure, Jade, Mauve, Ebony"
+ ],
+ [
+  "What colour is grass? Green",
+  "You mix blue paint with yellow paint. What colour do you get? Green"
+ ],
+ [
+  "What do bees make? Honey",
+  "You have a litre of each of these. Which is the heaviest? Honey"
+ ],
+ [
+  "How big is the number? Thousand, Million, Billion, Trillion, Googol",
+  "Which number comes after three? Four"
+ ],
+ [
+  "How many legs do two ducks have altogether? Four",
+  "How many legs does a dog have? Four"
+ ],
+ [
+  "Which day comes just before Monday? Sunday",
+  "Which god is the day named after? Tuesday, Wednesday, Thursday, Friday, Saturday"
+ ],
+ [
+  "Which day comes just before Monday? Sunday",
+  "Which day comes straight after Tuesday? Wednesday"
+ ],
+ [
+  "Today is Wednesday. What day will it be in ten days? Saturday",
+  "Which day comes just before Monday? Sunday"
+ ],
+ [
+  "There are seven cakes on a plate. You eat two. How many are left? Five",
+  "What is eight take away three? Five"
+ ],
+ [
+  "How many sides does a pentagon have? Five",
+  "What is eight take away three? Five"
+ ],
+ [
+  "How many vowels are there in the alphabet, not counting Y? Five",
+  "What is eight take away three? Five"
+ ],
+ [
+  "How many legs do two dogs and a robin have altogether? Ten",
+  "How many legs do two ducks have altogether? Four"
+ ],
+ [
+  "How many legs do two ducks have altogether? Four",
+  "How many legs does a spider have? Eight"
+ ],
+ [
+  "Put these belts in judo in order. White, Yellow, Green, Brown, Black",
+  "You mix black paint with white paint. What colour do you get? Grey"
+ ],
+ [
+  "You mix black paint with white paint. What colour do you get? Grey",
+  "You mix blue paint with yellow paint. What colour do you get? Green"
+ ],
+ [
+  "How many vowels are there in the alphabet, not counting Y? Five",
+  "There are seven cakes on a plate. You eat two. How many are left? Five"
+ ],
+ [
+  "Which of these is a planet? Saturn",
+  "Which planet is best known for its rings? Saturn"
+ ],
+ [
+  "Which of these is a planet? Saturn",
+  "Which planet is so light for its size that it would float on water, if you could find a big enough bath? Satur"
+ ],
+ [
+  "Match each newspaper to its country. Le Monde, El País, La Stampa, Die Zeit, Pravda",
+  "Which country is Paris in? France"
+ ],
+ [
+  "Which country is Paris in? France",
+  "Which country is this? France"
+ ],
+ [
+  "How many sides does a pentagon have? Five",
+  "What comes next? , , , "
+ ],
+ [
+  "How many sides does a pentagon have? Five",
+  "How many sides, or points, does a snowflake usually have? Six"
+ ],
+ [
+  "How many sides does a pentagon have? Five",
+  "Which shape has eight sides? Octagon"
+ ],
+ [
+  "Does it lay eggs? Lays eggs, Has live young",
+  "Which of these animals lays eggs? A crocodile"
+ ],
+ [
+  "It’s four o’clock. What time will it be in three hours? Seven o’clock",
+  "You see this clock in a mirror. What time is it? Nine o’clock"
+ ],
+ [
+  "It’s four o’clock. What time will it be in three hours? Seven o’clock",
+  "You see this clock in a mirror. What time is it? Twenty to four"
+ ],
+ [
+  "Which word can go after snow, foot and eye? Ball",
+  "Which word can go in front of ball, print and step? Foot"
+ ],
+ [
+  "Find four groups of four. Watch out for the words that could go in two. … fly, … fish, … ball, … house",
+  "Which word can go after snow, foot and eye? Ball"
+ ],
+ [
+  "A country is hiding in this sentence, letters in a row: That was the news we denied. Sweden",
+  "A country is hiding in this sentence, letters in a row: The bear had one cub and the lion had three. Cuba"
+ ],
+ [
+  "A country is hiding in this sentence, letters in a row: Keep in touch in all weathers. China",
+  "A country is hiding in this sentence, letters in a row: That was the news we denied. Sweden"
+ ],
+ [
+  "A country is hiding in this sentence, letters in a row: That was the news we denied. Sweden",
+  "A country is hiding in this sentence, letters in a row: There was one pale star over the harbour. Nepal"
+ ],
+ [
+  "A country is hiding in this sentence, letters in a row: He left the broken yacht on the beach. Kenya",
+  "A country is hiding in this sentence, letters in a row: That was the news we denied. Sweden"
+ ],
+ [
+  "My fingers were one key too far to the left, and I typed RUFWE. Which animal did I mean? Tiger / A tiger",
+  "My fingers were one key too far to the right, and I typed VJRRDR. Which word did I mean? Cheese"
+ ],
+ [
+  "My fingers were one key too far to the right, and I typed JPTDR. Which animal did I mean? Horse / A horse",
+  "My fingers were one key too far to the right, and I typed VJRRDR. Which word did I mean? Cheese"
+ ],
+ [
+  "Every letter has moved back by one, so CNF is a dog. Which animal is SHFDQ? Tiger / A tiger",
+  "My fingers were one key too far to the left, and I typed RUFWE. Which animal did I mean? Tiger / A tiger"
+ ],
+ [
+  "In which month do people sleep the least? February / Feb",
+  "Which month comes straight after January? February"
+ ],
+ [
+  "When there’s a Friday the 13th, on which day of the week did the month begin? Sunday / On a Sunday / A Sunday",
+  "Which of these is a day at the weekend? Sunday"
+ ],
+ [
+  "When there’s a Friday the 13th, on which day of the week did the month begin? Sunday / On a Sunday / A Sunday",
+  "Which day comes just before Monday? Sunday"
+ ],
+ [
+  "How many cubes are there in this pile, with the ones you can’t see? 10",
+  "How many little cubes make up a Rubik’s Cube, if you count only the ones that you can see from outside? 26 / T"
+ ],
+ [
+  "How many cubes are there in this pile, with the ones you can’t see? 17",
+  "How many little cubes make up a Rubik’s Cube, if you count only the ones that you can see from outside? 26 / T"
+ ],
+ [
+  "Move the last letter of a planet to the front, and you get a part of your body. Which planet is it? Earth / Th",
+  "What is the only planet not named after a Greek or Roman god? Earth / The Earth"
+ ],
+ [
+  "Take the first letter off some small animals, and you get frozen water. What are they? Mice / Lice",
+  "Take the last letter off a country, and you get a part of your face. Which country is it? China"
+ ],
+ [
+  "Which two countries have names that are the same but for the last letter? Iran and Iraq / Iraq and Iran / Iran",
+  "Which two countries in Africa have names that are the same but for the first letter? Gambia and Zambia / Zambi"
+ ],
+ [
+  "Name the countries whose usual names in English have only four letters. Chad, Cuba, Fiji, Iran, Iraq, Laos, Ma",
+  "Which two countries have names that are the same but for the last letter? Iran and Iraq / Iraq and Iran / Iran"
+ ],
+ [
+  "Name the countries whose names in English begin with the letter I. Iceland, India, Indonesia, Iran, Iraq, Irel",
+  "Which two countries have names that are the same but for the last letter? Iran and Iraq / Iraq and Iran / Iran"
+ ],
+ [
+  "Which American state has a name that ends in three vowels? Hawaii",
+  "Which American state is made up of islands in the Pacific? Hawaii"
+ ],
+ [
+  "My fingers were one key too far to the left, and I typed RUFWE. Which animal did I mean? Tiger / A tiger",
+  "My fingers were one key too far to the right, and I typed JPTDR. Which animal did I mean? Horse / A horse"
+ ],
+ [
+  "Before it had proper words, what did Paul McCartney call Yesterday? Scrambled Eggs",
+  "Which breakfast looks like this? SGEG Scrambled eggs / Scrambled egg"
+ ],
+ [
+  "Something to eat Scrambled eggs",
+  "Which breakfast looks like this? SGEG Scrambled eggs / Scrambled egg"
+ ],
+ [
+  "Find four groups of four. Watch out for the words that could go in two. Chocolate bars, Planets, In the night ",
+  "Something in the night sky Star"
+ ],
+ [
+  "Find four groups of four. Watch out for the words that could go in two. Chocolate bars, Planets, In the night ",
+  "Name the planets of the Solar System. Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune"
+ ],
+ [
+  "Find four groups of four. Watch out for the words that could go in two. Chocolate bars, Planets, In the night ",
+  "Which word rhymes with moon? Spoon"
+ ],
+ [
+  "The volcano Krakatoa blew up in 1883, and was heard nearly 5,000 kilometres away. Which country is it in now? ",
+  "Which volcano blew up first? Put them in order. Vesuvius, over Pompeii, Tambora, in Indonesia, Krakatoa, Mount"
+ ],
+ [
+  "Find four groups of four. Watch out for the words that could go in two. Chocolate bars, Planets, In the night ",
+  "Which planet is called the Red Planet? Mars"
+ ],
+ [
+  "Find four groups of four. Watch out for the words that could go in two. Chocolate bars, Planets, In the night ",
+  "Which one doesn’t belong? The Moon goes round the Earth. The others are planets."
+ ],
+ [
+  "Bigger or smaller than the Earth? Bigger, Smaller",
+  "Find four groups of four. Watch out for the words that could go in two. Chocolate bars, Planets, In the night "
+ ],
+ [
+  "Before anybody had measured the mountains of the Himalayas, which was the highest in the world? Everest / Moun",
+  "Mount Everest is still getting taller. "
+ ],
+ [
+  "In which city does a great glittering ball come down a pole at midnight on New Year’s Eve? New York / New York",
+  "Which city am I? New York / New York City / NYC"
+ ],
+ [
+  "What was done for the first time in Britain at midnight on 1 January 1985? A call on a mobile phone",
+  "Which came first, the first email or the first call on a mobile phone? The email"
+ ],
+ [
+  "How many letters are there in its name? August, May, September, March, June",
+  "Until 1752, on which day did the year begin in England? 25 March"
+ ],
+ [
+  "How many letters are there in its name? August, May, September, March, June",
+  "In which month is New Year’s Day in Ethiopia? September"
+ ],
+ [
+  "In which city does a great glittering ball come down a pole at midnight on New Year’s Eve? New York / New York",
+  "The Dutch gave up New Amsterdam in 1667, and kept a tiny island full of nutmeg instead. What is New Amsterdam "
+ ],
+ [
+  "Which writer of books for children was born in Cardiff in 1916? Roald Dahl / Dahl",
+  "Who wrote Charlie and the Chocolate Factory? Roald Dahl / Dahl"
+ ],
+ [
+  "Which writer am I? Roald Dahl / Dahl",
+  "Which writer of books for children was born in Cardiff in 1916? Roald Dahl / Dahl"
+ ],
+ [
+  "If yesterday was two days after Monday, what day is it tomorrow? Friday",
+  "Put these days in order, as they come in the year. Shrove Tuesday, Ash Wednesday, Palm Sunday, Good Friday, Ea"
+ ],
+ [
+  "Put these days in order, as they come in the year. Shrove Tuesday, Ash Wednesday, Palm Sunday, Good Friday, Ea",
+  "When there’s a Friday the 13th, on which day of the week did the month begin? Sunday / On a Sunday / A Sunday"
+ ],
+ [
+  "In Japan, what do women give people on Valentine’s Day? Chocolate",
+  "What am I? Chocolate / Cocoa"
+ ],
+ [
+  "A vegetable Leek",
+  "Which vegetable stands for Wales? Leek / A leek / Leeks"
+ ],
+ [
+  "Today is Wednesday. What day will it be in ten days? Saturday",
+  "Which day comes two days before Easter Sunday? Good Friday"
+ ],
+ [
+  "Put these days in order, as they come in the year. Shrove Tuesday, Ash Wednesday, Palm Sunday, Good Friday, Ea",
+  "Which one doesn’t belong? Summer is a season. The others are days."
+ ],
+ [
+  "Put the days in order, from Monday. Monday, Tuesday, Wednesday, Thursday",
+  "Put these days in order, as they come in the year. Shrove Tuesday, Ash Wednesday, Palm Sunday, Good Friday, Ea"
+ ],
+ [
+  "Put these days in order, as they come in the year. Shrove Tuesday, Ash Wednesday, Palm Sunday, Good Friday, Ea",
+  "Which day comes straight after Friday? Saturday"
+ ],
+ [
+  "Put these days in order, as they come in the year. Shrove Tuesday, Ash Wednesday, Palm Sunday, Good Friday, Ea",
+  "Which of these is a day at the weekend? Sunday"
+ ],
+ [
+  "Put these days in order, as they come in the year. Shrove Tuesday, Ash Wednesday, Palm Sunday, Good Friday, Ea",
+  "The day after tomorrow is Friday. What is today? Wednesday"
+ ],
+ [
+  "Put these days in order, as they come in the year. Shrove Tuesday, Ash Wednesday, Palm Sunday, Good Friday, Ea",
+  "Which day comes just before Monday? Sunday"
+ ],
+ [
+  "Put these days in order, as they come in the year. Shrove Tuesday, Ash Wednesday, Palm Sunday, Good Friday, Ea",
+  "Which day comes straight after Tuesday? Wednesday"
+ ],
+ [
+  "Put these days in order, as they come in the year. Shrove Tuesday, Ash Wednesday, Palm Sunday, Good Friday, Ea",
+  "Today is Wednesday. What day will it be in ten days? Saturday"
+ ],
+ [
+  "Which colour do people in Greece dye their eggs for Easter? Red",
+  "Which light is at the top of a set of traffic lights? Red"
+ ],
+ [
+  "Which came first, the hot-air balloon or the steam train? The hot-air balloon",
+  "Which came first, the steam train or a bicycle with pedals? The steam train"
+ ],
+ [
+  "Match each Greek god to what they looked after. Zeus, Poseidon, Ares, Aphrodite, Hermes",
+  "Name six of the twelve great Greek gods and goddesses of Mount Olympus. Zeus, Hera, Poseidon, Demeter, Athena "
+ ],
+ [
+  "Which of these animals has the biggest heart? A blue whale",
+  "Which of these is the biggest? Blue whale"
+ ],
+ [
+  "Name the animals of the Chinese zodiac. Rat / Mouse, Ox / Bull / Cow / Buffalo / Bullock / Water buffalo, Tige",
+  "On a farm, or in the jungle? On a farm, In the jungle"
+ ],
+ [
+  "Book Treasure Island",
+  "Which book are they in? Long John Silver, Mr Darcy, Gandalf, Fagin, Cruella de Vil"
+ ],
+ [
+  "Put the days in order, from Thursday. Thursday, Friday, Saturday, Sunday",
+  "Today is Thursday. Which day is it in a hundred days? Saturday"
+ ],
+ [
+  "December and January have 31 days each. Which other two months, one straight after the other, do as well? July",
+  "Put the months in order. June, July, August, September"
+ ],
+ [
+  "Put these days in order, as they come in the year. Shrove Tuesday, Ash Wednesday, Palm Sunday, Good Friday, Ea",
+  "What comes next? Monday, Tuesday, Wednesday … Thursday"
+ ],
+ [
+  "The Sun goes round the Earth. ",
+  "When Harvard University was founded in 1636, which of these hadn’t been worked out yet? Calculus"
+ ],
+ [
+  "How many strings does it usually have? Violin, Guitar, Banjo, Harp, Ukulele",
+  "Which one doesn’t belong? The others have strings."
+ ],
+ [
+  "How many letters are there in its name? August, May, September, March, June",
+  "Put the months in order. June, July, August, September"
+ ],
+ [
+  "Name the signs of the zodiac. Aries / The ram, Taurus / The bull, Gemini / The twins, Cancer / The crab, Leo /",
+  "Which sign of the zodiac comes first in the list? Put them in order. Aries, Gemini, Leo, Scorpio, Pisces"
+ ],
+ [
+  "Name the months that have 31 days. January / Jan, March / Mar, May, July / Jul, August / Aug, October / Oct, D",
+  "Which one doesn’t belong? The others are months."
+ ],
+ [
+  "Name the months that have 31 days. January / Jan, March / Mar, May, July / Jul, August / Aug, October / Oct, D",
+  "Put the months in order. June, July, August, September"
+ ],
+ [
+  "Name six of the twelve presents in The Twelve Days of Christmas. Partridge in a pear tree / Partridge, Turtle ",
+  "Which number comes after seven? Eight"
+ ],
+ [
+  "Name six of the twelve presents in The Twelve Days of Christmas. Partridge in a pear tree / Partridge, Turtle ",
+  "What is seven and two? Nine"
+ ],
+ [
+  "Name six of the twelve presents in The Twelve Days of Christmas. Partridge in a pear tree / Partridge, Turtle ",
+  "What is nine take away four? Five"
+ ],
+ [
+  "Which one doesn’t belong? The others are colours.",
+  "Which one doesn’t belong? The others are on a traffic light."
+ ],
+ [
+  "What comes next? Monday, Tuesday, Wednesday … Thursday",
+  "Which one doesn’t belong? Summer is a season. The others are days."
+ ],
+ [
+  "Which one doesn’t belong? You blow the others.",
+  "Which one doesn’t belong? You can play the others."
+ ],
+ [
+  "Day or night? Day, Night",
+  "What comes first in the day? Waking up, Breakfast, Lunch, Bedtime"
+ ],
+ [
+  "Before lunch or after lunch? Before, After",
+  "What comes first in the day? Waking up, Breakfast, Lunch, Bedtime"
+ ],
+ [
+  "Which animal says miaow? A cat",
+  "Which animal says moo? A cow"
+ ],
+ [
+  "What do you put on your feet before your shoes? Socks",
+  "What do you put on your feet to jump in puddles? Wellies"
+ ],
+ [
+  "What do you put on your feet before your shoes? Socks",
+  "Which one doesn’t belong? You put the others on when it’s cold."
+ ],
+ [
+  "What do you clean your teeth with? A toothbrush",
+  "What do you cut a cake with? A knife"
+ ],
+ [
+  "What is three and one? Four",
+  "What is two and two? Four"
+ ],
+ [
+  "What is five take away two? Three",
+  "What is nine take away four? Five"
+ ],
+ [
+  "What is seven and two? Nine",
+  "What is ten take away one? Nine"
+ ],
+ [
+  "Which number comes after seven? Eight",
+  "Which number comes just before seven? Six"
+ ],
+ [
+  "What is seven and two? Nine",
+  "Which number comes just before seven? Six"
+ ],
+ [
+  "How many wheels do two bicycles have? Four",
+  "What is three and one? Four"
+ ],
+ [
+  "What do you call a baby dog? A puppy",
+  "What is a baby pig called? A piglet"
+ ],
+ [
+  "What do you call a baby cat? A kitten",
+  "What is a baby duck called? A duckling"
+ ],
+ [
+  "What do you call a baby cat? A kitten",
+  "What is a baby pig called? A piglet"
+ ],
+ [
+  "Put the days in order, from Thursday. Thursday, Friday, Saturday, Sunday",
+  "Which day comes straight after Friday? Saturday"
+ ],
+ [
+  "What comes next? Monday, Tuesday, Wednesday … Thursday",
+  "Which day comes straight after Friday? Saturday"
+ ],
+ [
+  "What comes next? Monday, Tuesday, Wednesday … Thursday",
+  "Which of these is a day at the weekend? Sunday"
+ ],
+ [
+  "Which of these is the coldest time of the year? Winter",
+  "Which one doesn’t belong? March is a month. The others are seasons."
+ ],
+ [
+  "What is three and one? Four",
+  "You have three red balloons and one blue one. How many balloons is that? Four"
+ ],
+ [
+  "Six birds are on a wall. Two fly away. How many are left? Four",
+  "What is three and one? Four"
+ ],
+ [
+  "What is nine take away four? Five",
+  "Zoe is seven. Her brother is two years younger. How old is he? Five"
+ ],
+ [
+  "Put the days in order, from Thursday. Thursday, Friday, Saturday, Sunday",
+  "The day after tomorrow is Friday. What is today? Wednesday"
+ ],
+ [
+  "The day after tomorrow is Friday. What is today? Wednesday",
+  "What comes next? Monday, Tuesday, Wednesday … Thursday"
+ ],
+ [
+  "Find four groups of four. Watch out for the words that could go in two. Three letters running, as in the alpha",
+  "You’re in a race, and you run past the one who is second. Where are you now? Second"
+ ],
+ [
+  "When Sam was four, his sister was two. Sam is ten now. How old is she? Eight",
+  "Which number comes after seven? Eight"
+ ],
+ [
+  "An egg box holds twelve eggs. Each cake needs three. How many cakes can you make? Four",
+  "What is three and one? Four"
+ ],
+ [
+  "Which one doesn’t belong? The others are people in a family.",
+  "Which one doesn’t belong? The others are the same backwards."
+ ],
+ [
+  "Where does a bird lay its eggs? In a nest",
+  "Where does a cuckoo lay her eggs? In another bird’s nest"
+ ],
+ [
+  "Which animal says miaow? A cat",
+  "Which animal says quack? A duck"
+ ],
+ [
+  "What colour is a banana when it’s ready to eat? Yellow",
+  "What colour is grass? Green"
+ ],
+ [
+  "What is three and one? Four",
+  "Which number comes after three? Four"
+ ],
+ [
+  "What comes next? Monday, Tuesday, Wednesday … Thursday",
+  "Which day comes just before Monday? Sunday"
+ ],
+ [
+  "What is eight take away three? Five",
+  "What is nine take away four? Five"
+ ],
+ [
+  "What is a baby cow called? A calf",
+  "What is a baby pig called? A piglet"
+ ],
+ [
+  "What comes next? Twelve, eleven, ten, nine … Eight",
+  "Which number comes after seven? Eight"
+ ],
+ [
+  "What comes next? Twelve, eleven, ten, nine … Eight",
+  "What is seven and two? Nine"
+ ],
+ [
+  "There are seven cakes on a plate. You eat two. How many are left? Five",
+  "What is nine take away four? Five"
+ ],
+ [
+  "How many sides does a pentagon have? Five",
+  "What is nine take away four? Five"
+ ],
+ [
+  "Which one doesn’t belong? A hen has no webs between its toes. The others are swimmers.",
+  "Which one doesn’t belong? The others are birds."
+ ],
+ [
+  "Which animal is hiding in the word education? A cat",
+  "Which animal says miaow? A cat"
+ ],
+ [
+  "What colour is a banana when it’s ready to eat? Yellow",
+  "What colour jersey does the leader of the Tour de France wear? Yellow"
+ ],
+ [
+  "What colour is the sky on a sunny day? Blue",
+  "You mix blue paint with yellow paint. What colour do you get? Green"
+ ],
+ [
+  "What is seven and two? Nine",
+  "Which number comes after seven? Eight"
+ ],
+ [
+  "Which number comes after seven? Eight",
+  "Which number is hiding in the word weight? Eight"
+ ],
+ [
+  "How many legs does a spider have? Eight",
+  "Which number comes after seven? Eight"
+ ],
+ [
+  "What does a caterpillar turn into? A butterfly or a moth",
+  "Which one doesn’t belong? The others can fly."
+ ],
+ [
+  "Which one doesn’t belong? A shark is a fish. The others breathe air.",
+  "Which one doesn’t belong? The others live in the sea."
+ ],
+ [
+  "Which one doesn’t belong? The others have strings.",
+  "Which one doesn’t belong? You pluck a guitar with your fingers. The others are played with a bow."
+ ],
+ [
+  "How many strings does each one usually have? Violin, Guitar, Harp, Piano",
+  "Which one doesn’t belong? The others have strings."
+ ],
+ [
+  "Put the days in order, from Thursday. Thursday, Friday, Saturday, Sunday",
+  "Which god is the day named after? Tuesday, Wednesday, Thursday, Friday, Saturday"
+ ],
+ [
+  "Put the days in order, from Thursday. Thursday, Friday, Saturday, Sunday",
+  "Today is Wednesday. What day will it be in ten days? Saturday"
+ ],
+ [
+  "What comes next? Monday, Tuesday, Wednesday … Thursday",
+  "Which god is the day named after? Tuesday, Wednesday, Thursday, Friday, Saturday"
+ ],
+ [
+  "Today is Wednesday. What day will it be in ten days? Saturday",
+  "What comes next? Monday, Tuesday, Wednesday … Thursday"
+ ],
+ [
+  "How many vowels are there in the alphabet, not counting Y? Five",
+  "What is nine take away four? Five"
+ ],
+ [
+  "A square and a triangle have eight sides altogether. ",
+  "How many sides do two squares and a triangle have altogether? Eleven"
+ ],
+ [
+  "Match each scientist to the big idea. Charles Darwin, Albert Einstein, Gregor Mendel, Alfred Wegener, Nicolaus",
+  "The Sun goes round the Earth. "
+ ],
+ [
+  "How is half past three in the afternoon written on a 24-hour clock? 15:30",
+  "Quarter past three is written 3:15 on a clock with figures. "
+ ],
+ [
+  "Which one doesn’t belong? Margarine is mostly made from vegetable oil. The others are made from milk.",
+  "Which one doesn’t belong? The others are made from milk."
+ ],
+ [
+  "Which one doesn’t belong? One sheep, two sheep. The others are different when there’s only one.",
+  "Which one doesn’t belong? The others are more than one."
+ ],
+ [
+  "Which one doesn’t belong? March is a month. The others are seasons.",
+  "Which season comes after winter? Spring"
+ ],
+ [
+  "Which one doesn’t belong? A trumpet belongs with the brass. The others are woodwind, even the saxophone, which",
+  "Which one doesn’t belong? You blow the others."
+ ],
+ [
+  "Put the times in order. Ten past nine, Half past nine, Quarter to ten, Ten o’clock",
+  "This clock is hanging upside down. The red mark ought to be at the top. What time is it? Half past four"
+ ],
+ [
+  "Put the times in order. Ten past nine, Half past nine, Quarter to ten, Ten o’clock",
+  "What comes next? , , , "
+ ],
+ [
+  "Does it come from an animal or a plant, or from a factory? Animal or plant, Factory",
+  "Where does it come from? An animal, A plant"
+ ],
+ [
+  "In 1494, a line on a map shared out the new lands between Spain and which other country? Portugal",
+  "One name is missing from this map. Which country is it? Portugal"
+ ],
+ [
+  "Name the countries that share a border with Germany. Denmark, Poland, Czechia / Czech Republic, Austria, Switz",
+  "One name is missing from this map. Which country is it? Belgium"
+ ],
+ [
+  "Black, gold and red, side by side. Whose flag is this? Belgium",
+  "Which country did Adolphe Sax, the inventor of the saxophone, come from? Belgium"
+ ],
+ [
+  "Which country is this? Chile",
+  "Which of these is Thailand? Thailand, Vietnam, Chile, Portugal"
+ ],
+ [
+  "Is the whole country on islands? Yes, No",
+  "Which country is this? Chile"
+ ],
+ [
+  "Which country is this? Madagascar",
+  "Which of these is Cuba? Cuba, Iceland, Madagascar, Sri Lanka"
+ ],
+ [
+  "Three of these countries are islands. Which one isn’t? Uruguay, Iceland, Madagascar, Sri Lanka",
+  "Which country is this? Madagascar"
+ ],
+ [
+  "Red, blue, yellow and green. Which island’s flag is this? Mauritius",
+  "Which country is this? Madagascar"
+ ],
+ [
+  "Three of these countries have a coast. Which one hasn’t? Hungary, Greece, Vietnam, Portugal",
+  "Which of these is Greece? Greece, Portugal, Brazil, Sri Lanka"
+ ],
+ [
+  "Three of these countries have a coast. Which one hasn’t? Hungary, Greece, Vietnam, Portugal",
+  "Which of these is Portugal? Portugal, Turkey, Greece, Croatia"
+ ],
+ [
+  "Three of these countries have a coast. Which one hasn’t? Hungary, Greece, Vietnam, Portugal",
+  "Which of these is Thailand? Thailand, Vietnam, Chile, Portugal"
+ ],
+ [
+  "One name is missing from this map. Which country is it? France",
+  "One name is missing from this map. Which country is it? Portugal"
+ ],
+ [
+  "One name is missing from this map. Which country is it? Belgium",
+  "One name is missing from this map. Which country is it? France"
+ ],
+ [
+  "One name is missing from this map. Which country is it? France",
+  "One name is missing from this map. Which country is it? Switzerland"
+ ],
+ [
+  "One name is missing from this map. Which country is it? Germany",
+  "One name is missing from this map. Which country is it? Sweden"
+ ],
+ [
+  "One name is missing from this map. Which country is it? Belgium",
+  "One name is missing from this map. Which country is it? Sweden"
+ ],
+ [
+  "One name is missing from this map. Which country is it? Sweden",
+  "One name is missing from this map. Which country is it? Switzerland"
+ ],
+ [
+  "In which country was Fanta invented? Germany",
+  "One name is missing from this map. Which country is it? Germany"
+ ],
+ [
+  "One name is missing from this map. Which country is it? Belgium",
+  "One name is missing from this map. Which country is it? The Netherlands"
+ ],
+ [
+  "One name is missing from this map. Which country is it? Switzerland",
+  "One name is missing from this map. Which country is it? The Netherlands"
+ ],
+ [
+  "One name is missing from this map. Which country is it? Austria",
+  "One name is missing from this map. Which country is it? Belgium"
+ ],
+ [
+  "One name is missing from this map. Which country is it? Austria",
+  "One name is missing from this map. Which country is it? Switzerland"
+ ],
+ [
+  "One name is missing from this map. Which country is it? Belgium",
+  "One name is missing from this map. Which country is it? Switzerland"
+ ],
+ [
+  "A gold cross on blue. Whose flag is this? Sweden",
+  "Which of these is Scotland’s flag? Scotland, England, Finland, Greece"
+ ],
+ [
+  "Black, gold and red, side by side. Whose flag is this? Belgium",
+  "In three of these countries most people speak German. In which one don’t they? Belgium, Germany, Austria, Swit"
+ ],
+ [
+  "A rabbit has hopped through the snow. The long prints are its back feet. Which way was it going? To the right",
+  "This is a British bus, and there’s no door on this side of it. Which way is it going? To the right"
+ ],
+ [
+  "What is this, seen from straight above? A snooker table",
+  "What is this, seen from straight above? A tennis court"
+ ],
+ [
+  "This road sign is covered in snow. What does it say? Give way",
+  "This road sign is covered in snow. What does it say? Stop"
+ ],
+ [
+  "What time will it be in half an hour? Ten past three",
+  "You see this clock in a mirror. What time is it? Twenty to four"
+ ],
+ [
+  "This clock is hanging upside down. The red mark ought to be at the top. What time is it? Half past four",
+  "What time will it be in half an hour? Ten past three"
+ ],
+ [
+  "How is half past three in the afternoon written on a 24-hour clock? 15:30",
+  "What time will it be in half an hour? Ten past three"
+ ],
+ [
+  "One thing is different in the picture on the right. What is it? The crab has gone",
+  "One thing is different in the picture on the right. What is it? The teapot has turned round"
+ ],
+ [
+  "One thing is different in the picture on the right. What is it? One fish has turned round",
+  "One thing is different in the picture on the right. What is it? The teapot has turned round"
+ ],
+ [
+  "Put them in order, the lightest first. A feather, A banana, A bicycle, A bus",
+  "Which of these is the lightest? A feather"
  ]
 ]

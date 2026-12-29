@@ -28,7 +28,7 @@ def greeted(x):
 BOX=':is(#sheet,#root) input[data-r]:visible'
 def start(b,**o):
     code,key=newquiz(title='Who comes late',me='Alex',plays=True,wrote='count',how=False,**{'cams':True,'intro':{'on':False},'interval':{'on':False},'prank':{'on':False},'win':{'on':False},'auto':{'on':True,'read':2,'think':600,'tell':600},'rounds':[R('rnd00001','Rivers',1,[('What is the longest river in Wales?','Towy'),('Which river runs through Cardiff?','Taff')],show='each')],**o})
-    x=phone(b,1);x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(500);a,_=comes(b,code,'Ann',True);x.tap('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.wait_for_timeout(200);x.tap('#in:visible');x.wait_for_selector(BOX,timeout=60000);x.wait_for_timeout(2500);return code,x,a
+    x=phone(b,1);x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(500);a,_=comes(b,code,'Ann',True);x.tap('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.wait_for_timeout(200);x.tap('#in:visible');x.wait_for_selector(BOX,timeout=60000);x.wait_for_timeout(2500);return code,x,a
 with sync_playwright() as pw:
     b=engine.launch(pw,args=CAMS);code,x,a=start(b)
     ok(not x.evaluate(SEE)['line'] and not a.evaluate(SEE)['line'],'those who were there at the start hear nothing of it')

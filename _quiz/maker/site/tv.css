@@ -89,7 +89,13 @@ body.padded :is(#strip,#tray,#ears,#line,#after,#todo,#menu){display:none!import
 .tv #root .recap .choose button,.tv #cs .choose button{font-size:calc(26*var(--u));min-height:calc(62*var(--u))}.tv #root .recap .choose button b,.tv #cs .choose button b{width:1.6em;height:1.6em;font-size:calc(24*var(--u))}.tv.inline #root .recap ol{gap:calc(26*var(--u)) 4vw}.tv.inline #root .recap .af input{padding-right:calc(16*var(--u))}.tv.inline #root .recap li{row-gap:calc(16*var(--u))}.tv.inline #root .recap li>:is(.af,.choose,.yin){margin-right:calc(8*var(--u))}.tv .many>*>b,.tv .many .yl{font-size:calc(26*var(--u))}.tv #root .recap .y-big2 .y-b{min-height:calc(66*var(--u))}
 
 /* The last screen: everyone's place in sight, over one row of buttons */
-.tv #scores.last #lead{--rh:min(calc(84*var(--u)),calc(400*var(--u)/var(--rows)))}.tv #scores.last #lead div{height:max(calc(34*var(--u)),var(--rh))}.tv #scores .between{margin-bottom:calc(8*var(--u))}
+.tv #scores.last #lead{--rh:min(calc(84*var(--u)),calc(400*var(--u)/var(--rows)))}.tv #scores.last #lead div{height:max(calc(34*var(--u)),var(--rh))}
+.tv #scores .between{margin-bottom:calc(8*var(--u));padding:calc(8*var(--u)) calc(20*var(--u))}.tv #scores .between p{font-size:calc(26*var(--u))}
+/* Every leaderboard of a quiz, on a television that knows this measure: the rows share the room that is left over whatever stands above and below them. What is said under a name goes when a row has no place for it */
+@supports (height:1cqh){
+.tv:not(.f-end) #scores #lead{container-type:size;padding-bottom:calc(6*var(--u))}.tv:not(.f-end) #scores #lead div{--rh:min(13vh,calc(100cqh/var(--rows)));height:max(calc(25*var(--u)),var(--rh));font-size:clamp(calc(24*var(--u)),calc(var(--rh)*.55),calc(44*var(--u)))}.tv:not(.f-end) #scores.last #lead div{--rh:min(calc(84*var(--u)),calc(100cqh/var(--rows)))}
+.tv:not(.f-end) #scores #lead:not(.racing) .crown+u{font-size:max(.8em,calc(24*var(--u)))}.tv:not(.f-end) #scores #lead .why{font-size:clamp(0px,calc((var(--rh) - 48*var(--u))*99),calc(24*var(--u)))}
+}
 .tv #after #u-after .u-page{min-height:calc(66*var(--u));font-size:calc(28*var(--u));padding:0 calc(30*var(--u))}
 /* Guessing with the letters up: the drawing has all the room there is, and the guesses come before who is up */
 .padded.sketched #herenow{display:none}.padded.sketched.whos{padding-top:0}.padded.sketched #top,.padded.sketched #root .r{display:none}.padded.sketched #clock{min-height:calc(52*var(--u));padding-block:0}.padded.sketched #clock b{font-size:calc(40*var(--u))}.padded .y-upto{display:none}

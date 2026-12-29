@@ -44,6 +44,8 @@ from move.head import between,head,rest,script
 OTHER=OLD if new else NEW;YOU={**ME,'name':(NEW if AS_NEW else OLD)['name']}
 FIRST='' if dev or not new and STEP=='both' else script('first.js',YOU,OTHER,STEP,datetime.datetime.fromisoformat(SINCE or '2027-01-01').timestamp()*1000,GO)
 for n,b in kept.items():open(os.path.join(out,n),'wb').write(b)
+# What hears when something in a page breaks is at the very start of each. The service that it tells is the copy on this machine where there is one
+FAULT='\n'.join(l.strip() for l in open(os.path.join(src,'fault.js'),encoding='utf-8').read().split('\n') if not l.strip().startswith('//')).strip().replace('@SERVICE@','http://localhost:%s'%os.environ.get('DEV_API','8788') if dev else WHERE['service']).replace('@VERSION@',v)
 # The pictures of the guide that have the site's name in them
 NAMED={n for n in os.listdir(os.path.join(here,'move')) if n.startswith('guide-')} if AS_NEW else set()
 for n in sorted(os.listdir(src)):
@@ -55,6 +57,7 @@ for n in sorted(os.listdir(src)):
         t=t.replace('<script>/*DEV*/</script>\n',"<script>window.QUIZ_API='http://localhost:%s'</script>\n"%os.environ.get('DEV_API','8788') if dev else "<script>window.QUIZ_HOME='%s'%s</script>\n"%(GIVEN['at'],";window.QUIZ_API=location.origin;window.QUIZ_ALSO='%s'"%WHERE['service'] if new else ''))
         if new and n.endswith('.html'):t=head(n,t,NEW,STEP,FIRST)
         elif FIRST and n.endswith('.html'):t=head(n,t,NEW,STEP,FIRST,False) if AS_NEW else t.replace('<meta charset="utf-8">',f'<meta charset="utf-8"><script>{FIRST}</script>',1)
+        if n.endswith('.html'):t=t.replace('<meta charset="utf-8">',f'<meta charset="utf-8"><script>{FAULT}</script>',1)
         b=t.encode()
     open(os.path.join(out,n),'wb').write(b)
 # The drawings of the ready-made questions, a file for each

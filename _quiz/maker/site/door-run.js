@@ -2,7 +2,8 @@
 // c, what the controls lend: {$, code, role, boss, phones, TM, trial, S(), may(), called(role), tell(o), fill(id,html), draw(), oops(words,undo), players(), names(), NAMES, chats()}. chats: whether the quiz has typed messages. may: this page may change it now. names: opens the page of team names, NAMES: what it is called
 window.quizKeeper=c=>{
   const {esc}=QZ,cap=t=>t[0].toUpperCase()+t.slice(1),{$}=c,LOCK=on=>`<svg class="k-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="${on?'M8 10.500V8a4 4 0 0 1 8 0v2.500':'M8 10.500V7a4 4 0 0 1 7.700-1.500'}"/></svg>`;
-  let st=null,list=null,then=null,offer=0,waiting,went='',rows=new Map(),clearing,seats=[],known=new Map(),called_={};
+  // outs: who has been taken out from here, by what was asked, and under which id the service has them
+  let outs=new Map(),asked_='',st=null,list=null,then=null,offer=0,waiting,went='',rows=new Map(),clearing,seats=[],known=new Map(),called_={};
   const able=()=>!!st&&!c.trial,tell=o=>c.tell({door:o}),some=l=>l.length>1?`${l.slice(0,-1).join(', ')} and ${l[l.length-1]}`:l[0]||'',ONCE='quiz-lock-offer-'+c.code;
   const teamName=id=>c.S().teams.find(t=>t.id===id)?.n.trim()||'',nameOf=x=>x.n||(x.tv?'A television':x.team&&c.phones?teamName(x.team):'')||'A screen with no name';
   // How many are in, to say beside the switch
@@ -27,7 +28,7 @@ window.quizKeeper=c=>{
     if(rows.size&&[...rows.values()].every(r=>r.said)&&st.asks.some(x=>!rows.has(x.id))){rows.clear();swapped=Date.now()}
     for(const x of st.asks)if(!rows.get(x.id)||rows.get(x.id).said)rows.set(x.id,{x,said:''});else rows.get(x.id).x=x;
     for(const r of rows.values())if(!r.said&&!st.asks.some(x=>x.id===r.x.id))r.said='gone';
-    clearTimeout(clearing);if(rows.size&&!st.asks.length)clearing=setTimeout(()=>{rows.clear();if(st){line();page()}},5000);
+    clearTimeout(clearing);if(rows.size&&!st.asks.length)clearing=setTimeout(()=>{rows.clear();if(st){line();page();c.draw(true)}},5000);
   }
 
   // ---- The line above the buttons: people asking to come in, or the offer to lock the quiz once it has started
@@ -69,7 +70,7 @@ window.quizKeeper=c=>{
       if(!go.length){if(stay.length)return c.oops(`${nameOf(stay[0])} is a quizmaster, so can’t be removed here.`);return other?other():c.oops('They’ve already gone.')}
       const teams=[...new Set(go.map(x=>x.team).filter(t=>t&&teamName(t)))],id=teams.length===1&&c.phones?teams[0]:'',left=id&&l.some(x=>x.team===id&&!go.includes(x)),whole=who.startsWith('t:'),name=n||(whole?teamName(who.slice(2)):nameOf(go[0])),many=go.length>1,d=$('dlg'),own=id&&teamName(id)===name;
       d.innerHTML=`<h2>Remove ${esc(name)}?</h2><p>${many?'Their screens say':'Their screen says'} you’ve ended their visit. They can’t see, hear or say anything more, and their messages go.</p>${stay.length?`<p>${esc(nameOf(stay[0]))} is a quizmaster, so stays.</p>`:''}${id&&!left?`<label class="k-tick"><input type="checkbox" id="k-keep" checked><span>Keep ${own?'their':`${esc(teamName(id))}’s`} points and answers</span></label>`:id&&!whole?`<p>${esc(teamName(id))} ${/s$/i.test(teamName(id))?'carry':'carries'} on without them.</p>`:''}${st.on?'':'<label class="k-tick"><input type="checkbox" id="k-lock" checked><span>Lock the quiz too, so they can’t come in again as somebody new</span></label>'}<div class="acts"><button id="yes" class="del">Remove</button><button id="no">Cancel</button></div>`;
-      $('no').onclick=()=>d.close();$('yes').onclick=()=>{const keep=$('k-keep')?$('k-keep').checked:true,lock=$('k-lock')?.checked;d.close();offer=0;tell({out:[who],keep,...(lock?{lock:true}:{})})};if(!d.open)d.showModal();$('no').focus();
+      $('no').onclick=()=>d.close();$('yes').onclick=()=>{const keep=$('k-keep')?$('k-keep').checked:true,lock=$('k-lock')?.checked;d.close();offer=0;asked_=who;tell({out:[who],keep,...(lock?{lock:true}:{})})};if(!d.open)d.showModal();$('no').focus();
     });
   }
 
@@ -84,7 +85,9 @@ window.quizKeeper=c=>{
   $('knock').onclick=press;$('i-body').onclick=press;$('who').addEventListener('click',e=>{if(e.target.closest('.k-door')&&press(e))e.stopImmediatePropagation()},true);$('i-back').onclick=()=>{close();c.draw()};
   const again=()=>{if($('inside').hidden)return;clearTimeout(waiting);waiting=setTimeout(()=>{if(!then)ask()},350)};
   return{
-    section,remove,team:(id,other)=>remove('t:'+id,'',other),open,line,get on(){return able()&&!!st.on},get able(){return able()},get offering(){return offers()},get isOpen(){return!$('inside').hidden},
+    // Whether somebody who was taken out from here still is
+    out:who=>!!outs.get(who)&&!!st?.out.some(x=>x.id===outs.get(who)),
+    section,remove,team:(id,other)=>remove('t:'+id,'',other),open,line,get on(){return able()&&!!st.on},get able(){return able()},get asking(){return able()&&c.may()&&!!st&&rows.size>0},get offering(){return offers()},get isOpen(){return!$('inside').hidden},
     // Offers the lock once, when the quiz starts, for a minute and a half or until the third screen after it
     started(){if(!able()||st.on||!c.may()||c.players()<(c.phones?1:2))return;try{if(sessionStorage.getItem(ONCE))return;sessionStorage.setItem(ONCE,'1')}catch{}offer=3;setTimeout(()=>{offer=0;line()},90000);line()},
     moved(){if(offer&&!--offer)line()},
@@ -92,7 +95,7 @@ window.quizKeeper=c=>{
     hear(m){
       if(m.host&&!m.door)st=null;if(m.host)rows.clear();if(m.cleared)try{sessionStorage.removeItem(ONCE)}catch{}
       if(m.inside){list=m.inside;const f=then;then=null;page();f?.(list);return true}
-      if(m.removed){const {id,n,stay}=m.removed;if(id)c.oops(`Removed${n.length?` ${some(n)}`:''}.${stay?` ${stay[0]} is a quizmaster, so stays.`:''}`,()=>tell({back:id}));again();return true}
+      if(m.removed){const {id,n,stay}=m.removed;if(id&&asked_)outs.set(asked_,id);asked_='';if(id)c.oops(`Removed${n.length?` ${some(n)}`:''}.${stay?` ${stay[0]} is a quizmaster, so stays.`:''}`,()=>tell({back:id}));again();return true}
       if(m.door){const was=st;st={asks:[],out:[],...m.door};if(st.on)offer=0;gather();if(was&&!!was.on!==!!st.on)$('heard').textContent=st.on?'The quiz is locked':'The quiz is open';line();page();again();if(!m.host){c.draw(true);return true}}
       if(m.people||'players'in m)again();return false;
     }

@@ -120,9 +120,11 @@ def serve(v,fresh=False):
     "Puts one version of the service in place, with what the one before stored unless fresh"
     global up;stop();w=TOP+'/run/worker';keep=TOP+'/state'
     if fresh:shutil.rmtree(keep,ignore_errors=True)
-    shutil.rmtree(TOP+'/run',ignore_errors=True);shutil.copytree(f'{TOP}/src/{v}/worker',w);shutil.copytree(f'{TOP}/src/{v}/site',TOP+'/run/site');os.symlink(os.path.realpath(KIT+'/wm/node_modules'),w+'/node_modules')
+    shutil.rmtree(TOP+'/run',ignore_errors=True);shutil.copytree(f'{TOP}/src/{v}/worker',w);shutil.copytree(f'{TOP}/src/{v}/site',TOP+'/run/site');post_=os.path.exists(f'{TOP}/src/{v}/tests/posted.js')
+    if post_:shutil.copytree(f'{TOP}/src/{v}/tests',TOP+'/run/tests')
+    os.symlink(os.path.realpath(KIT+'/wm/node_modules'),w+'/node_modules')
     open(w+'/.dev.vars','w').write(f'MAILER_URL=http://localhost:{post.server_port}\nMAILER_KEY=testkey\n')
-    up=subprocess.Popen([w+'/node_modules/.bin/wrangler','dev','--port',str(API_),'--inspector-port',str(LOOK_),'--local','--persist-to',keep],cwd=w,stdout=open(TOP+'/service.log','a'),stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,**child,env={**os.environ,'CI':'1','WRANGLER_SEND_METRICS':'false'})
+    up=subprocess.Popen([w+'/node_modules/.bin/wrangler','dev',*(['../tests/posted.js','--config','wrangler.toml'] if post_ else []),'--port',str(API_),'--inspector-port',str(LOOK_),'--local','--persist-to',keep],cwd=w,stdout=open(TOP+'/service.log','a'),stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,**child,env={**os.environ,'CI':'1','WRANGLER_SEND_METRICS':'false'})
     for _ in range(1200):
         time.sleep(.1)
         try:
@@ -245,7 +247,7 @@ def play(b,v,name,z,who):
         elif s['off'] or s['next']==LAST:break
         else:x.click('#next')
         yield
-    o=call('GET','/api/quiz?code='+code,None,key)[1];teams={**((o.get('sync') or {}).get('tn') or {}),**p.evaluate('()=>TEAMS')};pts={r:{teams.get(t,t):n for t,n in l.items()} for r,l in ((o.get('sync') or {}).get('pts') or {}).items()};out={'right':p.evaluate(RIGHT,[z,(o.get('sync') or {}).get('marks') or {}]),'steps':steps,'frames':p.evaluate('()=>FRAMES'),'pts':pts,'shut':p.evaluate('()=>SHUT'),'teams':teams,'end':steps[-1][0] if steps else '','late':late}
+    o=call('GET','/api/quiz?code='+code,None,key)[1];teams={**((o.get('sync') or {}).get('tn') or {}),**p.evaluate('()=>TEAMS')};pts={r:{teams.get(t,t):n for t,n in l.items()} for r,l in ((o.get('sync') or {}).get('pts') or {}).items()};out={'right':p.evaluate(RIGHT,[z,(o.get('sync') or {}).get('marks') or {}]),'steps':steps,'frames':p.evaluate('()=>FRAMES'),'pts':pts,'said':{teams.get(k.split('/',1)[0],k)+'/'+k.split('/',1)[1]:t for k,t in p.evaluate('()=>SAID').items()},'shut':p.evaluate('()=>SHUT'),'teams':teams,'end':steps[-1][0] if steps else '','late':late}
     for x in(*c,p,*([tv] if tv else [])):x.context.close()
     return out
 def all_(l,most):
@@ -261,6 +263,8 @@ def all_(l,most):
 
 # ---- What may differ between the screens the two versions send. Anything else is a difference to look at
 WHY={'sofar':'how far the quiz has got, for somebody who joins late'}
+# For the one release that gives the first step of the controls a new name: {(its name before, its button): (its name now, its button)}. Only the first step, and only from the version before to this one
+FIRST={('Holding page','Start the quiz'):('Before you start','Start the quiz')}
 SAME=re.compile(r'^(at|end|play|timer\..*|buzz\.id|got\.ms|v_|win_)$')
 def plain(f,teams):
     "A screen without what is made anew for every quiz: a team's name where its id was, and the things there are votes for in the order of what they say and not of the draw, without the ids that come from the teams' and the quiz's. votes: how many each had, in the order they were shown in"
@@ -466,6 +470,106 @@ def h_(b):
     ok(len(call('GET','/api/me',None,t)[1].get('quizzes') or [])==1,'going back: someone who signed in since is still signed in, with their quiz');o=call('GET','/api/quiz?code='+code,None,key)[1];ok(o.get('quiz',{}).get('title')=='Made since','going back: a quiz made since still opens',str(o)[:200]);x=opened(b,PAGES['live']+f'edit.html#{code}-{key}',who=t);ok(x.locator('#rounds [data-at]').count()>=2,'going back: and in the editor');typed(x,code,key,'Changed on the version before','going back: the live editor');x.context.close();links(b,'old','going back');s.end()
     serve('new');put('new');ok(call('GET','/api/quiz?code='+code,None,key)[1]['quiz'].get('any')==z['any'],'the new version again: a setting only it knows is still there, though the quiz was changed meanwhile');ok(call('GET','/api/quiz?code='+s.code,None,s.key)[0]==200,'the new version again: the quiz played meanwhile opens')
     if game.get('code'):ok(call('GET','/api/exists?code='+game['code'])[1].get('exists') is not None,'the new version again: a game with friends is asked after without an error')
+def friends_on():
+    "Games with friends and leagues are there once the owner has turned them on"
+    call('POST','/api/owner/friends',{'on':True},json.load(open('/home/claude/maker-secrets.json')).get('owner'))
+def there_and_back(l):
+    "Everything that can happen to what is under way, one after another, on pages that stay open and on pages that are loaded again. l gives those pages. Each time it stops, so that something can be done there"
+    def again():
+        for x,n in l():
+            x.reload(wait_until='domcontentloaded');x.wait_for_timeout(1500)
+            if n:enter(x,n)
+    yield'before'
+    serve('new');yield'the new service, with pages from before'
+    put('new');yield'new pages at the address, with tabs from before';again();yield'the new pages'
+    serve('back');put('old');yield'the version before is in place again, with tabs of the new one';again();yield'and its pages'
+    serve('new');put('new');yield'the new version again, with tabs from before';again();yield'and its pages at last'
+@proof('friends','a game with friends under way while both change, when the new version is withdrawn, and when it comes again')
+def l_(b):
+    serve('old',fresh=True);put('old');friends_on();L=PAGES['live'];a=opened(b,L+'friends.html',390,844);a.wait_for_selector('.fp-q label',state='visible');a.fill('#name','Ann');a.locator('.fp-q label:has(input[value=mix])').click(force=True);a.locator('.fp-n label').last.click(force=True);a.click('#get',force=True);a.wait_for_selector('#hold [data-f=start]');code=a.url.split('#')[1];d=opened(b,L+'#'+code,390,844);enter(d,'Bob');d.wait_for_timeout(600);a.bring_to_front();a.click('[data-f=start]',force=True);tabs=[(a,'Ann'),(d,'Bob')]
+    BAR="()=>document.querySelector('#f-bar')?.className.split(' ')[0]||''";TAB="()=>[...document.querySelectorAll('.f-tab>*')].map(e=>e.innerText.replace(/\\s+/g,' ').trim()).filter(Boolean).map(t=>[t[0],(/ ([\\d.½]+)(?: \\+[\\d.½]+)?$/.exec(t)||[])[1]||'']).sort()";AT="()=>(document.querySelector('#rn')?.textContent||'')+'|'+(document.querySelector('#root h2')?.innerText||'')"
+    def question():
+        "One question, from its being asked to its scores, on both phones"
+        until=time.time()+120;done=set();began=False
+        while time.time()<until:
+            s=a.evaluate(BAR)
+            if a.evaluate("document.body.classList.contains('f-end')"):return'the game is over'
+            if s=='told' and began:return''
+            if s=='ask':
+                began=True
+                for x,n in tabs:
+                    k=n+x.evaluate(AT)+str(x.locator('.y-lines').count())
+                    if k in done:continue
+                    x.bring_to_front();x.wait_for_timeout(200);f=x.locator('#sheet input:not([type=range]):visible');l=x.locator(':is(.y-lines button,.choose button,.yin button):visible:not(:disabled)')
+                    if f.count():f.first.fill('a wizard '+n);x.keyboard.press('Enter')
+                    elif l.count():l.nth(len(done)%l.count()).click(force=True)
+                    else:continue
+                    done.add(k);x.wait_for_timeout(300);m=x.locator('[data-f=done]:visible')
+                    if m.count():m.first.click(force=True)
+            else:
+                for x,_ in tabs:
+                    m=x.locator('[data-f=next]:visible:not(:disabled)')
+                    if m.count():x.bring_to_front();m.first.click(force=True);x.wait_for_timeout(200)
+            a.wait_for_timeout(250)
+        return'it stood still, at '+a.evaluate(BAR)
+    had={};num=lambda t:float(t.replace('½','.5')) if re.fullmatch(r'[\d.]*½?',t) and t else -1
+    for t in there_and_back(lambda:tabs):
+        why=question();a.wait_for_timeout(1200);p,q=a.evaluate(TAB),d.evaluate(TAB);now={n:num(v) for n,v in p};ok(not why and p==q and len(now)==2 and min(now.values())>=0,f'a game with friends, {t}: a question is asked, answered and scored on both phones, with the same scores',f'{why} {p} {q} {a.evaluate(AT)!r}');ok(all(now.get(n,-1)>=v for n,v in had.items()),f'a game with friends, {t}: nobody has lost a point',f'{had}, and then {now}');had=now
+    ok(sum(had.values())>0,'a game with friends: there were points to lose',str(had))
+    for x,_ in tabs:x.context.close()
+@proof('league','a league under way while both change, when the new version is withdrawn, and when it comes again')
+def m_(b):
+    serve('old',fresh=True);put('old');friends_on();os.environ.setdefault('LEAGUE_PORT','1');import people;L=PAGES['live'];c=[]
+    def person(url):x=opened(b,L+url,390,844);x.context.grant_permissions(['clipboard-read','clipboard-write']);x.evaluate('navigator.share=undefined');c.append(x);return x
+    def fresh(x):
+        "The first page, which asks the service again as it opens"
+        x.evaluate("localStorage.removeItem('quiz-solo-league-at')");x.goto(L+'solo.html');x.wait_for_selector('.a-more')
+    def names(x):
+        "Who is in the league, and what each has scored today, as this phone has it once it has asked again. Scores are there on the phone of whoever has played"
+        fresh(x);x.wait_for_selector('.a-leagues');x.wait_for_timeout(1500);v=json.loads(x.evaluate("localStorage.getItem('quiz-solo-leagues')")or'[]');v=next((z['v'] for z in v if (z.get('v') or {}).get('p')),{'p':[]});return sorted(p[1] for p in v['p']),{p[1]:v['got'][p[0]]['s'] for p in v['p'] if p[0] in(v.get('got') or {})}
+    a=person('solo.html');a.wait_for_selector('.a-more');a.click('[data-l=start]');a.fill('.a-dlg input','Ann');a.click('.a-dlg [type=submit]');a.wait_for_selector('.a-dlg [data-all]');a.click('.a-dlg [data-all]');link=a.input_value('.a-dlg textarea').split()[-1];a.click('.a-dlg [data-close]');a.wait_for_selector('.l-fam');who_=['Ann'];num=lambda t:2*float(t.replace('½','.5'))
+    def plays(x,n):
+        "Plays today's quiz. What is on the screen at its end is what everybody has to see from then on"
+        x.goto('about:blank');x.goto(L+'solo.html#play=today');scored[n]=num(people.play(x,WRONG[n]));x.wait_for_timeout(800)
+    scored={};WRONG={'Ann':(1,2),'Bea':(3,),'Eve':(0,4,5),'Gus':()};plays(a,'Ann')
+    for i,t in enumerate(there_and_back(lambda:[])):
+        # Somebody else comes in each time: asked for, let in, and seen by everybody
+        n=['Bea','Cat','Dan','Eve','Fay','Gus','Hal','Ida'][i];x=person('solo.html');x.goto('about:blank');x.goto(link if link.startswith('http') else L+link);x.wait_for_selector('.l-join');x.fill('.l-join input',n);x.click('.l-join .solid');x.wait_for_timeout(1500)
+        if n in WRONG:plays(x,n)
+        fresh(a);y=a.locator('.l-ask .solid')
+        try:y.first.wait_for(timeout=15000);y.first.click();y.first.wait_for(state='detached',timeout=15000);a.wait_for_timeout(500)
+        except Exception as e:print('  ',f'{n} didn’t come to be asked about: {str(e)[:120]}',flush=True)
+        # Whoever is let in brings what they played meanwhile when their own page asks again, so that one looks first
+        who_.append(n);newest=names(x);l=names(a),names(c[1]),newest;ok(all(z[0]==sorted(who_) for z in l),f'a league, {t}: {n} asks, is let in, and all have the same people',f'{[z[0] for z in l]} should be {sorted(who_)}');ok(all(z[1]==scored for z,m in zip(l,('Ann','Bea',n)) if m in WRONG),f'a league, {t}: everybody who has played has the score that was on their own screen',f'{[z[1] for z in l]} should be {scored}')
+    ok(len({*scored.values()})>2,'a league: the scores can be told from one another',str(scored))
+    for x in c:x.context.close()
+@proof('any','a quiz that somebody plays any time, while both change, when the new version is withdrawn, and when it comes again')
+def n_(b):
+    serve('old',fresh=True);put('old');kit.SAMPLE.clear();N=8;code,key=kit.newquiz(**quiz('Any time',[Rn(1,'Rivers',[Q(f'Question {n}?',f'Answer {n}',[f'Answer {n}','Another']) for n in range(1,N+1)])],after=0));o=call('GET','/api/quiz?code='+code,None,key)[1];call('PUT','/api/quiz?code='+code,{'quiz':{**o['quiz'],'any':{'on':True,'show':'each'}},'rev':o['rev']},key)
+    x=opened(b,PAGES['live']+'any.html#'+code,390,844);x.fill('input:visible','Ann');x.keyboard.press('Enter');UP="()=>+(/Question (\\d+)\\?/.exec(document.body.innerText)||[])[1]||0";n=0
+    def one(least):
+        "Goes on to the next question and answers it. Gives its number, or 0 when none came"
+        for _ in range(60):
+            n=x.evaluate(UP);i=x.locator('.s-a button:visible:not([disabled])',has_text=f'Answer {n}');told=x.locator('.s-band:visible').count()
+            if n>=least and i.count() and not told:
+                i.first.click();x.wait_for_timeout(300);m=x.locator('[data-a=check]:visible:not([disabled])')
+                if m.count():m.first.click()
+                x.wait_for_selector('.s-band',timeout=20000);return n
+            m=x.locator(':is(#n-go,[data-a=start],[data-a=next],[data-a=end],#n-f .solid):visible:not([disabled])')
+            if m.count():m.first.click(timeout=5000)
+            x.wait_for_timeout(400)
+        return 0
+    for t in there_and_back(lambda:[(x,'')]):
+        was=n
+        try:n=one(n+1) or n
+        except Exception as e:print('  ',str(e)[:200])
+        ok(n==was+1,f'any time, {t}: the next question comes, and its answer is taken',f"{was}, then {n}. {' '.join(x.inner_text('body').split())[:200]!r}")
+    for _ in range(30):
+        if x.locator('.n-res').count():break
+        m=x.locator(':is([data-a=next],[data-a=end]):visible:not([disabled])')
+        if m.count():m.first.click()
+        x.wait_for_timeout(400)
+    r=' '.join(x.inner_text('body').split());ok(x.locator('.n-res').count()==1 and re.search(rf'\b{N}\b',r) is not None,'any time: every one of the answers counts at the end',r[:300]);x.context.close()
 @proof('one-phone','one phone only: its owner made the quiz, runs it and plays, while both change')
 def i_(b):
     serve('old',fresh=True);put('old');t,_=token();kit.SAMPLE.clear();code,key=kit.newquiz(**quiz('One phone',[Rn(1,'Rivers',[Q(f'Question {n}?',f'Answer {n}') for n in range(1,12)])],after=0));x=opened(b,PAGES['live']+'#'+code,390,844,who=t,mine=[{'code':code,'key':key,'title':'One phone'}]);enter(x,'John')
@@ -524,10 +628,43 @@ def keep(name,z,o):
     f=half(name,z);open(f'{f}.{os.getpid()}','w',encoding='utf-8').write(json.dumps(o));os.replace(f'{f}.{os.getpid()}',f)
     for f in sorted(glob.glob(HALVES+'/*.json'),key=os.path.getmtime)[:-200]:os.unlink(f)
 def played(b,v,Z):serve(v,fresh=True);t,_=token();return all_({n:play(b,v,n,z,t) for n,z in Z.items()},ATONCE)
+# For the one release in which an anagram's letters, typed just as they are shown, are wrong. In the version before they waited for a mark, and the quizmaster here gives half for whatever waits
+def letters(z,o,r):
+    "What came of a quiz on the version before, as it would be with that: whoever typed those letters has nothing for that question, and its half point less in every sum from then on. Unless the last sums that are shown have it too, nothing is taken as meant. Nothing else is touched, so that anything else is still a difference. Gives that, and what it did"
+    o=json.loads(json.dumps(o));done=[]
+    for R in z['rounds']:
+        for i,q in enumerate(R['q']):
+            shown=re.sub(r'\W','',str((q.get('x') or {}).get('s') or '')).lower() if q.get('y')=='jumble' else '';at=f"{R['id']}/{i}"
+            if not shown:continue
+            lost=(q.get('p') or 1)/2;who=[n for n in o['pts'].get(R['id'],{}) if all(re.sub(r'\W','',x.get('said',{}).get(f'{n}/{at}','')).lower()==shown for x in(o,r)) and n not in r['right'].get(at,[]) and o['pts'][R['id']][n]-r['pts'].get(R['id'],{}).get(n,-1)==lost]
+            if not who:continue
+            before=json.dumps(o);last={}
+            for n in who:o['pts'][R['id']][n]-=lost
+            told=False;less=set()
+            for (_,f),(_,g) in zip(by_step(o['frames']),by_step(r['frames'])):
+                here=f.get('rid')==R['id'] and f.get('i')==i and bool(f.get('ans'));told=told or here
+                if not told:continue
+                if here:
+                    for x,y in zip((f.get('r') or {}).get('s') or [],(g.get('r') or {}).get('s') or []):
+                        if x[0]==y[0] and x[0] in who and x[1]==.5 and y[1]==0:x[1]=0
+                    if f.get('got') is None and g.get('got') and sorted(g['got'].get('who') or [])==sorted(r['right'].get(at,[])):f['got']=g['got']
+                sums=[(('sofar',x[0]),x,y,1) for x,y in zip((f.get('sofar') or {}).get('l') or [],(g.get('sofar') or {}).get('l') or []) if x[0]==y[0]]+[((k,x.get('n')),x,y,k) for x,y in zip(f.get('rows') or [],g.get('rows') or []) if x.get('n')==y.get('n') for k in('s','was')]
+                for w,x,y,k in sums:
+                    a,b=(v.get(k) if isinstance(v,dict) else v[k] for v in(x,y))
+                    if w[1] not in who or not all(isinstance(v,(int,float)) for v in(a,b)):continue
+                    if k!='was':last[w[1]]=a-b==lost
+                    if a-b==lost:x[k]=b;less.add(w)
+                    # A sum that has lost it goes on without it
+                    elif w in less and a==b:x[k]=f'{a}, less what the letters earned'
+            if not all(last.get(n) for n in who):o=json.loads(before);continue
+            done.append(f"{' and '.join(who)} typed the letters of the anagram “{q['t']}” as they are shown: {lost:g} before, nothing now")
+    return o,done
 def alike(name,z,o,r):
     "What came of a quiz on the two versions, set beside one another: [(whether it is right, what, more)], and what is sent as well"
-    l=[];say=lambda v,t,more='':l.append((bool(v),f'{name}: {t}',more));m,n=[[x for x in l['steps'] if x[1]!=LAST] for l in(o,r)];say(m==n,f'the quizmaster has the same steps and buttons ({len(n)})',str(list(difflib.unified_diff([' / '.join(x) for x in m],[' / '.join(x) for x in n],'live','new',lineterm='',n=0))[:12]));say('inal' in r['end'],'it goes to the end',r['end'])
-    x,y=by_step(o['frames']),by_step(r['frames']);odd=[];meant=set()
+    o,once=letters(z,o,r);l=[];say=lambda v,t,more='':l.append((bool(v),f'{name}: {t}',more));m,n=[[x for x in l['steps'] if x[1]!=LAST] for l in(o,r)];named=bool(m and n) and FIRST.get(tuple(m[0]))==tuple(n[0])
+    if named:m=[n[0],*m[1:]]
+    say(m==n,f'the quizmaster has the same steps and buttons ({len(n)})',str(list(difflib.unified_diff([' / '.join(x) for x in m],[' / '.join(x) for x in n],'live','new',lineterm='',n=0))[:12]));say('inal' in r['end'],'it goes to the end',r['end'])
+    x,y=by_step(o['frames']),by_step(r['frames']);odd=[];meant={f'the first step of the controls has its new name, “{n[0][0]}”'} if named else set();meant|={*once}
     if len(x)!=len(y):odd=[('how many screens',len(x),len(y),list(difflib.unified_diff([str(k) for k,_ in x],[str(k) for k,_ in y],'live','new',lineterm='',n=0))[:12])]
     else:
         for (_,f),(_,g) in zip(x,y):
@@ -611,7 +748,7 @@ if PART:
 # ---- All of them, two at a time
 import fcntl
 # What is begun first: what finds the most, then the longest
-FIRST={'run-2':300,'run-1':290,'itself':170,'back':100,'pages-first':90,'kept':85,'service-first':65,'edit':60,'deploy':60}
+FIRST={'run-2':300,'run-1':290,'itself':170,'back':100,'pages-first':90,'kept':85,'service-first':65,'friends':150,'league':150,'any':60,'edit':60,'deploy':60}
 MOST=1500;old,new=files(OLD),files(NEW);differ=sorted(f for f in {**old,**new} if old.get(f)!=new.get(f));made=[f for f in differ if MADE({f:1})];began=time.time()
 def same_pages():
     "Whether both versions make the same pages"

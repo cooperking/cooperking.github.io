@@ -15,18 +15,34 @@ class Addresses:
         s.start('worker',s.quiz,s.look);s.start('move',s.site,s.look2);return s
     def build(s,step=None):
         s.step=step or s.step;e={**os.environ,'QUIZ_STEP':s.step,'QUIZ_SINCE':time.strftime('%Y-%m-%d'),'QUIZ_WAIT':'20000',**s.env}
-        for a in([],['--new',s.src+'/move/pages']):subprocess.run([sys.executable,s.src+'/build.py',*a],check=True,env=e,stdout=subprocess.DEVNULL)
-        # The service takes in what has been built a moment later
-        for _ in range(240 if s.runs else 0):
-            try:
-                if all(s.get(NEW+n)[2]==open(f'{s.src}/move/pages/{n}'+('index.html' if n.endswith('/') else ''),'rb').read() for n in('index.html','carry.html','solo.html','guide.html','tv/')):break
-            except Exception:pass
+        for a in([],['--new',s.top+'/pages']):subprocess.run([sys.executable,s.src+'/build.py',*a],check=True,env=e,stdout=subprocess.DEVNULL)
+        n=s.put(s.top+'/pages',s.src+'/move/pages')
+        # Whatever runs takes in what has been built a moment later. When it doesn't, it begins again, and when that doesn't help either the proof stops here: what it would look at next is an old page or an empty one
+        if s.runs and not s.taken(n,60):
+            print('   the test’s own server hadn’t taken in the new pages after a minute, and was started again',flush=True);r=s.runs.pop();os.killpg(r.pid,signal.SIGTERM);r.wait(15);s.start('move',s.site,s.look2)
+            if not s.taken(n,60):raise RuntimeError('the test’s own server hasn’t taken in the new pages: '+', '.join(s.stale(n))[:300])
+    def put(s,new,at):
+        "Puts what was built where it is served, each file whole and in one step, so that none is read half written. The pages that it changed"
+        files=lambda d:{os.path.relpath(os.path.join(b,f),d) for b,_,l in os.walk(d) for f in l};read=lambda p:open(p,'rb').read();had=files(at);now=files(new);n=[f for f in sorted(now) if f not in had or read(f'{at}/{f}')!=read(f'{new}/{f}')]
+        for f in n:os.makedirs(os.path.dirname(f'{at}/{f}'),exist_ok=True);os.replace(f'{new}/{f}',f'{at}/{f}')
+        for f in had-now:os.remove(f'{at}/{f}')
+        shutil.rmtree(new);return[f for f in n if f.endswith('.html') and f!='404.html']
+    def stale(s,n):
+        "Those of these pages that aren't given as they are"
+        def same(f):
+            try:return s.get(NEW+re.sub('^tv/index.html$','tv/',f))[2]==open(f'{s.src}/move/pages/{f}','rb').read()
+            except Exception:return False
+        return[f for f in n if not same(f)]
+    def taken(s,n,secs):
+        end=time.time()+secs
+        while time.time()<end:
+            n=s.stale(n)
+            if not n:return True
             time.sleep(.5)
-            # What was read while the pages were being written is read again when one of them is touched
-            if _ and _%40==0:os.utime(s.src+'/move/pages/tv/index.html')
+        return False
     def start(s,d,port,look):
         e={**os.environ,'CI':'1','WRANGLER_SEND_METRICS':'false','WRANGLER_REGISTRY_PATH':s.top+'/registry'};w=f'{s.src}/{d}'
-        s.runs.append(subprocess.Popen([w+'/node_modules/.bin/wrangler','dev','--port',str(port),'--inspector-port',str(look),'--local','--persist-to',s.top+'/state'],cwd=w,stdout=open(f'{s.top}/{d}.log','a'),stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,**child,env=e))
+        s.runs.append(subprocess.Popen([w+'/node_modules/.bin/wrangler','dev',*(['../tests/posted.js','--config','wrangler.toml'] if d=='worker' else []),'--port',str(port),'--inspector-port',str(look),'--local','--persist-to',s.top+'/state'],cwd=w,stdout=open(f'{s.top}/{d}.log','a'),stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,**child,env=e))
         for _ in range(240):
             time.sleep(.5)
             try:

@@ -13,7 +13,7 @@ BOX="()=>{const i=[...document.querySelectorAll(':is(#sheet,#root) input[data-r]
 def play(b,name,ctx):
     code,key=newquiz(title='Still typing',me='Alex',cams=False,plays=True,wrote='count',how=False,after=1,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':True,'read':1,'think':8,'tell':2},rounds=[R('rnd00001','Three',1,Q,show='each')])
     c=b.new_context(**ctx);c.set_default_timeout(30000);c.add_init_script("try{localStorage.setItem('quiz-who','x')}catch{}");c.route(re.compile('fonts.g(oogleapis|static)'),font);x=c.new_page();x.on('pageerror',lambda e:ok(False,f'an error in the page: {e}'))
-    x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.click('[data-way=play]');x.wait_for_timeout(500);x.click('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.click('#in:visible',force=True)
+    x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(500);x.click('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.click('#in:visible',force=True)
     x.wait_for_function("()=>/river/.test(document.querySelector('#root').innerText)",timeout=60000);x.wait_for_selector(':is(#sheet,#root) input[data-r]:visible');x.wait_for_timeout(300);x.locator(':is(#sheet,#root) input[data-r]:visible').first.click()
     # Letters go on, one every 150 ms, until two seconds into the next question
     t=None;n=0;seen=''

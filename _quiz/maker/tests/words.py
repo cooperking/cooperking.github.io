@@ -24,7 +24,7 @@ def look(x,who,n,which):
 def begin(b,people,qs,size=None):
     "Whoever made the quiz and the guests, all with a camera on, at its first question"
     code,key=newquiz(title='Words',me='Alex',cams=True,plays=True,wrote='count',how=False,after=9,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':True,'read':1,'think':600,'tell':600},rounds=[R('rnd00001','Rivers and tales',1,qs,show='each')])
-    x=phone(b,1);size and x.set_viewport_size(size);x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(500);G=[]
+    x=phone(b,1);size and x.set_viewport_size(size);x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(500);G=[]
     # Whoever comes after the first question has no camera until a yes, so the guests are there before it
     for n in['Ann','Bob','Cat'][:people-1]:g=phone(b);size and g.set_viewport_size(size);g.goto(B+'#'+code);join(g,n,True);G.append(g)
     x.tap('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.wait_for_timeout(200);x.tap('#in:visible',force=True);return x,G
@@ -54,7 +54,7 @@ with sync_playwright() as pw:
         for y in[x,*G]:y.context.close()
     # Without cameras, whoever made the quiz has two rows of buttons at the foot, and a message takes a strip more
     code,key=newquiz(title='Words',me='Alex',cams=False,sides='people',plays=True,wrote='count',how=False,after=9,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':True,'read':1,'think':600,'tell':600},rounds=[R('rnd00001','Rivers and tales',1,[(SHORT,'Towy'),(LONG,'Merlin')],show='each')])
-    x=phone(b,1);x.set_viewport_size({'width':375,'height':553});x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(500);g=phone(b);g.goto(B+'#'+code);join(g,'Ann');x.tap('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.wait_for_timeout(200);x.tap('#in:visible',force=True)
+    x=phone(b,1);x.set_viewport_size({'width':375,'height':553});x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(500);g=phone(b);g.goto(B+'#'+code);join(g,'Ann');x.tap('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.wait_for_timeout(200);x.tap('#in:visible',force=True)
     for which,words in(('a short question','longest river'),('a long one','dragon')):
         x.wait_for_function("t=>document.querySelector('#root').innerText.includes(t)",arg=words);x.wait_for_function("()=>document.getElementById('clock').offsetHeight",timeout=40000);x.wait_for_timeout(600);s=x.evaluate(PAINTED);ok(s['ok'],f'the maker, without cameras, 375 by 553, {which}: every word is in sight',s)
         g.evaluate("()=>document.querySelector('#say').onclick()");g.fill('#ct','hello everybody');g.keyboard.press('Enter');g.wait_for_timeout(300);g.locator('#chat header button').tap();x.wait_for_selector('#line',state='visible');x.wait_for_timeout(700);s=x.evaluate(PAINTED);ok(s['ok'],f'the maker, without cameras, 375 by 553, {which}: every word is in sight with a message under it',s)

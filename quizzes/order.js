@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c99bbe6952'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='ac83b5eefb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c99bbe6952'));
+if(q===l.search)l.replace(to('ac83b5eefb'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The running order of a quiz, made from its rounds and settings, or from the order its maker arranged
@@ -123,7 +123,7 @@ const partName=(z,P,n)=>{
   const no=numbers(z),r=[...new Set(P.filter(g=>g.part===n&&(g.t==='round'||g.t==='bonus')).map(g=>no[g.r]))];
   return !r.length?'':r.length===1?`Round ${r[0]}`:r.length===2?`Rounds ${r[0]} and ${r[1]}`:!Array.isArray(z.order)||r.at(-1)-r[0]===r.length-1?`Rounds ${r[0]} to ${r.at(-1)}`:`Rounds ${r.slice(0,-1).join(', ')} and ${r.at(-1)}`;
 };
-const name=(z,g)=>{const r=z.rounds[g.r],no=r?number(z,g.r):0,n=r?.name||(r?`Round ${no}`:'');return({hold:()=>'Holding page',intro:()=>'Opening show',win:()=>'Winners’ show',board:()=>z.scores==='never'?'The end':'Final leaderboard',interval:()=>g.x?.title||z.interval?.title||'Interval',note:()=>g.x?.h||g.x?.p||'Message',round:()=>`${no}. ${n}`,bonus:()=>`Bonus question ${no}`,answers:()=>`Answers: ${n}`,reveal:()=>`Answer: bonus question ${no}`,scores:()=>g.last?'Final scores':'Scores'})[g.t]()};
+const name=(z,g)=>{const r=z.rounds[g.r],no=r?number(z,g.r):0,n=r?.name||(r?`Round ${no}`:'');return({hold:()=>'Before you start',intro:()=>'Opening show',win:()=>'Winners’ show',board:()=>z.scores==='never'?'The end':'Final leaderboard',interval:()=>g.x?.title||z.interval?.title||'Interval',note:()=>g.x?.h||g.x?.p||'Message',round:()=>`${no}. ${n}`,bonus:()=>`Bonus question ${no}`,answers:()=>`Answers: ${n}`,reveal:()=>`Answer: bonus question ${no}`,scores:()=>g.last?'Final scores':'Scores'})[g.t]()};
 // Whose turn it is: the quizmaster of the round, or the main quizmaster for everything else
 const who=(z,g)=>g.r===undefined?'main':z.rounds[g.r]?.by||'main';
 // Shares people out into n teams as evenly as it can, keeping each home spread over the teams. l: [{id, home, w how many people}]

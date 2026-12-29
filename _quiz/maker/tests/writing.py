@@ -53,6 +53,29 @@ def rest(b):
     # Another device of the same team
     ok(call('GET','/api/exists?code='+code)[1]['exists'],'the quiz is there')
     for x in (c,a):x.context.close()
+def blank(b):
+    "A round whose answers come after it, with something left blank: whoever left it is waited for while the question is open, and not once its answer is about to be told, on a phone or on a television"
+    code,key=quiz('end');c=start(b,code,key,'me');tv=page(b,'#'+code,1280,720,tv=True,signed=False);tv.wait_for_selector('#tvway',state='visible');tv.locator('[data-w=phones]').click();ann=page(b,'#'+code,390,844,signed=False);join(ann,'Ann');dan=page(b,'#'+code,375,553,signed=False);join(dan,'Dan');see={'the phone':ann,'the television':tv}
+    # Every word about somebody that comes up, with the question it stands under and whether the answer is there
+    for x in see.values():x.evaluate("()=>{window.SAID=[];let was='';setInterval(()=>{const l=['word','goon','u-say'].map(i=>document.getElementById(i)).filter(e=>e&&e.offsetWidth&&/Dan|^Go on$/.test(e.textContent)).map(e=>e.textContent),r=document.querySelector('#root').innerText,k=l.length?[/: answers/.test(r)?'answers':'asked',(r.match(/first car|Peru|Wales/)||['?'])[0],...l].join('|'):'';if(k&&k!==was)SAID.push(k);was=k},60)}")
+    def on(t,answers=False):
+        for _ in range(12):
+            r=ann.inner_text('#root')
+            if t in r and answers==(': answers' in r):return True
+            c.click('#next');ann.wait_for_timeout(900)
+            if c.locator('#dlg[open]').count():c.locator('#dlg button').last.click();ann.wait_for_timeout(500)
+        return ok(False,f'never came to {t}',ann.inner_text('#root')[:200],c.inner_text('body')[:300])
+    for t,a in QS:
+        on(t);f=ann.locator(BOX).first;f.fill(a);f.press('Enter')
+        if 'Peru' not in t:
+            f=dan.locator(BOX).first;f.fill(a);f.press('Enter');ann.wait_for_timeout(900);continue
+        for n,x in see.items():ok(until(x,"()=>SAID.some(t=>/^asked.Peru.*Waiting for Dan/.test(t))",'',15,True),f'while the question is open {n} says who is waited for',x.evaluate('SAID'));shot(x,'blank-open-'+n.split()[1])
+    for x in see.values():x.evaluate("()=>{SAID.length=0}")
+    for t,a in QS:
+        on(t,True);ann.wait_for_timeout(2500)
+        for n,x in see.items():shot(x,f'blank-{t.split()[-1][:-1]}-{n.split()[1]}')
+    for n,x in see.items():s=[t for t in x.evaluate('SAID') if t.startswith('answers')];ok(not s,f'once the answers are told {n} waits for nobody',s)
+    for x in (c,tv,ann,dan):x.context.close()
 def stays(b):
     "A round that stays open: what was being written when its question went counts, and can still be changed"
     code,key=quiz('end',on=True);c=start(b,code,key,'self');tv=page(b,'#'+code,1280,720,tv=True,signed=False);tv.wait_for_selector('#tvway',state='visible');tv.locator('[data-w=here]').click();tv.wait_for_selector('#tkeys');join(tv,'Bet');ann=page(b,'#'+code,390,844,signed=False);join(ann,'Ann');c.click('#next')
@@ -77,7 +100,7 @@ if __name__=='__main__':
     want=sys.argv[1] if len(sys.argv)>1 else ''
     with sync_playwright() as pw:
         b=engine.launch(pw,args=CAMS)
-        for f in (itself,rest,stays,lists):
+        for f in (itself,rest,stays,blank,lists):
             if want in f.__name__:print('--',f.__name__,flush=True);f(b)
         b.close()
     print('All passed' if not bad else 'FAILED: '+'; '.join(bad));sys.exit(1 if bad else 0)

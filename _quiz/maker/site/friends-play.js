@@ -193,13 +193,15 @@ window.quizFriends=p=>{
     if(!k&&h)for(let i=0;i<3;i++){const r=stands_(h),b=stands_(q),out=Math.max(b.top-r.top,r.bottom-Math.min(b.bottom,a?.offsetHeight?stands_(a).top-EDGE():1e9));if(out<=1)break;low(out*2)}lines();
   }
   // The right answer is whole and in sight, and the question over it: one of the choices, or, when it was typed, the heading of the note. Where there isn't room for all, the wrong ones go first and it has their width, then the question is written smaller, then the note goes, then the line about who got it, and last the repeat of what one said oneself, though not whether it was right. On a television that goes too, as the scores under it say so. With it go the hint and the heading over what was said, and on a phone the line that names the funniest, which has its star in the list
-  const GIVES=['','f-only','f-only f-brief','f-only f-bare','f-only f-brief f-bare','f-only f-still','f-only f-brief f-still','f-only f-brief f-still f-least'],GIVEN=['f-only','f-brief','f-bare','f-still','f-least'];
+  const GIVES=['','f-only','f-only f-brief','f-only f-bare','f-only f-brief f-bare','f-only f-still','f-only f-brief f-still','f-only f-brief f-still f-least'],GIVEN=['f-only','f-brief','f-bare','f-still','f-least','f-low','f-none'];
+  // On a television the line that names the funniest is still there then. It goes on one line with less room round it, and where that isn't enough it goes as well: somebody who can't read the question has nothing from it
+  const LAST=['f-low','f-low f-none'].map(c=>GIVES.at(-1)+' '+c);
   function whole(){
     // In Bluff and the like fit() alone makes room
     if(document.querySelector('#root .y-lies'))return;const s=$('stage'),li=s?.querySelector('.opts.done li:not(.wrong)'),a=s?.querySelector(':scope>.ans.on'),q=li?.closest('.q')||a?.querySelector(':scope>b')&&s.querySelector('.q:not(.kind)');if(!q||hush())return;s.classList.remove(...GIVEN);watch(q);
     // A pixel is let through here as in tight(), so that the two never work against each other
     const edge=a?EDGE():0,over=()=>{const h=stands_(q.querySelector('h2')),r=li?stands_(li):h,b=stands_(q),no=q.querySelector('.qt>.n'),n=no?.offsetHeight?stands_(no):h;return Math.max(b.top-Math.min(r.top,h.top,n.top),Math.max(n.bottom,r.bottom)-b.bottom,a?.offsetHeight?r.bottom-stands_(a).top+edge:0)};
-    for(const c of GIVES){for(const g of GIVEN)s.classList.toggle(g,c.split(' ').includes(g));if(over()<=1)return}
+    for(const c of p.tv&&document.querySelector('#f-bar .f-star')?[...GIVES,...LAST]:GIVES){for(const g of GIVEN)s.classList.toggle(g,c.split(' ').includes(g));if(over()<=1)return}
     // Where what was said can be moved with a finger, it gives what is still missing, down to one line. A question in the middle of its place gets half of that at each end
     const l=document.querySelector('#f-bar .f-said ul');if(l&&!p.tv)for(let i=0;i<8;i++){const o=over(),h=l.offsetHeight;if(o<=1||h<=48)break;l.style.maxHeight=Math.max(48,h-o)+'px'}
   }
@@ -336,9 +338,9 @@ window.quizFriends=p=>{
   function twin(){
     const {why,twin:t}=x,typed=$('tname').value.trim()||this_()||t.n,d=box('f-twin',why==='same'?`<h2>There’s ${/^[aeiou]/i.test(t.n)?'an':'a'} ${esc(t.n)} here already</h2><form><label for="f-other">What shall we call you, so that everyone can tell you apart?</label><input id="f-other" maxlength="24" autocomplete="off" value="${esc(typed)}"><button class="solid">Come in</button></form>`:`<h2>Is that you, ${esc(t.n)}, on another device?</h2><p>If it is, both devices play as one.</p><div><button type="button" class="solid" data-y>Yes, that’s me</button><button type="button" class="f-lite" data-n>No, somebody else</button></div>`);
     d.oncancel=e=>e.preventDefault();const name=n=>{if(n)p.send({join:{n,other:true}})};d.querySelector('[data-y]')?.addEventListener('click',()=>p.send({join:{id:t.id}}));d.querySelector('[data-n]')?.addEventListener('click',()=>name(typed));
-    const i=$('f-other');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);d.querySelector('form').onsubmit=e=>{e.preventDefault();const n=i.value.trim();if(n){name(n);if(guest)own_=n;else p.store.set('quiz-friends-me',n)}}}
+    const i=$('f-other');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);d.querySelector('form').onsubmit=e=>{e.preventDefault();const n=i.value.trim();if(n){name(n);if(guest)own_=n;else QZ.name.set(n)}}}
   }
-  const this_=()=>guest?own_:String(p.store.get('quiz-friends-me')||'').trim();
+  const this_=()=>guest?own_:QZ.name.get().slice(0,24);
 
   // ---- When the link has closed
   const SHUT={out:()=>[`${by()} has taken you out of this game`,'You can start one of your own.'],late:()=>['Nobody started it in time','Links close after twenty-five minutes of waiting. A new one takes a moment.'],over:()=>['This game has finished','Its link closes ten minutes after the last scores.'],time:()=>['This game ran out of time','One game can last forty-five minutes at most.'],none:()=>['There’s no game at this link','It may have finished a while ago.'],busy:()=>['This game has closed','It had more going on than one game can carry.']};
@@ -363,7 +365,7 @@ window.quizFriends=p=>{
     // Waits a moment for the other tabs, and makes this one somebody else when one of them is playing
     tabs:()=>new Promise(y=>{if(!near||guest||p.joined())return y();const t=setTimeout(y,200);found=n=>{if(guest||p.joined())return;clearTimeout(t);guest=n||'Someone';try{sessionStorage.setItem('quiz-guest-'+code,guest)}catch{}y()};near.postMessage({who:1})}),
     // The name this device played with last, or this tab when it is somebody else
-    name(n){if(n!==undefined){n=n.trim().slice(0,24);if(guest)own_=n;else p.store.set('quiz-friends-me',n);return}return guest?own_:String(p.store.get('quiz-friends-me')||p.store.get('quiz-name')||'').trim().slice(0,24)},
+    name(n){if(n!==undefined){n=n.trim().slice(0,24);if(guest)own_=n;else QZ.name.set(n);return}return guest?own_:QZ.name.get().slice(0,24)},
     // Someone who has just made the link goes straight in
     straight(){try{if(sessionStorage.getItem('quiz-in')===code){sessionStorage.removeItem('quiz-in');return!!p.store.get('quiz-team-'+code)?.n}}catch{}return false},
     up(){if(key())p.send({friends:{key:key()}})},

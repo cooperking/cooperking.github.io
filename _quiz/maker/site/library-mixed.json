@@ -51,7 +51,7 @@
 {"lv":2,"t":"The Romans had their own names for the Greek gods. Match them.","p":4,"y":"pairs","x":{"l":[{"a":"Zeus","b":"Jupiter"},{"a":"Poseidon","b":"Neptune"},{"a":"Ares","b":"Mars"},{"a":"Aphrodite","b":"Venus"},{"a":"Hermes","b":"Mercury"}],"part":""}},
 {"lv":2,"t":"How many tiles are there in an English game of Scrabble?","y":"number","x":{"n":"100","win":"close","by":0,"unit":"tiles","lo":"","hi":""},"n":"To see how many of each letter he needed, the inventor counted them on the front page of a newspaper."},
 {"lv":2,"t":"What are the spots on dice and dominoes called?","a":"Pips / Pip","n":"The Romans played with dice too, and some of theirs were loaded."},
-{"lv":3,"t":"What did Walter Hunt invent in 1849 to pay off a debt of 15 dollars?","a":"Safety pin / The safety pin / Safety pins","n":"He sold the idea for 400 dollars, and never got another cent."},
+{"f":"safetypin","lv":3,"t":"What did Walter Hunt invent in 1849 to pay off a debt of 15 dollars?","a":"Safety pin / The safety pin / Safety pins","n":"He sold the idea for 400 dollars, and never got another cent."},
 {"lv":3,"t":"Which artist sent a urinal to an exhibition in 1917 and called it Fountain?","a":"Marcel Duchamp / Duchamp","n":"It was signed R. Mutt. It wasn’t put on show, and then it was lost."},
 {"lv":3,"t":"In 1961 a paper boat by Henri Matisse was on show in New York for 47 days before anybody noticed what?","a":"It was upside down","o":["It was a fake","It was a child’s","It was still wet","It was upside down"],"n":"More than 100,000 people had been past it."},
 {"lv":3,"t":"Which is the only letter that isn’t in the name of any American state?","a":"Q","n":"You’ll find Z in Arizona, X in Texas and J in New Jersey."},

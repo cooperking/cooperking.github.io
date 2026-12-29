@@ -45,7 +45,7 @@ function folded(name, holes, twice, low) {
 function clock(x, y, r, h, m, o = {}) {
   const a = m * 6, b = (h % 12 + m / 60) * 30, hand = (deg, l, w, f) => { const t = deg * Math.PI / 180; return path(`M${n(-Math.sin(t) * r * .12)} ${n(Math.cos(t) * r * .12)}L${n(Math.sin(t) * l)} ${n(-Math.cos(t) * l)}`, { s: f, w }); };
   const ticks = Array.from({ length: 12 }, (_, i) => { const t = i * Math.PI / 6, k = i % 3 ? .86 : .78; return path(`M${n(Math.sin(t) * r * k)} ${n(-Math.cos(t) * r * k)}L${n(Math.sin(t) * r * .93)} ${n(-Math.cos(t) * r * .93)}`, { s: INK, w: r * (i % 3 ? .03 : .06) }); }).join('');
-  return `<g transform="translate(${x} ${y})${o.mirror ? ' scale(-1 1)' : ''}${o.over ? ' rotate(180)' : ''}">${circle(0, 0, r, { f: WHITE, s: o.frame || BLUE, w: r * .09 })}${ticks}${o.top ? path(`M0 ${n(-r * 1.02)}l${n(-r * .1)} ${n(-r * .14)}h${n(r * .2)}z`, { f: RED }) : ''}${hand(b, r * .5, r * .1, INK)}${hand(a, r * .76, r * .055, RED)}${circle(0, 0, r * .07, { f: INK })}</g>`;
+  return `<g transform="translate(${x} ${y})${o.mirror ? ' scale(-1 1)' : ''}${o.over ? ' rotate(180)' : ''}">${circle(0, 0, r, { f: WHITE, s: o.frame || BLUE, w: r * .09 })}${ticks}${o.top ? path(`M0 ${n(-r * 1.02)}l${n(-r * .1)} ${n(-r * .14)}h${n(r * .2)}z`, { f: RED }) : ''}${hand(b, r * .5, r * .1, INK)}${hand(a, r * .76, r * .075, INK)}${circle(0, 0, r * .07, { f: INK })}</g>`;
 }
 const glass = rect(96, 14, 288, 292, { rx: 22, f: '#dcebf5', s: '#a9763f', w: 14 }) + path('M124 90L170 40M124 130L206 42', { s: WHITE, w: 7 });
 const mirror = ([h, m]) => { const t = (720 - (h % 12) * 60 - m + 720) % 720; return [Math.floor(t / 60) || 12, t % 60]; };

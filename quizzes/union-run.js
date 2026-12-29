@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c99bbe6952'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='ac83b5eefb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c99bbe6952'));
+if(q===l.search)l.replace(to('ac83b5eefb'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // What brings people together, on the controls: who's coming, someone who would like a team or came late, a team that has gone quiet, what everyone knew between them, and the page that is kept
@@ -34,14 +34,15 @@ window.quizTogether=c=>{
     if(!on||!c.phones)return;const S=c.S(),done=over();
     for(const t of c.named())if(!first.has(t.id)){first.set(t.id,done.length);if(!known&&c.ready()&&able&&S.p>0&&!done.some(x=>c.answers()[t.id]?.[x.r.id])&&(c.COLS.some(x=>x.id!=='bonus'&&c.given(x.i)>=0&&S.p>c.given(x.i))))late.add(t.id)}
     if(S.auto?.on)for(const id of [...late])if(z.latecomers==='avg')average(id,true);else late.delete(id);
-    else for(const id of late)if(!offered.has(id)&&z.scores!=='never'){offered.add(id);c.oops(`${nameOf(id)} joined after the start.`,()=>{average(id);off.set('a'+id,`${nameOf(id)} has the average so far.`)},'Give them the average so far',20000)}
+    // Whether somebody may come in, or have a camera and messages, comes first, and this once that line has gone
+    else if(!c.asking?.())for(const id of late)if(!offered.has(id)&&z.scores!=='never'){offered.add(id);c.oops(`${nameOf(id)} joined after the start.`,()=>{average(id);off.set('a'+id,`${nameOf(id)} has the average so far.`)},'Give them the average so far',20000)}
   }
   function side(g){
     if(!on||!c.phones||g.t==='board')return'';const S=c.S(),l=c.named(),done=over(),out=[];
     latecomers();
     const put=(k,h)=>out.push([k,h]);for(const x of lone){const to=l.filter(t=>t.id!==x.team).sort((a,b)=>(lone.some(y=>y.team===b.id)-lone.some(y=>y.team===a.id))||c.total(a)-c.total(b));put('l'+x.id,`<p><b>${esc(x.n||nameOf(x.team))}</b> is alone and would like a team.</p><div class="acts">${to.slice(0,3).map(t=>`<button data-un="with" data-id="${esc(x.id)}" data-to="${esc(t.id)}">Put with ${esc(t.n)}</button>`).join('')}<button data-un="alone" data-id="${esc(x.id)}">Leave as they are</button></div>`)}
     for(const id of late){const t=l.find(t=>t.id===id);if(!t){late.delete(id);continue}if(lone.some(x=>x.team===id))continue;put('a'+id,`<p><b>${esc(t.n)}</b> joined after the start.</p><div class="acts"><button data-un="avg" data-id="${id}">Give them the average so far</button><button data-un="noavg" data-id="${id}">Start from nought</button></div>`)}
-    for(const t of l){const own=done.slice(first.get(t.id)||0).filter(x=>!Object.values(S.mt||{}).includes(t.id)&&!c.out(t,x.r.id,x.k)),last=own.slice(-3);if(last.length<3||asked.has(t.id+own.length)||last.some(x=>plain(c.answers()[t.id]?.[x.r.id]?.[x.k])))continue;put('q'+t.id,`<p>Nothing from <b>${esc(t.n)}</b> for three questions.</p><div class="acts">${z.chat===false?'':`<button data-un="nudge" data-id="${esc(t.id)}" data-k="${esc(t.id+own.length)}">Ask if they’re all right</button>`}<button data-un="hush" data-id="${esc(t.id)}" data-k="${esc(t.id+own.length)}">They’re fine</button></div>`)}
+    for(const t of l){const own=done.slice(first.get(t.id)||0).filter(x=>!Object.values(S.mt||{}).includes(t.id)&&!c.out(t,x.r.id,x.k)),last=own.slice(-3);if(last.length<3||asked.has(t.id+own.length)||last.some(x=>plain(c.answers()[t.id]?.[x.r.id]?.[x.k])))continue;put('q'+t.id,`<p>Nothing from <b>${esc(t.n)}</b> for three questions.</p><div class="acts">${!c.chats?.()?'':`<button data-un="nudge" data-id="${esc(t.id)}" data-k="${esc(t.id+own.length)}">Ask if they’re all right</button>`}<button data-un="hush" data-id="${esc(t.id)}" data-k="${esc(t.id+own.length)}">They’re fine</button></div>`)}
     // Each keeps its place, and one that has been seen to says so, until the quiz moves on
     for(const [k] of out)if(!order.includes(k))order.push(k);
     const now=new Map(out);return order.length?`<section class="u-side"><h2>Someone to look after</h2>${order.map(k=>`<div class="u-it" data-high="u/${esc(k)}">${off.has(k)?`<p>${esc(off.get(k))}</p>`:now.get(k)||'<p>That one has sorted itself out.</p>'}</div>`).join('')}</section>`:'';
@@ -139,7 +140,7 @@ window.quizTogether=c=>{
       try{
         const g=await group(),r=await fetch(`${c.API}/api/invite`,{method:'POST',headers:{authorization:'Bearer '+(localStorage.getItem('quiz-who')||'')},body:JSON.stringify({page:home()})}),o=await r.json();if(!o.link)throw o.error;
         $('ho-s').textContent=await pass(`The next quiz is yours to make. This opens it, for the same people as ${z.title}:\n${o.link.replace('#',`?group=${g}#`)}`)||'';
-      }catch(e){$('ho-s').textContent=e==='wait'?'That’s a lot of invitations this hour. Try again later.':e==='in'?'Sign in on the home page first, then try again.':'That didn’t get through. Try again.'}
+      }catch(e){$('ho-s').textContent=e==='wait'?'That’s a lot of invitations this hour. Try again later.':e==='in'?'Sign in at griffquiz.com first, then try again.':'That didn’t get through. Try again.'}
     };
   }
   document.addEventListener('change',e=>{const k=e.target.dataset?.uk;if(!k)return;const S=c.S();if(e.target.checked&&choices().filter(x=>x.on).length>=MOST){e.target.checked=false;note=`The page has room for ${MOST}. Untick one first.`}else{S.picks[k]=e.target.checked?1:0;note=''}c.draw()});

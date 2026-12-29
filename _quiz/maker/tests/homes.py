@@ -18,9 +18,17 @@ TOPLINE="(document.querySelector('#root main')?.innerText||'').replace(/\\s+/g,'
 def until(x,js,arg=None,ms=30000):
     try:x.wait_for_function(js,arg=arg,timeout=ms);return True
     except Exception:return False
-def everyone(x,n,what,ms=45000):
+def everyone(x,n,what,ms=45000,last=False):
     "The page hears and sees n others, and their pictures move"
-    r=until(x,f"n=>{{const r=({CALL_})();return r[0]===n&&r[1]===n}}",n,ms);a=x.evaluate(PLAYED);x.wait_for_timeout(1500);b_=x.evaluate(PLAYED);ok(r and len(b_)>=n and all(j>i for i,j in zip(a,b_)),what,f'heard and seen {x.evaluate(CALL_)}, frames {a} {b_}')
+    r=until(x,f"n=>{{const r=({CALL_})();return r[0]===n&&r[1]===n}}",n,ms)
+    # One computer is every home here. When it can't keep up, a page lets the pictures go for the sake of the sound, and that is right. At the end they have to be back
+    if engine.WEBKIT and not r and not last and x.evaluate(f"n=>({CALL_})()[0]===n&&(CALL.state.slow||CALL.state.quality!=='good'||!!CALL.debug.low||!!CALL.debug.upLow)",n):print(f'   NOT JUDGED: {what}: every voice, and the pictures let go, as this computer can’t keep up',flush=True);return
+    a=x.evaluate(PLAYED);moved=lambda:len(b_)>=n and all(j>i for i,j in zip(a,b_));end=time.time()+(20 if engine.WEBKIT else 1)
+    # In WebKit on a Mac all four homes can stand still for some seconds as another picture begins
+    while True:
+        x.wait_for_timeout(1500);b_=x.evaluate(PLAYED)
+        if moved() or time.time()>end:break
+    ok(r and moved(),what,f'heard and seen {x.evaluate(CALL_)}, frames {a} {b_}')
 def press(x,sel):
     "Presses a button that may be drawn again at that moment"
     for n in range(6):
@@ -30,7 +38,7 @@ def press(x,sel):
             x.wait_for_timeout(500)
 code,key=newquiz(prank={'on':True,'name':'Alex','want':'I need a biscuit too.'})
 with sync_playwright() as pw:
-    b=engine.launch(pw,args=CAMS);engine.needs(b,'calls')
+    b=engine.launch(pw,args=CAMS);engine.needs(b,'several')
     # mine: the quizzes this browser has the keys of. beside: a page whose browser this is another tab of
     def go(url,w,h,tv=False,mine=None,beside=None,signed=True,lives='the television’s'):
         if beside:x=beside.context.new_page();x.set_viewport_size({'width':w,'height':h});x.set_default_timeout(90000);x.on('pageerror',lambda e:ok(False,'no page has an error',str(e)[:300]))
@@ -74,6 +82,6 @@ with sync_playwright() as pw:
         stood=0;run.click('#next');run.wait_for_timeout(900)
     a=json.loads(subprocess.run(['node','-e',"const w=new WebSocket(process.argv[1]);w.onopen=()=>w.send(JSON.stringify({key:process.argv[2]}));w.onmessage=e=>{const m=JSON.parse(e.data);if(m.host){console.log(JSON.stringify(m.answers));process.exit()}}",API.replace('http','ws')+'/live/'+code,key],capture_output=True,text=True,timeout=30).stdout or '{}');got=[v for t in a.values() for r in t.values() for v in r.values()];ok(all(got.count(w)>=sum(v==w for v in said.values()) for w in set(said.values())),f'every answer typed in every home counts ({len(said)})',f'{said} {a}')
     print('   steps:',' | '.join(seen));ok('inal' in run.evaluate(NOW)[0],'the evening goes on to its end',str(run.evaluate(NOW)))
-    for n,x in P.items():ok(until(x,'t=>'+TOPLINE+'===t',run.evaluate("()=>{const document=window.document.querySelector('#pv iframe').contentWindow.document;return "+TOPLINE+'}')),f'{n}: has the last screen',x.evaluate('()=>'+TOPLINE));everyone(x,3,f'{n}: still hears and sees everyone at the end')
+    for n,x in P.items():ok(until(x,'t=>'+TOPLINE+'===t',run.evaluate("()=>{const document=window.document.querySelector('#pv iframe').contentWindow.document;return "+TOPLINE+'}')),f'{n}: has the last screen',x.evaluate('()=>'+TOPLINE));everyone(x,3,f'{n}: still hears and sees everyone at the end',last=True)
     pts=call('GET','/api/quiz?code='+code,k=key)[1]['sync'].get('pts') or {};ok(len(pts)>=3,'the points are kept',str(pts));b.close()
 print('NOT RIGHT: '+'; '.join(bad) if bad else 'All right');sys.exit(1 if bad else 0)

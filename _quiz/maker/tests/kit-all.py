@@ -28,6 +28,17 @@ def page(b,url,w=1280,h=800,tv=False,signed=True):
     if tv:c.add_init_script("window.QUIZTV={n:[],nvOpen(u,a,p,n){this.n.push(u);setTimeout(()=>window.__nv({e:'picture',n}),300);setTimeout(()=>window.__nv({e:'ended',n}),3500)},nvStop(){},nvVolume(){},playing(){},keyboard(){}}")
     c.route('**/quiz-live.cooper*/**',lambda r:r.abort());c.route(re.compile('fonts.g(oogleapis|static)'),font);c.set_default_timeout(120000)
     x=c.new_page();x.on('pageerror',lambda e:print('PAGE ERROR',str(e)[:400]));x.goto(url if url.startswith('http') else B+url);x.wait_for_timeout(700);return x
+def myquiz(x,title=''):
+    "On the home page: opens My quizzes and puts the buttons of a quiz out, by its name, or those of the first one. The one that is on, soon or left in the middle stands above them with its buttons out already. Gives its place on the page"
+    x.wait_for_function("()=>{const l=[...document.querySelectorAll('#onnow .st,#ylist .fold span')];return l.length&&l.every(e=>e.textContent!=='…')}")
+    a=x.locator('#onnow article',has_text=title)
+    if a.count():return a.first
+    if x.locator('#yb').count() and x.get_attribute('#yb','aria-expanded')!='true':x.click('#yb')
+    a=x.locator('#ylist article',has_text=title)
+    if not a.count() and x.locator('#yall').count():x.click('#yall')
+    q=a.first.locator('[data-q]')
+    if q.get_attribute('aria-expanded')!='true':q.click()
+    return a.first
 # Whether whoever has pressed Join is in: the form has gone and the service has given this page a team, or will. Or somebody has to say yes first
 IN="""()=>{const v=i=>{const e=document.getElementById(i);return!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility==='visible'},c=(location.hash.match(/[a-z0-9]{5}(?![a-z0-9])/i)||[''])[0].toUpperCase(),t=[localStorage,sessionStorage].map(s=>{try{return JSON.parse(s.getItem('quiz-team-'+c))}catch{}}).find(t=>t);
 return v('door')||/has been asked/.test(document.getElementById('wants')?.textContent)||!v('join')&&!v('sure')&&!!t&&!!(t.id||t.wait||t.watch)}"""

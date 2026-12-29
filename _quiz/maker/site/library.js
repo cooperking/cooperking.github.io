@@ -3,6 +3,7 @@
 const {esc,art}=QZ;
 const MOODS=[['all','For everyone'],['kids','Children'],['brainy','Brainy'],['silly','Silly'],['know','Get to know each other'],['world','Around the world'],['music','Music and sound'],['feet','Up on your feet']];
 const LEVELS=['','Easy','Medium','Hard'];
+// days: a round of a time of year, which is first in the list then and nowhere otherwise. The first and the last of its days, as month and day in one number, or with easter: true as days from Easter Sunday
 // n: how many questions. mins: how long ten of them take, or all where there are fewer. kinds: the kinds of question in it. art: its picture. c: its colour
 const PACKS=[
 {id:'warm',name:'Nice and easy',line:'Quick ones to get everybody going',who:'A good first round for any group.',mood:'all',n:42,mins:10,kinds:['choice'],art:14,c:0,show:'each'},
@@ -20,22 +21,26 @@ const PACKS=[
 {id:'sort',name:'Which is which?',line:'Cheese or typeface? Pasta or composer?',who:'For any group, and quick.',mood:'all',n:65,mins:10,kinds:['sort'],art:14,c:1},
 {id:'higher',name:'Higher or lower',line:'Is the next one higher or lower than the last?',who:'For any group, and quick.',mood:'all',n:56,mins:20,kinds:['higher'],art:8,c:5},
 {id:'list',name:'Name as many as you can',line:'Planets, reindeer, signs and the seven wonders',who:'Good for talking over as a team.',mood:'all',n:59,mins:20,kinds:['list'],art:4,c:7},
-{id:'vowels',name:'Missing vowels',line:'Work out the words from what’s left',who:'For anyone who likes word games.',mood:'all',n:18,mins:10,kinds:['vowels'],art:7,c:3},
-{id:'initials',name:'7 D in a W',line:'Every letter stands for a word',who:'For anyone who likes word games.',mood:'all',n:20,mins:10,kinds:['first'],art:7,c:6},
-{id:'jumble',name:'Anagrams',line:'One word hidden in another, and a small clue',who:'For anyone who likes word games.',mood:'all',n:23,mins:10,kinds:['jumble'],art:14,c:2},
+{id:'vowels',name:'Missing vowels',line:'Work out the words from what’s left',who:'For anyone who likes word games.',mood:'all',n:85,mins:10,kinds:['vowels'],art:7,c:3},
+{id:'initials',name:'7 D in a W',line:'Every letter stands for a word',who:'For anyone who likes word games.',mood:'all',n:70,mins:10,kinds:['first'],art:7,c:6},
+{id:'jumble',name:'Anagrams',line:'One word hidden in another, and a small clue',who:'For anyone who likes word games.',mood:'all',n:125,mins:10,kinds:['jumble'],art:14,c:2},
 {id:'clues',name:'Who or what am I?',line:'Four clues, from hard to easy',who:'The sooner you know, the better.',mood:'all',n:60,mins:20,kinds:['clues'],art:14,c:5},
-{id:'first',name:'Older than you think',line:'Tins, matches and a very long-lived hotel',who:'So surprising that anyone can win.',mood:'all',n:67,mins:10,kinds:['choice','number','truth'],art:19,c:7,show:'each'},
+{id:'first',name:'Older than you think',line:'Tins, matches and a very long-lived hotel',who:'So surprising that anyone can win.',mood:'all',n:90,mins:10,kinds:['choice','number','truth'],art:19,c:7,show:'each'},
+{id:'newyear',name:'New Year',line:'Old plates, empty suitcases and a ball on a pole',who:'For the last evening of the year, or the first day of the next.',mood:'all',n:16,mins:10,kinds:['text','choice','order','truth'],art:19,c:4,days:[1227,102]},
+{id:'valentine',name:'Valentine’s Day',line:'Swans, sweets and a very old letter',who:'For friends and families, and for people in love as well.',mood:'all',n:15,mins:10,kinds:['text','vowels','choice','pairs','number'],art:18,c:5,days:[208,214]},
+{id:'david',name:'St David’s Day',line:'Dragons, spoons and a dog with short legs',who:'For 1 March, in Wales and anywhere else.',mood:'all',n:15,mins:10,kinds:['text','truth','choice'],art:4,c:7,days:[223,301]},
+{id:'easter',name:'Easter',line:'Flying bells, little witches and 15,000 eggs',who:'For a table with chocolate on it.',mood:'all',n:16,mins:10,kinds:['text','choice','order','number'],art:13,c:2,days:[-8,1],easter:true},
 {id:'zoo',name:'Animal kingdom',line:'Trunks, stripes and prickles',who:'For children from about five.',mood:'kids',n:32,mins:10,kinds:['choice','truth'],art:13,c:0,show:'each'},
-{id:'little',name:'For the smallest',line:'Socks, snowmen and a carrot nobody wears',who:'For children under eight.',mood:'kids',n:254,mins:10,kinds:['choice','odd','truth','sort','order'],art:17,c:3,show:'each'},
+{id:'little',name:'For the smallest',line:'Socks, snowmen and a carrot nobody wears',who:'For children under eight.',mood:'kids',n:442,mins:10,kinds:['choice','odd','truth','sort','order'],art:17,c:3,show:'each'},
 {id:'school',name:'Out of school',line:'Wolves, snowflakes, sums and the Sun',who:'For children from about six.',mood:'kids',n:138,mins:10,kinds:['choice','text','truth','pairs','order','odd','sort'],art:15,c:1,show:'each'},
 {id:'riddles',name:'Riddles',line:'What has hands but can’t clap?',who:'For children, and for adults who claim they knew.',mood:'kids',n:21,mins:10,kinds:['text'],art:14,c:2},
-{id:'brainy',name:'Hard but fair',line:'Upper Volta, odd triangles and a sea with no coast',who:'For people who say they’re not competitive.',mood:'brainy',n:116,mins:15,kinds:['text','choice','odd','pairs','number','order','list','clues'],art:7,c:4},
+{id:'brainy',name:'Hard but fair',line:'Upper Volta, odd triangles and a sea with no coast',who:'For people who say they’re not competitive.',mood:'brainy',n:261,mins:15,kinds:['text','choice','odd','pairs','number','order','list','clues'],art:7,c:4},
 {id:'science',name:'Science',line:'Planets, metals and something melting in a pocket',who:'For anyone who stayed awake in physics.',mood:'brainy',n:147,mins:15,kinds:['text','choice','truth','odd','order','pairs','clues','number','sort','list','higher'],art:5,c:3},
 {id:'history',name:'History',line:'Tombs, shipwrecks and an emperor’s favourite horse',who:'For anyone who likes a long story.',mood:'brainy',n:147,mins:15,kinds:['text','choice','odd','order','pairs','clues','number','list','truth','sort','higher'],art:6,c:7},
 {id:'books',name:'Books and writers',line:'Detectives, sisters and a bet about ham',who:'For readers.',mood:'brainy',n:136,mins:15,kinds:['text','choice','odd','order','pairs','clues','list','truth','sort','number'],art:7,c:5},
 {id:'words',name:'Words',line:'Where they come from and what they mean',who:'For readers and crossword people.',mood:'brainy',n:69,mins:15,kinds:['text','choice','odd','pairs','truth','sort','number'],art:7,c:1},
-{id:'wall',name:'Four groups of four',line:'Sixteen words, and some could go in two places',who:'For teams that like an argument.',mood:'brainy',n:21,mins:15,kinds:['wall'],art:14,c:6},
-{id:'bluff',name:'Strange but true',line:'Fill the gap in a true fact with a convincing lie',who:'For four teams or more, and good liars.',mood:'silly',n:124,mins:25,kinds:['bluff'],art:3,c:2,rules:{now:true}},
+{id:'wall',name:'Four groups of four',line:'Sixteen words, and some could go in two places',who:'For teams that like an argument.',mood:'brainy',n:30,mins:15,kinds:['wall'],art:14,c:6},
+{id:'bluff',name:'Strange but true',line:'Fill the gap in a true fact with a convincing lie',who:'For four teams or more, and good liars.',mood:'silly',n:185,mins:25,kinds:['bluff'],art:3,c:2,rules:{now:true}},
 {id:'finish',name:'Finish the sentence',line:'The funniest ending wins the vote',who:'For four teams or more.',mood:'silly',n:12,mins:20,kinds:['line'],art:3,c:4,rules:{now:true}},
 {id:'wyr',name:'Would you rather?',line:'A cat-sized dragon or a dragon-sized cat?',who:'For any group. No right answers, but it pays to agree with the crowd.',mood:'silly',n:44,mins:10,kinds:['rather'],art:14,c:6,rules:{now:true}},
 {id:'poll',name:'What will everyone say?',line:'The most popular answer scores',who:'For four teams or more. Think like the others.',mood:'silly',n:42,mins:10,kinds:['poll'],art:18,c:1,rules:{now:true}},
@@ -47,18 +52,22 @@ const PACKS=[
 {id:'places',name:'Places',line:'Lakes, flags and a mountain that beats Everest',who:'For travellers, including armchair ones.',mood:'world',n:131,mins:15,kinds:['text','choice','order','pairs','clues','number','truth','odd','sort','list','higher'],art:4,c:0},
 {id:'hello',name:'Hello, world',line:'Say it out loud, then name the language',who:'For friends in different countries.',mood:'world',n:13,mins:10,kinds:['choice'],art:16,c:5,show:'each'},
 {id:'music',name:'Music',line:'Tutus, bagpipes and the longest concert there is',who:'For any group. No recordings needed.',mood:'music',n:164,mins:15,kinds:['text','choice','odd','order','pairs','clues','list','higher','sort','truth','number'],art:10,c:4},
-{id:'pictures',name:'Pictures',line:'Countries, flags, footprints and a clock in a mirror',who:'For any group. Most can be worked out by looking.',mood:'all',n:140,mins:10,kinds:['text','choice','pics','truth'],art:2,c:6,show:'each'},
+{id:'pictures',name:'Pictures',line:'Countries, flags, footprints and a clock in a mirror',who:'For any group. Most can be worked out by looking.',mood:'all',n:171,mins:10,kinds:['text','choice','pics','truth'],art:2,c:6,show:'each'},
 {id:'hum',name:'Hum that tune',line:'One team hums, and everyone else guesses',who:'For any age, in tune or not.',mood:'music',n:12,mins:15,kinds:['hum'],art:10,c:1},
 {id:'noise',name:'What’s that noise?',line:'A creaky door, a kettle, a sheep with a complaint',who:'For any age. Children are better at it.',mood:'music',n:12,mins:15,kinds:['noise'],art:10,c:2},
 {id:'act',name:'Act it out',line:'No words. Just pancakes, penguins and hammocks',who:'For any age.',mood:'feet',n:14,mins:20,kinds:['act'],art:18,c:7},
 {id:'describe',name:'Say it without saying it',line:'Get your team through a list of words',who:'For people who talk with their hands.',mood:'feet',n:6,mins:15,kinds:['describe'],art:12,c:2},
 {id:'draw',name:'Draw it',line:'One team draws, and everyone else guesses',who:'For any age. Talent only gets in the way.',mood:'feet',n:14,mins:25,kinds:['sketch'],art:14,c:3},
 {id:'drawall',name:'Everybody draws',line:'The same thing, all at once, and then a vote',who:'For any age.',mood:'feet',n:10,mins:30,kinds:['draw'],art:2,c:1,rules:{now:true}},
-{id:'show',name:'Show us',line:'Find it, fetch it and hold it up',who:'For homes with cameras on, and plenty of clutter.',mood:'feet',n:12,mins:20,kinds:['show'],art:2,c:5,rules:{now:true}},
-{id:'hunt',name:'Treasure hunt',line:'Find it at home and hold it up. First one scores',who:'For homes with cameras on. Children are quickest.',mood:'feet',n:12,mins:15,kinds:['hunt'],art:16,c:0,rules:{now:true}},
+{id:'show',name:'Show us',line:'Find it, fetch it and hold it up',who:'For one room with plenty of clutter, or for homes with cameras on.',mood:'feet',n:12,mins:20,kinds:['show'],art:2,c:5,rules:{now:true}},
+{id:'hunt',name:'Treasure hunt',line:'Find it at home and hold it up. First one scores',who:'For one room, or for homes with cameras on. Children are quickest.',mood:'feet',n:12,mins:15,kinds:['hunt'],art:16,c:0,rules:{now:true}},
 {id:'dares',name:'Dares',line:'Small ones. Nobody gets hurt',who:'For any age, and most can be done sitting down.',mood:'feet',n:12,mins:15,kinds:['dare'],art:15,c:6,rules:{now:true}},
 ];
-const packs=()=>PACKS.filter(p=>p.kinds.every(known));
+// Easter Sunday of a year, as the churches of the west count it
+const easter=y=>{const a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b>>2)-((b-((b+8)/25|0)+1)/3|0)+15)%30,l=(32+2*(b%4)+2*(c>>2)-h-c%4)%7,n=h+l-7*((a+11*h+22*l)/451|0)+114;return Date.UTC(y,(n/31|0)-1,n%31+1)};
+const inDays=(p,t)=>{const [a,b]=p.days,y=t.getFullYear(),m=t.getMonth(),d=t.getDate(),n=p.easter?Math.round((Date.UTC(y,m,d)-easter(y))/864e5):(m+1)*100+d;return a<=b?n>=a&&n<=b:n>=a||n<=b};
+// The rounds there are on a day by this device's clock, those of the time of year first
+const packs=(t=new Date())=>{const l=PACKS.filter(p=>p.kinds.every(known)&&(!p.days||inDays(p,t)));return[...l.filter(p=>p.days),...l.filter(p=>!p.days)]};
 const known=y=>y==='text'||y==='choice'||!QZ.kinds||QZ.kinds().some(k=>k.id===y);
 const copy=o=>JSON.parse(JSON.stringify(o)),mix=l=>{l=[...l];for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}return l};
 
@@ -116,9 +125,9 @@ const QUIZZES=[
   rounds:[['hello',5],['share',3],['places',6,3,{show:'each'}],['finish',3],['wyr',4],['hownum',4,3,{name:'How far, how deep, how fast?',rules:now}]],order:[R_(0),R_(1),R_(2),A_(0,2),SC,R_(3),R_(4),SC,R_(5),SC,WIN]},
 {id:'office',mins:25,title:'Half an hour at work',line:'Mixes everyone into teams, and runs itself',who:'An office',art:9,theme:'classic',set:{answers:'phones',cams:true,sides:'mix',talk:{team:true},auto:{on:true,read:6,think:25,tell:9},intro:{on:false},interval:{on:false}},
   rounds:[['warm',5,2,{name:'Happy accidents',rules:now}],['tf',6,3,{rules:{now:true,secs:20}}],['odd',5,3,{rules:{now:true,secs:25}}],['hownum',4,3,{rules:{now:true,secs:30}}],['finish',3]],order:[R_(0),R_(1),SC,R_(2),R_(3),R_(4),SC,WIN]},
-{id:'kids',mins:40,title:'The children’s quiz',line:'Animals, riddles, noises and running about',who:'Children from about five',art:13,theme:'summer',set:{answers:'phones',cams:true,interval:{on:false},intro:{on:true,quiet:[],names:['Children','and grown-ups'],late:'',top:'The children’s',n:'0',what:'Boring bits',end:'Ready, steady…'}},
+{id:'kids',mins:40,title:'The children’s quiz',line:'Animals, riddles, noises and running about',who:'Children from about five',art:13,theme:'summer',set:{answers:'phones',cams:false,young:true,chat:false,interval:{on:false},intro:{on:true,quiet:[],names:['Children','and grown-ups'],late:'',top:'The children’s',n:'0',what:'Boring bits',end:'Ready, steady…'}},
   rounds:[['zoo',5,1,{rules:now}],['noise',3,1],['school',6,1,{rules:now}],['hunt',3,1],['riddles',4,2,{show:'each',rules:now}],['drawall',2,1]],order:[{k:'intro'},R_(0),R_(1),SC,R_(2),R_(3),SC,R_(4),R_(5),SC,WIN]},
-{id:'twenty',mins:20,title:'Two homes, twenty minutes',line:'Runs itself, so nobody has to be quizmaster',who:'Two homes and not much time',art:19,theme:'pub',set:{answers:'phones',cams:true,auto:{on:true,read:6,think:25,tell:9},intro:{on:false},interval:{on:false},win:{on:true}},
+{id:'twenty',mins:20,title:'Two homes, twenty minutes',line:'Runs itself, with no quizmaster',who:'Two homes and not much time',art:19,theme:'pub',set:{answers:'phones',cams:true,auto:{on:true,read:6,think:25,tell:9},intro:{on:false},interval:{on:false},win:{on:true}},
   rounds:[['warm',5,2,{rules:now}],['film',5,3,{only:['text','choice','odd'],rules:now}],['order',4,3,{rules:now}],['first',6,3,{rules:{now:true,speed:true}}]],order:[R_(0),R_(1),SC,R_(2),R_(3),SC,WIN]},
 {id:'sofa',mins:15,title:'Two on a sofa',line:'Fifteen minutes, everyone for themselves, and it runs itself',who:'Two people, or a few',art:15,theme:'summer',set:{answers:'phones',cams:false,sides:'people',auto:{on:true,read:6,think:25,tell:9},intro:{on:false},interval:{on:false}},
   rounds:[['warm',5,2,{rules:now}],['sport',5,2,{only:['text','choice','odd'],rules:now}],['tf',5,3,{rules:now}],['hownum brainy',5,3,{name:'The closest guess wins',only:['number'],rules:now}]],order:[R_(0),R_(1),SC,R_(2),R_(3),SC,WIN]},
@@ -218,7 +227,7 @@ function pick(box,done,o={}){
   function draw(first){
     const {p,on,spare,shown}=state,any=on.some(q=>answer(q)||q.n),all=on.every(q=>shown.has(q)||!(answer(q)||q.n)),levels=[...new Set(on.map(q=>q.lv||2))].sort();
     root.innerHTML=`<div class="lib-top"><button type="button" class="lib-b" data-back>All rounds</button></div><h2 tabindex="-1">${esc(p.name)}</h2><p class="lib-about">${esc(p.who)} About ${p.mins} minutes for ${Math.min(10,p.n)}. ${levels.length>1?`${LEVELS[levels[0]]} to ${LEVELS[levels.at(-1)].toLowerCase()}.`:`${LEVELS[levels[0]]}.`}</p>
-${any?`<div class="lib-top">${o.covers?'<p class="lib-about">Their answers stay covered, so that you can play too.</p>':''}<button type="button" class="lib-b" data-all aria-pressed="${all}">${all?'Cover the answers':'Show the answers'}</button></div>`:''}
+${any?`<div class="lib-top">${o.covers?'<p class="lib-about">Their answers stay covered.</p>':''}<button type="button" class="lib-b" data-all aria-pressed="${all}">${all?'Cover the answers':'Show the answers'}</button></div>`:''}
 <ol class="lib-qs">${on.map(row).join('')}</ol>${spare.length?`<div><button type="button" class="lib-b" data-more>Show ${spare.length===1?'one more':`the other ${spare.length}`}</button></div>`:''}
 <div class="lib-foot"><button type="button" class="lib-b lib-go" data-add></button></div><p class="lib-sr" role="status"></p>`;
     foot();if(first){up();head()}
@@ -255,5 +264,5 @@ function pickQuiz(box,done,o={}){
   draw();if(root.closest('dialog'))root.querySelector('h2').focus({preventScroll:true});
   return{stop(){root.remove()}};
 }
-QZ.library={gist,other,packOf,get packs(){return packs()},get quizzes(){return quizzes()},moods:MOODS,load,pick,pickQuiz,make,questions};
+QZ.library={gist,other,packOf,get packs(){return packs()},packsOn:packs,every:PACKS,seasonal:id=>!!PACKS.find(p=>p.id===id)?.days,get quizzes(){return quizzes()},moods:MOODS,load,pick,pickQuiz,make,questions};
 }

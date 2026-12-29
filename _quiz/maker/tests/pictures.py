@@ -36,7 +36,9 @@ code,key=newquiz(**QUIZ)
 def home(b):
     # Games with friends and playing together every day are on
     call('POST','/api/owner/friends',{'on':True},OWNER);time.sleep(1)
-    x=page(b,'',1280,720,tv=True,signed=False);until(x,"()=>!document.querySelector('#tvfam').hidden");shot(x,'tvfront',1280,78);x.context.close()
+    x=page(b,'',1280,720,tv=True,signed=False);until(x,"()=>!document.querySelector('#tvfam').hidden&&!!document.querySelector('.t-qr svg')")
+    # The square in the picture leads to the site, as somebody may scan it there, and not to these letters on this machine
+    x.evaluate("a=>{document.querySelector('.t-qr').innerHTML=QZ.qr(a)}",json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../where.json'),encoding='utf-8'))['new']['at']);shot(x,'tvfront',1280,78);x.context.close()
     x=page(b,'',1280,720,signed=False);until(x,"()=>!document.querySelector('#front').hidden");shot(x,'home',1280,78);x.context.close()
     x=page(b,'',390,844,signed=False);until(x,"()=>!document.querySelector('#front').hidden");shot(x,'home-phone');x.click('#ownplay');until(x,"()=>document.querySelectorAll('.s-a button').length>3||document.querySelector('.s-a')");shot(x,'solo');x.goto(B+'solo.html');until(x,"()=>document.querySelector('.a-more')");shot(x,'subjects');x.context.close()
     # Somebody signed in, with this quiz and another that isn't written yet. The address shown is an invented one
@@ -47,7 +49,7 @@ def home(b):
         time.sleep(.25)
     token=call('POST','/api/signin',{'email':who,'code':re.search(r'\b\d{6}\b',m[-1]['text']).group()})[1]['token'];other=newquiz(**{**QUIZ,'title':'The Harbour Supper','theme':'summer','when':int(time.time()*1000)+12*864e5,'rounds':[QUIZ['rounds'][0],{**QUIZ['rounds'][1],'q':[]}]})
     call('POST','/api/me',{'add':[{'code':c,'key':k} for c,k in ((code,key),other)]},token)
-    x=page(b,'',1280,800,signed=False);x.evaluate("t=>localStorage.setItem('quiz-who',t)",token);x.goto(B);until(x,"()=>document.querySelectorAll('#ylist .go').length>1");x.evaluate("()=>{document.querySelector('#who').textContent='robin@example.com'}");shot(x,'home-in',1280,78);x.context.close()
+    x=page(b,'',1280,800,signed=False);x.evaluate("t=>localStorage.setItem('quiz-who',t)",token);x.goto(B);myquiz(x,'The Lighthouse Quiz');x.wait_for_timeout(300);x.evaluate("()=>{document.querySelector('#who').textContent='robin@example.com'}");shot(x,'home-in',1280,78);x.context.close()
 # No more than two pages are open at once: the controls, and one other
 with sync_playwright() as pw:
     b=engine.launch(pw,args=CAMS)
@@ -59,13 +61,26 @@ with sync_playwright() as pw:
                 try:x=page(b,url,w,h,**k);x.set_default_timeout(150000);return x
                 except Exception as e:
                     if n==3:raise
+        def admit(most):
+            "Whoever came after the start may use the call and messages, once the controls ask about them. The line goes some seconds later"
+            for _ in range(most*2):
+                if h.locator('#knock [data-let]:not(.gone)').count():h.wait_for_timeout(1000);h.locator('#knock [data-let]:not(.gone)').first.click();until(h,"()=>document.querySelector('#knock').hidden||!document.querySelector('#knock li')");return
+                h.wait_for_timeout(500)
         def back_in(team,w,h_):
-            x=open_('#'+code,w,h_);until(x,"()=>!document.querySelector('#in2').hidden");x.fill('#tname',team);x.evaluate("()=>document.querySelector('#w2').click()");x.wait_for_timeout(700)
+            x=open_('#'+code,w,h_);x.wait_for_selector('#tname',state='visible');x.wait_for_timeout(700);x.fill('#tname',team)
+            # Whoever is new once it has begun has no call before somebody lets them in, and so one button
+            x.evaluate("()=>document.querySelector(document.querySelector('#w2').hidden?'#in':'#w2').click()");x.wait_for_timeout(700)
             # A team that is there already is asked about first
             if x.locator('#sure').is_visible():x.wait_for_timeout(500);x.locator('#sure .solid').click()
-            let_in(x);until(x,"()=>document.querySelector('#join').hidden");x.wait_for_timeout(1500)
+            let_in(x);until(x,"()=>document.querySelector('#join').hidden");x.wait_for_timeout(1500);admit(8)
             # The welcome for whoever comes in after the start
-            x.evaluate("()=>document.querySelector('#hello [data-h=go]')?.click()");return x
+            x.evaluate("()=>document.querySelector('#hello [data-h=go]')?.click()")
+            # These phones stay off the call, so that its pictures aren't in the way: the line that offers it comes after the welcome
+            for _ in range(24):
+                n=x.locator('#letin [data-in=ok]:visible')
+                if n.count():x.wait_for_timeout(900);n.first.click();x.wait_for_timeout(800);break
+                x.wait_for_timeout(500)
+            return x
         def forward(done):
             for _ in range(20):
                 if done():return
@@ -87,7 +102,7 @@ with sync_playwright() as pw:
         forward(lambda:p.locator('#root .opts [data-v],#sheet .choose [data-v]').count()>3)
         p.locator('#root .opts [data-v]:visible,#sheet .choose [data-v]:visible').nth(1).click();shot(p,'choice');p.context.close()
         tv=open_('#'+code,960,540,tv=True);tv.click('#tvway [data-w=phones]' if tv.locator('#tvway').is_visible() else '#in',force=True);tv.wait_for_timeout(800)
-        tv.wait_for_timeout(8000);shot(tv,'tv');tv.context.close()
+        admit(30);until(tv,"()=>[...document.querySelectorAll('video')].some(v=>v.offsetParent&&v.videoWidth)");until(tv,"()=>document.querySelector('#ears').hidden");tv.keyboard.press('ArrowDown');shot(tv,'tv');tv.context.close()
         p=back_in('The Herons',390,844);forward(lambda:'odd one out' in p.inner_text('#root'));p.wait_for_timeout(9000);p.evaluate(mine);p.wait_for_timeout(600);shot(p,'back');p.click('.bk-x')
         forward(lambda:'Shortest first' in p.inner_text('body') and p.locator('#sheet .y-in, #sheet .yin').count()>0)
         shot(p,'order');p.context.close();h.context.close()

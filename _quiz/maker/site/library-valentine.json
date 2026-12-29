@@ -1,0 +1,17 @@
+{"q":[
+{"lv":1,"t":"Which flowers do people give most on Valentine’s Day?","a":"Roses / Red roses / A rose / A red rose"},
+{"lv":1,"t":"Which Roman god of love flies about with a bow and arrows?","a":"Cupid","n":"The Greeks called him Eros."},
+{"lv":1,"t":"What did the Beatles say is all you need?","a":"Love","n":"They sang it in 1967, in the first television programme that was shown live all over the world."},
+{"lv":1,"t":"How a rhyme begins","y":"vowels","x":{"a":"Roses are red, violets are blue","gap":""}},
+{"lv":1,"t":"Which of these birds usually stays with the same partner for years?","a":"A swan","o":["A cuckoo","A swan","A peacock","A hummingbird"],"n":"When two of them face each other, their necks make the shape of a heart."},
+{"lv":1,"t":"Who goes with whom?","p":4,"y":"pairs","x":{"l":[{"a":"Shrek","b":"Fiona"},{"a":"Mickey","b":"Minnie"},{"a":"Kermit","b":"Miss Piggy"},{"a":"Lady","b":"The Tramp"},{"a":"Beauty","b":"The Beast"}],"part":""}},
+{"lv":2,"t":"In Finland, whose day is 14 February?","a":"Friends","o":["Dentists","Twins","Friends","Dogs"],"n":"You send a card to the people you like, whoever they are."},
+{"lv":2,"t":"In Japan, what do women give people on Valentine’s Day?","a":"Chocolate","o":["Chocolate","Umbrellas","Socks","Paper birds"],"n":"A month later there’s White Day, when the men give something back."},
+{"lv":2,"t":"What do the letters SWALK on the back of an envelope stand for?","a":"Sealed with a loving kiss / Sealed with a kiss / Sealed with loving kisses","n":"Soldiers’ letters home had it on them in the Second World War."},
+{"lv":2,"t":"In the 1860s, Richard Cadbury had a new idea for selling chocolates. What was it?","a":"A box shaped like a heart","o":["A machine at the station","A chocolate alphabet","A box shaped like a heart","A chocolate newspaper"],"n":"People kept their letters in it when the chocolates had gone."},
+{"lv":2,"t":"Love Hearts are sweets with a few words on. Where could you find the first ones, in 1954?","a":"In Christmas crackers","o":["In packets of cereal","In Christmas crackers","In tins of tea","In comics"],"n":"The first of them said I love you."},
+{"lv":2,"t":"Which of these animals has the biggest heart?","a":"A blue whale","o":["An elephant","A giraffe","A hippopotamus","A blue whale"],"n":"When the whale dives, it beats only a few times a minute."},
+{"lv":3,"t":"In a poem that Chaucer wrote in about 1380, what do all the birds do on St Valentine’s Day?","a":"Choose a partner","o":["Choose a partner","Fly to Rome","Sing to the king","Build one big nest"],"n":"It’s one of the first things that anybody wrote about love and St Valentine."},
+{"lv":3,"t":"The oldest Valentine’s letter in English that we know of is in the British Library. In which year was it written?","y":"number","x":{"n":"1477","win":"close","by":0,"unit":"","lo":"","hi":"","as":"year"},"n":"Margery Brews sent it to John Paston, in Norfolk. She married him."},
+{"lv":3,"t":"Wales has a saint of its own for people in love. When is St Dwynwen’s Day?","a":"25 January","o":["24 June","30 November","1 May","25 January"],"n":"There are ruins of her church on a little island off Anglesey."}
+]}

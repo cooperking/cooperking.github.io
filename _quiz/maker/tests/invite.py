@@ -18,7 +18,7 @@ def play(b,own,cams):
     code,key=newquiz(title='Who comes',me='Alex',cams=cams,plays=True,wrote='count',how=False,after=1,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':own,'read':2,'think':600,'tell':600},rounds=[R('rnd00001','Rivers',1,[('What is the longest river in Wales?','Towy')],show='each')]);t=('runs itself' if own else 'by hand')+(', cameras' if cams else '')
     x=phone(b,(code,key))
     # It is chosen on the controls that the quiz runs itself. The players' page opens after that
-    if own:x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(900)
+    if own:x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(900)
     x.goto(B+'#'+code);x.wait_for_timeout(300);x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.wait_for_timeout(200);x.tap('#in:visible');x.wait_for_timeout(2500)
     if x.locator('#ctl').is_visible():x.tap('#qm');x.wait_for_timeout(700)
     g=phone(b);g.goto(B+'#'+code);g.wait_for_selector('#tname',state='visible')

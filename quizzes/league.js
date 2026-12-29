@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c99bbe6952'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='ac83b5eefb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c99bbe6952'));
+if(q===l.search)l.replace(to('ac83b5eefb'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Leagues: people who play today's quiz each day, wherever they are, and see how the others did. QZ.league keeps what this device knows of them, asks the service about them, and draws them.
@@ -89,7 +89,7 @@ function adopt(){
 
 // ---- Who is in one, and how they stand
 // What people are called on this device: the name they gave, or another that was chosen here for the children or for everybody else. eyes: whose names they are, 'k' or 'g'
-let eyes='';const seenBy=(k,f)=>{const was=eyes;eyes=k;try{return f()}finally{eyes=was}},name=(v,i)=>{const c=get('calls',null)?.[v.id];return c&&c[eyes||(self().c?'k':'g')]?.[i]||v.p.find(p=>p[0]===i)?.[1]||''},call=(v,k,i,n)=>{const o=get('calls',{}),l=(o[v.id]||={})[k]||={};if(n&&n!==v.p.find(p=>p[0]===i)?.[1])l[i]=n;else delete l[i];put('calls',o)},kid=(v,i)=>v.p.find(p=>p[0]===i)?.[2]||0,others=v=>v.p.filter(p=>p[0]!==v.me).map(p=>name(v,p[0])),and=l=>l.length>1?`${l.slice(0,-1).join(', ')} and ${l[l.length-1]}`:l[0]||'',few=(l,n=3)=>l.length>n?`${l.slice(0,n-1).join(', ')} and ${some(l.length-n+1)} more`:and(l);
+let eyes='';const seenBy=(k,f)=>{const was=eyes;eyes=k;try{return f()}finally{eyes=was}},own_=()=>self().c?'k':'g',name=(v,i)=>{const c=get('calls',null)?.[v.id],k=eyes||own_();return !(i===v.me&&k===own_())&&c?.[k]?.[i]||v.p.find(p=>p[0]===i)?.[1]||''},call=(v,k,i,n)=>{const o=get('calls',{}),l=(o[v.id]||={})[k]||={};if(n&&n!==v.p.find(p=>p[0]===i)?.[1])l[i]=n;else delete l[i];put('calls',o)},kid=(v,i)=>v.p.find(p=>p[0]===i)?.[2]||0,others=v=>v.p.filter(p=>p[0]!==v.me).map(p=>name(v,p[0])),and=l=>l.length>1?`${l.slice(0,-1).join(', ')} and ${l[l.length-1]}`:l[0]||'',few=(l,n=3)=>l.length>n?`${l.slice(0,n-1).join(', ')} and ${some(l.length-n+1)} more`:and(l);
 // Whether more than one plays here, so that nobody in particular is "you"
 const shared=()=>QZ.been.people().length>1||!!self().c&&children().length>1,resting=(v,i)=>v.off?.find(x=>x[0]===i)?.[1]||'';
 const title=(v,n=4)=>!others(v).length?'Just you so far':shared()?few([...v.p.filter(p=>p[0]===v.me||p[3]),...v.p.filter(p=>p[0]!==v.me&&!p[3])].map(p=>name(v,p[0])),n+1):`You${others(v).length>1?', ':' and '}${few(others(v),n)}`,pts=n=>num(n/2),by=n=>n===1?'half a point':n===2?'a point':`${pts(n)} points`;
@@ -298,10 +298,12 @@ const kidChips=(v,i,sc)=>`<ol class="l-chips">${Object.entries(sc).filter(([x])=
 const openDays=m=>m.length?`<div class="l-open"><p>${m.length>1?'You haven’t played these.':'You haven’t played this one.'} ${m.length>1?'They count':'It counts'} ${until()}.</p><div>${m.map(d=>go(`day=${d}`,weekday(d))).join('')}</div></div>`:'';
 // The ones where most people have played today first
 const byPlay=(l=list())=>{const n=x=>fresh(x.v)?x.v.on.length:0;return l.filter(x=>x.v).sort((a,b)=>n(b)-n(a))};
+// How one stands, in a line
+const stands=v=>has(v)&&!shared()?`${headline(v)}. ${leads(v)}`:who(v);
 // What the home page and a television's first page have of them: the first one, and a line for each of the others
 function family(b){
   if(!on())return'';const l=byPlay(),out=left().filter(x=>x.v.out.by&&!x.hid)[0],told=waitsHere()+(out?outOf(out):''),wall=screens()[0];if(!l.length)return told+(wall?drawScreen(wall,{at:'home'}):'');const rest=l.slice(1).filter(x=>others(x.v).length);
-  return told+draw(l[0],{at:'home',b})+(rest.length?`<ul class="l-also">${rest.map(({v})=>`<li>${go('',title(v,3))}<span>${esc(has(v)&&!shared()?`${headline(v)}. ${leads(v)}`:who(v))}</span></li>`).join('')}</ul>`:'');
+  return told+draw(l[0],{at:'home',b})+(rest.length?`<ul class="l-also">${rest.map(({v})=>`<li>${go('',title(v,3))}<span>${esc(stands(v))}</span></li>`).join('')}</ul>`:'');
 }
 // What somebody who isn't in one any more reads: who took them out, or that they left, and the way back
 function outOf(l){const o=l.v.out,n=few(o.p||[],4),d=o.d===dayId()?'today':QZ.been.when(o.d);return`<section class="l-fam l-gone"><p>${esc(o.by?`${o.by} took you out of the daily quiz ${d}. Your scores are kept, and ${o.by} can put you back.`:`You left the daily quiz with ${n} ${d}. Your scores are kept.`)}</p>${o.by?go('bye='+l.id,'All right'):go('back='+l.id,'Come back')}</section>`}
@@ -318,5 +320,8 @@ function everyone(s,texts=[],day=dayId()){
   const t=under>=rest*.25?under>=rest?`You did better than all of the other ${rest}.`:`You did better than ${under} of the other ${rest}.`:quart(.25)===quart(.75)?`Half of them or more got ${pts(quart(.25))}.`:`Half of them got between ${pts(quart(.25))} and ${pts(quart(.75))}.`;
   return`<section class="l-all"><h2>Everyone today</h2><p>${a.n} people have played. ${t}</p><ol aria-hidden="true">${bars.map((n,i)=>`<li class="${i===me?'me':''}" style="--h:${(n/most).toFixed(3)}"><i></i><b>${i}</b></li>`).join('')}</ol>${a.wrong&&texts[a.hard]?`<p>Question ${a.hard+1} caught the most people, ${a.wrong} of the ${a.n}: ${esc(texts[a.hard])}</p>`:''}</section>`;
 }
-QZ.league={list,screens,asked,soon:()=>put('league-at',0),waitsHere,drawScreen,atHome,asks,behind,leads,site,key,changed,short,on,friends:()=>known()?.on,door,ask,refresh,played,enter,link,title,others,headline,draw,caught,everyone,has,fresh,name,call,seenBy,few,and,by,pts,half,results,counts,counted,dayIn,children,self,family,byPlay,missed,its,until,choices,answers,SAY,quote,kid,add,monday,place,weekday,shared,resting,here,shine,ended,endSeen,together,quiet,nudged,goneHere,bye,leaveOff,pickUp,when:when_};
+// What this device calls people is about the others. One for whoever plays on it, from before, would stand for good before their own name, so it goes
+const myself=v=>{const c=get('calls',null),k=own_();if(!c?.[v.id]?.[k]?.[v.me])return;delete c[v.id][k][v.me];put('calls',c)};
+for(const l of list())if(l.v)myself(l.v);
+QZ.league={myself,list,screens,asked,soon:()=>put('league-at',0),waitsHere,drawScreen,atHome,asks,behind,leads,site,key,changed,short,on,friends:()=>known()?.on,door,ask,refresh,played,enter,link,title,others,headline,stands,draw,caught,everyone,has,fresh,name,call,seenBy,few,and,by,pts,half,results,counts,counted,dayIn,children,self,family,byPlay,missed,its,until,choices,answers,SAY,quote,kid,add,monday,place,weekday,shared,resting,here,shine,ended,endSeen,together,quiet,nudged,goneHere,bye,leaveOff,pickUp,when:when_};
 }

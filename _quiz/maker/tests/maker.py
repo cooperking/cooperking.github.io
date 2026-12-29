@@ -13,7 +13,7 @@ RS=[{**R('rnd00001','Cryptic',0,Q),'late':True},R('rnd00002','Food',1,[('Where i
 def start(b,**k):
     code,key=newquiz(**{**dict(title='Mine',me='John',cams=False,sides='teams',plays=True,wrote='count',after=2,auto={'on':True,'read':3,'think':12,'tell':4},intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},rounds=RS),**k})
     c=b.new_context(viewport={'width':390,'height':664},is_mobile=True,has_touch=True);c.set_default_timeout(25000);c.add_init_script("try{localStorage.setItem('quiz-who','x')}catch{}");c.route(re.compile('fonts.g(oogleapis|static)'),font);x=c.new_page();x.on('pageerror',lambda e:ok(False,'an error in the page',str(e)[:300]))
-    x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.click('[data-way=play]');x.wait_for_timeout(500);x.click('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','John');x.wait_for_timeout(200);x.tap('#in:visible');x.wait_for_function("()=>/Round 1/.test(document.getElementById('root').innerText)");return x
+    x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(500);x.click('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','John');x.wait_for_timeout(200);x.tap('#in:visible');x.wait_for_function("()=>/Round 1/.test(document.getElementById('root').innerText)");return x
 root=lambda x:x.inner_text('#root').replace('\n',' ');bar=lambda x:[t for t in x.evaluate("()=>[...document.querySelectorAll('#auto button')].filter(b=>b.offsetParent).map(b=>b.innerText.trim())")]
 def sees(x,t,what,ms=12000):
     try:x.wait_for_function("t=>document.getElementById('root').innerText.replace(/\\s+/g,' ').includes(t)&&document.getElementById('ctl').hidden",arg=t,timeout=ms);return ok(True,what)

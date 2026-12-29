@@ -1,0 +1,17 @@
+{"q":[
+{"lv":1,"t":"Which yellow flower do people in Wales wear on St David’s Day?","a":"Daffodil / A daffodil / Daffodils"},
+{"lv":1,"t":"Which vegetable stands for Wales?","a":"Leek / A leek / Leeks","n":"St David is said to have eaten little else."},
+{"lv":1,"t":"What creature is on the flag of Wales?","a":"A dragon / Dragon / A red dragon / Red dragon / The red dragon"},
+{"lv":1,"t":"There are more sheep than people in Wales.","y":"truth","x":{"r":0,"w":["True","False"]},"n":"There are nearly three for everybody."},
+{"lv":1,"t":"Somebody in Wales offers you a cwtch. What do you get?","a":"A cuddle","o":["A biscuit","A cuddle","A lift home","A cup of tea"],"n":"It rhymes with butch. The cupboard under the stairs is a cwtch as well."},
+{"lv":2,"t":"What do people who speak Welsh call Wales?","a":"Cymru","n":"It comes from an old word for people of the same country."},
+{"lv":2,"t":"What is bara brith?","a":"A fruit loaf","o":["A lamb stew","A blue cheese","A fruit loaf","A fish pie"],"n":"The name means speckled bread."},
+{"lv":2,"t":"What is laverbread made from?","a":"Seaweed","o":["Seaweed","Potatoes","Chestnuts","Oats"],"n":"People have it for breakfast, with bacon and cockles."},
+{"lv":2,"t":"What does the Welsh word corgi mean?","a":"Dwarf dog","o":["Fox ears","Dwarf dog","King’s friend","Cow biter"],"n":"They’re so low that a cow can’t easily kick them. They used to herd cattle by nipping at their heels."},
+{"lv":2,"t":"What did young men in Wales carve out of wood for a girl they liked?","a":"A spoon","o":["A comb","A boat","A walking stick","A spoon"],"n":"Some have hearts, bells and chains on, all cut from the same piece of wood."},
+{"lv":2,"t":"Which singer from Cardiff sang three James Bond songs?","a":"Shirley Bassey / Bassey / Dame Shirley Bassey","n":"They were Goldfinger, Diamonds Are Forever and Moonraker."},
+{"lv":2,"t":"Which writer of books for children was born in Cardiff in 1916?","a":"Roald Dahl / Dahl","n":"His parents were from Norway, and named him after Roald Amundsen, who got to the South Pole first."},
+{"lv":3,"t":"St David was speaking to a great crowd, and the people at the back couldn’t hear. What is said to have happened?","a":"The ground rose up under him","o":["The wind carried his voice","An angel said it again","The ground rose up under him","A dragon lifted him up"],"n":"There’s a church on the hill, in the village of Llanddewi Brefi."},
+{"lv":3,"t":"What did Robert Recorde, from Tenby, use for the first time in a book of 1557?","a":"The equals sign","o":["The equals sign","The question mark","The number nought","Page numbers"],"n":"He drew two lines of the same length, and said that no two things could be more equal."},
+{"lv":3,"t":"At the National Eisteddfod, what does a poet win for the best long poem in the old Welsh style?","a":"A chair","o":["A harp","A chair","A sheep","A red dragon"],"n":"A new one is made every year. The prize for another sort of poem is a crown."}
+]}

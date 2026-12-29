@@ -1,6 +1,6 @@
 # Moving to griffquiz.com. python3 maker/tests/move.py [part of a proof's name]: both addresses under their real names (addresses.py), in a real browser
 import json,os,re,sys,time,urllib.parse;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from addresses import *;from houses import square
+from addresses import *;from houses import square;import engine
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,KIT)
 import kit   # waits for this test's turn on the machine
@@ -69,7 +69,7 @@ def evening(a,b):
     for _ in range(60):
         if a.mail:break
         p.wait_for_timeout(200)
-    x=a.mail[-1] if a.mail else {};ok(x.get('name')=='Griffquiz' and 'the Griffquiz page' in x.get('text',''),'the email with the code is from Griffquiz, and says so',{k:v for k,v in x.items() if k!='key'})
+    x=a.mail[-1] if a.mail else {};ok(x.get('name')=='Griffquiz' and 'Your code to sign in is' in x.get('text',''),'the email with the code is from Griffquiz, and says so',{k:v for k,v in x.items() if k!='key'})
     code=re.search(r'\d{6}',x.get('subject',''));p.wait_for_timeout(500);p.locator('input:visible').last.fill(code[0] if code else '');p.keyboard.press('Enter');p.wait_for_timeout(2500);ok(p.evaluate("()=>!!localStorage.getItem('quiz-who')"),'the code signs in there')
     who=p.evaluate("()=>localStorage.getItem('quiz-who')");a.call('POST','/api/new',{'password':PASS},who,new=True);n=len(a.mail);s=p.evaluate("([k,u])=>fetch('/api/invite',{method:'POST',headers:{authorization:'Bearer '+k},body:JSON.stringify({page:u,name:'Alex',email:'sam@example.com'})}).then(r=>r.status)",[who,NEW+'home.html']);x=a.mail[-1] if len(a.mail)>n else {};l=re.search(r'https://\S+',x.get('text',''));ok(s==200 and x.get('name')=='Griffquiz' and l and l[0].startswith(NEW+'home.html#in='),'an invitation is from Griffquiz, with a link to it',(s,x.get('name'),x.get('text','')[:200]))
     g=Seen(b,390,844);q=g.go(l[0] if l else NEW,2500);ok(q.evaluate("()=>!!localStorage.getItem('quiz-who')"),'and the link signs in whoever opens it',q.inner_text('body')[:200]);g.c.close();ok(a.call('POST','/api/invite',{'page':'https://griffquiz.com.evil.example/','email':'sam@example.com'},who,new=True)[0]==400,'an invitation can’t point anywhere else')
@@ -106,7 +106,7 @@ def given(a,b):
     one=Seen(b,390,844);p=one.go(u,1500);p.fill('.telly-p form input',c);p.click('.telly-p form button');tv.wait_for_selector('#hold.joining .j-qr svg',timeout=20000);tv.wait_for_timeout(500);v=square(tv);ok(re.fullmatch(re.escape(NEW)+r'\?r=\w{6}#'+c,v),'a phone at griffquiz.com sends it a quiz, and the square of that is at griffquiz.com as well',v);ok(tv.url.startswith(OLD) and 'cooperking' not in tv.inner_text('body'),'while the television’s own page stays where its app can open it',tv.url);telly.shot(tv,'given-tv-quiz')
     two=Seen(b,390,844);q=two.go(v,1500);q.fill('#tname','Ann');q.click('#in:visible');q.wait_for_timeout(1500);three=Seen(b,390,844);r=three.go(f'{OLD}#{c}',1500);r.fill('#tname','Bob');r.click('#in:visible');tv.wait_for_function("()=>[...document.querySelectorAll('.j-here li')].map(e=>e.innerText).sort().join()==='Ann,Bob'",timeout=15000);ok(True,'somebody with a link from before, at the old address, is in the same quiz')
     m=Seen(b);put(m,OLD,{'quiz-maker-mine':json.dumps([{'code':c,'key':k,'title':'The move'}])});p=None
-    for n in(f'edit.html?at=share#{c}-{k}',f'run.html#{c}-{k}',f'join.html#{c}','','solo.html','guide.html','television.html','quick-players.html','quick-quizmasters.html','technical.html'):
+    for n in(f'edit.html?at=share#{c}-{k}',f'run.html#{c}-{k}',f'join.html#{c}','','solo.html','guide.html','television.html','quick-players.html','quick-quizmasters.html','technical.html','privacy.html'):
         if p:p.goto('about:blank')
         p=m.go(OLD+n,1500,p);t=p.evaluate("()=>document.body.innerText+' '+[...document.querySelectorAll('textarea,input')].map(e=>e.value).join(' ')");ok('cooperking' not in t,f'{n.split("#")[0] or "the home page"}, at the old address: the old one isn’t in its words',re.findall('.{40}cooperking.{40}',t));ok(p.url.startswith(OLD),'and it stays there',p.url)
     p.goto(f'{OLD}edit.html?at=share#{c}-{k}');p.wait_for_timeout(1500);ok(f'{NEW}#{c}' in p.input_value('#inv') and square(p)==f'{NEW}#{c}','the message to send and its square have griffquiz.com',p.input_value('#inv'))
@@ -130,6 +130,7 @@ def app(a,b):
 
 @proof('without a connection')
 def offline(a,b):
+    if engine.WEBKIT:return engine.say(engine.NOLINE)
     s=Seen(b,390,844);p=s.go(NEW+'solo.html#play=today',3000);p.wait_for_timeout(2500);s.c.set_offline(True);p.goto(NEW+'solo.html#play=today',wait_until='load');p.wait_for_timeout(1500);t=p.inner_text('body');ok(re.search(r'1 of 10|Question 1',t) is not None or p.locator('button:visible').count()>2,'today’s quiz opens without a connection',t[:300]);s.shot(p,'offline');s.c.close()
 
 # ---- Moving
@@ -153,7 +154,7 @@ def follow(s,u,to=None,ms=15000):
 
 @proof('putting two devices together')
 def joining(a,b):
-    s=Seen(b);p=s.go(NEW+'carry.html',300);p.goto(NEW+'guide.html');src=open(a.src+'/move/pages/carry.html',encoding='utf-8').read();src=src[src.index('<script>')+8:src.rindex('</script>')].replace("if(!/^https?:/.test(l.protocol))return;","return;");p.evaluate(src);J=lambda now,old:p.evaluate("([n,o])=>quizJoin(n,o)",[now,old]);j=json.dumps;old={k:v for k,v in things().items() if k.startswith('quiz-') and k!='quiz-friends'}
+    s=Seen(b);p=s.go(NEW+'guide.html',300);src=open(a.src+'/move/pages/carry.html',encoding='utf-8').read();src=src[src.index('<script>')+8:src.rindex('</script>')].replace("if(!/^https?:/.test(l.protocol))return;","return;");p.evaluate(src);J=lambda now,old:p.evaluate("([n,o])=>quizJoin(n,o)",[now,old]);j=json.dumps;old={k:v for k,v in things().items() if k.startswith('quiz-') and k!='quiz-friends'}
     ok(J({},old)==old,'a new device gets everything, letter for letter');ok(J(old,old)=={},'and nothing twice')
     r=J({'quiz-who':'"new"','quiz-name':'"Ann"','quiz-sounds':'x'},old);ok('quiz-who' not in r and 'quiz-name' not in r and 'quiz-sounds' not in r,'somebody who has signed in at the new address stays who they are',r)
     r=J({'quiz-maker-mine':j([{'code':'KATIR','key':'k2'},{'code':'BADEN','key':KEY,'title':'Newer'}])},old);l=json.loads(r.get('quiz-maker-mine','[]'));ok(not l,'a quiz that is there already isn’t added again',l);r=J({'quiz-maker-mine':j([{'code':'KATIR','key':'k2'}])},old);ok([q['code'] for q in json.loads(r['quiz-maker-mine'])]==['KATIR','BADEN'],'quizzes of both are kept')

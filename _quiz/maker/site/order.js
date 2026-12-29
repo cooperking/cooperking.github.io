@@ -115,7 +115,7 @@ const partName=(z,P,n)=>{
   const no=numbers(z),r=[...new Set(P.filter(g=>g.part===n&&(g.t==='round'||g.t==='bonus')).map(g=>no[g.r]))];
   return !r.length?'':r.length===1?`Round ${r[0]}`:r.length===2?`Rounds ${r[0]} and ${r[1]}`:!Array.isArray(z.order)||r.at(-1)-r[0]===r.length-1?`Rounds ${r[0]} to ${r.at(-1)}`:`Rounds ${r.slice(0,-1).join(', ')} and ${r.at(-1)}`;
 };
-const name=(z,g)=>{const r=z.rounds[g.r],no=r?number(z,g.r):0,n=r?.name||(r?`Round ${no}`:'');return({hold:()=>'Holding page',intro:()=>'Opening show',win:()=>'Winners’ show',board:()=>z.scores==='never'?'The end':'Final leaderboard',interval:()=>g.x?.title||z.interval?.title||'Interval',note:()=>g.x?.h||g.x?.p||'Message',round:()=>`${no}. ${n}`,bonus:()=>`Bonus question ${no}`,answers:()=>`Answers: ${n}`,reveal:()=>`Answer: bonus question ${no}`,scores:()=>g.last?'Final scores':'Scores'})[g.t]()};
+const name=(z,g)=>{const r=z.rounds[g.r],no=r?number(z,g.r):0,n=r?.name||(r?`Round ${no}`:'');return({hold:()=>'Before you start',intro:()=>'Opening show',win:()=>'Winners’ show',board:()=>z.scores==='never'?'The end':'Final leaderboard',interval:()=>g.x?.title||z.interval?.title||'Interval',note:()=>g.x?.h||g.x?.p||'Message',round:()=>`${no}. ${n}`,bonus:()=>`Bonus question ${no}`,answers:()=>`Answers: ${n}`,reveal:()=>`Answer: bonus question ${no}`,scores:()=>g.last?'Final scores':'Scores'})[g.t]()};
 // Whose turn it is: the quizmaster of the round, or the main quizmaster for everything else
 const who=(z,g)=>g.r===undefined?'main':z.rounds[g.r]?.by||'main';
 // Shares people out into n teams as evenly as it can, keeping each home spread over the teams. l: [{id, home, w how many people}]

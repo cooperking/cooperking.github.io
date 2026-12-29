@@ -1,28 +1,35 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c99bbe6952'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='ac83b5eefb'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c99bbe6952'));
+if(q===l.search)l.replace(to('ac83b5eefb'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Opens the quiz whose code is in the address, or typed on a television's first page
 if(!quizPlay.preview){
 const $=i=>document.getElementById(i),{API}=QZ,say=t=>{$('cm').textContent=t},mark=t=>t.replace(/^.*#/,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const back=t=>{if(!TV){try{if(t)sessionStorage.setItem('quiz-say',t)}catch{}return location.replace('home.html')}$('opening').hidden=$('tpick').hidden=true;$('front').hidden=false;say(t);if(TV)setTimeout(()=>{show_();quizPlay.choose()},100)};
+const late=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
 // room: a phone has sent this quiz here, so the television shows it, and its question of what it is for is answered
+// turn: the last of the codes that were asked for. times: how often in a row there was no answer
+let turn=0,times=0;
 async function open(raw,room){
-  const t=mark(raw);
+  const t=mark(raw),my=++turn;
   if(t.length===17)return location.replace(`home.html#${t.slice(0,5)}-${t.slice(5).toLowerCase().replace(/(.{4})(?=.)/g,'$1-')}`);
   if(t.length!==5)return back(t?'A code is five letters.':'Type the five letters your quizmaster gave you.');
   if(QZ.telly.LETTERS.test(t))return TV?back('Those are a television’s letters. A quiz’s code is on its quizmaster’s phone.'):location.replace('home.html#tv='+t);
   say('Looking for it…');let any=false;
   try{
-    const r=await(await QuizLink.fetch(`${API}/api/exists?code=${t}`)).json();
-    if(r.error==='wait')return back('Too many tries. Wait a minute and try again.');
+    const r=await(await QuizLink.fetch(`${API}/api/exists?code=${t}`,{signal:late(20000)},$('opening').hidden?3:1)).json();if(my!==turn)return;
+    if(r.error==='wait'){if($('opening').hidden)return back('Too many tries. Wait a minute and try again.');times=9;throw 0}
     if(r.exists===undefined)throw 0;
     if(!r.exists)return back(r.over?'That game has finished.':`There’s no quiz with the code ${t}. Check it with your quizmaster.`);any=!!r.any;
-  }catch{return back('That didn’t get through. Check your connection and try again.')}
+  }catch{
+    // A link that has been opened stays on this page, which asks again after two seconds, then four, and so on up to thirty, or as soon as the connection is back
+    if(my!==turn)return;if($('opening').hidden)return back('That didn’t get through. Check your connection and try again.');
+    await new Promise(y=>{setTimeout(y,1000*([2,4,8,15][times++]||30));addEventListener('online',()=>{times=0;y()},{once:true})});return my===turn?open(raw,room):undefined;
+  }
   if(TV)try{localStorage.setItem('quiz-last',t);if(room)localStorage.setItem('quiz-tv-'+t,'"phones"')}catch{}wait?.stop();wait=null;
   history.replaceState(null,'','#'+t);$('front').hidden=$('opening').hidden=true;if($('anyp')){$('anyp').hidden=!any;$('anyp').href='any.html#'+t}quizPlay.play(t,room);
 }
@@ -43,7 +50,7 @@ function show_(){
   wait=T.wait(code=>{const on=!!code,q=document.querySelector('.t-show');q.hidden=!on;document.querySelector('.t-off').hidden=on;if(on){document.querySelector('.t-qr').innerHTML=QZ.qr(`${QZ.home()}#tv=${code}`);document.querySelector('.t-five').innerHTML=[...code].map(c=>`<b>${c}</b>`).join('');document.querySelector('.t-five').setAttribute('aria-label',code.split('').join(' '))}},(quiz,by)=>{$('tpick').hidden=true;$('front').hidden=false;say(by?`${by} has sent a quiz`:'A phone has sent a quiz');open(quiz,true)});
 }
 // The games to choose from, for whoever holds the remote. The first person who joins it on a phone has the say
-let games=null;const load=()=>games||=new Promise((y,n)=>{const s=document.createElement('script');s.src='games.js?v=c99bbe6952';s.onload=y;s.onerror=()=>{games=null;s.remove();n()};document.head.append(s)});
+let games=null;const load=()=>games||=new Promise((y,n)=>{const s=document.createElement('script');s.src='games.js?v=ac83b5eefb';s.onload=y;s.onerror=()=>{games=null;s.remove();n()};document.head.append(s)});
 const NO={off:'Games are turned off for the moment.',month:'This month’s games have all been played.',today:'Today’s games have all been played. There are more tomorrow.',busy:'Every game is taken. Try again in a few minutes.',yours:'You’ve had today’s games. There are more tomorrow.'};
 async function pickGame(){
   const s=$('tps');try{await load()}catch{return say('That didn’t load. Check the television’s connection and try again.')}
@@ -61,8 +68,10 @@ if(TV){
   // Back, from the games to the first page
   quizPlay.leaves=()=>{if($('tpick').hidden)return false;$('tpick').hidden=true;$('front').hidden=false;$('tgame').focus();return true};
 }
+// While the page asks whether there is such a quiz
+function opens(){const e=$('opening'),draw=()=>{const h=quizPlay.opening();if(opens.h===h)return;opens.h=h;e.innerHTML=h;if(TV)e.querySelector('button')?.focus()};draw();e.hidden=false;const t=setInterval(()=>{if(e.hidden)clearInterval(t);else draw()},500)}
 const start=mark(decodeURIComponent(location.hash.slice(1)));
-if([5,17].includes(start.length)){$('opening').hidden=false;open(start)}else{const typed=TV?'':mark($('code').value);if([5,17].includes(typed.length))open(typed);else back('')}
+if([5,17].includes(start.length)){{const k=QZ.lately?.of(start)?.look;if(k)QZ.wear(k)}opens();open(start)}else{const typed=TV?'':mark($('code').value);if([5,17].includes(typed.length))open(typed);else back('')}
 // The quiz whose letters are still in the box on a television, once it has been played
 {const x=TV&&QZ.lately?.of(mark($('code').value));if(x?.done?.at)document.querySelector('#front .join .say p').textContent=`${x.t||'The last quiz'}, ${QZ.lately.when(x.done.at)}: ${x.done.w?.length?`${QZ.typed.some(x.done.w)} won`:'it’s over'}. Join shows how it went.`}
 // What has been played on this television, on the way in to playing on your own, which is beside this page wherever this copy of it is. When it asks who's playing, the highlight starts on the first of them

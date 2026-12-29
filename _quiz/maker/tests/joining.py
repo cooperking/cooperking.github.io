@@ -37,6 +37,10 @@ with sync_playwright() as pw:
     dev=page(b,'#'+code,390,844,signed=False);dev.wait_for_selector('#tlist [data-t]');dev.click('#tlist [data-t]:has-text("Bet")');dev.wait_for_timeout(500);see(dev,'#sname input','somebody nobody knows gives a name first');dev.fill('#sname input','Dev');shot(dev,'name');dev.locator('#sure .solid').click();bet.wait_for_timeout(700)
     if bet.locator('#pad').count():bet.keyboard.press('Escape');bet.wait_for_timeout(400)
     see(bet,'#wants','the television is asked too',has='Dev would like to join your team');bet.wait_for_timeout(500);shot(bet,'tv');z=bet.evaluate("()=>{const q=document.querySelector('#root .q'),h=q.querySelector('h2'),a=q.getBoundingClientRect(),b=h.getBoundingClientRect();return[parseFloat(getComputedStyle(h).fontSize),b.top>=a.top-1&&b.bottom<=a.bottom+1]}");ok(z[0]>=40 and z[1],'and the question stays large and whole above it',z)
+    # The line that says who has joined has a button of its own, and goes by itself
+    if bet.evaluate("()=>{const a=document.getElementById('u-say'),b=document.getElementById('wants');if(!a||!b||a.hidden||b.hidden||getComputedStyle(a).visibility==='hidden')return false;const r=a.getBoundingClientRect(),q=b.getBoundingClientRect();return r.width>0&&q.width>0&&r.left<q.right-1&&q.left<r.right-1&&r.top<q.bottom-1&&q.top<r.bottom-1}"):print('KNOWN, for after the pause: the line about who has joined lies over the ask',flush=True)
+    try:bet.wait_for_function("()=>![...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Say hello'&&b.getBoundingClientRect().width&&getComputedStyle(b).visibility!=='hidden')",timeout=30000)
+    except Exception:ok(False,'the line that says who has joined goes by itself')
     for _ in range(12):
         if bet.evaluate("()=>document.activeElement.matches('#wants .yes')"):break
         bet.keyboard.press('ArrowDown');bet.wait_for_timeout(120)

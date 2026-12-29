@@ -1,7 +1,10 @@
 # A television worked by its remote, in a real browser against a local copy: every screen is walked with the arrows, and fails if the highlight is ever out of sight, covered or stuck, if a button can't be reached, or if words are too small to read from a sofa.
 # typed() goes through every kind of question that is typed. george() plays a whole quiz with nothing but the arrows, OK and Back: it fails if letters go to the wrong question, or if anything is entered that wasn't chosen
+# board() looks at the leaderboards with four to twelve teams
+# things() writes two truths and a fib with the remote
+# who() sees that it always says whom a question is about
 # paper() draws with the remote: every tool stays in sight, and the arrows reach them all
-# python3 maker/tests/tv.py [WIDTHxHEIGHT] [evening, george, typed, alone or paper: only those]. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures of the screens
+# python3 maker/tests/tv.py [WIDTHxHEIGHT] [evening, george, typed, alone, paper, board, who or things: only those]. QUIZ_KIT: the folder with kit.py. SHOTS: where to put pictures of the screens
 import os,sys
 sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *;from mates import join;from houses import house,at as lives;from turns import Z,person,phone,quiz
@@ -106,6 +109,7 @@ def evening(b,W,H):
     spell(x,'ROME');x.wait_for_timeout(300);ok(first.input_value()=='Rome','an answer typed with the arrows');x.locator('#pad [data-k=done]').click();x.wait_for_timeout(200);ok(x.locator('#pad').is_visible() and x.inner_text('#pad .pad-box b')=='','Next goes on to the next box');keys(x,'Escape');ok(x.locator('#pad').count()==0,'Back closes the letters')
     for i in ('tools','hb','react'):
         x.locator(f'#{i}').focus();keys(x,'Enter');walk(x,{'tools':'More','hb':'How do I…?','react':'React'}[i],W,H,i!='react');keys(x,'Escape')
+    x.locator('#tools').focus();keys(x,'Enter');x.wait_for_timeout(9000);ok(x.locator('#menu').is_visible(),'More is still there while somebody may be reading it');x.wait_for_timeout(13000);ok(x.locator('#menu').is_hidden() and x.evaluate("!!document.activeElement.closest('.af')"),f"More that is left open goes by itself, and the highlight is on what there is to do: {x.evaluate('tvSee().n')}")
     x.locator('.af input:visible').last.focus();keys(x,'ArrowDown');ok(x.evaluate("['mya'].includes(document.activeElement.id)"),f"Down from the last box goes to {x.evaluate('tvSee().n')}")
     seen=set()
     for _ in range(40):
@@ -137,10 +141,15 @@ def george(b,W,H):
         "The quizmaster goes on until a screen has these words"
         for _ in range(most):
             if t in x.inner_text('#root'):x.wait_for_timeout(750);ready(x);return
+            was=x.inner_text('#root')
             nxt(run,350)
             for _ in range(40):
                 if 'screens change in a few seconds' not in run.inner_text('body'):break
                 run.wait_for_timeout(200)
+            # The television can be behind the controls. One Next too many would pass the screen that is looked for
+            for _ in range(15):
+                if x.inner_text('#root')!=was:break
+                x.wait_for_timeout(200)
         ok(False,f'the screen with {t!r} never came{at}')
     for i,c in enumerate(code):m.go(f'#ckeys [data-k={c}]');m.ok()
     x.wait_for_selector('#tvway:not([hidden])');x.wait_for_timeout(500);ready(x)
@@ -155,7 +164,9 @@ def george(b,W,H):
     ok(x.evaluate("[...document.querySelectorAll('input')].filter(i=>i.offsetParent&&!i.closest('#pad')).length")==0 and x.locator('#root .recap li:visible').count()==1,'one question and one box on the screen while the letters are up'+at)
     m.go('#pad [data-k=done]');m.ok(300);ok('Flower of London' in x.inner_text('#root'),'Skip goes on to the next clue'+at);m.type('Thames');ok(m.at('#pad [data-k=done]'),'a whole word takes the highlight to Done'+at);m.ok(300);ok(said(x,'rnd00001',1)=='Thames','the second clue has Thames'+at);m.press('Escape')
     # The letters go with the question
-    to('Whitby');ok(x.locator('#pad').is_visible(),'letters come up with a question that has to be typed'+at);m.type('Bis');mid=said(x,'rnd00002',0);nxt(run,250);x.keyboard.press('Enter');x.wait_for_timeout(700)
+    to('Whitby');ok(x.locator('#pad').is_visible(),'letters come up with a question that has to be typed'+at);m.type('Bis');mid=said(x,'rnd00002',0);nxt(run,0)
+    # A press before the television has the next question belongs to the one that is still up. These come right after it
+    x.wait_for_function("()=>document.querySelector('#root .q h2')?.innerText.includes('driving test')");[x.keyboard.press('Enter',delay=20) for _ in range(3)];x.wait_for_timeout(700)
     ok('driving test' in x.inner_text('#root') and mid=='Bis' and said(x,'rnd00002',0)=='Bis' and said(x,'rnd00002',1)=='' and x.inner_text('#pad .pad-box b')=='',f"what was typed stays with its own question when the quiz moves on, and a press at that moment types nothing{at}: {said(x,'rnd00002',0)!r} {said(x,'rnd00002',1)!r}")
     x.wait_for_timeout(1300);ready(x);ok(m.at('.pad-figures'),'“How many” starts with figures'+at);n=m.n;m.type('3');m.done();ok(said(x,'rnd00002',1)=='3' and m.n-n<8,f'3 took {m.n-n} presses{at}')
     for _ in range(3):m.ok(200)
@@ -187,6 +198,12 @@ def george(b,W,H):
     for t in ('George','Asha','Aunt Joan'):ok(any(t in s for s in seen),f'the results page has {t}{at}')
     ok(any('You beat' in t for t in seen),'and says who he beat'+at);x.keyboard.press('Escape');x.wait_for_timeout(1500);ok(x.url.endswith('#'+code),'Back goes back to the quiz'+at);print(f'ok   a whole evening with the remote{at}: {m.n} presses',flush=True)
     for p in (x,run,*others):p.context.close()
+def lit(x,ms=6000):
+    "Waits until the letters take presses, as somebody does who sees them dimmed: for a moment after they come up by themselves they take none"
+    try:x.wait_for_function("()=>{const p=document.getElementById('pad');return!!p&&!p.classList.contains('wait')}",timeout=ms)
+    except Exception:pass
+# How often the page changes by itself in a second. Each change makes it look again at every button for the highlight, so letters that never rest make a slow television slower with every question
+RESTLESS="async()=>{let n=0;const o=new MutationObserver(l=>n+=l.length);o.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});await new Promise(r=>setTimeout(r,1000));o.disconnect();return n}"
 def typed(b,W,H):
     "Every kind of question that is typed: its letters come up with everything there is to read still in sight, and one box"
     q=lambda y,t,a,x:{'t':t,'a':a,'n':'','p':1,'y':y,'x':x};at=f' at {W}x{H}'
@@ -197,7 +214,7 @@ def typed(b,W,H):
         if n==len(K):break
         nxt(run,300)
         if not x.locator('#root .q h2').count() or K[n][0]['t'] not in x.inner_text('#root .q h2'):continue
-        x.wait_for_timeout(900);k,see=K[n];ready(x);t=f"{k['y']} {k['t']}";ok(x.locator('#pad').is_visible(),f'{t}: no letters{at}')
+        k,see=K[n];lit(x);x.wait_for_timeout(300);ready(x);t=f"{k['y']} {k['t']}";ok(x.locator('#pad').is_visible(),f'{t}: no letters{at}');r=x.evaluate(RESTLESS);ok(r<10,f'{t}: the page rests while nothing is pressed{at}: {r} changes in a second')
         out=x.evaluate("""w=>{const p=document.getElementById('pad').getBoundingClientRect(),h=document.querySelector('#root .q h2').getBoundingClientRect(),s=document.getElementById('sheet').getBoundingClientRect();return[h.bottom<=p.top+2&&h.top>=0,parseFloat(getComputedStyle(document.querySelector('#root .q h2')).fontSize),!w||s.height>0&&s.bottom<=p.top+2&&document.getElementById('sheet').innerText.replace(/\\s+/g,' ').includes(w),[...document.querySelectorAll('input')].filter(i=>i.offsetParent&&!i.closest('#pad')).length]}""",see)
         ok(out[0] and out[1]>=24*min(W/1280,H/720) and out[2] and out[3]==0,f'{t}: the question, what there is to read and one box{at}: {out}')
         if k['y']=='list':
@@ -208,7 +225,10 @@ def typed(b,W,H):
             m.done();ok(said(x,'rnd00001',n)=='1.4',f"money{at}: {said(x,'rnd00001',n)!r}")
         elif k['x'].get('as')=='clock':m.type('745');m.go('#pad [data-k=pm]');m.ok();ok(said(x,'rnd00001',n)=='7:45pm' and m.at('[data-k=done]'),f"a time{at}: {said(x,'rnd00001',n)!r}")
         elif k['x'].get('as')=='long':m.type('345');m.done();ok(said(x,'rnd00001',n)=='3:45',f"a length of time{at}: {said(x,'rnd00001',n)!r}")
-        else:m.type('ab');ok(said(x,'rnd00001',n).split('|')[-1].lower()=='ab',f"{t}: typed{at}: {said(x,'rnd00001',n)!r}")
+        else:
+            # With a space, which a page that writes in the box while somebody types would take away
+            for c in 'a b':m.go(f"#pad [data-k='{c.upper()}']");m.ok()
+            ok(said(x,'rnd00001',n).split('|')[-1].lower()=='a b',f"{t}: typed{at}: {said(x,'rnd00001',n)!r}")
         n+=1
     ok(n==len(K),f'every kind was asked{at}: {n} of {len(K)}');print(f'ok   every kind that is typed{at}',flush=True);x.context.close();run.context.close()
 def alone(b,W,H):
@@ -247,9 +267,66 @@ def paper(b,W,H):
         keys(tv,'Enter',*['ArrowRight']*8,*['ArrowDown']*4);look('the pen down');keys(tv,'Enter');look('the pen lifted');ok(app_back(tv)=='done' and tv.evaluate("document.querySelector('#sheet .y-pen').hidden&&document.getElementById('leave').hidden"),f'{t}: Back puts the pen away, and doesn’t leave the quiz');look('the pen put away')
         ok(all(max(abs(a-b) for a,b in zip(s,spots[0]))<3 for s in spots),f'{t}: the paper moves: {spots}');keys(tv,'ArrowDown');look('on the colours');keys(tv,'ArrowDown');look('on the last row');tv.evaluate("document.querySelector('#sheet .y-paper').focus()");walk(tv,t.split(' at ')[0],W,H)
         for q in (tv,p):q.context.close()
+# Teams that need no page of their own. Each answers what is open, some of them wrongly
+TEAMS="""([api,code,names])=>{window.bots=names.map((n,i)=>{const w=new WebSocket(api.replace('http','ws')+'/live/'+code);w.onopen=()=>{w.send(JSON.stringify({in:{place:'',on:1}}));w.send(JSON.stringify({join:{n,other:true}}))};w.onmessage=e=>{if(e.data==='pong')return;const m=JSON.parse(e.data),f=m.frame;if(m.team)w.me=m.team.id;if(f?.k==='q'&&f.rid&&!f.ans&&w.did!==f.rid+f.i){w.did=f.rid+f.i;setTimeout(()=>w.send(JSON.stringify({ans:{r:f.rid,q:f.i,t:f.o[(i+f.i)%3?0:1]}})),100)}};setInterval(()=>w.readyState===1&&w.send('ping'),8000);return w})}"""
+WHOLE="""()=>{const l=document.getElementById('lead').getBoundingClientRect(),u=Math.min(innerWidth/1280,innerHeight/720),out=[],rows=[...document.querySelectorAll('#lead>div')];for(const r of rows){const q=r.getBoundingClientRect(),n=r.children[1],g=document.createRange();g.selectNodeContents(n);const t=g.getBoundingClientRect(),h=t.height*.12,a=document.elementFromPoint(t.left+4,t.top+t.height/2);
+  if(t.top+h<l.top-1||t.bottom-h>l.bottom+1)out.push(n.innerText+' is cut off, '+[t.top,t.bottom,l.top,l.bottom].map(Math.round));else if(!r.contains(a))out.push(n.innerText+' is covered by '+(a?.className||a?.id));if(t.top+h<q.top-2||t.bottom-h>q.bottom+2)out.push(n.innerText+' runs into the next row');for(const e of [n,...r.querySelectorAll('u,b')])if(parseFloat(getComputedStyle(e).fontSize)<24*u-.3)out.push(e.innerText+' is '+getComputedStyle(e).fontSize)}return[rows.length,out]}"""
+def board(b,W,H):
+    "The leaderboard in the middle of a quiz and the last one, with four, six, eight and twelve teams: every row is whole, and nothing lies over it, with the line on what everybody got between them, and with the buttons and without"
+    names=['Ann','Bob','The Upstairs Flat and the Dog','Cat','Dan','Eve','Flo','Gwilym','Huw','Ines','Joan','Kit and Wren'];three=['Yes','No','Maybe']
+    for n in(4,6,8,12):
+        code,key=newquiz(cams=False,how=True,after=1,sides='people',plays=False,between=True,win={'on':False},intro={'on':False},prank={'on':False},interval={'on':False},rounds=[R('rnd00001','One',1,[(f'Is it {i}?','Yes',three) for i in range(4)],show='each'),R('rnd00002','Two',2,[('Is it now?','Yes',three)],show='each')]);run=page(b,f'run.html#{code}-{key}',1100,760);run.wait_for_selector('#next');x=page(b,'#'+code,W,H,tv=True);x.wait_for_selector('#tvway [data-w=phones]',state='visible');x.wait_for_timeout(300);x.click('#tvway [data-w=phones]');run.evaluate(TEAMS,[API,code,names[:n]]);run.wait_for_function("()=>bots.every(w=>w.me)")
+        def scores(last=''):
+            for _ in range(40):
+                if x.locator(f'#scores{last} #lead>div').count():break
+                nxt(run,350)
+            x.wait_for_function("s=>document.querySelector('#scores'+s+' #lead.crowned')",arg=last,timeout=15000);x.wait_for_timeout(700)
+        scores();ok('Between you' in x.inner_text('#root'),f'the line under {n} teams at {W}x{H}')
+        for on in(True,False):
+            # A press brings the buttons, which go by themselves after a while
+            x.keyboard.press('ArrowRight') if on else x.evaluate('quizPlay.rest()');x.wait_for_timeout(400)
+            w='with the buttons' if on else 'without them';c,l=x.evaluate(WHOLE);ok(c==n and x.locator('#strip').is_visible()==on and not l,f'the leaderboard with {n} teams at {W}x{H}, {w}: {c} rows, {l}')
+            if SHOTS:x.screenshot(path=f"{SHOTS}/tv-{W}-board-{n}{'' if on else '-rest'}.png")
+        scores('.last');c,l=x.evaluate(WHOLE);ok(c==n and not l,f'the final leaderboard with {n} teams at {W}x{H}: {c} rows, {l}')
+        if SHOTS:x.screenshot(path=f'{SHOTS}/tv-{W}-board-{n}-last.png')
+        print(f'ok   the leaderboards with {n} teams at {W}x{H}',flush=True);x.context.close();run.context.close()
+def things(b,W,H):
+    "Two truths and a fib, written with the remote by whoever is up, where everybody has a television: the words keep their spaces, the fib is named, and the other one can choose"
+    code,key=quiz([Z('Two truths and a fib about childhood','fib',{'secret':'Write two true things about you, and one that isn’t'})],auto={'on':True,'read':3,'think':60,'tell':3});r=page(b,'guide.html',1100,720);r.evaluate("c=>localStorage.setItem('quiz-along-'+c+'-chosen','1')",code);r.goto(B+f'run.html#{code}-{key}');r.wait_for_selector('#next');G=[]
+    for n in('George','Ann'):x=page(b,'#'+code,W,H,tv=True,signed=False);join(x,n);G.append(x)
+    r.click('#next');r.wait_for_function("()=>true")
+    for _ in range(150):
+        up=[x for x in G if x.locator('.y-three input').first.is_visible()]
+        if up:break
+        G[0].wait_for_timeout(200)
+    x=up[0];other=G[1-G.index(x)];m=Remote(x);m.go('.y-three input');m.ok(700);want=('Met a queen','Been to Peru','Never had a dog')
+    for i,t in enumerate(want):
+        lit(x);x.wait_for_timeout(200);ready(x)
+        for c in t:m.go(f"#pad [data-k='{c.upper()}']");m.ok(60)
+        m.done();x.wait_for_timeout(500)
+    l=x.evaluate("()=>[...document.querySelectorAll('.y-three input')].map(i=>i.value.toLowerCase())");ok(l==[t.lower() for t in want],f'three things with their spaces at {W}x{H}: {l}')
+    if SHOTS:x.screenshot(path=f'{SHOTS}/tv-{W}-things.png')
+    ready(x);m.go('.y-three button');m.ok(500);other.wait_for_selector('#sheet .y-pick button',timeout=20000);t=other.inner_text('#sheet').lower();ok(all(w.lower() in t for w in want),f'and the other one reads them so at {W}x{H}: {t!r}');print(f'ok   two truths and a fib with the remote at {W}x{H}',flush=True)
+    for p in(*G,r):p.context.close()
+def who(b,W,H):
+    "Whom a question is about can be read all the time by somebody who plays on the television, also beside the clock and what there is to choose or to type"
+    Q=lambda t,o:Z(t,'knows',{'secret':'This one’s about you. Give the honest answer','o':o});code,key=quiz([Q('Where would they rather be?',['Mountains','The sea','The sofa']),Q('What’s their favourite biscuit?',[]),Q('Which of these would they never, ever eat, not even for a hundred pounds?',['A whole raw onion on its own','Cold porridge from yesterday','Cheese that has gone blue'])],auto={'on':True,'read':3,'think':40,'tell':3})
+    r=page(b,'guide.html',1100,720);r.evaluate("c=>localStorage.setItem('quiz-along-'+c+'-chosen','1')",code);r.goto(B+f'run.html#{code}-{key}');r.wait_for_selector('#next');x=page(b,'#'+code,W,H,tv=True);join(x,'George');a=phone(b,code,'Ann');r.click('#next')
+    for i in range(3):
+        a.wait_for_function("()=>/about you/.test(document.getElementById('sheet').innerText)",timeout=60000)
+        if i==1:f=a.locator('.y-t input');f.fill('Custard creams');f.press('Enter')
+        else:a.locator('.y-pick button').nth(1).click()
+        x.wait_for_function("()=>/What did they say/.test(document.getElementById('root').innerText)&&document.querySelector('#sheet .yin :is(button,input)')?.getClientRects().length>0",timeout=20000);x.wait_for_timeout(900)
+        s=x.evaluate("()=>{const u=Math.min(innerWidth/1280,innerHeight/720),q=document.querySelector('#root .q').getBoundingClientRect(),n=document.querySelector('#root .y-up b'),r=n.getBoundingClientRect(),h=document.querySelector('#root .q h2').getBoundingClientRect(),z=r.height/n.offsetHeight||0,f=parseFloat(getComputedStyle(document.querySelector('#root .q h2')).fontSize)*.25;return{name:n.innerText,size:parseFloat(getComputedStyle(n).fontSize)*z/u,seen:r.height>0&&r.top>=q.top-1&&r.bottom<=q.bottom+1,apart:r.left>=h.right-2||r.top>=h.bottom-2,h2:h.top+f>=q.top-1&&h.bottom-f<=q.bottom+2}}")
+        if SHOTS:x.screenshot(path=f'{SHOTS}/tv-{W}-who-{i}.png')
+        ok(s['name']=='Ann' and s['size']>=23.5 and s['seen'] and s['apart'] and s['h2'],f'question {i+1} says whom it is about at {W}x{H}: {s}')
+        if i==1:x.locator('#sheet input').focus();keys(x,'Enter');x.wait_for_selector('#pad');x.wait_for_timeout(500);spell(x,'SOCKS');x.locator('#pad [data-k=done]').click()
+        else:x.locator('#sheet .y-pick button').first.focus();keys(x,'Enter')
+    print(f'ok   whom a question is about at {W}x{H}',flush=True)
+    for p in(x,a,r):p.context.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
-        PARTS=dict(evening=evening,george=george,typed=typed,alone=alone,paper=paper)
+        PARTS=dict(evening=evening,george=george,typed=typed,alone=alone,paper=paper,board=board,who=who,things=things)
         for W,H in SIZES:
             for f in [PARTS[a] for a in ARGS if not a[0].isdigit()] or engine.share(PARTS.values()):b=engine.launch(pw,args=CAMS if f is paper else ());f(b,W,H);b.close()
     print(f'{len(bad)} FAILED' if bad else 'All right');sys.exit(1 if bad else 0)

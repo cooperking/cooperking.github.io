@@ -14,16 +14,25 @@ const QZ=page.QZ,T=QZ.aloneTest,L=QZ.library;await T.load();
 let n=0,bad=0;const ok=(v,t)=>{n++;if(!v){bad++;console.log('NO ',t)}},same=(a,b)=>[...a].sort().join()===[...b].sort().join(),kind=q=>q.y||(q.o?'choice':'text'),key=q=>JSON.stringify([q.t,q.a||'',q.o||'',q.x||'']);
 // The packs
 for(const [id,l] of Object.entries(packs)){
-  const p=L.packs.find(p=>p.id===id);ok(p,id+' is in library.js');if(!p)continue;ok(p.n===l.length,`${id}: n is ${p.n}, and it holds ${l.length}`);ok(same(new Set(l.map(kind)),p.kinds),`${id}: kinds are ${[...new Set(l.map(kind))]}`);
+  const p=L.every.find(p=>p.id===id);ok(p,id+' is in library.js');if(!p)continue;ok(p.n===l.length,`${id}: n is ${p.n}, and it holds ${l.length}`);ok(same(new Set(l.map(kind)),p.kinds),`${id}: kinds are ${[...new Set(l.map(kind))]}`);
   for(const q of l){
     const w=`${id}: ${q.t} ${q.a||q.x?.a||q.x?.why||''}`;ok([1,2,3].includes(q.lv),'level, '+w);ok(!/['"!]|  /.test([q.t,q.n,q.a,...q.o||[]].join('|')),'straight quotes, '+w);
+    // No longer than what tests/crowd.py has shown whole on the smallest screens, with twelve people
+    if(!q.y&&!q.m)ok(q.t.length<=(q.o?185:140),`${q.t.length} letters are too many for ${q.o?'one with choices, 185':'one that is typed, 140'}, `+w);
     if(q.o)ok(q.o.includes(q.a)&&new Set(q.o).size===q.o.length,'the right choice is there once, '+w);
     if(q.y==='jumble'&&q.x.s)ok(same(q.x.s.toLowerCase().replace(/\W/g,''),q.x.a.toLowerCase()),'the letters, '+w);
+    if(q.y==='jumble')ok(QZ.kindOf(q).mark(q,QZ.kindOf(q).ask(q).w.flat().join(''))===0,'the letters as they are shown are not the answer, '+w);
     if(q.y==='wall')ok(new Set(q.x.g.flatMap(g=>g.l)).size===16,'sixteen different words, '+w);
     if(q.y==='odd')ok(q.x.l.filter(o=>o.r).length===1,'one odd one, '+w);
     if(q.y)ok(!QZ.kindOf(q).check(q).length,`${QZ.kindOf(q).check(q)}, ${w}`);
   }
 }
+// A round of a time of year is the first of all in its days, and nowhere on the others: not in the list, not found by its name, not in today's quiz and not in a surprise
+{const on=(y,m,d)=>L.packsOn(new Date(y,m-1,d,12)).map(p=>p.id),of=L.every.filter(p=>p.days).map(p=>p.id),all=L.every.filter(p=>!p.days).map(p=>p.id);
+  for(const [id,yes,no] of [['newyear',[[2026,12,27],[2026,12,31],[2027,1,1],[2027,1,2],[2027,12,27]],[[2026,12,26],[2027,1,3],[2027,6,30]]],['valentine',[[2027,2,8],[2027,2,14],[2028,2,14]],[[2027,2,7],[2027,2,15]]],['david',[[2027,2,23],[2027,3,1],[2028,2,29]],[[2027,2,22],[2027,3,2]]],['easter',[[2027,3,20],[2027,3,28],[2027,3,29],[2028,4,8],[2028,4,16],[2028,4,17]],[[2027,3,19],[2027,3,30],[2028,3,28],[2028,4,18]]]]){
+    ok(of.includes(id),id+' has days of its own');for(const d of yes)ok(on(...d)[0]===id&&same(on(...d).slice(1),all),`${id} comes first on ${d}: ${on(...d)[0]}`);for(const d of no)ok(!on(...d).includes(id),`${id} isn’t there on ${d}`)}
+  ok(on(2027,6,30).join()===all.join(),'on other days the list is as it was');for(const id of of){ok(L.seasonal(id)&&T.ALL.some(e=>e.pack===id),id+' can be played');ok(!T.ALL.some(e=>e.pack===id&&T.inIt(e)),id+' isn’t in a surprise')}
+  const days=new Set(Array.from({length:400},(_,i)=>new Date(Date.UTC(2027,0,4+i)).toISOString().slice(0,10)).flatMap(d=>T.today(d)).map(i=>T.BY.get(i).pack));ok(!of.some(id=>days.has(id)),'none of them is in today’s quiz');ok(!T.harder('2027-02-01').some(i=>of.includes(T.BY.get(i).pack)),'nor in the five harder ones')}
 const every=Object.values(packs).flat(),ids=new Set(every.map(key));ok(ids.size===every.length,'every question is there once');
 // What asks the same fact is marked as one, with a word of its own in \`f\`. A question with the same words, or the same answer to nearly the same words, has to be marked, or named here as asking something else
 {const by={};for(const [id,l] of Object.entries(packs))for(const q of l)for(const f of String(q.f||'').split(/\s+/).filter(Boolean))(by[f]||=[]).push(q);for(const [f,l] of Object.entries(by))ok(/^[a-z0-9]+$/.test(f)&&l.length>1,`${f} is on one question only`);
@@ -55,6 +64,8 @@ for(const s of L.quizzes){
   if(process.argv[2]==='show')for(const r of z.rounds)console.log(`${s.id} | ${r.name}\n${r.q.map(q=>`   ${q.t} [${kind(q)}] ${q.a}`).join('\n')}`);
   for(let k=0;k<20;k++){const y=await L.make(s.id,'',true),l=y.rounds.flatMap(r=>r.q);ok(y.rounds.every((r,i)=>r.q.length===s.rounds[i][1]&&r.q.every(Boolean)),`${s.id} drawn again is full: ${y.rounds.map(r=>r.q.length)}`);const m=l.map(q=>JSON.stringify([q.t,q.x||'',q.o||'']));ok(new Set(m).size===m.length,s.id+' drawn again has nothing twice');ok(!m.some(x=>lv.some(q=>JSON.stringify([q.t,q.x||'',q.o||''])===x)),s.id+' drawn again has other questions')}
 }
+// The children's quiz is marked as one for children, so nobody can send typed messages in it, with its own questions and with others. The rest aren't marked
+for(const s of L.quizzes)for(const again of [false,true]){const z=await L.make(s.id,'',again);ok(s.id==='kids'?z.young===true&&z.chat===false:!('young' in z),`${s.id}${again?', drawn again':''}: for children, ${z.young}, messages, ${z.chat}`)}
 ok(L.quizzes.length===9,'nine quizzes');ok(Object.keys(where).length===used.size,'every marked question is in a quiz');
 // Today's quiz: how it starts, how it climbs, and what is never side by side
 // The days that are kept as the published version had them are looked at by days.mjs. This version's own begin on the Monday after them

@@ -8,7 +8,7 @@
 {"f":"moonfar","lv":3,"in":"apart 6.3","t":"How far away is the Moon, on average, in kilometres?","y":"number","x":{"n":"384400","win":"close","by":0,"unit":"kilometres","lo":"","hi":""},"n":"About thirty Earths would fit side by side in the gap."},
 {"f":"marathon","lv":2,"age":13,"in":"apart 6.1","t":"How long is a marathon, in kilometres?","y":"number","x":{"n":"42.195","win":"close","by":0,"unit":"kilometres","lo":"","hi":""},"n":"It’s 26 miles and 385 yards. The odd bit dates from the London Olympics of 1908."},
 {"lv":3,"t":"How many Earth years does Neptune take to go once round the Sun?","y":"number","x":{"n":"164.8","show":"165","win":"close","by":0,"unit":"years","lo":"","hi":""},"n":"It was discovered in 1846 and finished its first lap since then in 2011."},
-{"sum":1,"lv":2,"t":"How many dominoes are there in an ordinary double-six set?","y":"number","x":{"n":"28","win":"close","by":0,"unit":"dominoes","lo":"","hi":""}},
+{"f":"dominoes","sum":1,"lv":2,"t":"How many dominoes are there in an ordinary double-six set?","y":"number","x":{"n":"28","win":"close","by":0,"unit":"dominoes","lo":"","hi":""}},
 {"f":"bones206","lv":2,"t":"How many bones does an adult usually have?","y":"number","x":{"n":"206","win":"close","by":0,"unit":"bones","lo":"","hi":""},"n":"More than half of them are in the hands and feet."},
 {"lv":1,"age":13,"in":"sofa 4.1","t":"In which year did the Titanic sink?","y":"number","x":{"n":"1912","win":"close","by":0,"unit":"","lo":"","hi":"","as":"year"},"n":"It was on its first voyage."},
 {"f":"berlinwall","lv":1,"age":13,"in":"office 4.1","t":"In which year did the Berlin Wall come down?","y":"number","x":{"n":"1989","win":"close","by":0,"unit":"","lo":"","hi":"","as":"year"},"n":"It had stood for 28 years."},

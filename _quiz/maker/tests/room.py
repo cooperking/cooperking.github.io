@@ -19,7 +19,7 @@ def becomes(x,f,t,ms=15000):
         s=is_(x)
         if f(s):return ok(True,t)
         x.wait_for_timeout(250)
-    shot(x,'failed');return ok(False,t,s,x.evaluate("()=>[...document.querySelectorAll('#strip button,#u-say')].filter(b=>b.offsetParent).map(b=>b.innerText)"))
+    shot(x,'failed');return ok(False,t,s,x.evaluate("()=>[...document.querySelectorAll('#strip button,#u-say')].filter(b=>b.offsetParent).map(b=>b.innerText||b.id)"),x.evaluate("()=>({join:!document.getElementById('join').hidden,call:!document.getElementById('call').hidden,why:document.getElementById('cwhy').textContent,chosen:Object.entries(localStorage).filter(([k])=>k.startsWith('quiz-call-')).map(([,v])=>v)})"))
 def shot(x,n):
     if SHOTS:x.screenshot(path=f'{SHOTS}/room-{n}.png')
 def until(x,f,t,ms=20000,arg=None):
@@ -98,15 +98,15 @@ def second(b):
     becomes(tv,lambda s:s['voices']==['Taid'] and s['pics']==3,'the television plays his voice, and no other');until(an,"()=>/Taid isn’t in this room, and can’t hear it/.test(document.getElementById('u-say')?.innerText)&&!document.getElementById('mic').hidden",'the phones say that he can’t hear the room');shot(an,'21-far')
     an.click('#mic');becomes(an,lambda s:s['mic'] and s['voices']==['Taid'] and s['muted'],'Talk: this phone is the microphone, and his voice comes from it');becomes(tv,lambda s:not s['voices'] and not s['muted'],'and no longer from the television, which keeps the quiz’s sound');becomes(td,lambda s:'Ann' in s['voices'],'he hears the room');becomes(jo,QUIET,'John’s phone is as it was');shot(an,'22-mic')
     jo.click('#mic');becomes(jo,lambda s:s['mic'],'John takes it over');becomes(an,QUIET,'and Ann’s is off: one at most');jo.click('#mic');becomes(jo,QUIET,'and gives it up');becomes(tv,lambda s:s['voices']==['Taid'],'and the voice goes back to the television')
-    jo.click('#auto [data-do=start]');until(td,"()=>!!document.querySelector('#root .q h2')",'the quiz begins in both houses',30000);jo.click('#mroom') if jo.locator('#mroom').is_visible() else None;jo.click('#quiet');becomes(jo,lambda s:not s['muted'] and not s['mic'],'a phone that turns its sound on in the middle has it, with the microphone still off');until(jo,"()=>/Make it quiet again/.test(document.getElementById('u-say').innerText)",'and can go back');jo.click('#u-say button');becomes(jo,QUIET,'with one press');jo.reload();jo.wait_for_selector('#in',state='visible');jo.click('#in:visible',force=True);becomes(jo,lambda s:s['on'] and s['muted'] and not s['track'],'and is quiet after a reload')
+    jo.click('#auto [data-do=start]');until(td,"()=>!!document.querySelector('#root .q h2')",'the quiz begins in both houses',30000);jo.click('#mroom') if jo.locator('#mroom').is_visible() else None;jo.click('#quiet');becomes(jo,lambda s:not s['muted'] and not s['mic'],'a phone that turns its sound on in the middle has it, with the microphone still off');until(jo,"()=>/Make it quiet again/.test(document.getElementById('u-say').innerText)",'and can go back');jo.click('#u-say button');becomes(jo,QUIET,'with one press');jo.reload();jo.wait_for_selector('#in',state='visible');jo.wait_for_timeout(500);jo.click('#in:visible',force=True);becomes(jo,lambda s:s['on'],'after a reload it is on the call again');becomes(jo,lambda s:s['muted'] and not s['track'],'and as quiet as before')
 
 @proof('without a television, and one that comes and goes')
 def none(b):
     c=code,key=quiz(plays=False,auto={'on':False});run=screen(b,'office',1280,800,mine=c);run.goto(f'{B}run.html#{code}-{key}');run.wait_for_selector('#next');an=screen(b);into(an,f'{B}#{code}','Ann');becomes(an,lambda s:s['mic'] and not s['muted'],'one phone in a house is as ever')
-    bo=screen(b);bo.goto(f'{B}#{code}');bo.wait_for_selector('#inroom');ok('the same room as somebody who’s playing' in bo.inner_text('#inroom') and 'Ann' not in bo.inner_text('#inroom') and not bo.locator('#inroom input').is_checked(),'a second one is asked whether it is in the same room, and nothing is taken for granted',bo.inner_text('#inroom'));shot(bo,'30-same');into(bo,f'{B}#{code}','Bob',tick=True);becomes(bo,QUIET,'Yes: it is quiet');until(bo,"()=>/Ann’s phone/.test(document.getElementById('quiet').getAttribute('aria-label'))",'and now that Join has been pressed it says whose phone has the sound');becomes(an,lambda s:s['mic'] and not s['muted'],'and the first plays the sound and has the microphone');until(an,"()=>/Bob is in the room with you/.test(document.getElementById('u-say')?.innerText)",'and is told')
+    bo=screen(b);bo.goto(f'{B}#{code}');bo.wait_for_selector('#inroom');ok('the same room as somebody who’s playing' in bo.inner_text('#inroom') and 'Ann' not in bo.inner_text('#inroom') and not bo.locator('#inroom input').is_checked(),'a second one is asked whether it is in the same room, and nothing is taken for granted',bo.inner_text('#inroom'));shot(bo,'30-same');into(bo,f'{B}#{code}','Bob',tick=True);becomes(bo,QUIET,'Yes: it is quiet');until(bo,"()=>/Ann’s phone/.test(document.getElementById('quiet').getAttribute('aria-label'))",'and now that Join has been pressed it says whose phone has the sound');becomes(an,lambda s:s['mic'] and not s['muted'],'and the first plays the sound and has the microphone');until(an,"()=>/Bob is in the room with you/.test(document.getElementById('u-say')?.innerText)",'and is told');until(an,"()=>/is the room’s microphone/.test(document.getElementById('u-say')?.innerText)",'and after that, that it is the microphone')
     ca=screen(b);into(ca,f'{B}#{code}','Cat');becomes(ca,QUIET,'a third is taken to be there too');tv=screen(b,'home',960,540,True);tv.goto(f'{B}#{code}');tv.wait_for_selector('#tvway',state='visible');tv.keyboard.press('Enter');becomes(an,lambda s:s['muted'],'a television comes on in that house, and takes over the sound');becomes(tv,lambda s:not s['muted'],'and has it')
     tv.context.close();until(bo,"()=>/No sound/.test(document.getElementById('quiet').innerText)",'it goes off, and the phones say that there is no sound',25000);shot(bo,'31-none');bo.click('#quiet');becomes(bo,lambda s:not s['muted'],'one press, and that phone plays it');until(ca,"()=>/Quiet/.test(document.getElementById('quiet').innerText)",'and the others are quiet again')
-    td=screen(b,'taid');into(td,f'{B}#{code}','Taid');becomes(td,lambda s:s['mic'] and not s['muted'],'somebody from another house comes with his sound');run.evaluate("document.getElementById('oneroom').click()");becomes(td,QUIET,'“We’re all in one room”, from the controls, quietens every phone');td.click('#quiet');becomes(td,lambda s:not s['muted'],'and anybody can turn their own back on');run.evaluate("document.getElementById('oneroom').click()");run.wait_for_timeout(600);ok(run.evaluate("document.getElementById('oneroom').textContent")=='We’re all in one room','the controls take it back')
+    td=screen(b,'taid');into(td,f'{B}#{code}','Taid');becomes(td,lambda s:s['mic'] and not s['muted'],'somebody from another house comes with his sound');run.evaluate("document.getElementById('oneroom').click()");becomes(td,QUIET,'“We’re all in one room”, from the controls, quietens every phone');td.click('#quiet');becomes(td,lambda s:not s['muted'],'and anybody can turn their own back on');run.evaluate("document.getElementById('oneroom').click()");until(run,"()=>document.getElementById('oneroom').textContent==='We’re all in one room'",'the controls take it back')
 
 @proof('from the controls, and in the middle')
 def middle(b):
@@ -123,6 +123,8 @@ def tries(b):
     x=screen(b,'next door');say={};x.route('**/api/exists*',lambda r:r.fulfill(status=429,headers={'access-control-allow-origin':'*','content-type':'application/json'},body=json.dumps({'error':'wait',**say})));x.goto(B+'#tv=ZZZZZ');x.wait_for_selector('.telly-p form')
     for m,t in (({'mins':7},'Wait 7 minutes, and'),({'mins':1},'Wait a minute, and'),({},'Wait a minute, and')):say.clear();say.update(m);x.fill('.telly-p form input','QQQQQ');x.click('.telly-p form button');until(x,"t=>document.querySelector('.telly-p [role=status]').innerText.includes(t)",f'an address that waits is told how long: {t}',5000,t);x.wait_for_timeout(200)
     shot(x,'45-tries')
+    # The page behind the square is there before it knows whether there are games to start, and is drawn again then
+    y=screen(b,'next door');held=[];y.route('**/api/friends/door*',lambda r:held.append(r));y.goto(B+'#tv=ZZZZZ');y.wait_for_selector('.telly-p form');y.click('.telly-p form input');y.keyboard.type('QQ');y.wait_for_timeout(300);n=y.locator('[data-new=game]').count();[r.continue_() for r in held];until(y,"()=>!!document.querySelector('.telly-p [data-new=game]')",'more comes while somebody is typing a code');y.keyboard.type('QQQ');v=y.input_value('.telly-p form input');ok(n==0 and v=='QQQQQ','and what is typed stays, before and after',n,v)
 
 @proof('a television alone, with the remote')
 def lonely(b):
@@ -193,19 +195,21 @@ def foot(b):
 def refused(b):
     # The page's own address refuses, as griffquiz.com has done in one browser, and the service's own works; then the other way round
     for no,yes in ((API,API.replace('localhost','127.0.0.1')),(API.replace('localhost','127.0.0.1'),API)):
-        shut=no.replace('http','ws');c=b.new_context(viewport={'width':960,'height':540});c.add_init_script("window.QUIZ_ALSO=%r;const W_=WebSocket;window.TRIED=[];window.WebSocket=class extends W_{constructor(u){const x=u.startsWith(%r);TRIED.push(x?'refused':'open');super(x?'ws://localhost:9/':u)}}"%(API.replace('localhost','127.0.0.1'),shut))
+        shut=no.replace('http','ws');c=b.new_context(viewport={'width':960,'height':540});c.add_init_script("window.QUIZ_ALSO=%r;const W_=WebSocket;window.TRIED=[];window.WebSocket=class extends W_{constructor(u){const x=u.startsWith(%r);TRIED.push(x?'refused':'open');super(x?'ws://localhost:59999/':u)}}"%(API.replace('localhost','127.0.0.1'),shut))
         t=c.new_page();t.goto(B+'?tv=1');until(t,"()=>/^[^AEIOU]{5}$/.test(document.querySelector('.t-five')?.textContent||'')",f'the television has its square, by {yes}',6000);n=t.evaluate('TRIED');ok(n in (['open'],['refused','open']),'at once',n)
         code,key=quiz(cams=False);p=c.new_page();p.goto(f'{B}#{code}');p.wait_for_selector('#tname',state='visible',timeout=20000);n=p.evaluate('TRIED');ok(n==['open'] if no==API else n[:1]==['refused'],'and a phone comes into a quiz'+(' by a live link, the first it tries' if no==API else ' by requests'),n);c.close()
 
 # Those in which people see and hear each other
 CALLS={'a quick game with cameras','a second house','without a television, and one that comes and goes','somebody elsewhere came first'}
+# Of these, the one with four phones on a call at once
+CROWDS={'a quick game with cameras'}
 if __name__=='__main__':
     call('POST','/api/owner/friends',{'on':True},SEC['owner']);at_=time.time()
     with sync_playwright() as pw:
         for name,f in engine.share(PROOFS):
             if only not in name:continue
             print('==',name,flush=True);b=engine.launch(pw,args=CAMS)
-            if name in CALLS and not engine.has(b,'calls'):b.close();continue
+            if name in CALLS and not engine.has(b,'several' if name in CROWDS else 'calls'):b.close();continue
             try:f(b)
             except Exception as e:ok(False,name,'it stopped: '+str(e)[:1500]+' at line '+str(e.__traceback__.tb_next and e.__traceback__.tb_next.tb_lineno))
             b.close()

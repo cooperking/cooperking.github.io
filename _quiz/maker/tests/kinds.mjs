@@ -37,6 +37,7 @@ const S=[
  {k:'blanks',t:'Fill in the blanks',x:{t:'The [Great Fire] of London began in [1666] in a [bakery / baker\'s] on [Pudding Lane].'},no:['Great Fire','1666','bakery','Pudding'],swap:{t:'The [Plague] of London began in [1665] in a [pub] on [Fish Street].'},is:[['["great fire","1666","bakers","puding lane"]',1],['["great fire","1665","",""]',.25],['["","","",""]',0]]},
  {k:'blanks',t:'Fill in the blanks',x:{t:'Water boils at [100] degrees and freezes at [0].',pick:'1',more:'32, 212'},swap:{t:'Water boils at [212] degrees and freezes at [32].',more:'0, 100'},is:[['["100","0"]',1],['["100","32"]',.5]]},
  {k:'jumble',t:'A city',x:{a:'Buckingham Palace'},no:['Buckingham','Palace'],is:[['buckingham palace',1],['Buckinghampalace',1],['Buckingam Palace',1],['Windsor',0]]},
+ {k:'jumble',t:'A wild animal',x:{a:'Bear',s:'Bare'},no:['Bear'],is:[['bear',1],['Bare',0],['b a r e',0],['Lion',0]]},
  {k:'jumble',t:'A composer',x:{a:'Claude Debussy',s:'Dubya Seduces L'},no:['Claude','Debussy'],is:[['debussy claude',1],['Debussy',null]]},
  {k:'vowels',t:'Something to eat',x:{a:'Fish and chips'},no:['Fish','chips'],is:[['fish & chips',1],['Fish chips',1],['Fosh and chips',1],['pizza',0]]},
  {k:'first',t:'What is this?',x:{a:'52 weeks in a year'},no:['weeks','year'],swap:{a:'52 women in a yurt'},is:[['fifty two weeks in a year',1],['52 weeks in the year',1],['52 whales in a yacht',null],['a pack of cards',0]]},

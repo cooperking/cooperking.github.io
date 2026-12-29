@@ -37,15 +37,15 @@ jobs:
         run: |
           (cd _quiz/maker/worker && npx --yes wrangler@4.171.1 deploy --dry-run)
           (cd _quiz/maker/move && npx --yes wrangler@4.171.1 deploy --dry-run)
-      - name: Put the Worker in place
+      - name: Put the Worker in place, with what it sends emails by
         working-directory: _quiz/maker/worker
-        run: npx --yes wrangler@4.171.1 deploy
-      - name: Give it the mailer that sends the sign-in codes
-        working-directory: _quiz/maker/worker
-        env:
-          MAILER_URL: ${{ secrets.MAILER_URL }}
-          MAILER_KEY: ${{ secrets.MAILER_KEY }}
-        run: node -e 'const {MAILER_URL,MAILER_KEY}=process.env;if(MAILER_URL&&MAILER_KEY)console.log(JSON.stringify({MAILER_URL,MAILER_KEY}));else process.exit(1)' | npx --yes wrangler@4.171.1 secret bulk
+        # When it isn't taken nothing has changed: the version before goes on. This says so, and whether it is the token or the emails
+        run: |
+          if npx --yes wrangler@4.171.1 deploy > /tmp/put.txt 2>&1; then cat /tmp/put.txt; exit 0; fi
+          cat /tmp/put.txt; why=$(grep -iE 'error|code:' /tmp/put.txt | head -5 || true)
+          if echo "$why" | grep -qiE 'e-?mail'; then echo "::error title=Cloudflare doesn't take the binding for emails (EMAIL in worker/wrangler.toml)::Look whether griffquiz.com is set up under Email Sending in the dashboard, and whether the token CLOUDFLARE_API_TOKEN may put it in place. The version before goes on."
+          elif echo "$why" | grep -qiE 'code: (9109|10000)|authenticat|authoriz|permission'; then echo "::error title=The token may not put this in place::CLOUDFLARE_API_TOKEN needs the right to edit Workers. If it could before this version, it is the binding for emails (EMAIL in worker/wrangler.toml) that it may not. The version before goes on."
+          else echo "::error title=The Worker wasn't put in place::The version before goes on. Why is above."; fi; exit 1
       - name: Put griffquiz.com's pages in place
         working-directory: _quiz/maker/move
         run: npx --yes wrangler@4.171.1 deploy

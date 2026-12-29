@@ -2,7 +2,7 @@
 import sys,os,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 import sys,os,re,json,time;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
-import engine
+import engine,mates
 bad=[];SHOTS=os.environ.get('SHOTS');only=sys.argv[1] if len(sys.argv)>1 else ''
 def ok(v,t,*m):print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True);v or bad.append(t)
 Z=dict(title='Again',cams=False,sides='teams',after=2,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},rounds=[R('rnd00001','Read out',0,[('Largest planet?','Jupiter'),('Nearest the sun?','Mercury')]),R('rnd00002','One by one',5,[('Capital of France?','Paris'),('Capital of Italy?','Rome')],show='each')])
@@ -23,7 +23,7 @@ def again(b):
     for way,name,auto in (('me','I do',{'on':True,'read':3,'think':8,'tell':3}),('self','It runs itself',{'on':False})):
         r,_=controls(b,auto=auto);r.click(f'[data-way={way}]');r.wait_for_timeout(300);press(r);r.wait_for_function("()=>/Read out/.test(document.getElementById('now').innerText)");itself=lambda:r.locator('#self').is_visible();ok(itself()==(way=='self'),f'{name}: so it is, at the start')
         if way=='self':r.click('#pause');r.wait_for_function("()=>/Carry on/.test(document.getElementById('pause').innerText)")
-        goto(r,'2. One by one');press(r,'jump');r.click('#g-again');r.click('#yes');r.wait_for_function("()=>/Holding page/.test(document.getElementById('now').innerText)");r.wait_for_timeout(400);shot(r,way+'-hold')
+        goto(r,'2. One by one');press(r,'jump');r.click('#g-again');r.click('#yes');r.wait_for_function("()=>/Before you start/.test(document.getElementById('now').innerText)");r.wait_for_timeout(400);shot(r,way+'-hold')
         ok(who(r)==name,f'{name}: still chosen once the quiz is started again',who(r));press(r);r.wait_for_function("()=>/Read out/.test(document.getElementById('now').innerText)");r.wait_for_timeout(600);shot(r,way+'-started')
         ok(itself()==(way=='self'),f'{name}: and so it goes',r.inner_text('#bar').replace('\n',' '))
         if way=='self':ok('Pause' in r.inner_text('#pause') and 'Goes on' in r.inner_text('#when'),'not paused, though it was before',r.inner_text('#self'))
@@ -37,7 +37,7 @@ def stays(b):
     press(r,'extra');p.wait_for_function("()=>/Largest planet/.test(document.getElementById('root').innerText)");i=p.locator(':is(#sheet,#root) input[data-r]:visible').first;i.fill('Jupiter');p.wait_for_timeout(900);ok(not r.is_disabled('#prev') and r.locator('#prev').bounding_box()==b0,'with the questions shown there is somewhere to go back to, and the button hasn’t moved')
     press(r,'prev');r.wait_for_timeout(500);shot(r,'stays');shot(p,'stays-player');ok('Read out' in r.inner_text('#now') and 'Largest planet' not in root(p) and 'Read out' in root(p),'Back takes them off, and leaves the name of the round',r.inner_text('#now'),root(p));i=p.locator(':is(#sheet,#root) input[data-r]:visible').first
     ok(i.input_value()=='Jupiter' and i.is_enabled() and 'can answer now' in r.inner_text('#phase'),'what Ann typed is there, and she can still answer',r.inner_text('#phase'));ok(r.is_disabled('#prev'),'and Back is switched off again')
-    goto(r,'Holding page');ok('Start the quiz' in r.inner_text('#next'),'Go to… still leads to the holding page');r.context.close();p.context.close()
+    goto(r,'Before you start');ok('Start the quiz' in r.inner_text('#next'),'Go to… still leads to the page before the start');r.context.close();p.context.close()
 def top(b):
     "What comes after the table of scores begins at its top, wherever the page before the table had been moved to"
     r,_=controls(b,390,664);press(r);goto(r,'Answers: Read out');r.evaluate("()=>{const d=document.getElementById('desk');d.scrollTop=1e5}");y=r.evaluate("()=>document.getElementById('desk').scrollTop");ok(y>60,'the answers are longer than the screen, and have been moved',y)
@@ -56,7 +56,7 @@ def left(b):
     f.locator('#more summary').tap();f.locator('#help').tap();f.wait_for_selector('#dlg[open]');do('left');ok(f.locator('#dlg').is_visible() and 'Help' in f.inner_text('#dlg'),'something else that is open stays open');x.context.close()
 def closed(b):
     "The same with the buttons themselves, where the quiz runs itself and its maker plays: Go to… at the foot, a part that closes answers, Back to the quiz instead of an answer, and Go to… again"
-    code,key=newquiz(**{**Z,'plays':True,'wrote':'count','auto':{'on':True,'read':5,'think':60,'tell':5}});x=page(b,'guide.html',390,664);x.set_default_timeout(15000);x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.click('[data-way=play]');x.wait_for_timeout(400);x.click('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Ann');x.locator('#in2:visible, #in:visible').last.click(force=True)
+    code,key=newquiz(**{**Z,'plays':True,'wrote':'count','auto':{'on':True,'read':5,'think':60,'tell':5}});x=page(b,'guide.html',390,664);x.set_default_timeout(15000);x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-wayfold]');x.wait_for_timeout(400);x.click('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Ann');x.locator('#in2:visible, #in:visible').last.click(force=True)
     x.wait_for_selector(':is(#sheet,#root) input[data-r]:visible',timeout=40000);x.click('#auto [data-do=pause]');x.wait_for_function("()=>/Carry on/.test(document.getElementById('auto').innerText)");up=lambda:x.click('#auto [data-do=places]');up();f=next(f for f in x.frames if 'run.html' in f.url);f.wait_for_selector('#glist button');x.wait_for_timeout(400)
     f.locator('#glist button',has_text='Answers: Read out').first.click();f.wait_for_selector('#dlg[open]');shot(x,'closed-asks');ok('closes answers' in f.inner_text('#dlg'),'it asks, as answers would be closed',f.inner_text('#dlg'));x.click('#qm');x.wait_for_function("()=>document.getElementById('ctl').hidden");x.wait_for_timeout(500);shot(x,'closed-back');ok('Largest planet' in x.inner_text('#root'),'Back to the quiz leaves it where it was',x.inner_text('#root')[:200])
     up();f.wait_for_selector('#goto:visible');x.wait_for_timeout(400);shot(x,'closed-list');ok(not f.locator('#dlg').is_visible(),'Go to… begins at its list, with no question over it',f.inner_text('#dlg'));x.context.close()
@@ -65,10 +65,95 @@ def asked(b):
     code,key=newquiz(**Z);r=page(b,f'run.html#{code}-{key}',390,664);r.set_default_timeout(12000);r.wait_for_selector('#next:not([disabled])');p=page(b,'#'+code,390,664);join(p,'Ann');press(r);p.locator(':is(#sheet,#root) input[data-r]:visible').first.fill('Jupiter');p.locator(':is(#sheet,#root) input[data-r]:visible').first.press('Enter');p.wait_for_timeout(500)
     r.goto('about:blank');r.goto(B+f'run.html?again#{code}-{key}');r.wait_for_selector('#dlg[open]');shot(r,'asked');ok('Start the quiz again?' in r.inner_text('#dlg') and 'Read out' in r.inner_text('#now'),'it asks, over the screen that is up',r.inner_text('#dlg'),r.inner_text('#now'));ok('again' not in r.url.split('#')[0],'the address no longer says so',r.url)
     r.click('#dlg #no');r.wait_for_timeout(400);ok('Read out' in r.inner_text('#now') and p.locator(':is(#sheet,#root) input[data-r]:visible').first.input_value()=='Jupiter','Cancel leaves everything as it is');r.reload();r.wait_for_selector('#next:not([disabled])');r.wait_for_timeout(900);ok(not r.locator('#dlg').is_visible(),'a reload doesn’t ask again')
-    r.goto('about:blank');r.goto(B+f'run.html?again#{code}-{key}');r.wait_for_selector('#dlg[open]');r.click('#dlg #yes');r.wait_for_function("()=>/Holding page/.test(document.getElementById('now').innerText)");ok(True,'and yes starts it again');r.context.close();p.context.close()
+    r.goto('about:blank');r.goto(B+f'run.html?again#{code}-{key}');r.wait_for_selector('#dlg[open]');r.click('#dlg #yes');r.wait_for_function("()=>/Before you start/.test(document.getElementById('now').innerText)");ok(True,'and yes starts it again');r.context.close();p.context.close()
 def ways(b):
     "Before the start of a quiz made to be run by hand: the address and the code, then who runs it, then the rest"
-    r,_=controls(b,390,664);l=r.evaluate("()=>[...document.querySelectorAll('#priv section:not(.tip)>h2')].map(e=>e.innerText)");ok(l[:3]==['Players go to','Who runs the quiz?','Before you start'],'who runs it comes straight after the code',l);shot(r,'ways');r.context.close()
+    r,_=controls(b,390,664);l=r.evaluate("()=>[...document.querySelectorAll('#priv section:not(.tip)>h2')].map(e=>e.innerText)");ok(l[:3]==['Players go to','Who runs the quiz?','Is everything ready?'] and r.inner_text('#now')=='Before you start','who runs it comes straight after the code',l,r.inner_text('#now'));shot(r,'ways');r.context.close()
+INSIGHT="""()=>{const foot=document.getElementById('bar').getBoundingClientRect().top,top_=document.getElementById('desk').getBoundingClientRect().top,has=(q,t)=>[...document.querySelectorAll(q)].find(e=>e.getClientRects().length&&t.test(e.innerText)),l={head:has('#now',/^Before you start$/),code:has('#desk .code',/./),invite:has('#desk button',/^Invite people$/),who:has('#desk .ready li, #desk .ready *',/(yet|in)$/),line:has('#desk .way b',/./)||has('#desk section h2',/^Who runs the quiz/),start:has('#next',/^Start the quiz$/)};
+return Object.entries(l).filter(([k,e])=>{if(!e)return true;const r=e.getBoundingClientRect();return r.left<0||r.right>innerWidth||(k==='start'?r.bottom>innerHeight:r.bottom>foot||r.top<(k==='head'?0:top_))}).map(x=>x[0])}"""
+# The code: larger than anything else in its card and no smaller than it was (46), on one line, with the address on the line above
+CODE_="""()=>{const c=document.querySelector('#desk .doors'),lines=e=>{const r=document.createRange();r.selectNodeContents(e);return new Set([...r.getClientRects()].map(x=>Math.round(x.bottom/12))).size},px=e=>parseFloat(getComputedStyle(e).fontSize),e=c.querySelector('.code'),p=c.querySelector('.site').parentNode,h=parseFloat(getComputedStyle(p).lineHeight)||px(p)*1.6,most=Math.max(...[...c.querySelectorAll('*')].filter(x=>x!==e&&x.textContent.trim()).map(px));
+return{size:px(e),most,code:lines(e),above:p.getBoundingClientRect().height<h*1.9,whole:e.scrollWidth<=e.clientWidth,ok:px(e)>=46&&px(e)>most*1.5&&lines(e)===1&&p.getBoundingClientRect().height<h*1.9&&e.scrollWidth<=e.clientWidth}}"""
+def first(b):
+    "The page before the start, on a small phone and without moving it: where one is, the code with Invite people, who is in, who runs it as one line, and Start the quiz"
+    auto={'on':True,'read':5,'think':30,'tell':5};heads=lambda r:r.evaluate("()=>[...document.querySelectorAll('#priv section:not(.tip)>h2')].map(e=>e.innerText)")
+    for n,k in (('plays',dict(plays=True,auto=auto)),('hand',dict(plays=False)),('self',dict(plays=False,auto=auto)),('asked',dict(auto=auto))):
+        r,code=controls(b,390,664,cams=True,**k);G=[];line=lambda:r.inner_text('#desk .way b')
+        for w,h in ((390,664),(375,553)):r.set_viewport_size({'width':w,'height':h});r.wait_for_timeout(300);v=r.evaluate(INSIGHT);ok(not v,f'{n}, {w}x{h}, nobody in: all of it in sight',v);c=r.evaluate(CODE_);ok(c['ok'],f'{n}, {w}x{h}: the code is the largest thing in its card, on a line of its own under the address',c);shot(r,f'first-{n}-{w}-0')
+        yellow=lambda i:r.evaluate("i=>getComputedStyle(document.querySelector(i)).backgroundColor",i)=='rgb(246, 185, 28)';ok(yellow('#desk [data-do=invite]') and not yellow('#next') and 'Nobody is in yet' in r.inner_text('#desk .doors'),'with nobody in, Invite people is the yellow one',r.inner_text('#desk .doors'))
+        if n=='asked':ok(not r.locator('.way').count() and r.locator('[data-way]').count()==3 and not r.locator('[data-wayfold]').count(),'not answered yet: the three ways, and nothing to fold them with');r.click('[data-way=self]');r.wait_for_timeout(300);r.click('[data-wayfold]')
+        r.wait_for_selector('.way');ok(line()=={'plays':'It runs itself and I play','hand':'I run the quiz'}.get(n,'It runs itself') and not r.locator('[data-way]').count(),f'{n}: who runs it is one line',line())
+        for t in ('The Early Birds','Table for Two')[:2 if n in('plays','hand') else 0]:q=page(b,'#'+code,390,664);join(q,t);G.append(q)
+        if G:
+            r.wait_for_function("()=>/2 teams are in/.test(document.querySelector('#desk .doors').innerText)")
+            for w,h in ((390,664),(375,553)):r.set_viewport_size({'width':w,'height':h});r.wait_for_timeout(300);v=r.evaluate(INSIGHT);ok(not v,f'{n}, {w}x{h}, two in: all of it in sight',v);c=r.evaluate(CODE_);ok(c['ok'],f'{n}, {w}x{h}: the code is the largest thing in its card, on a line of its own under the address',c);shot(r,f'first-{n}-{w}-2')
+            ok('The Early Birds, Table for Two' in r.inner_text('#desk .doors') and yellow('#next') and not yellow('#desk [data-do=invite]'),'with their names, and Start is the yellow one now',r.inner_text('#desk .doors'))
+            r.set_viewport_size({'width':1280,'height':800});r.wait_for_timeout(300);ok(not r.locator('.in-names').is_visible() and 'The Early Birds' in r.inner_text('#who'),'on a wide screen they are beside it, once');r.set_viewport_size({'width':390,'height':664})
+        ok(heads(r)[:2]==['Players go to','Is everything ready?'],'then what is ready',heads(r));r.click('.way [data-wayfold]');r.wait_for_selector('[data-way]');ok(r.locator('[data-way]').count()==3 and r.evaluate("()=>document.activeElement.getAttribute('aria-pressed')")=='true','Change opens the three ways, at the one that is chosen');to='me' if n!='hand' else 'self';r.click(f'[data-way={to}]');r.wait_for_timeout(300);ok(r.locator('[data-way]').count()==3,'choosing leaves them open, with what it means');r.click('[data-wayfold]');r.wait_for_selector('.way');ok(line()==('I run the quiz' if to=='me' else 'It runs itself'),'and Done folds them into the new answer',line())
+        r.reload();r.wait_for_selector('.way');ok(line()==('I run the quiz' if to=='me' else 'It runs itself'),'which it still is after a reload',line());[q.context.close() for q in (r,*G)]
+def average(b):
+    "Run by hand, with cameras: whether somebody who joins late may have camera and messages is asked with nothing over it, and the average so far is offered once that is answered"
+    r,code=controls(b,390,664,cams=True,how=False,rounds=[R('rnd00001','Rivers',1,[('Longest river in Wales?','Towy')],show='each',rules={'now':True}),R('rnd00002','Hills',2,[('Highest hill in Wales?','Snowdon'),('Highest in Scotland?','Ben Nevis')],show='each')]);a=page(b,'#'+code,390,664);join(a,'Ann')
+    # By what the controls show, as the player's page comes a moment after them
+    for _ in range(16):
+        if 'Question 1 of 2' in r.inner_text('#desk'):break
+        if a.locator(':is(#sheet,#root) input[data-r]:visible').count():f=a.locator(':is(#sheet,#root) input[data-r]:visible').first;f.input_value() or (f.fill('Towy'),f.press('Enter'))
+        press(r)
+    try:a.wait_for_function("()=>/Highest hill/.test(document.getElementById('root').innerText)",timeout=12000)
+    except Exception:pass
+    ok('Highest hill' in a.inner_text('#root'),'the second round has begun',a.inner_text('#root')[:200]);r.evaluate("()=>{window.__over=0;const f=()=>{const o=document.getElementById('oops'),k=document.getElementById('knock');if(!o.hidden&&/average/.test(o.innerText)&&!k.hidden&&k.querySelector('[data-let]:not(.gone)'))window.__over++;requestAnimationFrame(f)};f()}")
+    z=page(b,'#'+code,390,664);join(z,'Zoe');z.wait_for_selector('#hello .solid');z.click('#hello .solid');r.wait_for_function("()=>/Zoe joined late/.test(document.getElementById('knock').innerText)",timeout=12000);r.wait_for_timeout(2500);shot(r,'average-0')
+    top_=lambda:r.evaluate("()=>[...document.querySelectorAll('#knock [data-let],#knock [data-no]')].filter(e=>{const q=e.getBoundingClientRect(),h=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);return h!==e&&!e.contains(h)}).map(e=>e.innerText)")
+    ok(not r.locator('#oops').is_visible() and not top_(),'nothing stands over the question',r.inner_text('#oops') if r.locator('#oops').is_visible() else '',top_());v=r.evaluate("()=>{const k=document.getElementById('knock').getBoundingClientRect(),e=[...document.querySelectorAll('#desk .key b, #desk .key')].find(e=>/^Snowdon/.test(e.innerText)),q=e?.getBoundingClientRect();return[Math.round(k.top),Math.round(k.height),q&&Math.round(q.bottom)]}");ok(v[2] is not None and v[2]<=v[0]+1,'and the answer to read out is in sight above it',v,r.inner_text('#desk')[:200]);r.click('#knock [data-no]')
+    try:r.wait_for_function("()=>!document.getElementById('oops').hidden&&/Give them the average so far/.test(document.getElementById('oops').innerText)",timeout=12000);v=True
+    except Exception:v=False
+    shot(r,'average-1');ok(v and r.evaluate('window.__over')==0,'answered, and the line has gone: now the average is offered, and never before',v,r.evaluate('window.__over'))
+    y=page(b,'#'+code,390,664);join(y,'Yan');y.wait_for_selector('#hello .solid');y.click('#hello .solid');r.wait_for_function("()=>/Yan joined late/.test(document.getElementById('knock').innerText)",timeout=12000);r.wait_for_timeout(500);shot(r,'average-2');ok(r.locator('#oops').is_visible() and not top_(),'somebody else who comes while it is up isn’t under it',r.locator('#oops').is_visible(),top_());y.context.close();[q.context.close() for q in (r,a,z)]
+# The call of the controls, for a test to look at
+HOOK="(()=>{let q;Object.defineProperty(window,'QuizCall',{configurable:true,get:()=>q,set(f){q=Object.assign(o=>window.CALL=f(o),f)}})})()"
+def young(b):
+    "In a quiz for children there is no team talk, and whoever runs it can't talk to one team alone, by voice or by a message, and nothing says that they have"
+    if not engine.has(b,'several'):return
+    for kids in (False,True):
+        r,code=controls(b,390,664,cams=True,how=False,**({'young':True,'talk':{'team':True}} if kids else {}),rounds=[R('rnd00001','Rivers',1,[(f'River number {n}?',f'River {n}') for n in range(5)],show='each',rules={'now':True})]);a=page(b,'#'+code,390,664);join(a,'Ann',True);a2=page(b,'#'+code,390,664);mates.join(a2,'Ann',True);c=page(b,'#'+code,390,664);join(c,'Bob',True);three=(a,a2,c)
+        # What a player is told of who hears them, and whether they can write to anybody
+        ears=lambda x:x.evaluate("()=>{const s=i=>{const e=document.getElementById(i);return!!e&&e.getClientRects().length>0};return[s('ears')?document.getElementById('ears').innerText.trim():'',s('say'),/Team talk|Only your team|Only the quizmaster can hear/.test(document.body.innerText)]}")
+        r.add_init_script(HOOK);r.reload();r.wait_for_selector('#next:not([disabled])');r.wait_for_timeout(600)
+        r.click('#tjoin:visible, [data-do=tjoin]:visible');r.wait_for_function('()=>CALL.state.on',timeout=30000);press(r);r.wait_for_timeout(500);seen_=lambda i:(r.locator('#'+i).is_visible() or (r.locator('#more summary').click(),r.wait_for_timeout(200),r.locator('#'+i).is_visible())[2])
+        there_=lambda:r.evaluate("()=>[CALL.state.team,CALL.state.talk.visit||'',document.getElementById('tteam').hidden,document.getElementById('tvisit').hidden,/Each team can hear only/.test(document.body.innerText)]");none=[False,'',True,True,False]
+        ann=a.evaluate("()=>JSON.parse(localStorage.getItem('quiz-team-'+%r)||'{}').id||''"%code)
+        if kids:
+            v=(seen_('tteam'),seen_('tvisit'));ok(not any(v) and there_()==none,'a quiz for children that had team talk chosen before: there is none, nor a button for it, nor one to visit a team',v,there_());shot(r,'young-True')
+            r.evaluate("id=>CALL.talk({team:true}).then(()=>CALL.talk({visit:id}))",ann);r.wait_for_timeout(1500);ok(there_()==none,'nor for a page that asks for them all the same',there_());l=[ears(x) for x in three];ok(l==[['',False,False]]*3,'the two in one team and the guest hear everybody, are told of no team talk, and have nothing to write a message with',l);shot(a2,'young-team')
+        else:
+            ok(seen_('tteam'),'any other quiz: team talk can be turned on');r.click('#tteam');r.wait_for_function("()=>/Team talk on/.test(document.getElementById('tteam').textContent)",timeout=15000);r.wait_for_timeout(700);shot(r,'young-False');ok(r.locator('#tvisit').is_visible(),'and Visit a team is there')
+            r.evaluate("id=>CALL.talk({visit:id})",ann);r.wait_for_timeout(1200);v=there_();ok(v[:2]==[True,ann] and 'Leave Ann' in r.inner_text('#tvisit'),'with one team, the button says how to leave',v,r.inner_text('#tvisit'));l=[ears(x) for x in three];ok(all(x[0] and x[1] and x[2] for x in l) and 'Only your team' in l[1][0],'and the players are told who hears them',l)
+        for _ in range(24):
+            if 'for three questions' in r.inner_text('#desk'):break
+            if c.locator(':is(#sheet,#root) input[data-r]:visible').count():f=c.locator(':is(#sheet,#root) input[data-r]:visible').first;f.input_value() or (f.fill('River'),f.press('Enter'))
+            press(r)
+        t=r.inner_text('#desk');ok('Nothing from Ann for three questions' in t and 'They’re fine' in t,'somebody who has stopped answering is named',t[:300]);ok(('Ask if they’re all right' in t)!=kids,'without a message to them alone' if kids else 'with a message to ask them',t[:300])
+        if not kids:c.evaluate("()=>document.querySelector('#say').click()");c.wait_for_selector('#ct',state='visible');c.click('#cto [data-to=all]');c.fill('#ct','Good luck everybody');c.press('#ct','Enter');r.wait_for_selector('[data-hush="1"]',state='attached',timeout=15000);r.evaluate("()=>document.querySelector('[data-hush=\"1\"]').click()");r.wait_for_timeout(1200);ok('Ask if they’re all right' not in r.inner_text('#desk'),'nor once messages are off for everybody',r.inner_text('#desk')[:300])
+        if not kids:
+            k=r.url.split('-',1)[1];o=call('GET','/api/quiz?code='+code,None,k)[1];call('PUT','/api/quiz?code='+code,{'quiz':{**o['quiz'],'young':True},'rev':o['rev']},k)
+            try:r.wait_for_function("()=>!CALL.state.team&&!CALL.state.talk.visit&&['tteam','tvisit'].every(i=>document.getElementById(i).hidden)",timeout=12000)
+            except Exception:pass
+            ok(there_()==none,'marked as a quiz for children while the quizmaster is with one team: both end, and both buttons go',there_())
+            a.wait_for_timeout(7000);l=[ears(x) for x in three];ok(l==[['',False,False]]*3,'and on the phones too, with the messages',l)
+        for q in (r,*three):q.context.close()
+def twice(b):
+    "Run by hand, with answers still to mark at the final scores: it is said once, over the table, and going on asks"
+    r,code=controls(b,390,664,sides='people',after=1,how=False,win={'on':True},rounds=[R('rnd00001','Rivers',1,[('Longest river in Wales?','Towy'),('Which river runs through Cardiff?','Taff')],show='each',rules={'now':True})]);G=[]
+    for n in ('Ann','Bob','Cat','Dan','Eve','Fay'):q=page(b,'#'+code,390,664);join(q,n);G.append(q)
+    for _ in range(14):
+        if r.locator('#s-check').is_visible():break
+        for k,q in enumerate(G[:2]):
+            f=q.locator(':is(#sheet,#root) input[data-r]:visible')
+            if f.count() and not f.first.input_value():f.first.fill('Towy' if k else 'Banana');f.first.press('Enter')
+        r.wait_for_timeout(300);press(r)
+    t=r.inner_text('#main');shot(r,'twice');ok(len(re.findall('to mark',t))==1 and 'count as 0' in t and not r.locator('#hint').is_visible(),'it is said once',t[:400])
+    v=r.evaluate("()=>{const f=document.getElementById('bar').getBoundingClientRect().top;return[...document.querySelectorAll('#grid tbody tr')].filter(e=>e.getBoundingClientRect().bottom<=f).length}");ok(v>=5,'and at least five of the six are in sight',v)
+    r.wait_for_timeout(480);r.click('#next');r.wait_for_timeout(300);ok('still to mark' in r.inner_text('#dlg') and 'could change who comes in the first three' in r.inner_text('#dlg'),'going on asks',r.inner_text('#dlg'));[q.context.close() for q in (r,*G)]
 def pause(b):
     "One Pause at a time: at the top when somebody runs the quiz, where it hides everything, and at the foot when it runs itself"
     seen=lambda r:[e.get_attribute('id') for e in r.locator('button').all() if e.is_visible() and e.inner_text().strip()=='Pause']
@@ -101,7 +186,7 @@ def alone(b):
     ok(t[0]=='Paused while nobody was here' and t[1]>=0 and t[2]<=t[3] and t[4] and t[5]=='Carry on','after more than two minutes it waits, and says why, whole and in sight, beside Carry on',t);ok(sync()['i']==at,'at the same question');r.click('#pause');r.wait_for_function("()=>/Goes on in/.test(document.getElementById('when').innerText)");a=sync()['auto'];ok(not a.get('paused') and not a.get('alone'),'Carry on goes on',a);r.click('#pause');r.wait_for_function("()=>document.getElementById('when').innerText==='Paused'");ok(True,'and a pause that somebody presses is Paused, as before');r.context.close()
 def results(b):
     "Go to… and the marking, asked for from the foot while the results are open in the controls, come in place of the results and not behind them"
-    code,key=newquiz(**{**Z,'plays':True,'wrote':'count','auto':{'on':True,'read':5,'think':60,'tell':5}});x=page(b,'guide.html',390,664);x.set_default_timeout(15000);x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.click('[data-way=play]');x.wait_for_timeout(400);x.click('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Ann');x.locator('#in2:visible, #in:visible').last.click(force=True)
+    code,key=newquiz(**{**Z,'plays':True,'wrote':'count','auto':{'on':True,'read':5,'think':60,'tell':5}});x=page(b,'guide.html',390,664);x.set_default_timeout(15000);x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-wayfold]');x.wait_for_timeout(400);x.click('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Ann');x.locator('#in2:visible, #in:visible').last.click(force=True)
     x.wait_for_selector(':is(#sheet,#root) input[data-r]:visible',timeout=40000);x.click('#auto [data-do=places]');f=next(f for f in x.frames if 'run.html' in f.url);f.wait_for_selector('#glist button');x.wait_for_timeout(400);f.locator('#glist button',has_text='Final leaderboard').first.click();f.wait_for_timeout(400)
     if f.locator('#yes').is_visible():f.click('#yes')
     x.wait_for_selector('#auto [data-do=results]:visible',timeout=30000);foot=[e.inner_text() for e in x.locator('#auto button:visible').all()];see=lambda:(x.click('#auto [data-do=results]') if x.locator('#auto [data-do=results]').is_visible() else x.evaluate("()=>document.querySelector('#ctl iframe').contentWindow.postMessage({do:'results'},location.origin)"),f.wait_for_selector('#resbox:visible'),x.wait_for_timeout(500));see();shot(x,'results')
@@ -127,13 +212,13 @@ def month(b):
         s.on_message(down);w.on_message(lambda m:s.send(m))
     def opens():r=page(b,'guide.html',390,664);r.set_default_timeout(12000);r.on('pageerror',lambda e:ok(False,'an error on the controls',str(e)[:300]));r.route_web_socket(re.compile('.*'),link);r.goto(B+path);r.wait_for_selector('#next');r.wait_for_timeout(1500);return r
     r=opens();shot(r,'month');t=r.inner_text('#priv');ok(words in t,'before it has begun it says so, and until when',t[:400]);ok(r.is_disabled('#next') and 'Press Start' not in t.split('Players go to')[0],'and Start the quiz can’t be pressed, nor does a tip say to',r.inner_text('#next'),t[:300])
-    y=r.evaluate("()=>{const e=[...document.querySelectorAll('#priv .ask')].find(e=>/New quizzes/.test(e.innerText)).getBoundingClientRect(),d=document.getElementById('desk').getBoundingClientRect();return[Math.round(e.top-d.top),Math.round(d.bottom-e.bottom)]}");ok(min(y)>=0,'the words are whole and in sight on a phone',y);r.keyboard.press('ArrowRight');r.wait_for_timeout(500);ok('Holding page' in r.inner_text('#now'),'its key does nothing either',r.inner_text('#now'))
+    y=r.evaluate("()=>{const e=[...document.querySelectorAll('#priv .ask')].find(e=>/New quizzes/.test(e.innerText)).getBoundingClientRect(),d=document.getElementById('desk').getBoundingClientRect();return[Math.round(e.top-d.top),Math.round(d.bottom-e.bottom)]}");ok(min(y)>=0,'the words are whole and in sight on a phone',y);r.keyboard.press('ArrowRight');r.wait_for_timeout(500);ok('Before you start' in r.inner_text('#now'),'its key does nothing either',r.inner_text('#now'))
     state['full']=False;links[-1].close()
     try:r.wait_for_function("()=>!document.getElementById('next').disabled",timeout=20000);back=True
     except Exception:back=False
     ok(back and words not in r.inner_text('#priv'),'there was room again while the link was down: it can be started once the link is back',r.inner_text('#priv')[:200]);links[-1].send(json.dumps({'full':{'no':'month','until':day}}));r.wait_for_function("()=>document.getElementById('next').disabled")
     links[-1].send(json.dumps({'full':None}));r.wait_for_function("()=>!document.getElementById('next').disabled");ok(words not in r.inner_text('#priv'),'there is room again: the words go, and it can be started');press(r);r.wait_for_function("()=>/Read out/.test(document.getElementById('now').innerText)");press(r,'extra');r.wait_for_timeout(700)
-    links[-1].send(json.dumps({'full':{'no':'month','until':day}}));r.wait_for_timeout(500);ok('New quizzes' not in r.inner_text('#priv') and not r.is_disabled('#next'),'one that has begun goes on, and says nothing of it',r.inner_text('#priv')[:200]);goto(r,'Holding page');ok(not r.is_disabled('#next') and words not in r.inner_text('#priv'),'also from the holding page in the middle')
+    links[-1].send(json.dumps({'full':{'no':'month','until':day}}));r.wait_for_timeout(500);ok('New quizzes' not in r.inner_text('#priv') and not r.is_disabled('#next'),'one that has begun goes on, and says nothing of it',r.inner_text('#priv')[:200]);goto(r,'Before you start');ok(not r.is_disabled('#next') and words not in r.inner_text('#priv'),'also from the holding page in the middle')
     press(r);r.wait_for_function("()=>/Read out/.test(document.getElementById('now').innerText)");press(r,'jump');r.click('#g-again');r.wait_for_selector('#dlg[open]');shot(r,'month-again');ok(f'couldn’t begin again until {says}' in r.inner_text('#dlg'),'Start the quiz again? says that it couldn’t begin',r.inner_text('#dlg'));r.click('#dlg #no');r.context.close()
 def late(b):
     "Somebody who joins after the first question of a quiz with cameras: the controls ask about their camera and messages, not whether they may come in, and a no can be taken back, at once and later from Who's in"
@@ -233,7 +318,7 @@ def waited_(b,without):
 if __name__=='__main__':
     with sync_playwright() as pw:
         b=engine.launch(pw,args=CAMS)
-        for n,f in [(k,v) for k,v in list(globals().items()) if k in('again','stays','top','left','closed','asked','ways','pause','yours','alone','results','month','late','asks','names','waited') and only in k]:
+        for n,f in [(k,v) for k,v in list(globals().items()) if k in('again','stays','top','left','closed','asked','ways','first','average','young','twice','pause','yours','alone','results','month','late','asks','names','waited') and only in k]:
             try:f(b)
             except Exception as e:ok(False,n+' stopped',str(e)[:600])
         b.close()

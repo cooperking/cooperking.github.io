@@ -34,7 +34,7 @@ def begin():
     w=src+'/worker';os.symlink(os.path.realpath(KIT+'/wm/node_modules'),w+'/node_modules');open(w+'/.dev.vars','w').write(f'REALTIME_APP_ID=test\nREALTIME_APP_SECRET=test\nREALTIME_BASE=http://localhost:{VIDEO}\nMAILER_URL=http://localhost:{post.server_port}\nMAILER_KEY=testkey\n')
     # kit.py as it is, with the addresses of this copy
     os.mkdir(TOP+'/kit');t=open(KIT+'/kit.py',encoding='utf-8').read();t,n=re.subn(r"(?m)^B='[^']*';API='[^']*'",f"B='http://localhost:{WEB}/quizzes/';API='http://localhost:{API}'",t);assert n==1;open(TOP+'/kit/kit.py','w',encoding='utf-8').write(t)
-    start('pages',[sys.executable,'-m','http.server',str(WEB)],TOP+'/web',WEB);video();start('service',[w+'/node_modules/.bin/wrangler','dev','--port',str(API),'--inspector-port',str(LOOK),'--local'],w,API,{'CI':'1','WRANGLER_SEND_METRICS':'false'})
+    start('pages',[sys.executable,'-m','http.server',str(WEB)],TOP+'/web',WEB);video();start('service',[w+'/node_modules/.bin/wrangler','dev','../tests/posted.js','--config','wrangler.toml','--port',str(API),'--inspector-port',str(LOOK),'--local'],w,API,{'CI':'1','WRANGLER_SEND_METRICS':'false'})
 def test(cmd,most):
     "Runs one test to its end and prints what it says. True if all of it passed"
     p=subprocess.Popen([sys.executable,*cmd],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,**child,env={**os.environ,'QUIZ_KIT':TOP+'/kit','QUIZ_VIDEO':str(VIDEO),'PYTHONUNBUFFERED':'1'});t=threading.Timer(most,lambda:os.killpg(p.pid,signal.SIGKILL));t.start()

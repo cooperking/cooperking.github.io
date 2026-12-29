@@ -30,7 +30,11 @@ def play(b):
                 end=x.evaluate("([a,k])=>(a==='open'?QZ.opening.SHOWS:QZ.opening.AGAIN)[k].end",[kind,k]);over=[]
                 for s in (0,.13,.3,.45,.6,.75,.9,1.2):
                     x.evaluate("([a,k,cfg,rounds,s])=>{quizIntro.stop();a==='open'?quizIntro.open({...cfg,show:k,rounds},s):quizIntro.again({show:k,theme:'christmas',name:'Alexandra-Louise',want:'I want a very large biscuit, and a sit down.',rounds},s)}",[kind,k,cfg,R_,s*end]);x.wait_for_timeout(350)
-                    over+=x.evaluate("()=>[...document.querySelectorAll('#show h1 span,#show h2,#show .s-strap p,#show .s-check b,#show .s-era p,#show .s-win.main p,#show .s-cap,#show .s-end')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('.wind,.fall')&&(r.left<-3||r.right>innerWidth+3||r.top<-3||r.bottom>innerHeight+3)}).map(e=>e.className+' '+e.innerText.slice(0,40))")
+                    look=lambda:x.evaluate("()=>[...document.querySelectorAll('#show h1 span,#show h2,#show .s-strap p,#show .s-check b,#show .s-era p,#show .s-win.main p,#show .s-cap,#show .s-end')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('.wind,.fall')&&(r.left<-3||r.right>innerWidth+3||r.top<-3||r.bottom>innerHeight+3)}).map(e=>e.className+' '+e.innerText.slice(0,40))")
+                    # A line that slides in is off the edge for a third of a second. What is still off it a little later is wrong
+                    l=look()
+                    if l:x.wait_for_timeout(400);l=[t for t in look() if t in l]
+                    over+=l
                 ok(not over and x.locator(f'#show.s-{k}').count()==1,f'{k} at {w}x{h}: starts anywhere, and its words are on the screen',over[:4])
         x.evaluate('quizIntro.stop()');ok(not errs,f'no errors at {w}x{h}',errs[:3]);x.context.close()
 def itself(b):

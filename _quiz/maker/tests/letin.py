@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     b=engine.launch(pw,args=CAMS)
     code,key=newquiz(title='Who comes in',me='Alex',cams=True,plays=True,wrote='count',how=False,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':True,'read':2,'think':600,'tell':600},rounds=[R('rnd00001','Rivers',1,[('What is the longest river in Wales?','Towy'),('Which river runs through Cardiff?','Taff')],show='each')])
     c=b.new_context(viewport={'width':W,'height':H},is_mobile=True,has_touch=True);c.set_default_timeout(30000);c.add_init_script(KEYS%(H//2,0));c.add_init_script(SENT);c.add_init_script("try{localStorage.setItem('quiz-who','x')}catch{}");c.route(re.compile('fonts.g(oogleapis|static)'),font);x=c.new_page();x.on('pageerror',lambda e:ok(False,f'an error in the page: {e}'))
-    x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(500)
+    x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(500)
     # The guest is there before the first question
     g=page(b,'about:blank',W,H,signed=False);at(g,house(int(API.rsplit(':',1)[1]),'a guest’s'));g.goto(B+'#'+code);join(g,'Ann',True);x.tap('#next');x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.wait_for_timeout(200);x.tap('#in:visible')
     BOX=':is(#sheet,#root) input[data-r]:visible';x.wait_for_selector(BOX,timeout=60000);

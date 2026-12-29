@@ -3,7 +3,7 @@
 // The next game for people who are already in one is chosen on their own page
 {const c=/^#again=([A-Z]{5})$/.exec(location.hash)?.[1];if(c)location.replace('./#'+c)}
 const $=i=>document.getElementById(i),{API}=QZ,get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const f=$('f'),pick=QZ.gamePick($('games'),{last:get('quiz-friends-last')||{}});$('name').value=String(get('quiz-friends-me')||get('quiz-name')||'').slice(0,24);
+const f=$('f'),pick=QZ.gamePick($('games'),{last:get('quiz-friends-last')||{}});$('name').value=QZ.name.get().slice(0,24);
 // A number that this device keeps, so that the service can count how many games it has begun today
 const device=()=>{let d=get('quiz-device');if(!/^[a-z0-9]{16}$/.test(d||'')){d=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>'abcdefghijklmnopqrstuvwxyz234567'[x%32]).join('');set('quiz-device',d)}return d};
 
@@ -26,7 +26,7 @@ f.onsubmit=async e=>{
   busy=true;$('get').disabled=true;say('Getting it ready…');
   try{
     const r=await fetch(API+'/api/friends',{method:'POST',body:JSON.stringify({...want,name,device:device()})}),o=await r.json();if(o.no)return none(o.no);if(o.error==='name'){say('That name won’t do. Try another.');$('name').focus();return}if(!o.code)throw 0;
-    set('quiz-friends-me',name);set('quiz-friends-'+o.code,o.key);set('quiz-team-'+o.code,{n:name});if(telly){const x=await QZ.telly.send(telly,o.code);if(!x.ok)try{sessionStorage.setItem('quiz-telly-no',x.no)}catch{}}try{sessionStorage.setItem('quiz-in',o.code)}catch{}location.href='./#'+o.code;return;
+    QZ.name.set(name);set('quiz-friends-'+o.code,o.key);set('quiz-team-'+o.code,{n:name});if(telly){const x=await QZ.telly.send(telly,o.code);if(!x.ok)try{sessionStorage.setItem('quiz-telly-no',x.no)}catch{}}try{sessionStorage.setItem('quiz-in',o.code)}catch{}location.href='./#'+o.code;return;
   }catch{say('That didn’t get through. Check your connection and try again.')}finally{busy=false;$('get').disabled=false}
 };
 addEventListener('pageshow',e=>{if(e.persisted){busy=false;$('get').disabled=false;$('say').textContent=''}});

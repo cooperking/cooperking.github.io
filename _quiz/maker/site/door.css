@@ -23,7 +23,7 @@ body.shut>:not(#door,script,style){display:none!important}
 .k-in li,.k-gone li{display:flex;align-items:center;gap:12px;min-height:50px}.k-in li>span,.k-gone li>span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.15;font-size:19px}.k-in small,.k-gone small{display:block;font-size:16px;color:var(--soft)}
 dialog .k-tick{display:flex;align-items:center;gap:12px;min-height:48px;margin-top:10px;font-weight:700;font-size:18px;line-height:1.2;cursor:pointer}dialog .k-tick input{flex:none;width:26px;height:26px;accent-color:#1c1420}
 .face p{flex-wrap:wrap}.face p button[data-out]{flex:1 0 100%;min-height:44px;background:#5b1a10}.face.front p button[data-out]{flex:1}
-@media(max-width:700px){#knock{padding:8px 12px;font-size:17px}#knock.asks{max-height:28vh}#knock>div{flex:1 1 100%}#knock>div button{flex:1 1 auto;white-space:nowrap}.k-top button{width:100%}}
+@media(max-width:700px){#knock{padding:8px 12px;font-size:17px}#knock.asks{max-height:28vh;padding:6px 12px}#knock.asks li{padding:2px 0}#knock.asks li p{font-size:16px}#knock>div{flex:1 1 100%}#knock>div button{flex:1 1 auto;white-space:nowrap}.k-top button{width:100%}}
 #knock i{font-style:normal}
 /* Where there is little height, the offer to lock is one line and the first question stays in sight */
 @media(max-height:500px),(max-width:700px) and (max-height:700px){#knock i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}

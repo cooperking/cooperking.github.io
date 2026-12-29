@@ -5,6 +5,9 @@
 #   --there        gives the command that runs every test there is on GitHub's computers, side by side, and the parts of the long proof that are needed, for the head agent to start; or says why it can't be sent. With --only TEST… it gives those tests alone
 #   --daily        gives the command that runs every test there is on what is live, for the head agent to start. With --from FOLDER it says what came of it: which aren't right and who sees to each, which looked at much less than the time before, and what isn't in it
 #   --start        after --daily: starts that command, waits for it, and says what came of it, all in one. For the head agent
+#   --at DATE      gives the command that runs every test there is with the computers' clocks at that date, for the head agent to start. With --from FOLDER it says what came of it
+#   --names        only the names of every test there is, as a list for GitHub's computers. The small ones are in it too. It needs no hub
+#   --safari       gives the two commands that run every test with a browser in Safari's engine, for the head agent to start: all of them on Linux, and those with calls on a Mac as well, as only there that engine has calls. With --from FOLDER… it says what came of both together, and which parts nobody has seen there
 #   --from FOLDER… takes what came of that run instead of running those tests here. The small ones still run here. A test that wasn't right counts as right when a later folder has it again, more than once and right each time; it is still said
 # Each test is by itself: a copy of the pages, a service with storage, a mailbox and ports of its own, made when it has its place and gone when it ends. So any two can run side by side, and several people can run this at once. Two run at a time at most, each in a place of its own (tests/place.py); those that take little of the machine run beside them without one.
 # A test that fails, runs out of time, can't start, or says neither ok nor how many things it looked at hasn't passed. It is run on what is live too, to tell whether this change did it.
@@ -49,7 +52,7 @@ def one(version,test,most):
             for s in(post,pages):threading.Thread(target=s.serve_forever,daemon=True).start()
             w=top+'/maker/'+('tests' if name in CLOCK else 'worker');os.symlink(os.path.realpath(KIT+'/wm/node_modules'),top+'/maker/node_modules')
             open(w+'/.dev.vars','w').write(f'REALTIME_APP_ID=test\nREALTIME_APP_SECRET=test\nREALTIME_BASE=http://localhost:{place.VIDEO}\nMAILER_URL=http://localhost:{post.server_port}\nMAILER_KEY=testkey\n')
-            runs.append(subprocess.Popen([top+'/wm/node_modules/.bin/wrangler','dev','--config',w+('/clocked.toml' if name in CLOCK else '/wrangler.toml'),'--port',str(api),'--inspector-port',str(look),'--local','--persist-to',top+'/state'],cwd=w,stdout=open(top+'/service.log','w'),stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,**child,env={**os.environ,'CI':'1','WRANGLER_SEND_METRICS':'false'}))
+            runs.append(subprocess.Popen([top+'/wm/node_modules/.bin/wrangler','dev',*([] if name in CLOCK or not os.path.exists(top+'/maker/tests/posted.js') else ['../tests/posted.js']),'--config',w+('/clocked.toml' if name in CLOCK else '/wrangler.toml'),'--port',str(api),'--inspector-port',str(look),'--local','--persist-to',top+'/state'],cwd=w,stdout=open(top+'/service.log','w'),stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,**child,env={**os.environ,'CI':'1','WRANGLER_SEND_METRICS':'false'}))
             for _ in range(900):
                 time.sleep(.1)
                 try:
@@ -78,7 +81,7 @@ def judged(o):
 if sys.argv[1:2]==['--one']:one(sys.argv[2],sys.argv[3],int(sys.argv[4]));sys.exit()
 
 # ---- The change
-a=sys.argv[1:];every_='--daily' in a;start_=every_ and '--start' in a;a=[x for x in a if x!='--daily' and not(start_ and x=='--start')];there='--there' in a;a=[x for x in a if x!='--there'];given=[]
+a=sys.argv[1:];every_='--daily' in a;start_=every_ and '--start' in a;safari_='--safari' in a;names_='--names' in a;at_=a[a.index('--at')+1] if '--at' in a[:-1] else '';a=[x for x in a if x not in('--at',at_)] if at_ else a;a=[x for x in a if x not in('--daily','--safari','--names') and not(start_ and x=='--start')];there='--there' in a;a=[x for x in a if x!='--there'];given=[]
 if '--from' in a:
     i=a.index('--from');given=list(itertools.takewhile(lambda x:not x.startswith('--'),a[i+1:]));a=a[:i]+a[i+1+len(given):]
 only=a[a.index('--only')+1:] if '--only' in a else [];a=a[:a.index('--only')] if '--only' in a else a;proof,just='--proof' in a,'--list' in a
@@ -90,10 +93,10 @@ def end():
         try:os.killpg(p.pid,signal.SIGTERM);p.wait(20)
         except Exception:pass
     shutil.rmtree(TOP,ignore_errors=True)
-def there_(given):
+def there_(given,engine='chromium'):
     "What came of a run on GitHub's computers: its commit, {name: (whether it is right, how much it looked at, what isn't right, why, seconds)}, and how often each ran. One that ran more than once is right when it was right each time"
     note=json.load(open(given+'/in.json'))['inputs'];came={};often={}
-    if note.get('engine','chromium')!='chromium':raise ValueError('it was in WebKit')
+    if note.get('engine','chromium')!=engine:raise ValueError('it was in '+{'webkit':'Safari’s engine','chromium':'Chromium'}[note.get('engine','chromium')])
     for _,end_,secs,name in[z.rstrip('\n').split('\t') for z in open(given+'/jobs')]:
         try:t=open(f"{given}/{re.sub('[^A-Za-z0-9.]','-',name)}.txt",encoding='utf-8',errors='replace').read()
         except OSError:t=''
@@ -184,6 +187,48 @@ def daily(given):
     new=[t for t in who.nobodys(['tests/'+t.split()[0] for t in l]) if t not in who.ALL['apart']]
     if new:print('In nobody’s list, so for proof until team/owners.json says whose: '+', '.join(new))
     theirs(bad);return print(f'{len(l)+len(light)-len(bad)} of {len(l)+len(light)} tests are right on what is live, {c}'+('. Not right: '+', '.join(bad) if bad else '')) or bool(bad)
+def may_go(c):
+    "Why this copy can't be sent to GitHub's computers, or nothing"
+    git('fetch','-q','origin','+refs/heads/*:refs/remotes/origin/*');may=subprocess.run([sys.executable,f'{place.TOP}/cloud-may.py',c],capture_output=True,text=True)
+    return'there are changes that aren’t committed' if git('status','--porcelain').stdout.strip() else f'{c} isn’t on the hub yet' if not git('branch','-r','--contains',c).stdout.strip() else (may.stdout+may.stderr).strip()[:600] if may.returncode else ''
+def names():
+    l,light=everything(maker);print(json.dumps([*l,*light]));return 0
+def at_date(given):
+    "Every test there is, on another day"
+    c=git('rev-parse','--short','HEAD').stdout.strip();heavy,light=everything(maker);l=[f'at {at_} {t}' for t in[*heavy,*light]];bad=[]
+    if not re.fullmatch(r'20\d\d-\d\d-\d\d',at_):return print('A date is like 2027-03-29') or 1
+    if not given:
+        why=may_go(c)
+        return print('IT CAN’T BE SENT, as it is now: '+why) or 1 if why else print(f'Every test there is, {len(l)}, on {at_}. For the head agent to start:\n'+shlex.join([f'{place.TOP}/cloud.sh',c,*l])+f'\nAnd then: python3 team/check.py --at {at_} --from FOLDER')
+    c2,came,twice=taken(given)
+    if tree(c2)!=tree(c):return print(f'That run is of {c2}, and this copy is {c}') or 1
+    for t in l:
+        v=came.get(t)
+        if not v or not v[0]:n=t.split(' ',2)[2];bad.append(n);print(f"NO  {n}, for {who.mends(n)}: "+(v[3] if v else 'it wasn’t run'),*(f'\n    {z.strip()[:300]}' for z in (v[2][:6] if v else [])))
+    for z in twice:print('NOW AND THEN  '+z)
+    theirs(bad);return print(f'{len(l)-len(bad)} of {len(l)} tests are right on {at_}, {c}'+('. Not right: '+', '.join(bad) if bad else '')) or bool(bad)
+def safari(given):
+    "Every test with a browser, in Safari's engine"
+    c=git('rev-parse','--short','HEAD').stdout.strip();l=[t for t in everything(maker)[0] if t.split()[0].endswith('.py')];calls=[t for t in l if re.search(r"\b(?:has|needs)\(b,'(?:calls|several)'",open(f'{maker}/tests/{t.split()[0]}',encoding='utf-8').read())]
+    if not given:
+        why=may_go(c)
+        if why:return print('IT CAN’T BE SENT, as it is now: '+why) or 1
+        return print(f'Every test with a browser, {len(l)}, and the {len(calls)} with calls on a Mac as well. For the head agent to start:\nENGINE=webkit {shlex.join([f"{place.TOP}/cloud.sh",c,*l])}\nENGINE=webkit MACHINE=macos-15 {shlex.join([f"{place.TOP}/cloud.sh",c,*calls])}\nAnd then: python3 team/check.py --safari --from FOLDER FOLDER')
+    bad=[];came={};parts={}
+    for d in given:
+        c2,more,_=there_(d,'webkit');on='on a Mac' if json.load(open(d+'/in.json'))['inputs'].get('machine','').startswith(('macos','xcode')) else 'on Linux'
+        if tree(c2)!=tree(c):return print(f'{d} is of {c2}, and this copy is {c}') or 1
+        for t,v in more.items():
+            came.setdefault(t,{})[on]=v;f=f"{d}/{re.sub('[^A-Za-z0-9.]','-',t)}.txt"
+            parts.setdefault(t,{})[on]=re.findall(r'(?m)^not in WebKit: (.*)$',open(f,encoding='utf-8',errors='replace').read()) if os.path.exists(f) else []
+    unseen=[]
+    for t in l:
+        v=came.get(t,{});red={on:x for on,x in v.items() if not x[0] and x[3]!='it was left out'};right=[on for on,x in v.items() if x[0]]
+        if not v or red:
+            bad.append(t);print(f"NO  {t}, for {who.mends(t)}: "+('it wasn’t run' if not v else '; '.join(f'{x[3]} {on}' for on,x in red.items())),*(f'\n    {z.strip()[:300]}' for x in red.values() for z in x[2][:6]))
+        if v and not any(x[0] and not parts[t].get(on) for on,x in v.items()):unseen.append(t+(': '+'; '.join(dict.fromkeys(z.split('.')[0] for on in(right or v) for z in parts[t].get(on,[]))) if not red else ''))
+    print('Not seen in Safari’s engine:','\n    the long proof: it puts a phone to sleep by what only Chromium has\n    televisions: they stay in Chromium, as a Fire TV has it',*(f'\n    {t}' for t in unseen if t.split(':')[0] not in bad));theirs(bad)
+    return print(f'{len(l)-len(bad)} of {len(l)} tests are right in Safari’s engine, {c}'+('. Not right: '+', '.join(bad) if bad else '')) or bool(bad)
 def go():
     git('fetch','-q','-f','origin','refs/tags/live:refs/tags/live','+refs/heads/main:refs/remotes/origin/main');live=git('rev-parse','--short','live^{commit}').stdout.strip()
     if not live:return print('IT CAN’T GO OUT: this copy’s hub has no tag live to set it beside') or 1
@@ -207,8 +252,7 @@ def go():
     if just:return 0
     heavy=all_[0] if whole and (there or given) else shared([t for t in tests if t.split()[0] not in who.light(NOW)],NOW);halves=len(json.loads(re.search(r'(?m)^RUN=(\[\[.*?\]\])',open(f'{NOW}/tests/changeover.py',encoding='utf-8').read())[1]));parts=['proof '+q for p in x['parts'] for q in([f'run-{i+1}' for i in range(halves)] if p=='run' else [p])] if x['needs'] else []
     if there:
-        c=git('rev-parse','--short','HEAD').stdout.strip();git('fetch','-q','origin','+refs/heads/*:refs/remotes/origin/*');may=subprocess.run([sys.executable,f'{place.TOP}/cloud-may.py',c],capture_output=True,text=True)
-        why='there are changes that aren’t committed' if dirty else f'{c} isn’t on the hub yet' if not git('branch','-r','--contains',c).stdout.strip() else (may.stdout+may.stderr).strip()[:600] if may.returncode else ''
+        c=git('rev-parse','--short','HEAD').stdout.strip();why=may_go(c)
         if why:return print('IT HAS TO RUN HERE, as it is now: '+why) or 1
         return print('For the head agent to start:\n'+shlex.join([f'{place.TOP}/cloud.sh',c,*heavy,*(parts if not only else [])])+'\nAnd then, with the folder that it names at its end: python3 team/check.py --from FOLDER')
     came={}
@@ -267,6 +311,6 @@ def go():
     also='. But '+'; '.join(notes) if notes else ''
     if whole and not given:print('ITS OWN TESTS ARE RIGHT'+also+'. A release has all of them behind it: python3 team/check.py --there. A now job, or a safety fix that may not be sent, goes out on these and the proof, and all of them run as soon as it is live');return 0
     print('IT CAN GO OUT'+(', with the Worker' if inside else '')+also);return 0
-try:c=daily(given) if every_ else go()
+try:c=names() if names_ else at_date(given) if at_ else daily(given) if every_ else safari(given) if safari_ else go()
 finally:end()
 sys.exit(c)

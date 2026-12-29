@@ -27,7 +27,7 @@ def marks(x,g,f,t):
 def play(b,own):
     t='runs itself' if own else 'by hand';code,key=newquiz(title='Whose is it',me='Alex',cams=False,plays=True,wrote='count',how=False,after=1,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':own,'read':1,'think':8 if own else 600,'tell':60},rounds=[R('rnd00001','Food',1,[('What is the main ingredient of guacamole?','Avocado')],show='each',rules={'now':True})])
     x=phone(b,(code,key));g=phone(b)
-    if own:x.goto(B+f'run.html#{code}-{key}');x.wait_for_selector('[data-way=play]');x.tap('[data-way=play]');x.wait_for_timeout(900)
+    if own:x.goto(B+f'run.html#{code}-{key}');engine.i_play(x);x.wait_for_timeout(900)
     x.goto(B+'#'+code);x.wait_for_selector('#tname',state='visible');x.fill('#tname','Alex');x.tap('#in:visible');x.wait_for_timeout(1500)
     if x.locator('#ctl').is_visible():x.tap('#qm');x.wait_for_timeout(500)
     g.goto(B+'#'+code);g.wait_for_selector('#tname',state='visible');g.wait_for_timeout(300);join(g,'Ann');ok(g.locator('#join').is_hidden(),f'{t}: Ann is in');f=x.frame_locator('#ctl iframe')

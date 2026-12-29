@@ -80,6 +80,9 @@ say(2, 'Ghana', 'From the top, it’s red, gold and green, with a black star. Wh
 say(3, 'Mauritius', 'Red, blue, yellow and green. Which island’s flag is this?', 'Four stripes, from the top: red, blue, yellow and green.', 'Mauritius', ['Madagascar', 'Malta', 'Sri Lanka']);
 say(3, 'Kuwait', 'Green, white and red, with a black shape at the pole. Whose flag is this?', 'Three stripes, from the top: green, white and red. At the left is a black shape that gets narrower to the right.', 'Kuwait', ['Kenya', 'Iran', 'Bulgaria']);
 say(2, 'Czechia', 'White above red, with a blue triangle at the pole. Whose flag is this?', 'White above red, with a blue triangle that comes in from the left to the middle.', 'Czechia', ['Slovenia', 'Chile', 'Poland'], undefined, { age: 13 });
+say(1, 'Sweden', 'A gold cross on blue. Whose flag is this?', 'A gold cross on blue, from edge to edge, nearer the left.', 'Sweden', ['Finland', 'Scotland', 'Ukraine'], 'The Nordic countries all have the same cross, each in its own colours.');
+say(2, 'Belgium', 'Black, gold and red, side by side. Whose flag is this?', 'Three upright stripes: black, gold and red.', 'Belgium', ['Germany', 'Spain', 'Uganda'], 'Germany has the same three colours, but lying down and in another order.');
+say(2, 'Nigeria', 'Green, white and green, side by side. Whose flag is this?', 'Three upright stripes: green, white and green.', 'Nigeria', ['Pakistan', 'Ireland', 'Saudi Arabia'], 'A student drew it, for a competition.');
 
 row(1, 'Which of these is Scotland’s flag?', 'Scotland', ['England', 'Finland', 'Greece']);
 row(1, 'Which of these is Ireland’s flag?', 'Ireland', ['Ivory Coast', 'Italy', 'Nigeria'], 'The one with the same colours the other way round is Ivory Coast’s.');
