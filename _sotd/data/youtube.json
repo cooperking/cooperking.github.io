@@ -8463,6 +8463,50 @@
 ],
 "embed":true,
 "secs":217
+},
+"6pmuu4qSz2WrtGkBjUfyuz":{
+"n":323,
+"checked":"2026-12-29",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"vn_or9gEB6g",
+"title":"They Might Be Giants - Birdhouse In Your Soul (Official Music Video)",
+"channel":"RHINO",
+"score":85
+},
+{
+"id":"2Am-BF7ObCI",
+"title":"Birdhouse In Your Soul (Official Video) - They Might Be Giants",
+"channel":"ParticleMen",
+"score":85
+},
+{
+"id":"LdgRYMdPSZQ",
+"title":"They Might Be Giants - Birdhouse In Your Soul (official music video)",
+"channel":"ParticleMen",
+"score":85
+},
+{
+"id":"wtAwogksyQQ",
+"title":"They Might Be Giants - \"Birdhouse in your soul\"",
+"channel":"lyinsroar",
+"score":65
+}
+],
+"id":"vn_or9gEB6g",
+"title":"They Might Be Giants - Birdhouse In Your Soul (Official Music Video)",
+"channel":"RHINO",
+"kind":"video",
+"score":85,
+"why":[
+"title",
+"artist",
+"official video"
+],
+"embed":true,
+"secs":197
 }
 }
 }

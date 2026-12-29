@@ -18458,8 +18458,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Dreamy",
     "Romantic",
+    "Dreamy",
     "Mellow"
    ],
    "claude": [
@@ -24579,8 +24579,8 @@
    ],
    "moodFrom": "Claude",
    "sound": [
-    "Mellow",
     "Melancholy",
+    "Mellow",
     "Dreamy"
    ],
    "claude": [
@@ -26130,7 +26130,7 @@
    "moodMix": [
     [
      "Dark",
-     70
+     71
     ],
     [
      "Melancholy",
@@ -26148,7 +26148,7 @@
      [
       [
        "Dark",
-       70
+       71
       ],
       [
        "Melancholy",
@@ -26382,7 +26382,7 @@
    "moodMix": [
     [
      "Romantic",
-     22
+     23
     ],
     [
      "Energetic",
@@ -26400,7 +26400,7 @@
      [
       [
        "Romantic",
-       22
+       23
       ],
       [
        "Energetic",
@@ -27260,7 +27260,7 @@
     ],
     [
      "Energetic",
-     12
+     11
     ]
    ],
    "moodEvidence": [
@@ -27278,7 +27278,7 @@
       ],
       [
        "Energetic",
-       12
+       11
       ]
      ]
     ]
@@ -28062,7 +28062,7 @@
      14
     ],
     [
-     "Dreamy",
+     "Melancholy",
      14
     ]
    ],
@@ -28080,7 +28080,7 @@
        14
       ],
       [
-       "Dreamy",
+       "Melancholy",
        14
       ]
      ]
@@ -28090,7 +28090,7 @@
    "sound": [
     "Mellow",
     "Romantic",
-    "Dreamy"
+    "Melancholy"
    ],
    "listeners": "none",
    "styles": [
@@ -28449,7 +28449,7 @@
     ],
     [
      "Energetic",
-     14
+     15
     ]
    ],
    "moodEvidence": [
@@ -28467,7 +28467,7 @@
       ],
       [
        "Energetic",
-       14
+       15
       ]
      ]
     ]
@@ -29610,7 +29610,7 @@
    "moodMix": [
     [
      "Dark",
-     57
+     58
     ],
     [
      "Energetic",
@@ -29628,7 +29628,7 @@
      [
       [
        "Dark",
-       57
+       58
       ],
       [
        "Energetic",
@@ -29882,7 +29882,7 @@
    "moodMix": [
     [
      "Melancholy",
-     20
+     21
     ],
     [
      "Mellow",
@@ -29900,7 +29900,7 @@
      [
       [
        "Melancholy",
-       20
+       21
       ],
       [
        "Mellow",
@@ -30790,7 +30790,7 @@
    "moodMix": [
     [
      "Playful",
-     45
+     46
     ],
     [
      "Energetic",
@@ -30808,7 +30808,7 @@
      [
       [
        "Playful",
-       45
+       46
       ],
       [
        "Energetic",
@@ -30919,7 +30919,7 @@
     ],
     [
      "Joyful",
-     5
+     4
     ]
    ],
    "moodEvidence": [
@@ -30937,7 +30937,7 @@
       ],
       [
        "Joyful",
-       5
+       4
       ]
      ]
     ]
@@ -31364,7 +31364,7 @@
    "moodMix": [
     [
      "Dark",
-     31
+     32
     ],
     [
      "Energetic",
@@ -31382,7 +31382,7 @@
      [
       [
        "Dark",
-       31
+       32
       ],
       [
        "Energetic",
@@ -31459,7 +31459,7 @@
    "moodMix": [
     [
      "Romantic",
-     28
+     29
     ],
     [
      "Joyful",
@@ -31477,7 +31477,7 @@
      [
       [
        "Romantic",
-       28
+       29
       ],
       [
        "Joyful",
@@ -33073,7 +33073,7 @@
    "moodMix": [
     [
      "Romantic",
-     72
+     73
     ],
     [
      "Playful",
@@ -33091,7 +33091,7 @@
      [
       [
        "Romantic",
-       72
+       73
       ],
       [
        "Playful",
@@ -34009,6 +34009,144 @@
       ]
      ]
     ]
+   ],
+   "check": true
+  },
+  "6pmuu4qSz2WrtGkBjUfyuz": {
+   "n": 323,
+   "title": "Birdhouse in Your Soul",
+   "artist": "They Might Be Giants",
+   "moods": [
+    "Dreamy"
+   ],
+   "moodMix": [
+    [
+     "Dreamy",
+     27
+    ],
+    [
+     "Uplifting",
+     12
+    ],
+    [
+     "Joyful",
+     12
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Dreamy",
+       27
+      ],
+      [
+       "Uplifting",
+       12
+      ],
+      [
+       "Joyful",
+       12
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Dreamy",
+    "Uplifting",
+    "Joyful"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Synth-pop",
+    "Pop Rock",
+    "Hard Rock"
+   ],
+   "genres": [
+    "Rock",
+    "Indie"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Rock",
+     38
+    ],
+    [
+     "Indie",
+     36
+    ],
+    [
+     "Pop",
+     23
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     50,
+     [
+      [
+       "Rock",
+       41
+      ],
+      [
+       "Indie",
+       37
+      ],
+      [
+       "Pop",
+       22
+      ]
+     ]
+    ],
+    [
+     "Last.fm",
+     30,
+     [
+      [
+       "Indie",
+       59
+      ],
+      [
+       "Rock",
+       41
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     20,
+     [
+      [
+       "Pop",
+       61
+      ],
+      [
+       "Rock",
+       25
+      ],
+      [
+       "Soul & R&B",
+       15
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "alternative",
+    "alternative pop",
+    "alternative rock",
+    "alternative/indie rock",
+    "art pop",
+    "avant-garde pop",
+    "children's rock",
+    "college rock",
+    "experimental rock",
+    "geek rock"
    ],
    "check": true
   }

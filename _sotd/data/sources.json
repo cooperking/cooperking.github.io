@@ -4618,6 +4618,25 @@
 "job":"Song moods and genres",
 "at":"2026-12-29T00:18:13+00:00"
 }
+},
+"6pmuu4qSz2WrtGkBjUfyuz":{
+"v":1,
+"n":323,
+"title":"Birdhouse in Your Soul",
+"artist":"They Might Be Giants",
+"album":"Flood",
+"artists":[
+"6zB02lwP6L6ZH32nggQiJT"
+],
+"song":"Birdhouse in Your Soul",
+"albumPage":"Flood (They Might Be Giants album)",
+"checked":"2026-12-29",
+"run":{
+"id":52562402570,
+"n":1381,
+"job":"Song moods and genres",
+"at":"2026-12-29T16:31:10+00:00"
+}
 }
 },
 "artists":{
@@ -19798,6 +19817,119 @@
 "ended":false,
 "url":"https://musicbrainz.org/artist/ccf34cee-ac88-482c-a651-cb5170a8c5f4"
 }
+},
+"6zB02lwP6L6ZH32nggQiJT":{
+"name":"They Might Be Giants",
+"qid":"Q420880",
+"found":"wikidata",
+"wiki":"They Might Be Giants",
+"checked":"2026-12-29",
+"mb":{
+"mbid":"183d6ef6-e161-47ff-9085-063c8b897e97",
+"name":"They Might Be Giants",
+"type":"Group",
+"country":"United States",
+"beginArea":"Brooklyn",
+"begin":"1982",
+"ended":false,
+"members":[
+{
+"name":"John Flansburgh",
+"from":"1982",
+"to":null,
+"ended":false,
+"roles":[]
+},
+{
+"name":"John Linnell",
+"from":"1982",
+"to":null,
+"ended":false,
+"roles":[]
+},
+{
+"name":"Tony Maimone",
+"from":"1992",
+"to":"1995",
+"ended":true,
+"roles":[
+"bass guitar"
+]
+},
+{
+"name":"Brian Doherty",
+"from":"1993",
+"to":"1996",
+"ended":true,
+"roles":[
+"drums (drum set)"
+]
+},
+{
+"name":"Dan Levine",
+"from":"1994",
+"to":null,
+"ended":false,
+"roles":[
+"trombone"
+]
+},
+{
+"name":"Hal Cragin",
+"from":"1996",
+"to":"1998",
+"ended":true,
+"roles":[
+"additional",
+"bass"
+]
+},
+{
+"name":"Marty Beller",
+"from":"1998",
+"to":null,
+"ended":false,
+"roles":[
+"drums (drum set)"
+]
+},
+{
+"name":"Marty Beller",
+"from":"1998",
+"to":null,
+"ended":false,
+"roles":[
+"bell"
+]
+},
+{
+"name":"Danny Weinkauf",
+"from":"1998",
+"to":null,
+"ended":false,
+"roles":[
+"bass guitar"
+]
+},
+{
+"name":"Kurt Hoffman",
+"from":null,
+"to":null,
+"ended":false,
+"roles":[]
+},
+{
+"name":"Dan Miller",
+"from":null,
+"to":null,
+"ended":false,
+"roles":[
+"guitar"
+]
+}
+],
+"url":"https://musicbrainz.org/artist/183d6ef6-e161-47ff-9085-063c8b897e97"
+}
 }
 },
 "pages":{
@@ -22800,6 +22932,24 @@
 "url":"https://en.wikipedia.org/wiki/Where_the_Humans_Eat",
 "rev":1292610782,
 "text":"Where the Humans Eat is the first full-length album released by American singer-songwriter Willy Mason. It was recorded in Catskill, New York in early May 2004. Songs were mostly recorded live, and feature Mason singing and playing guitar (adding cello, accordion, and vibraphone in the studio), and his younger brother Sam on drums. Mason wanted to capture the atmosphere of a live performance in the recordings, and tried to avoid re-recording songs: “I made a rule that we couldn’t record any of the songs in more than three takes. It allows you to make mistakes and accept those mistakes. Listening back, sometimes the wrong notes are the best parts of the song, the imperfections are what keeps it spontaneous and live-feeling.\"\nThe album's two singles, \"Oxygen\" and \"So Long\", charted on the UK Singles Chart, and the album reached No. 38 on the UK Albums Chart in 2005. The song \"Oxygen\" was covered by the operatic soprano Renée Fleming on her 2010 album Dark Hope.\nThis album is the second release of Team Love Records."
+},
+"They Might Be Giants":{
+"title":"They Might Be Giants",
+"url":"https://en.wikipedia.org/wiki/They_Might_Be_Giants",
+"rev":1391918034,
+"text":"They Might Be Giants, often abbreviated as TMBG, is an American alternative rock band formed in Brooklyn in 1982 by vocalist and guitarist John Flansburgh and vocalist and multi-instrumentalist John Linnell. During the band's early years, Flansburgh and Linnell frequently performed as a musical duo, often accompanied by a tape machine or a drum machine. In 1992, They Might Be Giants expanded to include a backing band. The group's current backing band consists of Danny Weinkauf, Dan Miller, and Marty Beller, and their horn section consists of Dan Levine, Stan Harrison, and Mark Pender.\nOver their career, they have found success on the modern rock and college radio charts. The band is known for its satirical outlook in many of their songs' lyrics. They have also found success in children's music with several educational albums and in theme music for television programs and films.\nThey Might Be Giants has released 24 studio albums, starting with their self-titled debut album, They Might Be Giants, which was released in 1986. Their latest album is The World Is to Dig, which was released in 2026. The band's third album Flood is certified platinum, while their children's music albums Here Come the ABCs, Here Come the 123s, and Here Comes Science have all been certified gold. The band has been nominated for four Grammy Awards, winning two. They Might Be Giants won Best Film or Television Theme for the song \"Boss of Me\", the theme to Malcolm in the Middle. They Might Be Giants won Best Children's Album for Here Come the 123s. Flansburgh and Linnell were also nominated for a Tony Award for Best Original Score for SpongeBob SquarePants: The Broadway Musical, alongside several other musicians, for their contribution of the song \"I'm Not a Loser\".\n\n=== Formation (1981–1985) ===\nJohn Flansburgh and John Linnell first met as teenagers growing up in Lincoln, Massachusetts. They began writing songs together while attending Lincoln-Sudbury Regional High School but did not form a band at that time. The two attended separate colleges after high school and Linnell joined The Mundanes, a new wave group from Rhode Island. The two reunited in 1981 after moving to Brooklyn to the same apartment building on the same day to continue their career.\nAt their first concert, They Might Be Giants were introduced as and performed under the name El Grupo De Rock and Roll (Spanish for \"the Rock and Roll Band\") because the show was a Sandinista rally in Central Park and a majority of the audience members spoke Spanish. They had previously chosen a name that, according to John Flansburgh, was \"so bad that John [Linnell] and I have made a vow that we will never tell anyone, even our children.\" Soon discarding this name, the band assumed the name of the 1971 film They Might Be Giants (starring George C. Scott and Joanne Woodward), which is in turn taken from a Don Quixote passage about how Quixote mistook windmills for evil giants. According to Dave Wilson, in his book Rock Formations, the name They Might Be Giants had been used and subsequently discarded by a friend of the band who had a ventriloquism act. The name was then adopted by the band, who had been searching for a more suitable name.\nA common misconception is that the name of the band is a reference to themselves and an allusion to future success. In an interview, John Flansburgh said that the words \"they might be giants\" are just a very outward-looking forward thing which they liked. He explained that the name refers to the outside world of possibilities that they saw as a fledgling band. In a radio interview, John Linnell described the phrase as \"something very paranoid sounding\".\nThe duo began performing their own music in and around New York City at the East Village Pyramid Club with Flansburgh on guitar, Linnell on accordion and saxophone, and accompanied by a drum machine or prerecorded backing track on audio cassette. Their atypical instrumentation, along with their songs which featured unusual subject matter and clever wordplay, soon attracted a strong local following.\nFrom 1984 to 1987, They Might Be Giants were the house band at the Pyramid Club and Darinka, a Lower East Side performance art club. They played on the stage there one weekend a month and by the end of their three-year stint, their performances were selling out. In 1985, TMBG released their 7\" flexi-disc, dubbed \"Wiggle Diskette\" at Darinka. The disc included two demos of songs.\nIn 1983, Linnell broke his wrist in a biking accident and Flansburgh's apartment was burgled, stopping them from performing for a time. During this hiatus, they began recording their songs onto an answering machine and then advertising the phone number in local newspapers such as The Village Voice, using the moniker \"Dial-A-Song\".\nThey Might Be Giants released a demo cassette in 1985, which earned them a review in People magazine. Authored by Michael Small, the review caught the attention of Bar/None Records, who signed them to a recording deal.\nFrom the 1980s until 1998, Dial-A-Song consisted of an answering machine with a tape of the band playing various songs. The machine played one track at a time, ranging from demos and uncompleted work to mock advertisements the band had created. It was often difficult to access due to the popularity of the service and the dubious quality of the machines used. About this, one of Dial-A-Song's many slogans over the years was the tongue-in-cheek \"Always Busy, Often Broken\". The number was a local Brooklyn number and was charged accordingly. The band advertised it with the line: \"Free when you call from work\".\n\n=== Earlier years (1986–1989) ===\nFollowing the deal with Bar/None Records, the duo released their self-titled debut album in 1986, which became a college radio hit. The album sold 10,000 copies in its first year. The music video for \"Don't Let's Start\", filmed in Flushing Meadows–Corona Park and directed by Adam Bernstein, became a MTV hit in 1987.\nIn 1988, they released their second album, Lincoln. It featured the song \"Ana Ng\" which reached No. 11 on the U.S. Modern Rock chart. In 1990, Throttle magazine interviewed They Might Be Giants and clarified the meaning of the song \"Ana Ng\": John Flansburgh said, \"Ng is a Vietnamese name. The song is about someone who's thinking about a person on the exact opposite side of the world. John looked at a globe and figured out that if Ana Ng is in Vietnam and the person is on the other side of the world, then it must be written by someone in Peru\".\n\n=== Move to Elektra (1990–1992) ===\n\nIn 1990, They Might Be Giants released their third album Flood, through Elektra Records. Flood earned them a platinum album, largely from the success of \"Birdhouse in Your Soul\" which reached number three on the U.S. Modern Rock chart, as well as the cover of \"Istanbul (Not Constantinople)\" song originally recorded by the Four Lads.\nFurther interest in the band was generated when cartoon music videos for \"Istanbul (Not Constantinople)\" and \"Particle Man\" were created by Warner Bros. Animation for Tiny Toon Adventures.\nIn 1991, Bar/None Records released the B-sides compilation Miscellaneous T. In early 1992, They Might Be Giants released their fourth album Apollo 18. The heavy space theme coincided with TMBG being named Musical Ambassadors for International Space Year. Singles from the album included \"The Statue Got Me High\", \"I Palindrome I\", and \"The Guitar (The Lion Sleeps Tonight)\". Apollo 18 was one of the first albums to take advantage of the CD player's shuffle feature. The song \"Fingertips\" comprised 21 separate tracks that add up to 4:35 with the longest one being 61 seconds.\n\n=== Recruiting a band (1993–1998) ===\nFollowing Apollo 18, for live shows, Flansburgh and Linnell decided to move away from recorded backing tracks and recruited a supporting band: Kurt Hoffman of The Ordinaires on reeds and keyboards, longtime Pere Ubu bassist Tony Maimone, and drummer Jonathan Feinberg.\nIn 1993, Brian Doherty joined the band on drums. The band's fifth album, John Henry, was released in 1994. Influenced by their more conventional lineup, this album marked a departure from their previous releases with more of a guitar-heavy sound not dissimilar to the grunge music of the time. It was released to mixed reviews amongst fans and critics alike. Dan Levine (trumpet) also joined the band and in 1995, bassist Graham Maby joined the band.\nFollowing John Henry, TMBG's sixth album, Factory Showroom, was released in 1996. It also is the last album they released through Elektra and their first album produced by Pat Dillett who has co-produced every album with them since then. In 1995, 1996, and 1997, Maimone, Doherty, and Maby left the band respectively. In that year, Eric Schermerhorn (guitar) joined and left the band and Dan Hickey (drums) and Hal Cragin (bass) joined TMBG.\nIn 1998, they released a mostly live album Severe Tire Damage from which came the single \"Doctor Worm\", a studio recording.\nIn 1998, Danny Weinkauf (bass) and Dan Miller (guitar) were recruited for their recording and touring band. Both had been members of the bands Lincoln and Candy Butchers which were previous opening acts for TMBG. Weinkauf and Miller continue to work with the band to the present day.\n\n=== Beyond Elektra and move to Restless Records (1999–2003) ===\nIn 1999, they released their seventh album Long Tall Weekend, their first studio album since their departure from the major label Elektra. It made They Might Be Giants the first major-label recording artist to release an entire album exclusively in MP3 format.\nAlso in 1999, the band contributed the song \"Dr. Evil\" to the motion picture Austin Powers: The Spy Who Shagged Me. Over their career, the band has performed on numerous movie and television soundtracks, including The Oblongs, the ABC News miniseries Brave New World and Ed and His Dead Mother. They also performed the theme music \"Dog on Fire\", composed by Bob Mould, for The Daily Show with Jon Stewart.\n\nContributing the single \"Boss of Me\" as the theme song to the hit television series Malcolm in the Middle, as well as to the show's compilation CD, brought a new audience to the band. Not only did the band contribute the theme, but songs from all of the band's previous albums were used on the show. \"Boss of Me\" became TMBG's second top-40 hit in the UK which they performed on long-running UK television program Top of the Pops and, in 2002, won TMBG a Grammy Award.\nIn 2001, the band also worked on a project for McSweeney's, a publishing company and literary journal, an album titled They Might Be Giants vs. McSweeney's. The disk appears in issue No. 6 of Timothy McSweeney's Quarterly Concern.\nOn September 11, 2001, they released their eighth album Mink Car on Restless Records. It was their first full album release of new studio material since 1996 and their first since parting ways with Elektra.\nIn 2002, they released No!, their first album \"for the entire family\". They followed it up in 2003 with their first book, an illustrated children's book with an included EP, Bed, Bed, Bed. In 2003, Mark Pender (trumpet) joined the band.\nThey Might Be Giants got a documentary film directed by A. J. Schnack titled Gigantic (A Tale of Two Johns) that was released on DVD in 2003.\n\n=== Podcasting, independent releases, and children's music (2004–2006) ===\n[…]"
+},
+"Birdhouse in Your Soul":{
+"title":"Birdhouse in Your Soul",
+"url":"https://en.wikipedia.org/wiki/Birdhouse_in_Your_Soul",
+"rev":1390393797,
+"text":"\"Birdhouse in Your Soul\" is a song by American alternative rock band They Might Be Giants. It was released in late 1989 through Elektra Records as the lead single from the album Flood, making the single the band's first release on a major label. \"Birdhouse in Your Soul\" is the band's highest-charting single in both the United States and the United Kingdom, and is one of their best-known songs.\nThe song's lyrics are narrated from the perspective of a nightlight in the shape of a blue canary. It includes an atypical snare drum pattern and modulation among four keys.\n\n== Background ==\n\"Birdhouse in Your Soul\" was one of four songs on Flood produced by Clive Langer and Alan Winstanley; these four songs alone exhausted two-thirds of the album's budget. The track was selected early for a release as a single. An early two-minute demo version of the song was made available by the band via its Dial-A-Song service a year before they signed with Elektra.\n\n=== Lyrics ===\nThe melody to \"Birdhouse in Your Soul\" was written several years prior to its recording for Flood. John Linnell has stated that he \"shoehorned\" the song's lyrics into the existing melody. The lyrics are hyper-associative, rapidly connecting disparate topics such as Jason and the Argonauts and The Longines Symphonette. Elizabeth Sandifer and S. Alexander Reed have noted movement between lyrical themes is a recurring motif throughout Flood. However, Linnell has commented that he feels the lyrics ultimately sound like stand-in \"dummy lyrics\".\n\n=== Music ===\n\"Birdhouse in Your Soul\" has an unconventional drum beat, which was programmed by Linnell, wherein the snare drum sounds on every beat. During production, Linnell created a demo using a more standard pop drum beat with the snare drum only on the backbeats. However, Langer and Winstanley emphatically rejected this change, which Linnell credits as saving the song.\nMusically, Reed and Sandifer note that the song makes an unanticipated jump from its initial key of C major to E♭ major, and then back to C major. They call the album in general \"modular\" in its movement between musical ideas and note that this may be a product of the album's largely digital composition and production. The track's later shifts to F♯ minor and A major divide the octave into equal intervals. The music also interpolates elements of \"Summer in the City\" by The Lovin' Spoonful. The car horn-like trumpet sound in the bridge of \"Birdhouse in Your Soul\" recalls the sounds of traffic in \"Summer in the City\" and both songs use similar rhythms in their chord progressions. Linnell states that these references were inspired by the intense heat during the album's recording in the summer of 1989.\n\n== Music video ==\nThe music video for \"Birdhouse in Your Soul\" was directed by Adam Bernstein and filmed in New York County's Surrogate's Courthouse building in Manhattan in 1989. The video features Linnell and Flansburgh dancing and performing erratically amidst a group of dancers dressed in red plaid shirts. In the video, the dancers wear masks made from sunglasses affixed with an image of the eyes of William Allen White, whose face is used frequently in the band's visual material.\nIn an article on They Might Be Giants music videos, Emily Petermann speculates that the zombie-like behavior of the dancers, coupled with the video's warehouse setting, evokes \"oppressed factory workers\". Petermann finds this view to be at odds with the song's \"cheerful\" music. On the other hand, the \"non sequitur\" lyrics and \"surreal\" musical elements—such as modulation—are complemented by moments of \"nonsense\" in the video, such as when \"[Linnell and Flansburgh's] performance becomes embedded in a bizarre situation or the performance is abandoned altogether\".\n\n== Reception and promotion ==\n\"Birdhouse in Your Soul\" received positive attention from critics. In his review of Flood for AllMusic, Stephen Thomas Erlewine called it one of the band's \"finest singles\". Reviewing the single alone, Stewart Mason elaborates that, compared to previous releases, the high production value highlights Linnell's and Flansburgh's \"knack for dynamics and arrangement\". Mason also speculates that the song's popularity stems from the modest depth of its lyric, which is somewhat oblique on the surface but ultimately \"easy to figure out\", giving the listener a sense of pride in their understanding. Chris Willman, writing for the Los Angeles Times, predicted the track would become a \"college radio standard\".\n\n=== Performances ===\nIn April 1990, They Might Be Giants appeared on The Tonight Show Starring Johnny Carson to promote the release of Flood. As part of the appearance, Linnell and Flansburgh performed \"Birdhouse in Your Soul\" with Doc Severinsen and the Tonight Show Band. Severinsen's unusually fast count-in resulted in a performance with a noticeably faster tempo than the album recording. The band adopted a similar tempo for subsequent live performances.\n\n=== Commercial performance ===\n\"Birdhouse in Your Soul\" peaked at No. 3 on the United States Modern Rock Tracks chart and No. 6 on the UK Singles Chart. It is They Might Be Giants' highest-charting single in both countries. In 2010, the song was featured in an advertisement for Clarks shoes; the song returned to the UK singles chart for three weeks, peaking at No. 70.\n\n== Cover versions ==\nA cover of \"Birdhouse in Your Soul\" was featured in the Pushing Daisies episode \"Pigeon\", which premiered on October 24, 2007. This version was arranged and performed by series composer Jim Dooley with vocals from actors Kristin Chenoweth and Ellen Greene. The cover also appears on the show's official soundtrack. In a 2015 Decider article revisiting the episode, Joe Reid wrote that the selection of \"Birdhouse in Your Soul\" contributed to \"a moment that must have felt tailor-made for the audience members who responded to it\".\nThe song was also covered by Neil Cicierega as Lemon Demon on his second album, Live From the Haunted Candle Shop, which was released on July 23, 2003. The cover is 129 BPM, which is 29 faster than the original at 100 BPM.\nIn 2011, American indie rock band Titus Andronicus performed a cover of the song for The A.V. Club's A.V. Undercover web series."
+},
+"Flood (They Might Be Giants album)":{
+"title":"Flood (They Might Be Giants album)",
+"url":"https://en.wikipedia.org/wiki/Flood_%28They_Might_Be_Giants_album%29",
+"rev":1385063731,
+"text":"Flood is the third studio album by American alternative rock duo They Might Be Giants, released on January 15, 1990. Flood was the duo's first album on the major label Elektra Records. It generated three singles: \"Birdhouse in Your Soul\", \"Istanbul (Not Constantinople)\", and the domestic promotional track \"Twisting\". \nThe album is generally considered to be the band's definitive release, as it is their best-selling and most recognizable album, and is regarded  as one of the best albums of the 1990s. Despite minimal stylistic and instrumental differences from previous releases, Flood is distinguished by contributions from seasoned producers Clive Langer and Alan Winstanley. Band members John Linnell and John Flansburgh also took advantage of new equipment and recording techniques, including unconventional, home-recorded samples, which were programmed through Casio FZ-1 synthesizers. The album was recorded in New York City at Skyline Studios, which was better equipped than studios the band had worked in previously.\nPromotion for Flood included television appearances, promotional videos, and an international tour. The album's mainstream promotion and success contributed to its status as the band's most well-known album. Many fans, including young viewers of Tiny Toon Adventures, were first exposed to They Might Be Giants' music through Flood.\nThe album was initially issued on CD, LP, and cassette. Upon its release, Flood was met with praise from critics and achieved moderate success on sales charts. In 2013, the album was reissued as part of a CD series spanning They Might Be Giants' four Elektra releases.\n\n== Background ==\nFlood was They Might Be Giants' first release on a major label. Elektra Records approached the band in 1989 following the unexpected success of their second album, Lincoln, which was released on the independent Bar/None label. The record deal that Elektra presented was largely due to the work of Susan Drew, an A&R worker who had been following the band since 1986. Because of her confidence, the band was given an extensive level of creative control over their projects, in addition to the ability to take advantage of the label's resources. Although They Might Be Giants recorded the album as a duo, they were joined by several guest musicians on brass and string instruments. The band also enlisted Alan Bezozi to help program some of the electronic drums for the album.\n\n== Recording and production ==\n\nThe album was recorded in the fall of 1989 at Skyline Studios in New York City. Skyline was only a few blocks away from the Public Access Synthesizer Studio, where the band had recorded their previous albums. Alan Bezozi and John Flansburgh worked together to create atypical drum tracks, including one that samples the sound of Flansburgh's kitchen sink and refrigerator being struck with a drumstick. An Alesis SR-16 drum machine was used to program the drums.\nTwo-thirds of the album's budget was spent on the production of four songs: \"Birdhouse in Your Soul\", \"Your Racist Friend\", \"We Want a Rock\", and \"Istanbul (Not Constantinople)\". These four tracks were produced by Clive Langer and Alan Winstanley.\n\n== Composition ==\nLike many of They Might Be Giants' early releases, Flood is stylistically eclectic. The press release for the album notes the \"rock rave-up 'Twisting' ... the [country] inflected 'Lucky Ball & Chain' ... the existential oom-pah of 'Particle Man'\", and \"tender night-light metaphor and melody\" of the lead single, \"Birdhouse in Your Soul\". Jon Pareles wrote for The New York Times that the album \"shrug[s] off most typecasting\". He added that through releases like Flood, They Might Be Giants and a new wave of alternative musicians were gainsaying the standard practice of sticking to only one genre.\n\nRegardless of the genre employed, They Might Be Giants is noted for unconventional lyrics, characterized by \"bizarre\" cleverness. Flood includes abundant examples of this style, manifested in unusual subject matter, unreliable narrators, and wordplay. However, John Linnell and Flansburgh took care to avoid using humor excessively, acknowledging the requirement that recorded music withstand repeated listens without losing value. Linnell has pointed out that in general, he writes melodies prior to writing lyrics. This creates the challenge of fitting the appropriate syllables and stresses into each line; often, demos were recorded with dummy lyrics to simplify the process. Linnell's melodies are often based around scales. D. X. Ferris, with commentary from John Linnell and John Flansburgh, outlined each individual track from Flood in a retrospective article published in Rolling Stone.\n\"Theme From Flood\" acts as a tongue-in-cheek introduction to the album, and it is regarded by scholars Elizabeth Sandifer and Alex Reed to be one of the first in a recurring trend of processional tunes composed by John Linnell. The track is followed by the album's lead single, \"Birdhouse in Your Soul\". Although the melody for \"Birdhouse\" was written years prior to the lyrics, the lyrics were \"shoehorned in to match the melody\", according to Linnell. The narrative is given from the point of view of a child's nightlight. According to John Linnell, the song was almost wrecked when he attempted to underscore it with a more dramatic drum track. Producers Winstanley and Langer opposed this decision and the drum track was scrapped. Linnell speculates that had this not been the case, the entire album might have suffered. Reed and Sandifer also note that the song makes an unanticipated jump from the key of C major to E♭ major and then back to C major. The track's later shifts to F♯ minor and A major lead to the division of the octave into equal intervals. Reed and Sandifer call Flood in general \"modular\" in its movement between musical ideas, which they attribute partly to its largely digital composition: the band's MIDI sequencer made it easy to transpose sections of a song out of the original key.\n\n[…]"
 }
 },
 "about":"What the song facts are written from. pages: English Wikipedia articles, CC BY-SA 4.0, trimmed (each with its address and revision). artists[].mb: MusicBrainz (CC0). Made by _sotd/about.py."
