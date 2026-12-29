@@ -4599,6 +4599,25 @@
 "job":"Song moods and genres",
 "at":"2026-12-28T00:34:03+00:00"
 }
+},
+"0YwtsLxxci8s57omyhPvfV":{
+"v":1,
+"n":322,
+"title":"Thank You",
+"artist":"Worldpeace DMT",
+"album":"Stick Around For Tea",
+"artists":[
+"48Nf4afKn9nV8OqgnTP7dV"
+],
+"song":null,
+"albumPage":null,
+"checked":"2026-12-29",
+"run":{
+"id":52413108354,
+"n":1377,
+"job":"Song moods and genres",
+"at":"2026-12-29T00:18:13+00:00"
+}
 }
 },
 "artists":{
@@ -19764,6 +19783,20 @@
 "begin":"1984-11-21",
 "ended":false,
 "url":"https://musicbrainz.org/artist/d5c9ee75-5711-469f-b671-669dcde5c9bf"
+}
+},
+"48Nf4afKn9nV8OqgnTP7dV":{
+"name":"Worldpeace DMT",
+"qid":null,
+"found":"spotify link",
+"wiki":null,
+"checked":"2026-12-29",
+"mb":{
+"mbid":"ccf34cee-ac88-482c-a651-cb5170a8c5f4",
+"name":"Worldpeace DMT",
+"country":"London",
+"ended":false,
+"url":"https://musicbrainz.org/artist/ccf34cee-ac88-482c-a651-cb5170a8c5f4"
 }
 }
 },

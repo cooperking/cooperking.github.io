@@ -8419,6 +8419,50 @@
 ],
 "embed":true,
 "secs":220
+},
+"0YwtsLxxci8s57omyhPvfV":{
+"n":322,
+"checked":"2026-12-29",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"6n0YpM24DxE",
+"title":"Thank You",
+"channel":"Worldpeace DMT - Topic",
+"score":103
+},
+{
+"id":"7C2R3j5nruc",
+"title":"Worldpeace DMT - Love Yourself (Official Video)",
+"channel":"Worldpeace DMT",
+"score":35
+},
+{
+"id":"_DSYUH6qB1I",
+"title":"Worldpeace DMT 'Ivy' (Official Video)",
+"channel":"Worldpeace DMT",
+"score":35
+},
+{
+"id":"ki7gokkvVnU",
+"title":"Love Yourself (official video)",
+"channel":"Worldpeace DMT",
+"score":35
+}
+],
+"id":"6n0YpM24DxE",
+"title":"Thank You",
+"channel":"Worldpeace DMT - Topic",
+"kind":"audio",
+"score":103,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":217
 }
 }
 }
