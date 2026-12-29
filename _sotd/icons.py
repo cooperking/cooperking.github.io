@@ -100,7 +100,8 @@ def write_set(month):
 
 def bump(v, month):   # the icons' ?v= in the manifest and both calendars, so they're fetched again; the app's colours
     for path in (os.path.join(SONGS, 'manifest.webmanifest'), os.path.join(SONGS, 'draft', 'manifest.webmanifest'),
-                 os.path.join(SONGS, 'index.html'), os.path.join(SONGS, 'draft', 'index.html')):
+                 os.path.join(SONGS, 'index.html'), os.path.join(SONGS, 'draft', 'index.html'),
+                 os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web', 'template.html')):   # (the source too, so a rebuild keeps the month's icon: the draft had October's, 29 Dec 2026)
         if not os.path.exists(path):
             continue
         s = open(path, encoding='utf-8').read()
