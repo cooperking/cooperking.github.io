@@ -34,6 +34,8 @@ const beside = file => { const d = path.dirname(path.resolve(file)); return fs.e
 const top = fs.mkdtempSync(path.join(os.tmpdir(), 'quiz-deploy-')), dir = top + '/worker'; fs.mkdirSync(dir);let run = null;
 fs.symlinkSync(fs.realpathSync(KIT + '/wm/node_modules'), dir + '/node_modules');
 fs.writeFileSync(dir + '/.dev.vars', `REALTIME_APP_ID=app\nREALTIME_APP_SECRET=secret\nREALTIME_BASE=http://localhost:${side.address().port}\nMAILER_URL=http://localhost:${side.address().port}/mail\nMAILER_KEY=x\n`);
+// From here on with nothing stored: no quizzes, no addresses, and no emails counted
+const afresh = async () => { await stop(); fs.rmSync(dir + '/.wrangler', { recursive: true, force: true }); };
 const stop = async () => { if (!run) return; const p = run; run = null; await new Promise(r => { p.once('exit', r); process.kill(-p.pid, 'SIGTERM'); }); await nap(500); };
 // clock: with a clock that can be moved (clocked.js). bare: with what wrangler itself has for emails, and not the stand-in (posted.js). A version from before Email Sending has the stand-in's address
 async function start(file, clock, bare) {
@@ -162,6 +164,8 @@ const TESTS = {
     await call('POST', '/api/masters?code=' + code, { op: 'add', n: 'Kit', email: 'kit@example.com', page }, key); same(mails.at(-1).to, 'kit@example.com', 'the email to a new quizmaster'); same((await who(invited(mails.at(-1).text))).email, 'kit@example.com', 'signs them in');
   },
   async 'whether emails go: the service itself says so'() {
+    // There are only so many emails in a day for new addresses, and what comes before this has had most of them
+    await afresh();
     const own = top + '/mail.js', sum = createHash('sha256').update('owner:for-this-test').digest('hex'); fs.writeFileSync(own, fs.readFileSync(NEW, 'utf8').replace(/const OWNER = '[0-9a-f]{64}'/, `const OWNER = '${sum}'`)); await start(own); let ip = 0;
     const code = async n => { const l = []; for (let i = 0; i < n; i++) { const r = await fetch(API + '/api/signin', { method: 'POST', headers: { 'cf-connecting-ip': '198.51.100.' + ++ip }, body: JSON.stringify({ email: `new${ip}@example.com` }) }), o = await r.json(); l.push(o.day ? 'day' : o.error || r.status); } return l.every(x => x === l[0]) ? l[0] : l; }, owner = async () => (await call('GET', '/api/owner/mail', undefined, 'for-this-test'))[1];
     try {
@@ -192,8 +196,10 @@ const TESTS = {
   },
   async 'a quiz sent to a television elsewhere while the version changes: it waits for a yes at worst, and never gets on unasked'() {
     if (!OLD) return say.push('   skipped: QUIZ_OLD isn’t given');
+    // knows: whether the version before keeps for a television what this one does
+    const knows = /\bisSum\b/.test(fs.readFileSync(OLD, 'utf8'));
     const PHONE = '198.51.100.4', TV = '203.0.113.7', letters_ = async () => { const w = new WebSocket(`ws://localhost:${PORT}/live/screen?r=abc123`, { headers: { 'cf-connecting-ip': TV } }), got = []; w.onmessage = e => got.push(JSON.parse(e.data)); for (let i = 0; i < 100 && !got.length; i++) await nap(50); return got[0]?.screen; }, sends = async (code, by) => (await fetch(API + '/api/screen', { method: 'POST', headers: { 'cf-connecting-ip': PHONE }, body: JSON.stringify({ code: await letters_(), quiz: code, by }) }).then(r => r.json())).ok, comes = async code => { const m = screen(code, PHONE, 1); await m.open; m.hello = await m.until(m => 'frame' in m, 'first screen'); m.send({ in: { place: m.hello.place, on: 1 } }); m.send({ name: 'Mari' }); await nap(100); const tv = await telly(code), o = tv.call.ok || tv.call.error; tv.close(); m.close(); return o; };
-    await start(OLD); const [one] = make(), [two] = make(), [three] = make(); same([await sends(one, 'Mari'), await comes(two)], [true, 'name'], 'with the version before'); await start(NEW); same([await comes(one), await comes(two)], [true, 'name'], 'one that was sent there before is known after, and no other'); same([await sends(three, 'Mari'), await comes(three)], [true, true], 'and so is one that is sent after'); const [four] = make(); same(await sends(four, 'Mari'), true, 'sent, and the version before is put back until the television comes'); await start(OLD); same([await comes(four), await comes(three)], ['name', true], 'it waits for a yes, and one that had come already doesn’t'); await start(NEW); same(await comes(four), true, 'and is known when the new one is there again');
+    await start(OLD); const [one] = make(), [two] = make(), [three] = make(); same([await sends(one, 'Mari'), await comes(two)], [true, 'name'], 'with the version before'); await start(NEW); same([await comes(one), await comes(two)], [true, 'name'], 'one that was sent there before is known after, and no other'); same([await sends(three, 'Mari'), await comes(three)], [true, true], 'and so is one that is sent after'); const [four] = make(); same(await sends(four, 'Mari'), true, 'sent, and the version before is put back until the television comes'); await start(OLD); same([await comes(four), await comes(three)], [knows || 'name', true], 'it waits for a yes, or is known where that version knows it as well, and one that had come already doesn’t wait'); await start(NEW); same(await comes(four), true, 'and is known when the new one is there again');
   },
   async 'what the owner turns off: a quiz under way hears of it at once'() {
     // The service with an owner's key that is only for this test

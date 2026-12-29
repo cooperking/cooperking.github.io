@@ -1,7 +1,9 @@
 // Joining a team that somebody is in: the line on the page of whoever has asked, and the question on the screens of the people in that team
 // p, what the players' page lends: {$, esc, send(o), me(), teams(), alone(), keys(), tell(words), changed(), other() for choosing something else}
 window.quizAsking=p=>{
-  const {$,esc}=p;let wait=null,wants=[],told=new Set(),put_=new Set(),e=null;
+  const {$,esc}=p;let wait=null,wants=[],told=new Set(),put_=new Set(),e=null,since=0;
+  // How long after the question has come up, or changed, its buttons begin to count: a finger that was on its way to what stood there a moment ago lets nobody in
+  const PRESS=700;
   const nameOf=id=>p.teams().find(t=>t.id===id)?.n||'',their=t=>`${t}’${/s$/i.test(t)?'':'s'} team`;
   const who=x=>esc(x.n||nameOf(x.from)||(x.tv?'A television':'Somebody'));
   function line(x){
@@ -14,10 +16,10 @@ window.quizAsking=p=>{
     if(!e){e=document.createElement('div');e.id='wants';$('strip').before(e);e.onclick=press}
     const h=wants.length&&p.me()?wants.slice(0,3).map(x=>`<div role="group" aria-label="Someone would like to join ${x.to?'a':'your'} team"><p>${line(x)}</p><span><button type="button" class="yes" data-yes="${esc(x.id)}">${x.to?'Yes, it’s them':'Yes'}</button><button type="button" data-no="${esc(x.id)}">${x.to?'I don’t know':'No'}</button></span></div>`).join('')
       :wait?`<div><p role="status">${wait.no?`<b>${esc(wait.n)}</b> said no.`:`<b>${esc(wait.n)}</b> has been asked. You’re in as soon as somebody there says yes.`}${p.me()?` You’re still ${p.alone()?'':'with '}${esc(p.me().n)}.`:''}</p><span>${wait.no&&!wait.over?'<button type="button" data-again>Ask again</button>':''}<button type="button" ${p.me()?'data-off':'data-other'}>${p.me()?wait.no?'Close':'Never mind':p.alone()?'Use another name':'Use another team or name'}</button></span></div>`:'';
-    if(e.h!==h){const on=e.contains(document.activeElement);e.h=h;e.innerHTML=h;if(on)e.querySelector('button')?.focus();e.hidden=!h;document.body.classList.toggle('wanted',!!h);p.changed()}
+    if(e.h!==h){const on=e.contains(document.activeElement);e.h=h;e.innerHTML=h;since=Date.now();if(on)e.querySelector('button')?.focus();e.hidden=!h;document.body.classList.toggle('wanted',!!h);p.changed()}
   }
   function press(x){
-    const b=x.target.closest('button'),d=b?.dataset;if(!b)return;
+    const b=x.target.closest('button'),d=b?.dataset;if(!b||Date.now()-since<PRESS)return;
     if(d.yes||d.no){const o=wants.find(w=>w.id===(d.yes||d.no));if(d.no&&o?.to)put_.add(o.id);else p.send({wants:d.yes?{yes:d.yes}:{no:d.no}});wants=wants.filter(w=>w.id!==(d.yes||d.no))}
     else if('again'in d){const w=wait;wait=null;p.send({join:{id:w.id,n:w.n}})}
     else{p.send({wants:{off:1}});wait=null;if('other'in d)p.other()}

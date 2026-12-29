@@ -276,7 +276,7 @@ body.kinded.split .q.kind:not(.pic) .qt{grid-template-columns:minmax(0,1fr);gap:
 /* What to do next, once the results are up */
 #after :is(#own,#gohome){justify-content:center;text-align:center;min-height:54px;padding:0 20px;border-radius:10px;font-size:18px;text-decoration:none;box-shadow:inset 0 0 0 2px currentColor}
 .tv #after{gap:calc(20*var(--u));padding:calc(12*var(--u)) calc(40*var(--u)) calc(20*var(--u))}.tv #after :is(button,#own,#gohome){font-size:calc(27*var(--u));min-height:calc(66*var(--u));padding-inline:calc(26*var(--u))}
-#ears:not([hidden])~#scb{display:none}
+#ears:not([hidden])~#scb,body.wanted #scb{display:none}
 
 /* In a list of questions the boxes are narrow, so the mark sits on the corner and the words have the whole box */
 .inline #root .recap .af input{padding-right:12px}.inline #root .recap .af i{right:-6px;top:-11px;transform:none}.inline #root .recap .af i.pop{animation-name:in-pop}.inline #root .recap .af i:is(.go,.no){background:#fff;border:2px solid currentColor;border-radius:7px;padding:5px 9px}
