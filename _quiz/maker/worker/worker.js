@@ -496,7 +496,7 @@ export class Quiz extends DurableObject {
     super(ctx, env);
     this.store = new Memory(ctx.storage); this.any = new Any(this, { said, sha, pick });
     // Only for speed and fairness: losing these does no harm
-    this.budget = new WeakMap(); this.heard = new WeakMap(); this.fresh = new WeakMap(); this.left = new WeakSet(); this.newest = new WeakMap(); this.toldPeople = new WeakMap(); this.toldNew = new WeakMap(); this.swept = 0; this.driver = null; this.race = null; this.born = Date.now(); this.stands = new Map(); this.unready = new WeakSet();
+    this.budget = new WeakMap(); this.heard = new WeakMap(); this.fresh = new WeakMap(); this.left = new WeakSet(); this.newest = new WeakMap(); this.toldPeople = new WeakMap(); this.toldMates = new WeakMap(); this.typing = new Map(); this.toldNew = new WeakMap(); this.swept = 0; this.driver = null; this.race = null; this.born = Date.now(); this.stands = new Map(); this.unready = new WeakSet();
     // self: the controls of a quiz that runs itself (self.js). due: what the alarm is for, set: when it goes off
     this.self = null; this.due = {};
     // outside: screens that may not come in, or haven't said who they are. What a screen carries with it ('door') is the only place that says so. doubts: how often a page has been given its answers again. saying: the ones saying it now. knocks: when each home last asked to come in
@@ -1069,6 +1069,8 @@ export class Quiz extends DurableObject {
     const b = this.first(m.get('buzzer')); if (b.buzz) w.send(JSON.stringify(b)); this.patch(w, { told: undefined }); if (this.settled(a)) await this.greet(w);
   }
   // Who is here and what has been said to everybody, for a screen that has come in. One that has only opened the page hears neither. The first list a page gets is, for the page, whoever was here before
+  // Who else is in a team, for its own screens, from everybody who plays (all): {l: their names, none: how many have given none}. One person on two devices is one. Everybody has names and teams by 'people', and hears no more than that
+  mates(a, all) { const l = new Map(); for (const [, b] of all) if (b.team === a.team && b.pid !== a.pid) l.set(b.pid, b.n || l.get(b.pid) || ''); const n = [...l.values()]; return { l: n.filter(Boolean).slice(0, 60), none: n.filter(x => !x).length }; }
   async greet(w) { this.patch(w, { told: 1 }); const typed = await this.typed(), l = typed && await this.store.get('chat:all'), on = await this.circle(), people = this.folks(); this.toldPeople.set(w, JSON.stringify(people)); w.send(JSON.stringify({ people })); if (l?.length && !(on && this.isNew(this.who(w)))) w.send(JSON.stringify({ chats: plain(l) })); }
 
   // The first message to a control page, and what doesn't fit in it. runs: the service can run a quiz that runs itself
@@ -1449,26 +1451,30 @@ export class Quiz extends DurableObject {
     if (sync?.order) await this.change([[['order'], teams.map(t => t.id)], [['tn', t.id], t.n]]); else this.tell(w => w.host, { teams });
     return t;
   }
-  // Puts a device in a team, with everything that team has said and its secret
+  // Puts a device in a team, with its secret and what that team has said since the device came, or everything for one that somebody has let in
   async enter(ws, t) {
     const me = this.who(ws), was = me.team || (await this.store.get('from'))?.[me.dev || me.pid]; if (was && was !== t.id) await this.sealed_(me, was, t.id);
     this.patch(ws, { team: t.id }); await this.runner(ws); if (me.as === 'main') await this.maker(t.id); await this.belongs(me, t.id); await this.noted(ws); await this.pair(ws);
     const seal = (await this.store.get('seal'))?.[me.dev || me.pid], mine = await this.said(t.id), hid = []; if (seal) for (const k in seal) { const x = k.lastIndexOf('/'), r = k.slice(0, x), q = k.slice(x + 1); if (await this.open_(r, +q)) { hid.push(k); if (mine[r]) delete mine[r][q]; } }
     ws.send(JSON.stringify({ team: { id: t.id, n: t.n }, ...(hid.length ? { sealed: hid } : {}), mine, half: await this.store.get('half:' + t.id) || {}, res: await this.store.get('r:' + t.id) || {} }));
-    const x = await this.store.get('secret'), chats = await this.typed() && await this.store.get('chat:' + t.id), on = await this.circle();
+    const x = await this.store.get('secret'), chats = await this.typed() ? await this.spoken(this.who(ws)) : [], on = await this.circle();
     // Somebody who has come from another team hears what is said from now on, and no secret that is out already
     const moved = !!was && was !== t.id;
     ws.send(JSON.stringify({ secret: x?.to === t.id && !moved ? this.told_(x, this.who(ws)) : null }));
     { const l = this.wishes_(await this.store.get('wants'), t.id); if (l.length) { const t_ = JSON.stringify({ wants: l }); this.fresh.set(ws, { ...this.fresh.get(ws), wants: t_ }); ws.send(t_); } }
-    if (chats && !moved && !(on && this.isNew(this.who(ws)))) ws.send(JSON.stringify({ chats: plain(chats) }));
+    if (chats.length && !(on && this.isNew(this.who(ws)))) ws.send(JSON.stringify({ chats: plain(chats) }));
     const may = await this.store.get('asking') && (await this.store.get('may'))?.[t.id]; if (may !== undefined && may !== false) ws.send(JSON.stringify({ mine_may: may }));
     this.gathered(); if (this.who(ws).rtc) this.people();
   }
 
   // ---- Joining a team that somebody is in, which takes a yes from one of them or from the quizmaster. A team's answers are sent to whoever is in it, so nobody is in before that.
-  // 'with': {team: {device: when it first was}}. 'wants': {device: {team, n name, id its place in the list of people, from the team it is in, at, k how many times, no}}.
+  // 'with': {team: {device: since when it may have what the team says: 1 for somebody whom the team or a quizmaster has let in and who had been in no other, -1 for a team that it has been in and isn't now, and otherwise when it came}}. Those who were taken out of the quiz are under '-', whatever team it was. 'wants': {device: {team, n name, id its place in the list of people, from the team it is in, at, k how many times, no}}.
   // 'seal': {device: {round/question: 1}}, what was open and answered when it changed teams: it can neither see nor change those. 'from': {device: the team it left}
-  async belongs(me, team) { const w = { ...await this.store.get('with') }, k = me.dev || me.pid; if (w[team]?.[k]) return; w[team] = { ...w[team], [k]: Date.now() }; await this.store.put('with', w); }
+  // A device comes into a team. It goes by where the device has been, whether it has left that team or its page is loaded again: one that has been in another since has what is said from now on
+  async belongs(me, team) {
+    const w = { ...await this.store.get('with') }, k = me.dev || me.pid, at = w[team]?.[k] || 0, been = Object.keys(w).filter(o => o !== team && w[o][k]), stays = at > 1 ? !been.some(o => w[o][k] > at) : at === 1 && !been.length;
+    if (stays && been.every(o => w[o][k] < 0)) return; for (const o of been) w[o] = { ...w[o], [k]: -1 }; w[team] = { ...w[team], [k]: stays ? at : Date.now() }; await this.store.put('with', w);
+  }
   async guarded(ws, t) {
     const s = this.store, me = this.who(ws), k = me.dev || me.pid; if (me.team === t.id || me.as === 'main' || (await s.get('quiz')).answers !== 'phones') return false;
     if ((await s.get('with'))?.[t.id]?.[k] || (await this.door()).in[k]?.t === t.id || (await s.get('folk') || []).some(p => p.id === k && p.team === t.id)) return false;
@@ -1501,7 +1507,7 @@ export class Quiz extends DurableObject {
     const s = this.store, l = { ...await s.get('wants') }, id = String(m.yes || m.no || ''), k = Object.keys(l).find(k => l[k].id === id), x = l[k]; if (!x || x.no || !may(x)) return; if (by && !m.yes) return;
     const t = (await s.get('teams') || []).find(t => t.id === x.team), on = this.players().filter(([, a]) => (a.dev || a.pid) === k);
     if (m.yes && t) {
-      delete l[k]; await s.put('wants', l); const w = { ...await s.get('with') }; w[t.id] = { ...w[t.id], [k]: Date.now() }; await s.put('with', w); const left = new Set();
+      delete l[k]; await s.put('wants', l); const w = { ...await s.get('with') }; w[t.id] = { ...w[t.id], [k]: by ? Date.now() : 1 }; await s.put('with', w); const left = new Set();
       for (const [w, a] of on) { if (a.lone) { this.patch(w, { lone: undefined }); this.lonely(); } if (a.team && a.team !== t.id) left.add(a.team); await this.enter(w, t); if (x.n && !a.n && (await s.get('quiz')).sides !== 'people') { this.patch(w, { n: x.n }); await this.runner(w); } await this.remember(w); }
       if (left.size) await this.empty(left); this.gathered(); if (by) this.tell(w => this.in_(w) && (!w.tv || w.team), { vouched: { n: x.n || '', team: t.n, by } });
     } else { l[k] = { ...x, no: 1 }; await s.put('wants', l); for (const [w] of on) w.send(JSON.stringify({ wait: { id: x.team, n: t?.n || '', no: 1 } })); }
@@ -1618,7 +1624,10 @@ export class Quiz extends DurableObject {
     const w_ = m.w && t.trim() && !r.startsWith('f-') ? m.w === 2 ? 2 : 1 : 0, open = await s.get('half:' + team) || {}; if ((open[k] || 0) !== w_) { const next = { ...open }; if (w_) next[k] = w_; else delete next[k]; await s.put('half:' + team, next); }
     ws.send(JSON.stringify({ kept: { r, q, t } }));
     if (!w_) await this.truths(r, q, [[team, t]]);
-    const ans = { team, r, q, t, ...(w_ ? { w: w_ } : {}) }, at = w[r]?.[q], seal = await s.get('seal') || {}; this.tell(w => !w.host && w.team === team && !seal[w.dev || w.pid]?.[k.replace(/^f-/, '')], { ans }, ws);
+    const ans = { team, r, q, t, ...(w_ ? { w: w_ } : {}) }, at = w[r]?.[q], seal = await s.get('seal') || {}; const to = w => !w.host && w.team === team && !seal[w.dev || w.pid]?.[k.replace(/^f-/, '')];
+    // Whoever else is in the team hears whose it is, and whether a finished answer was there that is another now. While it is being typed that one is only in memory
+    const id = team + '/' + k, had = open[k] ? this.typing.get(id) : was; if (w_) this.typing.set(id, had || ''); else this.typing.delete(id);
+    this.tell(w => to(w) && w.pid !== me.pid, { ans: { ...ans, by: me.n || '', ...(had?.trim() && had !== t ? { was: 1 } : {}) } }, ws); this.tell(w => to(w) && w.pid === me.pid, { ans }, ws);
     const sees = await this.reader(), full = { ans: { ...ans, ...(at === undefined ? {} : { at }) } };
     this.tell(w => w.host && sees(w.role, r, t), full);
     // A joker that has been moved is taken back from the quizmaster who had it
@@ -1709,21 +1718,26 @@ export class Quiz extends DurableObject {
     if (f.act?.team === x.to) { if (!x.on) await this.store.put('secret', { ...x, on: true }); } else if (x.on) await this.secret(null);
   }
 
-  // ---- Typed messages, to a team or to everyone. The last fifty of each are kept
+  // ---- Typed messages, to a team or to everyone. The last fifty of each are kept. nameless: whoever wrote it has given no name, and n is their team's
   async chat(ws, m) {
     const s = this.store, me = this.who(ws), quiz = await s.get('quiz'), t = said(m.t, 300), no = why => ws.send(JSON.stringify({ nochat: why })), now = Date.now();
     if (!t) return; await this.circle(); if (!await this.typed() || this.isNew(me)) return no('off');
     const f = this.fresh.get(ws) || {}; this.fresh.set(ws, f); f.c = (f.c || []).filter(x => now - x < 10000); if (f.c.length >= 6) return no('fast');
     const teams = await s.get('teams') || [], all = m.to === 'all', team = all ? me.team : me.host ? teams.find(x => x.id === m.to)?.id : me.team;
-    if (!all && !team) return no('team');
+    // team: the one it was written for. A page from before doesn't say, and writes to the one it is in
+    if (!all && (!team || !me.host && m.team !== undefined && m.team !== team || !teams.some(x => x.id === team))) return no('team');
     const n = me.host ? (await s.get('masters') || []).find(x => x.id === me.role)?.n || quiz.me || 'Quizmaster' : me.n || teams.find(x => x.id === me.team)?.n; if (!n) return no('name');
-    f.c.push(now); const k = 'chat:' + (all ? 'all' : team), c = { id: pick('abcdefghijkmnpqrstuvwxyz23456789', 10), n, t, to: all ? 'all' : 'team', at: now, ...(team ? { team } : {}), ...(me.host ? { qm: true } : {}) };
+    f.c.push(now); const k = 'chat:' + (all ? 'all' : team), c = { id: pick('abcdefghijkmnpqrstuvwxyz23456789', 10), n, t, to: all ? 'all' : 'team', at: now, ...(team ? { team } : {}), ...(me.host ? { qm: true } : !me.n && quiz.sides !== 'people' ? { nameless: 1 } : {}) };
     const kept = { ...c, ...(me.dev && !me.host ? { w: me.dev } : {}) };
     // One to everybody that could be an answer to a question that is open now waits until it has closed. So does one with a wrong answer in it, so that waiting says nothing
     if (all && !me.host) { const waits = await this.gives(t); if (waits.length) { await s.put('held', [...await s.get('held') || [], { ...kept, waits }].slice(-CHATS)); await this.later(); return ws.send(JSON.stringify({ chat: c })); } }
     await s.put(k, [...await s.get(k) || [], kept].slice(-CHATS)); await this.later();
-    await this.circle(); this.tell(w => !this.isNew(w) && (all ? this.in_(w) : (w.host ? me.host && w.role === me.role : w.team === team)), { chat: c });
+    await this.circle(); this.tell(w => !this.isNew(w) && (all ? this.in_(w) : (w.host ? me.host && w.role === me.role : w.team === team && this.privately(w))), { chat: c });
   }
+  // What a team has said that a screen may have when it comes, or is let have messages: since when is in 'with'
+  async spoken(a) { const l = a.team && await this.store.get('chat:' + a.team), at = l && (await this.store.get('with'))?.[a.team]?.[a.dev || a.pid]; return at > 0 && this.privately(a) ? l.filter(c => c.at >= at) : []; }
+  // Whether what is said in a team stays in it on this screen. A television shows it to the whole room, so it has none while somebody from another team, or whoever runs the quiz, is at the same address
+  privately(a) { return !a.tv && !a.rtc?.tv || !!a.home && !this.all().some(w => { const b = this.who(w); return b.home === a.home && b.team !== a.team && (b.host || b.team || b.n); }); }
   async typed() { return !this.offs?.chat && !mute(await this.store.get('quiz')) && !await this.store.get('hush'); }
   // Typed messages are turned off or on for everybody while the quiz is on, by whoever runs it
   async hush(on) { if (on) await this.store.put('hush', 1); else await this.store.delete('hush'); await this.circle(); this.tell(a => !this.isNew(a), { typed: await this.typed() }); }
@@ -1826,7 +1840,7 @@ export class Quiz extends DurableObject {
   // Newcomers hear that they are, and whoever may say yes hears of them, when either has changed
   async asked_() { await this.tellNew(); await this.keyless(); const l = JSON.stringify([this.newcomers(), this.firsts()]); if (l !== (this.lastNew || '[[],false]')) { this.lastNew = l; this.doors(await this.door()); } }
   // Tells everyone who has come in who is here, when that has changed. Changes that come together are sent once
-  gathered() { this.gathering ||= setTimeout(async () => { this.gathering = null; try { await this.asked_(); } catch (e) { console.error(e); } const people = this.folks(), t = JSON.stringify(people); for (const w of this.all()) { const a = this.who(w); if (!this.in_(a)) continue; if (!a.host && !a.told) this.greet(w).catch(e => console.error(e)); else if (this.toldPeople.get(w) !== t) { this.toldPeople.set(w, t); try { w.send(JSON.stringify({ people })); } catch {} } } Rooms.tell(this).catch(e => console.error(e)); this.called_().catch(e => console.error(e)); }, 400); }
+  gathered() { this.gathering ||= setTimeout(async () => { this.gathering = null; try { await this.asked_(); } catch (e) { console.error(e); } const people = this.folks(), t = JSON.stringify(people); for (const w of this.all()) { const a = this.who(w); if (!this.in_(a)) continue; if (!a.host && !a.told) this.greet(w).catch(e => console.error(e)); else if (this.toldPeople.get(w) !== t) { this.toldPeople.set(w, t); try { w.send(JSON.stringify({ people })); } catch {} } } const all = this.players(); for (const [w, a] of all) if (a.team) { const t = JSON.stringify({ mates: this.mates(a, all) }), k = a.team + t; if (this.toldMates.get(w) !== k) { this.toldMates.set(w, k); try { w.send(t); } catch {} } } Rooms.tell(this).catch(e => console.error(e)); this.called_().catch(e => console.error(e)); }, 400); }
   // For rooms.js: a person's name, or their team's, and the room of a quiz where everybody is in one
   calledBy(a) { return a.n || (this.store.map.get('teams') || []).find(t => t.id === a.team)?.n || (a.rtc && !a.rtc.tv ? a.rtc.n : '') || ''; }
   async oneRoom(i) { if (i !== undefined) i ? await this.store.put('oneroom', i) : await this.store.delete('oneroom'); return await this.store.get('oneroom') || ''; }
@@ -2134,7 +2148,7 @@ export class Quiz extends DurableObject {
     const g = pick('abcdefghijkmnpqrstuvwxyz23456789', 8), named = id => teams.find(t => t.id === id)?.n || '', left = new Set([...who.values()].map(x => x.t).filter(Boolean)); for (const i of ids) if (i.startsWith('t:') && teams.some(t => 't:' + t.id === i)) left.add(i.slice(2));
     for (const [k, x] of who) Door.remove(d, k, { ...x, tn: named(x.t), g, ...(x.t && ids.has('t:' + x.t) ? { all: 1 } : {}) });
     const pids = new Set(who.keys()); for (const [, a] of live) if (who.has(a.dev || a.pid)) pids.add(a.pid);
-    { const w = { ...await s.get('with') }; for (const t in w) w[t] = Object.fromEntries(Object.entries(w[t]).filter(([k]) => !who.has(k))); await s.put('with', w); }
+    { const w = { ...await s.get('with') }, been = [...who.keys()].filter(k => Object.values(w).some(l => l[k])); for (const t in w) w[t] = Object.fromEntries(Object.entries(w[t]).filter(([k]) => !who.has(k))); if (been.length) w['-'] = { ...w['-'], ...Object.fromEntries(been.map(k => [k, -1])) }; await s.put('with', w); }
     await s.put({ door: d, folk: folk.filter(p => !pids.has(p.id)) });
     for (const [w, a] of live) if (who.has(a.dev || a.pid)) this.shutOut(w, 'out');
     for (const p of Object.values(seats)) if (p.dev && who.has(p.dev)) this.cutOff(p);
@@ -2251,7 +2265,7 @@ export class Quiz extends DurableObject {
     for (const w of this.all()) {
       const a = this.who(w); if (a.v && !a.said && !a.host) continue; const k = !this.isNew(a) ? 0 : a.tv && !this.byName(a) ? 1 : 2; if ((a.new || 0) === k) continue; this.patch(w, { new: k || undefined }); if (k && a.rtc) await this.offCall(w);
       try { w.send(JSON.stringify(k ? { newcomer: { wait: 1 }, typed: false, ...(k > 1 ? { call: false } : {}) } : { newcomer: null, typed, call: this.calls() })); } catch {}
-      if (!k && typed && this.settled(a)) { const m = await this.store.get(['chat:all', ...(a.team ? ['chat:' + a.team] : [])]), l = [...m.values()].flatMap(x => x || []).sort((a, b) => a.at - b.at); if (l.length) try { w.send(JSON.stringify({ chats: plain(l) })); } catch {} }
+      if (!k && typed && this.settled(a)) { const l = [...await this.store.get('chat:all') || [], ...await this.spoken(a)].sort((a, b) => a.at - b.at); if (l.length) try { w.send(JSON.stringify({ chats: plain(l) })); } catch {} }
     }
   }
   // Ends a screen's place on the call, for good

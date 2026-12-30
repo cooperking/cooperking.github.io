@@ -1,11 +1,13 @@
-# Asking for cameras and typed messages: what the editor shows somebody whose quizzes don't have them yet, the request, its answer, a quiz made without signing in, and what is said when there is no room for files. python3 maker/tests/asking.py [controls]
+# Asking for cameras and typed messages: what the editor shows somebody whose quizzes don't have them yet, the request, its answer, a quiz made without signing in, and what is said when there is no room for files. python3 maker/tests/asking.py [controls | messages]
 # And the quizmaster's controls: that they say what is so and what can be done, with a way to it, and speak of the video service only where there is none
+# And the switch on the controls that turns messages off for everybody: there wherever somebody could write, though only to their own team, and nowhere else
 # The quiz and its service are real. Whether its maker may, the answer to a request, and that there is no room are put in here
 import sys,os,time;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from kit import *
 import engine,io
 from PIL import Image
 from newcomer import sixes
+from mates import finger
 SHOTS=os.environ.get('SHOTS');bad=[]
 def ok(v,t,*m):
     print('ok ' if v else 'NO ',t,*(m if not v else ()),flush=True)
@@ -76,11 +78,70 @@ def controls_(b):
         x,_=controls(b,Says(),a,off=off,w=1280,h=800);v=x.evaluate(SAYS);ok(v['bar']==want and 'ask' not in v['list'].lower(),how+': it says that',v['bar'],v['list']);shut(x)
     x,_=controls(b,Says(may='yes'),'yes',calls=True);v=x.evaluate(SAYS);ok(v['list']=='Your camera isn’t on' and v['press']=='Turn it on' and not v['bar'],'with the yes it is as it was',v['list'],v['press'],v['bar']);shut(x)
     x,_=controls(b,Says(may='no'),'no',cams=False);v=x.evaluate(SAYS);ok(not v['list'] and not v['bar'],'a quiz that wants no cameras says nothing of them',v['list'],v['bar']);shut(x)
+# The part of the controls with the messages: its words, its switch, whether that is anywhere else, and whether it stands under everything there is above it
+HUSH="""()=>{const m=document.getElementById('msgs'),l=[...document.querySelectorAll('[data-hush]')],b=l[0],r=b?.getBoundingClientRect(),q=m.getBoundingClientRect(),e=[...document.querySelectorAll('#priv,#who,#still,#see')].map(e=>e.getBoundingClientRect()).filter(r=>r.height&&r.right>q.left&&r.left<q.right);return{n:l.length,in:!!b&&m.contains(b),t:m.innerText.replace(/\\s+/g,' ').trim(),b:b?b.innerText:'',large:!b||r.height>=43&&r.right<=innerWidth,last:!b||e.every(e=>e.bottom<=q.top+1),wide:document.scrollingElement.scrollWidth<=innerWidth}}"""
+OFF='Turn messages off for everybody';ON='Messages are off. Turn them on';TEAMS='Teams’ messages are only seen by the team.'
+def messages_(b):
+    "The switch for messages, when nobody has written to everybody"
+    def come(code,n,team,to=None):
+        y=page(b,'about:blank',390,844);y.context.add_init_script("try{localStorage.setItem('quiz-name',JSON.stringify('%s'))}catch{}"%n);y.goto(B+'#'+code);y.wait_for_timeout(700)
+        if to:
+            y.wait_for_selector(f'#tlist [data-t]:has-text("{team}")',state='visible');y.wait_for_timeout(500);finger(y,f'#tlist [data-t]:has-text("{team}")');y.wait_for_selector('#sure .solid',state='visible');y.wait_for_timeout(700);finger(y,'#sure .solid');to.wait_for_selector('#wants .yes',state='visible');to.wait_for_timeout(1000);finger(to,'#wants .yes')
+        elif team:join(y,team)
+        else:
+            # Without phones to answer on there is no team to join, and the button never stands still
+            y.wait_for_selector('#in',state='visible');y.wait_for_timeout(700);y.locator('#in').click(force=True)
+        y.wait_for_function("()=>document.getElementById('join').hidden",timeout=15000);y.wait_for_timeout(900);return y
+    def opens(y):
+        if not y.locator('#ct').is_visible():y.evaluate("()=>{const l=document.getElementById('line');(l.hidden?document.getElementById('say'):l).click()}");y.wait_for_selector('#ct',state='visible')
+    def write(y,t):opens(y);y.fill('#ct',t);y.press('#ct','Enter');y.wait_for_timeout(700)
+    def said(y,t):
+        try:y.wait_for_function("t=>document.body.innerText.includes(t)",arg=t,timeout=6000);return True
+        except Exception:return False
+    def there(x):
+        try:x.wait_for_selector('[data-hush]',state='attached',timeout=8000)
+        except Exception:pass
+    def press(x):x.locator('[data-hush]').scroll_into_view_if_needed();x.wait_for_timeout(200);finger(x,'[data-hush]');x.wait_for_timeout(900)
+    two=[R('rnd00001','One',1,[('Capital of Peru?','Lima'),('Capital of Wales?','Cardiff')],show='each')];plain=dict(how=False,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False})
+    for w,h in ((375,553),(1280,800)):
+        s=f'{w} by {h}: ';x,_=controls(b,Says(),'yes',w=w,h=h,rounds=two,**plain);code=x.url.split('#')[1].split('-')[0];v=x.evaluate(HUSH);ok(not v['n'] and not v['t'],s+'nobody is there yet, so there is nothing to turn off',v)
+        a=come(code,'Ann','The Smiths');there(x);v=x.evaluate(HUSH);shot(x,f'messages-{w}-start');ok(v['n']==1 and v['in'] and v['b']==OFF and TEAMS in v['t'] and v['large'] and v['last'] and v['wide'],s+'somebody has joined and nobody has written: the switch is there once, under everything else',v)
+        d=come(code,'Bet','The Smiths',a)
+        for _ in range(5):
+            if 'Peru' in a.inner_text('#root'):break
+            finger(x,'#next');x.wait_for_timeout(900)
+        shot(x,f'messages-{w}-question');write(d,'Is it Lima perhaps');ok(said(a,'Is it Lima perhaps') and 'Lima perhaps' not in x.inner_text('body'),s+'one that is only for the team reaches the team and not the controls');v=x.evaluate(HUSH);x.evaluate("()=>document.querySelector('[data-hush]')?.scrollIntoView({block:'end'})");shot(x,f'messages-{w}-switch');ok(v['n']==1 and v['in'] and v['b']==OFF and v['last'],s+'during a question it is where it was, and nowhere else',v)
+        press(x);v=x.evaluate(HUSH);shot(x,f'messages-{w}-off');ok(v['n']==1 and v['b']==ON and TEAMS not in v['t'],s+'pressed: they are off, and it can turn them on',v);t=d.evaluate("()=>{const e=document.getElementById('ct');return[!!e.getClientRects().length,document.body.innerText.slice(0,300)]}");ok(not t[0],s+'whoever was writing has nothing to write with',t)
+        x.focus('[data-hush]');x.keyboard.press('Enter');x.wait_for_timeout(900);v=x.evaluate(HUSH);ok(v['b']==OFF and x.evaluate("()=>!!document.activeElement.dataset.hush"),s+'and on again, with a keyboard too, which stays on the button',v);write(d,'Or is it Quito');ok(said(a,'Or is it Quito') and 'Or is it Quito' not in x.inner_text('body'),s+'the team can write again')
+        opens(d);d.click('#cto [data-to=all]');write(d,'Good luck everybody');ok(said(x,'Good luck everybody'),s+'one to everybody is on the controls');v=x.evaluate(HUSH);x.evaluate("()=>document.querySelector('[data-hush]')?.scrollIntoView({block:'end'})");shot(x,f'messages-{w}-everyone');ok(v['n']==1 and v['b']==OFF and v['large'] and v['wide'],s+'with the same switch under it',v)
+        for y in (x,a,d):shut(y)
+    # Where there is nothing to turn off
+    no={'cams':1,'chat':1}
+    for how,k,over in (('a quiz for children',dict(allowed='yes'),dict(young=True,chat=False)),('without the owner’s yes',dict(allowed='no',off=no),{}),('asked, and no answer yet',dict(allowed='asked',off=no),{}),('messages turned off by the owner',dict(allowed='yes',off={'chat':1}),{}),('typed messages not ticked',dict(allowed='yes'),dict(chat=False))):
+        x,say_=controls(b,Says(),rounds=two,**k,**over);code=x.url.split('#')[1].split('-')[0]
+        if k.get('off'):say_({'typed':False})
+        y=come(code,'Ann','The Smiths');y.wait_for_timeout(900);v=x.evaluate(HUSH);ok(not v['n'] and not v['t'],how+': no switch, and no word of messages',v)
+        if how.startswith('messages turned off'):
+            say_({'off':{}});say_({'typed':True});v=x.evaluate(HUSH);ok(v['b']==OFF,'the owner turns them on while the controls are open: it comes',v);say_({'off':{'chat':1}});say_({'typed':False});v=x.evaluate(HUSH);ok(not v['n'] and not v['t'],'and goes',v)
+        shut(y);shut(x)
+    # On paper and out loud a screen that shows the quiz is nobody who writes, and whoever gives a name can write to everybody
+    for how in ('paper','aloud'):
+        x,_=controls(b,Says(),'yes',rounds=two,answers=how,cams=False);code=x.url.split('#')[1].split('-')[0];y=page(b,'#'+code,1280,800);y.wait_for_timeout(1500);v=x.evaluate(HUSH);ok(x.inner_text('#st').startswith('1') and not v['n'] and not v['t'],f'{how}: with only a screen that shows it there is no switch',v)
+        a=come(code,'Ann','');there(x);v=x.evaluate(HUSH);ok(v['n']==1 and v['b']==OFF and TEAMS not in v['t'] and a.locator('#say').is_visible(),f'{how}: somebody has come in who can write: it is there, and says nothing of teams',v);press(x);ok(x.evaluate(HUSH)['b']==ON and not a.locator('#say').is_visible(),f'{how}: and it turns them off',x.evaluate(HUSH))
+        for z in (x,y,a):shut(z)
+    # Another quizmaster has it in their own round, when the service takes it from them, and whoever made the quiz always
+    code,key=newquiz(title='Street quiz',me='Gwen',cams=False,after=1,**plain,rounds=[two[0],R('rnd00002','Two',2,[('Capital of Chile?','Santiago')],show='each')]);m=call('POST','/api/masters?code='+code,{'op':'add','n':'Holly','email':''},key)[1]['masters'][-1];call('POST','/api/masters?code='+code,{'op':'give','round':'rnd00002','to':m['id'],'id':m['id']},key)
+    x,z=(page(b,f'run.html#{code}-{k}',1280,800) for k in (key,m['key']));a=come(code,'Ann','The Smiths');there(x);v=z.evaluate(HUSH);ok(not v['n'],'another quizmaster, while it isn’t their turn: no switch, as the service wouldn’t take it from them',v)
+    for _ in range(14):
+        if 'Chile' in z.inner_text('#priv') and z.locator('#next').is_visible() and z.locator('#next').is_enabled():break
+        (x.locator('#dlg button').last if x.locator('#dlg[open]').count() else x.locator('#next')).click();x.wait_for_timeout(1000)
+    v=z.evaluate(HUSH);shot(z,'messages-holly');ok(v['n']==1 and v['b']==OFF,'in their round they have it',v);press(z);v=z.evaluate(HUSH),x.evaluate(HUSH);ok(v[0]['b']==v[1]['b']==ON,'and a press on it turns them off, on both pages',v)
+    for y in (x,z,a):shut(y)
 ONLY=sys.argv[1] if len(sys.argv)>1 else ''
 if __name__=='__main__':
     with sync_playwright() as pw:
         b=engine.launch(pw,args=CAMS)
-        if ONLY=='controls':controls_(b);b.close();print('NOT RIGHT: '+'; '.join(bad) if bad else 'All right');sys.exit(bool(bad))
+        if ONLY in('controls','messages'):{'controls':controls_,'messages':messages_}[ONLY](b);b.close();print('NOT RIGHT: '+'; '.join(bad) if bad else 'All right');sys.exit(bool(bad))
         # Nobody has to ask yet, or this person may
         for how,s in (('where nothing is asked for',Says()),('for somebody who may',Says(may='yes'))):
             x,_,_=editor(b,s);x.tap('#more summary');ok(x.locator('[data-f=cams]').count()==1 and x.locator('[data-f=chat]').count()==1 and x.locator('#mayb').count()==0,how+' the page is as it was');shut(x)
@@ -107,6 +168,6 @@ if __name__=='__main__':
             s=Says(full=why);x,_,_=editor(b,s,at='rnd00001');x.locator('#manyf').set_input_files([pic]);x.wait_for_function("()=>/couldn’t be added/.test(document.getElementById('manym')?.textContent)");t=x.inner_text('#manym');ok(want in t,f'no room, {why}: it says whose',t)
             if why=='yours':x.locator('#manym').scroll_into_view_if_needed();shot(x,'full');ok('Take some out of this one, or delete a quiz' in t,'and what helps',t)
             shut(x)
-        controls_(b)
+        controls_(b);messages_(b)
         b.close()
     print('NOT RIGHT: '+'; '.join(bad) if bad else 'All right');sys.exit(bool(bad))

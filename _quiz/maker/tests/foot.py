@@ -12,7 +12,7 @@ def ok(v,t,*m):
 # Watches the foot in every picture that the page draws, and keeps the ones with more than two rows of buttons
 WIDER="document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='#strip button{letter-spacing:.5px!important}';document.head.append(s)})"
 WATCH="""()=>{window.__rows=[];const look=()=>{const s=document.querySelector('#strip');if(s&&s.offsetHeight){const l=[...s.querySelectorAll('button')].filter(b=>b.offsetWidth&&!b.closest('.near')),t=[...new Set(l.map(b=>Math.round(b.getBoundingClientRect().top/12)))].length,w=l.filter(b=>{const r=b.getBoundingClientRect();return r.left<-1||r.right>innerWidth+1||r.height<43||r.width<43}).length;if(t>2||w){const x=t+' rows, '+w+' cut: '+l.map(b=>b.innerText.replace(/\\s+/g,' ').trim()||b.getAttribute('aria-label')||b.id).join(' | ');if(window.__rows.at(-1)!==x)window.__rows.push(x)}}requestAnimationFrame(look)};look()}"""
-SEE="""()=>[...document.querySelectorAll('#strip button')].filter(b=>b.offsetWidth).map(b=>(b.getAttribute('aria-label')||b.innerText).replace(/\\s+/g,' ').trim())"""
+SEE="""()=>[...document.querySelectorAll('#strip button,#line.bar')].filter(b=>b.offsetWidth).map(b=>(b.getAttribute('aria-label')||b.innerText).replace(/\\s+/g,' ').trim())"""
 MORE="""()=>[...document.querySelectorAll('#menu button')].filter(b=>!b.hidden).map(b=>b.innerText.trim())"""
 def start(b,way,rounds=None,after=9):
     code,key=newquiz(title='Two rows',me='Alex',cams=True,plays=True,wrote='count',how=False,after=after,intro={'on':False},interval={'on':False},prank={'on':False},win={'on':False},auto={'on':way!='me','read':2,'think':60,'tell':60},
@@ -30,7 +30,7 @@ def looked(x,name,want):
     if SHOTS:x.screenshot(path=f'{SHOTS}/foot-{name.replace(" ","-")}-{W}.png')
     ok(not w,f'{name}: two rows at the most, and none cut off',w);no=[t for t in want if not any(re.search(t,l) for l in s+m)];ok(not no,f'{name}: and everything is there','not there: ',no,s,m)
     return s
-EVERY=['React','Messages','microphone is','camera','How do I','More','Leave the quiz']
+EVERY=['React','Messages|^My team','microphone is','camera','How do I','More','Leave the quiz']
 def typed(x,v,n=0):
     f=x.locator(':is(#sheet,#root) input[data-r]:visible').nth(n);f.tap();x.wait_for_timeout(500);x.keyboard.type(v,delay=30);x.keyboard.press('Enter');x.wait_for_timeout(400);x.evaluate('__away()');x.wait_for_timeout(400)
 def play(b,way):

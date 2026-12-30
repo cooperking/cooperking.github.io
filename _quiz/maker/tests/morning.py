@@ -48,7 +48,7 @@ with sync_playwright() as pw:
     text(tom,'#root','Toms Mob','Tom is in his own team')
     # The same name as somebody else's
     ash.wait_for_selector('#tname',state='visible');join_(ash,'george');text(ash,'#sure','There’s a team called George here already','a name that is taken is asked about');ash.wait_for_timeout(500);ash.click('#sure .solid');geo.wait_for_selector('#wants .yes',state='visible',timeout=9000);geo.wait_for_timeout(1000);geo.click('#wants .yes');text(ash,'#u-say','You’re in George','George says yes, and she is in it');shot(ash,'in-georges')
-    ash.click('#u-say button');text(ash,'#join','What’s your team called?','one press undoes it');join_(ash,'Asha');text(ash,'#root','Asha','and she has a team of her own');until(fay,"()=>/George/.test(who.innerText)&&/Toms Mob/.test(who.innerText)&&/Asha/.test(who.innerText)",'all three are on the controls')
+    ash.click('#u-say button');text(ash,'#join','your team called?','one press undoes it');join_(ash,'Asha');text(ash,'#root','Asha','and she has a team of her own');until(fay,"()=>/George/.test(who.innerText)&&/Toms Mob/.test(who.innerText)&&/Asha/.test(who.innerText)",'all three are on the controls')
     # ---- Locked, and two people who ask
     fay.click('#next');fay.wait_for_timeout(600);y=fay.evaluate("()=>document.querySelector('#next').getBoundingClientRect().y")
     if fay.locator('#knock [data-door=lock]').is_visible():fay.wait_for_timeout(600);fay.click('#knock [data-door=lock]')

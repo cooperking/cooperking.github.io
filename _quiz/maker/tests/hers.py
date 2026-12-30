@@ -26,7 +26,7 @@ def evening(b,wrote):
 def say(x,t):
     x.evaluate("()=>document.querySelector('#say').click()");x.wait_for_selector('#ct',state='visible')
     if x.locator('#cto [data-to=all]').is_visible():x.click('#cto [data-to=all]')
-    x.fill('#ct',t);x.press('#ct','Enter');x.wait_for_timeout(500);n=x.inner_text('#cn');x.evaluate("()=>document.querySelector('#chat header button').click()");return n
+    x.fill('#ct',t);x.press('#ct','Enter');x.wait_for_timeout(500);n=x.inner_text('#cn');x.evaluate("()=>document.querySelector('#cx').click()");return n
 with sync_playwright() as pw:
     b=engine.launch(pw,args=CAMS);code,key,P=evening(b,'skip');noor,sam,yus=P['Noor'],P['Sam'],P['Yusuf']
     until(sam,ON,'the first question comes',arg='first car');noor.wait_for_timeout(900);t=noor.inner_text('body');ok('You wrote this one' in t,'her page says that she wrote it',t[:300]);shot(noor,'wrote');ok('to finish' not in noor.evaluate("()=>document.querySelector('#mya').textContent"),'and has nothing for her to finish')

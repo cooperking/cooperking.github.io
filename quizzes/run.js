@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='1d060b465c'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='1eb6b0dd97'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('1d060b465c'));
+if(q===l.search)l.replace(to('1eb6b0dd97'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The quizmaster's controls: they move through the running order, and send players one screen at a time.
@@ -216,7 +216,7 @@ function halve(m){const o=(half[m.team]||={})[m.r]||={};if(m.w&&String(m.t||'').
 // A phone that has said nothing for QUIET has gone as well, whatever its link says, as far as the service can tell
 let nobody={},hereNow=null,far=new Set();const AWAY=12000,QUIET=20000,still_=t=>!unseen||tnow()-W.heard(t.id)<=QUIET;
 // far: the teams that are here on a television only
-function present(l){if(!Array.isArray(l))return;hereNow=new Set(l.map(p=>p.team).filter(Boolean));far=new Set(l.filter(p=>p.tv).map(p=>p.team));for(const t of S.teams)if(hereNow.has(t.id))delete nobody[t.id];else nobody[t.id]??=tnow()}
+function present(l){if(!Array.isArray(l))return;hereNow=new Set(l.map(p=>p.team).filter(Boolean));far=new Set(l.filter(p=>p.tv).map(p=>p.team));for(const t of S.teams)if(hereNow.has(t.id))delete nobody[t.id];else nobody[t.id]??=tnow();if(!came&&l.some(p=>!p.tv)){came=true;messages()}}
 const awaited=l=>{if(!hereNow)return l;const on=l.filter(t=>hereNow.has(t.id)?still_(t):!(tnow()-(nobody[t.id]??=tnow())>AWAY));return on.length?on:l};
 // Who has something written for what the screen asks now, and hasn't finished it: the ids of their teams
 function stillWriting(){
@@ -988,7 +988,7 @@ function weigh(g,x,off,over_){
 }
 // Puts HTML in a box only when it is different, and keeps the keyboard's place
 function fill(i,h){const b=$(i);if(b.h===h)return;const f=b.contains(document.activeElement)?document.activeElement:null,k=f&&(f.id?'#'+f.id:Object.entries(f.dataset).map(([k,v])=>`[data-${k}="${CSS.escape(v)}"]`).join(''));b.h=h;b.innerHTML=h;if(k)b.querySelector(k)?.focus()}
-function notesOnly(){stale();const [g,x]=here();waits_();if(!unseen){fill('priv',(holds(g)?'':tipHere(g,x))+notes(g,x));fill('who',(S.brk||g.t==='hold'?K.section()+who(g,x):who(g,x)+K.section())+(U?.side(g)||''));fill('still',S.brk||S.last.ids?'':still.section());still.draw();markPage();level();hint(g,x)}if(g.t==='scores'&&lead||g.t==='board'||kindOf(asked_(g,x)).live||kindOf(asked_(g,x)).race||S.act.s||(shown&&asked_(g,x)?.y))players_(g,x)}
+function notesOnly(){stale();const [g,x]=here();waits_();if(!unseen){fill('priv',(holds(g)?'':tipHere(g,x))+notes(g,x));fill('who',(S.brk||g.t==='hold'?K.section()+who(g,x):who(g,x)+K.section())+(U?.side(g)||''));fill('still',S.brk||S.last.ids?'':still.section());still.draw();messages();markPage();level();hint(g,x)}if(g.t==='scores'&&lead||g.t==='board'||kindOf(asked_(g,x)).live||kindOf(asked_(g,x)).race||S.act.s||(shown&&asked_(g,x)?.y))players_(g,x)}
 function draw(){
   stale();
   S.p=Math.max(0,Math.min(S.p,P.length-1));
@@ -1036,7 +1036,7 @@ function draw(){
   const pass=!trial&&!nx&&ng&&whose(z,ng)!==role;
   const for_=waitedOn(),label=for_?`Go on without ${for_===1?'it':'them'}`:owed==='play'?`Play ${kind(m)}`:owed==='reveal'?peek:owed==='lead'?'Show leaderboard':DO[owed]?DO[owed](g,x):g.t==='hold'&&to?'Start the quiz':pass?`Hand over to ${called(whose(z,ng))}`:['Start the round','Back to the question'].includes(to)?to:to?`Next: ${to.length>26?to.slice(0,25)+'…':to}`:trial?'End rehearsal':'The end';
   const ends_=g.t==='board'&&!S.brk&&!!U?.up();$('next').textContent=ends_?'See the results':owed==='mix'&&!inside&&playsHere()&&!plays_()?'Join on this phone':off?g.t==='board'?'The end':`Waiting for ${called(turn())}`:S.brk?'Carry on':hand?'Start':lay==='again'?'Back to where we were':armed==='go'?`Press again: ${label.replace(/^Next: /,'')}`:label;$('next').disabled=ends_?false:off||noRoom_()||(!S.brk&&!lay&&!to&&!hand&&!owed&&!trial);
-  fill('still',S.brk||S.last.ids||off&&!boss&&R.every(r=>r.hid)?'':still.section());still.draw();
+  fill('still',S.brk||S.last.ids||off&&!boss&&R.every(r=>r.hid)?'':still.section());still.draw();messages();
   fill('priv',(holds(g)?'':tipHere(g,x))+notes(g,x));
   markPage();level();talkBar();hint(g,x);clock(g,x);selfBar();talkSwitch(g,x);aloud(g,x);
 }
@@ -1186,7 +1186,7 @@ function levelled(g){
 let spares=null;
 async function tieBreak(){
   const l=levelled(P[S.p]);if(!l)return draw();const had=new Set(raw.rounds.flatMap(r=>(r.q||[]).map(q=>q.t)));let i=0;
-  try{spares||=(await(await fetch('library-hownum.json?v=1d060b465c')).json()).q.filter(q=>q.x?.win==='close'&&!q.in).map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}catch{spares=null}
+  try{spares||=(await(await fetch('library-hownum.json?v=1eb6b0dd97')).json()).q.filter(q=>q.x?.win==='close'&&!q.in).map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}catch{spares=null}
   // After rounds for children it is one of the easy ones, and not a year
   const kids=l_=>l_.length&&l_.every(r=>(r.q||[]).length&&r.q.every(q=>['zoo','little','school'].includes(q.pack))),easy_=kids(raw.rounds.filter(r=>r.spot!=='tie')),of_=(spares||[]).filter(q=>!had.has(q.t)),plain_=of_.filter(q=>q.lv===1&&q.x.as!=='year'),from=easy_&&plain_.length?plain_:of_,clean_=({lv,...q})=>({n:'',...copy(q),a:safe(()=>kindOf(q).words(q),'')});
   const put_=q=>{const r={...QZ.blankR(R.length),name:'Tie-break',spot:'tie',show:'each',c:4,art:19,q:[q],rules:{now:true,secs:0,speed:false,stake:false,out:false,minus:0,top:l.length}};putIn(r,[{k:'scores',spot:1}],()=>{S.only[r.id]=l.map(t=>t.id)})};
@@ -1788,11 +1788,13 @@ $('tvisit').onclick=()=>{
 };
 // A message that has been taken down keeps its line until the next one comes
 function heardMsg(m){if(m.to==='team')return;msgs=[...msgs.filter(x=>x.id!==m.id&&!x.down),m].slice(-30);messages()}
-// quiet_: messages have been turned off for everybody while the quiz is on
-let quiet_=false;
+// quiet_: messages have been turned off for everybody while the quiz is on, or aren't allowed. Nothing until the service has said
+// came: somebody with a name or a team has been here, who can write, on paper too. canHush(): whether messages are allowed and there is somebody to write them. What a team writes to itself never comes here, so the switch doesn't wait for a message. It is there for those whom the service takes it from
+let quiet_,came=false;
+const canHush=()=>quiet_!==undefined&&!trial&&z.chat!==false&&!z.young&&!offs.chat&&(boss||mine())&&(came||quiet_||msgs.length>0);
 function messages(){
-  const b=z.chat===false?'':`<div class="acts"><button data-hush="${quiet_?0:1}">${quiet_?'Messages are off. Turn them on':'Turn messages off for everybody'}</button></div>`;
-  if(!msgs.length)return fill('msgs',quiet_?`<section><h2>Messages</h2>${b}</section>`:'');const one=m=>m.down?'<li class="gone"><p>Taken down</p></li>':`<li><p><b>${esc(m.n||'')}</b> ${esc(m.t||'')}</p>${m.id===undefined?'':`<button data-unsay="${esc(m.id)}" aria-label="Take down: ${esc(m.t||'')}">Take down</button>`}</li>`,l=[...msgs].reverse();
+  const b=!canHush()?'':`${msgs.length||quiet_||!phones||alone_?'':'<p>Teams’ messages are only seen by the team.</p>'}<div class="acts"><button id="hushb" data-hush="${quiet_?0:1}">${quiet_?'Messages are off. Turn them on':'Turn messages off for everybody'}</button></div>`;
+  if(!msgs.length)return fill('msgs',b?`<section><h2>Messages</h2>${b}</section>`:'');const one=m=>m.down?'<li class="gone"><p>Taken down</p></li>':`<li><p><b>${esc(m.n||'')}</b> ${esc(m.t||'')}</p>${m.id===undefined?'':`<button data-unsay="${esc(m.id)}" aria-label="Take down: ${esc(m.t||'')}">Take down</button>`}</li>`,l=[...msgs].reverse();
   fill('msgs',`<section><h2>Messages</h2><ul>${one(l[0])}</ul>${l.length>1?`<details data-keep="msgs" ${kept.has('msgs')?'open':''}><summary>${l.length-1} earlier</summary><ul>${l.slice(1).map(one).join('')}</ul></details>`:''}${b}</section>`);
 }
 $('msgs').onclick=panelClick;$('msgs').addEventListener('toggle',e=>{const k=e.target.dataset?.keep;if(k)kept[e.target.open?'add':'delete'](k)},true);

@@ -13,10 +13,10 @@ window.quizAsking=p=>{
     return p.alone()?`<b>${who(x)}</b> would like to play as ${esc(me)} too, on another device.`:`<b>${who(x)}</b>${from} would like to join your team. They’d see your answers and could change them.`;
   }
   function draw(){
-    if(!e){e=document.createElement('div');e.id='wants';$('strip').before(e);e.onclick=press}
+    if(!e){e=document.createElement('div');e.id='wants';$('strip').before(e);e.onclick=press;e.onkeydown=x=>{if(x.repeat&&(x.key==='Enter'||x.key===' '))x.preventDefault()}}
     const h=wants.length&&p.me()?wants.slice(0,3).map(x=>`<div role="group" aria-label="Someone would like to join ${x.to?'a':'your'} team"><p>${line(x)}</p><span><button type="button" class="yes" data-yes="${esc(x.id)}">${x.to?'Yes, it’s them':'Yes'}</button><button type="button" data-no="${esc(x.id)}">${x.to?'I don’t know':'No'}</button></span></div>`).join('')
       :wait?`<div><p role="status">${wait.no?`<b>${esc(wait.n)}</b> said no.`:`<b>${esc(wait.n)}</b> has been asked. You’re in as soon as somebody there says yes.`}${p.me()?` You’re still ${p.alone()?'':'with '}${esc(p.me().n)}.`:''}</p><span>${wait.no&&!wait.over?'<button type="button" data-again>Ask again</button>':''}<button type="button" ${p.me()?'data-off':'data-other'}>${p.me()?wait.no?'Close':'Never mind':p.alone()?'Use another name':'Use another team or name'}</button></span></div>`:'';
-    if(e.h!==h){const on=e.contains(document.activeElement);e.h=h;e.innerHTML=h;since=Date.now();if(on)e.querySelector('button')?.focus();e.hidden=!h;document.body.classList.toggle('wanted',!!h);p.changed()}
+    if(e.h!==h){const at=e.contains(document.activeElement)&&document.activeElement.dataset,on=at&&Object.entries(at).map(([k,v])=>`[data-${k}="${CSS.escape(v)}"]`).join('');e.h=h;e.innerHTML=h;since=Date.now();if(at)((on&&e.querySelector(on))||e.querySelector('button'))?.focus();e.hidden=!h;document.body.classList.toggle('wanted',!!h);p.changed()}
   }
   function press(x){
     const b=x.target.closest('button'),d=b?.dataset;if(!b||Date.now()-since<PRESS)return;
@@ -26,13 +26,14 @@ window.quizAsking=p=>{
     draw();
   }
   return{
-    waiting:()=>wait&&!wait.no?wait:null,draw,drop(){wait=null;draw()},
+    waiting:()=>wait&&!wait.no?wait:null,draw,drop(){wait=null;draw()},left(){wait=null;wants=[];draw()},
     // True when the message was only about this
     hear(m){
       if(m.vouched){p.say(`${p.alone()?`${m.vouched.team} is back, on another phone`:`${m.vouched.n||'Somebody'} is back in ${their(m.vouched.team)}`}. ${m.vouched.by} said that it’s them.`);return true}
       if('wants'in m){wants=(Array.isArray(m.wants)?m.wants:[]).filter(x=>!x.to||!put_.has(x.id));const l=wants.filter(x=>!told.has(x.id));for(const x of l){told.add(x.id);p.tell(`${x.n||nameOf(x.from)||'Somebody'} ${x.to&&p.alone()?'is coming back on another phone':`would like to join ${x.to?their(x.to):'your team'}`}`)}if(l.length)QZ.fx?.('pop');draw();return true}
       if('wait'in m){wait=m.wait&&m.wait.id?m.wait:null;if(wait)p.tell(wait.no?`${wait.n} said no`:`${wait.n} has been asked`);draw();return true}
-      if(m.team){wait=null;draw()}return false;
+      // Whoever is still waiting for a yes is named again after this, so one that was answered while the link was down goes
+      if(m.team){wait=null;wants=[];draw()}return false;
     }
   };
 };

@@ -17,7 +17,7 @@ def four(x,l,box):
     for t in l:x.locator(f'{box} .y-brick',has_text=re.compile('^'+t+'$')).click(timeout=20000)
 code,key=newquiz(**quiz())
 with sync_playwright() as pw:
-    b=engine.launch(pw);a=page(b,'#'+code,390,844);join(a,'Reds');c=page(b,'#'+code,390,844);c.wait_for_timeout(300);c.locator('#team button',has_text='Reds').first.click() if c.locator('#team button',has_text='Reds').count() else c.fill('#tname','Reds')
+    b=engine.launch(pw);a=page(b,'#'+code,390,844);join(a,'Reds');c=page(b,'#'+code,390,844);c.wait_for_timeout(300);c.fill('#tname','Reds')
     if c.locator('#in2').is_visible():c.click('#in2')
     elif c.locator('#in').is_visible():c.click('#in')
     c.wait_for_timeout(600)

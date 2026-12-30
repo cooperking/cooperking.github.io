@@ -111,13 +111,18 @@ def average(b):
     y=page(b,'#'+code,390,664);join(y,'Yan');y.wait_for_selector('#hello .solid');y.click('#hello .solid');r.wait_for_function("()=>/Yan joined late/.test(document.getElementById('knock').innerText)",timeout=12000);r.wait_for_timeout(500);shot(r,'average-2');ok(r.locator('#oops').is_visible() and not top_(),'somebody else who comes while it is up isn’t under it',r.locator('#oops').is_visible(),top_());y.context.close();[q.context.close() for q in (r,a,z)]
 # The call of the controls, for a test to look at
 HOOK="(()=>{let q;Object.defineProperty(window,'QuizCall',{configurable:true,get:()=>q,set(f){q=Object.assign(o=>window.CALL=f(o),f)}})})()"
+def writes(x,t):
+    "Puts this in where nothing is yet. A question can close between looking and writing, and then there is nothing to write in"
+    f=x.locator(':is(#sheet,#root) input[data-r]:visible').first
+    try:f.input_value(timeout=3000) or (f.fill(t,timeout=3000),f.press('Enter',timeout=3000))
+    except Exception:pass
 def young(b):
     "In a quiz for children there is no team talk, and whoever runs it can't talk to one team alone, by voice or by a message, and nothing says that they have"
     if not engine.has(b,'several'):return
     for kids in (False,True):
         r,code=controls(b,390,664,cams=True,how=False,**({'young':True,'talk':{'team':True}} if kids else {}),rounds=[R('rnd00001','Rivers',1,[(f'River number {n}?',f'River {n}') for n in range(5)],show='each',rules={'now':True})]);a=page(b,'#'+code,390,664);join(a,'Ann',True);a2=page(b,'#'+code,390,664);mates.join(a2,'Ann',True);c=page(b,'#'+code,390,664);join(c,'Bob',True);three=(a,a2,c)
         # What a player is told of who hears them, and whether they can write to anybody
-        ears=lambda x:x.evaluate("()=>{const s=i=>{const e=document.getElementById(i);return!!e&&e.getClientRects().length>0};return[s('ears')?document.getElementById('ears').innerText.trim():'',s('say'),/Team talk|Only your team|Only the quizmaster can hear/.test(document.body.innerText)]}")
+        ears=lambda x:x.evaluate("()=>{const s=i=>{const e=document.getElementById(i);return!!e&&e.getClientRects().length>0};return[s('ears')?document.getElementById('ears').innerText.trim():'',s('say')||s('line')&&(()=>{const l=document.getElementById('line');if(!l.matches('.bar'))return false;l.click();const w=s('ct');document.getElementById('cx').click();return w})(),/Team talk|Only your team|Only the quizmaster can hear/.test(document.body.innerText)]}")
         r.add_init_script(HOOK);r.reload();r.wait_for_selector('#next:not([disabled])');r.wait_for_timeout(600)
         r.click('#tjoin:visible, [data-do=tjoin]:visible');r.wait_for_function('()=>CALL.state.on',timeout=30000);press(r);r.wait_for_timeout(500);seen_=lambda i:(r.locator('#'+i).is_visible() or (r.locator('#more summary').click(),r.wait_for_timeout(200),r.locator('#'+i).is_visible())[2])
         there_=lambda:r.evaluate("()=>[CALL.state.team,CALL.state.talk.visit||'',document.getElementById('tteam').hidden,document.getElementById('tvisit').hidden,/Each team can hear only/.test(document.body.innerText)]");none=[False,'',True,True,False]
@@ -130,7 +135,7 @@ def young(b):
             r.evaluate("id=>CALL.talk({visit:id})",ann);r.wait_for_timeout(1200);v=there_();ok(v[:2]==[True,ann] and 'Leave Ann' in r.inner_text('#tvisit'),'with one team, the button says how to leave',v,r.inner_text('#tvisit'));l=[ears(x) for x in three];ok(all(x[0] and x[1] and x[2] for x in l) and 'Only your team' in l[1][0],'and the players are told who hears them',l)
         for _ in range(24):
             if 'for three questions' in r.inner_text('#desk'):break
-            if c.locator(':is(#sheet,#root) input[data-r]:visible').count():f=c.locator(':is(#sheet,#root) input[data-r]:visible').first;f.input_value() or (f.fill('River'),f.press('Enter'))
+            if c.locator(':is(#sheet,#root) input[data-r]:visible').count():writes(c,'River')
             press(r)
         t=r.inner_text('#desk');ok('Nothing from Ann for three questions' in t and 'They’re fine' in t,'somebody who has stopped answering is named',t[:300]);ok(('Ask if they’re all right' in t)!=kids,'without a message to them alone' if kids else 'with a message to ask them',t[:300])
         if not kids:c.evaluate("()=>document.querySelector('#say').click()");c.wait_for_selector('#ct',state='visible');c.click('#cto [data-to=all]');c.fill('#ct','Good luck everybody');c.press('#ct','Enter');r.wait_for_selector('[data-hush="1"]',state='attached',timeout=15000);r.evaluate("()=>document.querySelector('[data-hush=\"1\"]').click()");r.wait_for_timeout(1200);ok('Ask if they’re all right' not in r.inner_text('#desk'),'nor once messages are off for everybody',r.inner_text('#desk')[:300])

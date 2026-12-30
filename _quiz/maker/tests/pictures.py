@@ -50,7 +50,7 @@ def home(b):
     token=call('POST','/api/signin',{'email':who,'code':re.search(r'\b\d{6}\b',m[-1]['text']).group()})[1]['token'];other=newquiz(**{**QUIZ,'title':'The Harbour Supper','theme':'summer','when':int(time.time()*1000)+12*864e5,'rounds':[QUIZ['rounds'][0],{**QUIZ['rounds'][1],'q':[]}]})
     call('POST','/api/me',{'add':[{'code':c,'key':k} for c,k in ((code,key),other)]},token)
     x=page(b,'',1280,800,signed=False);x.evaluate("t=>localStorage.setItem('quiz-who',t)",token);x.goto(B);myquiz(x,'The Lighthouse Quiz');x.wait_for_timeout(300);x.evaluate("()=>{document.querySelector('#who').textContent='robin@example.com'}");shot(x,'home-in',1280,78);x.context.close()
-# No more than two pages are open at once: the controls, and one other
+# No more than two pages are open at once: the controls, and one other. For the picture with My team there is a third
 with sync_playwright() as pw:
     b=engine.launch(pw,args=CAMS)
     if not only or set(only)&set(HOME):home(b)
@@ -90,8 +90,10 @@ with sync_playwright() as pw:
                 h.wait_for_timeout(900)
             raise SystemExit('The quiz didn’t get there')
         mine="()=>{const l=[...document.querySelectorAll('#mya,#mya2')];(l.find(e=>e.offsetParent)||l[1]).click()}"
-        h=open_(f'run.html#{code}-{key}',1280,800);h.evaluate(FACE);h.click('#tjoin:visible, [data-do=tjoin]:visible');until(h,"()=>!document.querySelector('#tmic').hidden");p=open_('#'+code,390,844)
-        p.evaluate(FACE);until(p,"()=>!document.querySelector('#in2').hidden");p.fill('#tname','The Herons');shot(p,'join')
+        h=open_(f'run.html#{code}-{key}',1280,800);h.evaluate(FACE);h.click('#tjoin:visible, [data-do=tjoin]:visible');until(h,"()=>!document.querySelector('#tmic').hidden")
+        # A team is there already when the next one joins, as the page asks about those first
+        x=open_('#'+code,390,844);until(x,"()=>!document.querySelector('#in2').hidden");x.fill('#tname','Table Nine');x.click('#in2');until(x,"()=>document.querySelector('#root').textContent.includes('You’re in')");x.wait_for_timeout(1500);x.context.close();p=open_('#'+code,390,844)
+        p.evaluate(FACE);until(p,"()=>!document.querySelector('#in2').hidden&&!!document.querySelector('#tlist [data-t]')");p.fill('#tname','The Herons');shot(p,'join')
         p.click('#in',force=True);until(p,"()=>document.querySelector('#root').textContent.includes('You’re in')");p.wait_for_timeout(4000);shot(p,'hold');p.context.close()
         t=back_in('Table Nine',960,540);h.evaluate("()=>{document.querySelector('[data-tips]')?.click()}");h.click('#next');until(t,"()=>document.querySelectorAll('.af input').length===4");h.locator('#knock [data-door=leave]').click()
         for i,a in enumerate(('Hydrogen','4','Quicksilver','Air pressure')):t.locator('.af input').nth(i).fill(a);t.locator('.af input').nth(i).press('Enter')
@@ -99,8 +101,10 @@ with sync_playwright() as pw:
         p=back_in('The Herons',390,844);until(p,"()=>document.querySelectorAll('.af input').length===4")
         for i,a in enumerate(('Carbon dioxide','Four','Mercury')):p.locator('.af input').nth(i).fill(a);p.locator('.af input').nth(i).press('Enter')
         p.evaluate("()=>document.activeElement.blur()");until(p,"()=>document.querySelectorAll('.af.ok').length>=3&&document.querySelector('#u-say')?.hidden!==false");shot(p,'boxes');until(h,"()=>/Table Nine/.test(document.querySelector('#who').textContent)");shot(h,'run',1280,78)
+        # Somebody else in the same team, on a phone of her own. The line My team comes with the next question
+        m=open_('#'+code,390,844);m.wait_for_selector('#tname',state='visible');m.wait_for_timeout(700);m.fill('#tname','The Herons');m.evaluate("()=>document.querySelector(document.querySelector('#w2').hidden?'#in':'#w2').click()");m.fill('#sname input','Bet');m.wait_for_timeout(500);m.locator('#sure .solid').click();let_in(m);until(m,"()=>document.querySelector('#join').hidden")
         forward(lambda:p.locator('#root .opts [data-v],#sheet .choose [data-v]').count()>3)
-        p.locator('#root .opts [data-v]:visible,#sheet .choose [data-v]:visible').nth(1).click();shot(p,'choice');p.context.close()
+        p.locator('#root .opts [data-v]:visible,#sheet .choose [data-v]:visible').nth(1).click();until(p,"()=>/My team\\s*Bet/.test(document.querySelector('#line.bar:not([hidden])')?.innerText||'')&&document.querySelector('#u-say')?.hidden!==false");shot(p,'choice');p.context.close();m.context.close()
         tv=open_('#'+code,960,540,tv=True);tv.click('#tvway [data-w=phones]' if tv.locator('#tvway').is_visible() else '#in',force=True);tv.wait_for_timeout(800)
         admit(30);until(tv,"()=>[...document.querySelectorAll('video')].some(v=>v.offsetParent&&v.videoWidth)");until(tv,"()=>document.querySelector('#ears').hidden");tv.keyboard.press('ArrowDown');shot(tv,'tv');tv.context.close()
         p=back_in('The Herons',390,844);forward(lambda:'odd one out' in p.inner_text('#root'));p.wait_for_timeout(9000);p.evaluate(mine);p.wait_for_timeout(600);shot(p,'back');p.click('.bk-x')

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><script>(function () {
 try {
-var w = window, d = document, l = location, n = navigator, V = '1d060b465c', here = /^(localhost|127\.)/.test(l.hostname), page = (/([^\/]*?)(\.html)?$/.exec(l.pathname) || [])[1] || 'index', gone = false, cut = false, blank = 0, had = {};
+var w = window, d = document, l = location, n = navigator, V = '1eb6b0dd97', here = /^(localhost|127\.)/.test(l.hostname), page = (/([^\/]*?)(\.html)?$/.exec(l.pathname) || [])[1] || 'index', gone = false, cut = false, blank = 0, had = {};
 if (page === 'owner' || n.webdriver && !here) return;
 var KINDS = /^(Error|TypeError|ReferenceError|RangeError|SyntaxError|URIError|EvalError|AggregateError|DataCloneError|DataError|EncodingError|HierarchyRequestError|IndexSizeError|InvalidAccessError|InvalidCharacterError|InvalidStateError|NotFoundError|NotSupportedError|OperationError|QuotaExceededError|SecurityError|UnknownError)$/;
 var LOST = /fetch|load failed|network|connection|cancell?ed|offline|internet|timed? ?out|aborted|interrupted|access control|importing a module|dynamically imported/i, REFUSED = /^(AbortError|NotAllowedError|NotReadableError|OverconstrainedError|NetworkError|TimeoutError)$/, THEIRS = /-extension:|webkit\.messageHandlers|_AutofillCallback|__firefox__|zaloJSV2|JavaBridge|Java object is gone|ResizeObserver loop/i;
@@ -56,8 +56,8 @@ addEventListener('load', function () { setInterval(look, 5000); });
 <title>Guide to Quizzes</title>
 <meta name="robots" content="noindex,nofollow"><meta name="description" content="How to play a quiz, and how to make and run one.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="type.css?v=1d060b465c">
-<link rel="stylesheet" href="docs.css?v=1d060b465c">
+<link rel="stylesheet" href="type.css?v=1eb6b0dd97">
+<link rel="stylesheet" href="docs.css?v=1eb6b0dd97">
 </head><body>
 <a class="skip" href="#text">Go to the text</a>
 <header class="top"><a class="home" href="./">Quizzes</a><form id="find" role="search"><label for="q">Search this page</label><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Camera, joker, printing"></form><button type="button" id="toc" aria-expanded="false" aria-controls="contents">Contents</button></header>
@@ -110,11 +110,11 @@ addEventListener('load', function () { setInterval(look, 5000); });
 <h4 id="p-phone">On a phone or tablet</h4>
 <ol>
 <li>Open the link, or point the camera at the square code on the quizmaster’s screen. Or go to griffquiz.com, type the code under <b>Join a quiz</b> and press <b>Join</b>.</li>
-<li>Type a name for your team. If your team is already there, press its name at the foot of the page. If everyone’s playing for themselves, type your own.</li>
+<li>If your team is there already, press its name, and somebody in it presses <b>Yes</b>. If not, type a name for it. If everyone’s playing for themselves, type your own.</li>
 <li>Press <b>Join the quiz</b>. If the quiz has a call, it’s <b>Join with your camera</b> or <b>Join without a camera</b>.</li>
 <li>When it says <b>You’re in!</b> keep the page open and the sound on.</li>
 </ol>
-<figure class="phones"><img src="guide-join.webp" width="390" height="844" alt="The page for joining, with a box for the team’s name and buttons for joining with the camera and without it." loading="lazy"><img src="guide-hold.webp" width="390" height="844" alt="The holding page after joining. It says You’re in, with the quizmaster’s picture and your own below." loading="lazy"><figcaption>Joining, and waiting for the start.</figcaption></figure>
+<figure class="phones"><img src="guide-join.webp" width="390" height="844" alt="The page for joining. A team that is there already comes first, then a box for the name of a new one, and buttons for joining with the camera and without it." loading="lazy"><img src="guide-hold.webp" width="390" height="844" alt="The holding page after joining. It says You’re in, with the quizmaster’s picture and your own below. The line My team is at the bottom." loading="lazy"><figcaption>Joining, and waiting for the start.</figcaption></figure>
 <h4 id="p-laptop">On a computer</h4>
 <p>Join in the same way. Keys <kbd>A</kbd> to <kbd>F</kbd> choose an answer, and the space bar is the buzzer.</p>
 <h4 id="p-telly">On a television</h4>
@@ -131,7 +131,7 @@ addEventListener('load', function () { setInterval(look, 5000); });
 
 <h3 id="p-answer">Answering</h3>
 <p>When you’ve typed an answer, press <b>I’ve finished</b>. <b>In</b> beside it means it counts. If time runs out first, what you’ve typed is kept. <b>?</b> says what to do now.</p>
-<figure class="phones"><img src="guide-boxes.webp" width="390" height="844" alt="Four numbered boxes, three with typed answers. Three are marked In." loading="lazy"><img src="guide-choice.webp" width="390" height="844" alt="A multiple choice question with four buttons. One is chosen." loading="lazy"><img src="guide-order.webp" width="390" height="844" alt="Four animals to put in order. They can be dragged, or moved with the buttons Up and Down." loading="lazy"><figcaption>Three ways to answer.</figcaption></figure>
+<figure class="phones"><img src="guide-boxes.webp" width="390" height="844" alt="Four numbered boxes, three with typed answers. Three are marked In." loading="lazy"><img src="guide-choice.webp" width="390" height="844" alt="A multiple choice question with four buttons. One is chosen. The line under them says My team, and Bet." loading="lazy"><img src="guide-order.webp" width="390" height="844" alt="Four animals to put in order. They can be dragged, or moved with the buttons Up and Down." loading="lazy"><figcaption>Three ways to answer.</figcaption></figure>
 <ul>
 <li><strong>Questions read out.</strong> Type beside the right number. If you can’t hear, press <b>Can’t hear? Ask to see the questions</b>.</li>
 <li><strong>Spelling.</strong> A small slip is still right, unless the round says <b>Spelling counts.</b></li>
@@ -160,10 +160,13 @@ addEventListener('load', function () { setInterval(look, 5000); });
 <h4 id="p-sound">Testing your sound</h4>
 <p>Press <b>Test your sound</b>, under <b>More</b>. If you don’t hear the music and the clip, it says what to try.</p>
 
-<h3 id="p-team">Team talk and messages</h3>
+<h3 id="p-team">Talking to your team</h3>
 <ul>
+<li><b>My team</b> is under your answers when your team is on more than one screen. Press it, type and press <b>Send</b>. Only your team sees it. It turns yellow when one of them writes.</li>
+<li>A team gives one answer, and a message isn’t one. The last answer counts, and <b>My team</b> says who changed it.</li>
+<li><b>Everyone</b>, beside it, writes to the whole quiz. A message that could be somebody’s answer waits until the question has closed. The quizmaster can take it down.</li>
+<li>In a quiz for children, and when messages are off, <b>My team</b> has the names and nobody can write. On paper, or with everyone for themselves, there’s only <b>Messages</b>, to everyone.</li>
 <li><strong>Team talk.</strong> When the quizmaster turns it on, only your team and the quizmaster hear you.</li>
-<li><strong>Messages.</strong> Press <b>Message everyone</b> or <b>Message your team</b>, type and press <b>Send</b>. A message to everyone that could be somebody’s answer waits until the question has closed. The quizmaster can take a message down, and can turn messages off.</li>
 </ul>
 
 <h3 id="p-report">Reporting something</h3>
@@ -421,7 +424,7 @@ addEventListener('load', function () { setInterval(look, 5000); });
 <h4 id="s-more">More settings</h4>
 <div class="scroll"><table class="set"><thead><tr><th>Setting</th><th>What it does</th></tr></thead><tbody>
 <tr><th scope="row"><b>Team talk</b></th><td>While a round can be answered, each team hears only itself and the quizmaster. Not in a quiz for children.</td></tr>
-<tr><th scope="row"><b>Typed messages</b></th><td>Players can write to everyone or to their own team. While the quiz is on, <b class="v">Turn messages off for everybody</b> is under the messages on the controls, and in <b>Messages</b> on your own page when you play.</td></tr>
+<tr><th scope="row"><b>Typed messages</b></th><td>Players can write to everyone or to their own team. Nobody outside a team sees what it writes, and that includes you. To stop both while the quiz is on, untick this, or press <b class="v">Turn messages off for everybody</b>. That’s under <b>Messages</b> on the controls, and in <b>My team</b> or <b>Messages</b> on your own page when you play.</td></tr>
 <tr><th scope="row"><b>When somebody joins late</b></th><td><b>They start with the average</b> of the other teams, or from nought. When you run the quiz, you’re asked.</td></tr>
 <tr><th scope="row"><b>When a team’s own quizmaster runs a round</b></th><td><b>Give the team its average</b> of its other rounds, or <b>No points</b>. If somebody in the team answers, those answers count instead.</td></tr></tbody></table></div>
 
@@ -590,5 +593,5 @@ addEventListener('load', function () { setInterval(look, 5000); });
 </section>
 <p class="foot"><a href="privacy.html">Privacy</a></p>
 </main></div>
-<script src="docs.js?v=1d060b465c"></script>
+<script src="docs.js?v=1eb6b0dd97"></script>
 </body></html>

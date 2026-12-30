@@ -14,7 +14,10 @@ with sync_playwright() as pw:
         c=b.new_context(viewport={'width':390,'height':664},is_mobile=True,has_touch=True);c.set_default_timeout(20000);c.route(re.compile('fonts.g(oogleapis|static)'),font);x=c.new_page();x.on('pageerror',lambda e:ok(False,f'an error in the page: {e}'));x.goto(B+'#'+code);join(x,'Sam');x.wait_for_timeout(800)
         r=page(b,'guide.html',1100,760);r.evaluate("c=>localStorage.setItem('quiz-along-'+c+'-chosen','1')",code);r.goto(B+f'run.html#{code}-{key}');r.wait_for_selector('#next');x.wait_for_selector('#root main',timeout=20000);x.wait_for_timeout(1200);what='a children’s quiz' if young else 'any other quiz'
         for when in('before the start','in a question'):
-            n=x.locator('#say:visible').count();x.locator('#tools').tap();x.wait_for_timeout(300);n+=x.locator('#say2:visible').count();x.locator('#tools').tap();ok((n==0)==young,f'{what}, {when}: '+('no button for messages' if young else 'a button for messages'),n)
+            n=x.locator('#say:visible').count();x.locator('#tools').tap();x.wait_for_timeout(300);n+=x.locator('#say2:visible').count();x.locator('#tools').tap()
+            # The bar with one's team is there without messages too, and then has no box
+            if x.locator('#line.bar').is_visible():x.locator('#line').tap();x.wait_for_timeout(300);n+=x.locator('#ct:visible').count();x.locator('#cx').tap();x.wait_for_timeout(300)
+            ok((n==0)==young,f'{what}, {when}: '+('no button for messages' if young else 'a button for messages'),n)
             if when[0]=='b':
                 for _ in range(6):
                     if 'longest river' in x.inner_text('#root'):break
