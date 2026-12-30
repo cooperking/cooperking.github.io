@@ -20202,8 +20202,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Playful",
     "Energetic",
+    "Playful",
     "Joyful"
    ],
    "claude": [
@@ -21678,7 +21678,7 @@
     "soul",
     "southern soul"
    ],
-   "checkWhy": "Mellow, but the audio sounds livelier than 89% of the songs",
+   "checkWhy": "Mellow, but the audio sounds livelier than 90% of the songs",
    "check": true
   },
   "6kblAEj0T0312fv5QWsXzo": {
@@ -26011,7 +26011,7 @@
       ],
       [
        "Joyful",
-       23
+       22
       ],
       [
        "Romantic",
@@ -26864,7 +26864,7 @@
    "moodMix": [
     [
      "Energetic",
-     52
+     53
     ],
     [
      "Joyful",
@@ -26882,7 +26882,7 @@
      [
       [
        "Energetic",
-       52
+       53
       ],
       [
        "Joyful",
@@ -27119,7 +27119,7 @@
     ],
     [
      "Joyful",
-     37
+     36
     ],
     [
      "Playful",
@@ -27137,7 +27137,7 @@
       ],
       [
        "Joyful",
-       37
+       36
       ],
       [
        "Playful",
@@ -27260,7 +27260,7 @@
     ],
     [
      "Energetic",
-     11
+     12
     ]
    ],
    "moodEvidence": [
@@ -27278,7 +27278,7 @@
       ],
       [
        "Energetic",
-       11
+       12
       ]
      ]
     ]
@@ -27558,7 +27558,7 @@
     ],
     [
      "Energetic",
-     20
+     21
     ],
     [
      "Joyful",
@@ -27576,7 +27576,7 @@
       ],
       [
        "Energetic",
-       20
+       21
       ],
       [
        "Joyful",
@@ -29344,7 +29344,7 @@
    "moodMix": [
     [
      "Energetic",
-     52
+     53
     ],
     [
      "Joyful",
@@ -29362,7 +29362,7 @@
      [
       [
        "Energetic",
-       52
+       53
       ],
       [
        "Joyful",
@@ -30278,7 +30278,7 @@
     ],
     [
      "Energetic",
-     19
+     20
     ],
     [
      "Playful",
@@ -30296,7 +30296,7 @@
       ],
       [
        "Energetic",
-       19
+       20
       ],
       [
        "Playful",
@@ -30790,7 +30790,7 @@
    "moodMix": [
     [
      "Playful",
-     46
+     45
     ],
     [
      "Energetic",
@@ -30808,7 +30808,7 @@
      [
       [
        "Playful",
-       46
+       45
       ],
       [
        "Energetic",
@@ -33834,7 +33834,7 @@
    "moodMix": [
     [
      "Romantic",
-     32
+     33
     ],
     [
      "Mellow",
@@ -33852,7 +33852,7 @@
      [
       [
        "Romantic",
-       32
+       33
       ],
       [
        "Mellow",
@@ -34147,6 +34147,92 @@
     "college rock",
     "experimental rock",
     "geek rock"
+   ],
+   "check": true
+  },
+  "02gdamJgcfDKYV4QDWTT07": {
+   "n": 324,
+   "title": "Let The Radio Play",
+   "artist": "Reverend Baron",
+   "moods": [
+    "Playful",
+    "Joyful"
+   ],
+   "moodMix": [
+    [
+     "Playful",
+     19
+    ],
+    [
+     "Joyful",
+     16
+    ],
+    [
+     "Mellow",
+     14
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Playful",
+       19
+      ],
+      [
+       "Joyful",
+       16
+      ],
+      [
+       "Mellow",
+       14
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Playful",
+    "Joyful",
+    "Mellow"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Surf",
+    "Doo Wop",
+    "Garage Rock"
+   ],
+   "genres": [
+    "Rock"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Rock",
+     81
+    ],
+    [
+     "Pop",
+     19
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Rock",
+       81
+      ],
+      [
+       "Pop",
+       19
+      ]
+     ]
+    ]
    ],
    "check": true
   }
