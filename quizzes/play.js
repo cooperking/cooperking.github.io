@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='1eb6b0dd97'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='45338f292b'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('1eb6b0dd97'));
+if(q===l.search)l.replace(to('45338f292b'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -21,7 +21,7 @@ let U=null,F=null,D=null,A=null,W=null,R=null,P=null;
 // The teams that were there when the page that asks for one opened, once the service has said which there are
 let atOpen=null,toldTeams=false;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=1eb6b0dd97';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=45338f292b';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -1401,15 +1401,38 @@ function barOn(){
 }
 // Nothing gets smaller for it: with a question that has a picture, a clip or a drawing of its own, with a list of a whole round on a wide screen, whose words are made to fit, and wherever more would have to be scrolled for than without it, the bar gives way to its button at the foot, until something else is on the screen
 function givesWay(){
-  const R=$('root'),q=R.querySelector('.q'),b=$('line'),c=document.body.classList,k=[frame?.rid,frame?.i,frame?.k,!!frame?.ans,innerWidth,innerHeight,$('sheet').hidden,c.contains('gal'),$('faces').children.length,!!$('hold')&&TV&&!!$('scb').offsetWidth,c.contains('wanted'),c.contains('invite')].join();if(k===gave.k||c.contains('kb')||c.contains('ctl'))return gave.on;
-  const need=()=>{if(frame?.k==='board')ladder();if($('hold'))return document.body.scrollHeight;const s=$('scores'),l=$('lead');return[R,R.firstElementChild,q,$('sheet'),l].reduce((n,e)=>n+(e?Math.max(0,e.scrollHeight-e.clientHeight):0),0)+(s?.classList.contains('few')?1e3:0)+(s?.classList.contains('bare')?1e3:0)};
+  const R=$('root'),q=R.querySelector('.q'),c=document.body.classList,k=[frame?.rid,frame?.i,frame?.k,!!frame?.ans,innerWidth,innerHeight,$('sheet').hidden,c.contains('gal'),$('faces').children.length,!!$('hold')&&TV&&!!$('scb').offsetWidth,c.contains('wanted'),c.contains('invite')].join();if(k===gave.k||c.contains('kb')||c.contains('ctl'))return gave.on;
   gave={k,on:!!q?.matches('.pic,.bonus,.kind')||c.contains('kinded')||c.contains('draws')||!!R.querySelector('.recap')&&(TV||innerWidth>=700&&innerWidth>innerHeight)};if(gave.on||$('hold')&&!TV)return gave.on;
+  // In a call it is looked at a moment later, when the pictures have their places
+  if(c.contains('cams')){barFits();return false}
+  $('line').hidden=false;return gave.on=noRoom();
+}
+// Whether something has to be scrolled for with the bar there, read from how the screen stands. The bar isn't put away and back to compare: each time the pictures of a call would be laid out at two sizes in one go, and Safari's engine can fall over it. Where there would be too little room without the bar as well, it gives way too
+function noRoom(){
+  const R=$('root');if($('hold'))return document.body.scrollHeight>innerHeight+2;if(frame?.k==='board')ladder();const s=$('scores');if(s?.matches('.few,.bare'))return true;
+  // A page that can't be scrolled itself isn't asked: what comes in from beyond its edge, with a title or the scores, counts there as if it had to be scrolled for. What a question lacks its own part says
+  const m=R.firstElementChild,q=R.querySelector('.q');if(q?.matches('.spill'))return true;
+  // Nor are the boxes for a long list, where they have all the height that they may have: the bar takes nothing from them
+  const e=$('sheet'),most=getComputedStyle(e).maxHeight,full=/px$/.test(most)&&e.clientHeight>=parseFloat(most)-2;
   // Words that are still sliding in take more room than they will: each is put at its end while this looks, and back again
-  const l=(R.getAnimations?.({subtree:true})||[]).filter(a=>isFinite(a.effect?.getComputedTiming().endTime)).map(a=>[a,a.currentTime]);for(const[a]of l)a.currentTime=a.effect.getComputedTiming().endTime;
-  const was=b.hidden;try{b.hidden=true;const without=need();b.hidden=false;gave.on=need()>without+2}finally{b.hidden=was;for(const[a,at]of l)a.currentTime=at}return gave.on;
+  const l=(R.getAnimations?.({subtree:true})||[]).filter(a=>isFinite(a.effect?.getComputedTiming().endTime)).map(a=>[a,a.currentTime]);
+  try{
+    for(const[a]of l)a.currentTime=a.effect.getComputedTiming().endTime;
+    // A title says it by its place, and one with rules by what it would scroll
+    const T=R.querySelector('.title.ruled');if(T&&T.scrollHeight>T.clientHeight+2)return true;
+    const w=R.querySelector('.title>div')?.getBoundingClientRect(),r=R.getBoundingClientRect();if(w&&(w.bottom>r.bottom+2||w.top<r.top-2))return true;
+    return[R,/hidden|clip/.test(m&&getComputedStyle(m).overflowY)?null:m,q,full?null:e,$('lead')].reduce((n,e)=>n+(e?Math.max(0,e.scrollHeight-e.clientHeight):0),0)>2;
+  }finally{for(const[a,at]of l)a.currentTime=at}
 }
 // Looked at again when the screen itself or the pictures of a call have changed their size, as they find their places a little later than the words. A bar that has given way isn't brought back by it
-function barFits(){if(!joined||!barOn())return;const was=gave.on;if(!was)gave.k='';if(givesWay()!==was)chatButton()}
+// Never while the sizes are being told, only once they have stood still, once for each size on each screen, and twelve times for a screen at the most: so a size that goes to and fro can't keep it busy
+let fitT=0,fitFor='',fitSeen=new Set();
+function barFits(){clearTimeout(fitT);fitT=setTimeout(()=>{
+  const c=document.body.classList;if(!joined||!barOn()||c.contains('kb')||c.contains('ctl'))return;const was=gave.on,way=givesWay();if(way!==was)return chatButton();if(way){$('line').hidden=true;return}
+  const R=$('root'),f=$('faces'),on=[frame?.rid,frame?.i,frame?.k,!!frame?.ans,c.contains('wanted')].join(),size=[R.clientWidth,R.clientHeight,f.offsetWidth,f.offsetHeight,$('strip').offsetHeight].join();
+  // A size without room isn't kept: when the bar has come back meanwhile, it is looked at again
+  if(on!==fitFor){fitFor=on;fitSeen=new Set()}if(fitSeen.has(size)||fitSeen.size>11)return;fitSeen.add(size);if(noRoom()){fitSeen.delete(size);gave.on=true;chatButton()}
+},120)}
 function teamBar(){
   const b=$('line'),on=barOn();document.body.classList.toggle('myteam',on);if(!on){if(b.matches('.bar')){b.className='';b.hidden=true}return false}
   const n=unseen.team.length,m=lately_?.m,o=mateList(),kb=document.body.classList.contains('kb'),fresh_=m?.to==='team'||!m&&!lately_&&n>0;
@@ -1480,8 +1503,9 @@ function chatShow(on){
     if(passing&&$('u-say')?.textContent===passing)$('u-say').hidden=true;c.hidden=false;document.body.classList.toggle('talks',true);sawSide();$('cn').textContent='';chatTop();chatList();c.querySelector('ol').scrollTop=1e6;
     if(!c.querySelector('form').hidden)$('ct').focus();else $('cx').focus();
   }else{
+    // Safari gives a button that is pressed no cursor, and takes it from the box: so whoever came from an answer goes back to it wherever the cursor is
     const had=c.contains(document.activeElement);c.hidden=true;document.body.classList.remove('talks');const b=cameFrom&&!TV&&document.querySelector(`:is(#sheet,#root) input[data-r="${CSS.escape(cameFrom[0])}"][data-q="${cameFrom[1]}"]`);cameFrom=null;
-    if(had&&b?.offsetParent&&!b.disabled)b.focus();else if(had||usesKeys)($('line').matches('.bar:not([hidden])')?$('line'):$('say')).focus();
+    if(b?.offsetParent&&!b.disabled)b.focus();else if(had||usesKeys)($('line').matches('.bar:not([hidden])')?$('line'):$('say')).focus();
   }
   for(const i of['say','line'])$(i).setAttribute('aria-expanded',on);chatButton();
 }
@@ -1735,7 +1759,7 @@ function step(k){
     const on=k==='ArrowDown'&&best&&at.closest('.bk-a')&&!best.closest('.bk-a')&&at.closest('.card_')?.querySelector('.bk-b .solid');if(on&&c.includes(on))best=on;
     if(best){best.focus();best.scrollIntoView({block:'nearest'});QZ.sight(best);return}
   }
-  if(v){const box=[$('howdo').querySelector('.hd'),$('sc'),$('cs'),$('ms'),...document.querySelectorAll('.recap'),$('lead')].find(e=>e&&seen(e)&&e.scrollHeight>e.clientHeight+4);box?.scrollBy({top:s*box.clientHeight*.6,behavior:'smooth'})}
+  if(v){const box=[$('howdo').querySelector('.hd'),$('sc'),$('cs'),$('ms'),...document.querySelectorAll('.recap,.ruled'),$('lead')].find(e=>e&&seen(e)&&e.scrollHeight>e.clientHeight+4);box?.scrollBy({top:s*box.clientHeight*.6,behavior:'smooth'})}
 }
 addEventListener('keydown',e=>{
   if(preview||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='SELECT')return;

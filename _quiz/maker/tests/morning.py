@@ -74,6 +74,10 @@ with sync_playwright() as pw:
             for c in x.locator('.choose[data-r^=rnd]:visible').all():
                 w=SAID[n][c.get_attribute('data-r')][int(c.get_attribute('data-q'))]
                 if w and not c.locator('[aria-pressed=true]').count():c.locator(f'[data-v="{w}"]').click()
+        # Whoever goes on before the last answer has arrived gets the page of all the questions first, and rightly
+        for n,x in P.items():
+            try:x.wait_for_function("()=>[...document.querySelectorAll(':is(#root,#sheet) :is(.af input[data-r^=rnd],.choose[data-r^=rnd])')].filter(e=>e.offsetHeight).every(e=>!['go','no','wait'].includes((e.matches('.choose')?e:e.parentNode).querySelector('i')?.dataset.c))",timeout=8000)
+            except Exception:print('   an answer of',n,'isn’t in after eight seconds',flush=True)
         fay.wait_for_timeout(450)
     def on():fay.click('#next');fay.wait_for_timeout(650);seen.append((fay.evaluate(NOW),fay.locator('#pips [aria-current]').inner_text() if fay.locator('#pips [aria-current]').count() else ''))
     for _ in range(50):

@@ -1,9 +1,9 @@
 # My team: a bar under the answers with who is in the team and what they have just said, and one panel behind it to write to them, or to everyone. On phones of three sizes, with a call and without, on a laptop and on a television with its remote
 # What matters most: with a question open, one press on the bar, then type and Send, and nothing of it reaches anybody outside the team
-# python3 maker/tests/myteam.py [360x640 … four refused reported stays change answer joins kinds picture laptop telly]. SHOTS: where to put pictures
+# python3 maker/tests/myteam.py [360x640 … four refused safari reported stays screens rules change answer joins kinds picture laptop often telly]. SHOTS: where to put pictures
 import io,json,os,re,sys,urllib.request as U;sys.path.insert(0,os.environ.get('QUIZ_KIT') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))));sys.path.insert(1,os.path.dirname(os.path.abspath(__file__)))
 from kit import *
-import engine
+import engine,mates
 from houses import house,at as door
 from keyboard import KEYS
 from mates import finger
@@ -104,6 +104,11 @@ def refused(b):
     else:ok(True,s+'the message itself was quicker')
     finger(a,'#cx');finger(d,'#line' if d.locator('#line').is_visible() else '#say') if not d.evaluate(PANEL) else None
     for x in(c,a,d):x.context.close()
+def safari(b):
+    "Safari gives a button that is pressed no cursor, and takes it from the box it was in"
+    s='as Safari presses: ';code,key,c=quiz(b);a=come(b,code,390,844,'Ann','The Smiths');d=come(b,code,390,844,'Bet','The Smiths',asked=a);on(c,a,'Peru');a.evaluate("()=>addEventListener('mousedown',e=>{if(e.target.closest('button')&&!e.defaultPrevented){e.preventDefault();document.activeElement?.blur()}})")
+    a.locator(BOX).first.tap();a.wait_for_timeout(700);a.keyboard.type('Lim');opens(d);send(d,'Is it Lima?');a.wait_for_timeout(500);finger(a,'#tmsg');a.wait_for_timeout(500);send(a,'Yes');ok(a.evaluate("()=>document.activeElement.id==='ct'"),s+'after Send the cursor is in the box for the next one');finger(a,'#cx');a.wait_for_timeout(600);v=a.evaluate("()=>[document.activeElement.tagName,document.activeElement.value]");ok(v==['INPUT','Lim'],s+'Close goes back to the answer, with what was typed',v)
+    for x in(c,a,d):x.context.close()
 def reported(b):
     "What somebody has reported from More, without opening the messages, is gone from the bar at once, and from over the keyboard, and a name with it"
     s='reported: ';code,key,c=quiz(b);a=come(b,code,390,844,'Ann','The Smiths');d=come(b,code,390,844,'Bet','The Smiths',asked=a);on(c,a,'Peru');opens(d);send(d,'You are a banana');until(a,BAR,s+'the message is in the bar',arg='You are a banana');LINE="()=>document.getElementById('line').innerText.replace(/\\s+/g,' ')"
@@ -113,12 +118,36 @@ def reported(b):
     a.locator(BOX).first.tap();a.wait_for_timeout(700);v=a.evaluate("()=>document.getElementById('tmsg')?.offsetHeight?document.getElementById('tmsg').innerText:''");ok('banana' not in v,s+'and don’t come back over the keyboard',v);a.evaluate('__away()');a.wait_for_timeout(600)
     report('The name “Bet”');v=a.evaluate(LINE);ok('Bet' not in v and 'A player' in v,s+'a name that was reported isn’t in the bar',v);finger(a,'#report [data-close]');a.wait_for_timeout(300);opens(a);a.evaluate('__away()');a.wait_for_timeout(600);v=a.inner_text('#chat');ok('Bet' not in v and 'banana' not in v and 'A player' in v,s+'nor in the panel',v)
     for x in(c,a,d):x.context.close()
+def screens(b):
+    "Where there is nothing to scroll for the bar is on every screen of a quiz, and doesn't go away and come back at a title or at the scores. A children's quiz has it too, with no button in its place"
+    for w,cams,k in((390,False,{}),(360,engine.has(b,'several'),{'young':True})):
+        s=f"every screen, {w} wide{', in a call' if cams else ''}{', a children’s quiz' if k else ''}: ";code,key,c=quiz(b,cams,rounds=[R('rnd00001','Out and about',1,[('Capital of Peru?','Lima'),('Capital of Wales?','Cardiff')],show='each'),R('rnd00002','Things to know',2,[(f'What is number {n} in the list?',f'Thing {n}') for n in range(1,11)],show='all')],**k);a=come(b,code,w,640 if w==360 else 844,'Ann','The Smiths',cams);d=come(b,code,390,844,'Bet','The Smiths',cams,a);seen=[];bad_=[]
+        for _ in range(14):
+            for ms in(150,1100):
+                a.wait_for_timeout(ms);v=a.evaluate("()=>[document.getElementById('root').innerText.replace(/\\s+/g,' ').slice(0,34),!!document.getElementById('line').offsetHeight,!!document.getElementById('say').offsetHeight]");seen.append(v[0]);v[1:]==[True,False] or bad_.append([ms,*v])
+            c.click('#next');c.wait_for_timeout(250)
+            if c.locator('#dlg[open]').count():c.locator('#dlg button').last.click()
+        ok(not bad_,s+'the bar is there',bad_);ok(any('Round 2' in t for t in seen) and any('Scores' in t for t in seen),s+'a title and the scores among them',sorted(set(seen)))
+        for x in(c,a,d):x.context.close()
 def stays(b):
     "While a question is open the bar neither comes nor goes by itself"
     s='the bar stays: ';code,key,c=quiz(b);a=come(b,code,390,844,'Ann','The Smiths');d=come(b,code,390,844,'Bet','The Smiths',asked=a);on(c,a,'Peru');Y="()=>{const r=e=>{const b=document.querySelector(e)?.getBoundingClientRect();return b?Math.round(b.top):0};return[r('#root h2'),r('#sheet input[data-r]'),document.getElementById('line').hidden]}";was=a.evaluate(Y);ok(not was[2],s+'it is there',was)
     a.tell({'mates':{'l':[],'none':0}});a.wait_for_timeout(500);now=a.evaluate(Y);ok(now==was,s+'a phone that goes to sleep moves nothing',was,now);a.tell({'mates':{'l':['Bet'],'none':0}});on(c,a,'Wales');a.tell({'mates':{'l':[],'none':0}});on(c,a,'nearest the sun');was=a.evaluate(Y);ok(was[2],s+'on the next screen it has gone',was);a.tell({'mates':{'l':['Bet'],'none':0}});a.wait_for_timeout(500);now=a.evaluate(Y);ok(now==was,s+'one that wakes moves nothing either',was,now)
     opens(d);send(d,'I am back');until(a,BAR,s+'and it comes with their first message',arg='I am back')
     for x in(c,a,d):x.context.close()
+def rules(b):
+    "A round's rules are all in sight on its title, in a call too, where the pictures leave them the room. Nothing else about a title changes"
+    ALL={'secs':30,'speed':True,'stake':True,'out':True,'now':True,'again':True,'pts':2};SEE="""()=>{const R=document.getElementById('root').getBoundingClientRect(),T=document.querySelector('#root .title'),t=T.getBoundingClientRect(),top=Math.max(R.top,t.top)-1,end=Math.min(R.bottom,t.bottom)+1,l=[...T.querySelectorAll('.r,h2,.rules li')].map(e=>[e.innerText.slice(0,22),e.getBoundingClientRect(),parseFloat(getComputedStyle(e).fontSize)]),f=document.getElementById('faces').getBoundingClientRect(),d=T.querySelector('.disc').getBoundingClientRect(),h=l[0][1];
+    return{cut:l.filter(([,r])=>r.top<top||r.bottom>end).map(x=>x[0]),least:Math.min(...l.slice(2).map(x=>x[2])),n:l.length,faces:Math.round(f.height),root:Math.round(R.height),scroll:T.scrollHeight-T.clientHeight,over:d.height>0&&d.width>0&&d.bottom>h.top+1&&d.left<h.left+40}}"""
+    for tv,w,h,cams in((False,360,640,True),(False,375,553,True),(False,390,844,True),(True,960,540,True),(False,360,640,False),(False,390,844,False),(True,960,540,False)):
+        if cams and not engine.has(b,'calls'):continue
+        s=f"a title with every rule, {w} by {h}{', a television' if tv else ''}{', in a call' if cams else ''}: ";code,key,c=quiz(b,cams,rounds=[{**R('rnd00001','Out and about',1,[('Capital of Peru?','Lima'),('Capital of Wales?','Cardiff')],show='each'),'rules':ALL}])
+        if tv:a=page(b,'#'+code,w,h,tv=True,signed=False);a.wait_for_selector('#tvway',state='visible');a.wait_for_timeout(500);a.locator('[data-w=here]').click();a.wait_for_selector('#tkeys');join(a,'The Smiths',cams);a.wait_for_timeout(1500)
+        else:a=come(b,code,w,h,'Ann','The Smiths',cams)
+        d=page(b,'#'+code,390,844,signed=False);d.wait_for_selector('#tname');mates.join(d,'The Smiths',cams);a.wait_for_timeout(1200);c.click('#next');a.wait_for_function("()=>document.querySelectorAll('#root .rules li').length>4");a.wait_for_timeout(1500);v=a.evaluate(SEE);shot(a,f"rules-{'tv' if tv else w}-{'call' if cams else 'none'}");(tv or w,cams) in((360,True),(390,True),(390,False)) and ok(a.locator('#line').is_visible(),s+'and the bar with them');ok(not v['cut'] and v['scroll']<3 and v['n']>6,s+'all of them are in sight',v);ok(v['least']>=(22 if tv else 17),s+'in letters as large as elsewhere',v['least']);ok(not v['over'],s+'and the title’s own picture lies over none',v);cams and ok(v['faces']>=60,s+'with the pictures still there',v['faces'])
+        # Letters are a little larger on some televisions and computers. The page looks at its sizes again when the screen's own changes
+        a.add_style_tag(content='#root .title>div:first-child{zoom:1.06}');a.set_viewport_size({'width':w,'height':h-2});a.wait_for_timeout(1200);v=a.evaluate(SEE);print('     larger letters:',v,flush=True);shot(a,f"rules-{'tv' if tv else w}-{'call' if cams else 'none'}-larger");ok(not v['cut'] and v['scroll']<3,s+'and with letters 6% larger',v)
+        for x in(c,a,d):x.context.close()
 def change(b):
     "Who has changed an answer that was in"
     s='an answer changed: ';code,key,c=quiz(b);a=come(b,code,390,844,'Ann','The Smiths');d=come(b,code,390,844,'Bet','The Smiths',asked=a);e=come(b,code,390,844,'','The Smiths',asked=a);r=come(b,code,390,844,'Rob','The Reds');on(c,a,'Peru');puts(a,'Lima');t=d.evaluate("()=>document.getElementById('line').innerText");ok('changed' not in t,s+'the first one says nothing',t)
@@ -184,6 +213,19 @@ def laptop(b):
         u=a.evaluate("()=>{const p=document.getElementById('chat').getBoundingClientRect();return[...document.querySelectorAll('#root .q h2,#sheet input[data-r]')].filter(e=>e.offsetHeight&&e.getBoundingClientRect().right>p.left+1).map(e=>e.outerHTML.slice(0,80))}");ok(not u,s+'the panel lies over neither the question nor the answer',u);shot(a,f"laptop-{'call' if cams else 'none'}")
         a.keyboard.type('Oh yes');a.keyboard.press('Enter');until(d,SAID,s+'Enter sends',arg='Oh yes');a.locator(BOX).first.click();a.keyboard.type('Lima');a.keyboard.press('Enter');until(a,"()=>/Lima/.test(document.getElementById('cq').innerText)",s+'the panel stays open, and its line has the answer that was given');a.locator('#ct').click();a.keyboard.press('Escape');a.wait_for_timeout(300);ok(not a.evaluate(PANEL),s+'Escape closes it')
         for x in(c,a,d):x.context.close()
+def often(b):
+    "How often the page measures whether the bar has room, in a call: seldom by itself, and not again and again when the pictures' sizes go to and fro"
+    if not engine.has(b,'several'):return
+    s='measuring in a call: ';LONG='What is the capital city of Wales, where the river Taff comes down from the hills, '+'goes past a castle and a park and a market and a bridge and a stadium, '*9+'and runs to the sea?';code,key,c=quiz(b,True,rounds=[R('rnd00001','Out and about',1,[('Capital of Peru?','Lima'),(LONG,'Cardiff')],show='each')]);a=come(b,code,360,640,'Ann','The Smiths',True);d=come(b,code,390,844,'Bet','The Smiths',True,a);e=come(b,code,390,844,'','The Smiths',True,a);r=come(b,code,390,844,'Rob','The Reds',True)
+    # How often the bar goes or comes: each time the pictures of the call are laid out again, and Safari's engine can fall over two sizes in one go
+    COUNT="()=>{const l=document.getElementById('line'),d=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'hidden');window.SETS=0;Object.defineProperty(l,'hidden',{configurable:true,get(){return d.get.call(this)},set(v){if(!!v!==d.get.call(this))SETS++;d.set.call(this,v)}})}"
+    a.evaluate(COUNT);on(c,a,'Peru');a.wait_for_timeout(10000);n=a.evaluate('SETS');ok(n<3,s+'the bar comes or goes twice at the most in the first ten seconds of a question',n);print('     the bar was put away or back',n,'times',flush=True);h=a.evaluate("()=>document.getElementById('root').clientHeight")
+    a.evaluate("()=>new Promise(y=>{SETS=0;let n=0;const f=document.getElementById('faces'),t=setInterval(()=>{f.style.marginBottom=n%2?'':'24px';if(++n>39){clearInterval(t);f.style.marginBottom='';setTimeout(y,900)}},200)})");n=a.evaluate('SETS');ok(n<3,s+'nor again and again when a size goes to and fro forty times',n);print('     then',n,'times',flush=True)
+    a.wait_for_timeout(1200);a.evaluate('SETS=0');a.wait_for_timeout(5000);n=a.evaluate('SETS');ok(n==0,s+'and it comes to rest',n);ok(abs(a.evaluate("()=>document.getElementById('root').clientHeight")-h)<3 and a.locator('#line').is_visible(),s+'with the bar and the question as they were')
+    # Where there is no room it gives way, and again after others have come and gone, at a size that it has seen
+    on(c,a,'runs to the sea');a.wait_for_timeout(1500);GONE="()=>document.getElementById('line').hidden";ok(a.evaluate(GONE),s+'a long question on the smallest phone: the bar gives way')
+    a.evaluate("()=>new Promise(y=>{const f=document.getElementById('faces'),e=document.createElement('i'),k=()=>{f.style.marginBottom=f.style.marginBottom?'':'1px'};e.style.display='none';f.append(e);k();setTimeout(()=>{e.remove();k();setTimeout(y,900)},700)})");ok(a.evaluate(GONE),s+'and again after somebody has come and gone')
+    for x in(c,a,d,e,r):x.context.close()
 def telly(b):
     for cams in(False,True):
         s=f"a television, {'in a call' if cams else 'without a call'}: ";code,key,c=quiz(b,cams)
@@ -205,11 +247,11 @@ def telly(b):
         none({'the television':w},s+'one that only shows the quiz never has a team’s messages','Is it Lima perhaps');ok(not w.locator('#line').is_visible(),s+'and has no bar')
         for x in(c,t,d,w,h):x.context.close()
 if __name__=='__main__':
-    want=sys.argv[1:] or ['360x640','375x553','390x844','four','refused','reported','stays','change','answer','joins','kinds','picture','laptop','telly']
+    want=sys.argv[1:] or ['360x640','375x553','390x844','four','refused','safari','reported','stays','screens','rules','change','answer','joins','kinds','picture','laptop','often','telly']
     with sync_playwright() as pw:
         b=engine.launch(pw,args=CAMS)
         for n in want:
-            for f,l in([(walk,[*map(int,n.split('x')),k]) for k in(True,False)] if 'x' in n else [({'four':four,'refused':refused,'reported':reported,'stays':stays,'change':change,'answer':answer,'joins':joins,'kinds':kinds,'picture':picture,'laptop':laptop,'telly':telly}[n],[])]):
+            for f,l in([(walk,[*map(int,n.split('x')),k]) for k in(True,False)] if 'x' in n else [({'four':four,'refused':refused,'safari':safari,'reported':reported,'stays':stays,'screens':screens,'rules':rules,'change':change,'answer':answer,'joins':joins,'kinds':kinds,'picture':picture,'laptop':laptop,'often':often,'telly':telly}[n],[])]):
                 try:f(b,*l)
                 except Exception as e:ok(False,f'{f.__name__} {l} stopped',str(e)[:400],'line',e.__traceback__.tb_next and e.__traceback__.tb_next.tb_lineno)
                 for x in engine.contexts(b):x.close()

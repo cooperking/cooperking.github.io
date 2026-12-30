@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><script>(function () {
 try {
-var w = window, d = document, l = location, n = navigator, V = '1eb6b0dd97', here = /^(localhost|127\.)/.test(l.hostname), page = (/([^\/]*?)(\.html)?$/.exec(l.pathname) || [])[1] || 'index', gone = false, cut = false, blank = 0, had = {};
+var w = window, d = document, l = location, n = navigator, V = '45338f292b', here = /^(localhost|127\.)/.test(l.hostname), page = (/([^\/]*?)(\.html)?$/.exec(l.pathname) || [])[1] || 'index', gone = false, cut = false, blank = 0, had = {};
 if (page === 'owner' || n.webdriver && !here) return;
 var KINDS = /^(Error|TypeError|ReferenceError|RangeError|SyntaxError|URIError|EvalError|AggregateError|DataCloneError|DataError|EncodingError|HierarchyRequestError|IndexSizeError|InvalidAccessError|InvalidCharacterError|InvalidStateError|NotFoundError|NotSupportedError|OperationError|QuotaExceededError|SecurityError|UnknownError)$/;
 var LOST = /fetch|load failed|network|connection|cancell?ed|offline|internet|timed? ?out|aborted|interrupted|access control|importing a module|dynamically imported/i, REFUSED = /^(AbortError|NotAllowedError|NotReadableError|OverconstrainedError|NetworkError|TimeoutError)$/, THEIRS = /-extension:|webkit\.messageHandlers|_AutofillCallback|__firefox__|zaloJSV2|JavaBridge|Java object is gone|ResizeObserver loop/i;
@@ -56,8 +56,8 @@ addEventListener('load', function () { setInterval(look, 5000); });
 <title>Quizzes: technical manual</title>
 <meta name="robots" content="noindex,nofollow"><meta name="description" content="How the quiz app is put together, for whoever looks after it, changes it or hosts a copy.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="type.css?v=1eb6b0dd97">
-<link rel="stylesheet" href="docs.css?v=1eb6b0dd97">
+<link rel="stylesheet" href="type.css?v=45338f292b">
+<link rel="stylesheet" href="docs.css?v=45338f292b">
 </head><body>
 <a class="skip" href="#text">Go to the text</a>
 <header class="top"><a class="home" href="./">Quizzes</a><form id="find" role="search"><label for="q">Search this page</label><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="stake, frame, REALTIME"></form><button type="button" id="toc" aria-expanded="false" aria-controls="contents">Contents</button></header>
@@ -194,7 +194,7 @@ Each line of an answer is <code>[number, message]</code>, <code>0</code> for a s
 <pre><code>python3 _quiz/maker/build.py               writes quizzes/ and grifflix/quizzes/
 python3 _quiz/maker/build.py --new DIR     the same version for griffquiz.com, as the assets of the Worker in move/
 python3 _quiz/maker/build.py --dev DIR     the first into DIR, talking to localhost:$DEV_API (8788)</code></pre>
-<p>It copies every file in <code>site/</code>, puts a hash of them all where <code>1eb6b0dd97</code> is, writes <code>library-all.json</code>, and makes <code>quiz.beside.css</code> and <code>show.beside.css</code>, with viewport units changed to container units. A new page or script needs nothing but its file. Folders inside <code>site/</code> aren’t supported.</p>
+<p>It copies every file in <code>site/</code>, puts a hash of them all where <code>45338f292b</code> is, writes <code>library-all.json</code>, and makes <code>quiz.beside.css</code> and <code>show.beside.css</code>, with viewport units changed to container units. A new page or script needs nothing but its file. Folders inside <code>site/</code> aren’t supported.</p>
 <p>There are two addresses and one service. <code>where.json</code> has both, the name at each, and whether the old one sends people to the new one. What a device remembers goes with it, closed with a key that only its own browser has (<code>move/first.js</code>, <code>move/carry.js</code>). The old address keeps its full pages: the Fire TV app and networks that refuse a new name use them. <code>README.md</code> has the whole of it, under Two addresses.</p>
 <h4 id="host">A copy of your own</h4>
 <ol><li>Put the pages on any static host, over HTTPS. Cameras need it.</li><li>In <code>where.json</code>, <code>screens.js</code> and <code>join.js</code> change the addresses. In <code>worker.js</code> change <code>PAGE</code>, the addresses that invitations may point to.</li><li>Choose a password and an owner’s key, and put their hashes in <code>FIRST</code> and <code>OWNER</code> in <code>worker.js</code>. The commands are below.</li><li>In <code>worker/</code> run <code>npx wrangler deploy</code>. It needs a Cloudflare account with Workers and Durable Objects with SQLite storage.</li><li>Set <code>REALTIME_APP_ID</code> and <code>REALTIME_APP_SECRET</code> with <code>npx wrangler secret put</code>, from a Cloudflare Realtime app, for the call.</li><li>Set your domain up under Email Sending in the Cloudflare dashboard, and put your address in <code>worker/wrangler.toml</code> and <code>worker/mail.js</code>. Without it nobody can sign in by email, and links and the password still work.</li></ol>
@@ -255,5 +255,5 @@ both:&#x27;Write down both answers.&#x27;,</code></pre>
 </section>
 <p class="foot"><a href="privacy.html">Privacy</a></p>
 </main></div>
-<script src="docs.js?v=1eb6b0dd97"></script>
+<script src="docs.js?v=45338f292b"></script>
 </body></html>
