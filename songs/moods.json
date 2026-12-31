@@ -505,8 +505,8 @@
    ],
    "moodFrom": "Claude",
    "sound": [
-    "Romantic",
     "Bittersweet",
+    "Romantic",
     "Melancholy"
    ],
    "claude": [
@@ -18458,8 +18458,8 @@
    ],
    "moodFrom": "Claude (researched)",
    "sound": [
-    "Romantic",
     "Dreamy",
+    "Romantic",
     "Mellow"
    ],
    "claude": [
@@ -22015,7 +22015,7 @@
    "sound": [
     "Joyful",
     "Playful",
-    "Romantic"
+    "Energetic"
    ],
    "claude": [
     "Romantic",
@@ -26011,7 +26011,7 @@
       ],
       [
        "Joyful",
-       22
+       23
       ],
       [
        "Romantic",
@@ -26382,7 +26382,7 @@
    "moodMix": [
     [
      "Romantic",
-     23
+     22
     ],
     [
      "Energetic",
@@ -26400,7 +26400,7 @@
      [
       [
        "Romantic",
-       23
+       22
       ],
       [
        "Energetic",
@@ -28867,7 +28867,7 @@
     ],
     [
      "Dark",
-     24
+     25
     ],
     [
      "Bittersweet",
@@ -28885,7 +28885,7 @@
       ],
       [
        "Dark",
-       24
+       25
       ],
       [
        "Bittersweet",
@@ -30021,7 +30021,7 @@
     ],
     [
      "Romantic",
-     12
+     11
     ],
     [
      "Uplifting",
@@ -30039,7 +30039,7 @@
       ],
       [
        "Romantic",
-       12
+       11
       ],
       [
        "Uplifting",
@@ -30790,11 +30790,11 @@
    "moodMix": [
     [
      "Playful",
-     45
+     46
     ],
     [
      "Energetic",
-     25
+     26
     ],
     [
      "Joyful",
@@ -30808,11 +30808,11 @@
      [
       [
        "Playful",
-       45
+       46
       ],
       [
        "Energetic",
-       25
+       26
       ],
       [
        "Joyful",
@@ -31459,7 +31459,7 @@
    "moodMix": [
     [
      "Romantic",
-     29
+     28
     ],
     [
      "Joyful",
@@ -31477,7 +31477,7 @@
      [
       [
        "Romantic",
-       29
+       28
       ],
       [
        "Joyful",
@@ -31584,7 +31584,7 @@
     ],
     [
      "Mellow",
-     13
+     12
     ],
     [
      "Playful",
@@ -31602,7 +31602,7 @@
       ],
       [
        "Mellow",
-       13
+       12
       ],
       [
        "Playful",
@@ -32588,7 +32588,7 @@
     ],
     [
      "Romantic",
-     25
+     24
     ]
    ],
    "moodEvidence": [
@@ -32606,7 +32606,7 @@
       ],
       [
        "Romantic",
-       25
+       24
       ]
      ]
     ]
@@ -33834,7 +33834,7 @@
    "moodMix": [
     [
      "Romantic",
-     33
+     32
     ],
     [
      "Mellow",
@@ -33852,7 +33852,7 @@
      [
       [
        "Romantic",
-       33
+       32
       ],
       [
        "Mellow",
@@ -34233,6 +34233,113 @@
       ]
      ]
     ]
+   ],
+   "check": true
+  },
+  "4QVdu4NSri0nezLXOGJsHF": {
+   "n": 325,
+   "title": "Small Town Talk",
+   "artist": "Bobby Charles",
+   "moods": [
+    "Mellow",
+    "Romantic"
+   ],
+   "moodMix": [
+    [
+     "Mellow",
+     24
+    ],
+    [
+     "Romantic",
+     24
+    ],
+    [
+     "Melancholy",
+     17
+    ]
+   ],
+   "moodEvidence": [
+    [
+     "Audio",
+     100,
+     [
+      [
+       "Mellow",
+       24
+      ],
+      [
+       "Romantic",
+       24
+      ],
+      [
+       "Melancholy",
+       17
+      ]
+     ]
+    ]
+   ],
+   "moodFrom": "Weighed up",
+   "sound": [
+    "Mellow",
+    "Romantic",
+    "Melancholy"
+   ],
+   "listeners": "none",
+   "styles": [
+    "Folk Rock",
+    "Folk",
+    "Soft Rock"
+   ],
+   "genres": [
+    "Pop"
+   ],
+   "genreFrom": "Weighed up",
+   "genreMix": [
+    [
+     "Pop",
+     80
+    ],
+    [
+     "Folk",
+     15
+    ],
+    [
+     "Country",
+     3
+    ]
+   ],
+   "genreEvidence": [
+    [
+     "MusicBrainz",
+     71,
+     [
+      [
+       "Pop",
+       100
+      ]
+     ]
+    ],
+    [
+     "Audio",
+     29,
+     [
+      [
+       "Folk",
+       53
+      ],
+      [
+       "Pop",
+       30
+      ],
+      [
+       "Country",
+       10
+      ]
+     ]
+    ]
+   ],
+   "musicbrainz": [
+    "swamp pop"
    ],
    "check": true
   }

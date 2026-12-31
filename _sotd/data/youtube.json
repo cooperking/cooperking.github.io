@@ -8551,6 +8551,50 @@
 ],
 "embed":true,
 "secs":210
+},
+"4QVdu4NSri0nezLXOGJsHF":{
+"n":325,
+"checked":"2026-12-31",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"DLV7nY1jLsQ",
+"title":"Small Town Talk (Single Version)",
+"channel":"Bobby Charles - Topic",
+"score":103
+},
+{
+"id":"I0c9Lh94LqU",
+"title":"Bobby Charles - Small Town Talk (Equalizer Visualizer)",
+"channel":"Stripped & Unplugged",
+"score":73
+},
+{
+"id":"whZlAx5zVEI",
+"title":"Bobby Charles - Small Town Talk",
+"channel":"Little Pad",
+"score":65
+},
+{
+"id":"5gjyOdeidTc",
+"title":"BOBBY CHARLES - Small Town Talk",
+"channel":"MUSIC in ATLANTA",
+"score":65
+}
+],
+"id":"DLV7nY1jLsQ",
+"title":"Small Town Talk (Single Version)",
+"channel":"Bobby Charles - Topic",
+"kind":"audio",
+"score":103,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":207
 }
 }
 }
