@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='65963e4c19'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='781bb1aaf0'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('65963e4c19'));
+if(q===l.search)l.replace(to('781bb1aaf0'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The sheet: a place on the page is one sheet of colour, cut into pieces. How large a piece is means something, and the piece that is pressed grows. The words are drawn, in one font, as large as their piece has room for; the buttons and links themselves lie over them unseen, so that a keyboard, a screen reader and a finger find them as ever.
@@ -62,8 +62,8 @@ const area=p=>{let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.leng
 const inside=(p,x,y)=>{if(!p||p.length<3)return false;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];if((b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0])<0)return false}return true};
 
 // M: how the sheet stands. {press(piece), lift(piece), shut: nothing can be pressed, flood: the key of the piece that has the whole sheet, share(piece): how large each is to be, room: {x, y, w, h} that words keep out of}
-QZ.pieces=(host,{even=false}={})=>{
-  // even: words that come together have letters of one size
+QZ.pieces=(host,{even=false,loose=false}={})=>{
+  // even: words that come together have letters of one size. loose: the buttons stay where they are on the page, under the sheet, and are pressed from it
   const cv=document.createElement('canvas'),g=cv.getContext('2d');cv.className='sheet_';cv.setAttribute('aria-hidden','true');host.prepend(cv);host.classList.add('cut');
   let W=0,H=0,cells=[],M={},pace=6,moving=false,last=0,focus='',D=1,gone=false,half=1;
   const base=goal=>S.base?S.base(goal):[[0,0],[W,0],[W,H],[0,H]],by=k=>cells.find(c=>c.key===k&&!c.gone),pad=()=>Math.min(22,W*.05),under=(x,y)=>cells.find(c=>!c.gone&&inside(c.p,x,y));
@@ -103,11 +103,11 @@ QZ.pieces=(host,{even=false}={})=>{
     cover();S.after?.();go();
   }
   // The buttons and links lie over their words, and take a finger only while there is something to press
-  function cover(){host.classList.toggle('shut_',!!M.shut);for(const c of cells){const e=c.el;if(!e)continue;const n=c.lab,on=!c.gone&&!M.shut&&(!M.flood||M.flood===c.key)&&n&&!(c.a.to===0);e.classList.add('over_');e.classList.toggle('off_',!on);if(!on)continue;const w=Math.max(44,n.bw.to),h=Math.max(44,n.bw.to*n.k);e.style.left=n.x.to-w/2+'px';e.style.top=n.y.to-h/2+'px';e.style.width=w+'px';e.style.height=h+'px'}}
+  function cover(){host.classList.toggle('shut_',!!M.shut);if(!loose)for(const c of cells){const e=c.el;if(!e)continue;const n=c.lab,on=!c.gone&&!M.shut&&(!M.flood||M.flood===c.key)&&n&&!(c.a.to===0);e.classList.add('over_');e.classList.toggle('off_',!on);if(!on)continue;const w=Math.max(44,n.bw.to),h=Math.max(44,n.bw.to*n.k);e.style.left=n.x.to-w/2+'px';e.style.top=n.y.to-h/2+'px';e.style.width=w+'px';e.style.height=h+'px'}}
   function scene(list,p=6,now=false){
     for(const c of cells)if(!c.gone&&!list.some(o=>o.key===c.key)){c.gone=true;c.el?.classList.add('over_','off_')}
     for(const o of list){const c=by(o.key);if(c){const same=JSON.stringify(c.t)===JSON.stringify(o.t);Object.assign(c,o);if(c.a.to===0)c.a.to=1;if(!same)c.fresh=true;continue}
-      const x=o.home[0]*W,y=o.home[1]*H,w=cells.length?-Math.min(...cells.map(b=>((b.home[0]*W-x)**2+(b.home[1]*H-y)**2)-b.w.x)):0;cells.push({size:1,...o,w:at(w),a:at(1),fresh:true});if(o.el)tick.on(o.el)}
+      const x=o.home[0]*W,y=o.home[1]*H,w=cells.length?-Math.min(...cells.map(b=>((b.home[0]*W-x)**2+(b.home[1]*H-y)**2)-b.w.x)):0;cells.push({size:1,...o,w:at(w),a:at(1),fresh:true});if(o.el&&!loose)tick.on(o.el)}
     plan(p,now);
   }
   // ---- Drawing
@@ -140,7 +140,7 @@ QZ.pieces=(host,{even=false}={})=>{
   host.addEventListener('pointermove',e=>{if(!down||M.shut)return;const c=under(...spot(e));if(c&&c.key!==M.at){light(c.key);M.press?.(c)}});
   for(const n of['pointerup','pointercancel','pointerleave'])host.addEventListener(n,()=>{if(down){down=false;setTimeout(()=>light(''),90)}});
   host.addEventListener('click',e=>{if(M.shut){if(!e.target.closest('.not_'))e.preventDefault();return}if(e.target.closest('.not_')||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const c=own(e);if(!c)return;if(e.isTrusted)tick();if(M.lift){if(M.lift(c,e)!==false)e.preventDefault()}else if(c.el&&!c.el.contains(e.target))c.el.click()});
-  host.addEventListener('focusin',e=>{const c=cells.find(c=>c.el&&c.el.contains(e.target));focus=c&&e.target.matches(':focus-visible')?c.key:'';go()});host.addEventListener('focusout',()=>{focus='';go()});
+  const sees=loose?document:host,into=e=>{const c=cells.find(c=>c.el&&c.el.contains(e.target)),k=c&&e.target.matches(':focus-visible')?c.key:'';if(k!==focus){focus=k;go()}};sees.addEventListener('focusin',into);
   tick.on(host);const see=new ResizeObserver(()=>size());see.observe(host);
   const S={scene,plan,cover,go,draw,size,at,put,step,write:(...a)=>write(g,...a),wide,ways,rows,box,words,by,under,g,CAP,INK,C,hue,
     get W(){return W},get H(){return H},get M(){return M},set M(m){M=m},get cells(){return cells},set cells(l){cells=l},get still(){return!moving},get half(){return half},set half(x){half=x},
@@ -148,7 +148,7 @@ QZ.pieces=(host,{even=false}={})=>{
     flood(k,p=6.5){M.flood=k;M.shut=true;for(const c of cells)c.a.to=0;plan(p);return new Promise(r=>setTimeout(r,calm()?80:560))},
     // The sheet becomes one piece in this colour, from which the next scene is cut
     ground(c){cells=[{key:'·',c,t:'',home:[.5,.5],size:1,w:at(0),a:at(0)}]},
-    end(){gone=true;see.disconnect();cv.remove();tick.off(host);host.classList.remove('cut','shut_');for(const c of cells){const e=c.el;if(e){e.classList.remove('over_','off_');tick.off(e);for(const k of['left','top','width','height'])e.style[k]=''}}}};
+    end(){gone=true;see.disconnect();sees.removeEventListener('focusin',into);cv.remove();tick.off(host);host.classList.remove('cut','shut_');if(!loose)for(const c of cells){const e=c.el;if(e){e.classList.remove('over_','off_');tick.off(e);for(const k of['left','top','width','height'])e.style[k]=''}}}};
   size();return S;
 };
 // Places for n pieces, spread evenly over the sheet

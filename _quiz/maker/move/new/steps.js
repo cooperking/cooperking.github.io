@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='65963e4c19'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='781bb1aaf0'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('65963e4c19'));
+if(q===l.search)l.replace(to('781bb1aaf0'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A page that is one sheet, gone through step by step: the piece that is pressed takes the whole sheet, which is then cut into what belongs to it. The browser's back button goes back one step, as the cross does.
@@ -53,5 +53,6 @@ QZ.steps.draw={
   rings:(S,l,c)=>({k:5.6,id:l+c,draw(g){for(let i=0;i<5;i++){const a=.56+i*1.12;if(l[i]){round(g,a,.5,.46);letter(S,g,c,l[i],a,.5,.46/S.CAP)}else{g.lineWidth=.085;g.beginPath();g.arc(a,.5,.41,0,7);g.stroke()}}}}),
   disc:(S,t,c)=>({k:2.6,id:t+c,draw(g){round(g,1.3,.5,.48);letter(S,g,c,t,1.3,.5,Math.min(.62,.72/S.wide(t)))}})
 };
+QZ.steps.rows=(n,tall)=>SPOTS[n]?.[tall?0:1]||rows(n,tall);
 QZ.steps.hues=['sun','azure','coral','mint','violet','rose'];
 }

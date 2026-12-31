@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='65963e4c19'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='781bb1aaf0'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('65963e4c19'));
+if(q===l.search)l.replace(to('781bb1aaf0'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Themes, pictures and the players' screens. Screens are drawn here from plain data, with every word escaped
@@ -239,7 +239,9 @@ Object.assign(OWNJOKES,{
 });
 // The two tones of a round's colour. Its lettering stays easy to read on both
 // Bold shapes: circles, arches and stripes laid out on a grid
-Object.assign(THEMES,{bright:{n:'Bold shapes',font:'Archivo:wght@500;700;800',fam:'Archivo',q:1,fs:.94,base:'#101a3c',acc:'#ffc93c',on:'#101a3c',join:['#1f3fd0',W],pal:[['#1f3fd0',W],['#ff7a59','#101a3c'],['#0b6358',W],['#ffc93c','#101a3c'],['#5b2bc4',W],['#8fe3d0','#101a3c'],['#b3154f',W],['#ffb3c7','#101a3c'],['#22315f',W],['#cfee5a','#101a3c']],sky:['#101a3c','#1f3fd0','#3f6bff'],ground:'#ffc93c',hill:['#1a2c7a','#14225a'],bits:'none',lights:[],cur:['#101a3c','#1f3fd0','#3f6bff'],rays:['#1f3fd0','#ff7a59']}});
+Object.assign(THEMES,{bright:{...THEMES.party,n:'Bold shapes',bits:'none',lights:[],sky:['#17122b','#2f5bff','#5a2fd6'],ground:'#ffcb1f',hill:['#5a2fd6','#17122b']}});
+// Every look that comes with the site has the one font
+for(const t of Object.values(THEMES))Object.assign(t,{font:'',fam:'Jost',q:1,fs:1});
 {const T={q:(c,x,y)=>way(c,`M${x} ${y+100}V${y}a100 100 0 0 1 100 100z`),r:(c,x,y)=>way(c,`M${x+100} ${y+100}V${y}a100 100 0 0 0-100 100z`),s:(c,x,y)=>way(c,`M${x} ${y+100}V${y+50}a50 50 0 0 1 100 0v50z`),o:(c,x,y)=>dot(c,x+50,y+50,50)+dot(c==='a'?'b':'a',x+50,y+50,22),t:(c,x,y)=>way(c,`M${x} ${y+100}L${x+50} ${y}l50 100z`),b:(c,x,y)=>rep(4,i=>box(c,x+i*26,y+[60,30,0,45][i],18,100-[60,30,0,45][i],3)),h:(c,x,y)=>rep(4,i=>box(c,x,y+i*26,100,16)),m:(c,x,y)=>box(c,x,y,100,100)},lay=(t,c,y,x0)=>[...t].map((k,i)=>k===' '?'':T[k](c[i%c.length],x0+i*100,y)).join('');
 SCENE.bright=lay('qsbmothrqsbtmohr','abbaabab',200,0)+lay('ho q         sr t','babaab',100,0)+[[350,250],[950,250],[1450,250],[150,150]].map(([x,y])=>dot('g',x,y,13)).join('');}
 BADGE.bright='<path d="M4 4h46a46 46 0 1 1-46 46z"/>';
