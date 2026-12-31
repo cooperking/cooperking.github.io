@@ -2662,9 +2662,26 @@ def _run(check):
             return
         if p.get('replace') and os.path.exists(p['replace']):   # (a better copy: in place of the one here)
             try:
+                chose_ = upgrades().get(key) == 'replace'   # (John's own Replace with this one, not the Replace list's by itself)
                 dest, kept = replace_film(p['replace'], part, ext, root, title)
                 keep_end(part, dest, title, runtime_of(p.get('tid')))
-                log('  replaced %s with this copy (the old one is in %s)' % (title, os.path.dirname(kept)))
+                if chose_ and kept and os.path.isfile(kept) and '/Grifflix Originals/' in kept:
+                    # (one John chose to replace: deleted now this one is here and whole, not kept in Grifflix Originals (John, 31 Dec 2026,
+                    # "Can the other Digger be deleted immediately" ... "Delete at once"); the Replace list's, done by itself, are still kept)
+                    gb_ = os.path.getsize(kept) / 1e9
+                    try:
+                        os.remove(kept)
+                        d_ = os.path.dirname(kept)
+                        while os.path.basename(d_) != 'Grifflix Originals' and '/Grifflix Originals/' in d_ + '/' and not [n_ for n_ in os.listdir(d_) if not n_.startswith('.')]:
+                            for n_ in os.listdir(d_):
+                                os.remove(os.path.join(d_, n_))
+                            os.rmdir(d_)
+                            d_ = os.path.dirname(d_)
+                        log('  replaced %s with this copy (the old one deleted, %.1f GB, as you chose it replaced)' % (title, gb_))
+                    except OSError as e:
+                        log('  replaced %s with this copy (the old one is in %s: it couldn’t be deleted, %s)' % (title, os.path.dirname(kept), e))
+                else:
+                    log('  replaced %s with this copy (the old one is in %s)' % (title, os.path.dirname(kept)))
                 u_ = upgrades(); u_.pop(key, None)
                 json.dump(u_, open(UPGRADE, 'w'))
             except Exception as e:
