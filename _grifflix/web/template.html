@@ -6667,7 +6667,9 @@ THEMEFX.bedford = {
     var me = this, all = me.all, g = me.g(me.c), el = document.createElement('div'), N = all.length;
     var tw = Math.max(16, g.bw * .9 / N), tx = g.bw * .05 + (g.bw * .9 - tw) * k / Math.max(1, N - 1);
     var dn = function (i) { var b = all[i]; return b ? +b.dataset.n : ''; };
-    var tab = '<b class="bpt' + '" style="--tw:' + tw.toFixed(1) + 'px;--tx:' + tx.toFixed(1) + 'px">' + dn(k) + '</b>';
+    // (k = N: the book's last page, in front on the month's last day, with the front row and no day's tab: without it that day's near half
+    // was the bare cover, no sign, snow or border: John, 31 Dec 2026, "the pop up doesn't show properly")
+    var tab = k >= N ? '' : '<b class="bpt' + '" style="--tw:' + tw.toFixed(1) + 'px;--tx:' + tx.toFixed(1) + 'px">' + dn(k) + '</b>';
     el.className = 'bpleaf'; el.style.width = g.bw + 'px'; el.style.height = g.pd + 'px';
     // (the front row of the day before's pop-up, on this page: a snowbank, the town's sign, a lamp, a fir; it stands up as the page opens)
     var fw2 = g.bw * .9, fh2 = g.pd * .34, V = Math.round(600 * fh2 / fw2), sv = '<svg viewBox="0 0 600 ' + V + '" preserveAspectRatio="none" aria-hidden="true">' +
@@ -6708,9 +6710,9 @@ THEMEFX.bedford = {
     // book's tilt) hides the other; ties (pages lying flat together) go to the page on top of the pile)
     var E = 90 - g.t, zf = function (a, tb) { return 60 + Math.round((180 - Math.abs(a - E)) * 4) + tb; };
     if (me.j0 !== j) { me.j0 = j; me.strips(j); }
-    // (the pages near the day: the one under the day's sky, the one turning, the one under it)
+    // (the pages near the day: the one under the day's sky, the one turning, the one under it; past the last day, the book's last page)
     for (var k in me.lv) if (+k < j - 1 || +k > j + 2) { me.lv[k].remove(); delete me.lv[k]; }
-    for (var k2 = Math.max(0, j - 1); k2 <= Math.min(N - 1, j + 2); k2++) {
+    for (var k2 = Math.max(0, j - 1); k2 <= Math.min(N, j + 2); k2++) {
       var L = me.lv[k2] || (me.lv[k2] = me.leaf(k2)), a = th_(k2);
       L.style.transform = B + 'translateX(' + (-g.bw / 2) + 'px) rotateX(' + a.toFixed(2) + 'deg)';
       L.style.zIndex = zf(a, k2 <= j ? 2 + (k2 - j) : 2 - (k2 - j - 1));
