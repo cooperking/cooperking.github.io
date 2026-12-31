@@ -876,6 +876,22 @@ def as_jpeg(src, dst, most=2400, q=82):
         raise RuntimeError('sips: %s' % (r.stderr or r.stdout or '?').strip()[:160])
 
 
+def printed_wanted(top, paths):
+    """Whether criterion_printed takes a release's booklet and pictures: its films in it, it says it's Criterion's (or is a whole disc with its
+    booklet), more than covers among its pictures, and its name is one of Criterion's titles. Another's poster or cover beside a Criterion film
+    isn't Criterion's. Only one it takes is kept in TorBox till they've come (torbox_tidy): L'Enfance Nue's Gaumont release, an essay among its
+    pictures, was kept there for ever, as nothing ever took it (John, 31 Dec 2026, "a number of other downloads are in torbox that should have
+    been deleted")."""
+    paths = [str(p_ or '') for p_ in paths]
+    if not any(p_.lower().endswith(VIDEO) for p_ in paths):
+        return False   # (a release with its film or discs only)
+    got = [k for k in (printed_kind(p_) for p_ in paths if p_.lower().endswith(PICS + DOCS) and not DISC_INNER.search(p_)) if k]
+    whole_ = any(DISC_INNER.search(p_) for p_ in paths) and 'booklet' in got
+    if not got or not (re.search(r'(?i)criterion', top + ' ' + ' '.join(paths)) or whole_) or all(k == 'cover' for k in got):
+        return False
+    return bool(crit_of_download(top))
+
+
 def criterion_printed(root):
     """A Criterion release's own booklet and box, case and disc pictures, from its download in TorBox (its films come in as ever): got once
     each, the booklet's pages made one PDF, and listed for the gateway to put in the film's Extras (PRINTED). Not while someone's watching,
@@ -901,15 +917,10 @@ def criterion_printed(root):
         if top in done and (not done[top].get('err') or time.time() - (done[top].get('at') or 0) < 86400):
             continue
         xs = list(fs.values())
-        if not any(x['Path'].lower().endswith(VIDEO) for x in xs):
-            continue   # (a release with its film or discs only)
+        if not printed_wanted(top, [x['Path'] for x in xs]):
+            continue
         got = [(x, printed_kind(x['Path'])) for x in xs if x['Path'].lower().endswith(PICS + DOCS) and not inner.search(x['Path'])]
         got = [(x, k) for x, k in got if k]
-        # (only a release's own: one that says it's Criterion's, or a whole disc with its booklet. Another's poster or cover beside a Criterion
-        # film isn't Criterion's)
-        whole_ = any(inner.search(x['Path']) for x in xs) and any(k == 'booklet' for _, k in got)
-        if not got or not (re.search(r'(?i)criterion', top + ' ' + ' '.join(x['Path'] for x in xs)) or whole_) or all(k == 'cover' for _, k in got):
-            continue
         c = crit_of_download(top)
         if not c:
             continue
@@ -1267,7 +1278,10 @@ def torbox_tidy(listing, keep=(), only=None):
             continue
         tops.setdefault(f['Path'].split('/')[0], []).append('torbox:%s|%d' % (f['Path'], max(0, int(f.get('Size') or 0))))
     have = got_ok()
-    ready = [t for t, ks in tops.items() if ks and all(k in have for k in ks) and (only is None or t in only)]
+    # (and a copy of a film here that John chose to ignore: dealt with, as if it had come. Ignored, it was only left off the admin page, and
+    # stayed in TorBox for good: John, 31 Dec 2026, "a number of other downloads are in torbox that should have been deleted")
+    ign = {k for k, v in upgrades().items() if v == 'ignore'}
+    ready = [t for t, ks in tops.items() if ks and all(k in have or k in ign for k in ks) and (only is None or t in only)]
     drop = cancelled_drops(listing, have) if only is None else {}   # (and those John cancelled, an hour after: CX_TB_FROM, above)
     targets = ready + [t for t in drop if t not in ready]
     if not targets:
@@ -1296,8 +1310,9 @@ def torbox_tidy(listing, keep=(), only=None):
             if not t or t in gone:
                 continue
             if t not in drop and any(is_booklet(str(x.get('name') or '')) and not DISC_INNER.search(str(x.get('name') or '')) for x in it.get('files') or []) and \
-                    not (names | {t}) & set(made_):
-                continue   # (a booklet or insert in it, as TorBox's own list has its files: kept till that has come too, 1 Dec 2026)
+                    not (names | {t}) & set(made_) and printed_wanted(t, [str(x.get('name') or '') for x in it.get('files') or []]):
+                continue   # (a booklet or insert in it, as TorBox's own list has its files: kept till that has come too, 1 Dec 2026; only one
+                # criterion_printed takes, never one it doesn't, as that never comes: 31 Dec 2026)
             try:
                 r = call('/%s/%s' % (kind, ctl), {idk: it.get('id'), 'operation': 'delete'})
                 if r.get('success') is False:
@@ -1315,7 +1330,7 @@ def torbox_tidy(listing, keep=(), only=None):
                     json.dump({k: v for k, v in G_.items() if k in cx_}, open(tmp_, 'w'))
                     os.replace(tmp_, CX_GONE)
                 else:
-                    log('TorBox: deleted %s (all of it is in Grifflix)' % t)
+                    log('TorBox: deleted %s (%s)' % (t, 'all of it is in Grifflix' if all(k in have for k in tops.get(t) or []) else 'what isn’t in Grifflix is a copy you ignored'))
             except Exception as e:
                 log('TorBox: couldn’t delete %s (%s)' % (t, str(e)[:160]))
 
