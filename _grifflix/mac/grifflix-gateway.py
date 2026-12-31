@@ -99,7 +99,7 @@ PROBS_F = os.path.expanduser('~/Grifflix/problems.json')
 PROBS_LOCK = threading.Lock()
 
 
-def problem(k, area, title, why='', how='', again=False):
+def problem(k, area, title, why='', how='', again=False, you=False):
     """Something that failed or was refused, for the admin page's Went wrong on Home: kept by its key, with when it last happened and how
     many times (John, 19 Dec 2026, "I need to be told in admin when anything fails or is refused"). again: it tries again by itself. Those
     with a state of their own (conversions, downloads, John's Mac, the BFI playlist, the backup) are read from it by problems_now instead.
@@ -112,7 +112,8 @@ def problem(k, area, title, why='', how='', again=False):
             e_ = E_.get(k) or {'first': now_, 'n': 0}
             if e_.get('ok'):   # (it worked in between: counted afresh)
                 e_ = {'first': now_, 'n': 0}
-            e_.update(area=str(area)[:40], title=str(title)[:200], why=str(why)[:500], how=str(how)[:300], at=now_, n=int(e_.get('n') or 0) + 1, again=bool(again))
+            e_.update(area=str(area)[:40], title=str(title)[:200], why=str(why)[:500], how=str(how)[:300], at=now_, n=int(e_.get('n') or 0) + 1, again=bool(again),
+                      you=bool(you))
             E_[k] = e_
             if len(E_) > 300:   # (the latest 300 only)
                 E_ = dict(sorted(E_.items(), key=lambda kv: kv[1].get('at', 0))[-300:])
@@ -11293,7 +11294,7 @@ def new_follow_up(paths=()):
     def run():
         NEW_FU['t'] = None
         only_, NEW_FU['folders'] = NEW_FU['folders'], set()
-        for f in (lambda: covers_now(only_ or None), a24_now, neon_now, bom_now, subprep_scan, set_covers_now, crit_missing_now):   # (new foreign films on the subtitles list then, not hours later)
+        for f in (lambda: lang_check_now(only_), lambda: covers_now(only_ or None), a24_now, neon_now, bom_now, subprep_scan, set_covers_now, crit_missing_now):   # (new foreign films on the subtitles list then, not hours later)
             try:
                 f()
             except Exception as e:
@@ -16477,6 +16478,123 @@ def people_now(folders=None, since=None):
         g.publish_soon = time.time() + 120
 
 
+# (a language as TMDB and the soundtracks name it, by its two letters: "spa" and "es" both Spanish; Serbian, Croatian and Bosnian one, as
+# TMDB has Yugoslavia's films, and Norwegian's two; '' for none named)
+LANG1 = {'eng': 'en', 'spa': 'es', 'fre': 'fr', 'fra': 'fr', 'ger': 'de', 'deu': 'de', 'ita': 'it', 'jpn': 'ja', 'kor': 'ko', 'chi': 'zh', 'zho': 'zh',
+         'cmn': 'zh', 'yue': 'zh', 'cn': 'zh', 'por': 'pt', 'rus': 'ru', 'swe': 'sv', 'dan': 'da', 'nor': 'no', 'nob': 'no', 'nno': 'no', 'nb': 'no', 'nn': 'no',
+         'fin': 'fi', 'dut': 'nl', 'nld': 'nl', 'pol': 'pl', 'cze': 'cs', 'ces': 'cs', 'hun': 'hu', 'gre': 'el', 'ell': 'el', 'tur': 'tr', 'per': 'fa',
+         'fas': 'fa', 'heb': 'he', 'hin': 'hi', 'ara': 'ar', 'cat': 'ca', 'tha': 'th', 'ukr': 'uk', 'rum': 'ro', 'ron': 'ro', 'ice': 'is', 'isl': 'is',
+         'srp': 'sh', 'hrv': 'sh', 'bos': 'sh', 'sr': 'sh', 'hr': 'sh', 'bs': 'sh', 'slo': 'sk', 'slk': 'sk', 'slv': 'sl', 'bul': 'bg', 'geo': 'ka',
+         'kat': 'ka', 'arm': 'hy', 'hye': 'hy', 'tam': 'ta', 'tel': 'te', 'mal': 'ml', 'ben': 'bn', 'ind': 'id', 'may': 'ms', 'msa': 'ms', 'tgl': 'tl',
+         'fil': 'tl', 'vie': 'vi', 'urd': 'ur', 'pan': 'pa', 'mar': 'mr', 'est': 'et', 'lav': 'lv', 'lit': 'lt', 'gle': 'ga', 'wel': 'cy', 'cym': 'cy',
+         'baq': 'eu', 'eus': 'eu', 'glg': 'gl', 'mac': 'mk', 'mkd': 'mk', 'alb': 'sq', 'sqi': 'sq', 'wol': 'wo', 'lat': 'la', 'afr': 'af', 'kaz': 'kk',
+         'mon': 'mn', 'tib': 'bo', 'bod': 'bo', 'khm': 'km', 'lao': 'lo', 'bur': 'my', 'mya': 'my', 'sin': 'si', 'nep': 'ne', 'swa': 'sw', 'amh': 'am',
+         'yid': 'yi', 'zul': 'zu', 'xho': 'xh'}
+LANG1_NAME = {'en': 'English', 'es': 'Spanish', 'fr': 'French', 'de': 'German', 'it': 'Italian', 'ja': 'Japanese', 'ko': 'Korean', 'zh': 'Chinese',
+              'pt': 'Portuguese', 'ru': 'Russian', 'sv': 'Swedish', 'da': 'Danish', 'no': 'Norwegian', 'fi': 'Finnish', 'nl': 'Dutch', 'pl': 'Polish',
+              'cs': 'Czech', 'hu': 'Hungarian', 'el': 'Greek', 'tr': 'Turkish', 'fa': 'Persian', 'he': 'Hebrew', 'hi': 'Hindi', 'ar': 'Arabic',
+              'ca': 'Catalan', 'th': 'Thai', 'uk': 'Ukrainian', 'ro': 'Romanian', 'is': 'Icelandic', 'sh': 'Serbo-Croatian', 'sk': 'Slovak',
+              'sl': 'Slovenian', 'bg': 'Bulgarian', 'ka': 'Georgian', 'hy': 'Armenian', 'ta': 'Tamil', 'te': 'Telugu', 'ml': 'Malayalam', 'bn': 'Bengali',
+              'id': 'Indonesian', 'ms': 'Malay', 'tl': 'Tagalog', 'vi': 'Vietnamese', 'ur': 'Urdu', 'pa': 'Punjabi', 'et': 'Estonian', 'lv': 'Latvian',
+              'lt': 'Lithuanian', 'ga': 'Irish', 'cy': 'Welsh', 'eu': 'Basque', 'gl': 'Galician', 'mk': 'Macedonian', 'sq': 'Albanian', 'wo': 'Wolof'}
+
+
+def lang1(c):
+    c = str(c or '').strip().lower()
+    return LANG1.get(c, c if len(c) == 2 and c != 'xx' else '')
+
+
+def wrong_lang(year, aus, own):
+    """For a film whose soundtracks (the media server's, commentaries left out) are none of them in its own language (own, TMDB's): the
+    languages they are in, else None. None too when it can't be told: one with no language named, none at all, its own not known, or a
+    silent film (before 1932), whose music may be marked with any language."""
+    own = lang1(own)
+    if not own or (year and int(year) < 1932):
+        return None
+    ls = [lang1(a.get('Language')) for a in aus if 'comment' not in (a.get('Title') or '').lower()]
+    if not ls or not all(ls) or own in ls:
+        return None
+    return list(dict.fromkeys(ls))
+
+
+LANG_PEND_F = os.path.expanduser('~/Grifflix/lang-check-pending.json')
+LANG_T = [None]
+
+
+def lang_check_now(folders=()):
+    """A film come in whose soundtracks are none of them in its own language (TMDB's original language), on the admin page's Went wrong, to
+    get a copy in its own language: Digger's Spanish Blu-ray, Spanish sound only, came in for an English film and nothing said so (John, 31 Dec
+    2026, "Digger has come through in the wrong language" ... "yes to the future catch"). Only films come in, by their folders in Movies, each
+    looked at once the media server has it (asked again every half hour till then, for two days); put right, a copy in its own language come
+    in its place, it's off the list."""
+    g = G_REF[0] if G_REF else None
+    P = load(LANG_PEND_F, {}) or {}
+    now_ = int(time.time())
+    for f_ in folders or ():
+        P.setdefault(unicodedata.normalize('NFC', str(f_)), now_)
+    P = {k: v for k, v in P.items() if now_ - int(v or 0) < 2 * 86400}
+    if not P or not g:
+        save(LANG_PEND_F, P)
+        return
+    lid = (g.st.get('libraries') or {}).get('movies')
+    if not lid:
+        return
+    root_ = os.path.join(os.environ.get('GRIFFLIX_MEDIA') or '/Volumes/G-Drive/Grifflix', 'Movies')
+    movies = g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': lid, 'Recursive': 'true', 'IncludeItemTypes': 'Movie', 'Fields': 'Path'}).get('Items') or []
+    by_ = {}
+    for m in movies:
+        rel_ = os.path.relpath(str(m.get('Path') or ''), root_)
+        if not rel_.startswith('..'):
+            k_ = unicodedata.normalize('NFC', rel_.split(os.sep)[0])
+            if k_ in P:
+                by_.setdefault(k_, []).append(m['Id'])
+    ids = [i for v in by_.values() for i in v]
+    got = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'Ids': ','.join(ids), 'Fields': 'MediaStreams,ProviderIds,ProductionYear,Path'}).get('Items') or []) if ids else []
+    lf = os.path.expanduser('~/Grifflix/tmdb-langs.json')
+    TL = load(lf, {}) or {}
+    asked = False
+    for m in got:
+        tid = str((m.get('ProviderIds') or {}).get('Tmdb') or '')
+        if not tid:
+            continue
+        if tid not in TL:
+            try:
+                TL[tid] = ((tmdb(g, '/movie/' + tid) or {}).get('original_language') or '').lower()
+                asked = True
+            except Exception:
+                continue
+        aus = [x for x in m.get('MediaStreams') or [] if x.get('Type') == 'Audio']
+        bad = wrong_lang(m.get('ProductionYear'), aus, TL.get(tid))
+        name_ = '%s (%s)' % (m.get('Name'), m.get('ProductionYear') or '?')
+        if bad is None:
+            if lang1(TL.get(tid)) and [x for x in aus if lang1(x.get('Language')) == lang1(TL.get(tid))]:
+                problem_ok('lang:' + tid)   # (in its own language now)
+            continue
+        own_ = LANG1_NAME.get(lang1(TL.get(tid)), lang1(TL.get(tid)).upper())
+        heard = ' and '.join(LANG1_NAME.get(l_, l_.upper()) for l_ in bad)
+        log('Wrong language: %s came in with %s sound only; it’s a film in %s' % (name_, heard, own_))
+        problem('lang:' + tid, 'Downloads', 'Wrong language: ' + name_,
+                'It came in with %s %s only, and it’s a film in %s (its own language, as TMDB gives it): everyone hears it dubbed.' % (
+                    heard, 'soundtracks' if len(bad) > 1 else 'sound', own_),
+                'Add a copy in %s to TorBox: it shows on Downloads › Already here, beside this one; press Replace with this one. If it’s right as it is, '
+                'mark this Seen.' % own_, you=True)
+    if asked:
+        save(lf, TL)
+    for k_ in by_:   # (looked at: off the list)
+        P.pop(k_, None)
+    save(LANG_PEND_F, P)
+    if P and not LANG_T[0]:   # (those the media server hasn't yet: again in half an hour)
+        def again_():
+            LANG_T[0] = None
+            try:
+                lang_check_now()
+            except Exception as e:
+                log('Wrong language check: %s' % e)
+        LANG_T[0] = threading.Timer(1800, again_)
+        LANG_T[0].daemon = True
+        LANG_T[0].start()
+
+
 def a24_now():
     """A film in A24's own list (a24films.com/films, kept with the site as a24-list.json), put in the A24 collection when it comes in,
     as a Criterion film goes in The Criterion Collection (John, 19 Nov 2026: "Misty Green and Tony should have been added to the A24
@@ -17884,9 +18002,9 @@ def problems_now(g):
 
     # (the rest, as problem() kept them: the last week's, unless what failed has worked since)
     for k_, e_ in ((load(PROBS_F, {}) or {}).get('ev') or {}).items():
-        if isinstance(e_, dict) and not e_.get('ok') and now - (e_.get('at') or 0) < 7 * 86400:
+        if isinstance(e_, dict) and not e_.get('ok') and now - (e_.get('at') or 0) < (30 if k_.startswith('lang:') else 7) * 86400:
             add(k_, e_.get('area') or '', e_.get('title') or '', e_.get('why') or '', e_.get('how') or '', at=e_.get('at'), n=e_.get('n'), again=e_.get('again'),
-                tab='bfi' if k_ == 'bfi-sheet' else 'criterion' if k_ == 'crit-sheet' else 'downloads' if k_ == 'gdrive-run' else '')
+                you=e_.get('you'), tab='bfi' if k_ == 'bfi-sheet' else 'criterion' if k_ == 'crit-sheet' else 'downloads' if k_ == 'gdrive-run' or k_.startswith('lang:') else '')
     out.sort(key=lambda x: (not x['you'], -x['at']))
     return out
 
