@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='feb3e14a8e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='448b625308'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('feb3e14a8e'));
+if(q===l.search)l.replace(to('448b625308'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Says when something in a page has broken: POST /api/broke (worker/broke.js), which counts it for the owner. build.py puts it at the very start of every page, so that it hears whatever comes after. It is as plain as this for browsers that can't read the rest.
@@ -11,7 +11,7 @@ document.write(more+'<plaintext style="display:none">');end()})();
 // The number has to be one that can be trusted. So these aren't counted: errors of extensions and of apps that a page is shown in, a connection that is lost, a file of ours that didn't come and all that follows from it, a camera that is refused, a sound that is stopped, and a page that is being left or opened anew
 (function () {
   try {
-    var w = window, d = document, l = location, n = navigator, V = 'feb3e14a8e', here = /^(localhost|127\.)/.test(l.hostname), page = (/([^\/]*?)(\.html)?$/.exec(l.pathname) || [])[1] || 'index', gone = false, cut = false, blank = 0, had = {};
+    var w = window, d = document, l = location, n = navigator, V = '448b625308', here = /^(localhost|127\.)/.test(l.hostname), page = (/([^\/]*?)(\.html)?$/.exec(l.pathname) || [])[1] || 'index', gone = false, cut = false, blank = 0, had = {};
     // The owner's own page says so to the owner. A browser that a program drives counts only where the service is a copy
     if (page === 'owner' || n.webdriver && !here) return;
     var KINDS = /^(Error|TypeError|ReferenceError|RangeError|SyntaxError|URIError|EvalError|AggregateError|DataCloneError|DataError|EncodingError|HierarchyRequestError|IndexSizeError|InvalidAccessError|InvalidCharacterError|InvalidStateError|NotFoundError|NotSupportedError|OperationError|QuotaExceededError|SecurityError|UnknownError)$/;

@@ -1,12 +1,12 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='feb3e14a8e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='448b625308'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('feb3e14a8e'));
+if(q===l.search)l.replace(to('448b625308'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
-// The opening and the winner, on the sheet, in place of the curtain (show.js): the same words at the same times by the same clock. A television has the curtain
+// The opening and the winner, on the sheet, in place of the curtain (show.js): the same words at the same times by the same clock
 {
 const I=window.quizIntro,start=I.start,stop=I.stop,above=I.above,HUES=['sun','azure','coral','mint','violet','rose'],{PRE,END,SHORT,lead}=QZ.opening,WIN=9.6,FIN=20.8;
 let run=null;
@@ -15,7 +15,7 @@ const end=()=>{if(!run)return;clearTimeout(run.t);run.dead=true;run.S.end();run.
 I.stop=()=>{end();stop()};
 I.above=(n,people)=>{if(!run)return above(n,people);const k=n+innerWidth+'x'+innerHeight;if(run.foot===k)return;run.foot=k;run.el.style.bottom=n+'px'};
 I.start=(cfg,from,win)=>{
-  if(QZ.pieces.plain()||document.body.classList.contains('tv')||/[?&]preview=/.test(location.search))return start(cfg,from,win);
+  if(QZ.pieces.plain())return start(cfg,from,win);
   I.stop();const el=document.createElement('div');el.id='show';el.className='sheet_show';document.body.append(el);const S=QZ.pieces(el,{loose:true}),D=QZ.steps.draw,me=run={el,S,t:0,dead:false};S.M={shut:true};
   const tell=document.createElement('p');tell.className='s-sr';tell.setAttribute('role','status');el.append(tell);
   const tall=()=>S.H>S.W*1.05,cut=(l,said='',p=4)=>{const h=QZ.steps.rows(l.length,tall());S.scene(l.map((o,i)=>({size:1,...o,home:o.home||h[i]})),p,!S.cells.length);if(said)tell.textContent=said};
@@ -33,7 +33,7 @@ I.start=(cfg,from,win)=>{
       const m=document.createElement('i');m.className='champ';m.hidden=true;el.append(m)}]);
   }else{
     const short=!!cfg.short,talk=lead(cfg),opens=short?PRE+SHORT:PRE,O=short?SHORT:0;from=Math.min(END+1,from+(short?opens:PRE-talk.q));
-    const R=(cfg.rounds||[]).slice(0,24).map(r=>fit(r.n,30)).filter(Boolean),who=(cfg.names||[]).map(n=>fit(n,24)).filter(Boolean).slice(0,12),title=fit(cfg.title,60)||'Quiz',name=[fit(cfg.top,30),fit(cfg.word||'',14),fit(cfg.year||'',14)].filter(Boolean);
+    const R=(cfg.rounds||[]).slice(0,24).map(r=>fit(r.n,30)).filter(Boolean),who=(cfg.names||[]).map(n=>fit(String(n).replace(/^and /i,'').replace(/[\s,;.]+$/,''),24)).filter(Boolean).slice(0,12),title=fit(cfg.title,60)||'Quiz',name=[fit(cfg.top,30),fit(cfg.word||'',14),fit(cfg.year||'',14)].filter(Boolean);
     let t=PRE-talk.q+1;talk.w.forEach((l,i)=>{const at=t;cues.push([at,()=>cut([{key:'q'+i,c:i%2?'violet':'ink',t:fit(l.t,110),size:1}],l.t)]);t+=l.d});
     const n=(cfg.rounds||[]).length,facts=[[n,n===1?'round':'rounds'],[+cfg.questions||0,'questions'],[fit(cfg.n,8),fit(cfg.what,20)]].filter(f=>f[0]&&f[0]!=='0'&&f[1]);
     cues.push([PRE+O,()=>cut([{key:'t',c:'sun',t:title,size:1}],title)]);

@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='feb3e14a8e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='448b625308'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('feb3e14a8e'));
+if(q===l.search)l.replace(to('448b625308'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Short made sounds. QZ.fx(name) plays one of: tick, open, in, right, wrong, buzz, drum, tada, pop, swap, gong, chord. in takes a name, and each name has its own note
@@ -44,9 +44,9 @@ const D3=146.83,A3=220,D4=293.66,E4=329.63,Fs4=369.99,A4=440,B4=493.88,D5=587.33
 // The notes that people's answers have
 const NOTES=[D4,E4,Fs4,A4,B4,D5],own=n=>n?[...String(n).toLowerCase()].reduce((a,c)=>(a*31+c.codePointAt(0))%9973,7)%NOTES.length:0;
 const SOUNDS={
-  tick:()=>bar(A4,0,.12,.2),
+  tick:()=>bar(A4,0,.12,.34),
   open:()=>{air(0,.5,.16,380,760);down(.4,.24)},
-  in:n=>bar(NOTES[own(n)],0,.42,.3),
+  in:n=>bar(NOTES[own(n)],0,.42,.42),
   chord:()=>{air(0,.4,.1,360,700);[D4,Fs4,A4,D5].forEach((f,i)=>bar(f,.1+i*.075,.9,.19))},
   right:()=>{down(0,.26);bar(A4,.02,.5,.27);bar(D5,.15,.9,.3);bar(Fs5,.17,.8,.12)},
   wrong:()=>{bar(E4*.5,0,.32,.34);bar(D3*.944,.19,.6,.36);down(.19,.2,52)},
@@ -56,7 +56,7 @@ const SOUNDS={
   // For a winner: four bars, a mallet on wood over a slow step
   song:()=>{const q=.27,B=[[D3,D4,Fs4,A4],[196,D4,392,B4],[A3,E4,554.37,A4],[D3,Fs4,A4,D5]],M=[[A4,0],[D5,2],[E5,3],[Fs5,4],[D5,6],[B4,8],[D5,10],[E5,11],[Fs5,12],[E5,14],[554.37,16],[E5,18],[Fs5,19],[A5,20],[E5,22],[D5,24],[Fs5,26],[A5,28]];
     down(0,.5);B.forEach((c,b)=>{down(b*8*q,.34);down((b*8+4)*q,.22);c.forEach((f,i)=>{bar(f,(b*8+i)*q,.6,i?.13:.24);if(i&&b<3)bar(f,(b*8+4+i)*q,.5,.1)})});for(const [f,at] of M)bar(f,at*q,at>27?1.8:.7,.21);[D4,Fs4,A4,D5].forEach((f,i)=>bar(f,28*q+i*.03,1.8,.13))},
-  pop:()=>bar(D4,0,.16,.22),
+  pop:()=>bar(D4,0,.16,.42),
   swap:()=>air(0,.46,.2,300,620),
   gong:()=>{down(0,.34);bar(D4,0,1.1,.28);bar(A3,.01,1.2,.26);bar(E5,.02,.8,.07)}
 };

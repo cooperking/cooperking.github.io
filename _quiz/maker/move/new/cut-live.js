@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='feb3e14a8e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='448b625308'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('feb3e14a8e'));
+if(q===l.search)l.replace(to('448b625308'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A quiz with other people: a question with a few short choices is asked on a sheet that lies over the page's own. The page goes on underneath as it always has, and its buttons are what the pieces press
@@ -13,7 +13,7 @@ let A=null,host=null,key='',said=-1,told=false,no='',turn=0;
 const plain=QZ.pieces.plain,rgb=c=>c.match(/\d+/g).slice(0,3).map(Number),near=(a,b)=>a.reduce((s,v,i)=>s+Math.abs(v-b[i]),0)<110,hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 // What can be asked like this: {t, l: the choices, b: their buttons}
 function asked(){
-  const f=QZ.now,q=root.querySelector('.q');if(!f||f.k!=='q'||!q||plain()||document.body.classList.contains('tv')||f.m&&(f.m.k!=='pic'||f.m.fx?.k||!QZ.picNow?.(f.m))||f.ans&&(f.ans.m||f.ans.am)||!f.t||/[?&]preview=/.test(location.search)||f.phase==='show')return null;
+  const f=QZ.now,q=root.querySelector('.q');if(!f||f.k!=='q'||!q||plain()||f.m&&(f.m.k!=='pic'||f.m.fx?.k||!QZ.picNow?.(f.m))||f.ans&&(f.ans.m||f.ans.am)||!f.t||f.phase==='show')return null;
   if(!f.y&&Array.isArray(f.o)&&f.o.length>1)return{t:f.t,l:f.o.map(String),b:[...root.querySelectorAll('.opts [data-v]')]};
   if(f.y==='number'&&f.d?.as==='slide'&&!f.m){const i=$('sheet').querySelector('.y-slide input[type=range]');return i||f.ans?{t:f.t,l:[],b:[],slide:i,low:true}:null}
   if(['truth','odd'].includes(f.y)){const sheet=$('sheet'),b=[...sheet.querySelectorAll('.y-opts .y-b')],l=f.y==='truth'?['True','False']:f.d?.o||[];if([...sheet.children].some(e=>e.offsetHeight&&!e.matches('#todo,.yin,#f-bar')))return null;return{t:f.t,l:l.map(String),b,low:true}}
@@ -35,7 +35,7 @@ function sync(){
     const six=SIX.filter(x=>!near(hex(x[0]),at)),cols=six.map((_,i)=>six[(i+turn)%six.length]);turn++;
     let pic=null;host.querySelector('.shot_')?.remove();if(f.m){pic=document.createElement('div');pic.className='shot_';const i=new Image();i.src=QZ.picNow(f.m);pic.append(i);host.append(pic)}
     if('slide'in q){const e=q.slide;A=e&&QZ.askSlide(host,{t:q.t,ground,col:cols[0],input:e,out:e.closest('.y-in').querySelector('.y-kout'),ends:[...e.closest('.y-slide').querySelectorAll('span')].map(x=>x.textContent.trim()),quick:!!f.timer,loose:true});if(!A)return none();key=k;return}
-    A=QZ.askCut(host,{t:q.t,ground,cols,pic,opts:q.l.map((t,i)=>({t,el:q.b[i]||null})),loose:true,quick:!!f.timer,at_once:!!f.ans||!q.b.length||q.b.some(b=>b.disabled),top:0});if(!A)return none();key=k;
+    A=QZ.askCut(host,{t:q.t,ground,cols,pic,opts:q.l.map((t,i)=>({t,el:q.b[i]||null})),loose:true,quick:!!f.timer,at_once:!!f.ans||!document.body.classList.contains('tv')&&(!q.b.length||q.b.some(b=>b.disabled)),top:0});if(!A)return none();key=k;
     if(!q.b.length)A.S.M.shut=true;
   }else if(place(host)&&moved)A.S.size(!told);
   if(A.slide){if(f.ans&&!told){told=true;document.body.classList.add('told_'),setTimeout(soon,60),setTimeout(soon,420);A.told(f.r?.t??String(f.ans.a||''),+f.r?.n)}return}
@@ -59,9 +59,11 @@ function page(){
 }
 const seen_=[],colour_=n=>{let i=seen_.indexOf(n);if(i<0)i=seen_.push(n)-1;return HUES[i%6]};
 function lobby(){
-  const P=page(),h=root.querySelector('#hold:not(.joining)'),say=h?.querySelector('.say'),f=QZ.now;if(!say&&!P||plain()||document.body.classList.contains('tv')||/[?&]preview=/.test(location.search)||f?.back||document.querySelector('#hold .until')||!$('join').hidden){if(hall)hall.hidden=true;last='';more=false;document.body.classList.remove('hall_','low_h');return}
+  const P=page(),h=root.querySelector('#hold:not(.joining)'),say=h?.querySelector('.say'),f=QZ.now,J=root.querySelector('#hold.joining .j-in');if(!say&&!P&&!J||plain()||f?.back||document.querySelector('#hold .until')||!$('join').hidden){if(hall)hall.hidden=true;last='';more=false;document.body.classList.remove('hall_','low_h');return}
   if(!hall){hall=document.createElement('div');hall.id='hall';hall.innerHTML='<p class="not_"></p>';document.body.append(hall)}const back_=hall.hidden;hall.hidden=false;if(back_&&H){H.cells=[];last=''}document.body.classList.add('hall_');document.body.classList.toggle('low_h',!!P?.low);if(!place(hall)){hall.hidden=true;document.body.classList.remove('hall_','low_h');return}document.body.classList.add('hall_');
   if(!H)H=QZ.pieces(hall,{loose:true});else if(moved)H.size(false);if(P)return put_(P.l,P.w);
+  if(J){const code=[...J.querySelectorAll('.j-code i')].map(e=>e.textContent).join(''),q=square(J.querySelector('.j-qr svg')),in_=[...J.querySelectorAll('.j-here li')].map(e=>e.textContent.trim()).filter(Boolean),t=J.querySelector('h1')?.textContent.trim()||'';
+    return put_([...(q?[{key:'qr',c:'white',t:[q],size:3}]:[]),{key:'code',c:'sun',t:[J.querySelector('.j-or_ b')?.textContent||'griffquiz.com',QZ.steps.draw.rings(H,code,'sun')],size:2.4},...(t&&QZ.pieces.can(t)?[{key:'t',c:'azure',t,size:1.3}]:[]),...in_.slice(0,14).map(n=>({key:'n'+n,c:colour_(n),t:QZ.pieces.can(n)?n:n.replace(/[^\x20-\x7e]/g,'').trim()||'…',size:.6})),...(in_.length>14?[{key:'and',c:'ink',t:`and ${in_.length-14} more`,size:.4}]:[])],[J.querySelector('.j-do')?.textContent,J.querySelector('.j-note')?.textContent].filter(Boolean).join('. '))}
   const D=QZ.steps.draw,act=[...say.querySelectorAll('button[data-f]:not(:disabled)')].filter(b=>b.offsetWidth||b.textContent),of=k=>act.find(b=>b.dataset.f===k),names=[...say.querySelectorAll('.meet li')].map(e=>[...e.childNodes].filter(n=>n.nodeType===3||n.nodeType===1&&!n.matches('b,button')).map(n=>n.textContent).join('').replace(/ *\(you\)/,'').trim()).filter(Boolean),code=/#([A-Z]{5})/.exec(location.hash)?.[1]||'';
   const start=of('start'),send=of('send'),alone=names.length<2,l=[],rest=act.filter(b=>!['send','start','out','let','no','back'].includes(b.dataset.f)&&!(b.dataset.f==='slow'||b.dataset.f==='usual')),slow=act.find(b=>['slow','usual'].includes(b.dataset.f)&&b.getAttribute('aria-pressed')==='false'),note=[...say.querySelectorAll('.f-note,.f-champ')].map(e=>e.textContent).join(' '),q=innerWidth>=900?square(h.querySelector('.scanme svg')):null;
   if(more&&(rest.length||slow)){
