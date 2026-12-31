@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='e5f5d1ba74'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='abc45f6676'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('e5f5d1ba74'));
+if(q===l.search)l.replace(to('abc45f6676'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A quiz for one player. QZ.solo(box,src) draws it in a box and gives {stop(), back()}. It runs nothing by itself.
@@ -180,7 +180,7 @@ function solo(box,src){
   const state=i=>{const e=S.done[i];return e?held&&!ended?'in':e.wait?'wait':e.mark>=1?'right':e.mark>0?'part':'wrong':S.skip.includes(i)?'skip':''};
   const STATE={right:'right',part:'partly right',wrong:'wrong',wait:'waiting to be marked',in:'answered',skip:'to come back to','':'not answered yet'};
   const pips=()=>`<span class="s-pips" aria-hidden="true">${flat.map((_,i)=>`<i class="${state(i)} ${i===S.at&&phase!=='end'?'now':''}"></i>`).join('')}</span>`;
-  const head=()=>`<header class="s-top"><button type="button" data-a="leave">Leave</button><button type="button" data-a="all" class="s-all" aria-haspopup="dialog" aria-label="Question ${S.at+1} of ${N}. See all the questions">${N<=20?pips():''}<span><b>${S.at+1}</b> of ${N}</span></button><button type="button" data-a="sound" aria-pressed="${!QZ.fx?.muted?.()}" aria-label="Sound">${soundIcon()}</button></header>`;
+  const head=()=>`<header class="s-top"><button type="button" data-a="leave">Leave</button><button type="button" data-a="all" class="s-all" aria-haspopup="dialog" aria-label="Question ${S.at+1} of ${N}. See all the questions">${N<=20?pips():''}<span><b>${S.at+1}</b> of ${N}</span></button>${QZ.fx?.silent?'':`<button type="button" data-a="sound" aria-pressed="${!QZ.fx?.muted?.()}" aria-label="Sound">${soundIcon()}</button>`}</header>`;
   const soundIcon=()=>`<svg class="s-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${QZ.fx?.muted?.()?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M17 8q3 4 0 8"/>'}</svg>`;
   const at=()=>flat[S.at],round=()=>src.rounds[at().k],go=(k,...a)=>Promise.resolve().then(()=>src[k](...a));
 

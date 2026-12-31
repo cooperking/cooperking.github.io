@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='e5f5d1ba74'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='abc45f6676'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('e5f5d1ba74'));
+if(q===l.search)l.replace(to('abc45f6676'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Playing on your own: today's quiz, a surprise, a subject, and a challenge sent as a link. The questions are the ready-made ones, and solo.js plays them
@@ -18,7 +18,7 @@ const idOf=QZ.qid;
 // ALL: the questions there are, {id, pack, q, lv, f, kin}. BY: the same by their ids, and with them the ones that were withdrawn and are still in a day gone by. KEPT: the days that are as the version before this one had them, which carry.mjs puts in days.json: {to: the last of them, ten: each day's, from the first, five: the children's, by their step, or the number of another step that has the same}
 let ALL=null,BY=null,KEPT=null;
 async function load(){
-  if(ALL)return ALL;const [o,kept]=await Promise.all(['v/e5f5d1ba74/library-all.json?v=e5f5d1ba74','v/e5f5d1ba74/days.json?v=e5f5d1ba74'].map(async f=>{const r=await fetch(f);if(!r.ok)throw new Error(r.status);return r.json()})),l=[],gone=[];BY=new Map();KEPT=kept;
+  if(ALL)return ALL;const [o,kept]=await Promise.all(['v/abc45f6676/library-all.json?v=abc45f6676','v/abc45f6676/days.json?v=abc45f6676'].map(async f=>{const r=await fetch(f);if(!r.ok)throw new Error(r.status);return r.json()})),l=[],gone=[];BY=new Map();KEPT=kept;
   for(const [pack,qs] of Object.entries(o))for(const q of qs)if(can(q)){const id=idOf(q);if(!BY.has(id)){const e={id,pack,q,lv:q.lv||2};BY.set(id,e);l.push(e)}}
   for(const {pack,q} of kept.gone){const id=idOf(q);if(!BY.has(id)){const e={id,pack,q,lv:q.lv||2};BY.set(id,e);gone.push(e)}}
   // Questions that ask the same fact, or give each other away, have a word in common in `f`
@@ -737,7 +737,7 @@ function home(){
     ...(fam?[]:b.halves.slice(0,2).map(h=>line(esc(cap(L.its(h.day)))+' quiz',`${cap(some(h.n))} of ten answered`,['Finish it',`data-go="day=${h.day}"`],'a-hot'))),
     ...(b.left?[line(esc(nameOf(b.left.g)),`${cap(some(b.left.n))} of ${some(b.left.of)} answered`,['Carry on','data-go="play=game"'])]:[]),
     ...(lost_&&(b.played||lost_>2)?[line(`${cap(some(lost_))} got away`,'Questions you missed. Catch one and it’s gone.',['Go after them'.replace('them',lost_===1?'it':'them'),'data-hunt'])]:[])];
-  shell(`<header class="a-head"><a href="${esc(new URL('.',location.href).pathname)}">Home</a>${TV_||!window.quizSize?'':`<button type="button" data-letters aria-pressed="${!!quizSize.mine()}">${LETTERS[quizSize.mine()]||LETTERS['']}</button>`}<button type="button" data-sound aria-pressed="${!QZ.fx?.muted()}">${QZ.fx?.muted()?'Sound is off':'Sound is on'}</button></header><div class="a-body"><h1 tabindex="-1">${fam?'Today’s quiz':'Play on your own'}</h1>
+  shell(`<header class="a-head"><a href="${esc(new URL('.',location.href).pathname)}">Home</a>${TV_||!window.quizSize?'':`<button type="button" data-letters aria-pressed="${!!quizSize.mine()}">${LETTERS[quizSize.mine()]||LETTERS['']}</button>`}${QZ.fx?.silent?'':`<button type="button" data-sound aria-pressed="${!QZ.fx?.muted()}">${QZ.fx?.muted()?'Sound is off':'Sound is on'}</button>`}</header><div class="a-body"><h1 tabindex="-1">${fam?'Today’s quiz':'Play on your own'}</h1>
 ${fam?`<div class="a-leagues">${leaguesHere()}</div><h2 class="a-h">On your own</h2>`:''}
 <section class="a-day ${done?'a-done':''}" ${wall||fam&&L.children().length&&!(b.played>(done?1:0))?'hidden':''}>${fam?'':`<div class="a-disc" aria-hidden="true">${QZ.badge(look)}<b>${+day.slice(8)}</b></div><div><h2>Today’s quiz</h2><p>${done?`You got ${num(b.today.got)} out of 10. A new ten tomorrow.`:at?`You’ve answered ${some(at)} of the ten.`:has.length>1?`Ten questions. Today has ${names(has)}.`:'Ten questions, the same ten for everyone today.'}</p></div><button type="button" class="${done?'':'solid'}" data-go="play=today" ${done?'':'data-first'}>${done?'See it again':at?'Carry on':'Play'}</button>`}
 ${fam&&L.children().length?'':`<div class="a-small"><p><b>For children</b> Five easier ones</p><div>${fives}</div></div>`}
