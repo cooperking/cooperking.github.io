@@ -1,7 +1,7 @@
 /* The sheet that is cut into pieces: the drawing, and over it the buttons and links themselves, unseen */
 .cut{position:relative;overflow:hidden;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .sheet_{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
-.cut .over_{position:absolute;z-index:2;margin:0;padding:0;opacity:0;display:block;min-height:0;min-width:0;border:0;overflow:hidden}.cut .off_{visibility:hidden}
+.cut .over_{position:absolute;z-index:2;margin:0;padding:0;opacity:0;display:block;min-height:0;min-width:0;border:0;overflow:hidden}.off_,.off_ *{visibility:hidden!important;pointer-events:none!important}
 .tk{position:absolute;inset:0;z-index:1;display:block;margin:0;-webkit-tap-highlight-color:transparent}#tk{position:fixed;left:0;top:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
 /* The first page: the sheet has the whole screen, and the head of the page lies on it until a piece has been pressed */
 .cut,.cut *{touch-action:manipulation}#cut{position:fixed;inset:0;z-index:1;touch-action:none}#cut.gone_{visibility:hidden}
@@ -46,3 +46,9 @@ body.named_ #root>:is(#wait,.u-wait){justify-self:stretch;align-self:start;width
 .s-play.cut_>.s-band{color:var(--t);width:100%;max-width:none;box-sizing:border-box;margin:auto 0 0;padding:14px max(20px,5vw) max(20px,env(safe-area-inset-bottom));animation:none;transition:color .3s}.s-play.cut_>.s-band>:not(.s-say,.s-go){display:none}
 .s-play.cut_ .s-band .solid{background:var(--ink);color:#fff}.s-play.cut_ .s-band :is(.s-v,.s-note,.s-yours){color:inherit}
 .s-page.cut_ .s-won{position:relative;flex:none;height:min(44vh,400px);height:min(44svh,400px);margin:0;cursor:default}.s-page.cut_ .s-pips{display:none}.s-page.cut_ h1 b{font-size:clamp(64px,15vh,120px)}.s-page.cut_ .s-t{display:none}
+/* Choosing a small game */
+.fr:has(#pick:not([hidden]) #cut){background:#2f5bff;overflow:hidden}.fr:has(#pick:not([hidden]))>:is(header,footer),#pick>:is(h1,.lead){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#pick #games{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#pick .go{position:static;margin:0;padding:0;background:none}#pick .go:not(:has(.over_)){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#pick :is(#who,#get).over_{position:fixed;z-index:3;font-size:0;opacity:0!important}#who.over_ input{width:100%;height:100%;font-size:24px;border:0;padding:0;margin:0;display:block}
+#pick #say{position:fixed;z-index:7;left:74px;right:16px;top:12px;margin:0;padding:10px 20px;border-radius:24px;background:#17122b;color:#fff;font:700 18px/1.25 var(--ui);max-width:640px}#pick #say:empty{display:none}
+#cut #cutt{position:absolute;z-index:3;left:74px;right:16px;top:12px;min-height:48px;margin:0;box-sizing:border-box;font:700 18px/1.25 var(--ui);max-width:640px;display:flex;align-items:center;color:#17122b}#cut #cutt[hidden]{display:none}

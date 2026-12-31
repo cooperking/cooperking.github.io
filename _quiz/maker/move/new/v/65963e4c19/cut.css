@@ -1,0 +1,54 @@
+/* The sheet that is cut into pieces: the drawing, and over it the buttons and links themselves, unseen */
+.cut{position:relative;overflow:hidden;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.sheet_{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.cut .over_{position:absolute;z-index:2;margin:0;padding:0;opacity:0;display:block;min-height:0;min-width:0;border:0;overflow:hidden}.off_,.off_ *{visibility:hidden!important;pointer-events:none!important}
+.tk{position:absolute;inset:0;z-index:1;display:block;margin:0;-webkit-tap-highlight-color:transparent}#tk{position:fixed;left:0;top:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+/* The first page: the sheet has the whole screen, and the head of the page lies on it until a piece has been pressed */
+.cut,.cut *{touch-action:manipulation}#cut{position:fixed;inset:0;z-index:1;touch-action:none}#cut.gone_{visibility:hidden}
+body:has(#front:not([hidden])):not(:has(.page_)){overflow:hidden}
+body:has(#front:not([hidden])) #top{position:relative;z-index:3;height:60px;padding-block:0;box-sizing:border-box;flex-wrap:nowrap;transition:transform .5s cubic-bezier(.3,0,.2,1)}body.deep_:has(#front:not([hidden])) #top{transform:translateY(-101%)}
+body:has(#front:not([hidden])) #top>:not(#name,#cutm){display:none}body:not(:has(#front:not([hidden]))) #cutm{display:none!important}
+#cutm,#cutx{flex:none;width:48px;height:48px;min-height:0;padding:0!important;border:0;border-radius:50%!important;background:none!important;color:inherit;display:grid!important;place-items:center;cursor:pointer;position:relative}#cutm[hidden],#cutx[hidden]{display:none!important}#cutm svg{width:26px;height:26px;fill:currentColor}
+#cutx{position:fixed;z-index:6;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));background:#17122b!important;color:#fff}#cutx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+#cut #cf{display:block;opacity:0;position:absolute;inset:0;z-index:2}#cut #cf[hidden]{display:none}#cut #code{display:block;width:100%;height:100%;min-height:0;border:0;padding:0;border-radius:0;font-size:24px}
+.qm #cut :is(#cm,#cutt){position:absolute;z-index:3;left:74px;right:16px;top:12px;min-height:48px;margin:0;box-sizing:border-box;font:700 18px/1.25 var(--ui);max-width:640px;display:flex;align-items:center}.qm #cut #cm{padding:8px 20px;border-radius:24px;background:#fff;color:#17122b}.qm #cut :is(#cm:empty,#cutt[hidden]){display:none}
+/* What opens as a page: one part of it, on the colour of the piece that was pressed */
+.qm #front:not(.page_)>:not(#doors){display:none!important}.qm #front.page_{background:var(--ground);color:var(--on);min-height:100vh;min-height:100svh;padding:76px max(20px,5vw) 40px;box-sizing:border-box;margin-top:-60px}
+.qm #front.page_>:not(#doors){display:none!important}.qm #front.page_[data-page=none]>#none,.qm #front.page_[data-page=daily]>#daily,.qm #front.page_[data-page=last]>#last,.qm #front.page_[data-page=deskbox]>#deskbox{display:block!important}
+.qm #front.page_>:is(#none,#daily,#last,#deskbox){margin:0 auto;max-width:760px;color:#17122b;border-radius:24px}
+/* Coming in: the quiz's name in large letters on its colour, and the name that is typed from edge to edge on white */
+body:not(.tv) #join.ask{background:var(--j1);align-items:stretch;text-align:left;gap:14px;padding:max(26px,5vh) max(20px,5vw) 24px;justify-content:flex-start}
+body:not(.tv) #join.ask>*{margin-left:0;margin-right:0}
+body:not(.tv) #join.ask h1{font-weight:850;letter-spacing:-.02em;line-height:.98;font-size:min(14.5vw,10.5vh);text-wrap:balance;max-width:none}
+body:not(.tv) #join.ask>p{max-width:34em}
+body:not(.tv) #join.ask #team{width:auto;max-width:none;gap:10px}
+body:not(.tv) #join.ask #tform label,body:not(.tv) #join.ask #tlist p,body:not(.tv) #join.ask #tmore p{text-align:left;font-size:19px}
+body:not(.tv) #join.ask :is(#tlist,#tmore){justify-content:flex-start}
+body:not(.tv) #join.ask #tform input{height:auto;min-height:clamp(92px,19vh,200px);margin:0 calc(-1*max(20px,5vw));width:calc(100% + 2*max(20px,5vw));border-radius:0;border:0;padding:0 max(20px,5vw);text-align:left;font:850 var(--typed,clamp(46px,15vw,120px))/1.1 var(--title);letter-spacing:-.02em;background:#fff;color:#17122b;box-shadow:none;outline-offset:-6px}
+body:not(.tv) #join.ask #tform input::placeholder{color:#17122b4d;font:850 clamp(30px,8vw,64px)/1.1 var(--title)}
+body:not(.tv) #join.ask #tsay{justify-self:start;text-align:left}
+body:not(.tv) #join.ask :is(#in,#in2,#jon){align-self:stretch;width:100%;max-width:640px;justify-content:center}
+body:not(.tv) #join.ask #in{background:#17122b;color:#fff}
+body:not(.tv) #join.ask #jn{text-align:left}body:not(.tv) #join.ask #under{align-self:flex-start}
+@media(max-width:700px) and (max-height:600px){body:not(.tv) #join.ask{gap:9px;padding-top:16px}body:not(.tv) #join.ask #tform input{min-height:78px}}
+/* Everybody who is in, each with a piece of the sheet */
+#names_{position:fixed;z-index:2;cursor:default}#names_[hidden]{display:none}.named_ .meet ul{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.named_ .meet h2{display:none}
+body.named_ #root>:is(#wait,.u-wait){justify-self:stretch;align-self:start;width:100%;max-width:none;box-sizing:border-box}body.named_ #wait{font:850 clamp(34px,10vw,72px)/1 var(--title);letter-spacing:-.02em;text-align:left;margin:0;padding:max(24px,4vh) max(20px,5vw) 0;overflow-wrap:anywhere}body.named_ #root>.u-wait{text-align:left;padding:0 max(20px,5vw);margin:0}body.named_ .u-wait p{text-align:left;margin:8px 0 0;max-width:none}
+@media(max-width:700px){body:not(.tv) #join.ask #tsay{display:none}}
+/* A question on the sheet: what stays of the page lies over it */
+.s-play.cut_>.sheet_{position:absolute;z-index:0}.s-play.cut_>.tk{position:absolute;z-index:1}.shut_>.tk{pointer-events:none}
+.s-play.cut_>:is(.s-top,.s-foot,.s-time,.s-band){z-index:4;background:none}.s-play.cut_>.s-mid{position:static;overflow:visible;padding:0;display:block}
+.s-play.cut_ .s-q{position:absolute;left:0;top:0;width:100%;opacity:0;pointer-events:none}.s-play.cut_ .s-q:has(.s-loud){opacity:1;top:52px;z-index:4;pointer-events:none}.s-play.cut_ .s-q:has(.s-loud)>:not(.s-loud){opacity:0;position:absolute}.s-play.cut_ .s-loud{pointer-events:auto;margin:0 16px}
+.s-play.cut_ :is(.s-a,.opts,.y-in,.y-opts){position:static!important;transform:none!important;animation:none!important;overflow:visible!important}.s-play.cut_ .over_{position:absolute;opacity:0!important;animation:none!important;transform:none!important;transition:none!important}
+.s-play.cut_>:is(.wipe,.scene){display:none}.s-play.cut_ .s-down{display:none}
+.s-play.cut_>.s-foot{justify-content:flex-start;margin:auto 0 0}.s-play.cut_>.s-foot button{background:var(--ink);color:#fff;border:0;box-shadow:none}
+.s-play.cut_.told .s-a{visibility:hidden}
+.s-play.cut_>.s-band{color:var(--t);width:100%;max-width:none;box-sizing:border-box;margin:auto 0 0;padding:14px max(20px,5vw) max(20px,env(safe-area-inset-bottom));animation:none;transition:color .3s}.s-play.cut_>.s-band>:not(.s-say,.s-go){display:none}
+.s-play.cut_ .s-band .solid{background:var(--ink);color:#fff}.s-play.cut_ .s-band :is(.s-v,.s-note,.s-yours){color:inherit}
+.s-page.cut_ .s-won{position:relative;flex:none;height:min(44vh,400px);height:min(44svh,400px);margin:0;cursor:default}.s-page.cut_ .s-pips{display:none}.s-page.cut_ h1 b{font-size:clamp(64px,15vh,120px)}.s-page.cut_ .s-t{display:none}
+/* Choosing a small game */
+.fr:has(#pick:not([hidden]) #cut){background:#2f5bff;overflow:hidden}.fr:has(#pick:not([hidden]))>:is(header,footer),#pick>:is(h1,.lead){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#pick #games{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#pick .go{position:static;margin:0;padding:0;background:none}#pick .go:not(:has(.over_)){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#pick :is(#who,#get).over_{position:fixed;z-index:3;font-size:0;opacity:0!important}#who.over_ input{width:100%;height:100%;font-size:24px;border:0;padding:0;margin:0;display:block}
+#pick #say{position:fixed;z-index:7;left:74px;right:16px;top:12px;margin:0;padding:10px 20px;border-radius:24px;background:#17122b;color:#fff;font:700 18px/1.25 var(--ui);max-width:640px}#pick #say:empty{display:none}
+#cut #cutt{position:absolute;z-index:3;left:74px;right:16px;top:12px;min-height:48px;margin:0;box-sizing:border-box;font:700 18px/1.25 var(--ui);max-width:640px;display:flex;align-items:center;color:#17122b}#cut #cutt[hidden]{display:none}
