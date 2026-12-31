@@ -3553,9 +3553,9 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
   }
   function orSheet(o) {
     $('#invin').innerHTML = '<div class="pop-head"><span class="kicker">Grifflix Originals</span><button class="x" id="orx" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l10 10M13 3 3 13"/></svg></button></div>' +
-      '<h3>' + o.originals.length + ' <em>originals</em>, ' + GB(o.size) + '</h3><p>The films as they were before converting, kept on the Mac’s drive. Grifflix plays the converted ones; deleting an original can’t be undone.</p>' +
+      '<h3>' + o.originals.length + ' <em>originals</em>, ' + GB(o.size) + '</h3><p>The films as they were before converting, and the copies a new download replaced, kept on the Mac’s drive. Grifflix plays the converted and new ones; deleting an original can’t be undone.</p>' +
       '<div class="state" style="margin:10px 0 14px"><button class="btn" id="orall" type="button">Delete all ' + o.originals.length + '</button></div>' +
-      '<ul class="changes">' + o.originals.map(function (k) { return '<li style="display:flex;gap:10px;align-items:center"><span style="flex:1">' + esc(k.name) + '<span class="when">' + GB(k.size) + ' · converted ' + esc(when(k.at * 1000)) + '</span></span><button class="btn small" data-ordel="' + k.id + '">Delete</button></li>'; }).join('') + '</ul>';
+      '<ul class="changes">' + o.originals.map(function (k) { return '<li style="display:flex;gap:10px;align-items:center"><span style="flex:1">' + esc(k.name) + '<span class="when">' + GB(k.size) + (k.replaced ? ' · replaced by a new copy ' : ' · converted ') + esc(when(k.at * 1000)) + '</span></span><button class="btn small" data-ordel="' + k.id + '">Delete</button></li>'; }).join('') + '</ul>';
     var d = $('#invpop'); if (!d.open) d.showModal();
     $('#orx').onclick = function () { d.close(); };
     var del = function (b, body, label) {

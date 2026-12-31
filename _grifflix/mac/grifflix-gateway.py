@@ -3730,6 +3730,29 @@ def make_handler(g):
                 real = safe(x.get('kept'))
                 if real:
                     kept.append({'id': iid, 'name': x.get('name'), 'at': x.get('at'), 'size': os.path.getsize(real), 'path': real})
+            # (and every other film file in Grifflix Originals: the copies a better download replaced (gdrive.py's replace_film) go there too,
+            # but weren't listed, so couldn't be deleted from here and kept their space for good (John, 31 Dec 2026, "Can the other Digger be
+            # deleted immediately"))
+            nf_ = lambda p_: unicodedata.normalize('NFC', p_)
+            have_ = set(nf_(k['path']) for k in kept)
+            try:
+                roots_ = [l for v in g.jf.call('GET', '/Library/VirtualFolders') or [] for l in v.get('Locations') or []]
+            except Exception:
+                roots_ = []
+            for og_ in sorted(set(os.path.join(os.path.dirname(r_.rstrip('/')), 'Grifflix Originals') for r_ in roots_)):
+                for d_, _, fs_ in os.walk(og_):
+                    for n_ in fs_:
+                        if n_.startswith('.') or not n_.lower().endswith(('.mp4', '.mkv', '.m4v', '.mov', '.avi', '.m2ts', '.ts', '.wmv', '.vob', '.mpg')):
+                            continue
+                        real = safe(os.path.join(d_, n_))
+                        if not real or nf_(real) in have_:
+                            continue
+                        have_.add(nf_(real))
+                        rel_ = os.path.relpath(real, og_).split(os.sep)
+                        st_ = os.stat(real)
+                        kept.append({'id': 'f' + hashlib.sha1(nf_(real).encode('utf-8', 'replace')).hexdigest()[:16],
+                                     'name': nf_(rel_[1] + (' · ' + os.path.splitext(n_)[0] if len(rel_) > 3 else '') if len(rel_) > 2 else os.path.splitext(n_)[0]),
+                                     'at': int(max(st_.st_mtime, st_.st_ctime)), 'size': st_.st_size, 'path': real, 'replaced': True})
             if b.get('op') == 'delete':
                 want = set(b.get('ids') or []) if not b.get('all') else set(k['id'] for k in kept)
                 gone, freed = 0, 0
