@@ -3,13 +3,19 @@
 .sheet_{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 .cut .over_{position:absolute;z-index:2;margin:0;padding:0;opacity:0;display:block;min-height:0;min-width:0;border:0;overflow:hidden}.cut .off_{visibility:hidden}
 .tk{position:absolute;inset:0;z-index:1;display:block;margin:0;-webkit-tap-highlight-color:transparent}#tk{position:fixed;left:0;top:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
-/* The first page */
-.qm #doors:has(#cut){display:block}
-#cut{height:calc((100vh - 66px)/var(--grow,1) - 58px);height:calc((100svh - 66px)/var(--grow,1) - 58px);min-height:min(430px,90vh)}
+/* The first page: the sheet has the whole screen, and the head of the page lies on it until a piece has been pressed */
+.cut,.cut *{touch-action:manipulation}#cut{position:fixed;inset:0;z-index:1;touch-action:none}#cut.gone_{visibility:hidden}
+body:has(#front:not([hidden])):not(:has(.page_)){overflow:hidden}
+body:has(#front:not([hidden])) #top{position:relative;z-index:3;height:60px;padding-block:0;box-sizing:border-box;flex-wrap:nowrap;transition:transform .5s cubic-bezier(.3,0,.2,1)}body.deep_:has(#front:not([hidden])) #top{transform:translateY(-101%)}
+body:has(#front:not([hidden])) #top>:not(#name,#cutm){display:none}body:not(:has(#front:not([hidden]))) #cutm{display:none!important}
+#cutm,#cutx{flex:none;width:48px;height:48px;min-height:0;padding:0!important;border:0;border-radius:50%!important;background:none!important;color:inherit;display:grid!important;place-items:center;cursor:pointer;position:relative}#cutm[hidden],#cutx[hidden]{display:none!important}#cutm svg{width:26px;height:26px;fill:currentColor}
+#cutx{position:fixed;z-index:6;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));background:#17122b!important;color:#fff}#cutx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
 #cut #cf{display:block;opacity:0;position:absolute;inset:0;z-index:2}#cut #cf[hidden]{display:none}#cut #code{display:block;width:100%;height:100%;min-height:0;border:0;padding:0;border-radius:0;font-size:24px}
-#cutx{position:absolute;z-index:4;left:12px;top:12px;width:48px;height:48px;min-height:0;padding:0;border:0;border-radius:50%;background:#17122b;color:#fff;display:grid;place-items:center;cursor:pointer}#cutx[hidden]{display:none}#cutx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
-.qm #cut #cm{position:absolute;z-index:3;left:72px;right:16px;top:12px;min-height:48px;margin:0;padding:12px 20px;box-sizing:border-box;border-radius:24px;background:#fff;color:#17122b;font:700 18px/1.3 var(--ui);max-width:640px}.qm #cut #cm:empty{display:none}
-.qm #everyday{background:#fff}.qm #everyday+#telly{border-top:2px solid #17122b1f}
+.qm #cut :is(#cm,#cutt){position:absolute;z-index:3;left:74px;right:16px;top:12px;min-height:48px;margin:0;box-sizing:border-box;font:700 18px/1.25 var(--ui);max-width:640px;display:flex;align-items:center}.qm #cut #cm{padding:8px 20px;border-radius:24px;background:#fff;color:#17122b}.qm #cut :is(#cm:empty,#cutt[hidden]){display:none}
+/* What opens as a page: one part of it, on the colour of the piece that was pressed */
+.qm #front:not(.page_)>:not(#doors){display:none!important}.qm #front.page_{background:var(--ground);color:var(--on);min-height:100vh;min-height:100svh;padding:76px max(20px,5vw) 40px;box-sizing:border-box;margin-top:-60px}
+.qm #front.page_>:not(#doors){display:none!important}.qm #front.page_[data-page=none]>#none,.qm #front.page_[data-page=daily]>#daily,.qm #front.page_[data-page=last]>#last,.qm #front.page_[data-page=deskbox]>#deskbox{display:block!important}
+.qm #front.page_>:is(#none,#daily,#last,#deskbox){margin:0 auto;max-width:760px;color:#17122b;border-radius:24px}
 /* Coming in: the quiz's name in large letters on its colour, and the name that is typed from edge to edge on white */
 body:not(.tv) #join.ask{background:var(--j1);align-items:stretch;text-align:left;gap:14px;padding:max(26px,5vh) max(20px,5vw) 24px;justify-content:flex-start}
 body:not(.tv) #join.ask>*{margin-left:0;margin-right:0}

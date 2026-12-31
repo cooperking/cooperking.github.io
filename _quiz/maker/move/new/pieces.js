@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='32aeabb767'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='f25fc5a57b'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('32aeabb767'));
+if(q===l.search)l.replace(to('f25fc5a57b'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The sheet: a place on the page is one sheet of colour, cut into pieces. How large a piece is means something, and the piece that is pressed grows. The words are drawn, in one font, as large as their piece has room for; the buttons and links themselves lie over them unseen, so that a keyboard, a screen reader and a finger find them as ever.
@@ -45,7 +45,8 @@ function rows(l){
   let o=kept.get(l);if(o)return o;const s=l.filter(x=>typeof x==='string'),out=Math.max(0,...s.map(x=>x?L[known([...x][0])][5]/EM:0)),m=s.length?out+Math.max(...s.map(x=>wide(x||'i'))):1,at=[];let gap=.8,y=0;
   for(let i=1;i<s.length;i++)gap=Math.max(gap,LOW(s[i-1])+TOP(s[i])+.07);
   l.forEach((x,i)=>{if(typeof x==='string'){const b=!i?TOP(x):typeof l[i-1]==='string'?at[i-1]+gap:y+.16+TOP(x);at.push(b);y=b+LOW(x)}else{if(i)y+=.17;at.push(y);y+=m/x.k}});
-  o={l,m,h:y/m,at,out};kept.set(l,o);return o;
+  // poor: a line of its own for a word or two letters
+  o={l,m,h:y/m,at,out,poor:s.length>1&&s.some(x=>x.length<3)?.55:1};kept.set(l,o);return o;
 }
 function split(t,n){
   const w=t.split(' '),m=(i,j)=>wide(w.slice(i,j).join(' ')),memo={};
@@ -74,7 +75,7 @@ QZ.pieces=(host,{even=false}={})=>{
     for(let i=0;i<N;i++)for(let j=i+1;j<=N;j++){
       let x0=Math.max(I[i][1],I[j][1]),x1=Math.min(I[i][2],I[j][2]);for(const r of R)if(I[j][0]>r.y&&I[i][0]<r.y+r.h&&x0<r.x+r.w&&x1>r.x)r.x-x0>x1-r.x-r.w?x1=r.x:x0=r.x+r.w;
       const w=x1-x0-2*q,h=I[j][0]-I[i][0]-2.3*q-foot;if(w<=0||h<=0)continue;
-      for(const o of l){const bw=Math.min(w,h/o.h),s=(bw/o.m)**2*(1-.35*(Math.abs((x0+x1)/2-mx)/W+Math.abs((I[i][0]+I[j][0])/2-my)/H));if(s>m){m=s;best={x:(x0+x1)/2,y:(I[i][0]+I[j][0]-foot)/2,bw,k:o.h,o}}}
+      for(const o of l){const bw=Math.min(w,h/o.h),s=(bw/o.m)**2*o.poor*(1-.35*(Math.abs((x0+x1)/2-mx)/W+Math.abs((I[i][0]+I[j][0])/2-my)/H));if(s>m){m=s;best={x:(x0+x1)/2,y:(I[i][0]+I[j][0]-foot)/2,bw,k:o.h,o}}}
     }
     return best;
   }

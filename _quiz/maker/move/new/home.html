@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><script>(function () {
 try {
-var w = window, d = document, l = location, n = navigator, V = '32aeabb767', here = /^(localhost|127\.)/.test(l.hostname), page = (/([^\/]*?)(\.html)?$/.exec(l.pathname) || [])[1] || 'index', gone = false, cut = false, blank = 0, had = {};
+var w = window, d = document, l = location, n = navigator, V = 'f25fc5a57b', here = /^(localhost|127\.)/.test(l.hostname), page = (/([^\/]*?)(\.html)?$/.exec(l.pathname) || [])[1] || 'index', gone = false, cut = false, blank = 0, had = {};
 if (page === 'owner' || n.webdriver && !here) return;
 var KINDS = /^(Error|TypeError|ReferenceError|RangeError|SyntaxError|URIError|EvalError|AggregateError|DataCloneError|DataError|EncodingError|HierarchyRequestError|IndexSizeError|InvalidAccessError|InvalidCharacterError|InvalidStateError|NotFoundError|NotSupportedError|OperationError|QuotaExceededError|SecurityError|UnknownError)$/;
 var LOST = /fetch|load failed|network|connection|cancell?ed|offline|internet|timed? ?out|aborted|interrupted|access control|importing a module|dynamically imported/i, REFUSED = /^(AbortError|NotAllowedError|NotReadableError|OverconstrainedError|NetworkError|TimeoutError)$/, THEIRS = /-extension:|webkit\.messageHandlers|_AutofillCallback|__firefox__|zaloJSV2|JavaBridge|Java object is gone|ResizeObserver loop/i;
@@ -57,8 +57,8 @@ addEventListener('load', function () { setInterval(look, 5000); });
 <title>Griffquiz</title>
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="v/32aeabb767/type.css?v=32aeabb767">
-<link rel="stylesheet" href="v/32aeabb767/types.css?v=32aeabb767"><link rel="stylesheet" href="v/32aeabb767/types-party.css?v=32aeabb767"><link rel="stylesheet" href="v/32aeabb767/quiz.css?v=32aeabb767"><link rel="stylesheet" href="v/32aeabb767/play.css?v=32aeabb767"><link rel="stylesheet" href="v/32aeabb767/doors.css?v=32aeabb767"><link rel="stylesheet" href="v/32aeabb767/league.css?v=32aeabb767"><link rel="stylesheet" href="v/32aeabb767/home.css?v=32aeabb767"><link rel="stylesheet" href="v/32aeabb767/lately.css?v=32aeabb767"><link rel="stylesheet" href="v/32aeabb767/telly.css?v=32aeabb767"><link rel="stylesheet" href="v/32aeabb767/bold.css?v=32aeabb767"><link rel="stylesheet" href="v/32aeabb767/cut.css?v=32aeabb767">
+<link rel="stylesheet" href="v/f25fc5a57b/type.css?v=f25fc5a57b">
+<link rel="stylesheet" href="v/f25fc5a57b/types.css?v=f25fc5a57b"><link rel="stylesheet" href="v/f25fc5a57b/types-party.css?v=f25fc5a57b"><link rel="stylesheet" href="v/f25fc5a57b/quiz.css?v=f25fc5a57b"><link rel="stylesheet" href="v/f25fc5a57b/play.css?v=f25fc5a57b"><link rel="stylesheet" href="v/f25fc5a57b/doors.css?v=f25fc5a57b"><link rel="stylesheet" href="v/f25fc5a57b/league.css?v=f25fc5a57b"><link rel="stylesheet" href="v/f25fc5a57b/home.css?v=f25fc5a57b"><link rel="stylesheet" href="v/f25fc5a57b/lately.css?v=f25fc5a57b"><link rel="stylesheet" href="v/f25fc5a57b/telly.css?v=f25fc5a57b"><link rel="stylesheet" href="v/f25fc5a57b/bold.css?v=f25fc5a57b"><link rel="stylesheet" href="v/f25fc5a57b/cut.css?v=f25fc5a57b">
 </head><body class="qm" data-friends="0" data-grow>
 <script>
 // The one address everyone sees: this page shows itself at the folder's own address
@@ -66,16 +66,16 @@ history.replaceState(null,'','./'+location.search+location.hash);
 // The third door is Play with friends while that is on: as this device last heard, until home.js has asked again
 try{if(JSON.parse(localStorage.getItem('quiz-friends'))?.on)document.body.dataset.friends=1}catch{}
 </script>
-<script src="v/32aeabb767/size.js?v=32aeabb767"></script>
+<script src="v/f25fc5a57b/size.js?v=f25fc5a57b"></script>
 <p id="opening" hidden>Opening…</p>
-<header id="top"><a href="./" id="name">Griffquiz</a><span id="who" hidden></span><button id="addem" hidden>Add your email address</button><button id="out" hidden>Sign out</button><a href="#signin" id="in_">Sign in</a></header>
+<header id="top"><a href="./" id="name">Griffquiz</a><span id="who" hidden></span><button id="addem" hidden>Add your email address</button><button id="out" hidden>Sign out</button><a href="#signin" id="in_">Sign in</a><button type="button" id="cutm" aria-label="More"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.600"/><circle cx="12" cy="12" r="2.600"/><circle cx="19" cy="12" r="2.600"/></svg></button></header>
 <main id="front" hidden><section id="onnow" aria-label="Your quiz" hidden></section><a id="waits" href="owner.html" hidden></a><div id="last" class="l-box" hidden></div><h1 id="hello">Griffquiz</h1>
 <section id="none" aria-label="Your quizzes" hidden></section>
 <section id="daily" aria-label="Together, every day" hidden><h2 id="dh" hidden><button type="button" class="fold" id="db" aria-controls="family"></button></h2><div id="family" hidden></div></section>
 <section id="yours" hidden aria-labelledby="yh"><h2 id="yh"></h2><div id="ylist"></div></section>
 <div id="doors">
-<nav id="cut" aria-label="Play"><a data-k="solo" href="solo.html">Solo</a><a data-k="friends" href="friends.html">Friends</a><a data-k="join" href="#code">Join</a><a data-k="make" href="#make">Make</a>
-<form id="cf" class="not_" hidden><input id="code" aria-label="Players’ code, five letters" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="sr">Join</button></form><p id="cm" class="not_" role="status"></p><button type="button" id="cutx" class="not_" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></nav>
+<nav id="cut" aria-label="Play"><form id="cf" class="not_" hidden><input id="code" aria-label="Players’ code, five letters" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="sr">Join</button></form><p id="cm" class="not_" role="status"></p><p id="cutt" class="not_" hidden></p></nav>
+<button type="button" id="cutx" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 <section class="door own" hidden><div class="say"><p></p></div><div class="do"><a class="big" id="ownplay" href="solo.html#play=today">Play today’s quiz</a><a class="less" href="solo.html">Pick a subject</a></div></section>
 </div>
 <aside id="everyday" hidden><p><b>Together, every day</b> The same ten questions for all of you, whenever it suits each of you.</p><a href="solo.html#play=together">Send a link</a></aside>
@@ -107,5 +107,5 @@ try{if(JSON.parse(localStorage.getItem('quiz-friends'))?.on)document.body.datase
 <div id="codes" hidden></div>
 <dialog id="dlg"></dialog>
 <script>window.QUIZ_HOME='https://griffquiz.com/new/';window.QUIZ_API=location.origin;window.QUIZ_ALSO='https://quiz-maker.cooperking.workers.dev'</script>
-<script src="v/32aeabb767/link.js?v=32aeabb767"></script><script src="v/32aeabb767/screens.js?v=32aeabb767"></script><script src="v/32aeabb767/sounds.js?v=32aeabb767"></script><script src="v/32aeabb767/effects.js?v=32aeabb767"></script><script src="v/32aeabb767/types.js?v=32aeabb767"></script><script src="v/32aeabb767/types-think.js?v=32aeabb767"></script><script src="v/32aeabb767/types-party.js?v=32aeabb767"></script><script src="v/32aeabb767/making.js?v=32aeabb767"></script><script src="v/32aeabb767/paste.js?v=32aeabb767"></script><script src="v/32aeabb767/library.js?v=32aeabb767"></script><script src="v/32aeabb767/been.js?v=32aeabb767"></script><script src="v/32aeabb767/name.js?v=32aeabb767"></script><script src="v/32aeabb767/lately.js?v=32aeabb767"></script><script src="v/32aeabb767/league.js?v=32aeabb767"></script><script src="v/32aeabb767/telly.js?v=32aeabb767"></script><script src="v/32aeabb767/letters.js?v=32aeabb767"></script><script src="v/32aeabb767/pieces.js?v=32aeabb767"></script><script src="v/32aeabb767/home.js?v=32aeabb767"></script><script src="v/32aeabb767/cut-home.js?v=32aeabb767"></script>
+<script src="v/f25fc5a57b/link.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/screens.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/sounds.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/effects.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/types.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/types-think.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/types-party.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/making.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/paste.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/library.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/been.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/name.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/lately.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/league.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/telly.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/letters.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/pieces.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/home.js?v=f25fc5a57b"></script><script src="v/f25fc5a57b/cut-home.js?v=f25fc5a57b"></script>
 </body></html>
