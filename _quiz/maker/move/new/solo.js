@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='70304bbd79'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='504a517ee8'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('70304bbd79'));
+if(q===l.search)l.replace(to('504a517ee8'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A quiz for one player. QZ.solo(box,src) draws it in a box and gives {stop(), back()}. It runs nothing by itself.
@@ -254,14 +254,20 @@ function solo(box,src){
   }
   // A question with a few short choices is asked on a sheet that is cut into them (pieces.js, cut-ask.js). Everything else is asked as before
   function sheet(){
-    A?.end();A=null;const m=$('.s-play'),a=$('.s-a');if(!QZ.askCut||tv()||G.m||!G.t)return;
+    A?.end();A=null;const m=$('.s-play'),a=$('.s-a');const pic=G.m?.k==='pic'&&!G.m.fx?.k?$('.s-q .s-m'):null;if(!QZ.askCut||tv()||G.m&&!pic||!G.t)return;
+    const range=G.y==='number'&&!G.m?a.querySelector('.y-slide input[type=range]'):null;if(range)return slider(m,a,range);
     const l=(G.o?[...a.querySelectorAll('[data-v]')].map(el=>({el,t:el.dataset.v})):['truth','odd'].includes(G.y)?[...a.querySelectorAll('button')].map(el=>({el,t:(el.querySelector('span')||el).textContent.trim()})):[]);if(l.length<2)return;
     const {c,t}=colour(S.at),pal_=pal.slice(0,6).filter(x=>x[0]!==c),cols=pal_.map((_,i)=>pal_[(i+S.at)%pal_.length]),kept=[...m.querySelectorAll('.s-top,.s-foot,.s-time,.s-loud')];m.classList.add('cut_');for(const e of kept)e.classList.add('not_');
-    A=QZ.askCut(m,{t:G.t,ground:[c,t],cols,opts:l,quick:!!+(G.secs??round().rules?.secs),top:$('.s-top').offsetHeight,room:()=>rects('.s-top,.s-foot button:not([hidden]),.s-time:not([hidden]),.s-loud,.s-band')});if(A)A.l=l;else m.classList.remove('cut_');
+    A=QZ.askCut(m,{t:G.t,ground:[c,t],cols,opts:l,quick:!!+(G.secs??round().rules?.secs),top:$('.s-top').offsetHeight,pic,room:()=>rects('.s-top,.s-foot button:not([hidden]),.s-time:not([hidden]),.s-loud,.s-band')});if(A)A.l=l;else m.classList.remove('cut_');
+  }
+  function slider(m,a,input){
+    const {c,t}=colour(S.at),l=pal.slice(0,6).filter(x=>x[0]!==c);m.classList.add('cut_');for(const e of m.querySelectorAll('.s-top,.s-foot,.s-time'))e.classList.add('not_');
+    A=QZ.askSlide(m,{t:G.t,ground:[c,t],col:l[S.at%l.length],input,out:a.querySelector('.y-kout'),ends:[...a.querySelectorAll('.y-slide span')].map(e=>e.textContent.trim()),quick:!!+(G.secs??round().rules?.secs),top:$('.s-top').offsetHeight,foot:$('.s-foot').offsetHeight,room:()=>[{x:0,y:0,w:m.clientWidth,h:$('.s-top').offsetHeight}]});if(!A)m.classList.remove('cut_');
   }
   const rects=q=>{const m=$('.s-play'),b=m.getBoundingClientRect(),k=m.clientWidth/b.width;return[...m.querySelectorAll(q)].filter(e=>e.offsetHeight).map(e=>{const x=e.getBoundingClientRect();return{x:(x.left-b.left)*k-8,y:(x.top-b.top)*k-6,w:x.width*k+16,h:x.height*k+12}})};
   // The right choice fills the sheet
   function sheetTold(x){
+    if(A.slide){$('.s-band')?.classList.add('not_');last_=A.told(x.r?.t??String(x.a||''),+x.r?.n,$('.s-band')?.offsetHeight||0);const mine=run;setTimeout(()=>{if(run===mine&&last_)paint(...last_)},1700);return}
     const i=A.l.findIndex(o=>T.plain(o.t)===T.plain(String(x.a||''))),mine=run,a=A;if(i<0){A.end();A=null;$('.s-play').classList.remove('cut_');return}
     $('.s-band')?.classList.add('not_');setTimeout(()=>{if(run!==mine||A!==a)return;last_=a.win(i,{room:rects('.s-top,.s-band')});paint(...last_)},calm.matches?0:360);
   }
@@ -321,7 +327,7 @@ function solo(box,src){
       const mine=run;phase='sent';let y=null;try{y=await go('guess',at().r,at().q,v)}catch{}if(mine!==run||shut)return;phase='ask';
       if(y&&!y.right&&!y.close){memo().slips++;const t=safe(()=>kind().text(G.d,v),v).replace(/ \([^)]*\)$/,'');S.v='';if(S.drafts)delete S.drafts[S.at];fx('wrong');await more();if(mine===run&&phase==='ask'){const p=document.createElement('p');p.className='s-slip';p.textContent=`Not ${t}.`;$('.s-a').append(p);say(`Not ${t}. ${G.d?.c?.at(-1)||''}`);fit()}return}
     }
-    lettersOff();phase='sent';clearInterval(timer);{const i=A&&v?A.l.findIndex(o=>o.t===v||o.el.dataset.v===v):-1;if(i>=0)A.pick(i)}const mine=run,took=Date.now()-from,i=S.at;let x;
+    lettersOff();phase='sent';clearInterval(timer);{const i=A&&!A.slide&&v?A.l.findIndex(o=>o.t===v||o.el.dataset.v===v):-1;if(i>=0)A.pick(i)}const mine=run,took=Date.now()-from,i=S.at;let x;
     try{x=await go('answer',at().r,at().q,v,{at:took,stage:S.stage,slips:S.memo[i]?.slips||0})}catch{if(mine===run)failed(()=>{phase='ask';draw();check(out,aloud)});return}
     if(mine!==run||shut)return;const k=kind(),said=!v?'':k?safe(()=>k.text?.(G.d,v),v):v;
     const part=v&&x.mark<1&&x.r?safe(()=>sides(G.y,G.d,x.r,v),null):null;x.sides=part;

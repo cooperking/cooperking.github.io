@@ -84,3 +84,8 @@ body:not(.tv) #sheet.one>.af~#f-bar{margin:0;padding:8px max(14px,2.5vw)}
 .b-solo:not(.tv) .s-a>.s-type{width:100%;box-sizing:border-box}.b-solo:not(.tv) .s-a:has(>.s-type){width:auto;max-width:none;justify-self:stretch}.b-solo:not(.tv) .s-type::placeholder{font-size:.62em}
 .b-solo:not(.tv) .y-lift{background:none;box-shadow:none}
 .b-solo:not(.tv) .s-mid:has(>.s-a>.s-type) .s-q{width:100%;max-width:none}
+/* A picture on the sheet */
+.shot_,.s-play.cut_ .s-q .s-m{position:absolute!important;z-index:3;display:block;margin:0;pointer-events:none;opacity:1!important}.shot_ img,.s-play.cut_ .s-m :is(figure,figure img){position:static!important;display:block;width:100%!important;height:100%!important;max-height:none!important;object-fit:contain;border-radius:0;margin:0}
+.s-play.cut_ .s-q:has(.s-m){opacity:1}.s-play.cut_ .s-q:has(.s-m)>:not(.s-m,.s-loud){opacity:0}.s-play.cut_ .s-q{top:0!important}.s-play.cut_ .s-q>.s-loud{position:absolute;top:52px}
+#zoom{z-index:40}
+.s-play.cut_:has(.y-slide){touch-action:none}.s-play.cut_ .s-a:has(.y-slide),.s-play.cut_ .s-a:has(.s-ga){opacity:0;pointer-events:none;position:absolute!important;width:100%}#cutq{touch-action:none}
