@@ -82,8 +82,8 @@ main .lit{animation:lit 2.4s ease-out}@keyframes lit{0%,60%{background:#ffe9ae}1
 }
 /* The bold look: the name of the site as on every page, large letters, and each part of the guide under a band of its own colour */
 @media screen{
-@font-face{font-family:"Anybody";font-weight:100 900;font-stretch:50% 150%;font-display:swap;src:url(/new/type-anybody.woff2) format("woff2")}
-:root{--title:Anybody,"Arial Black",Arial,sans-serif;--read:Jost,"Century Gothic","Trebuchet MS",sans-serif;--ink:#17122b;--red:#17122b;--paper:#fff;--soft:#efecf9;--line:#17122b26;--dim:#5b5380;--yel:#ffcb1f}
+@font-face{font-family:"Jost";font-weight:800 900;font-display:swap;src:url(/new/type-jost-800.woff2) format("woff2")}
+:root{--title:Jost,"Century Gothic","Trebuchet MS",sans-serif;--read:Jost,"Century Gothic","Trebuchet MS",sans-serif;--ink:#17122b;--red:#17122b;--paper:#fff;--soft:#efecf9;--line:#17122b26;--dim:#5b5380;--yel:#ffcb1f}
 a{color:#2340c9}:focus-visible{outline-color:#2667ff}
 h1,h2,h3,h4{font-weight:850;font-stretch:106%;letter-spacing:-.02em}
 .top{background:#b32a14}.top input{border-radius:99px;padding:0 20px}.top button,.res button{border-radius:99px;padding:0 18px}.res button{background:#17122b}

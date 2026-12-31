@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='5b298d30a1'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='887fe7b5f4'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('5b298d30a1'));
+if(q===l.search)l.replace(to('887fe7b5f4'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The home page, for everyone: playing on your own, joining with a code, and making a quiz. For someone signed in it has their quizzes too
@@ -33,7 +33,7 @@ function route(){
   if(p==='telly'){tv_('');only('tvshow');const l=me?.quizzes||list();return QZ.telly.offer($('tvshow'),telly(),{mine:l,maker:me?!!me.maker:l.some(q=>!q.n),friends:document.body.dataset.friends==='1',guest:!token(),open:show_,quick:()=>{history.pushState(null,'',location.pathname+'#make');route();plan=M.PLANS.find(p=>p.id==='quick');quick()}})}
   if(p==='making'&&me)only('making');else if(p==='front')only('front');
   else{only('signin');needs(p==='making');$('signin').querySelector('h1').textContent=p==='making'?'Make a quiz':LCODE?'Sign in to open your quiz':'Sign in';$('signin').querySelector('.lead').textContent=p==='making'?'Quizzes are made by invitation for now.':LCODE?'We email you six numbers to type here. There’s no password.':'To open quizzes you’ve made. We email you six numbers to type here.'}
-  scrollTo(0,0);const f=p==='front'?null:$(p==='making'&&me?'making':'signin').querySelector('h1');if(f&&moved)f.focus({preventScroll:true});
+  dispatchEvent(new Event('routed'));scrollTo(0,0);const f=p==='front'?null:$(p==='making'&&me?'making':'signin').querySelector('h1');if(f&&moved)f.focus({preventScroll:true});
 }
 let moved=false;
 // Making a quiz: what is needed is said before anything is asked for. known: the password, once it has been found right
@@ -450,7 +450,7 @@ async function arrive(){
 // What someone signed in has on this page: their name, and the quizzes under the ways of playing
 function shown(){
   const on=!!me,many=!!me?.quizzes?.length;$('in_').hidden=on&&!me.device;$('who').hidden=$('out').hidden=!on||!!me.device;if(!on)$('yours').hidden=$('onnow').hidden=$('invite').hidden=$('addem').hidden=true;else if(me.device)$('addem').hidden=$('invite').hidden=true;
-  $('makesay').textContent=`Your questions or ready-made ones, played together from anywhere.${me?.maker?'':' By invitation.'}`;$('front').classList.toggle('has',many);if(many!==($('doors').nextElementSibling===$('daily')))$('doors')[many?'after':'before']($('daily'),$('yours'));lately();daily($('family')._h||'');$('hello').textContent=many?'What next?':on?'You’re signed in':'Griffquiz';
+  $('front').classList.toggle('has',many);if(many!==($('doors').nextElementSibling===$('daily')))$('doors')[many?'after':'before']($('daily'),$('yours'));lately();daily($('family')._h||'');$('hello').textContent=many?'What next?':on?'You’re signed in':'Griffquiz';
   const n=$('none');n.hidden=!on||many;if(n.hidden)return n.innerHTML='';const at=me.email?` for <b>${esc(me.email)}</b>`:'';
   n.innerHTML=me.maker?`<p class="lead">You haven’t made a quiz yet. Your first one appears here.</p><div class="row"><a class="solid" href="#make">Make your first quiz</a></div><p>Expecting one that’s already made? It may be under another address. <button type="button" id="other">Sign in with another address</button></p>`
     :`<p class="lead">There are no quizzes${at} yet.</p><p>If you’re expecting one:</p><ul><li><b>Open the link you were given.</b> It puts the quiz here, and it stays.</li><li><b>Look for an email from Griffquiz.</b> It may have gone to another address of yours. <button type="button" id="other">Sign in with another address</button></li><li><b>Ask the person who runs it</b> to send you the link again.</li></ul>`;

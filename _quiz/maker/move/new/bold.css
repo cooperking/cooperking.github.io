@@ -1,7 +1,7 @@
 /* The bold look, over everything else */
-@font-face{font-family:"Anybody";font-weight:100 900;font-stretch:50% 150%;font-display:swap;src:url(/new/type-anybody.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Anybody";font-weight:100 900;font-stretch:50% 150%;font-display:swap;src:url(/new/type-anybody-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-:root{--title:Anybody,"Arial Black",Arial,sans-serif;--read:Jost,"Century Gothic","Trebuchet MS",sans-serif;--ink:#17122b;--sun:#ffcb1f;--coral:#ff5a3c;--azure:#2f5bff;--mint:#1fc98a;--rose:#ff9ad5}
+@font-face{font-family:"Jost";font-weight:800 900;font-display:swap;src:url(/new/type-jost-800.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Jost";font-weight:800 900;font-display:swap;src:url(/new/type-jost-800-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{--title:Jost,"Century Gothic","Trebuchet MS",sans-serif;--read:Jost,"Century Gothic","Trebuchet MS",sans-serif;--ink:#17122b;--sun:#ffcb1f;--coral:#ff5a3c;--azure:#2f5bff;--mint:#1fc98a;--rose:#ff9ad5}
 h1,h2,h3,.fold b,.t-at,.j-code,.s-ans,.y-num,.mine strong,.ans b{font-family:var(--title);font-weight:850;font-stretch:106%;letter-spacing:-.02em}
 @media(max-width:480px) and (max-height:600px){h1,h2,h3{font-stretch:88%}}
 :is(h1,h2):is(#stage *,#hold *,#scores *,#join *,#interval *){font-family:var(--fam),var(--title)}
