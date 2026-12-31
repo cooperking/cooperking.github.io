@@ -1,12 +1,12 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c455ae5a90'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='5b298d30a1'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c455ae5a90'));
+if(q===l.search)l.replace(to('5b298d30a1'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
-// Short made sounds. QZ.fx(name) plays one of: tick, open, in, right, wrong, buzz, drum, tada, pop, swap, gong
+// Short made sounds. QZ.fx(name) plays one of: tick, open, in, right, wrong, buzz, drum, tada, pop, swap, gong, chord. in takes a name, and each name has its own note
 {
 const KEY='quiz-sounds';
 let ctx=null,out=null,touched=false,off=false;const last={};
@@ -38,10 +38,13 @@ function air(at,len,v,from,to){
 const bell=(f,at,len,v)=>{note(f,at,len,v,{type:'triangle'});note(f*2,at,len*.6,v*.28);note(f*3,at,.09,v*.12)};
 const thump=(at,v,f=210)=>{note(f,at,.2,v,{type:'triangle',to:88});air(at,.05,v*.16,500,220)};
 const C4=261.63,D4=293.66,E4=329.63,G4=392,A4=440,C5=523.25,E5=659.25,G5=783.99;
+// The notes that people's answers have. They all sound well together
+const NOTES=[C5,D4*2,E5,G4,A4],own=n=>n?[...String(n).toLowerCase()].reduce((a,c)=>(a*31+c.codePointAt(0))%9973,7)%NOTES.length:0;
 const SOUNDS={
   tick:()=>note(A4*1.5,0,.09,.5,{type:'triangle'}),
   open:()=>{air(0,.22,.05,500,1500);bell(G4,.03,.24,.15);bell(C5,.12,.4,.15)},
-  in:()=>{note(C5,0,.12,.24,{type:'triangle'});note(G5,.075,.24,.19,{type:'triangle'})},
+  in:n=>{const f=NOTES[own(n)];note(f,0,.12,.24,{type:'triangle'});note(f*1.5,.075,.24,.19,{type:'triangle'})},
+  chord:()=>{for(const [f,at] of [[C4,0],[G4,.05],[C5,.1],[E5,.15],[G5,.2]])bell(f,at,1.1,.11)},
   right:()=>{bell(C5,0,.24,.2);bell(E5,.09,.26,.2);bell(G5,.18,.55,.2)},
   wrong:()=>{note(A4,0,.2,.2,{type:'triangle',to:G4});note(E4*.94,.17,.42,.22,{type:'triangle',to:C4*.94})},
   buzz:()=>{for(const f of [220,222.6,329.6])note(f,0,.42,.27,{type:'sawtooth',rise:.012});thump(0,.3)},
@@ -53,10 +56,10 @@ const SOUNDS={
 };
 const quiet=/[?&]preview=/.test(location.search);
 // The same sound isn't played twice within a moment, so a page and its screen can both ask for it
-function fx(name){
+function fx(name,who){
   if(off||quiet||!touched||!SOUNDS[name]||document.hidden)return false;const c=context();if(!c||c.state!=='running'||busy())return false;
   const now=performance.now(),gap=name==='buzz'?1500:name==='tick'?300:name==='pop'?60:350;if(now-(last[name]??-1e9)<gap)return false;last[name]=now;
-  try{SOUNDS[name]();return true}catch{return false}
+  try{SOUNDS[name](who);return true}catch{return false}
 }
 // fx.mute(true or false) is remembered on this device. fx.muted() says how it stands
 fx.mute=on=>{off=on===undefined?!off:!!on;try{off?localStorage.setItem(KEY,'off'):localStorage.removeItem(KEY)}catch{}return off};

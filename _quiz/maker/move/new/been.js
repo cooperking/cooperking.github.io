@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c455ae5a90'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='5b298d30a1'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c455ae5a90'));
+if(q===l.search)l.replace(to('5b298d30a1'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // What this device has played on its own. The home page and playing on your own both read it
@@ -44,7 +44,7 @@ function door(b=been(),family){
 // Puts that on a page: box has .say p, .big and .less
 function greet(box,family){
   const b=been(),d=door(b,family),row_=b.played>1&&!family;if(!d)return null;const set=(e,x)=>{e.hidden=!x;if(x){e.textContent=x[0];e.href=x[1]}};box.querySelector('.say p').textContent=d[0];set(box.querySelector('.big'),d[2]);set(box.querySelector('.less'),d[3]);
-  box.querySelector('.been')?.remove();box.classList.toggle('back',row_);if(row_)box.querySelector('.say').insertAdjacentHTML('afterend',`<ol class="been" aria-label="Your last days">${row(b)}</ol>`);return d;
+  box.querySelector('.been')?.remove();box.classList.toggle('back',row_);box.classList.add('said');if(row_)box.querySelector('.say').insertAdjacentHTML('afterend',`<ol class="been" aria-label="Your last days">${row(b)}</ol>`);return d;
 }
 QZ.been=Object.assign(been,{get,put,of,who,people,be,add,drop,two,dayId,dateOf,num,some,when,kept,row,door,greet});
 }

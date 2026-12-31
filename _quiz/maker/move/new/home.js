@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c455ae5a90'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='5b298d30a1'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c455ae5a90'));
+if(q===l.search)l.replace(to('5b298d30a1'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The home page, for everyone: playing on your own, joining with a code, and making a quiz. For someone signed in it has their quizzes too
@@ -59,28 +59,27 @@ async function join(box,out,raw){
     location.hash=t;
   }catch{say(out,'That didn’t get through. Check your connection and try again.')}
 }
-for(const [f,b,o] of [['cf','code','cm'],['cf2','code2','cm2']]){
+{const f='cf',b='code',o='cm';
   let was='',soon;$(f).onsubmit=e=>{e.preventDefault();clearTimeout(soon);join(b,o,$(b).value)};
   $(b).oninput=()=>{const t=five($(b).value);clearTimeout(soon);if([5,17].includes(t.length)&&t!==was)soon=setTimeout(()=>{was=t;join(b,o,t)},t.length===5?700:0);else if(t.length<5){was='';say(o,'')}};
   if([5,17].includes(five($(b).value).length))join(b,o,$(b).value);
 }
-$('tjoin').onclick=()=>{const f=$('cf2');f.hidden=!f.hidden;$('tjoin').setAttribute('aria-expanded',!f.hidden);if(!f.hidden)$('code2').focus()};
 
 // ---- Play with friends: whether it is on, asked at most every ten minutes. Then who has played in this device's leagues
 QZ.league.door().then(()=>{const on=QZ.league.friends();if(on!==undefined&&document.body.dataset.friends!==String(+on)){document.body.dataset.friends=on?1:0;if(!$('tvshow').hidden)route()}return QZ.league.refresh()}).then(own);
 
 // ---- What this device last played with other people, over the ways in. A person's own quizzes have their cards further down
-const lately=()=>{const b=$('last'),many=!$('tiles').hidden,h=QZ.lately.card(list().filter(q=>!q.n).map(q=>q.code),many);if(b.h!==h){b.h=h;b.innerHTML=h}b.hidden=!h;
+const lately=()=>{const b=$('last'),many=$('front').classList.contains('has'),h=QZ.lately.card(list().filter(q=>!q.n).map(q=>q.code),many);if(b.h!==h){b.h=h;b.innerHTML=h}b.hidden=!h;
   // Whoever has quizzes has the ways of playing first, then the quizzes, and what was played under them. A game that is on now stays above everything
   const at=!many||/l-now/.test(h)?$('onnow'):$('yours');if(at.nextElementSibling!==b)at.after(b)};
 // ---- The family's place, at the top, for whoever plays every day with somebody; for everybody else, how to begin. Then playing on your own: what has been played today, on this device
 function own(){
   const L=QZ.league;L.atHome();const h=L.family(QZ.been()),f=$('family');if(f._h!==h){f._h=h;f.innerHTML=h}daily(h);const fam=L.on()&&L.byPlay().length+L.screens().length>0;$('everyday').hidden=fam||!L.on()||L.asked().length>0;$('tlink').hidden=!L.on()||!L.byPlay().length||!!L.self().c;
-  const d=QZ.been.greet($('ownplay').closest('.door'),fam);if(d)$('ownsmall').textContent=d[1];
+  QZ.been.greet($('ownplay').closest('.door'),fam);
 }
 // For whoever has quizzes it is folded away to a line, unless somebody waits for an answer there
 function daily(h){
-  const L=QZ.league,v=!$('tiles').hidden&&L.on()&&L.byPlay()[0]?.v,must=/class="l-ask"|l-gone/.test(h),fold=!!h&&!!v&&!must,on=!fold||!!home_().daily;$('dh').hidden=!fold;$('daily').hidden=!h;$('daily').classList.toggle('folds',fold);$('family').hidden=!h||!on;
+  const L=QZ.league,v=$('front').classList.contains('has')&&L.on()&&L.byPlay()[0]?.v,must=/class="l-ask"|l-gone/.test(h),fold=!!h&&!!v&&!must,on=!fold||!!home_().daily;$('dh').hidden=!fold;$('daily').hidden=!h;$('daily').classList.toggle('folds',fold);$('family').hidden=!h||!on;
   if(fold){$('db').setAttribute('aria-expanded',on);$('db').innerHTML=`<b>Together, every day</b><span>${esc(L.title(v))}. ${esc(L.stands(v))}</span>`}
 }
 $('db').onclick=()=>{home_({daily:!home_().daily});daily($('family')._h)};
@@ -448,15 +447,10 @@ async function arrive(){
   }
   if(token())await enter();else unsigned();
 }
-// Whoever has begun to type a code goes on in the other box, as theirs goes with the doors
-function carry(){
-  const a=$('code'),b=$('code2'),on=document.activeElement===a;if($('doors').hidden||!on&&!a.value)return;
-  b.value=a.value;a.value='';$('cf2').hidden=false;$('tjoin').setAttribute('aria-expanded',true);if(on)b.focus({preventScroll:true});
-}
-// What someone signed in has on this page: their name, small doors once they have quizzes, and the quizzes
+// What someone signed in has on this page: their name, and the quizzes under the ways of playing
 function shown(){
   const on=!!me,many=!!me?.quizzes?.length;$('in_').hidden=on&&!me.device;$('who').hidden=$('out').hidden=!on||!!me.device;if(!on)$('yours').hidden=$('onnow').hidden=$('invite').hidden=$('addem').hidden=true;else if(me.device)$('addem').hidden=$('invite').hidden=true;
-  $('makesay').textContent=`Your questions or ready-made ones, played together from anywhere.${me?.maker?'':' By invitation.'}`;$('tiles').hidden=!many;if($(many?'hello':'doors').nextElementSibling!==$('tiles'))$(many?'hello':'doors').after($('tiles'));if(many)carry();$('doors').hidden=many;lately();daily($('family')._h||'');$('hello').textContent=many?'What next?':on?'You’re signed in':'Griffquiz';
+  $('makesay').textContent=`Your questions or ready-made ones, played together from anywhere.${me?.maker?'':' By invitation.'}`;$('front').classList.toggle('has',many);if(many!==($('doors').nextElementSibling===$('daily')))$('doors')[many?'after':'before']($('daily'),$('yours'));lately();daily($('family')._h||'');$('hello').textContent=many?'What next?':on?'You’re signed in':'Griffquiz';
   const n=$('none');n.hidden=!on||many;if(n.hidden)return n.innerHTML='';const at=me.email?` for <b>${esc(me.email)}</b>`:'';
   n.innerHTML=me.maker?`<p class="lead">You haven’t made a quiz yet. Your first one appears here.</p><div class="row"><a class="solid" href="#make">Make your first quiz</a></div><p>Expecting one that’s already made? It may be under another address. <button type="button" id="other">Sign in with another address</button></p>`
     :`<p class="lead">There are no quizzes${at} yet.</p><p>If you’re expecting one:</p><ul><li><b>Open the link you were given.</b> It puts the quiz here, and it stays.</li><li><b>Look for an email from Griffquiz.</b> It may have gone to another address of yours. <button type="button" id="other">Sign in with another address</button></li><li><b>Ask the person who runs it</b> to send you the link again.</li></ul>`;
@@ -469,7 +463,7 @@ async function waiting(){
   const [l,o]=await Promise.all([ask('makers'),ask('reports')]),n=Array.isArray(l)?l.filter(p=>p.may==='asked').length:0,m=Array.isArray(o?.list)?o.list.length:0;$('waits').hidden=!n&&!m;$('waits').textContent=[n?`${n} ${n===1?'person is':'people are'} waiting for your yes`:'',m?`${m.toLocaleString('en-GB')} ${m===1?'report':'reports'} to look at`:''].filter(Boolean).join('. ');
 }
 waiting().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)waiting().catch(()=>{})});
-own();lately();QZ.lately.ask().then(x=>{if(x)lately()});try{const t=sessionStorage.getItem('quiz-say');if(t){sessionStorage.removeItem('quiz-say');say('cm',t);say('cm2',t);$('cf2').hidden=false}}catch{}
+own();lately();QZ.lately.ask().then(x=>{if(x)lately()});try{const t=sessionStorage.getItem('quiz-say');if(t){sessionStorage.removeItem('quiz-say');say('cm',t)}}catch{}
 const waits=!!(INVITE||LCODE||GROUP||ASKED.get('copy')||ASKED.get('again'));if(waits)only('opening');else if(!token()||['front','telly'].includes(part()))route();
 arrive().then(()=>{moved=true;if($('signin').hidden||!$('sm').textContent)route()}).catch(()=>{
   moved=true;if(!token()){only('signin');return say('sm','That didn’t get through. Check your connection and reload the page.')}

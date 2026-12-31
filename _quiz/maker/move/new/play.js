@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c455ae5a90'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='5b298d30a1'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c455ae5a90'));
+if(q===l.search)l.replace(to('5b298d30a1'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -21,11 +21,13 @@ let U=null,F=null,D=null,A=null,W=null,R=null,P=null;
 // The teams that were there when the page that asks for one opened, once the service has said which there are
 let atOpen=null,toldTeams=false;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='v/c455ae5a90/howto.js?v=c455ae5a90';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='v/5b298d30a1/howto.js?v=5b298d30a1';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+// Once everybody's answer to a question is in, a chord, one time for each question
+let rang='';const whole_=f=>{const at=f.whole?f.rid+'/'+f.i:'';if(at&&at!==rang){rang=at;QZ.fx?.('chord')}};
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
-  frame=f;remember(f);closing(f);setTimeout(()=>{backs.refresh();counted()});wear(f.theme);document.title=String(f.title||'Quiz');clock(f.timer);halted(f);lobby();if(as)mineBar();
+  frame=f;whole_(f);remember(f);closing(f);setTimeout(()=>{backs.refresh();counted()});wear(f.theme);document.title=String(f.title||'Quiz');clock(f.timer);halted(f);lobby();if(as)mineBar();
   if(Array.isArray(f.ahead))fetchClips(f.ahead.map(m=>src(code,m)).filter(Boolean));
   if(Array.isArray(f.pics)&&!keep.some(i=>i.busy))for(const m of f.pics.slice(0,120)){const u=src(code,m);if(u&&!keep.some(i=>i.src===u)){const i=new Image();i.src=u;keep.push(i)}}
   const joining=first;first=false;
@@ -309,7 +311,7 @@ function mark(e){
   const [c,w]=k==='shut'?['no',ownRound.has(r+'/'+q)?'You wrote this one':'Too late']:v&&open_&&!late_.has(r+'/'+q)?waitedFor()&&pen===r+'/'+q?['wait','The others are waiting']:['','']:v&&k===v?due_(r,q)?['','']:['in','In']:v?(late_.has(r+'/'+q)?['no','Not sent yet']:['go','Sending']):['',''];
   if(TV&&QZ.pad.isOpen()){const i=QZ.pad.at();if(i&&(e.contains(i)||e===i))QZ.pad.state(i,c,w)}const show=c==='wait'?'':w;
   if(s.dataset.c===c)return;const pop=c==='in'&&s.dataset.c==='go';s.dataset.c=c;s.className=c+(pop?' pop':'');s.textContent=show;
-  (all?e:e.parentNode).classList.toggle('ok',c==='in');if(pop&&!heardIn.has(r+'/'+q)){heardIn.add(r+'/'+q);QZ.fx?.('in');tellSr('Your answer is in')}
+  (all?e:e.parentNode).classList.toggle('ok',c==='in');if(pop&&!heardIn.has(r+'/'+q)){heardIn.add(r+'/'+q);QZ.fx?.('in',me?.n);tellSr('Your answer is in')}
 }
 // Answers whose arrival has been heard once: changing one is silent
 const late_=new Set(),ownRound=new Set(),heardIn=new Set();

@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='c455ae5a90'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='5b298d30a1'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('c455ae5a90'));
+if(q===l.search)l.replace(to('5b298d30a1'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Play with friends on a player's page: the link to send and who has come, who has finished with a question and who hasn't, the scores and what people said after each one,
@@ -20,7 +20,7 @@ window.quizFriends=p=>{
   try{guest=sessionStorage.getItem('quiz-guest-'+code)||''}catch{}let near=null,found=()=>{};try{near=new BroadcastChannel('quiz-friends-'+code);near.onmessage=e=>{if(e.data.who&&p.joined()&&!guest&&p.me())near.postMessage({in:p.me().n});else if(e.data.in)found(e.data.in)}}catch{}
   const acts=()=>!!x&&(x.host||x.stand)&&!p.tv,tvSays=()=>!!x&&!!(x.host||x.stand)&&p.tv&&p.joined()&&!p.only(),people=()=>p.teams().filter(t=>t.n.trim()),many=n=>`${COUNT[n]||n} ${n===1?'question':'questions'}`,by=()=>x?.by||'Someone',boss=()=>x?.boss||by(),me=()=>p.me()?.id,nameOf=id=>people().find(t=>t.id===id)?.n||'';
   // What there is to choose from comes when it is wanted
-  let games_=null;const add=(t,k,u)=>new Promise((y,n)=>{const e=document.createElement(t);e[k]='v/c455ae5a90/'+u+'?v=c455ae5a90';if(t==='link')e.rel='stylesheet';e.onload=y;e.onerror=()=>{e.remove();n()};document.head.append(e)}),games=()=>games_||=add('link','href','friends-pick.css').then(()=>add('script','src','games.js')).then(()=>add('script','src','friends-pick.js')).catch(e=>{games_=null;throw e});
+  let games_=null;const add=(t,k,u)=>new Promise((y,n)=>{const e=document.createElement(t);e[k]='v/5b298d30a1/'+u+'?v=5b298d30a1';if(t==='link')e.rel='stylesheet';e.onload=y;e.onerror=()=>{e.remove();n()};document.head.append(e)}),games=()=>games_||=add('link','href','friends-pick.css').then(()=>add('script','src','games.js')).then(()=>add('script','src','friends-pick.js')).catch(e=>{games_=null;throw e});
   const game=id=>QZ.gameOf?.(id)?.name||'';setTimeout(()=>games().then(()=>all()).catch(()=>{}),900);
   const NO={off:'Games with friends have just been turned off.',month:'This month’s games have all been played.',today:'Today’s games have all been played. There are more tomorrow.',busy:'Every game is taken just now. Try again in a minute.',yours:'You’ve had all the games there are for you today. There are more tomorrow.',few:'That one needs three of you.'};
   const long=()=>x.mins?`, about ${x.mins} minutes`:'',title=()=>x.t+(/[?!]$/.test(x.t)?' ':', '),words=()=>`${by()} has a game for you: ${title()}${many(x.n)}${long()}. Open the link, type your name and you’re in.`;
@@ -103,7 +103,7 @@ window.quizFriends=p=>{
   const FACE=QZ.REACT?.[1]?.svg||'';
   // A button to laugh at what somebody said, with how many have
   const ha=(k,who,t)=>{const n=fun.n?.[k]||0,own=who.includes(p.me()?.n),done=mineFun.has(k);return own||p.only()?n?`<span class="f-ha">${FACE}<i>${n}</i></span>`:'':`<button type="button" class="f-ha" data-f="ha" data-k="${k}" aria-pressed="${done}" aria-label="Laugh at ${esc(t)}, ${esc(and(who))}${n?`: ${n} so far`:''}">${FACE}<i>${n||''}</i></button>`};
-  let mineFun=new Set(),pressed=-1,nudged=-1,place=-1,joining=-1,ended='',woke=-1,laughed=false;
+  let mineFun=new Set(),pressed=-1,nudged=-1,rung=-1,place=-1,joining=-1,ended='',woke=-1,laughed=false;
   // The answer is still coming up a piece at a time, or everything about it can be shown
   const hush=()=>!!$('play')?.classList.contains('unfolds'),left=()=>pace?.end?Math.max(0,Math.ceil((pace.end-Date.now()-(QZ.skew||0))/1000)):0;
   // Whether more than half of the time to answer has gone
@@ -129,7 +129,7 @@ window.quizFriends=p=>{
       else if(own&&off.includes(mine)&&!has)line='The game goes on while you’re away. Press anything, and it waits for you again.';
       else if(own&&!inn.includes(mine)){if(has)b=`<button type="button" class="solid" data-f="done">Done</button>`;line=!others.length&&inn.length?has?'Press Done when you’ve finished.':`The others have finished.${x.slow&&stands()>2?' Take your time.':stands()>1?' There’s still time.':''}`:'';if(!has&&f.y==='bluff'&&f.phase!=='vote'&&x.more){b='<button type="button" class="f-lite" data-f="lend">Give me one</button>';line=line||'Nothing comes to mind? One of ours earns half.'}}
       else if(others.length&&inn.length){line=`Waiting for ${and(others.map(nameOf))}`;if(own&&inn.includes(mine)&&others.length<4&&!x.slow&&half())b=`<button type="button" class="f-lite" data-f="nudge" ${nudged===now.p?'disabled':''}>${nudged===now.p?'Asked':'Ask if they’re there'}</button>`}
-      else if(inn.length&&!wait.length)line=now.on?`Everyone’s in.${own&&['choice','truth','odd','pics','likely','rather','bluff','would'].includes(f.y||'choice')?' You can still change yours.':''}`:'Everyone’s in';
+      else if(inn.length&&!wait.length){if(inn.length>1&&rung!==now.p){rung=now.p;QZ.fx?.('chord')}line=now.on?`Everyone’s in.${own&&['choice','truth','odd','pics','likely','rather','bluff','would'].includes(f.y||'choice')?' You can still change yours.':''}`:'Everyone’s in'}
     }else{
       const need=Math.max(0,(now.need||1)-(now.n||0)),mineNext=pressed===at;if(own)b=`<button type="button" class="solid" data-f="next" ${mineNext?'disabled':''}>${m==='go'?mineNext?'Ready':'I’m ready':mineNext&&need?`${need} more to go`:f.fin?'Who won?':'Next'}</button>`;
       if(now.hold)line=acts()?'The game waits while you decide.':`${now.hold} is deciding whether an answer counts.`;else if(now.n&&!mineNext)line=`${now.n} ${m==='go'?now.n===1?'is ready':'are ready':now.n===1?'has pressed Next':'have pressed Next'}`;

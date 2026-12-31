@@ -44,4 +44,3 @@ article .rs{padding:0 18px 8px}article .rs summary{min-height:48px;display:flex;
 #signin:has(#kf:not([hidden])) .lead{display:none}#byinv p{margin:0 0 10px;font-size:17px;line-height:1.42}.qm .now_ a.solid{color:#1c1420!important}.qm #cpo{justify-self:start;min-height:44px;padding:0;background:none;color:#1747c4;font:700 17px/1.2 var(--ui);text-decoration:underline;text-underline-offset:3px}
 #waits{display:flex;align-items:center;gap:12px;max-width:1168px;min-height:56px;box-sizing:border-box;margin:0 0 18px;padding:10px 20px;border-radius:14px;background:#f6b91c;color:#1c1420;font:800 19px/1.25 var(--ui);text-decoration:none}#waits[hidden]{display:none}
 #yours~#last{margin:12px 0 0}
-@media(max-width:480px) and (max-height:600px){#tiles small{display:none}[data-friends="1"] #tiles>:is(a,button){min-height:64px}}
