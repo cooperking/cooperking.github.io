@@ -1,12 +1,12 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='352a96aeba'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='07f498d29e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('352a96aeba'));
+if(q===l.search)l.replace(to('07f498d29e'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
-// Short sounds, which are files: snd-SET-NAME.mp3. QZ.fx(name) plays one of: pop, tick, open, in, chord, right, wrong, buzz, drum, tada, song, swap, gong. The site is silent, except on a page whose address has had ?sounds= and the number of a set, for as long as its tab is open
+// Short sounds, which are files: snd-SET-NAME.mpga. QZ.fx(name) plays one of: pop, tick, open, in, chord, right, wrong, buzz, drum, tada, song, swap, gong. The site is silent, except on a page whose address has had ?sounds= and the number of a set, for as long as its tab is open
 {
 const KEY='quiz-sounds',TRY='quiz-sounds-try';
 let SET='';try{const m=/[?&]sounds=(\d)/.exec(location.search);if(m)+m[1]?sessionStorage.setItem(TRY,m[1]):sessionStorage.removeItem(TRY);SET=sessionStorage.getItem(TRY)||''}catch{}
@@ -15,7 +15,7 @@ let ctx=null,out=null,touched=false,off=false;const last={},made={},fetched={};
 try{off=localStorage.getItem(KEY)==='off'}catch{}
 // Which file each name has, and how loud it is. A name that isn't here makes no sound
 const FILES={pop:['pop',1],tick:['pop',.8],in:['in',1],buzz:['in',1.3],right:['right',1],tada:['right',1.1],wrong:['wrong',1],drum:['drum',1],song:['song',1]};
-const file=n=>fetched[n]||=fetch(`snd-${SET}-${n}.mp3`).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+const file=n=>fetched[n]||=fetch(`snd-${SET}-${n}.mpga`).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 if(!SILENT)for(const n of['pop','in','right','wrong','drum','song'])file(n);
 const ready=async()=>{for(const n in fetched)if(!made[n]){const b=await file(n);if(b&&ctx)try{ctx.decodeAudioData(b.slice(0),x=>made[n]=x,()=>{})}catch{}}};
 function context(){
