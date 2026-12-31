@@ -1,10 +1,10 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='504a517ee8'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='77476258ca'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('504a517ee8'));
-else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+if(q===l.search)l.replace(to('77476258ca'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Ready-made rounds and quizzes. Each pack is a file of its own, library-ID.json, fetched when it is chosen
 {
@@ -84,7 +84,7 @@ const got=new Map();
 function load(id){
   const p=PACKS.find(p=>p.id===id);if(!p)return Promise.reject(new Error('no pack '+id));
   if(!got.has(id)){
-    const w=fetch(`v/504a517ee8/library-${id}.json?v=504a517ee8`).then(r=>{if(!r.ok)throw new Error('pack '+r.status);return r.json()}).then(o=>o.q.filter(q=>!q.y||known(q.y)));
+    const w=fetch(`v/77476258ca/library-${id}.json?v=77476258ca`).then(r=>{if(!r.ok)throw new Error('pack '+r.status);return r.json()}).then(o=>o.q.filter(q=>!q.y||known(q.y)));
     got.set(id,w);w.catch(()=>got.delete(id));
   }
   return got.get(id).then(q=>({...p,q:copy(q).map(q=>({...q,pk:id}))}));
@@ -108,7 +108,7 @@ async function other(q,have){
 // The round a question came from, as it is there: nothing for one that somebody wrote or has changed
 let index;
 async function packOf(q){
-  index??=fetch('v/504a517ee8/library-all.json?v=504a517ee8').then(r=>r.json()).then(o=>new Map(Object.entries(o).flatMap(([id,l])=>l.map(x=>[QZ.qid(x),id])))).catch(()=>{index=undefined;return new Map()});
+  index??=fetch('v/77476258ca/library-all.json?v=77476258ca').then(r=>r.json()).then(o=>new Map(Object.entries(o).flatMap(([id,l])=>l.map(x=>[QZ.qid(x),id])))).catch(()=>{index=undefined;return new Map()});
   return(await index).get(QZ.qid(q))||'';
 }
 const kindIn=q=>q.y||(q.o?'choice':'text');
@@ -167,19 +167,19 @@ async function make(id,title,again){
 const CSS=`
 .lib{display:grid;gap:14px;font:500 17px/1.4 var(--ui);color:#17213b;text-align:left}.lib *{box-sizing:border-box;min-width:0}.lib [hidden]{display:none!important}
 .lib :is(h2,h3,p,ul,ol){margin:0;padding:0;border:0}.lib :is(ul,ol){list-style:none}.lib h2{font-size:28px;line-height:1.1;font-weight:800}.lib h2:focus{outline:0}
-.lib .lib-b{font:700 16px/1.15 var(--ui);min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#17213b17;color:#17213b;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin:0;width:auto}
+.lib .lib-b{font:700 16px/1.15 var(--ui);min-height:44px;padding:0 14px;border:0;border-radius:0;background:#17213b17;color:#17213b;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin:0;width:auto}
 .lib .lib-b:focus-visible,.lib input:focus-visible,.lib .lib-card:focus-visible{outline:3px solid #2667ff;outline-offset:2px}
 .lib .lib-go{background:#f6b91c;color:#1c1420;min-height:50px;font-size:18px;padding:0 20px}.lib .lib-go:disabled{opacity:.45;cursor:default}.lib .lib-link{background:none;color:#1747c4;padding:0 10px}.lib .lib-link:hover{background:#1747c414}
 .lib-moods{display:flex;flex-wrap:wrap;gap:6px}.lib .lib-moods .lib-b[aria-pressed=true]{background:#17213b;color:#fff}
-.lib .lib-sel{display:none;width:100%;min-height:48px;font:700 17px/1.2 var(--ui);border:2px solid #17213b2e;border-radius:9px;background:#fff;color:#17213b;padding:8px 12px}.lib .lib-sel:focus-visible{outline:3px solid #2667ff;outline-offset:1px}
+.lib .lib-sel{display:none;width:100%;min-height:48px;font:700 17px/1.2 var(--ui);border:2px solid #17213b2e;border-radius:0;background:#fff;color:#17213b;padding:8px 12px}.lib .lib-sel:focus-visible{outline:3px solid #2667ff;outline-offset:1px}
 .lib-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}
-.lib .lib-card{width:100%;height:100%;min-height:92px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;align-content:center;align-items:center;text-align:left;font:500 16px/1.3 var(--ui);padding:12px 14px;background:#fff;color:#17213b;border:2px solid #17213b2e;border-radius:12px;cursor:pointer;margin:0;transition:transform .2s}
-.lib .lib-card:hover{border-color:#17213b}.lib .lib-card:active{transform:scale(.98)}.lib-card i{width:56px;height:56px;border-radius:12px;padding:7px;background:var(--lc);display:block}.lib-card svg{width:100%;height:100%;display:block}.lib-card b{display:block;font-size:19px;line-height:1.15;font-weight:800}.lib-card span span{display:block;color:#4a546d;margin-top:3px}
+.lib .lib-card{width:100%;height:100%;min-height:92px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;align-content:center;align-items:center;text-align:left;font:500 16px/1.3 var(--ui);padding:12px 14px;background:#fff;color:#17213b;border:2px solid #17213b2e;border-radius:0;cursor:pointer;margin:0;transition:transform .2s}
+.lib .lib-card:hover{border-color:#17213b}.lib .lib-card:active{transform:scale(.98)}.lib-card i{width:56px;height:56px;border-radius:0;padding:7px;background:var(--lc);display:block}.lib-card svg{width:100%;height:100%;display:block}.lib-card b{display:block;font-size:19px;line-height:1.15;font-weight:800}.lib-card span span{display:block;color:#4a546d;margin-top:3px}
 .lib-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.lib-about{color:#4a546d}
 .lib-qs{border-bottom:1px solid #17213b2e}.lib-q{border-top:1px solid #17213b2e;padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:start}
 .lib .lib-q label{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;cursor:pointer;padding:8px 0;margin:0;font-weight:500}.lib .lib-q input{width:24px;height:24px;min-height:0;margin:0;padding:0;accent-color:#17213b}.lib-q label b{font-weight:700;overflow-wrap:anywhere}.lib-q label:has(input:not(:checked)) b{font-weight:500;color:#4a546d}
 .lib-o{display:block;color:#4a546d}.lib-t{display:flex;align-items:center}
-.lib-a{grid-column:1/-1;margin-left:36px!important;background:#dff3e6;color:#123a24;border-radius:10px;padding:9px 14px!important}.lib-a b{font-weight:800}.lib-a span{display:block}
+.lib-a{grid-column:1/-1;margin-left:36px!important;background:#dff3e6;color:#123a24;border-radius:0;padding:9px 14px!important}.lib-a b{font-weight:800}.lib-a span{display:block}
 .lib-foot{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--lib,#fff);padding:12px 0;z-index:1;box-shadow:0 40px 0 var(--lib,#fff)}.lib-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:560px){.lib .lib-moods{display:none}.lib .lib-sel{display:block}.lib-q{grid-template-columns:minmax(0,1fr)}.lib-t{margin-left:26px}.lib .lib-moods .lib-b{padding:0 12px}.lib-foot .lib-go{flex:1 1 100%;justify-content:center}}
 @media(max-height:480px){.lib-foot{position:static}}

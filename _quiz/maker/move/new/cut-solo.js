@@ -1,16 +1,16 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='504a517ee8'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='77476258ca'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('504a517ee8'));
-else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+if(q===l.search)l.replace(to('77476258ca'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The first page for playing on your own, on the sheet: the day's quiz, a subject, the ones for children, and what was left half done. Then how many questions, how hard and how long.
 // It lies over the page that alone.js draws, and is there only while that page is
 {
 const begin=()=>{
-  const X=QZ.aloneSheet,BOX=X.BOX,HUES=QZ.steps.hues,D=QZ.steps.draw;if(document.body.classList.contains('tv')||!BOX)return;
+  const X=QZ.aloneSheet,BOX=X.BOX,HUES=QZ.steps.hues,D=QZ.steps.draw;if(document.body.classList.contains('tv')||!BOX||QZ.pieces.plain())return;
   const host=document.createElement('nav'),x=document.createElement('button');host.id='cut';host.setAttribute('aria-label','Play');host.className='gone_';x.id='cutx';x.type='button';x.hidden=true;x.setAttribute('aria-label','Back');x.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';document.body.append(host,x);
   const first=()=>BOX.querySelector('.a-home .a-more'),q=s=>BOX.querySelector(s),near=(l,v)=>l[(l.findIndex(y=>String(y[0]??y)===String(v))+1)%l.length];
   const levels={

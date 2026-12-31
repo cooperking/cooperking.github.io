@@ -1,16 +1,16 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='504a517ee8'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='77476258ca'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('504a517ee8'));
-else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+if(q===l.search)l.replace(to('77476258ca'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A quiz with other people: a question with a few short choices is asked on a sheet that lies over the page's own. The page goes on underneath as it always has, and its buttons are what the pieces press
 {
 const $=i=>document.getElementById(i),root=$('root'),SIX=['#ffcb1f','#2f5bff','#ff5a3c','#1fc98a','#ff9ad5','#5a2fd6'].map(c=>[c,['#2f5bff','#5a2fd6'].includes(c)?'#fff':'#17122b']);
 let A=null,host=null,key='',said=-1,told=false,no='',turn=0;
-const plain=()=>{try{return localStorage.getItem('quiz-sheet')==='0'}catch{return false}},rgb=c=>c.match(/\d+/g).slice(0,3).map(Number),near=(a,b)=>a.reduce((s,v,i)=>s+Math.abs(v-b[i]),0)<110,hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const plain=QZ.pieces.plain,rgb=c=>c.match(/\d+/g).slice(0,3).map(Number),near=(a,b)=>a.reduce((s,v,i)=>s+Math.abs(v-b[i]),0)<110,hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 // What can be asked like this: {t, l: the choices, b: their buttons}
 function asked(){
   const f=QZ.now,q=root.querySelector('.q');if(!f||f.k!=='q'||!q||plain()||document.body.classList.contains('tv')||f.m&&(f.m.k!=='pic'||f.m.fx?.k||!QZ.picNow?.(f.m))||f.ans&&(f.ans.m||f.ans.am)||!f.t||/[?&]preview=/.test(location.search)||f.phase==='show')return null;
@@ -74,10 +74,12 @@ function lobby(){
 }
 // Cuts the sheet into these, with a few words at its head
 function put_(l,w){
-  const e=hall.querySelector('p');if(e.textContent!==w)e.textContent=w;const top=w?e.offsetHeight+20:0,k=JSON.stringify([l.map(o=>[o.key,o.t,o.size,o.c]),top,hall._k]);
+  const e=hall.querySelector('p');if(e.textContent!==w)e.textContent=w;const top_=QZ.steps.rows(l.length,H.H>H.W*1.05).reduce((b,p,i,q)=>p[1]+p[0]*.1<q[b][1]+q[b][0]*.1?i:b,0);e.style.color=H.hue(l[top_].c)[1];const top=w?e.offsetHeight+20:0,k=JSON.stringify([l.map(o=>[o.key,o.t,o.size,o.c]),top,hall._k]);
   for(const o of l){const c=H.by(o.key);if(c)c.el=o.el}if(k===last)return;last=k;const homes=QZ.steps.rows(l.length,H.H>H.W*1.05),y=top/H.H*.6;
   H.M={room:[{x:0,y:0,w:H.W,h:top}],lift(c){if(c.key==='more'||c.key==='less'){more=c.key==='more';last='';soon();return}if(c.el)c.el.click()}};H.scene(l.map((o,i)=>({...o,home:[homes[i][0],y+homes[i][1]*(1-y)]})),4.5,!H.cells.length);
 }
-let due=0;const soon=()=>{cancelAnimationFrame(due);due=requestAnimationFrame(()=>{sync();lobby()})};
-for(const e of['root','sheet','strip'].map($))new MutationObserver(soon).observe(e,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-pressed','disabled','hidden']});addEventListener('resize',soon);
+// A question that has less room than its letters need has smaller ones
+const fits=()=>{const h=root.querySelector('.q:not(.pick,.pic,.told,.given,.f-out) h2');if(!h||document.body.classList.contains('tv')||document.body.classList.contains('cutq_'))return;const q=h.closest('.q'),k=[h.textContent,root.clientHeight,root.clientWidth].join();if(h._k===k)return;h.style.removeProperty('font-size');const has=q.getBoundingClientRect(),c=getComputedStyle(q),room=Math.min(root.clientHeight,has.height)-parseFloat(c.paddingTop)-parseFloat(c.paddingBottom);let s=parseFloat(getComputedStyle(h).fontSize);for(let i=0;i<16&&s>18&&(h.offsetHeight>room||h.scrollWidth>h.clientWidth+1);i++){s*=.94;h.style.setProperty('font-size',s+'px','important')}h._k=k};
+let due=0,was_='';const tones=()=>{const c=getComputedStyle(document.body).getPropertyValue('--c').trim();if(c&&c!==was_){was_=c;QZ.hues(c)}},soon=()=>{cancelAnimationFrame(due);due=requestAnimationFrame(()=>{tones();sync();lobby();fits()})};
+for(const e of['root','sheet','strip'].map($))new MutationObserver(soon).observe(e,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-pressed','disabled','hidden']});addEventListener('resize',soon);new ResizeObserver(soon).observe(root);
 }

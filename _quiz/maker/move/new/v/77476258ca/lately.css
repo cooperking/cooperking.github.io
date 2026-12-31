@@ -1,0 +1,15 @@
+/* What this device has played with other people: on the home page, the results page and a quiz that is opened again afterwards */
+.l-box{display:grid;gap:12px;margin:0 0 clamp(16px,3vh,28px);max-width:1168px}.l-box:empty,.l-box[hidden]{display:none}
+.l-card,.l-next{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;padding:16px 22px;border-radius:0;text-align:left}
+.l-card{background:var(--a,#17213b);color:var(--d,#fff)}.l-say,.l-next>div{flex:1 1 300px;min-width:0}
+.l-card h2{margin:0!important;font-size:clamp(28px,4vw,42px)!important;line-height:1.05;overflow-wrap:anywhere;text-wrap:balance}.l-card p{margin:6px 0 0;font-size:19px;line-height:1.3}.l-cup{flex:none;width:clamp(56px,8vw,86px);height:auto}
+.l-next{background:#fff;color:#17213b;border:2px solid #17213b2e}.l-next :is(h2,h3){margin:0!important;font-size:24px!important;line-height:1.15;color:inherit;overflow-wrap:anywhere}.l-next p{margin:4px 0 0!important;font-size:19px;line-height:1.3;color:inherit}
+.l-box .go,#ended .l-next a{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 24px;border-radius:0;font:800 20px var(--ui);text-decoration:none;background:var(--b,#f6b91c);color:var(--o,#1c1420);box-shadow:0 0 0 2px #1c142026}
+.l-line{font-size:18px;margin:0;color:#4a546d}.l-line a{color:#1747c4;font-weight:700;display:inline-flex;align-items:center;min-height:44px}
+.l-table{background:#fff;color:#1c1420;border-radius:0;padding:16px 22px 12px;overflow-x:auto;text-align:left}.l-table h2{margin:0!important;font-size:24px!important;color:inherit}.l-table>p{margin:4px 0 6px!important;font-size:18px}
+.l-table table{width:100%;border-collapse:collapse;font-size:18px}.l-table :is(th,td){padding:8px 10px;text-align:right;border-bottom:1px solid #1c142022;font-variant-numeric:tabular-nums}.l-table :is(th,td):first-child{text-align:left;padding-left:8px}.l-table tbody th{font-weight:700;overflow-wrap:anywhere}.l-table thead th{font-size:16px;font-weight:500}.l-table tbody tr:last-child>*{border-bottom:0}
+.l-table .you>*,.e-pts .you>*{background:#ffe9a8}.l-table i,mark.me{font-style:normal;font-size:16px;font-weight:700;padding:1px 8px;border-radius:0;background:#1c1420;color:#fff;margin-left:4px;white-space:nowrap}
+#ended .l-next{max-width:640px;box-sizing:border-box}
+@media(max-width:560px){.l-card,.l-next{padding:16px 18px}.l-box .go,.l-next a{flex:1 1 100%}.l-table{padding:14px 12px 8px}.l-table :is(th,td){padding:8px 6px}}
+.tv mark.me,.tv .l-table i,.tv .l-table thead th{font-size:max(16px,calc(24*var(--u,1px)))}.tv :is(.l-next p,.l-table>p,.l-table table,.l-line){font-size:max(18px,calc(26*var(--u,1px)))}
+@media print{.l-next a{display:none!important}.l-table{padding:0}}

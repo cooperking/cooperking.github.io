@@ -1,10 +1,10 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='504a517ee8'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='77476258ca'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('504a517ee8'));
-else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+if(q===l.search)l.replace(to('77476258ca'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The sheet: a place on the page is one sheet of colour, cut into pieces. How large a piece is means something, and the piece that is pressed grows. The words are drawn, in one font, as large as their piece has room for; the buttons and links themselves lie over them unseen, so that a keyboard, a screen reader and a finger find them as ever.
 // QZ.pieces(host) gives {scene, plan, flood, put, dots, ...}. host has the size of the sheet. Everything moves once, slowly, without going past its place.
@@ -48,12 +48,14 @@ function rows(l){
   // poor: a line of its own for a word or two letters
   o={l,m,h:y/m,at,out,poor:s.length>1&&s.some(x=>x.length<3)?.55:1};kept.set(l,o);return o;
 }
+// A line can end at a space, and after a dash in a word
+const parts=t=>t.split(/ |(?<=[\p{L}][-–—])(?=\p{L}{3})/u),glue=(w,i,j)=>w.slice(i,j).reduce((s,x,k)=>k?s+(/\p{L}[-–—]$/u.test(w[i+k-1])?'':' ')+x:x,'');
 function split(t,n){
-  const w=t.split(' '),m=(i,j)=>wide(w.slice(i,j).join(' ')),memo={};
-  const best=(i,k)=>memo[i+'/'+k]??=k===1?[m(i,w.length),[w.slice(i).join(' ')]]:(()=>{let b=[1e9];for(let j=i+1;j<=w.length-k+1;j++){const r=best(j,k-1),x=Math.max(m(i,j),r[0]);if(x<b[0])b=[x,[w.slice(i,j).join(' '),...r[1]]]}return b})();
+  const w=parts(t),m=(i,j)=>wide(glue(w,i,j)),memo={};
+  const best=(i,k)=>memo[i+'/'+k]??=k===1?[m(i,w.length),[glue(w,i,w.length)]]:(()=>{let b=[1e9];for(let j=i+1;j<=w.length-k+1;j++){const r=best(j,k-1),x=Math.max(m(i,j),r[0]);if(x<b[0])b=[x,[glue(w,i,j),...r[1]]]}return b})();
   return best(0,n)[1];
 }
-const cuts=new Map(),ways=t=>{if(Array.isArray(t))return[rows(t)];let l=cuts.get(t);if(!l){l=(t?Array.from({length:Math.min(9,t.split(' ').length)},(_,i)=>split(t,i+1)):[['']]).map(rows);if(cuts.size>300)cuts.clear();cuts.set(t,l)}return l};
+const cuts=new Map(),ways=t=>{if(Array.isArray(t))return[rows(t)];let l=cuts.get(t);if(!l){l=(t?Array.from({length:Math.min(9,parts(t).length)},(_,i)=>split(t,i+1)):[['']]).map(rows);if(cuts.size>300)cuts.clear();cuts.set(t,l)}return l};
 
 // ---- Shapes
 function clip(p,nx,ny,k){const o=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],da=nx*a[0]+ny*a[1]-k,db=nx*b[0]+ny*b[1]-k;if(da<=0)o.push(a);if(da<0&&db>0||da>0&&db<0){const t=da/(da-db);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}return o}
@@ -64,7 +66,7 @@ const inside=(p,x,y)=>{if(!p||p.length<3)return false;for(let i=0;i<p.length;i++
 // M: how the sheet stands. {press(piece), lift(piece), shut: nothing can be pressed, flood: the key of the piece that has the whole sheet, share(piece): how large each is to be, room: {x, y, w, h} that words keep out of}
 QZ.pieces=(host,{even=false,loose=false}={})=>{
   // even: words that come together have letters of one size. loose: the buttons stay where they are on the page, under the sheet, and are pressed from it
-  const cv=document.createElement('canvas'),g=cv.getContext('2d');cv.className='sheet_';cv.setAttribute('aria-hidden','true');host.prepend(cv);host.classList.add('cut');
+  const cv=document.createElement('canvas'),g=cv.getContext('2d');cv.className='sheet_';cv.seen=[];cv.setAttribute('aria-hidden','true');host.prepend(cv);host.classList.add('cut');
   let W=0,H=0,cells=[],M={},pace=6,moving=false,last=0,focus='',D=1,gone=false,half=1;
   const base=goal=>S.base?S.base(goal):[[0,0],[W,0],[W,H],[0,H]],by=k=>cells.find(c=>c.key===k&&!c.gone),pad=()=>Math.min(22,W*.05),under=(x,y)=>cells.find(c=>!c.gone&&inside(c.p,x,y));
   // The place in a piece where a text can be largest, and the way of breaking its lines
@@ -100,32 +102,44 @@ QZ.pieces=(host,{even=false,loose=false}={})=>{
     l.forEach((c,i)=>{if(c.gone){c.a.to=0;c.q=[];return}c.q=shape(l,i,w,B);if(c.q.length>2){lay(c,c.q,c.fresh);if(c.fresh&&c.lab)fresh.push(c)}c.fresh=false});
     if(even&&!M.flood&&fresh.length>1){const z=Math.min(...fresh.map(c=>c.lab.bw.to/c.lab.m));for(const c of fresh){for(const o of ways(c.t??'')){const b=box(c.q,c.foot||0,[o]);if(b&&b.bw/o.m>z*.999){const n=c.lab;n.l=o.l;n.k=o.h;n.m=o.m;n.x.to=b.x;n.y.to=b.y;n.bw.to=z*o.m;if(!c.live)for(const k of['x','y','bw'])put(n[k],n[k].to);break}}}}
     if(now)for(const c of l){if(c.lab)for(const k of['x','y','bw'])put(c.lab[k],c.lab[k].to);if(now==='all')put(c.a,c.a.to)}
-    cover();S.after?.();go();
+    for(const c of l)if(c.on_?.to)c.tick_=ticked(c);cover();S.after?.();go();
   }
   // The buttons and links lie over their words, and take a finger only while there is something to press
   function cover(){host.classList.toggle('shut_',!!M.shut);if(!loose)for(const c of cells){const e=c.el;if(!e)continue;const n=c.lab,on=!c.gone&&!M.shut&&(!M.flood||M.flood===c.key)&&n&&!(c.a.to===0);e.classList.add('over_');e.classList.toggle('off_',!on);if(!on)continue;const w=Math.max(44,n.bw.to),h=Math.max(44,n.bw.to*n.k);e.style.left=n.x.to-w/2+'px';e.style.top=n.y.to-h/2+'px';e.style.width=w+'px';e.style.height=h+'px'}}
   function scene(list,p=6,now=false){
     for(const c of cells)if(!c.gone&&!list.some(o=>o.key===c.key)){c.gone=true;c.el?.classList.add('over_','off_')}
-    for(const o of list){const c=by(o.key);if(c){const same=JSON.stringify(c.t)===JSON.stringify(o.t);Object.assign(c,o);if(c.a.to===0)c.a.to=1;if(!same)c.fresh=true;continue}
-      const x=o.home[0]*W,y=o.home[1]*H,w=cells.length?-Math.min(...cells.map(b=>((b.home[0]*W-x)**2+(b.home[1]*H-y)**2)-b.w.x)):0;cells.push({size:1,...o,w:at(w),a:at(1),fresh:true});if(o.el&&!loose)tick.on(o.el)}
+    for(const o of list){const c=by(o.key);if(c){const same=JSON.stringify(c.t)===JSON.stringify(o.t);Object.assign(c,o);if(c.a.to===0)c.a.to=1;if(!same){c.fresh=true;if(!now&&!c.live&&!calm()){put(c.a,0);c.a.to=1;c.wait=performance.now()+140}}continue}
+      const x=o.home[0]*W,y=o.home[1]*H,w=cells.length?-Math.min(...cells.map(b=>((b.home[0]*W-x)**2+(b.home[1]*H-y)**2)-b.w.x)):0;const n={size:1,...o,w:at(w),a:at(1),fresh:true};if(cells.length&&!now&&!calm()){put(n.a,0);n.a.to=1;n.wait=performance.now()+300}cells.push(n);if(o.el&&!loose)tick.on(o.el)}
     plan(p,now);
   }
   // ---- Drawing
   const trace=p=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()},hue=c=>C[c]||c;
   function words(n,a){
-    if(!n)return;const o=rows(n.l),bw=n.bw.x,z=bw/o.m;a*=between((z-7)/3,0,1);if(a<.01)return;g.globalAlpha=a;const x=n.x.x-bw/2,y=n.y.x-bw*o.h/2;
+    if(!n)return;const o=rows(n.l),bw=n.bw.x,z=bw/o.m;a*=between((z-7)/3,0,1);if(a<.01)return;g.globalAlpha=a;const x=n.x.x-bw/2,y=n.y.x-bw*o.h/2;cv.seen.push([x,y,bw,bw*o.h,a,n.l.filter(s=>typeof s==='string').join(' ')]);
     n.l.forEach((s,i)=>{if(typeof s==='string'){if(s)write(g,s,x+z*o.out,y+z*o.at[i],z)}else{g.save();g.translate(x,y+z*o.at[i]);g.scale(bw/s.k,bw/s.k);s.draw(g);g.restore()}});g.globalAlpha=1;
   }
+  // What has been chosen: ink runs over its piece from where it was pressed, its words turn white, and a tick is drawn in the corner that has room
+  const ticked=c=>{const n=c.lab;if(!n||!c.q?.length)return null;const h=n.bw.to*n.k,r=between(Math.min(W,H)*.055,17,34),q=pad();let best=null,m=-1e9;const near=(x,y)=>{let d=1e9;for(let i=0;i<c.q.length;i++){const a=c.q[i],b=c.q[(i+1)%c.q.length],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;d=Math.min(d,((b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]))/l)}return d};
+    for(let i=0;i<=16;i++)for(let j=0;j<=16;j++){const x=W*i/16,y=H*j/16,e=near(x,y);if(e<r+6)continue;const dx=Math.max(0,Math.abs(x-n.x.to)-n.bw.to/2),dy=Math.max(0,Math.abs(y-n.y.to)-h/2),d=Math.hypot(dx,dy);if(d<r+8)continue;if((M.room||[]).some(R=>x+r>R.x&&x-r<R.x+R.w&&y+r>R.y&&y-r<R.y+R.h))continue;const s=-Math.abs(d-r-16)-Math.abs(e-r-10)*.4;if(s>m){m=s;best={x,y,r}}}return best};
+  function chosen(c){
+    const k=c.on_.x,p=c.p;if(k<.004)return;const [x,y]=c.tap||[c.lab?.x.x??W/2,c.lab?.y.x??H/2],far=Math.max(...p.map(a=>Math.hypot(a[0]-x,a[1]-y)));
+    g.save();trace(p);g.clip();g.beginPath();g.arc(x,y,far*k*1.02,0,7);g.clip();g.fillStyle=INK;g.fillRect(0,0,W,H);g.fillStyle=g.strokeStyle='#fff';words(c.lab,c.a.x);
+    const t=c.tick_;if(t&&k>.5){const u=between((k-.5)*2,0,1),r=t.r;g.globalAlpha=c.a.x;g.fillStyle=hue(c.c)[0];if(hue(c.c)[0]===INK)g.fillStyle='#fff';g.beginPath();g.arc(t.x,t.y,r*(.7+.3*u),0,7);g.fill();g.strokeStyle=hue(c.c)[1]==='#fff'&&hue(c.c)[0]!==INK?'#fff':INK;g.lineWidth=r*.24;g.lineCap=g.lineJoin='round';const P=[[-.42,.04],[-.1,.36],[.46,-.3]].map(([a,b])=>[t.x+a*r,t.y+b*r]),l1=.45,n=u*1.45;g.beginPath();g.moveTo(...P[0]);const f1=Math.min(1,n/l1),f2=between((n-l1)/1,0,1);g.lineTo(mix(P[0][0],P[1][0],f1),mix(P[0][1],P[1][1],f1));if(f2>0)g.lineTo(mix(P[1][0],P[2][0],f2),mix(P[1][1],P[2][1],f2));g.stroke();g.globalAlpha=1}
+    g.restore();
+  }
+  // Marks the pieces with these keys as the ones that are chosen, and takes the mark from the others
+  function choose(...k){for(const c of cells){const to=k.includes(c.key)?1:0;c.on_??=at(0);if(to&&!c.on_.to)c.tap=c.key===M.at||hit?.key===c.key?hit?.at:null;c.on_.to=to}for(const c of cells)c.tick_=c.on_?.to?ticked(c):c.tick_;go()}
   function draw(){
-    g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);const B=base(),w=cells.map(c=>c.w.x);cells.forEach((c,i)=>{c.p=shape(cells,i,w,B)});
+    g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);cv.seen=[];const B=base(),w=cells.map(c=>c.w.x);cells.forEach((c,i)=>{c.p=shape(cells,i,w,B)});
     S.behind?.(g);for(const c of cells)if(c.p.length>2){trace(c.p);g.fillStyle=g.strokeStyle=hue(c.c)[0];g.lineWidth=1.2;g.fill();g.stroke()}
     for(const c of cells)if(c.p.length>2){g.save();trace(c.p);g.clip();g.fillStyle=g.strokeStyle=hue(c.c)[1];words(c.lab,c.a.x);g.restore()}
+    for(const c of cells)if(c.on_&&c.p.length>2)chosen(c);
     S.front?.(g);
     const f=focus&&by(focus);if(f?.p?.length>2){g.save();trace(f.p);g.clip();trace(f.p);g.lineWidth=14;g.strokeStyle='#fff';g.stroke();g.lineWidth=7;g.strokeStyle=INK;g.stroke();g.restore()}
   }
   function frame(now){
     if(gone)return;const dt=Math.min(.034,(now-last)/1000||.016);last=now;let on=false;const move=(s,p)=>{if(step(s,p,dt))on=true};
-    for(const c of cells){move(c.w,pace);move(c.a,9);if(c.lab)for(const k of['x','y','bw'])move(c.lab[k],pace)}if(S.moves?.(move))on=true;
+    for(const c of cells){move(c.w,pace);if(c.wait>now)on=true;else move(c.a,9);if(c.on_)move(c.on_,6.5);if(c.lab)for(const k of['x','y','bw'])move(c.lab[k],pace)}if(S.moves?.(move))on=true;
     draw();cells=cells.filter(c=>!(c.gone&&c.p.length<3));if(on)requestAnimationFrame(frame);else moving=false;
   }
   const go=()=>{if(moving||gone)return;moving=true;last=performance.now();requestAnimationFrame(frame)};
@@ -134,15 +148,17 @@ QZ.pieces=(host,{even=false,loose=false}={})=>{
     W=w;H=h;D=d;cv.width=Math.round(w*d);cv.height=Math.round(h*d);S.sized?.();for(const c of cells)c.fresh=true;plan(6,now);draw();
   }
   // ---- A finger, a mouse and a key. A press shows at once; what it does comes with the click, so that a finger which moves the page presses nothing
-  const spot=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]},own=e=>cells.find(c=>!c.gone&&c.el&&c.el.contains(e.target))||under(...spot(e));let down=false;
+  const spot=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]},own=e=>cells.find(c=>!c.gone&&c.el&&c.el.contains(e.target))||under(...spot(e));let down=false,hit=null;
   const light=k=>{if(M.shut||M.flood||(M.at||'')===k)return;M.at=k;plan(8)};
-  host.addEventListener('pointerdown',e=>{if(e.button||M.shut||e.target.closest('.not_'))return;focus='';down=true;const c=own(e);if(c){light(c.key);M.press?.(c)}});
+  host.addEventListener('pointerdown',e=>{if(e.button||M.shut||e.target.closest('.not_'))return;focus='';down=true;const c=own(e);hit=c&&{key:c.key,at:spot(e)};if(c){light(c.key);M.press?.(c)}});
   host.addEventListener('pointermove',e=>{if(!down||M.shut)return;const c=under(...spot(e));if(c&&c.key!==M.at){light(c.key);M.press?.(c)}});
   for(const n of['pointerup','pointercancel','pointerleave'])host.addEventListener(n,()=>{if(down){down=false;setTimeout(()=>light(''),90)}});
   host.addEventListener('click',e=>{if(M.shut){if(!e.target.closest('.not_'))e.preventDefault();return}if(e.target.closest('.not_')||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const c=own(e);if(!c)return;if(e.isTrusted)tick();if(M.lift){if(M.lift(c,e)!==false)e.preventDefault()}else if(c.el&&!c.el.contains(e.target))c.el.click()});
   const sees=loose?document:host,into=e=>{const c=cells.find(c=>c.el&&c.el.contains(e.target)),k=c&&e.target.matches(':focus-visible')?c.key:'';if(k!==focus){focus=k;go()}};sees.addEventListener('focusin',into);
   tick.on(host);const see=new ResizeObserver(()=>size());see.observe(host);
-  const S={scene,plan,cover,go,draw,size,at,put,step,write:(...a)=>write(g,...a),wide,ways,rows,box,words,by,under,g,CAP,INK,C,hue,
+  // The words of the pieces come in after this long, once what is over them has gone
+  const hush=ms=>{for(const c of cells)if(!c.gone){const to=c.a.to;put(c.a,0);c.a.to=to;c.wait=performance.now()+(calm()?0:ms)}go()};
+  const S={scene,plan,choose,hush,cover,go,draw,size,at,put,step,write:(...a)=>write(g,...a),wide,ways,rows,box,words,by,under,g,CAP,INK,C,hue,
     get W(){return W},get H(){return H},get M(){return M},set M(m){M=m},get cells(){return cells},set cells(l){cells=l},get still(){return!moving},get half(){return half},set half(x){half=x},
     // One piece takes the whole sheet. Resolves when it has
     flood(k,p=6.5){M.flood=k;M.shut=true;for(const c of cells)c.a.to=0;plan(p);return new Promise(r=>setTimeout(r,calm()?80:560))},
@@ -153,5 +169,7 @@ QZ.pieces=(host,{even=false,loose=false}={})=>{
 };
 // Places for n pieces, spread evenly over the sheet
 QZ.pieces.homes=n=>Array.from({length:n},(_,i)=>{const a=i*2.399963+.6,r=n<2?0:.16+.34*Math.sqrt((i+.5)/n);return[.5+r*Math.cos(a)*1.02,.5+r*Math.sin(a)*1.02]});
+// 'quiz-sheet' in localStorage is 0 on a device that has the pages without the sheet, as their own buttons and lists
+QZ.pieces.plain=()=>{try{return localStorage.getItem('quiz-sheet')==='0'}catch{return false}};
 QZ.pieces.can=can;QZ.pieces.wide=wide;QZ.pieces.round=(g,x,y,r)=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()};
 }

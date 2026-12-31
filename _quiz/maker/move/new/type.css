@@ -17,5 +17,5 @@ h1,h2,h3{font-family:var(--fam),var(--title)}
 p,dd,blockquote,figcaption{font-family:var(--read)}
 a#name,header>a[href="./"],.top .home{font:700 16px/1 var(--ui);letter-spacing:.42em;text-transform:uppercase;white-space:nowrap}
 .a-code,.y-letters,.y-bones,.y-num,.y-pics p,.y-pics figcaption{font-family:var(--ui)}
-.now_ a.solid{display:inline-flex;align-items:center;min-height:52px;padding:0 20px;border-radius:12px;font-weight:700;text-decoration:none;color:#1c1420}
+.now_ a.solid{display:inline-flex;align-items:center;min-height:52px;padding:0 20px;border-radius:0;font-weight:700;text-decoration:none;color:#1c1420}
 #everyday b,#telly b,#tvfam b{font-family:var(--title);font-weight:400;font-size:1.4em;line-height:1.15}

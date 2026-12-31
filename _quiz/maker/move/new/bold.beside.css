@@ -5,7 +5,7 @@
 h1,h2,h3,.fold b,.t-at,.j-code,.s-ans,.y-num,.mine strong,.ans b{font-family:var(--title);font-weight:850;font-stretch:106%;letter-spacing:-.02em}
 @media(max-width:480px) and (max-height:600px){h1,h2,h3{font-stretch:88%}}
 :is(h1,h2):is(#stage *,#hold *,#scores *,#join *,#interval *){font-family:var(--fam),var(--title)}
-:is(.solid,.big,.less,.j-a),#strip button,#tray button,#in,.s-acts button,.s-foot button{border-radius:99px!important}
+:is(.solid,.big,.less,.j-a),#strip button,#tray button,#in,.s-acts button,.s-foot button{border-radius:0!important}
 
 /* ---- The first page: three ways in, from edge to edge, each with its circles */
 .qm{--ink:#17122b;background:#fff;color:var(--ink)}
@@ -28,9 +28,9 @@ h1,h2,h3,.fold b,.t-at,.j-code,.s-ans,.y-num,.mine strong,.ans b{font-family:var
 .qm .door .big,.qm .door.own .big,.qm .door.join #cf .big{background:var(--ink);color:#fff}
 .qm .door.make .big{background:#fff;color:var(--ink)}
 .qm .door .less{box-shadow:inset 0 0 0 3px}
-.qm #code{border-radius:99px;font-family:var(--title);font-stretch:110%;font-weight:850;letter-spacing:.12em}
+.qm #code{border-radius:0;font-family:var(--title);font-stretch:110%;font-weight:850;letter-spacing:.12em}
 .qm :is(#everyday,#telly){margin:0!important;border-radius:0;padding:18px max(20px,2.5cqw);max-width:none;border:0}
-.qm #everyday{background:var(--mint);color:var(--ink)}.qm #telly{background:#fff;color:var(--ink)}.qm :is(#everyday,#telly) a{background:var(--ink);color:#fff;border-radius:99px}
+.qm #everyday{background:var(--mint);color:var(--ink)}.qm #telly{background:#fff;color:var(--ink)}.qm :is(#everyday,#telly) a{background:var(--ink);color:#fff;border-radius:0}
 .qm :is(#everyday,#telly) b{font-weight:850;font-stretch:106%;letter-spacing:-.02em}
 .qm :is(#deskbox,#foot){margin-inline:max(20px,2.5cqw)!important}
 @media(max-width:860px){.qm .door{display:flex;align-items:stretch;min-height:0;padding:20px 20px 22px;gap:14px}.qm .door #cf{display:flex;flex-wrap:nowrap;width:100%}
@@ -44,7 +44,7 @@ h1,h2,h3,.fold b,.t-at,.j-code,.s-ans,.y-num,.mine strong,.ans b{font-family:var
 
 .tv #doors{gap:0}.tv #front .door{border-radius:0;padding:calc(24*var(--u)) calc(44*var(--u));color:var(--ink)}
 .tv .door.room{background:var(--mint)}.tv .door.join{background:var(--coral)}
-.tv #front .t-five b,.tv #front .t-five i,.t-code b,.t-code:focus-within span{border-radius:99px}
+.tv #front .t-five b,.tv #front .t-five i,.t-code b,.t-code:focus-within span{border-radius:0}
 .tv #tvrow{gap:0!important}.tv #tvrow>*{border-radius:0!important}.tv #tvrow .door.own{background:var(--sun)}.tv #tvfam{background:var(--azure)!important;color:#fff}
 .tv #tvrow h2,.tv #tvfam b{font-size:calc(27*var(--u))!important;max-width:6.5em;line-height:.95!important}
 
@@ -55,14 +55,14 @@ h1,h2,h3,.fold b,.t-at,.j-code,.s-ans,.y-num,.mine strong,.ans b{font-family:var
 /* The hanging parts of letters are inside a heading that is cut at two lines */
 #hold.joining .j-tv .j-words h1,#tvjoin .j-words h1{padding-bottom:.16em;margin-bottom:.8cqh}
 #hold .hill{left:-30%;right:-30%}
-.j-qr svg{border-radius:min(4cqw,44px)}
+.j-qr svg{border-radius:0}
 .j-code{display:flex!important;gap:.1em;letter-spacing:0;margin-block:.08em .14em!important}
 .j-code i{font-style:normal;flex:none;width:1.32em;height:1.32em;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on);font-size:.74em;font-weight:850;font-stretch:100%}
 .j-in .j-words i{background:var(--acc);color:var(--on)}
 .j-in:not(.j-tv *,.j-tv) .j-code{font-size:clamp(40px,min(7.6cqw,15cqh),150px)}
 @media(max-width:700px) and (orientation:portrait){.j-in:not(.j-tv *,.j-tv) .j-code{font-size:min(15cqw,90px)}}
 @media print{.j-code{justify-content:center}.j-code i{width:auto;height:auto;background:none!important;color:#000!important;border-radius:0}}
-.j-here li{border-radius:99px!important}
+.j-here li{border-radius:0!important}
 
 /* ---- Joining */
 #join,.flow{background:radial-gradient(circle at 104% -4%,color-mix(in oklab,var(--j1),var(--j2) 16%) 0 min(58cqw,52cqh),#0000 calc(min(58cqw,52cqh) + 1px)),radial-gradient(circle at -8% 106%,color-mix(in oklab,var(--j1),var(--j2) 9%) 0 min(66cqw,46cqh),#0000 calc(min(66cqw,46cqh) + 1px)),var(--j1)}
@@ -70,13 +70,13 @@ h1,h2,h3,.fold b,.t-at,.j-code,.s-ans,.y-num,.mine strong,.ans b{font-family:var
 #join.ask h1{font-size:calc(min(14cqw,13cqh)*var(--fs))}
 @media(max-width:700px) and (max-height:700px){#join.ask h1{font-stretch:106%;font-size:calc(min(12.6cqw,8.4cqh)*var(--fs))}}
 @media(max-width:700px) and (max-height:600px){#join.ask h1{font-stretch:92%;letter-spacing:-.03em;font-size:calc(min(12cqw,9.4cqh)*var(--fs))}}
-#join :is(#tlist,#tmore) button{border:0;border-radius:99px;min-height:54px}
-#tform input,#cnbox input{height:70px;border:0;border-radius:99px;font:850 26px var(--title);letter-spacing:-.02em}
+#join :is(#tlist,#tmore) button{border:0;border-radius:0;min-height:54px}
+#tform input,#cnbox input{height:70px;border:0;border-radius:0;font:850 26px var(--title);letter-spacing:-.02em}
 #join #in{min-height:72px;font-size:26px;font-weight:800;padding:0 36px}
 :is(#tform,#cnbox) input::placeholder{font:500 21px var(--ui);letter-spacing:0}
 @media(max-width:700px) and (max-height:700px){#tform input,#cnbox input{height:64px}#join #in{min-height:64px}#join.ask{gap:12px}}
 @media(max-width:700px) and (max-height:600px){#tform input,#cnbox input{height:58px;font-size:23px}#join #in{min-height:60px;font-size:23px}}
-#inroom{border-radius:28px}
+#inroom{border-radius:0}
 
 /* ---- A question. What a player presses fills the screen, from edge to edge, and what has been pressed grows */
 .scene{display:none}#hold .scene,#interval .scene{display:block}
@@ -125,21 +125,21 @@ body:not(.boxes) #stage:has(.q.pick:not(.pic)){padding-bottom:0}
 #root .q.pick:not(.pic) .opts.wide>:is(li,button){font-size:calc(clamp(19px,min(5.6cqw,3.4cqh),26px)*max(.85,var(--k)));padding-block:5px}
 #root .q.pick:not(.pic) .opts b{font-size:19px}
 #root .q.pick:not(.pic) .opts>:is(.right,[aria-pressed=true]){flex-grow:2.4}
-#root .q.pick:not(.pic) .opts button i{top:10px;right:14px;border-radius:99px;border:0;background:var(--c);color:var(--t);letter-spacing:0;font-family:var(--ui)}
+#root .q.pick:not(.pic) .opts button i{top:10px;right:14px;border-radius:0;border:0;background:var(--c);color:var(--t);letter-spacing:0;font-family:var(--ui)}
 }
 
 /* Where something is typed, slid or put in order: the white part of the phone is where the answer goes */
-#sheet{border-radius:28px 28px 0 0;padding-top:16px;padding-bottom:18px}
+#sheet{border-radius:0;padding-top:16px;padding-bottom:18px}
 #sheet:has(.choose:not(.opts)){border-radius:0;margin:0}
-#sheet.one .af input{height:84px;border:0;border-radius:26px;background:#eeeaf8;font:850 32px var(--title);letter-spacing:-.02em;padding:0 22px}
+#sheet.one .af input{height:84px;border:0;border-radius:0;background:#eeeaf8;font:850 32px var(--title);letter-spacing:-.02em;padding:0 22px}
 #sheet.one .af input:focus{outline:5px solid #17122b;outline-offset:-5px}
 /* While somebody types on a phone, the picture and the question have the room */
-@media(max-width:700px) and (max-height:600px){#root .ans b,#root .ans strong{font-stretch:88%}#sheet.one .af input{height:58px;border-radius:20px;font-size:26px}#sheet{padding-top:12px;padding-bottom:10px}}
-@media(max-width:700px){body.kb #sheet{border-radius:20px 20px 0 0;padding-top:8px;padding-bottom:8px}body.kb #sheet.one .af input{height:58px;border-radius:18px;font-size:26px}body.kb #sheet.one .af input:focus{outline-width:3px;outline-offset:-3px}}
-@media(max-height:480px){#sheet{border-radius:20px 20px 0 0;padding-top:6px;padding-bottom:6px}#sheet.one .af input{height:48px;border-radius:16px;font-size:24px}#sheet.one .af input:focus{outline-width:3px;outline-offset:-3px}.q:not(.pic,.pick) h2{max-width:none;font-stretch:92%;font-size:calc(var(--f)*var(--k))}}
-#sheet .af:not(#sheet.one *) input{border-radius:16px;min-height:52px}
+@media(max-width:700px) and (max-height:600px){#root .ans b,#root .ans strong{font-stretch:88%}#sheet.one .af input{height:58px;border-radius:0;font-size:26px}#sheet{padding-top:12px;padding-bottom:10px}}
+@media(max-width:700px){body.kb #sheet{border-radius:0;padding-top:8px;padding-bottom:8px}body.kb #sheet.one .af input{height:58px;border-radius:0;font-size:26px}body.kb #sheet.one .af input:focus{outline-width:3px;outline-offset:-3px}}
+@media(max-height:480px){#sheet{border-radius:0;padding-top:6px;padding-bottom:6px}#sheet.one .af input{height:48px;border-radius:0;font-size:24px}#sheet.one .af input:focus{outline-width:3px;outline-offset:-3px}.q:not(.pic,.pick) h2{max-width:none;font-stretch:92%;font-size:calc(var(--f)*var(--k))}}
+#sheet .af:not(#sheet.one *) input{border-radius:0;min-height:52px}
 #sheet input[type=range]{--th:52px}
-.y-tiles li,.y-ktwo li{border-radius:99px;padding-inline:.8em}
+.y-tiles li,.y-ktwo li{border-radius:0;padding-inline:.8em}
 
 /* A round begins: its picture runs off the edge */
 .title{position:relative;overflow:hidden}
@@ -154,66 +154,66 @@ body:not(.boxes) #stage:has(.q.pick:not(.pic)){padding-bottom:0}
 @media(max-width:700px){#scores:is(.tight,.few,.bare) h1{font-stretch:88%;letter-spacing:-.02em;white-space:nowrap}body.crowd #scores h1{white-space:nowrap;font-stretch:92%;font-size:min(8.4cqw,34px)}}
 #lead div>span:nth-child(2){font-family:var(--title);font-weight:850;font-stretch:106%;letter-spacing:-.02em}.tv #lead div>span:nth-child(2){font-stretch:88%}
 #lead b{font-family:var(--title);font-weight:900}
-#root #lead i,#root #lead .top i,#root #lead.racing .top i{background:var(--p)!important;color:var(--i);border-radius:99px}
+#root #lead i,#root #lead .top i,#root #lead.racing .top i{background:var(--p)!important;color:var(--i);border-radius:0}
 #lead .top{color:inherit}#lead .top>span:nth-child(2),#lead .top b{color:var(--acc)}
 @media(min-width:701px){#root #lead i{height:84%;min-width:calc(max(34px,var(--rh))*.84)}}
 @media(max-width:700px){#root #lead i{height:20px;min-width:20px}#root #lead div{grid-template-rows:minmax(0,1fr) 20px;height:max(58px,min(88px,var(--rh)))}}
-.between{border-radius:28px!important}
+.between{border-radius:0!important}
 
 /* ---- The strip under it all */
 /* Everybody in it is a circle, which their points have made longer since the scores were last up */
-#herenow b{border-radius:99px;width:calc(24px + 30px*var(--far_,0))}.tv #herenow b{width:calc(38*var(--u) + 48*var(--u)*var(--far_,0))}
-#menu,#tray,#chat{border-radius:28px}
+#herenow b{border-radius:calc(99px);width:calc(24px + 30px*var(--far_,0))}.tv #herenow b{width:calc(38*var(--u) + 48*var(--u)*var(--far_,0))}
+#menu,#tray,#chat{border-radius:0}
 
 /* ---- Running a quiz: what is read out is on white, and the way on is the largest thing there is */
 .b-run{--c:var(--ink);--base:var(--ink);--panel:#2a2347;--raise:#40376a;--soft:#cfc8ec;--key:#ffd95a}
-.b-run :is(button,summary),.b-run #home{border-radius:99px}
-.b-run #warn{background:none;padding-top:10px}.b-run #more summary{border-radius:99px}.b-run #more div{border-radius:26px}.b-run #clock{border-radius:99px;padding-inline:18px 8px}
+.b-run :is(button,summary),.b-run #home{border-radius:0}
+.b-run #warn{background:none;padding-top:10px}.b-run #more summary{border-radius:0}.b-run #more div{border-radius:0}.b-run #clock{border-radius:0;padding-inline:18px 8px}
 .b-run #head h1{font-size:clamp(28px,3cqw,46px);font-weight:900;font-stretch:118%;letter-spacing:-.045em;line-height:.95}
-.b-run #phase{border-radius:99px;padding:8px 14px}
-.b-run #desk section{border-radius:26px;padding:18px 22px}.b-run #desk section.quiet{padding:4px 22px}
+.b-run #phase{border-radius:0;padding:8px 14px}
+.b-run #desk section{border-radius:0;padding:18px 22px}.b-run #desk section.quiet{padding:4px 22px}
 .b-run #desk h2{font-family:var(--ui);font-stretch:100%;letter-spacing:0;font-weight:700}
 .b-run #desk .say{--soft:#5b5380;--key:var(--ink);--raise:#17122b24;background:#fff;color:var(--ink)}
 .b-run .ask{font-family:var(--title);font-weight:850;font-stretch:104%;letter-spacing:-.03em;line-height:1}
 @media(max-width:480px) and (max-height:650px),(max-height:480px){.b-run .ask{font-stretch:80%;letter-spacing:-.02em}}
 .b-run .say .picks{font-family:var(--title);font-weight:700;letter-spacing:-.01em}.b-run .say .picks li b{display:grid;place-items:center;width:1.5em;height:1.5em;min-width:0;flex:none;border-radius:50%;background:var(--ink);color:#fff;font-size:.8em}.b-run .say .picks li{align-items:center}
-.b-run .say .key{border:0;margin:18px -22px 6px;padding:12px 22px 14px;background:var(--sun);color:var(--ink)}.b-run .say .key:last-child{margin-bottom:-18px;border-radius:0 0 26px 26px}.b-run .say .key span{color:var(--ink)}
+.b-run .say .key{border:0;margin:18px -22px 6px;padding:12px 22px 14px;background:var(--sun);color:var(--ink)}.b-run .say .key:last-child{margin-bottom:-18px;border-radius:0}.b-run .say .key span{color:var(--ink)}
 .b-run .say .key b{font-family:var(--title);font-weight:850;letter-spacing:-.02em}
 .b-run .code{display:flex;gap:.1em;letter-spacing:0}
-.b-run #pv{border-radius:22px}
-.b-run #who li{border-radius:99px;background:var(--ink)}.b-run #who li.in{background:var(--mint);color:var(--ink)}
-.b-run #desk .tip{border-radius:99px;background:var(--rose);padding:10px 10px 10px 24px}
+.b-run #pv{border-radius:0}
+.b-run #who li{border-radius:0;background:var(--ink)}.b-run #who li.in{background:var(--mint);color:var(--ink)}
+.b-run #desk .tip{border-radius:0;background:var(--rose);padding:10px 10px 10px 24px}
 .b-run #head #pips button[aria-current]{width:44px;padding:0}
 .b-run #main>#bar{padding:12px 0 16px}
-.b-run #bar #next{border-radius:99px;min-height:76px;min-width:min(34cqw,420px);flex:0 1 560px;margin-left:auto;font:850 clamp(20px,1.9cqw,30px)/1 var(--title);letter-spacing:-.025em;background:var(--sun);color:var(--ink)}
+.b-run #bar #next{border-radius:0;min-height:76px;min-width:min(34cqw,420px);flex:0 1 560px;margin-left:auto;font:850 clamp(20px,1.9cqw,30px)/1 var(--title);letter-spacing:-.025em;background:var(--sun);color:var(--ink)}
 .b-run #bar #next:disabled{background:none;color:var(--soft)}.b-run #go>button:not(#next){flex:none}
-@media(max-width:700px){.b-run #bar #next{flex:1 1 0;min-width:0;min-height:68px}.b-run #desk .tip{border-radius:22px;padding:8px 8px 8px 16px}.b-run #desk section{padding:12px 16px}.b-run .say .key{margin:6px -16px 4px;padding:7px 16px 9px}.b-run .say .key:last-child{margin-bottom:-12px}.b-run #bar #next{font-size:19px}.b-run #head{padding-top:8px}}
-@media(max-height:480px){.b-run #clock{padding-inline:4px;gap:2px}.b-run #main>#bar{gap:5px}.b-run #bar button{padding-inline:9px}.b-run #head h1{font-size:22px;font-stretch:88%;letter-spacing:-.02em}.b-run #head{padding-top:0}.b-run #phase{padding:4px 12px}.b-run #main>#bar{padding:5px 0 6px}.b-run #bar button{min-height:46px}.b-run #bar #next{flex:1 1 150px;min-width:0;min-height:46px;font-size:17px;font-stretch:80%}.b-run #desk section{border-radius:18px;padding:8px 14px}.b-run .ask{font-size:min(3.4cqw,24px)}.b-run .say .key{margin:6px -14px 4px;padding:6px 14px 8px}.b-run .say .key:last-child{margin-bottom:-8px;border-radius:0 0 18px 18px}.b-run #head #pips button[aria-current]{width:36px}}
+@media(max-width:700px){.b-run #bar #next{flex:1 1 0;min-width:0;min-height:68px}.b-run #desk .tip{border-radius:0;padding:8px 8px 8px 16px}.b-run #desk section{padding:12px 16px}.b-run .say .key{margin:6px -16px 4px;padding:7px 16px 9px}.b-run .say .key:last-child{margin-bottom:-12px}.b-run #bar #next{font-size:19px}.b-run #head{padding-top:8px}}
+@media(max-height:480px){.b-run #clock{padding-inline:4px;gap:2px}.b-run #main>#bar{gap:5px}.b-run #bar button{padding-inline:9px}.b-run #head h1{font-size:22px;font-stretch:88%;letter-spacing:-.02em}.b-run #head{padding-top:0}.b-run #phase{padding:4px 12px}.b-run #main>#bar{padding:5px 0 6px}.b-run #bar button{min-height:46px}.b-run #bar #next{flex:1 1 150px;min-width:0;min-height:46px;font-size:17px;font-stretch:80%}.b-run #desk section{border-radius:0;padding:8px 14px}.b-run .ask{font-size:min(3.4cqw,24px)}.b-run .say .key{margin:6px -14px 4px;padding:6px 14px 8px}.b-run .say .key:last-child{margin-bottom:-8px;border-radius:0}.b-run #head #pips button[aria-current]{width:36px}}
 @media(max-width:700px){.b-run #bar #next{flex:1 1 0}}
 
 /* ---- Making a quiz */
 .b-edit{--ink:#17122b;--paper:#fff;--line:#17122b2e;--yel:var(--sun)}
-.b-edit #bar{padding:12px 18px}.b-edit :is(button,.solid,.btn,#home,#run):not(#side *,.looks *,.grip,.m){border-radius:99px}
+.b-edit #bar{padding:12px 18px}.b-edit :is(button,.solid,.btn,#home,#run):not(#side *,.looks *,.grip,.m){border-radius:0}
 .b-edit #bar #title{font:850 26px var(--title);letter-spacing:-.03em}
 .b-edit #side{background:#efecf9;padding:14px 10px 24px}.b-edit #side h2{padding-inline:12px}
-.b-edit #side button{border-radius:99px;padding-inline:12px}.b-edit #side button[aria-current]{background:var(--ink);color:#fff}.b-edit #side button[aria-current] small{color:#d8d2f0}
+.b-edit #side button{border-radius:0;padding-inline:12px}.b-edit #side button[aria-current]{background:var(--ink);color:#fff}.b-edit #side button[aria-current] small{color:#d8d2f0}
 .b-edit :is(#rounds i,.rl i){border-radius:50%;width:36px;height:36px}.b-edit .chip{border-radius:50%;width:64px;height:64px;padding:11px}
 .b-edit #main h1{font-size:clamp(38px,4.4cqw,68px);font-weight:900;font-stretch:118%;letter-spacing:-.045em;line-height:.95}@media(max-width:700px){.b-edit #main h1{font-size:clamp(30px,9.4cqw,40px)}.b-edit #main h1 .gd{flex:none}}
 .b-edit #main h1 .gd{font-family:var(--ui);letter-spacing:0;font-stretch:100%}
-.b-edit .q{padding-block:18px 14px}.b-edit .q.now{background:#efecf9;box-shadow:none;border-radius:26px}
+.b-edit .q{padding-block:18px 14px}.b-edit .q.now{background:#efecf9;box-shadow:none;border-radius:0}
 .b-edit .grip b{font-family:var(--title);font-weight:900;font-size:34px}
 .b-edit .q .in>textarea:first-of-type{font:750 21px/1.15 var(--title);letter-spacing:-.02em}
-.b-edit :is(input:not([type=checkbox],[type=radio],[type=file],[type=range]),textarea,select){border-radius:16px}
-.b-edit .opt>input{border-radius:99px!important;padding-left:18px}
-.b-edit #stand{border-radius:26px}
+.b-edit :is(input:not([type=checkbox],[type=radio],[type=file],[type=range]),textarea,select){border-radius:0}
+.b-edit .opt>input{border-radius:0!important;padding-left:18px}
+.b-edit #stand{border-radius:0}
 
 /* ---- Playing on your own */
 .b-solo .s-play .scene{display:none}
 .b-solo .s-h h2{font-weight:850;letter-spacing:-.03em;line-height:1}
 .b-solo .a-home{background:var(--ink)}
 .b-solo .a-body h1{font-weight:900;font-stretch:118%;letter-spacing:-.045em;line-height:.92;font-size:clamp(44px,8cqw,96px)}
-.b-solo :is(.a-day,.a-rows li){border-radius:28px}
-.b-solo .a-day>button,.b-solo .a-small button{border-radius:99px}
+.b-solo :is(.a-day,.a-rows li){border-radius:0}
+.b-solo .a-day>button,.b-solo .a-small button{border-radius:0}
 .b-solo .s-mid:has(.s-a>.opts:not(.done)){padding:0;gap:0;grid-template-rows:auto minmax(min-content,1fr);align-content:stretch}
 .b-solo .s-mid:has(.s-a>.opts:not(.done)) .s-q{padding:8px 20px 20px}
 .b-solo .s-mid:has(.s-a>.opts:not(.done)) :is(.s-a,.s-q){width:100%;max-width:none}
@@ -237,11 +237,11 @@ body:not(.boxes) #stage:has(.q.pick:not(.pic)){padding-bottom:0}
 .fr header{background:#f3f5fa;color:#17213b;padding-bottom:4px}
 .fr main{background:none}
 .fr h1{font-size:clamp(40px,12cqw,110px);font-weight:900;font-stretch:118%;letter-spacing:-.045em;line-height:.9;background:var(--ink);color:#fff;margin:0 calc(-1*max(16px,(100cqw - 964px)/2));padding:.26em max(16px,calc((100cqw - 964px)/2)) .3em}
-:is(.fr,.fp) .fp-q label{border-radius:24px!important;background:var(--p)!important;border:0!important;color:var(--ink)!important}
+:is(.fr,.fp) .fp-q label{border-radius:0!important;background:var(--p)!important;border:0!important;color:var(--ink)!important}
 :is(.fr,.fp) .fp-q label:not(:has(input:checked)) small{color:var(--ink)!important}:is(.fr,.fp) .fp-q label:has(input:checked) small{color:#fff!important}.fr :is(.go,main *,.fp-go){--paper:#fff}.fr .go{background:#fff!important;box-shadow:0 -10px 12px -6px #fff!important}
 :is(.fr,.fp) .fp-q label :is(b,strong){font-family:var(--title);font-weight:850;letter-spacing:-.02em;line-height:1}
 :is(.fr,.fp) .fp-q label:has(input:checked){background:var(--ink)!important;color:#fff!important}
-.fr input#name{border-radius:99px;padding-left:22px}
+.fr input#name{border-radius:0;padding-left:22px}
 .fr .big{background:var(--coral);color:var(--ink)}
 
 /* ---- People are circles: with a camera, their picture; without, their first letter in their own colour. One that is brought forward shows the whole of the picture */
@@ -249,13 +249,13 @@ body:not(.boxes) #stage:has(.q.pick:not(.pic)){padding-bottom:0}
 body.party.cams #faces .face{height:var(--tw)}
 .face:not(.front) :is(video,.big),.face:not(.front)>b{inset:auto;left:calc(50% - 50cqmin);top:calc(50% - 50cqmin);width:100cqmin;height:100cqmin;border-radius:50%}
 .face>b{background:var(--p,#40376a);color:var(--i,#fff);opacity:1;font-family:var(--title);font-weight:900;font-size:46cqmin}
-.face.front :is(video,.big),.face.front>b{border-radius:32px}
-.face span{left:50%;bottom:0;transform:translateX(-50%);border-radius:99px;background:var(--ink);padding:7px 13px;max-width:96%}
-.face .qm{border-radius:99px;padding:2px 9px;margin-left:-6px;background:var(--sun);color:var(--ink)}
+.face.front :is(video,.big),.face.front>b{border-radius:0}
+.face span{left:50%;bottom:0;transform:translateX(-50%);border-radius:0;background:var(--ink);padding:7px 13px;max-width:96%}
+.face .qm{border-radius:0;padding:2px 9px;margin-left:-6px;background:var(--sun);color:var(--ink)}
 .face.talks :is(video,b){box-shadow:0 0 0 max(4px,2.6cqmin) #1fc98a}
 .teamed .face.mate{box-shadow:none}.teamed .face.mate :is(video,b){box-shadow:0 0 0 max(4px,2cqmin) #3ddc84}
 .b-run:not(.rail) .face{height:auto;container-type:normal;overflow:hidden}.b-run:not(.rail) .face:not(.front) :is(video,.big),.b-run:not(.rail) .face:not(.front)>b{left:20px;top:0;width:80px;height:80px;margin:0}.b-run:not(.rail) .face:not(.front)>b{margin-left:20px;font-size:36px}
-.b-run.rail .face p{border-radius:99px;overflow:hidden}
+.b-run.rail .face p{border-radius:0;overflow:hidden}
 
 /* ---- Letters stretch as they arrive. Not those of a question or a round, which are measured in that moment */
 @keyframes stretch{from{transform:scaleX(.55);opacity:0}}
@@ -263,14 +263,14 @@ body.party.cams #faces .face{height:var(--tw)}
 #hold:not(.joining) h1,#join h1{transform-origin:50% 50%}
 @media(prefers-reduced-motion:reduce){#hold h1,#join h1{animation:none}}
 
-#u-say,#soon{border-radius:28px!important;border:0!important}#u-say button{border-radius:99px}
-.b-edit #look{background:var(--ink)}.b-edit #pv{border-radius:22px}
+#u-say,#soon{border-radius:0!important;border:0!important}#u-say button{border-radius:0}
+.b-edit #look{background:var(--ink)}.b-edit #pv{border-radius:0}
 
 @media(min-width:701px) and (min-height:481px){#root .q.pick:not(.pic) .opts>:last-child:nth-child(odd):not(:first-child){grid-column:1/-1}}
-@media(min-width:701px) and (max-height:480px){#root .q.pick:not(.pic) .opts>:is(li,button){border-radius:99px;padding-inline:14px 18px}}
+@media(min-width:701px) and (max-height:480px){#root .q.pick:not(.pic) .opts>:is(li,button){border-radius:0;padding-inline:14px 18px}}
 /* While people come in, and in a box over the page, what is pressed has one shape */
-.f-wait :is(.solid,.f-text,.f-lite,.f-time,.f-time button),.f-door .f-lite{border-radius:99px!important}.f-wait .f-text{padding-inline:20px}
-dialog button:not(.wide,.card,[data-v]){border-radius:99px}
+.f-wait :is(.solid,.f-text,.f-lite,.f-time,.f-time button),.f-door .f-lite{border-radius:0!important}.f-wait .f-text{padding-inline:20px}
+dialog button:not(.wide,.card,[data-v]){border-radius:0}
 /* What has no room even in the smallest letters is scrolled, as everywhere */
 #root .q.pick.spill:not(.pic){overflow:auto}
 @media(max-width:700px){#root .q.pick:not(.pic):has(.wide>:nth-child(5)) h2{font-size:calc(clamp(20px,min(6cqw,6cqh),26px)*var(--k));font-stretch:78%;letter-spacing:-.01em;line-height:1.04;padding-block:0 10px}#root .q.pick:not(.pic):has(.wide>:nth-child(5)) .opts>*{padding-block:3px}}
@@ -286,7 +286,7 @@ dialog button:not(.wide,.card,[data-v]){border-radius:99px}
 @media(max-width:639px) and (max-height:600px){.qm .has .door{padding:6px 20px 9px;gap:4px}.qm .has .door h2{font-size:24px}.qm .has .door :is(.big,.less),.qm .has #code{min-height:44px;height:44px}.qm .has #yours>h2>b{padding-block:4px 0;font-size:21px}}
 /* On a phone on its side the three are beside each other, each with its buttons under it */
 @media(min-width:640px) and (max-height:520px){.qm .door h2{font-size:clamp(19px,3.2cqw,30px);font-stretch:88%;letter-spacing:-.02em;white-space:nowrap}.qm .door{flex-direction:column;gap:8px;padding:12px 16px 14px}.qm .door .say{padding-right:0}.qm .door .do{display:flex;flex-direction:column;gap:7px}.qm .door #cf{flex-direction:row;margin-top:auto}.qm .door p{font-size:16px}.qm .door :is(.big,.less),.qm #code{min-height:46px;height:46px;flex:none;width:100%;font-size:17px;padding:0 10px;white-space:nowrap}.qm .door #cf .big{width:auto;padding:0 16px}.qm .door #cf #code{flex:1 1 0;width:0}.qm .has .door .say p{display:none}.qm .door.make::before{height:52px}}
-.qm #front :is(#yours,#daily.folds){border-radius:0;margin:0;box-shadow:none;padding:8px max(2px,2.5cqw - 18px)}.qm #yours :is(.solid,.go,.acts button,.acts a){border-radius:99px}.qm :is(#yours,#onnow) .go{background:var(--sun)}.qm :is(#yours,#daily.folds)>h2 b{font:850 27px/1.1 var(--title);font-stretch:100%;letter-spacing:-.03em}
+.qm #front :is(#yours,#daily.folds){border-radius:0;margin:0;box-shadow:none;padding:8px max(2px,2.5cqw - 18px)}.qm #yours :is(.solid,.go,.acts button,.acts a){border-radius:0}.qm :is(#yours,#onnow) .go{background:var(--sun)}.qm :is(#yours,#daily.folds)>h2 b{font:850 27px/1.1 var(--title);font-stretch:100%;letter-spacing:-.03em}
 /* Playing on your own, its first page: bands from edge to edge, and every subject a block of colour */
 .b-solo .a-home:has(.a-more){--in:max(20px,2.5cqw);background:var(--ink);color:#fff}
 .a-home:has(.a-more)>.scene{display:none}
@@ -302,7 +302,7 @@ dialog button:not(.wide,.card,[data-v]){border-radius:99px}
 .b-solo .a-body>.a-day .a-been{border-top:3px solid var(--ink)}
 .b-solo .a-body>.a-leagues{gap:0}.b-solo .a-body>.a-leagues>*{border-radius:0;padding:22px var(--in) 24px}
 .b-solo .a-body>.a-leagues .l-new{background:var(--mint);color:var(--ink)}.b-solo .a-body>.a-leagues .l-new h2{font-size:clamp(28px,4cqw,60px);line-height:.95}.b-solo .a-body>.a-leagues .l-new button{background:var(--ink);color:#fff}
-.b-solo .a-body>.a-rows{gap:0}.b-solo .a-body>.a-rows li{border-radius:0;padding:14px var(--in);background:#2a2347;color:#fff}.b-solo .a-body>.a-rows .a-hot{background:var(--rose);color:var(--ink)}.b-solo .a-body>.a-rows button{border-radius:99px}.b-solo .a-body>.a-rows .a-hot button{background:var(--ink);color:#fff}
+.b-solo .a-body>.a-rows{gap:0}.b-solo .a-body>.a-rows li{border-radius:0;padding:14px var(--in);background:#2a2347;color:#fff}.b-solo .a-body>.a-rows .a-hot{background:var(--rose);color:var(--ink)}.b-solo .a-body>.a-rows button{border-radius:0}.b-solo .a-body>.a-rows .a-hot button{background:var(--ink);color:#fff}
 .b-solo .a-more{gap:0}.b-solo .a-more i{display:none}.b-solo .a-more .a-h{margin:0;padding:22px var(--in) 14px;font-size:clamp(26px,3.4cqw,46px)}
 .b-solo .a-more :is(li button,.a-any){position:relative;overflow:hidden;isolation:isolate;border-radius:0;height:100%;padding:16px 14px 16px 20px;flex-direction:column;justify-content:flex-end;align-items:flex-start;font-family:var(--title);font-weight:850;font-stretch:96%;letter-spacing:-.025em;line-height:1;background:var(--bg,#fff);color:var(--on_,var(--ink))}
 .b-solo .a-more :is(li button,.a-any)::before{content:"";position:absolute;z-index:-1;right:-34px;top:-38px;width:104px;height:104px;border-radius:50%;background:var(--dot,#fff);opacity:var(--see,.34);transition:transform .3s cubic-bezier(.3,1.4,.4,1)}
@@ -315,19 +315,19 @@ dialog button:not(.wide,.card,[data-v]){border-radius:99px}
 .b-solo .a-foot{padding:14px var(--in) 24px!important}
 @media(max-width:640px){.b-solo .a-body>.a-day h2{font-size:clamp(30px,9.4cqw,44px)}.b-solo .a-body>.a-day .a-disc{width:76px;height:76px}.b-solo .a-more ul{grid-template-columns:repeat(2,minmax(0,1fr))}.b-solo .a-more li:last-child:nth-child(odd){grid-column:1/-1}}
 /* The page for playing on your own has the site's lettering, whatever the look of the day */
-.b-solo .a-home h1{font-family:var(--title)}@media(max-width:700px){.b-solo .a-home h1{font-stretch:100%;letter-spacing:-.035em}}.b-solo .a-home :is(.l-fam,.a-every,.l-new)>button,.b-solo .a-home button[data-invite],.b-solo .a-home .l-go button{border-radius:99px}
+.b-solo .a-home h1{font-family:var(--title)}@media(max-width:700px){.b-solo .a-home h1{font-stretch:100%;letter-spacing:-.035em}}.b-solo .a-home :is(.l-fam,.a-every,.l-new)>button,.b-solo .a-home button[data-invite],.b-solo .a-home .l-go button{border-radius:0}
 .qm #front :is(#onnow,#last){margin:12px max(18px,2.5cqw)}.a-home h1{overflow-wrap:anywhere}
 /* Coming back to questions, and rows that are moved or matched: what is pressed is a pill, and its letter or number a circle */
-#ms>header{background:var(--ink)!important;color:#fff;border:0;padding-block:14px}#ms>header h2{font-size:clamp(26px,4cqw,44px)}#ms>header button{border-radius:99px;background:var(--sun);color:var(--ink)}#ms .bk-n.shut{color:#ffb3a3}#ms .bk-now{background:#ffffff1f;border-radius:99px;padding:8px 18px}#ms .bk-now em.low{color:var(--sun)}
-#ms .bk-l h3{font-size:clamp(24px,3cqw,34px)}#ms .bk-row{border:0;border-radius:34px;background:#efecf9;padding:9px 16px 9px 11px}#ms .left .bk-row{background:#fff;box-shadow:inset 0 0 0 3px var(--ink)}:is(.bk-row,.bk-q)>b{border-radius:50%;font-family:var(--title);font-weight:850}#ms .bk-l .card_{border:0;border-radius:28px;background:var(--sun);padding:18px}#ms .bk-q h4{font-family:var(--title);font-weight:850;font-stretch:96%;letter-spacing:-.025em;line-height:1.02}#ms .bk-b button{border-radius:99px;background:#17122b1c}#ms .bk-b .solid{background:var(--ink);color:#fff}
+#ms>header{background:var(--ink)!important;color:#fff;border:0;padding-block:14px}#ms>header h2{font-size:clamp(26px,4cqw,44px)}#ms>header button{border-radius:0;background:var(--sun);color:var(--ink)}#ms .bk-n.shut{color:#ffb3a3}#ms .bk-now{background:#ffffff1f;border-radius:0;padding:8px 18px}#ms .bk-now em.low{color:var(--sun)}
+#ms .bk-l h3{font-size:clamp(24px,3cqw,34px)}#ms .bk-row{border:0;border-radius:0;background:#efecf9;padding:9px 16px 9px 11px}#ms .left .bk-row{background:#fff;box-shadow:inset 0 0 0 3px var(--ink)}:is(.bk-row,.bk-q)>b{border-radius:50%;font-family:var(--title);font-weight:850}#ms .bk-l .card_{border:0;border-radius:0;background:var(--sun);padding:18px}#ms .bk-q h4{font-family:var(--title);font-weight:850;font-stretch:96%;letter-spacing:-.025em;line-height:1.02}#ms .bk-b button{border-radius:0;background:#17122b1c}#ms .bk-b .solid{background:var(--ink);color:#fff}
 #ms .bk-now.new{background:var(--sun);color:var(--ink)}
 /* What is pressed, moved or typed in when an answer is given, in every kind of question: filled shapes with no lines round them, letters and numbers in circles */
-.y-in .y-b{border-color:#0000;background:#e9e4f7;color:var(--ink);border-radius:18px}.y-in .y-b[aria-pressed=true]{background:var(--ink);color:#fff;border-color:#0000;box-shadow:none}.y-in .y-b:is(.y-kgo){background:var(--acc,#ffcb1f);color:var(--on,#17122b);border-radius:99px}
+.y-in .y-b{border-color:#0000;background:#e9e4f7;color:var(--ink);border-radius:0}.y-in .y-b[aria-pressed=true]{background:var(--ink);color:#fff;border-color:#0000;box-shadow:none}.y-in .y-b:is(.y-kgo){background:var(--acc,#ffcb1f);color:var(--on,#17122b);border-radius:0}
 .y-in .y-let{border-radius:50%;background:var(--ink)}.y-in :is(.y-opts,.y-sort) .y-let{font-family:var(--title);font-weight:850}
-.y-in :is(input[type=text],input[type=number],input[inputmode],textarea,.y-type){border-color:#0000;background:#eeeaf8;border-radius:18px}.y-in :is(input,textarea):focus{outline:4px solid var(--ink);outline-offset:-4px}
-.y-in .y-sort li{border-color:#0000;background:#e9e4f7;border-radius:18px}.y-in .y-sort li.y-lifted{background:var(--ink);color:#fff}.y-in .y-sqb{border-radius:99px;background:var(--ink)}.y-in .y-sqb:disabled{background:#e9e4f7;border-color:#0000}
-.y-in .y-chip{border-radius:99px;background:#fff;box-shadow:inset 0 0 0 2px var(--ink)}.y-sm.y-match .y-chip{border-radius:18px;border-style:solid}.y-in .y-kcard{border-radius:24px;background:var(--ink)}.y-in .y-kcard b{font-family:var(--title);font-weight:850;letter-spacing:-.02em}
-.y-in .y-bin{font-family:var(--title);font-weight:800;font-stretch:92%;letter-spacing:-.02em;background:var(--c,#2f5bff);color:var(--t,#fff)}.b-solo .y-in .y-bin{background:#e9e4f7;color:var(--ink)}.y-in .y-key{border-radius:14px}.y-in .y-shot{border-radius:22px;padding:6px}.y-in .y-shot img{border-radius:16px}.y-in .y-forks .y-b{border-radius:18px}
+.y-in :is(input[type=text],input[type=number],input[inputmode],textarea,.y-type){border-color:#0000;background:#eeeaf8;border-radius:0}.y-in :is(input,textarea):focus{outline:4px solid var(--ink);outline-offset:-4px}
+.y-in .y-sort li{border-color:#0000;background:#e9e4f7;border-radius:0}.y-in .y-sort li.y-lifted{background:var(--ink);color:#fff}.y-in .y-sqb{border-radius:0;background:var(--ink)}.y-in .y-sqb:disabled{background:#e9e4f7;border-color:#0000}
+.y-in .y-chip{border-radius:0;background:#fff;box-shadow:inset 0 0 0 2px var(--ink)}.y-sm.y-match .y-chip{border-radius:0;border-style:solid}.y-in .y-kcard{border-radius:0;background:var(--ink)}.y-in .y-kcard b{font-family:var(--title);font-weight:850;letter-spacing:-.02em}
+.y-in .y-bin{font-family:var(--title);font-weight:800;font-stretch:92%;letter-spacing:-.02em;background:var(--c,#2f5bff);color:var(--t,#fff)}.b-solo .y-in .y-bin{background:#e9e4f7;color:var(--ink)}.y-in .y-key{border-radius:0}.y-in .y-shot{border-radius:0;padding:6px}.y-in .y-shot img{border-radius:0}.y-in .y-forks .y-b{border-radius:0}
 /* One of a few to press fills the phone from edge to edge, as the choices do */
 @media(max-width:700px) and (orientation:portrait){
 #sheet:has(.y-in:not(.y-tv) :is(.y-kone,.y-big2)){padding-bottom:0}
@@ -340,10 +340,10 @@ dialog button:not(.wide,.card,[data-v]){border-radius:99px}
 #sheet .y-in:not(.y-tv) .y-opts.y-big2 .y-b>.y-kt{right:20px;top:50%;margin-top:-.55em}
 }
 /* The word In, once an answer has arrived */
-:is(.af,.yin)>i.in,.choose:not(.opts) button i.in{border:0;border-radius:99px;background:var(--ink);color:#fff;padding:7px 11px}
+:is(.af,.yin)>i.in,.choose:not(.opts) button i.in{border:0;border-radius:0;background:var(--ink);color:#fff;padding:7px 11px}
 /* The numbered boxes of a round that is read out, and choices in a list */
-#sheet .af:not(#sheet.one *) input{border-color:#0000;background:#eeeaf8;border-radius:18px;font-weight:700}#sheet .af:not(#sheet.one *) input:focus{outline:4px solid var(--ink);outline-offset:-4px}
-.choose:not(.opts) button{border-color:#0000;background:#e9e4f7;color:var(--ink);border-radius:18px}#ms .card_ .choose:not(.opts) button,#ms .card_ :is(.y-b,.y-sort li,input,textarea){background:#fff}.choose:not(.opts) button b{border-radius:50%;background:var(--ink);font-family:var(--title);font-weight:850}.choose:not(.opts) button[aria-pressed=true],#ms .card_ :is(.choose:not(.opts) button,.y-b)[aria-pressed=true]{background:var(--ink);color:#fff;border-color:#0000}
+#sheet .af:not(#sheet.one *) input{border-color:#0000;background:#eeeaf8;border-radius:0;font-weight:700}#sheet .af:not(#sheet.one *) input:focus{outline:4px solid var(--ink);outline-offset:-4px}
+.choose:not(.opts) button{border-color:#0000;background:#e9e4f7;color:var(--ink);border-radius:0}#ms .card_ .choose:not(.opts) button,#ms .card_ :is(.y-b,.y-sort li,input,textarea){background:#fff}.choose:not(.opts) button b{border-radius:50%;background:var(--ink);font-family:var(--title);font-weight:850}.choose:not(.opts) button[aria-pressed=true],#ms .card_ :is(.choose:not(.opts) button,.y-b)[aria-pressed=true]{background:var(--ink);color:#fff;border-color:#0000}
 /* On a large screen the question of every kind is as large as there is room for, and its letters and numbers stand in circles */
 @media(min-width:701px) and (min-height:481px){body:not(.cams) .q:not(.pic,.pick,.aside,.live,.told,.given) h2{font-size:calc(var(--f)*var(--k)*1.4)}}
 .y-let:not(.y-shot *){border-radius:50%}.y-tiles li,.y-ktwo li{font-family:var(--title);font-weight:750;font-stretch:96%;letter-spacing:-.015em}
