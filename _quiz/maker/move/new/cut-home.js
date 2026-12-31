@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='4db14bfc0f'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='dd3915a1a6'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('4db14bfc0f'));
+if(q===l.search)l.replace(to('dd3915a1a6'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The first page: Solo, Friends, Join, Make, and the quizzes of whoever has some. What needs a form or a list to read opens as a page of its own.
@@ -16,7 +16,7 @@ const articles=()=>[...document.querySelectorAll('#ylist>article')],title=a=>(a.
 const levels={
   ''(){
     const on=document.body.dataset.friends==='1',now=shown($('onnow'))&&$('onnow').querySelector('article'),n=articles().length,mine=n>0||shown($('none'));
-    return[...(now?[{key:'now',c:'white',t:title(now),name:title(now),to:'now',size:1.5}]:[]),{key:'solo',c:'sun',t:['Solo',D.one],name:'Solo',to:'solo'},...(on?[{key:'friends',c:'azure',t:['Friends',D.crowd],name:'Friends',href:'friends.html'}]:[]),{key:'join',c:'coral',t:['Join',D.rings(T.S,'','coral')],name:'Join',to:'join',first(){form.hidden=false;code.focus({preventScroll:true});if(touch)T.S.half=.6}},...(mine?[{key:'mine',c:'violet',t:['Mine',n?D.disc(T.S,String(n),'violet'):D.one],name:'My quizzes',to:n?'mine':'page/none'}]:[]),{key:'make',c:'mint',t:['Make',D.plus],name:'Make a quiz',...(plans().length?{to:'make'}:{act(){to_('#make')}})}];
+    return[...(now?[{key:'now',c:'white',t:title(now),name:title(now),to:'now',size:1.5}]:[]),{key:'solo',c:'sun',t:['Solo',D.one],name:'Solo',to:'solo'},...(on?[{key:'friends',c:'azure',t:['Friends',D.crowd],name:'Friends',href:'friends.html'}]:[]),{key:'join',c:'coral',t:['Join',D.rings(T.S,'','coral')],name:'Join',to:'join',field:code,first(){form.classList.remove('off_');form.hidden=false;code.focus({preventScroll:true});if(touch)T.S.half=.6}},...(mine?[{key:'mine',c:'violet',t:['Mine',n?D.disc(T.S,String(n),'violet'):D.one],name:'My quizzes',to:n?'mine':'page/none'}]:[]),{key:'make',c:'mint',t:['Make',D.plus],name:'Make a quiz',...(plans().length?{to:'make'}:{act(){to_('#make')}})}];
   },
   solo(){
     const b=$('ownplay'),own=/#play=today$/.test(b.href);
@@ -43,7 +43,7 @@ function quiz(a){
 const facts=a=>a?`${title(a)}. ${(a.querySelector('.st,.fold span')?.textContent||'').trim()}`.replace(/\.? *$/,'.').replace('..','.'):'';
 // Five circles, and the letters go into them as they are typed
 const letters=()=>code.value.toUpperCase().replace(/^.*#/,'').replace(/[^A-Z0-9]/g,'').slice(0,5);
-function join(){T.S.scene([{key:'code',c:'coral',t:[D.rings(T.S,letters(),'coral')],home:[.5,.5],el:form}],9);form.hidden=false}
+function join(){T.S.scene([{key:'code',c:'coral',t:[D.rings(T.S,letters(),'coral')],home:[.5,.5],el:form,field:code}],9);T.S.M.lift=()=>{code.focus({preventScroll:true})};form.hidden=false}
 code.addEventListener('input',()=>{const c=T.S.by('code');if(!c)return;c.t=[D.rings(T.S,letters(),'coral')];if(c.lab)c.lab.l=c.t;T.S.go()});
 for(const n of['focus','blur'])code.addEventListener(n,()=>{if(touch&&T.level==='join'){T.S.half=n==='focus'?.6:1;T.S.plan(7)}});
 const page=Object.assign((r,c)=>{scrollTo(0,0);const [a,b]=T.S.hue(c||'violet');front.style.setProperty('--ground',a);front.style.setProperty('--on',b)},{page:true});

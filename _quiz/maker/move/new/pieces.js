@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='4db14bfc0f'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='dd3915a1a6'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('4db14bfc0f'));
+if(q===l.search)l.replace(to('dd3915a1a6'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The sheet: a place on the page is one sheet of colour, cut into pieces. How large a piece is means something, and the piece that is pressed grows. The words are drawn, in one font, as large as their piece has room for; the buttons and links themselves lie over them unseen, so that a keyboard, a screen reader and a finger find them as ever.
@@ -19,7 +19,8 @@ let hand=null;
 const apple=()=>!navigator.vibrate&&'switch' in HTMLInputElement.prototype&&matchMedia('(pointer:coarse)').matches;
 const tick=(ms=9)=>{try{if(matchMedia('(pointer:coarse)').matches)navigator.vibrate?.(ms)}catch{}};
 tick.on=e=>{
-  if(!apple()||e.querySelector(':scope>.tk'))return;
+  // Nothing lies over what is typed in
+  if(!apple()||e.querySelector(':scope>.tk')||e.matches('input,textarea,select')||e.id!=='cut'&&e.querySelector('input,textarea,select'))return;
   if(!hand){hand=document.createElement('input');hand.type='checkbox';hand.setAttribute('switch','');hand.id='tk';hand.tabIndex=-1;hand.setAttribute('aria-hidden','true');document.body.append(hand)}
   const l=document.createElement('label');l.className='tk';l.htmlFor='tk';l.setAttribute('aria-hidden','true');e.append(l);
 };
@@ -153,7 +154,7 @@ QZ.pieces=(host,{even=false,loose=false}={})=>{
   host.addEventListener('pointerdown',e=>{if(e.button||M.shut||e.target.closest('.not_'))return;focus='';down=true;const c=own(e);hit=c&&{key:c.key,at:spot(e)};if(c){light(c.key);M.press?.(c)}});
   host.addEventListener('pointermove',e=>{if(!down||M.shut)return;const c=under(...spot(e));if(c&&c.key!==M.at){light(c.key);M.press?.(c)}});
   for(const n of['pointerup','pointercancel','pointerleave'])host.addEventListener(n,()=>{if(down){down=false;setTimeout(()=>light(''),90)}});
-  host.addEventListener('click',e=>{if(M.shut){if(!e.target.closest('.not_'))e.preventDefault();return}if(e.target.closest('.not_')||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const c=own(e);if(!c)return;if(e.isTrusted)tick();if(M.lift){if(M.lift(c,e)!==false)e.preventDefault()}else if(c.el&&!c.el.contains(e.target))c.el.click()});
+  host.addEventListener('click',e=>{if(M.shut){if(!e.target.closest('.not_'))e.preventDefault();return}if(e.target.closest('.not_')||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const c=own(e);if(!c)return;if(e.isTrusted)tick();if(M.lift){if(M.lift(c,e)!==false&&(c.field||!e.target.matches('.tk')))e.preventDefault()}else if(c.el&&!c.el.contains(e.target))c.el.click()});
   const sees=loose?document:host,into=e=>{const c=cells.find(c=>c.el&&c.el.contains(e.target)),k=c&&e.target.matches(':focus-visible')?c.key:'';if(k!==focus){focus=k;go()}};sees.addEventListener('focusin',into);
   tick.on(host);const see=new ResizeObserver(()=>size());see.observe(host);
   // The words of the pieces come in after this long, once what is over them has gone
