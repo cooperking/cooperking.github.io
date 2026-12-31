@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><script>(function () {
+try {
+var w = window, d = document, l = location, n = navigator, V = '876420fbd7', here = /^(localhost|127\.)/.test(l.hostname), page = (/([^\/]*?)(\.html)?$/.exec(l.pathname) || [])[1] || 'index', gone = false, cut = false, blank = 0, had = {};
+if (page === 'owner' || n.webdriver && !here) return;
+var KINDS = /^(Error|TypeError|ReferenceError|RangeError|SyntaxError|URIError|EvalError|AggregateError|DataCloneError|DataError|EncodingError|HierarchyRequestError|IndexSizeError|InvalidAccessError|InvalidCharacterError|InvalidStateError|NotFoundError|NotSupportedError|OperationError|QuotaExceededError|SecurityError|UnknownError)$/;
+var LOST = /fetch|load failed|network|connection|cancell?ed|offline|internet|timed? ?out|aborted|interrupted|access control|importing a module|dynamically imported/i, REFUSED = /^(AbortError|NotAllowedError|NotReadableError|OverconstrainedError|NetworkError|TimeoutError)$/, THEIRS = /-extension:|webkit\.messageHandlers|_AutofillCallback|__firefox__|zaloJSV2|JavaBridge|Java object is gone|ResizeObserver loop/i;
+var api = function () { var a = w.QUIZ_API || 'https://quiz-maker.cooperking.workers.dev'; return here && !/^https?:\/\/(localhost|127\.)/.test(a) ? '' : a; };
+var place = function (t, line, col) {
+var a = l.protocol + '//' + l.host + '/', m; t = String(t || ''); if (t.indexOf(a) !== 0 || (/[?&]v=(\w+)/.exec(t) || [0, V])[1] !== V) return '';
+m = /^([^?#]*\/)?([^\/?#]*)/.exec(t.slice(a.length)); m = m && m[2] || 'index.html'; return /^[a-z][a-z-]{0,17}\.(js|html)$/.test(m) && +line > (/html$/.test(m) ? 1 : 0) ? m + ':' + +line + ':' + (+col || 0) : '';
+};
+var stack = function (e) { var s = String(e && e.stack || '').split('\n'), i, m, p; for (i = 0; i < s.length; i++) { m = /(https?:\/\/.*?):(\d+):(\d+)\)?\s*$/.exec(s[i]); p = m && place(m[1], m[2], m[3]); if (p) return p; } return ''; };
+var kind = function (e) { return e && e.name && KINDS.test(e.name) ? e.name : 'other'; };
+var browser = function () {
+var u = n.userAgent || '', at = function (r) { var m = r.exec(u); return m && m[1].slice(0, 3); }, os = /iPhone|iPod/.test(u) ? 'iphone' : /iPad/.test(u) || /Macintosh/.test(u) && n.maxTouchPoints > 1 ? 'ipad' : /QUIZTV|GRIFFLIXTV|\bAFT[A-Z0-9]/.test(u) ? 'fire' : /Android TV|Google ?TV|BRAVIA|SMART-TV|SmartTV|Tizen|Web0S|CrKey|HbbTV/i.test(u) ? 'tv' : /Android/.test(u) ? 'android' : /Macintosh/.test(u) ? 'mac' : /Windows/.test(u) ? 'windows' : /Linux|CrOS/.test(u) ? 'linux' : 'other';
+var L = [['edge', /Edg\w*\/(\d+)/], ['samsung', /SamsungBrowser\/(\d+)/], ['silk', /Silk\/(\d+)/], ['opera', /OPR\/(\d+)/], ['firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['webview', /; wv\).*Chrome\/(\d+)/], ['chrome', /(?:Chrome|CriOS)\/(\d+)/], ['safari', /Version\/(\d+).*Safari/]], i, v; for (i = 0; i < L.length; i++) if (v = at(L[i][1])) return os + ' ' + L[i][0] + ' ' + v; return os + ' other 0';
+};
+var may = function (k) {
+var o = null, day = new Date().toISOString().slice(0, 10), p = page + ' ', i, c = 0; if (had[k]) return false; had[k] = 1; try { o = JSON.parse(localStorage.getItem('quiz-fault')); } catch (e) {} if (!o || o.d !== day || !(o.l instanceof Array)) o = { d: day, l: [] };
+for (i = 0; i < o.l.length; i++) { if (o.l[i] === p + k) return false; if (o.l[i].indexOf(p) === 0) c++; } if (c >= 5) return false; o.l.push(p + k); try { localStorage.setItem('quiz-fault', JSON.stringify(o)); } catch (e) {} c = 0; for (i in had) c++; return c <= 5;
+};
+var say = function (o) {
+try {
+var a = api(), r = d.getElementById('root'), y = r && r.querySelector('[class^="y-"],[class*=" y-"]'), b = d.body, vv = w.visualViewport, t = function (x) { return Math.max(1, Math.min(999, Math.floor(x / 10))) + '0'; }; if (!a || gone || cut || w.quizKept || n.onLine === false || !may([o.what, o.kind, o.at].join(' '))) return;
+o.page = page; o.v = V; o.dev = browser(); o.size = t(w.innerWidth) + 'x' + t(w.innerHeight); o.cam = b && b.classList.contains('cams') ? 1 : 0; o.keys = vv && w.innerHeight - vv.height > 120 || b && b.classList.contains('kb') ? 1 : 0; y = y && /(?:^|\s)y-([a-z]{1,12})(?:\s|$)/.exec(y.getAttribute('class')); if (y) o.screen = 'q/' + y[1];
+a += '/api/broke'; o = JSON.stringify(o); if (!(n.sendBeacon && n.sendBeacon(a, o))) { var q = new XMLHttpRequest(); q.open('POST', a); q.onerror = null; q.send(o); }
+} catch (e) {}
+};
+addEventListener('error', function (e) {
+try {
+if (e.target && e.target !== w) { if (e.target.tagName === 'SCRIPT' && place(e.target.src, 2)) cut = true; return; }
+var x = e.error, at = place(e.filename, e.lineno, e.colno); if (!at || THEIRS.test(e.message + ' ' + (x && x.stack || '')) || x && REFUSED.test(x.name)) return; say({ what: 'crash', kind: x ? kind(x) : (/(\w+Error)\b/.exec(e.message) || [])[1] && KINDS.test(RegExp.$1) ? RegExp.$1 : 'other', at: at });
+} catch (e) {}
+}, true);
+addEventListener('unhandledrejection', function (e) {
+try { var x = e.reason, at = x && typeof x === 'object' && stack(x); if (!at || REFUSED.test(x.name) || x.name === 'SyntaxError' || LOST.test(x.message) || THEIRS.test(x.message + ' ' + x.stack)) return; say({ what: 'crash', kind: kind(x), at: at }); } catch (e) {}
+});
+addEventListener('pagehide', function () { gone = true; }); addEventListener('pageshow', function () { gone = false; blank = 0; }); d.addEventListener('visibilitychange', function () { blank = 0; });
+var FOOT = { faces: 1, strip: 1, tray: 1, menu: 1, clock: 1, floats: 1 }, readable = function () {
+var f = w.frameElement, q = f && f.getBoundingClientRect(); if (w.innerWidth < 100 || w.innerHeight < 100 || f && (q.width < 100 || q.height < 100 || f.ownerDocument.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) !== f)) return true;
+var vv = w.visualViewport, up = vv ? vv.offsetTop : 0, W = w.innerWidth, low = up + (vv ? vv.height : w.innerHeight), t = d.createTreeWalker(d.body, 5, null, false), x, e, r, h, p, i = 0;
+while ((x = t.nextNode()) && i++ < 6000) {
+if (x.nodeType === 3) { if (!/\S/.test(x.data)) continue; e = x.parentNode; if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION)$/i.test(e.tagName)) continue; r = d.createRange(); r.selectNodeContents(x); r = r.getClientRects()[0]; }
+else { e = x; if (!/^(img|svg|canvas|video|iframe|input|textarea|select|progress)$/i.test(e.tagName)) continue; r = e.getBoundingClientRect(); if (!/^(input|textarea|select|progress)$/i.test(e.tagName) && r.width * r.height < W * (low - up) / 50) continue; }
+if (!r || r.width < 2 || r.height < 2 || r.bottom < up + 2 || r.top > low - 2 || r.right <= 2 || r.left >= W - 2 || getComputedStyle(e).visibility === 'hidden') continue;
+for (p = e; p && p !== d.body; p = p.parentNode) if (FOOT[p.id]) break; if (p && p !== d.body) continue;
+h = d.elementFromPoint(Math.max(1, Math.min(W - 2, r.left + r.width / 2)), Math.max(up + 1, Math.min(low - 2, r.top + r.height / 2))); if (!h || h === d.body || h === d.documentElement || e.contains(h) || h.contains(e) || getComputedStyle(e).pointerEvents === 'none') return true;
+}
+return i >= 6000;
+};
+var look = function () { try { if (d.hidden || cut || gone || w.quizKept || !d.body) { blank = 0; return; } blank = readable() ? 0 : blank + 1; if (blank === 2) say({ what: 'empty' }); } catch (e) {} };
+addEventListener('load', function () { setInterval(look, 5000); });
+} catch (e) {}
+})();</script><script>if(/^(www\.)?griffquiz\.com$/.test(location.host)&&location.origin!=='https://griffquiz.com')location.replace('https://griffquiz.com'+location.pathname+location.search+location.hash)</script>
+<meta name="description" content="Ready-made games for two people or twenty, each on their own phone."><meta property="og:type" content="website"><meta property="og:site_name" content="Griffquiz"><meta property="og:title" content="Griffquiz: Play with friends"><meta property="og:description" content="Ready-made games for two people or twenty, each on their own phone."><meta property="og:image" content="https://griffquiz.com/new/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Griffquiz"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Griffquiz">
+<title>Play with friends</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="v/876420fbd7/type.css?v=876420fbd7">
+<link rel="stylesheet" href="v/876420fbd7/friends-pick.css?v=876420fbd7"><link rel="stylesheet" href="v/876420fbd7/friends.css?v=876420fbd7"><link rel="stylesheet" href="v/876420fbd7/bold.css?v=876420fbd7">
+</head><body class="fr">
+<header><a href="./">Griffquiz</a></header>
+<main id="pick">
+<h1>Play with friends</h1>
+<p class="lead" id="lead">You get a link to send. Nobody signs in.</p>
+<form id="f">
+<div id="games" class="fp"></div>
+<div class="go"><label id="who" for="name">Your name, or your team’s<input id="name" maxlength="24" autocomplete="nickname" enterkeyhint="go" placeholder="Sam, or The Smiths"></label><button class="big" id="get">Get the link</button><p id="say" role="status"></p></div>
+</form>
+</main>
+<main id="none" hidden><h1 tabindex="-1"></h1><p class="lead"></p><p>Or play ten questions on your own now. Then send the same ten to a friend, and see who does better.</p><div class="acts"><a class="big" href="solo.html#play=today">Play today’s quiz</a><a class="less" href="solo.html">Pick a subject</a></div></main>
+<footer><a href="privacy.html">Privacy</a></footer>
+<script>window.QUIZ_HOME='https://griffquiz.com/new/';window.QUIZ_API=location.origin;window.QUIZ_ALSO='https://quiz-maker.cooperking.workers.dev'</script>
+<script src="v/876420fbd7/screens.js?v=876420fbd7"></script><script src="v/876420fbd7/games.js?v=876420fbd7"></script><script src="v/876420fbd7/friends-pick.js?v=876420fbd7"></script><script src="v/876420fbd7/telly.js?v=876420fbd7"></script><script src="v/876420fbd7/name.js?v=876420fbd7"></script><script src="v/876420fbd7/friends.js?v=876420fbd7"></script>
+</body></html>

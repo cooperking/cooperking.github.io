@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><script>(function () {
+try {
+var w = window, d = document, l = location, n = navigator, V = '876420fbd7', here = /^(localhost|127\.)/.test(l.hostname), page = (/([^\/]*?)(\.html)?$/.exec(l.pathname) || [])[1] || 'index', gone = false, cut = false, blank = 0, had = {};
+if (page === 'owner' || n.webdriver && !here) return;
+var KINDS = /^(Error|TypeError|ReferenceError|RangeError|SyntaxError|URIError|EvalError|AggregateError|DataCloneError|DataError|EncodingError|HierarchyRequestError|IndexSizeError|InvalidAccessError|InvalidCharacterError|InvalidStateError|NotFoundError|NotSupportedError|OperationError|QuotaExceededError|SecurityError|UnknownError)$/;
+var LOST = /fetch|load failed|network|connection|cancell?ed|offline|internet|timed? ?out|aborted|interrupted|access control|importing a module|dynamically imported/i, REFUSED = /^(AbortError|NotAllowedError|NotReadableError|OverconstrainedError|NetworkError|TimeoutError)$/, THEIRS = /-extension:|webkit\.messageHandlers|_AutofillCallback|__firefox__|zaloJSV2|JavaBridge|Java object is gone|ResizeObserver loop/i;
+var api = function () { var a = w.QUIZ_API || 'https://quiz-maker.cooperking.workers.dev'; return here && !/^https?:\/\/(localhost|127\.)/.test(a) ? '' : a; };
+var place = function (t, line, col) {
+var a = l.protocol + '//' + l.host + '/', m; t = String(t || ''); if (t.indexOf(a) !== 0 || (/[?&]v=(\w+)/.exec(t) || [0, V])[1] !== V) return '';
+m = /^([^?#]*\/)?([^\/?#]*)/.exec(t.slice(a.length)); m = m && m[2] || 'index.html'; return /^[a-z][a-z-]{0,17}\.(js|html)$/.test(m) && +line > (/html$/.test(m) ? 1 : 0) ? m + ':' + +line + ':' + (+col || 0) : '';
+};
+var stack = function (e) { var s = String(e && e.stack || '').split('\n'), i, m, p; for (i = 0; i < s.length; i++) { m = /(https?:\/\/.*?):(\d+):(\d+)\)?\s*$/.exec(s[i]); p = m && place(m[1], m[2], m[3]); if (p) return p; } return ''; };
+var kind = function (e) { return e && e.name && KINDS.test(e.name) ? e.name : 'other'; };
+var browser = function () {
+var u = n.userAgent || '', at = function (r) { var m = r.exec(u); return m && m[1].slice(0, 3); }, os = /iPhone|iPod/.test(u) ? 'iphone' : /iPad/.test(u) || /Macintosh/.test(u) && n.maxTouchPoints > 1 ? 'ipad' : /QUIZTV|GRIFFLIXTV|\bAFT[A-Z0-9]/.test(u) ? 'fire' : /Android TV|Google ?TV|BRAVIA|SMART-TV|SmartTV|Tizen|Web0S|CrKey|HbbTV/i.test(u) ? 'tv' : /Android/.test(u) ? 'android' : /Macintosh/.test(u) ? 'mac' : /Windows/.test(u) ? 'windows' : /Linux|CrOS/.test(u) ? 'linux' : 'other';
+var L = [['edge', /Edg\w*\/(\d+)/], ['samsung', /SamsungBrowser\/(\d+)/], ['silk', /Silk\/(\d+)/], ['opera', /OPR\/(\d+)/], ['firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['webview', /; wv\).*Chrome\/(\d+)/], ['chrome', /(?:Chrome|CriOS)\/(\d+)/], ['safari', /Version\/(\d+).*Safari/]], i, v; for (i = 0; i < L.length; i++) if (v = at(L[i][1])) return os + ' ' + L[i][0] + ' ' + v; return os + ' other 0';
+};
+var may = function (k) {
+var o = null, day = new Date().toISOString().slice(0, 10), p = page + ' ', i, c = 0; if (had[k]) return false; had[k] = 1; try { o = JSON.parse(localStorage.getItem('quiz-fault')); } catch (e) {} if (!o || o.d !== day || !(o.l instanceof Array)) o = { d: day, l: [] };
+for (i = 0; i < o.l.length; i++) { if (o.l[i] === p + k) return false; if (o.l[i].indexOf(p) === 0) c++; } if (c >= 5) return false; o.l.push(p + k); try { localStorage.setItem('quiz-fault', JSON.stringify(o)); } catch (e) {} c = 0; for (i in had) c++; return c <= 5;
+};
+var say = function (o) {
+try {
+var a = api(), r = d.getElementById('root'), y = r && r.querySelector('[class^="y-"],[class*=" y-"]'), b = d.body, vv = w.visualViewport, t = function (x) { return Math.max(1, Math.min(999, Math.floor(x / 10))) + '0'; }; if (!a || gone || cut || w.quizKept || n.onLine === false || !may([o.what, o.kind, o.at].join(' '))) return;
+o.page = page; o.v = V; o.dev = browser(); o.size = t(w.innerWidth) + 'x' + t(w.innerHeight); o.cam = b && b.classList.contains('cams') ? 1 : 0; o.keys = vv && w.innerHeight - vv.height > 120 || b && b.classList.contains('kb') ? 1 : 0; y = y && /(?:^|\s)y-([a-z]{1,12})(?:\s|$)/.exec(y.getAttribute('class')); if (y) o.screen = 'q/' + y[1];
+a += '/api/broke'; o = JSON.stringify(o); if (!(n.sendBeacon && n.sendBeacon(a, o))) { var q = new XMLHttpRequest(); q.open('POST', a); q.onerror = null; q.send(o); }
+} catch (e) {}
+};
+addEventListener('error', function (e) {
+try {
+if (e.target && e.target !== w) { if (e.target.tagName === 'SCRIPT' && place(e.target.src, 2)) cut = true; return; }
+var x = e.error, at = place(e.filename, e.lineno, e.colno); if (!at || THEIRS.test(e.message + ' ' + (x && x.stack || '')) || x && REFUSED.test(x.name)) return; say({ what: 'crash', kind: x ? kind(x) : (/(\w+Error)\b/.exec(e.message) || [])[1] && KINDS.test(RegExp.$1) ? RegExp.$1 : 'other', at: at });
+} catch (e) {}
+}, true);
+addEventListener('unhandledrejection', function (e) {
+try { var x = e.reason, at = x && typeof x === 'object' && stack(x); if (!at || REFUSED.test(x.name) || x.name === 'SyntaxError' || LOST.test(x.message) || THEIRS.test(x.message + ' ' + x.stack)) return; say({ what: 'crash', kind: kind(x), at: at }); } catch (e) {}
+});
+addEventListener('pagehide', function () { gone = true; }); addEventListener('pageshow', function () { gone = false; blank = 0; }); d.addEventListener('visibilitychange', function () { blank = 0; });
+var FOOT = { faces: 1, strip: 1, tray: 1, menu: 1, clock: 1, floats: 1 }, readable = function () {
+var f = w.frameElement, q = f && f.getBoundingClientRect(); if (w.innerWidth < 100 || w.innerHeight < 100 || f && (q.width < 100 || q.height < 100 || f.ownerDocument.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) !== f)) return true;
+var vv = w.visualViewport, up = vv ? vv.offsetTop : 0, W = w.innerWidth, low = up + (vv ? vv.height : w.innerHeight), t = d.createTreeWalker(d.body, 5, null, false), x, e, r, h, p, i = 0;
+while ((x = t.nextNode()) && i++ < 6000) {
+if (x.nodeType === 3) { if (!/\S/.test(x.data)) continue; e = x.parentNode; if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION)$/i.test(e.tagName)) continue; r = d.createRange(); r.selectNodeContents(x); r = r.getClientRects()[0]; }
+else { e = x; if (!/^(img|svg|canvas|video|iframe|input|textarea|select|progress)$/i.test(e.tagName)) continue; r = e.getBoundingClientRect(); if (!/^(input|textarea|select|progress)$/i.test(e.tagName) && r.width * r.height < W * (low - up) / 50) continue; }
+if (!r || r.width < 2 || r.height < 2 || r.bottom < up + 2 || r.top > low - 2 || r.right <= 2 || r.left >= W - 2 || getComputedStyle(e).visibility === 'hidden') continue;
+for (p = e; p && p !== d.body; p = p.parentNode) if (FOOT[p.id]) break; if (p && p !== d.body) continue;
+h = d.elementFromPoint(Math.max(1, Math.min(W - 2, r.left + r.width / 2)), Math.max(up + 1, Math.min(low - 2, r.top + r.height / 2))); if (!h || h === d.body || h === d.documentElement || e.contains(h) || h.contains(e) || getComputedStyle(e).pointerEvents === 'none') return true;
+}
+return i >= 6000;
+};
+var look = function () { try { if (d.hidden || cut || gone || w.quizKept || !d.body) { blank = 0; return; } blank = readable() ? 0 : blank + 1; if (blank === 2) say({ what: 'empty' }); } catch (e) {} };
+addEventListener('load', function () { setInterval(look, 5000); });
+} catch (e) {}
+})();</script><script>if(/^(www\.)?griffquiz\.com$/.test(location.host)&&location.origin!=='https://griffquiz.com')location.replace('https://griffquiz.com'+location.pathname+location.search+location.hash)</script>
+<meta name="description" content="Quizzes for people who aren’t in the same room. Play together live, a few minutes a day with people you know, or on your own. Nothing to install."><meta property="og:type" content="website"><meta property="og:site_name" content="Griffquiz"><meta property="og:title" content="Griffquiz"><meta property="og:description" content="Quizzes for people who aren’t in the same room. Play together live, a few minutes a day with people you know, or on your own. Nothing to install."><meta property="og:image" content="https://griffquiz.com/new/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Griffquiz"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Griffquiz">
+<title>Griffquiz: owner</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="v/876420fbd7/type.css?v=876420fbd7">
+<link rel="stylesheet" href="v/876420fbd7/edit.css?v=876420fbd7"><link rel="stylesheet" href="v/876420fbd7/bold.css?v=876420fbd7">
+<style>body{display:block;padding:28px max(20px,5vw)}section,.rows,#tops,#m{max-width:760px}section{margin-top:26px}.rows{margin-top:30px;border-top:1px solid #17213b26}.rows details{border-bottom:1px solid #17213b26}.rows summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:52px;padding:6px 30px 6px 0;position:relative}.rows summary::-webkit-details-marker{display:none}.rows summary h2{font:700 18px/1.25 var(--ui);margin:0 auto 0 0}.rows summary span{font-size:17px;color:#4a546d}.rows summary span.bad{color:#8c1d18;font-weight:700}.rows summary::after{content:"";position:absolute;right:6px;top:50%;width:9px;height:9px;border:solid #4a546d;border-width:0 3px 3px 0;transform:translateY(-70%) rotate(45deg)}.rows [open]>summary::after{transform:translateY(-30%) rotate(225deg)}.rows details>div{padding:0 0 22px}#hd:focus{outline:0}#m:empty{display:none}#m{margin-top:10px;font-weight:700}#m button{margin-top:10px;display:flex;min-height:52px;padding:0 20px;font-size:18px}#calm{margin-top:8px;color:#4a546d;font-size:17px}#calm[hidden]{display:none}#qf{width:100%;max-width:420px;min-height:50px;margin:4px 0 10px}#qz .none{margin:8px 0}#fi progress{display:block;margin:6px 0}#bc{margin-top:14px}#tell{margin-top:12px}#tell[hidden],#eb[hidden],#ef[hidden]{display:none}#ew p{margin:0 0 10px}#ed{font-weight:700;color:#8c1d18}#ar h3{font-size:19px;margin:18px 0 6px}#ar ul{margin:0 0 10px;padding-left:22px}#ar li{margin:0 0 4px;overflow-wrap:anywhere}#ar .off_{margin:14px 0}#ar p{margin:0 0 10px}#fin{margin:10px 0 4px;font-weight:700}#fin:empty{display:none}.rows td small{display:block;font-size:16px;color:#4a546d}.rows td b{overflow-wrap:anywhere}.rows table{width:100%}#qz table button,#fit button,#ar table button{min-height:46px}#eh{overflow-wrap:anywhere;margin:8px 0}#eh:empty{display:none}td:last-child{text-align:right}progress{width:100%;max-width:420px;height:18px;accent-color:#1b7a43}#fs{font-weight:700}
+.off_{border:2px solid #17213b26;border-radius:14px;padding:12px 16px;margin-top:12px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.off_ div{flex:1 1 240px}.off_ b{display:block;font-size:20px}.off_ button{min-height:52px;padding:0 20px;font-size:18px}.off_.out{border-color:#b3261e;background:#fdeceb}.off_.out .now{font-weight:700;color:#8c1d18}#sm:empty,#wq:empty{display:none}
+#bl{list-style:none;margin:12px 0 0;padding:0}#bl li{border-top:1px solid #17213b26;padding:12px 0;overflow-wrap:anywhere}#bl b{display:block;font-size:18px}#wq{margin-top:12px}#bl small{display:block;font-size:16px;color:#4a546d}.pl{list-style:none;margin:12px 0 0;padding:0}.pl li{border:2px solid #17213b26;border-radius:14px;padding:12px 16px;margin-top:12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.pl div{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}.pl b{display:block;font-size:18px}.pl q,.pl small,.pl span{display:block}.pl small{font-size:16px;color:#4a546d}.pl button{min-height:52px;padding:0 20px;font-size:18px}#wl li,#rl li{border-color:#f6b91c;background:#fffaeb}#rl:empty,#rt:empty{display:none}#rl div{flex:1 1 100%}#rl q{font-size:18px;white-space:pre-wrap}#rl .pic_{max-width:100%}#rl .pic_:empty{display:none}#rl .pic_ :is(img,svg){display:block;max-width:min(100%,180px);max-height:180px;width:auto;height:auto;border-radius:10px;background:#fff}#rl .pic_ svg{width:180px}#tops{display:grid;gap:8px;margin:14px 0 0}#tops[hidden]{display:none}#tops button{background:#f6b91c;color:#1c1420;font-weight:800;min-height:52px;height:auto;padding:8px 16px;font-size:18px;line-height:1.2;text-align:left;justify-content:flex-start}#wa ul:empty,#wb:empty{display:none}#wb button{min-height:52px;padding:0 20px;font-size:18px;margin-right:10px}.calm .pl button,.calm #wb button{opacity:.55}#bv{font-weight:700}</style>
+</head><body>
+<h1 id="hd" tabindex="-1">Looking…</h1><p id="m" role="status"></p>
+<div id="own" hidden>
+<p id="calm" hidden>Nobody is waiting for you, nothing has been reported, and new quizzes can begin.</p>
+<p id="tell" hidden><button type="button">Email me when something does</button></p>
+<div id="tops" role="group" aria-labelledby="hd" hidden></div>
+<section id="wa" hidden><h2 id="wh"></h2><p class="hint" id="wt"></p><p id="wb"></p><ul class="pl" id="wl"></ul><p id="wm" class="say" role="status"></p></section>
+<section id="rp" hidden><h2 id="rh" tabindex="-1"></h2><p class="hint" id="rt"></p><ul class="pl" id="rl"></ul><p><button id="ra" hidden></button></p><p id="rm" class="say" role="status"></p></section>
+<div class="rows">
+<details id="pe" hidden><summary><h2>People who make quizzes</h2><span id="pe-s"></span></summary><div><p class="hint" id="pt"></p><ul class="pl" id="pl"></ul><p><button id="pa" hidden></button></p><p id="pn" class="say" role="status"></p></div></details>
+<details id="qz"><summary><h2>Quizzes</h2><span id="qz-s"></span></summary><div><input id="qf" type="search" aria-label="Find a quiz by its name or its code" autocomplete="off" placeholder="Name or code" hidden><p id="qn" class="none" role="status"></p><table id="t"></table><p><button id="qa" hidden></button></p></div></details>
+<details id="mo" hidden><summary><h2>This month’s allowance</h2><span id="mo-s"></span></summary><div><div id="ml"></div><p id="mm" class="say" role="status"></p></div></details>
+<details id="vi"><summary><h2>Cameras this month</h2><span id="vi-s"></span></summary><div><p id="vg"></p><progress id="vp" max="100"></progress><p class="hint" id="vh"></p></div></details>
+<details id="fi" hidden><summary><h2>Room for pictures and clips</h2><span id="fi-s"></span></summary><div><progress id="fip" max="100"></progress><p class="hint">Pictures, sounds and clips of all the quizzes together. When it’s full nobody can add another, and quizzes can still be played. Deleting a quiz makes room.</p><p id="fin" role="status"></p><table id="fit"></table></div></details>
+<details id="br" hidden><summary><h2>Pages that broke</h2><span id="br-s"></span></summary><div><p id="bv"></p><p class="hint" id="bd"></p><ul id="bl"></ul><p><button id="bm" hidden></button></p><p><button id="bc" hidden>Copy this for whoever mends it</button></p><p id="bs" class="say" role="status"></p></div></details>
+<details id="fr"><summary><h2>Play with friends, and leagues</h2><span id="fr-s"></span></summary><div><p class="hint">Lets anyone start a small game of ready-made questions with a link, or play today’s quiz with somebody every day, without an invitation. No cameras.</p>
+<p id="fs" role="status"></p><p><button class="solid" id="ft" hidden></button></p>
+<div class="use" id="fu" hidden><p id="fl"></p><p id="fg"></p><progress id="fp" max="100"></progress><p class="hint" id="fh"></p></div></div></details>
+<details id="sw" hidden><summary><h2>Turn off everywhere</h2><span id="sw-s"></span></summary><div><p class="hint">For every quiz at once, also those that are being played now. Quizzes and answers carry on.</p><div id="sl"></div><p id="wq" role="status"></p><p id="sm" class="say" role="status"></p></div></details>
+<details id="em" hidden><summary><h2>Emails to you</h2><span id="em-s"></span></summary><div><p class="hint">Once a week at most, and only when something needs you. You hear within a day of a new report, and at once when no new quiz can begin.</p><div id="ew" hidden><p id="ed"></p><p><button type="button" id="ec">Copy this for whoever mends it</button></p><p id="ep" class="say" role="status"></p><p id="et"></p></div><p id="eh"></p><form id="ef" class="row"><input id="ea" type="email" maxlength="190" aria-label="Your email address" placeholder="Your email address" autocomplete="email" style="flex:1 1 260px"><button class="solid">Email me here</button></form><p class="row" id="eb" hidden><button data-e="other">Use another address</button><button data-e="stop">Stop the emails</button></p><p id="es" class="say" role="status"></p><p class="hint">The emails come from hello@griffquiz.com. If one is missing, look in your junk mail.</p></div></details>
+<details id="ab"><summary><h2>Somebody asks about their details</h2><span id="ab-s"></span></summary><div><p class="hint">Somebody can write to ask what is kept about them, or to have it deleted. Put in the address that they make quizzes with.</p><form id="af" class="row"><input id="aa" type="email" maxlength="190" aria-label="Their email address" placeholder="Their email address" autocomplete="off" style="flex:1 1 260px"><button class="solid">See what there is</button></form><div id="ar"></div><p id="as" class="say" role="status"></p></div></details>
+<details id="pw"><summary><h2>Password for making quizzes</h2><span id="pw-s"></span></summary><div><p class="hint">Changing it doesn’t affect quizzes already made. At least eight characters.</p><form id="pf" class="row"><input id="p" type="text" aria-label="New password" autocomplete="off" style="flex:1 1 260px"><button class="solid">Change it</button></form><p id="pm" class="say" role="status"></p></div></details>
+<details id="ky" hidden><summary><h2>Your owner’s link</h2><span id="ky-s"></span></summary><div><p class="hint">This device remembers it. Keep the link somewhere safe as well: Safari forgets it after seven days without a visit.</p><p><button id="kf">Forget it on this device</button></p><p id="km" class="say" role="status"></p></div></details>
+</div>
+</div>
+<script>window.QUIZ_HOME='https://griffquiz.com/new/';window.QUIZ_API=location.origin;window.QUIZ_ALSO='https://quiz-maker.cooperking.workers.dev'</script>
+<script src="v/876420fbd7/screens.js?v=876420fbd7"></script>
+<script>
+{
+// The owner's key is in the address of the owner's link. Once the service has taken it, it is kept on this device and leaves the address. One that the service doesn't take isn't kept
+const kept=v=>{try{if(v===undefined)return localStorage.getItem('quiz-owner')||'';if(v)localStorage.setItem('quiz-owner',v);else localStorage.removeItem('quiz-owner');return v}catch{return''}},KEY=location.hash.slice(1)||kept();
+const $=i=>document.getElementById(i),{esc,API}=QZ,auth={authorization:'Bearer '+KEY};
+addEventListener('hashchange',()=>{if(location.hash.length>1)location.reload()});
+$('kf').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Press again to forget it. You need the link to come back';setTimeout(()=>{delete b.dataset.sure;b.textContent='Forget it on this device'},4000);return}kept('');b.hidden=true;$('km').textContent='Forgotten. This page opens from your owner’s link again.'};
+// A question that has no answer in twenty seconds counts as not answered. What changes something is waited for
+const call=(p,o={})=>fetch(API+'/api/owner/'+p,{...(o.method?{}:{signal:AbortSignal.timeout?.(20000)}),...o,headers:auth});
+// What a line says beside its name. bad: something that he should know
+const row=(id,t,bad)=>{const e=$(id+'-s');e.textContent=t;e.classList.toggle('bad',!!bad)};
+// ---- What needs the owner. Nothing is said to be in order before everything has answered, and what hasn't is named
+const ASKED={wa:'who is waiting',rp:'reports',sw:'what is turned off',mo:'the month’s allowance',fi:'the room for pictures',br:'pages that broke',fr:'games with friends',em:'emails to you',qz:'the quizzes'},no_={};let all_=false,no_key=false;
+const some_=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0]||'';
+// What the weekly email names (news.js) is here as well, so that the two agree. OFTEN: from how many breakages of this version it is said
+const OFTEN=20;let play=null,broken=0;
+function needs(){
+  const l=[],w=folk.filter(wants).length,n=told.length,off_=OFF.filter(([k])=>+offs[k]).map(x=>x[1]);
+  if(stuck())l.push([lost_(),'em']);
+  if(w)l.push([`${w.toLocaleString('en-GB')} ${w===1?'person is':'people are'} waiting for your yes`,'wa']);if(n)l.push([`${n.toLocaleString('en-GB')} ${n===1?'report':'reports'} to look at`,'rp']);
+  if(mon){const{up,full,near,used}=ofMonth();if(up)l.push(['The month’s limit is lifted, and that can cost you money','mo']);else if(full)l.push(['No new quiz can begin','mo']);else if(near)l.push([`${used} of the month’s allowance is used`,'mo'])}
+  if(off_.length)l.push([`${Cap(some_(off_))} are off everywhere`,'sw']);if(files&&files.own>=files.warns)l.push(['There’s little room left for pictures and clips','fi']);
+  if(play){const v=play.video;if(v.gb>=v.stop)l.push([v.gb>=v.end?'Cameras have used up their month':'No new call with cameras can begin','vi']);if(play.why==='month')l.push(['No new game with friends can begin','fr'])}
+  if(broken>=OFTEN)l.push([`Pages have broken ${broken.toLocaleString('en-GB')} times`,'br']);
+  if(asks_===null&&folk.length&&!no_.wa)l.push(['New people don’t have to ask you yet','wa']);return l;
+}
+function first(){
+  if(!all_)return;const l=needs(),gone=Object.keys(no_).filter(k=>no_[k]).map(k=>ASKED[k]);
+  $('hd').textContent=l.length?`${['','One thing needs','Two things need','Three things need','Four things need','Five things need'][l.length]||`${l.length} things need`} you`:gone.length?'Some of it didn’t load':'Nothing needs you';
+  $('m').innerHTML=gone.length?`The service didn’t answer about ${some_(gone)}.<button type="button" id="again">Look again</button>`:'';$('calm').hidden=l.length>0||gone.length>0;$('tell').hidden=l.length>0||!mail||!!mail.to;
+  // One that has its list right under the heading needs no button to it
+  const show=l.length>1||l.length===1&&!['wa','rp'].includes(l[0][1]);$('tops').hidden=!show;$('tops').innerHTML=show?l.map(([t,to])=>`<button type="button" data-to="${to}">${esc(t)}</button>`).join(''):'';
+}
+$('m').onclick=e=>{if(e.target.id==='again')location.reload()};$('tell').onclick=()=>{go('em');$('ea').focus({preventScroll:true})};
+// Opens a line, or goes to a list that is always open
+function go(id){const e=$(id);if(e.tagName==='DETAILS')e.open=true;e.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});const h=e.querySelector('summary,h2');if(h.tagName==='H2')h.tabIndex=-1;h.focus({preventScroll:true})}
+$('tops').onclick=e=>{const b=e.target.closest('[data-to]');if(b)go(b.dataset.to)};
+async function list(){
+  const r=await call('quizzes');if(r.status===403){if(KEY&&KEY===kept())kept('');no_key=true}if(!r.ok)throw 0;
+  if(kept(KEY)){$('ky').hidden=false;if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
+  every_=(await r.json()).quizzes;$('qf').hidden=every_.length<9;row('qz',every_.length?`${every_.length.toLocaleString('en-GB')}, the last one ${ago(every_[0].at)}`:'None yet');quizzes();
+}
+// The quizzes, by name or code, twenty at first. find: what is looked for
+let every_=[],most_=20;
+const less=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),del=q=>`<button class="del" data-c="${esc(q.code)}" aria-label="Delete ${esc(q.title||'Untitled')}, ${esc(q.code)}">Delete</button>`,quiz_=(q,more,stays)=>`<tr><td><b>${esc(q.title||'Untitled')}</b><small>${esc([q.code,more].filter(Boolean).join(', '))}</small></td><td>${stays?'':del(q)}</td></tr>`;
+function quizzes(){
+  const find=less($('qf').value.trim()),l=every_.filter(q=>!find||less(q.title).includes(find)||less(q.code).includes(find));$('qn').textContent=!every_.length?'None yet':find?l.length?`${l.length.toLocaleString('en-GB')} found`:'No quiz has that name or code. It may have been deleted.':'';
+  $('t').innerHTML=l.slice(0,most_).map(q=>quiz_(q,new Date(q.at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}))).join('');$('qa').hidden=l.length<=most_;$('qa').textContent=`Show ${Math.min(50,l.length-most_)} more`;
+}
+$('qf').oninput=()=>{most_=20;quizzes()};$('qa').onclick=()=>{most_+=50;quizzes()};
+// First press asks, second press deletes
+$('t').onclick=$('fit').onclick=$('ar').onclick=async e=>{
+  const b=e.target.closest('[data-c]');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Press again to delete for good';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete'},4000);return}
+  b.disabled=true;const r=await call('quiz?code='+b.dataset.c,{method:'DELETE'}).catch(()=>null);if(!r?.ok){b.disabled=false;b.textContent='That didn’t work';return}await list().catch(()=>{});files_().then(room).catch(()=>{});if(them){them.quizzes=them.quizzes.filter(q=>q.code!==b.dataset.c);about()}
+};
+// ---- Room for pictures, sounds and clips of quizzes: {own, of, warns, most: [{code, title, own}], left: how many quizzes haven't been counted yet}, in bytes. The service counts a hundred at a time
+let files=null,times_=0;
+const size=n=>n>=1e9?`${(n/1e9).toFixed(1).replace('.0','')} GB`:n>=1e6?`${Math.round(n/1e6)} MB`:n?'Less than 1 MB':'Nothing';
+async function files_(){const r=await call('files');if(r.status===404)return false;if(!r.ok)throw 0;const o=await r.json();if(!(o?.of>0))throw 0;files=o;return true}
+function room(){
+  if(!files)return;const{own,of,warns,most=[],left=0}=files;$('fi').hidden=false;$('fip').value=Math.min(100,own/of*100);row('fi',own?`${size(own)} of ${size(of)}`:'Nothing used',own>=warns);
+  $('fin').textContent=left?`${left.toLocaleString('en-GB')} ${left===1?'quiz hasn’t':'quizzes haven’t'} been counted yet.`:most.length?'The ones with the most:':'';$('fit').innerHTML=most.map(q=>quiz_(q,size(q.own))).join('');first();
+  if(left&&times_++<50)setTimeout(()=>files_().then(room).catch(()=>{}),300);
+}
+$('pf').onsubmit=async e=>{e.preventDefault();const r=await call('password',{method:'POST',body:JSON.stringify({password:$('p').value})}).catch(()=>null);$('pm').textContent=r?.ok?'Changed. Use the new one from now on.':r?.status===400?'That’s too short.':'That didn’t work. Try again.'};
+// Games with friends: on or off, and how much of the month they have used
+let on=false;
+function games(o){
+  play=o;on=o.on;const p=n=>Math.min(100,Math.round(n*100)),v=o.video,pct=p(o.part);$('ft').hidden=false;$('ft').textContent=on?'Turn off':'Turn on';try{localStorage.setItem('quiz-friends',JSON.stringify({on,at:Date.now()}))}catch{}
+  $('fs').textContent=on?'On. Everyone sees it at griffquiz.com/new.':'Off. Nobody sees it.';row('fr',!on?'Off':o.why==='month'?'Used up':'On',on&&o.why==='month');row('vi',v.gb>=v.end?'Used up':v.gb>=v.stop?`${v.gb} GB. No new call starts`:v.gb?`${v.gb} GB`:'Not used',v.gb>=v.stop);
+  $('fu').hidden=!on&&!o.games&&!o.leagues?.n;$('fg').textContent=`${o.games} ${o.games===1?'game':'games'} this month, ${o.today} today${o.open?`, ${o.open} going on now`:''}. ${pct}% of their allowance used.`;$('fp').value=pct;$('fl').textContent=o.leagues?`${o.leagues.n} ${o.leagues.n===1?'league':'leagues'}. ${o.leagues.today} of today’s ${o.leagues.most.toLocaleString('en-GB')} requests used.`:'';
+  $('fh').textContent=`Their allowance is a tenth of what your Cloudflare plan already includes each month. When it’s used up no more can start, and your own quizzes carry on as usual.${{month:' It’s used up until next month.',today:' Today’s part is used up until tomorrow.',busy:' As many are going on as can at once.'}[o.why]||''}`;
+  $('vg').textContent=`${v.gb} GB sent in the last ${v.days} days.`;$('vp').value=p(v.gb/v.end);$('vh').textContent=`Cloudflare gives 1,000 GB a month free. At ${v.stop} GB no new call starts and pictures stop, leaving voices. At ${v.end} GB calls end. Quizzes carry on.`;first();
+}
+const games_=async b=>{const r=await call('friends',b===undefined?{}:{method:'POST',body:JSON.stringify({on:b})});if(!r.ok)throw 0;games(await r.json())};
+$('ft').onclick=()=>{$('ft').disabled=true;games_(!on).catch(()=>{$('fs').textContent='That didn’t get through. Try again.'}).finally(()=>{$('ft').disabled=false})};
+// What can be turned off for every quiz at once: how each is called, what stops, and what goes on
+const OFF=[['cams','cameras','Every call ends, and none begins.'],['chat','typed messages','Messages stop. Names, team names and answers that others see go on.'],['pics','players’ pictures','No photo that a player sends is taken in, and none is shown. Drawings go on.']],Cap=t=>t[0].toUpperCase()+t.slice(1),HOUR=36e5;
+let offs={},asks='',waits=0,changed=0;
+const long=ms=>{const m=Math.max(0,Math.round((Date.now()-ms)/6e4)),h=Math.floor(m/60),d=Math.floor(h/24),n=(k,w)=>`${k} ${w}${k===1?'':'s'}`;return m<1?'Turned off just now.':`Off for ${d>1?n(d,'day'):h?`${n(h,'hour')}${m%60&&h<6?` and ${n(m%60,'minute')}`:''}`:n(m,'minute')}.`};
+function switches(){
+  const on_=document.activeElement?.closest?.('#sl button')?.dataset,at_=on_&&Object.entries(on_)[0];
+  $('sl').innerHTML=OFF.map(([k,n,t])=>{const at=+offs[k]||0,ask=asks===k;return `<div class="off_ ${at?'out':''}"><div><b>${Cap(n)}</b>${ask?`<span class="now">Turn ${n} ${at?'on again':'off'} everywhere?</span>`:at?`<span class="now">${long(at)}</span> <span>${t}</span>`:`<span>On. If you turn them off: ${t[0].toLowerCase()+t.slice(1)}</span>`}</div>${ask?`<button class="solid" data-yes="${k}">${at?'Turn them on':'Turn them off'}</button><button data-no="${k}">Cancel</button>`:`<button data-ask="${k}" aria-label="Turn ${n} ${at?'on':'off'}">Turn ${at?'on':'off'}</button>`}</div>`}).join('');
+  if(at_)$('sl').querySelector(`[data-${at_[0]}="${at_[1]}"]`)?.focus();const l=OFF.filter(([k])=>+offs[k]);row('sw',l.length?`${Cap(some_(l.map(x=>x[1])))} are off`:'Everything is on',l.length);first();
+  // The service tells them again and again for an hour after a change. From then on each hears when it asks by itself, which it does every three hours
+  const n=+offs.waiting||0,last=changed||Math.max(0,...OFF.map(([k])=>+offs[k]||0)),late=last&&Date.now()-last>HOUR;
+  $('wq').textContent=n?`${n.toLocaleString('en-GB')} ${n===1?'quiz hasn’t':'quizzes haven’t'} heard yet.${late?' It’s over an hour since the change, so each hears when it next asks by itself, within three hours.':''}`:changed?'Every quiz has heard.':'';
+  clearTimeout(waits);if(n)waits=setTimeout(()=>off().catch(()=>{waits=setTimeout(()=>off().catch(()=>{}),15000)}),late?60000:5000);
+}
+// Each request has a number. What the service says to one that was sent before a press had its answer may be from before the press, and isn't believed. Gives whether it was
+let sent=0,old=0,press=false;
+async function off(m){
+  const n=++sent;if(m)press=true;
+  try{
+    const r=await call('off',m?{method:'POST',body:JSON.stringify(m)}:{});if(!m&&r.status===404)return false;if(!r.ok)throw 0;const o=await r.json();if(!o||!('waiting' in o)){if(m)throw 0;return}
+    if(!m&&(press||n<=old))return;offs=o;$('sw').hidden=false;if(!m)switches();return true;
+  }finally{if(m){press=false;old=sent}}
+}
+$('sl').onclick=async e=>{
+  const d=e.target.closest('button')?.dataset;if(!d)return;$('sm').textContent='';
+  if(d.ask||d.no){asks=d.ask||'';switches();return $('sl').querySelector(d.ask?`[data-yes="${d.ask}"]`:`[data-ask="${d.no}"]`)?.focus()}
+  // What is said after a press is what the service has now, and not what was asked for
+  const k=d.yes,out=!offs[k],Name=Cap(OFF.find(x=>x[0]===k)[1]),now=()=>`${Name} are ${offs[k]?'off':'on'}.`;$('sl').querySelectorAll('button').forEach(b=>{b.disabled=true});$('sm').textContent=out?'Turning them off…':'Turning them on…';let said='';
+  try{await off({[k]:out});if(!!offs[k]!==out)said=`The service didn’t do it. ${now()} Try again.`}
+  catch{const seen=await off().catch(()=>false);said=!seen?`That didn’t get through, and the service isn’t answering. ${Name} may be on or off. Reload the page to see.`:!!offs[k]===out?'':`That didn’t get through. ${now()} Try again.`}
+  if(!said){asks='';changed=Date.now();said=now()}switches();$('sm').textContent=said;
+};
+// What people's quizzes have used of the month. 100% is where no new one can begin. The limit can be lifted once most of it is used. It holds again by itself when there is room again, and can be put back before that. 
+let mon=null,sure_=false;
+const date_=(d,k)=>new Date(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',...k}).replace(',','');
+const ofMonth=()=>{const o=mon,n=o.used/o.stops*100,up=!!o.open;return{used:n<1&&o.used?'Less than 1%':Math.floor(n).toLocaleString('en-GB')+'%',up,full:!!o.until&&!up,near:o.used>=o.warns}};
+function month(){
+  const o=mon,{used,up,full,near}=ofMonth(),room=o.until&&`There’s room again on ${date_(o.until,{timeZone:'UTC'})} at the earliest.`;
+  $('ml').innerHTML=`<div class="off_ ${up||full?'out':''}"><div><b>${up?'The limit is lifted':full?'No new quiz can begin':`${used} of the month’s allowance is used`}</b>${sure_?`<span class="now">${up?`Put the limit back?${o.until?` No new quiz can begin then. ${room}`:''}`:'Let new quizzes begin until there is room again, whatever has been used? What goes over your Cloudflare plan is charged to you.'}</span>`
+    :up?`<span class="now">Since ${date_(+o.open)}. ${used} of the month’s allowance is used.</span> <span>New quizzes can begin until there is room again, and what goes over your Cloudflare plan is charged to you. Then the limit holds again by itself.${o.until?` ${room}`:near?'':' There’s room now, so you can put it back.'}</span>`
+    :full?`<span class="now">The month’s allowance is used up. ${room}</span> <span>Quizzes that have begun go on. You can lift the limit until there is room again.</span>`
+    :`<span>At 100% no new quiz can begin. Those that have begun go on.${near?' You can lift the limit until there is room again.':' Before that happens, a button to lift the limit comes here.'}</span>`}</div>${sure_?`<button class="solid" data-m="${up?'back':'lift'}">${up?'Put it back':'Lift the limit'}</button><button data-m="no">Cancel</button>`:up||near?`<button data-m="ask">${up?'Put the limit back':'Lift the limit'}</button>`:''}</div>`;
+  $('mo').hidden=false;row('mo',up?'The limit is lifted':full?'Used up':`${used} used`,up||full||near);first();
+}
+async function month_(open){const r=await call('month',open===undefined?{}:{method:'POST',body:JSON.stringify({open})});if(r.status===404&&open===undefined)return false;if(!r.ok)throw 0;const o=await r.json();if(!(o?.stops>0))throw 0;mon=o;return true}
+$('ml').onclick=async e=>{
+  const d=e.target.closest('button')?.dataset.m;if(!d)return;const say=t=>{$('mm').textContent=t};say('');
+  if(d==='ask'||d==='no'){sure_=d==='ask';month();return $('ml').querySelector('button')?.focus()}
+  // What is said after a press is what the service has now, and not what was asked for
+  const lift=d==='lift',now=()=>mon.open?'The limit is lifted.':'The limit is in place.';$('ml').querySelectorAll('button').forEach(b=>{b.disabled=true});let said='';
+  try{await month_(lift);if(!!mon.open!==lift)said=`The service didn’t do it. ${now()} Try again.`}
+  catch{const seen=await month_().catch(()=>false);said=!seen?'That didn’t get through, and the service isn’t answering. Reload the page to see whether the limit is lifted.':!!mon.open===lift?'':`That didn’t get through. ${now()} Try again.`}
+  if(!said){sure_=false;said=now()}month();say(said);
+};
+// Whoever makes quizzes, those who ask for cameras and messages first: {id, email, since, quizzes, last, may: 'yes', 'asked' or 'no', asked: {at, t}}. What they wrote comes from outside, and is shown as plain words
+// What players have reported, the newest first: {id, code, title, k: 'chat', 'cam', 'pic' or 'name', n: whose it is, t: the words, why, say, at, own: why only the owner has been told, 'runs', 'team' or 'whose', pic: 'photo' or 'drawing' when there is a copy}
+let told=[],kept_=90,copies_=0,lost=0,upTo=10;
+// asks: since when somebody new has to ask, or null before that. had: how many people would keep cameras and messages if it began now
+let folk=[],whole=false,away='',asks_=null,had=0,starting=false,shown='',calm=0;
+// The next person comes under the finger that has just pressed, so nothing counts for a moment after the page has changed there
+const CALM=700,settled=()=>Date.now()>=calm,moved_=()=>{const now=$('wl').innerHTML+$('pl').innerHTML+$('wb').innerHTML+told.map(o=>o.id).join();if(now===shown)return;shown=now;calm=Date.now()+CALM;document.body.classList.add('calm');setTimeout(()=>{if(settled())document.body.classList.remove('calm')},CALM+20)};
+const wants=p=>p.may==='asked',who=p=>p.email||'Somebody without an address',ago=ms=>{const d=t=>new Date(t).setHours(0,0,0,0),n=Math.round((d(Date.now())-d(ms))/864e5);return n<1?'today':n===1?'yesterday':`${n} days ago`},on_=ms=>new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+function people(){
+  const l=folk.filter(wants),rest=folk.filter(p=>!wants(p)),n=whole?rest.length:5,small=p=>`<small>${[p.asked?.at&&wants(p)?`Asked ${ago(+p.asked.at)}.`:'',p.since?`Here since ${on_(+p.since)}.`:'',+p.quizzes>0?`${+p.quizzes} ${+p.quizzes===1?'quiz':'quizzes'}${p.last?`, the last one ${ago(+p.last)}`:''}.`:'No quizzes yet.'].filter(Boolean).join(' ')}</small>`,b=(p,v,t,c='')=>`<button ${c} data-p="${esc(p.id)}" data-v="${v}" aria-label="${esc(`${t}: ${who(p)}`)}">${t}</button>`;
+  // The list of those who wait goes when it has been empty from the start
+  $('pe').hidden=false;if(l.length||!asks_)$('wa').hidden=false;row('pe',folk.length?folk.length.toLocaleString('en-GB'):'Nobody yet');$('wh').textContent=!asks_?'Everybody who makes quizzes can use cameras and messages today':l.length?`${l.length} ${l.length===1?'person is':'people are'} waiting for your yes`:'Nobody is waiting for your yes';
+  $('wt').textContent=starting?`Begin now? Somebody new then has no cameras or typed messages in their quizzes until you say yes. ${had===1?'The one person who makes quizzes now keeps':`The ${had.toLocaleString('en-GB')} people who make quizzes now keep`} them.`:!asks_?`You can have everybody new ask you first. ${had===1?'The one person who makes quizzes now would keep':`The ${had.toLocaleString('en-GB')} people who make quizzes now would keep`} them without asking.`:l.length?'They make quizzes, and would like cameras and typed messages in them.':'';$('wt').hidden=!$('wt').textContent;
+  $('wb').innerHTML=starting?'<button class="solid" data-b="yes">Begin now</button><button data-b="no">Cancel</button>':asks_?'':'<button data-b="ask">New people ask first</button>';
+  $('pt').textContent=asks_?`Since ${on_(asks_)} somebody new has cameras and typed messages in their quizzes only when you’ve said yes. Everything else works without it.`:'All of them can use cameras and typed messages, except those you’ve taken them away from.';
+  $('wl').innerHTML=l.map(p=>`<li><div><b>${esc(who(p))}</b>${p.asked?.t?`<q>${esc(p.asked.t)}</q>`:''}${small(p)}</div>${b(p,'yes','Yes','class="solid"')}${b(p,'no','No')}</li>`).join('');
+  $('pl').innerHTML=rest.slice(0,n).map(p=>`<li><div><b>${esc(who(p))}</b><span>${away===p.id?'Take cameras and messages away? In a quiz that is being played they stop at once.':p.may==='yes'?'Has cameras and messages.':'Has no cameras or messages.'}</span>${small(p)}</div>${away===p.id?b(p,'no','Take them away','class="solid"')+b(p,'stay','Cancel'):p.may==='yes'?b(p,'ask','Take them away'):b(p,'yes','Say yes')}</li>`).join('')||'<li>Nobody yet.</li>';
+  $('pa').hidden=rest.length<=n;$('pa').textContent=`Show the other ${rest.length-n}`;first();moved_();
+}
+// What a reported picture is, also when there is no copy of it any more
+const sort_=o=>o.pic||o.gone||(String(o.of||'').startsWith('p:')?'photo':'drawing');
+const REASON={rude:'It’s rude, or not for children',unkind:'It’s unkind to somebody',private:'It gives away something private'},from=n=>n?` from ${n}`:'',THING={chat:o=>`A message${from(o.n)}`,cam:o=>o.n?`The camera of ${o.n}`:'Somebody’s camera',name:o=>'A name',words:o=>`An answer${from(some_(String(o.n||'').split(', ')))}`,pic:o=>`${sort_(o)==='drawing'?'A drawing':'A photo'}${from(o.n)}`};
+// Why a report is the owner's alone
+const ONLY={runs:'<b style="display:inline">It’s about whoever runs the quiz.</b> Only you have been told.',team:'<b style="display:inline">Only one team could see it.</b> Whoever runs the quiz hasn’t been told, as that would say where the report came from.',whose:'<b style="display:inline">Nobody knows any more whose it is.</b> Only you have been told.',game:'<b style="display:inline">Nobody runs a game with friends.</b> Only you have been told. The game goes by itself within an hour.'};
+// A picture that has been asked for is let go of when the list is drawn again
+let urls=[];
+function reports(){
+  const l=told,at=ms=>`${ago(ms)} at ${new Date(ms).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true}).replace(' ','').replace(':00','').replace(':','.')}`;for(const u of urls.splice(0))URL.revokeObjectURL(u);
+  if(l.length)$('rp').hidden=false;$('rh').textContent=l.length?`${l.length.toLocaleString('en-GB')} ${l.length===1?'report':'reports'} to look at`:'Nothing has been reported';
+  $('rt').textContent=l.length?`Players sent these about what somebody else made. Nobody hears who sent one, and nor do you. Done takes a report away for good, and each goes by itself after ${kept_} days.${copies_?` The copy of a photo or drawing goes after ${copies_}.`:''}${lost?` ${lost.toLocaleString('en-GB')} more came at once and weren’t kept.`:''}`:'';
+  $('rl').innerHTML=l.slice(0,upTo).map(o=>{const what=(THING[o.k]||(()=>'Something'))(o),id=esc(o.id);return `<li><div><b>${esc(what)}</b>${o.t?`<q>${esc(o.t)}</q>`:''}<span>${REASON[o.why]||'Something else is wrong with it'}.${o.say?` Whoever sent it wrote: <q style="display:inline">${esc(o.say)}</q>`:''}</span>${o.own?`<span>${ONLY[o.own]||'Only you have been told.'}</span>`:''}${o.gone?`<span>The copy of the ${sort_(o)==='drawing'?'drawing':'photo'} has gone.</span>`:''}<small>${esc(o.title||'A quiz without a name')}${o.own==='game'?'':`, ${esc(o.code||'')}`}. ${esc(at(+o.at).replace(/^./,c=>c.toUpperCase()))}.</small></div>${o.pic?`<button data-r="show" data-id="${id}" data-w="${o.pic==='drawing'?'drawing':'photo'}" aria-expanded="false">Show the ${o.pic==='drawing'?'drawing':'photo'}</button>`:''}<button data-r="done" data-id="${id}" aria-label="${esc(`Done: ${what}`)}">Done</button>${o.code&&o.own!=='game'?`<button data-r="quiz" data-code="${esc(o.code)}">Find the quiz</button>`:''}<div class="pic_" role="status"></div></li>`}).join('');
+  $('ra').hidden=l.length<=upTo;$('ra').textContent=`Show ${Math.min(20,l.length-upTo)} more`;first();moved_();
+}
+const take=o=>{if(!Array.isArray(o?.list))throw 0;told=o.list;kept_=+o.days||90;copies_=+o.picDays||0;lost=+o.lost||0};
+async function reports_(){const r=await call('reports');if(r.status===404)return false;if(!r.ok)throw 0;take(await r.json());return true}
+$('ra').onclick=()=>{upTo+=20;reports()};
+// The files that draw a drawing, once one is asked for
+let artist=null;const draws=()=>artist||=['types','types-think','types-party'].reduce((p,f)=>p.then(()=>new Promise((y,n)=>{const s=document.createElement('script');s.src=`v/876420fbd7/${f}.js?v=876420fbd7`;s.onload=y;s.onerror=()=>{artist=null;s.remove();n(new Error('load'))};document.head.append(s)})),Promise.resolve());
+async function picture(id,box,what){
+  box.textContent=`Getting the ${what}…`;
+  try{
+    const r=await call('reports?pic='+encodeURIComponent(id));if(r.status===404)return void(box.textContent=`There is no copy of the ${what} any more.`);if(!r.ok)throw 0;const type=r.headers.get('content-type')||'';
+    if(/^image\/(png|jpeg|webp)$/.test(type)){const u=URL.createObjectURL(await r.blob()),i=new Image();urls.push(u);i.alt=`The ${what} that was reported`;await new Promise((y,n)=>{i.onload=y;i.onerror=n;i.src=u});box.replaceChildren(i);return}
+    const o=await r.json();if(typeof o?.g!=='string')throw 0;await draws();const h=QZ.kindOf({y:'draw'}).seen({},o.g,{small:true});if(!/^\s*<svg/.test(h))throw 0;box.innerHTML=h;
+  }catch{box.textContent=`The ${what} didn’t load. Press again to try once more.`;return false}
+}
+$('rl').onclick=async e=>{
+  const b=e.target.closest('[data-r]');if(!b)return;const d=b.dataset,box=b.parentNode.querySelector('.pic_');
+  if(d.r==='show'){
+    if(b.getAttribute('aria-expanded')==='true'){box.replaceChildren();b.setAttribute('aria-expanded','false');b.textContent=`Show the ${d.w}`;return}
+    b.disabled=true;const no=await picture(d.id,box,d.w)===false;b.disabled=false;if(!no){b.setAttribute('aria-expanded','true');b.textContent=`Hide the ${d.w}`}return;
+  }
+  if(d.r==='quiz'){$('qf').hidden=false;$('qf').value=d.code;quizzes();return go('qz')}
+  if(!settled())return;$('rm').textContent='';$('rl').querySelectorAll('[data-r=done]').forEach(b=>{b.disabled=true});
+  // What is said after a press is what the service has now, and not what was asked for
+  try{const r=await call('reports',{method:'POST',body:JSON.stringify({done:d.id})});if(!r.ok)throw 0;take(await r.json())}catch{await reports_().catch(()=>false)}
+  const gone=!told.some(o=>o.id===d.id);if(gone){reports();$('rm').textContent='It’s gone.';$('rh').focus({preventScroll:true})}else{$('rl').querySelectorAll('[data-r=done]').forEach(b=>{b.disabled=false});$('rm').textContent='That didn’t get through. Try again.'}
+};
+async function people_(){const r=await call('makers');if(r.status===404)return false;if(!r.ok)throw 0;const l=await r.json();if(!Array.isArray(l))throw 0;const d=await call('makers?day'),o=await d.json();if(!d.ok||!('asks' in o))throw 0;folk=l;asks_=o.asks||null;had=+o.yes||0;return true}
+$('pa').onclick=()=>{whole=true;people()};
+$('wa').onclick=$('pe').onclick=async e=>{
+  const b_=e.target.closest('[data-b]')?.dataset.b;if(!settled()&&e.target.closest('button'))return;
+  if(b_){
+    $('wm').textContent='';if(b_!=='yes'){starting=b_==='ask';people();return $('wb').querySelector('button')?.focus({preventScroll:true})}
+    // What is said after a press is what the service has now, and not what was asked for
+    $('wb').querySelectorAll('button').forEach(b=>{b.disabled=true});let o=null;try{const r=await call('makers',{method:'POST',body:JSON.stringify({on:true})});if(r.ok)o=await r.json()}catch{}
+    const seen=await people_().catch(()=>false);if(asks_)starting=false;people();$('wm').textContent=!seen?'The service isn’t answering. Reload the page to see whether it has begun.':asks_?`It has begun. ${o?.yes>=0?`${(+o.yes).toLocaleString('en-GB')} ${+o.yes===1?'person keeps':'people keep'} cameras and messages.`:''}`.trim():'That didn’t get through. Try again.';return;
+  }
+  const d=e.target.closest('[data-p]')?.dataset;if(!d)return;const say=$(e.currentTarget.id==='wa'?'wm':'pn');$('wm').textContent=$('pn').textContent='';if(d.v==='ask'||d.v==='stay'){away=d.v==='ask'?d.p:'';people();return $('pl').querySelector(`[data-p="${CSS.escape(d.p)}"]`)?.focus()}
+  // What is said after a press is what the service has now, and not what was asked for
+  const yes=d.v==='yes',p=folk.find(p=>p.id===d.p);if(!p)return;document.querySelectorAll('.pl button').forEach(b=>{b.disabled=true});let now;
+  try{const r=await call('makers',{method:'POST',body:JSON.stringify({id:p.id,may:yes})});if(!r.ok)throw 0;now=await r.json();if(now?.id!==p.id)throw 0;folk=folk.map(x=>x.id===p.id?now:x)}catch{await people_().catch(()=>false);now=folk.find(x=>x.id===p.id)}
+  const done=now&&(now.may==='yes')===yes&&!wants(now);if(done)away='';people();say.textContent=done?`${who(p)} ${yes?'has cameras and messages now.':'has no cameras or messages.'}`:'That didn’t get through. Try again.';
+};
+// What pages have said about themselves in thirty days, the most first. All of it comes from outside, and is shown as plain words
+const PAGE_={index:'Where a quiz is played',home:'griffquiz.com/new',run:'The controls',edit:'The editor',solo:'Playing on your own',friends:'Play with friends',any:'Playing any time',join:'Joining',evenings:'The results page',television:'A television',check:'Check your connection',owner:'This page',guide:'The guide',technical:'The manual',privacy:'Privacy',quizmasters:'An older link to griffquiz.com/new','quick-players':'Quick start for players','quick-quizmasters':'Quick start for quizmasters'},most=(o,n=2)=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k])=>k).join(', ');
+const MINE='876420fbd7';
+let every=false;
+// For whoever mends it: what the service says, with the version
+const copy=async(o,say)=>{try{await navigator.clipboard.writeText(JSON.stringify({version:MINE,...o}));$(say).textContent='Copied. Paste it into a message.'}catch{$(say).textContent='This browser didn’t let it be copied.'}};
+async function broke(){
+  const r=await call('broke');if(r.status===404)return;if(!r.ok)throw 0;const o=await r.json(),l=Array.isArray(o?.list)?o.list:null;if(!l)return;const sum=l=>l.reduce((n,x)=>n+(+x.n||0),0),all=sum(l)+(+o.lost||0),now=l.filter(x=>x.v===MINE),day=k=>new Date(k+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short'}),times=n=>`${n.toLocaleString('en-GB')} ${n===1?'time':'times'}`;
+  $('br').hidden=false;$('bv').textContent=!all?'Nothing has broken in the last thirty days.':now.length?`The version that is out now has broken ${times(sum(now))}.`:'Nothing has broken in the version that is out now.';$('bd').textContent=all?`${times(all)} in all, in thirty days.${o.lost?` ${(+o.lost).toLocaleString('en-GB')} of them couldn’t be told apart.`:''}`:'';
+  const line=x=>{const last=Object.keys(x.days||{}).sort().at(-1),what=x.what==='crash'?`An error${x.at?` at ${x.at}`:''}${x.kind?` (${x.kind})`:''}`:x.what==='empty'?'An empty screen':`A button that did nothing${x.id?` (${x.id})`:''}`;return `<li><b>${times(+x.n||0)}: ${esc(Object.keys(PAGE_).includes(x.page)?PAGE_[x.page]:String(x.page||''))}</b><span>${esc(what)}</span><small>${esc([x.v===MINE?'The version that is out now':`An earlier version, ${x.v}`,last?`Last on ${day(last)}`:'',x.screen?`Screen: ${x.screen}`:'',x.dev&&Object.keys(x.dev).length?`On: ${most(x.dev)}`:''].filter(Boolean).join('. '))}</small></li>`};
+  // Those of the version that is out now come before the others
+  const L=[...now,...l.filter(x=>x.v!==MINE)],n=every?L.length:5;$('bl').innerHTML=L.slice(0,n).map(line).join('');$('bm').hidden=L.length<=n;$('bm').textContent=`Show the other ${L.length-n}`;$('bm').onclick=()=>{every=true;broke().catch(()=>{})};
+  row('br',!all?'Nothing':now.length?`${times(sum(now))} in this version`:'Nothing in this version',sum(now)>=OFTEN);broken=sum(now);first();$('bc').hidden=!all;$('bc').onclick=()=>copy(o,'bs');
+}
+// ---- Emails to the owner: {to, last, own: the address that the owner is known by, also when no emails go}
+let mail=null,other=false;
+// Whether no email gets through, and since when: {mail: false, since: ms}. A service from before says neither
+const stuck=()=>mail?.mail===false,lost_=()=>`${+mail.since>0?`Emails haven’t got through since ${new Date(+mail.since).toLocaleDateString('en-GB',{day:'numeric',month:'long'})}`:'Emails aren’t getting through'}: nobody can sign in with a code`;
+async function mail_(to){const r=await call('mail',to===undefined?{}:{method:'POST',body:JSON.stringify({to})});if(r.status===404)return false;const o=await r.json();if(o?.error==='email')return o;if(!r.ok||typeof o?.to!=='string')throw 0;mail=o;return o}
+function emails(){
+  const to=mail.to,no=stuck();$('em').hidden=false;row('em',no?'Not getting through':to?'On':'Off',no);$('ew').hidden=!no;if(no){$('ed').textContent=lost_()+'.';$('et').textContent=`Put your address in${to?' again':''}. If the email comes, it’s over.`;$('ea').value||=to}$('eh').textContent=[to&&`They go to ${to}.${mail.last?` The last one went ${ago(mail.last)}.`:''}`,mail.own?`You are ${mail.own} here: people you invite while signed in with it can have cameras without asking you.`:mail.own===''&&'Use the address you sign in with. People you invite can then have cameras without asking you.'].filter(Boolean).join(' ');$('ef').hidden=!!to&&!other&&!no;$('eb').hidden=!to||other||no;first();
+}
+// Without the address
+$('ec').onclick=()=>copy({emails:'none gets through',since:+mail.since>0?new Date(+mail.since).toISOString():'',last:mail.last?new Date(mail.last).toISOString():''},'ep');
+$('ef').onsubmit=async e=>{
+  e.preventDefault();const to=$('ea').value.trim(),b=$('ef').querySelector('button');if(!to){$('es').textContent='Type your address first.';return $('ea').focus()}b.disabled=true;$('es').textContent='Sending the first one…';
+  try{const o=await mail_(to);if(o?.error)$('es').textContent='That email address doesn’t look right.';else if(!o)throw 0;else{other=false;emails();$('es').textContent=o.sent?`An email is on its way to ${o.to}. If it isn’t there in a few minutes, look in your junk mail.`:'The address is kept, but the email didn’t go. Put it in again to try once more.';if(!o.sent){other=true;emails()}}}catch{$('es').textContent='That didn’t get through. Try again.'}b.disabled=false;
+};
+$('eb').onclick=async e=>{
+  const k=e.target.closest('[data-e]')?.dataset.e;if(!k)return;$('es').textContent='';if(k==='other'){other=true;emails();$('ea').value='';return $('ea').focus()}
+  try{if(!await mail_(''))throw 0;emails();$('es').textContent='Stopped. No more emails go from here.'}catch{$('es').textContent='That didn’t get through. Try again.'}
+};
+// ---- What is kept under somebody's address, for when they ask: {there, seen, quizzes, asked, devices, invitations}, and gone once it has been deleted. It is asked before anything goes. Titles come from outside, and are shown as plain words
+let them=null,whose='',surely=false;const PLAYED='What somebody wrote, drew or answered as a player is kept with each quiz, and not under their address. To delete it, ask them which quiz it was, and delete that quiz.';
+const some_n=(n,a,b)=>`${n.toLocaleString('en-GB')} ${n===1?a:b}`,named_=l=>l.map(q=>`<li>${esc(q.title||'Untitled')}, ${esc(q.code)}</li>`).join('');
+function about(){
+  const o=them;if(!o){$('ar').innerHTML='';return}const any=o.there||o.quizzes.length||o.asked.length||o.devices||o.invitations;
+  if(!any&&!o.gone){$('ar').innerHTML=`<p><b>Nothing is kept under ${esc(whose)}.</b> They may have used another address.</p><p>${PLAYED}</p>`;return}
+  const own=o.quizzes.length?`<h3>${o.gone?'Their quizzes are still here':some_n(o.quizzes.length,'quiz','quizzes')}</h3>${o.gone?'<p class="hint">If they want these to go too, delete each of them.</p>':''}<table>${o.quizzes.map(q=>quiz_(q,'',!o.gone)).join('')}</table>`:'';
+  if(o.gone){$('ar').innerHTML=own;return}
+  $('ar').innerHTML=`<h3>${esc(whose)}</h3><ul>${[o.seen?`Last used ${on_(o.seen)}`:'',o.devices?`Signed in on ${some_n(o.devices,'device','devices')}`:'',o.invitations?some_n(o.invitations,'invitation that still works','invitations that still work'):''].filter(Boolean).map(t=>`<li>${t}</li>`).join('')}</ul>${own}${o.asked.length?`<h3>Asked to write a round in</h3><ul>${named_(o.asked)}</ul>`:''}
+<h3>If you delete it</h3><p>The address goes, with its sign-ins, its invitations and the list of their quizzes.</p><p>These stay: the quizzes themselves, which you can delete one by one, and emails that have been sent.</p><p>${PLAYED}</p>
+<div class="off_ ${surely?'out':''}"><div><b>${surely?`Delete what is kept under ${esc(whose)}?`:'Have they asked for it to be deleted?'}</b>${surely?'<span class="now">It can’t be undone.</span>':''}</div>${surely?'<button type="button" class="solid" data-ab="yes">Delete it</button><button type="button" data-ab="no">Cancel</button>':'<button type="button" data-ab="ask">Delete it</button>'}</div>`;
+}
+async function person(go){const r=await call('person',{method:'POST',body:JSON.stringify({email:whose,...(go?{go:true}:{})})}),o=await r.json().catch(()=>({}));if(['email','later'].includes(o.error))return o;if(!r.ok||!Array.isArray(o.quizzes))throw 0;return o}
+$('af').onsubmit=async e=>{
+  e.preventDefault();const b=$('af').querySelector('button');whose=$('aa').value.trim();them=null;surely=false;about();if(!whose){$('as').textContent='Type their address first.';return $('aa').focus()}b.disabled=true;$('as').textContent='Looking…';
+  try{const o=await person();$('as').textContent=o.error==='email'?'That email address doesn’t look right.':o.error?'The service couldn’t look just now. Try again in a few minutes.':'';if(!o.error)them=o;about()}catch{$('as').textContent='That didn’t get through. Try again.'}b.disabled=false;
+};
+$('ar').addEventListener('click',async e=>{
+  const k=e.target.closest('[data-ab]')?.dataset.ab;if(!k)return;$('as').textContent='';if(k!=='yes'){surely=k==='ask';about();return $('ar').querySelector('[data-ab]')?.focus()}
+  $('ar').querySelectorAll('[data-ab]').forEach(b=>{b.disabled=true});$('as').textContent='Deleting it…';
+  try{const o=await person(true);if(o.error){surely=false;about();$('as').textContent='Nothing has been deleted. Try again in a few minutes.';return}if(!o.gone)throw 0;them=o;surely=false;about();$('as').textContent=`What was kept under ${whose} is deleted. Write back and tell them.`;$('aa').value='';people_().then(x=>x&&people()).catch(()=>{})}
+  catch{surely=false;about();$('as').textContent='That didn’t get through. It may have been deleted all the same: look again to see.'}
+});
+// Each part by itself, so that one that fails keeps none of the others back, and then the first line. One that doesn't answer is named. One that the service doesn't know is left out, but for those that the first line speaks of
+const part=(id,go_,then)=>go_().then(x=>{if(x===false&&['wa','rp','mo','sw'].includes(id))throw 0;no_[id]=false;$('own').hidden=no_key;if(x!==false)then?.(x)}).catch(()=>{no_[id]=true;if(id!=='wa'&&id!=='rp'){$(id).hidden=false;row(id,'Didn’t load',true)}if(id==='fr')row('vi','Didn’t load',true)});
+Promise.all([part('qz',list),part('wa',people_,people),part('rp',reports_,reports),part('sw',off),part('mo',month_,month),part('fi',files_,room),part('br',broke),part('fr',games_),part('em',mail_,emails)]).then(()=>{
+  if(no_key){$('own').hidden=true;$('hd').textContent='This page is the owner’s';$('m').textContent=`${KEY?'That isn’t the owner’s key. ':''}Open it from your owner’s link.`}
+  else if(Object.values(no_).every(x=>x)){$('hd').textContent='It didn’t load';$('m').innerHTML='Check your connection.<button type="button" id="again">Look again</button>'}
+  else{all_=true;first()}
+  // Somebody who has pressed something already stays there
+  if([null,document.body].includes(document.activeElement))$('hd').focus({preventScroll:true});
+});
+}
+</script>
+</body></html>

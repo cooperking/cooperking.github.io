@@ -57,6 +57,8 @@ def rest(out,me,old,service,step):
   Content-Security-Policy: {csp}
 {'' if step=='moved' else '  X-Robots-Tag: noindex, nofollow'+chr(10)}/v/*
   Cache-Control: public, max-age=31536000, immutable
+/new/*
+  X-Robots-Tag: noindex, nofollow
 /new/v/*
   Cache-Control: public, max-age=31536000, immutable
 /type-*
