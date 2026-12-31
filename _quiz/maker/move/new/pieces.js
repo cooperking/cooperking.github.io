@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='781bb1aaf0'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='70304bbd79'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('781bb1aaf0'));
+if(q===l.search)l.replace(to('70304bbd79'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The sheet: a place on the page is one sheet of colour, cut into pieces. How large a piece is means something, and the piece that is pressed grows. The words are drawn, in one font, as large as their piece has room for; the buttons and links themselves lie over them unseen, so that a keyboard, a screen reader and a finger find them as ever.
@@ -113,7 +113,7 @@ QZ.pieces=(host,{even=false,loose=false}={})=>{
   // ---- Drawing
   const trace=p=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()},hue=c=>C[c]||c;
   function words(n,a){
-    if(!n)return;const o=rows(n.l),bw=n.bw.x,z=bw/o.m;a*=between((z-9)/4,0,1);if(a<.01)return;g.globalAlpha=a;const x=n.x.x-bw/2,y=n.y.x-bw*o.h/2;
+    if(!n)return;const o=rows(n.l),bw=n.bw.x,z=bw/o.m;a*=between((z-7)/3,0,1);if(a<.01)return;g.globalAlpha=a;const x=n.x.x-bw/2,y=n.y.x-bw*o.h/2;
     n.l.forEach((s,i)=>{if(typeof s==='string'){if(s)write(g,s,x+z*o.out,y+z*o.at[i],z)}else{g.save();g.translate(x,y+z*o.at[i]);g.scale(bw/s.k,bw/s.k);s.draw(g);g.restore()}});g.globalAlpha=1;
   }
   function draw(){

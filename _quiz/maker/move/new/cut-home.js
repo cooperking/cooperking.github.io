@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='781bb1aaf0'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='70304bbd79'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('781bb1aaf0'));
+if(q===l.search)l.replace(to('70304bbd79'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The first page: Solo, Friends, Join, Make, and the quizzes of whoever has some. What needs a form or a list to read opens as a page of its own.
@@ -20,7 +20,7 @@ const levels={
   },
   solo(){
     const b=$('ownplay'),own=/#play=today$/.test(b.href);
-    return[{key:'today',c:'sun',t:own?['Today',D.disc(T.S,String(new Date().getDate()),'sun')]:b.textContent,name:b.textContent,href:b.href,size:1.3},{key:'subjects',c:'violet',t:['Subjects',D.three],name:'Pick a subject',href:'solo.html'},{key:'together',c:'azure',t:'Together',name:'The same ten every day, with someone else',...(shown($('daily'))?{to:'page/daily'}:{href:'solo.html#play=together'}),size:.9},{key:'kids',c:'rose',t:'Under 8',name:'A quiz for under 8',href:'solo.html#play=kids',size:.8},{key:'kids8',c:'mint',t:'8 to 12',name:'A quiz for 8 to 12',href:'solo.html#play=kids8',size:.8}];
+    return[{key:'today',c:'sun',t:own?['Today',D.disc(T.S,String(new Date().getDate()),'sun')]:b.textContent,name:b.textContent,href:b.href,size:1.3},{key:'subjects',c:'violet',t:['Subjects',D.three],name:'Pick a subject',href:'solo.html#subjects'},{key:'together',c:'azure',t:'Together',name:'The same ten every day, with someone else',...(shown($('daily'))?{to:'page/daily'}:{href:'solo.html#play=together'}),size:.9},{key:'kids',c:'rose',t:'Under 8',name:'A quiz for under 8',href:'solo.html#play=kids',size:.8},{key:'kids8',c:'mint',t:'8 to 12',name:'A quiz for 8 to 12',href:'solo.html#play=kids8',size:.8}];
   },
   mine:()=>articles().map((a,i)=>({key:'q'+a.dataset.n,c:HUES[(i+4)%6],t:title(a),name:title(a),to:'quiz/'+a.dataset.n,size:Math.max(.55,1-i*.09)})),
   now:()=>quiz($('onnow').querySelector('article')),
