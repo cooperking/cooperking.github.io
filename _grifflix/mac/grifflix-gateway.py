@@ -634,7 +634,16 @@ SPINE_SEED = {'Martha Graham-Dance on Film (1959)': 406, 'A Hollis Frampton Odys
               # (Criterion's "The Complete Mr. Arkadin", its three versions of the film: here as the film, Mr. Arkadin, the versions its Extras
               # (John, 11 Dec 2026, "It's important the complete mr Arkadin is stored in the right format for the criterion collection. There
               # is a cover waiting for it in the covers & inserts section")
-              'Mr. Arkadin (1955)': 322}
+              'Mr. Arkadin (1955)': 322,
+              # (Criterion's War and Peace, its four parts each its own film, as TMDB has them: WAR_PEACE, below)
+              'War and Peace, Part I- Andrei Bolkonsky (1966) [tmdbid-147371]': 983, 'War and Peace, Part II- Natasha Rostova (1966)': 983,
+              'War and Peace, Part III- The Year 1812 (1967)': 983, 'War and Peace, Part IV- Pierre Bezukhov (1967)': 983}
+# (Criterion's War and Peace, one release of four films: each part its own film, as TMDB has them (John, 31 Dec 2026, "Four films"). Part
+# I came in as the whole film, War and Peace (1968), its file Part I alone, and Parts II to IV were offered as other copies of it. TMDB's
+# number, name, year; and Criterion's page for all four)
+WAR_PEACE = (('147371', 'War and Peace, Part I- Andrei Bolkonsky', 1966), ('149465', 'War and Peace, Part II- Natasha Rostova', 1966),
+             ('149467', 'War and Peace, Part III- The Year 1812', 1967), ('149468', 'War and Peace, Part IV- Pierre Bezukhov', 1967))
+WAR_PEACE_PAGE = '28891-war-and-peace'
 # (and Criterion's films TMDB has by another title, by their TMDB numbers (criterion-tmdb.json, title|year → [number, kind]), where TMDB's
 # search found none: "The Complete Mr. Arkadin" is TMDB's Mr. Arkadin)
 CRIT_TMDB_SEED = {'thecompletemrarkadin|1955': [44026, 'movie']}
@@ -11232,6 +11241,9 @@ def crit_tmdb_slugs():
         tid = str((T.get(pk) or [0])[0] or '')
         if tid and tid != '0':
             out.setdefault(tid, sl)
+        if sl == WAR_PEACE_PAGE:   # (its four parts, each Criterion's War and Peace)
+            for t_, _n, _y in WAR_PEACE:
+                out.setdefault(t_, sl)
     return out
 
 
@@ -16544,6 +16556,67 @@ LANG_PEND_F = os.path.expanduser('~/Grifflix/lang-check-pending.json')
 LANG_T = [None]
 
 
+def war_peace_parts_once(g):
+    """Once: Criterion's War and Peace as its four parts (WAR_PEACE). Part I, here as the whole film, matched to TMDB's Part I and its folder
+    renamed (rename_to: its collections, days, lists and progress follow it); Parts II to IV, waiting in TorBox as other copies of it, named,
+    so they come in as films of their own. Each is Criterion's #983 (SPINE_SEED, crit_tmdb_slugs). Tried again at the next start till done."""
+    mk = os.path.expanduser('~/Grifflix/war-and-peace-parts.done')
+    if os.path.exists(mk):
+        return
+    time.sleep(200)
+    try:
+        for _ in range(120):   # (not while anyone watches: its folder is renamed)
+            if not someone_watching(g):
+                break
+            time.sleep(60)
+        else:
+            return
+        lid = (g.st.get('libraries') or {}).get('movies')
+        if not lid:
+            return
+        its = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': lid, 'Recursive': 'true', 'IncludeItemTypes': 'Movie', 'Fields': 'Path,ProviderIds',
+                                                                'SearchTerm': 'War and Peace'}, timeout=120) or {}).get('Items') or []
+        it = next((x for x in its if os.path.basename(os.path.dirname(x.get('Path') or '')) == 'War and Peace (1968)'
+                   and str((x.get('ProviderIds') or {}).get('Tmdb') or '') == '29266'), None)
+        said = []
+        if it:
+            res = g.jf.call('POST', '/Items/RemoteSearch/Movie', {'SearchInfo': {'Name': '', 'ProviderIds': {'Tmdb': WAR_PEACE[0][0]}}, 'ItemId': it['Id'],
+                                                                  'IncludeDisabledProviders': False}, timeout=60) or []
+            pick = next((r for r in res if str((r.get('ProviderIds') or {}).get('Tmdb') or '') == WAR_PEACE[0][0]), None)
+            if not pick:
+                log('War and Peace: TMDB didn’t give its Part I (%s): tried again at the next start' % WAR_PEACE[0][0])
+                return
+            apply_match(g, it['Id'], pick)
+            # (its folder by TMDB's number, not IMDb's: IMDb's for it, tt0063794, is the whole film's)
+            pick2 = dict(pick, ProviderIds={k_: v_ for k_, v_ in (pick.get('ProviderIds') or {}).items() if k_ != 'Imdb'})
+            r_ = rename_to(g, it['Id'], WAR_PEACE[0][1], WAR_PEACE[0][2], pick=pick2)
+            said.append('Part I matched to TMDB’s Part I' + (' (%s)' % r_ if r_ else ', its folder renamed'))
+        nf = os.path.expanduser('~/Grifflix/fetch-names.json')
+        N = load(nf, {}) or {}
+        FS = load(os.path.expanduser('~/Grifflix/fetch-status.json'), {}) or {}
+        named = []
+        for u in (FS.get('upgrades') or []) + (((FS.get('peek') or {}).get('upgrades')) or []):
+            m = re.search(r'War and Peace \(1968\).*-JAW-part([234])\.mkv$', str((u or {}).get('file') or ''))
+            if m and u['file'] not in N:
+                _t, nm_, yr_ = WAR_PEACE[int(m.group(1)) - 1]
+                N[u['file']] = {'name': nm_, 'year': yr_, 'kind': 'movie', 'tmdb': ''}   # (no TMDB number: Part IV's would take it to the dubbed copy's folder)
+                named.append(nm_)
+        if named:
+            save(nf, N)
+            said.append('named in TorBox, to come in as their own films: %s' % ', '.join(named))
+            GDRIVE_NOW.set()
+        have_ = set(str(v.get('name') or '') for v in N.values() if isinstance(v, dict)) & set(n_ for _t, n_, _y in WAR_PEACE[1:])
+        if (it is not None or any(os.path.basename(os.path.dirname(x.get('Path') or '')).startswith(WAR_PEACE[0][1] + ' (') for x in its)) and len(have_) == 3:
+            open(mk, 'w').write(time.strftime('%Y-%m-%d %H:%M'))
+        log('War and Peace: %s' % ('; '.join(said) or 'nothing to do yet: tried again at the next start'))
+        if said:
+            g.forget()
+            g.publish_soon = time.time() + 120
+            after_fixes()
+    except Exception as e:
+        log('War and Peace: %s' % str(e)[:200])
+
+
 def lang_check_now(folders=()):
     """A film come in whose soundtracks are none of them in its own language (TMDB's original language), on the admin page's Went wrong, to
     get a copy in its own language: Digger's Spanish Blu-ray, Spanish sound only, came in for an English film and nothing said so (John, 31 Dec
@@ -19383,6 +19456,7 @@ def serve():
         except Exception as e:
             log('Criterion release: %s' % str(e)[:200])
     threading.Thread(target=films_on_release_once, daemon=True).start()
+    threading.Thread(target=war_peace_parts_once, args=(g,), daemon=True).start()
 
     def misericordia_fix():   # (once: Emma Dante's Misericordia (2023), TMDB's Mercy, in its folder "Misericordia (2023)", had been taken for
         # Criterion's Misericordia (Alain Guiraudie, 2024) by its name and a year out: given Criterion's cover, put in The Criterion Collection,

@@ -3872,7 +3872,7 @@ dialog.pop::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: n
       // (cancelled: never fetched; the one coming in now stopped and its part thrown away: John, 17 Nov 2026, "I need to be able to cancel downloads")
       Array.prototype.forEach.call(document.querySelectorAll('[data-fup]'), function (b) { b.onclick = function () {
         var rp = b.dataset.fup === 'replace';
-        if (rp && !confirm('Replace ' + b.dataset.n + ' with this download? It comes in next; the one here goes to Grifflix Originals (delete it there to free the space). Its place in collections, calendars, lists and everyone’s progress stay with the film.')) return;
+        if (rp && !confirm('Replace ' + b.dataset.n + ' with this download? It comes in next; once it’s in and whole, the one here is deleted (it can’t be undone). Its place in collections, calendars, lists and everyone’s progress stay with the film.')) return;
         b.disabled = true;
         fpost({ op: 'upgrade', key: b.dataset.key, choice: b.dataset.fup, name: b.dataset.n }).then(function () { toast(b.dataset.n + (rp ? ': replaced when it comes in' : ': ignored, left where it is')); fetching(); }).catch(function (e) { b.disabled = false; toast(e.message); });
       }; });
