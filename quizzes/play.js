@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='45338f292b'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='bd1ea1d9ab'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('45338f292b'));
+if(q===l.search)l.replace(to('bd1ea1d9ab'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -21,7 +21,7 @@ let U=null,F=null,D=null,A=null,W=null,R=null,P=null;
 // The teams that were there when the page that asks for one opened, once the service has said which there are
 let atOpen=null,toldTeams=false;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=45338f292b';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=bd1ea1d9ab';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 function put(f){
   if(!f||typeof f!=='object')return;
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
@@ -989,7 +989,7 @@ function foot(){
   const s=document.documentElement.style,strip=$('strip').offsetHeight,tray=$('tray').offsetHeight;s.setProperty('--strip',strip+'px');s.setProperty('--lift',strip+tray+'px');
   const p=document.body.classList.contains('cams')&&$('faces').children.length>0;quizIntro.above((document.body.classList.contains('staged')?0:strip)+tray+(p?$('faces').offsetHeight:0),p);
 }
-new ResizeObserver(()=>{ladder();barFits()}).observe($('root'));{const o=new ResizeObserver(()=>{arrange();barFits()});for(const i of ['faces','strip','tray'])o.observe($(i));new ResizeObserver(()=>document.documentElement.style.setProperty('--bar',$('strip').offsetHeight+'px')).observe($('strip'))}{let was=phoneish();addEventListener('resize',()=>{callButtons();if(was!==(was=phoneish())){for(const i of ['sheet','root','ms'])mount(i);fillAll()}shareOut()})}
+new ResizeObserver(()=>{ladder();barFits()}).observe($('root'));{const o=new ResizeObserver(()=>{arrange();barFits()});for(const i of ['faces','strip','tray'])o.observe($(i));new ResizeObserver(()=>document.documentElement.style.setProperty('--strip',$('strip').offsetHeight+'px')).observe($('strip'))}{let was=phoneish();addEventListener('resize',()=>{callButtons();if(was!==(was=phoneish())){for(const i of ['sheet','root','ms'])mount(i);fillAll()}shareOut()})}
 const ICON=(d,off)=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}${off?'<path d="M3 3l18 18"/>':''}</svg>`;
 const MIC=off=>ICON('<path d="M9 5.500a3 3 0 0 1 6 0V11a3 3 0 0 1-6 0zM5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21"/>',off),CAM=off=>ICON('<rect x="3" y="6.500" width="12.500" height="11" rx="2.500"/><path d="M15.500 11l5.500-3v8l-5.500-3z"/>',off);
 const face=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};

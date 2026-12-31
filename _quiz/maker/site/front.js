@@ -37,9 +37,14 @@ if(TV){
 $('code').oninput=()=>{slots();if(TV&&$('cm').textContent)say('');const t=mark($('code').value);clearTimeout(soon);if(t.length===5&&t!==shown)soon=setTimeout(()=>{shown=t;open(t)},TV?0:700);else if(t.length===17)open(t);else if(t.length<5)shown=''};
 // ---- A television's first page: the square and the letters a phone sends a quiz to, and a game that begins here (telly.js)
 let wait=null;const T=QZ.telly;
+// A phone that has the new look, whose pages are in new/, sends its quiz with these words after its name, and the television shows it there, where there are such pages. quiz-sent: the quiz that a phone has sent, for the page that opens
+const sent=async(quiz,by)=>{
+  if(!/\(new look\)$/.test(by)||/\/new\/(index\.html)?$/.test(location.pathname)||!/^[A-Z]{5}$/.test(quiz)||!await fetch('new/',{method:'HEAD',cache:'no-store',signal:late(6000)}).then(r=>r.ok,()=>false))return false;
+  try{localStorage.setItem('quiz-tv-'+quiz,'"phones"');sessionStorage.setItem('quiz-sent',quiz)}catch{}location.href='new/#'+quiz;return true;
+};
 function show_(){
   if(!TV||wait||$('front').hidden)return;const at=document.querySelector('.t-at');at.textContent=T.address();
-  wait=T.wait(code=>{const on=!!code,q=document.querySelector('.t-show');q.hidden=!on;document.querySelector('.t-off').hidden=on;if(on){document.querySelector('.t-qr').innerHTML=QZ.qr(`${QZ.home()}#tv=${code}`);document.querySelector('.t-five').innerHTML=[...code].map(c=>`<b>${c}</b>`).join('');document.querySelector('.t-five').setAttribute('aria-label',code.split('').join(' '))}},(quiz,by)=>{$('tpick').hidden=true;$('front').hidden=false;say(by?`${by} has sent a quiz`:'A phone has sent a quiz');open(quiz,true)});
+  wait=T.wait(code=>{const on=!!code,q=document.querySelector('.t-show');q.hidden=!on;document.querySelector('.t-off').hidden=on;if(on){document.querySelector('.t-qr').innerHTML=QZ.qr(`${QZ.home()}#tv=${code}`);document.querySelector('.t-five').innerHTML=[...code].map(c=>`<b>${c}</b>`).join('');document.querySelector('.t-five').setAttribute('aria-label',code.split('').join(' '))}},async(quiz,by)=>{if(await sent(quiz,by))return;$('tpick').hidden=true;$('front').hidden=false;say(by?`${by} has sent a quiz`:'A phone has sent a quiz');open(quiz,true)});
 }
 // The games to choose from, for whoever holds the remote. The first person who joins it on a phone has the say
 let games=null;const load=()=>games||=new Promise((y,n)=>{const s=document.createElement('script');s.src='games.js?v=@VERSION@';s.onload=y;s.onerror=()=>{games=null;s.remove();n()};document.head.append(s)});
@@ -63,7 +68,7 @@ if(TV){
 // While the page asks whether there is such a quiz
 function opens(){const e=$('opening'),draw=()=>{const h=quizPlay.opening();if(opens.h===h)return;opens.h=h;e.innerHTML=h;if(TV)e.querySelector('button')?.focus()};draw();e.hidden=false;const t=setInterval(()=>{if(e.hidden)clearInterval(t);else draw()},500)}
 const start=mark(decodeURIComponent(location.hash.slice(1)));
-if([5,17].includes(start.length)){{const k=QZ.lately?.of(start)?.look;if(k)QZ.wear(k)}opens();open(start)}else{const typed=TV?'':mark($('code').value);if([5,17].includes(typed.length))open(typed);else back('')}
+if([5,17].includes(start.length)){{const k=QZ.lately?.of(start)?.look;if(k)QZ.wear(k)}opens();let by=false;try{by=TV&&sessionStorage.getItem('quiz-sent')===start;sessionStorage.removeItem('quiz-sent')}catch{}open(start,by)}else{const typed=TV?'':mark($('code').value);if([5,17].includes(typed.length))open(typed);else back('')}
 // The quiz whose letters are still in the box on a television, once it has been played
 {const x=TV&&QZ.lately?.of(mark($('code').value));if(x?.done?.at)document.querySelector('#front .join .say p').textContent=`${x.t||'The last quiz'}, ${QZ.lately.when(x.done.at)}: ${x.done.w?.length?`${QZ.typed.some(x.done.w)} won`:'it’s over'}. Join shows how it went.`}
 // What has been played on this television, on the way in to playing on your own, which is beside this page wherever this copy of it is. When it asks who's playing, the highlight starts on the first of them

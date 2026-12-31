@@ -282,6 +282,7 @@ def board(b,W,H):
                 nxt(run,350)
             x.wait_for_function("s=>document.querySelector('#scores'+s+' #lead.crowned')",arg=last,timeout=15000);x.wait_for_timeout(700)
         scores();ok('Between you' in x.inner_text('#root'),f'the line under {n} teams at {W}x{H}')
+        l=x.evaluate("()=>[...document.querySelectorAll('#lead>div')].filter(e=>+e.dataset.s>0&&/^(transparent|rgba\\(0, 0, 0, 0\\))$/.test(getComputedStyle(e.querySelector('i')).backgroundColor)).map(e=>e.innerText)");ok(not l,f'every team with points has a bar that can be seen, with {n} teams at {W}x{H}: {l}')
         for on in(True,False):
             # A press brings the buttons, which go by themselves after a while
             x.keyboard.press('ArrowRight') if on else x.evaluate('quizPlay.rest()');x.wait_for_timeout(400)

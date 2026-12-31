@@ -981,7 +981,7 @@ function foot(){
   const s=document.documentElement.style,strip=$('strip').offsetHeight,tray=$('tray').offsetHeight;s.setProperty('--strip',strip+'px');s.setProperty('--lift',strip+tray+'px');
   const p=document.body.classList.contains('cams')&&$('faces').children.length>0;quizIntro.above((document.body.classList.contains('staged')?0:strip)+tray+(p?$('faces').offsetHeight:0),p);
 }
-new ResizeObserver(()=>{ladder();barFits()}).observe($('root'));{const o=new ResizeObserver(()=>{arrange();barFits()});for(const i of ['faces','strip','tray'])o.observe($(i));new ResizeObserver(()=>document.documentElement.style.setProperty('--bar',$('strip').offsetHeight+'px')).observe($('strip'))}{let was=phoneish();addEventListener('resize',()=>{callButtons();if(was!==(was=phoneish())){for(const i of ['sheet','root','ms'])mount(i);fillAll()}shareOut()})}
+new ResizeObserver(()=>{ladder();barFits()}).observe($('root'));{const o=new ResizeObserver(()=>{arrange();barFits()});for(const i of ['faces','strip','tray'])o.observe($(i));new ResizeObserver(()=>document.documentElement.style.setProperty('--strip',$('strip').offsetHeight+'px')).observe($('strip'))}{let was=phoneish();addEventListener('resize',()=>{callButtons();if(was!==(was=phoneish())){for(const i of ['sheet','root','ms'])mount(i);fillAll()}shareOut()})}
 const ICON=(d,off)=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}${off?'<path d="M3 3l18 18"/>':''}</svg>`;
 const MIC=off=>ICON('<path d="M9 5.500a3 3 0 0 1 6 0V11a3 3 0 0 1-6 0zM5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21"/>',off),CAM=off=>ICON('<rect x="3" y="6.500" width="12.500" height="11" rx="2.500"/><path d="M15.500 11l5.500-3v8l-5.500-3z"/>',off);
 const face=(b,h)=>{if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}};
