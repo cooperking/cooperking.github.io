@@ -5925,15 +5925,23 @@ var feats = function (doc) {
     function start() {
       D.live = true; document.body.classList.add('tdragging'); if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
       var r = D.el.getBoundingClientRect(), g = D.el.cloneNode(true); g.classList.add('tghost'); g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
-      D.dx = D.x - r.left; D.dy = D.y - r.top; document.body.appendChild(g); D.g = g; move(D.x, D.y);
+      D.dx = D.x - r.left; D.dy = D.y - r.top; document.body.appendChild(g); D.g = g; move(D.x, D.y); D.raf = requestAnimationFrame(edge);
     }
-    function move(x, y) {
-      D.g.style.left = (x - D.dx) + 'px'; D.g.style.top = (y - D.dy) + 'px';
-      var t = targetAt(x, y); if (D.over && D.over !== t) D.over.classList.remove('over'); D.over = t && t !== D.el ? t : null; if (D.over) D.over.classList.add('over');
-      if (y < 70) scrollBy(0, -12); else if (y > innerHeight - 70) scrollBy(0, 12);
+    function aim(x, y) { var t = targetAt(x, y); if (D.over && D.over !== t) D.over.classList.remove('over'); D.over = t && t !== D.el ? t : null; if (D.over) D.over.classList.add('over'); }
+    function move(x, y) { D.cx = x; D.cy = y; D.g.style.left = (x - D.dx) + 'px'; D.g.style.top = (y - D.dy) + 'px'; aim(x, y); }
+    // (held near the top or bottom of the screen, the page keeps scrolling, faster nearer the edge, and what's under the finger follows:
+    // before, it moved only while the finger moved, a little each time, so a theme couldn't be taken up to a month off the screen on a phone:
+    // John, 31 Dec 2026, "it doesn't scroll while I drag")
+    function edge(now) {
+      if (!D || !D.live) return;
+      var dt = Math.min(50, D.tl ? now - D.tl : 16); D.tl = now;
+      var tb = document.querySelector('.tabs'), top = tb ? Math.max(0, tb.getBoundingClientRect().bottom) : 0, z = Math.max(70, innerHeight * .14), y = D.cy, d = 0;
+      if (y < top + z) d = -Math.min(1, (top + z - y) / z); else if (y > innerHeight - z) d = Math.min(1, (y - innerHeight + z) / z);
+      if (d) { var s0 = scrollY; scrollBy(0, Math.round((d < 0 ? -1 : 1) * (80 + 820 * d * d) * dt / 1000) || (d < 0 ? -1 : 1)); if (scrollY !== s0) aim(D.cx, D.cy); }   // (80 to 900 px a second)
+      D.raf = requestAnimationFrame(edge);
     }
     function end(drop) {
-      if (!D) return; clearTimeout(D.t);
+      if (!D) return; clearTimeout(D.t); cancelAnimationFrame(D.raf);
       if (D.live) {
         var to = D.over ? (D.over.dataset.dk || D.over.dataset.dz) : null, from = D.el.dataset.dk;
         if (D.over) D.over.classList.remove('over'); D.g.remove(); document.body.classList.remove('tdragging');
