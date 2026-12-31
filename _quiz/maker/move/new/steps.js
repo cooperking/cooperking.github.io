@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='77476258ca'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='feb3e14a8e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('77476258ca'));
+if(q===l.search)l.replace(to('feb3e14a8e'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A page that is one sheet, gone through step by step: the piece that is pressed takes the whole sheet, which is then cut into what belongs to it. The browser's back button goes back one step, as the cross does.
@@ -16,7 +16,7 @@ const rows=(n,tall)=>{const k=tall?n>14?3:2:Math.ceil(n/(n>14?4:n>8?3:2)),r=Math
 QZ.steps=o=>{
   const {host,x,cap,levels,enter={},words={}}=o,S=QZ.pieces(host),tall=()=>S.H>S.W*1.05,top_=S.at(o.head?.('')||0),made=[];let level='',run=0,on=false;
   const part=l=>{const [k,...r]=l.split('/');return[k,r.join('/')]},homes=n=>SPOTS[n]?.[tall()?0:1]||rows(n,tall());
-  S.base=goal=>{const y=goal?top_.to:top_.x;return[[0,y],[S.W,y],[S.W,S.H],[0,S.H]]};S.moves=move=>move(top_,6.5);
+  S.base=goal=>{const y=goal?top_.to:top_.x;return[[0,y],[S.W,y],[S.W,S.H],[0,S.H]]};S.moves=move=>{for(const k in glides)move(glides[k],11);return move(top_,6.5)};
   const press=p=>{if(p.el)return p.el;const e=document.createElement(p.href?'a':'button');if(p.href)e.href=p.href;else e.type='button';e.className='more_';e.textContent=p.name;host.append(e);made.push(e);return e};
   function cut(p=5,now=false){
     const [k,r]=part(level),l=levels[k](r).slice(0,24),H=homes(l.length),keep=x.hidden?[]:[{x:0,y:0,w:66,h:66},...(cap&&!cap.hidden?[{x:0,y:0,w:S.W,h:66}]:[])];for(const e of made.splice(0))e.remove();
@@ -27,8 +27,8 @@ QZ.steps=o=>{
     if(enter[k]){host.classList.toggle('gone_',!!enter[k].page);if(c&&!enter[k].page)S.ground(c);S.M={};S.list=null;enter[k](r,c);return}
     host.classList.remove('gone_');if(c)S.ground(c);cut(quick?6:5,quick);
   }
-  async function lift(c){
-    const p=S.list?.find(p=>p.key===c.key);if(!p)return;if(p.turn){p.turn();return cut(7)}
+  async function lift(c,e){
+    const p=S.list?.find(p=>p.key===c.key);if(!p)return;if(p.pick){const w=S.within(c,e),l=p.pick,n=l.words.length;l.set(w?l.at(...w):(l.i+1)%n);QZ.fx?.('pop');cut(7);return}if(p.turn){p.turn();return cut(7)}
     const my=++run;p.first?.();if(p.to!==undefined||p.href)o.on?.('·');if(p.to!==undefined||p.href)top_.to=0;await S.flood(c.key);if(my!==run)return;
     if(p.to!==undefined)go(p.to,c.key);else if(p.href)location.href=p.href;else{step('',{quick:true});p.act()}
   }
@@ -44,6 +44,13 @@ QZ.steps=o=>{
   return{S,step,go,back,again,cut,get level(){return level},part,off(){on=false;++run;host.classList.add('gone_');x.hidden=true}};
 };
 // ---- Drawings for the pieces
+// All the choices of a setting, in rows or beside each other, with a block of ink over the one that is chosen, which moves to another when that is pressed. key: whose they are; set(i): chooses another
+const glides={};
+QZ.steps.pick=(S,key,c,words,i,set,{across=false,under=''}={})=>{
+  const n=words.length,R=across?under?.64:1:1/n,z=R*.5/S.CAP,gap=R*.42,w=words.map(t=>S.wide(t)*z+gap*2),k=across?w.reduce((a,b)=>a+b,0):Math.max(...w),x=w.map((_,j)=>across?w.slice(0,j).reduce((a,b)=>a+b,0):0),u_=under&&across?Math.min(.3/S.CAP*.8,(k-gap*2)/S.wide(under)):0,g_=glides[key]??=S.at(i);if(g_.of!==words.join())S.put(g_,i);g_.of=words.join();g_.to=i;
+  const put=()=>words.forEach((t,j)=>across?S.write(t,x[j]+gap,R/2+z*S.CAP/2,z):S.write(t,gap,(j+.5)*R+z*S.CAP/2,z)),bar=()=>{const p=Math.max(0,Math.min(n-1,g_.x));if(!across)return[0,p*R,k,R];const a=Math.floor(p),b=Math.min(n-1,a+1),f=p-a;return[x[a]+(x[b]-x[a])*f,0,w[a]+(w[b]-w[a])*f,R]};
+  return{t:{k,id:key+c+words.join()+across+under,draw(g){put();if(u_)S.write(under,gap,.98,u_);const b=bar(),f=g.fillStyle;g.fillRect(...b);g.save();g.beginPath();g.rect(...b);g.clip();g.fillStyle=S.hue(c)[0];put();g.restore();g.fillStyle=f}},words,i,set,at:(u,v)=>across?Math.max(0,x.findLastIndex(a=>a<=u*k)):Math.floor(v*n)};
+};
 const letter=(S,g,c,t,a,b,z)=>{const f=g.fillStyle;g.fillStyle=S.hue(c)[0];S.write(t,a-S.wide(t)*z/2,b+z*S.CAP/2,z);g.fillStyle=f};
 QZ.steps.draw={
   one:{k:2.6,draw:g=>round(g,1.3,.5,.46)},plus:{k:2.6,draw(g){g.fillRect(1.2,.08,.2,.84);g.fillRect(.88,.4,.84,.2)}},three:{k:3.6,draw(g){[0,1,2].forEach(i=>round(g,.55+i*1.25,.5,.42))}},
@@ -51,6 +58,7 @@ QZ.steps.draw={
   go:{k:2.4,draw(g){g.beginPath();g.moveTo(.85,.04);g.lineTo(1.72,.5);g.lineTo(.85,.96);g.closePath();g.fill()}},
   // Five circles with the letters of a code, and one with a word or a number in it. S: the sheet; c: the colour of the piece
   rings:(S,l,c)=>({k:5.6,id:l+c,draw(g){for(let i=0;i<5;i++){const a=.56+i*1.12;if(l[i]){round(g,a,.5,.46);letter(S,g,c,l[i],a,.5,.46/S.CAP)}else{g.lineWidth=.085;g.beginPath();g.arc(a,.5,.41,0,7);g.stroke()}}}}),
+  crown:{k:1.5,draw(g){g.beginPath();g.moveTo(.1,.92);g.lineTo(0,.2);g.lineTo(.4,.52);g.lineTo(.75,.02);g.lineTo(1.1,.52);g.lineTo(1.5,.2);g.lineTo(1.4,.92);g.closePath();g.fill()}},
   disc:(S,t,c)=>({k:2.6,id:t+c,draw(g){round(g,1.3,.5,.48);letter(S,g,c,t,1.3,.5,Math.min(.62,.72/S.wide(t)))}})
 };
 QZ.steps.rows=(n,tall)=>SPOTS[n]?.[tall?0:1]||rows(n,tall);

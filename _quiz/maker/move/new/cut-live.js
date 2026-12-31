@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='77476258ca'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='feb3e14a8e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('77476258ca'));
+if(q===l.search)l.replace(to('feb3e14a8e'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A quiz with other people: a question with a few short choices is asked on a sheet that lies over the page's own. The page goes on underneath as it always has, and its buttons are what the pieces press
@@ -38,11 +38,11 @@ function sync(){
     A=QZ.askCut(host,{t:q.t,ground,cols,pic,opts:q.l.map((t,i)=>({t,el:q.b[i]||null})),loose:true,quick:!!f.timer,at_once:!!f.ans||!q.b.length||q.b.some(b=>b.disabled),top:0});if(!A)return none();key=k;
     if(!q.b.length)A.S.M.shut=true;
   }else if(place(host)&&moved)A.S.size(!told);
-  if(A.slide){if(f.ans&&!told){told=true;document.body.classList.add('told_');A.told(f.r?.t??String(f.ans.a||''),+f.r?.n)}return}
+  if(A.slide){if(f.ans&&!told){told=true;document.body.classList.add('told_'),setTimeout(soon,60),setTimeout(soon,420);A.told(f.r?.t??String(f.ans.a||''),+f.r?.n)}return}
   q.l.forEach((_,i)=>{const c=A.S.cells.find(c=>c.key==='o'+i);if(c)c.el=q.b[i]||null});
   const p=q.b.findIndex(b=>b.getAttribute('aria-pressed')==='true');if(p!==said&&!f.ans){if(p>=0)A.mine(p);said=p}
   if(f.ans&&!told){
-    const flat=t=>String(t??'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim(),w=q.l.findIndex(t=>flat(t)===flat(f.ans.a));if(w<0)return drop();told=true;A.S.size(false);A.win(w);document.body.classList.add('told_')
+    const flat=t=>String(t??'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim(),w=q.l.findIndex(t=>flat(t)===flat(f.ans.a));if(w<0)return drop();told=true;A.S.size(false);A.win(w);document.body.classList.add('told_'),setTimeout(soon,60),setTimeout(soon,420)
   }
 }
 // ---- Before it starts: who is in, and what can be done, each with a piece. What is hardly ever wanted is behind one of them
@@ -79,7 +79,8 @@ function put_(l,w){
   H.M={room:[{x:0,y:0,w:H.W,h:top}],lift(c){if(c.key==='more'||c.key==='less'){more=c.key==='more';last='';soon();return}if(c.el)c.el.click()}};H.scene(l.map((o,i)=>({...o,home:[homes[i][0],y+homes[i][1]*(1-y)]})),4.5,!H.cells.length);
 }
 // A question that has less room than its letters need has smaller ones
+const great=()=>{const a=root.querySelector('#stage>.q.given:not(.kind,.pick,.pic)~.ans'),b=a?.querySelector(':scope>b');if(!b)return;const k=[b.textContent,a.clientHeight,a.clientWidth].join();if(a._k===k)return;let s=1;a.style.setProperty('--a_',1);const wide=()=>b.scrollWidth>a.clientWidth-parseFloat(getComputedStyle(a).paddingLeft)*2+1;for(let i=0;i<16&&s>.34&&(a.scrollHeight>a.clientHeight+1||wide());i++){s*=.93;a.style.setProperty('--a_',s)}a._k=k};
 const fits=()=>{const h=root.querySelector('.q:not(.pick,.pic,.told,.given,.f-out) h2');if(!h||document.body.classList.contains('tv')||document.body.classList.contains('cutq_'))return;const q=h.closest('.q'),k=[h.textContent,root.clientHeight,root.clientWidth].join();if(h._k===k)return;h.style.removeProperty('font-size');const has=q.getBoundingClientRect(),c=getComputedStyle(q),room=Math.min(root.clientHeight,has.height)-parseFloat(c.paddingTop)-parseFloat(c.paddingBottom);let s=parseFloat(getComputedStyle(h).fontSize);for(let i=0;i<16&&s>18&&(h.offsetHeight>room||h.scrollWidth>h.clientWidth+1);i++){s*=.94;h.style.setProperty('font-size',s+'px','important')}h._k=k};
-let due=0,was_='';const tones=()=>{const c=getComputedStyle(document.body).getPropertyValue('--c').trim();if(c&&c!==was_){was_=c;QZ.hues(c)}},soon=()=>{cancelAnimationFrame(due);due=requestAnimationFrame(()=>{tones();sync();lobby();fits()})};
+let due=0,was_='';const tones=()=>{const c=getComputedStyle(document.body).getPropertyValue('--c').trim();if(c&&c!==was_){was_=c;QZ.hues(c)}},soon=()=>{cancelAnimationFrame(due);due=requestAnimationFrame(()=>{tones();sync();lobby();fits();great()})};
 for(const e of['root','sheet','strip'].map($))new MutationObserver(soon).observe(e,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-pressed','disabled','hidden']});addEventListener('resize',soon);new ResizeObserver(soon).observe(root);
 }

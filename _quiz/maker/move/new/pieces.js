@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='77476258ca'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='feb3e14a8e'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('77476258ca'));
+if(q===l.search)l.replace(to('feb3e14a8e'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The sheet: a place on the page is one sheet of colour, cut into pieces. How large a piece is means something, and the piece that is pressed grows. The words are drawn, in one font, as large as their piece has room for; the buttons and links themselves lie over them unseen, so that a keyboard, a screen reader and a finger find them as ever.
@@ -86,11 +86,11 @@ QZ.pieces=(host,{even=false,loose=false}={})=>{
     const foot=c.foot||0,R=M.room||[];
     if(!c.lab||fresh){const b=box(p,foot,ways(c.t??''));if(!b){c.lab??=null;return}
       const was=c.live&&c.lab;c.lab={l:b.o.l,x:was?was.x:at(b.x),y:was?was.y:at(b.y),bw:was?was.bw:at(b.bw)};const n=c.lab;n.x.to=b.x;n.y.to=b.y;n.bw.to=b.bw;n.k=b.k;n.m=b.o.m;return}
-    const n=c.lab,w=n.bw.to,h=w*n.k,q=pad()*.55,all=M.flood===c.key||M.big===c.key,on=M.at===c.key||all,fits=!R.some(r=>n.y.to+h/2+foot>r.y&&n.y.to-h/2<r.y+r.h&&n.x.to+w/2>r.x&&n.x.to-w/2<r.x+r.w)&&n.y.to+h/2<=H*half&&[[-1,-1],[1,-1],[1,1],[-1,1]].every(([a,b])=>inside(p,n.x.to+a*(w/2+q),n.y.to+b*(h/2+q)+(b>0?foot:0)));
+    const n=c.lab,w=n.bw.to,h=w*n.k,q=pad()*.55,all=M.flood===c.key||M.big===c.key,on=M.at===c.key&&!c.pick||all,fits=!R.some(r=>n.y.to+h/2+foot>r.y&&n.y.to-h/2<r.y+r.h&&n.x.to+w/2>r.x&&n.x.to-w/2<r.x+r.w)&&n.y.to+h/2<=H*half&&[[-1,-1],[1,-1],[1,1],[-1,1]].every(([a,b])=>inside(p,n.x.to+a*(w/2+q),n.y.to+b*(h/2+q)+(b>0?foot:0)));
     if(fits&&!on)return;const b=box(p,foot,[rows(n.l)]);if(!b)return;
     if(on&&!all){const s=Math.min(b.bw,(n.base??=w)*1.18);if(fits&&s<=w*1.02)return;n.bw.to=s}else{n.base=undefined;n.bw.to=b.bw}n.x.to=b.x;n.y.to=b.y;
   }
-  const share=c=>M.flood?c.key===M.flood?1:0:(M.share?M.share(c):c.size||1)*(M.at===c.key&&!M.shut?1.5:1);
+  const share=c=>M.flood?c.key===M.flood?1:0:(M.share?M.share(c):c.size||1)*(M.at===c.key&&!M.shut&&!c.pick?1.5:1);
   // Works out once how the sheet is to be cut and where every word goes. Everything then moves there together. now: it is there at once
   function plan(p=6,now=false){
     pace=calm()?40:p;const B=base(true),A=area(B),l=cells;if(!l.length||!A){S.after?.();return go()}
@@ -132,7 +132,7 @@ QZ.pieces=(host,{even=false,loose=false}={})=>{
   function draw(){
     g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);cv.seen=[];const B=base(),w=cells.map(c=>c.w.x);cells.forEach((c,i)=>{c.p=shape(cells,i,w,B)});
     S.behind?.(g);for(const c of cells)if(c.p.length>2){trace(c.p);g.fillStyle=g.strokeStyle=hue(c.c)[0];g.lineWidth=1.2;g.fill();g.stroke()}
-    for(const c of cells)if(c.p.length>2){g.save();trace(c.p);g.clip();g.fillStyle=g.strokeStyle=hue(c.c)[1];words(c.lab,c.a.x);g.restore()}
+    for(const c of cells)if(c.p.length>2&&c.p.some(a=>a[1]<H-1)){g.save();trace(c.p);g.clip();g.fillStyle=g.strokeStyle=hue(c.c)[1];words(c.lab,c.a.x);g.restore()}
     for(const c of cells)if(c.on_&&c.p.length>2)chosen(c);
     S.front?.(g);
     const f=focus&&by(focus);if(f?.p?.length>2){g.save();trace(f.p);g.clip();trace(f.p);g.lineWidth=14;g.strokeStyle='#fff';g.stroke();g.lineWidth=7;g.strokeStyle=INK;g.stroke();g.restore()}
@@ -158,7 +158,9 @@ QZ.pieces=(host,{even=false,loose=false}={})=>{
   tick.on(host);const see=new ResizeObserver(()=>size());see.observe(host);
   // The words of the pieces come in after this long, once what is over them has gone
   const hush=ms=>{for(const c of cells)if(!c.gone){const to=c.a.to;put(c.a,0);c.a.to=to;c.wait=performance.now()+(calm()?0:ms)}go()};
-  const S={scene,plan,choose,hush,cover,go,draw,size,at,put,step,write:(...a)=>write(g,...a),wide,ways,rows,box,words,by,under,g,CAP,INK,C,hue,
+  // Where in a drawing of a piece something was pressed: from 0 to 1 across and down it, or null beside it
+  const within=(c,e)=>{const n=c.lab;if(!n||!e||!e.clientX&&!e.clientY)return null;const [x,y]=spot(e),o=rows(n.l),z=n.bw.to/o.m,i=n.l.findIndex(s=>typeof s!=='string');if(i<0)return null;const h=o.m/n.l[i].k*z,u=(x-n.x.to+n.bw.to/2)/n.bw.to,v=(y-(n.y.to-n.bw.to*o.h/2)-o.at[i]*z)/h;return u<-.04||u>1.04||v<-.04||v>1.04?null:[between(u,0,.999),between(v,0,.999)]};
+  const S={scene,plan,choose,hush,within,cover,go,draw,size,at,put,step,write:(...a)=>write(g,...a),wide,ways,rows,box,words,by,under,g,CAP,INK,C,hue,
     get W(){return W},get H(){return H},get M(){return M},set M(m){M=m},get cells(){return cells},set cells(l){cells=l},get still(){return!moving},get half(){return half},set half(x){half=x},
     // One piece takes the whole sheet. Resolves when it has
     flood(k,p=6.5){M.flood=k;M.shut=true;for(const c of cells)c.a.to=0;plan(p);return new Promise(r=>setTimeout(r,calm()?80:560))},

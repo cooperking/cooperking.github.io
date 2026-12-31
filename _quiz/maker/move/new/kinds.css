@@ -27,7 +27,7 @@ body:not(.tv) #tray{background:var(--ink);color:#fff}
 :is(#sheet,#solo) .y-in:not(.y-tv) .y-opts .y-b:nth-child(5n+4),:is(#sheet,#solo) .y-in:not(.y-tv) .y-forks li:nth-child(even) .y-b:nth-child(2),:is(#sheet,#solo) .y-in:not(.y-tv) .y-bins>:nth-child(4) .y-bin,:is(#sheet,#solo) .y-in:not(.y-tv) .y-tray .y-chip:nth-child(5n+4){background:var(--p4);color:var(--q4)}
 :is(#sheet,#solo) .y-in:not(.y-tv) .y-opts .y-b:nth-child(5n+5),:is(#sheet,#solo) .y-in:not(.y-tv) .y-tray .y-chip:nth-child(5n+5){background:var(--p5);color:var(--q5)}
 /* The tick of what has been chosen */
-:is(#sheet,#solo) .y-in:not(.y-tv) .y-sq{display:none}:is(#sheet,#solo) .y-in:not(.y-tv) :is(.y-opts,.y-kwall,.y-forks) .y-b{position:relative}
+:is(#sheet,#solo) .y-in:not(.y-tv) .y-sq{display:none}:is(#sheet,#solo) .y-in:not(.y-tv) :is(.y-opts,.y-kwall,.y-forks) .y-b:not(.over_){position:relative}
 :is(#sheet,#solo) .y-in:not(.y-tv) :is(.y-opts,.y-kwall,.y-forks) .y-b .y-kt{display:none}
 :is(#sheet,#solo) .y-in:not(.y-tv) :is(.y-opts,.y-kwall,.y-forks) .y-b[aria-pressed=true]::after{content:"";flex:none;margin-left:auto;width:26px;height:26px;background:var(--sun,#ffcb1f) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26"><path d="M7 13.500l4 4 8-8.500" fill="none" stroke="%2317122b" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/26px no-repeat;border-radius:50%}
 :is(#sheet,#solo) .y-in:not(.y-tv) .y-kwall .y-b[aria-pressed=true]::after{content:none}
@@ -139,3 +139,9 @@ body:not(.tv) :is(.y-bars,.y-lies) li:has(.f-ha){padding-right:74px!important}
 :is(#sheet,#solo) .y-in:not(.y-tv) .y-lift p{display:none}
 @media(max-width:700px) and (max-height:600px){:is(#sheet,#solo) .y-in:not(.y-tv) .y-sort li{min-height:40px}:is(#sheet,#solo) .y-in:not(.y-tv) .y-lift .y-b{min-height:44px!important}:is(#sheet,#solo) .y-in:not(.y-tv) .y-end{padding-block:2px!important}}
 @media(min-width:760px){#hall>p{max-width:48vw}}
+/* The answer to what was typed: the question small at the top, the answer as large as there is room for */
+body:not(.tv) #root #stage:has(>.q.given:not(.kind,.pick,.pic)){display:flex;flex-direction:column}body:not(.tv) #root #stage>.q.given:not(.kind,.pick,.pic){flex:0 0 auto;height:auto;min-height:0;padding:max(16px,2.6vh) var(--in_) 0;display:block}body:not(.tv) #root #stage>.q.given:not(.kind,.pick,.pic) h2{font:800 clamp(20px,5.6vw,34px)/1.1 var(--title)!important;text-align:left;width:auto!important;margin:0;max-width:none}
+body:not(.tv) #root #stage>.q.given:not(.kind,.pick,.pic)~.ans{flex:1 1 auto;display:flex!important;flex-direction:column;justify-content:center;align-items:flex-start;gap:10px;padding:14px var(--in_)}body:not(.tv) #root #stage>.q.given:not(.kind,.pick,.pic)~.ans b{font:800 calc(clamp(46px,min(15vw,15vh),170px)*var(--a_,1))/1 var(--title)!important;letter-spacing:-.02em;color:inherit;overflow-wrap:break-word;max-width:100%;text-align:left}body:not(.tv) #root #stage>.q.given:not(.kind,.pick,.pic)~.ans>span:not(.got){font:500 19px/1.3 var(--ui)!important;color:inherit;text-align:left}
+body:not(.tv) #root .ans :is(.got,.gots,.got u){text-align:left!important}body.told_:not(.tv) #root #stage>.ans{padding:10px var(--in_) 2px}
+.s-play.cut_ .y-in :is(.y-opts,.y-forks,.y-bins){clip-path:none!important}.s-play.cut_ .y-in .y-b.over_{min-height:0!important;padding:0!important}
+#show.sheet_show{position:fixed;inset:0;z-index:9;overflow:hidden;background:#17122b;cursor:default}#show.sheet_show .s-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
