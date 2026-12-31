@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='448b625308'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='4db14bfc0f'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('448b625308'));
+if(q===l.search)l.replace(to('4db14bfc0f'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Short made sounds. QZ.fx(name) plays one of: tick, open, in, right, wrong, buzz, drum, tada, pop, swap, gong, chord. in takes a name, and each name has its own note
@@ -13,9 +13,9 @@ let ctx=null,out=null,touched=false,off=false;const last={};
 try{off=localStorage.getItem(KEY)==='off'}catch{}
 // Everything goes through one filter, a small dry room and one limiter, so that no sound is sharp or sudden
 function graph(c){
-  const f=c.createBiquadFilter(),lim=c.createDynamicsCompressor(),o=c.createGain(),room=c.createConvolver(),wet=c.createGain(),n=Math.round(c.sampleRate*.42),b=c.createBuffer(2,n,c.sampleRate);
+  const f=c.createBiquadFilter(),lim=c.createDynamicsCompressor(),o=c.createGain(),last=c.createGain(),room=c.createConvolver(),wet=c.createGain(),n=Math.round(c.sampleRate*.42),b=c.createBuffer(2,n,c.sampleRate);
   for(let k=0;k<2;k++){const d=b.getChannelData(k);let y=0;for(let i=0;i<n;i++){const t=i/n;y+=(Math.random()*2-1-y)*.34;d[i]=y*(1-t)**3.4}}
-  f.type='lowpass';f.frequency.value=5200;f.Q.value=.2;o.gain.value=.8;wet.gain.value=.16;lim.threshold.value=-14;lim.ratio.value=4;lim.attack.value=.004;lim.release.value=.16;room.buffer=b;o.connect(f);f.connect(lim);f.connect(room);room.connect(wet);wet.connect(lim);lim.connect(c.destination);return o;
+  f.type='lowpass';f.frequency.value=5200;f.Q.value=.2;o.gain.value=1.5;wet.gain.value=.16;lim.threshold.value=-16;lim.ratio.value=14;lim.attack.value=.004;lim.release.value=.16;room.buffer=b;o.connect(f);f.connect(lim);f.connect(room);room.connect(wet);wet.connect(lim);lim.connect(last);last.gain.value=.8;last.connect(c.destination);return o;
 }
 function context(){
   if(ctx)return ctx;const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;
@@ -34,11 +34,11 @@ const bar=(f,at=0,len=.5,v=.3)=>{const t=ctx.currentTime+.01+at;tone(f,t,len,v);
 let hiss=null;
 function air(at,len,v,from,to){
   if(!hiss){hiss=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-  const t=ctx.currentTime+.01+at,s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),n=24,c=new Float32Array(n+1);for(let i=0;i<=n;i++)c[i]=v*Math.sin(Math.PI*(i/n)**.7)**2;
-  s.buffer=hiss;s.loop=true;f.type='bandpass';f.Q.value=.7;f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+len);g.gain.setValueAtTime(0,t);g.gain.setValueCurveAtTime(c,t,len);s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random()*.5);s.stop(t+len+.02);
+  const t=ctx.currentTime+.01+at,s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+  s.buffer=hiss;s.loop=true;f.type='bandpass';f.Q.value=.7;f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+len);g.gain.setValueAtTime(0,t);for(let i=1;i<=12;i++)g.gain.linearRampToValueAtTime(v*Math.sin(Math.PI*(i/12)**.7)**2,t+len*i/12);s.connect(f);f.connect(g);g.connect(out);s.start(t);s.stop(t+len+.02);
 }
 // Something heavy put down on felt
-const down=(at,v,f=62)=>{const t=ctx.currentTime+.01+at,o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(f*1.9,t);o.frequency.exponentialRampToValueAtTime(f,t+.07);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.setTargetAtTime(0,t+.01,.075);o.connect(g);g.connect(out);o.start(t);o.stop(t+.6);air(at,.03,v*.25,420,240)};
+const down=(at,v,f=62)=>{const t=ctx.currentTime+.01+at,o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(f*1.9,t);o.frequency.exponentialRampToValueAtTime(f,t+.07);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.setTargetAtTime(0,t+.01,.075);o.connect(g);g.connect(out);o.start(t);o.stop(t+.6);tone(f*2.9,t,.16,v*.4,.003);air(at,.03,v*.4,700,320)};
 // One open chord for the whole evening: every note goes with every other
 const D3=146.83,A3=220,D4=293.66,E4=329.63,Fs4=369.99,A4=440,B4=493.88,D5=587.33,E5=659.25,Fs5=739.99,A5=880;
 // The notes that people's answers have
