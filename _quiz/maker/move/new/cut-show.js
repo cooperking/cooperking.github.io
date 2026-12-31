@@ -1,12 +1,12 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='dd3915a1a6'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='e5f5d1ba74'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('dd3915a1a6'));
+if(q===l.search)l.replace(to('e5f5d1ba74'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
-// The opening and the winner, on the sheet, in place of the curtain (show.js): the same words at the same times by the same clock
+// The winner of a small game, on the sheet. A quiz with a quizmaster keeps the shows of show.js and shows.js, with their own music and lettering
 {
 const I=window.quizIntro,start=I.start,stop=I.stop,above=I.above,HUES=['sun','azure','coral','mint','violet','rose'],{PRE,END,SHORT,lead}=QZ.opening,WIN=9.6,FIN=20.8;
 let run=null;
@@ -15,7 +15,7 @@ const end=()=>{if(!run)return;clearTimeout(run.t);run.dead=true;run.S.end();run.
 I.stop=()=>{end();stop()};
 I.above=(n,people)=>{if(!run)return above(n,people);const k=n+innerWidth+'x'+innerHeight;if(run.foot===k)return;run.foot=k;run.el.style.bottom=n+'px'};
 I.start=(cfg,from,win)=>{
-  if(QZ.pieces.plain())return start(cfg,from,win);
+  if(!win||!cfg.brief||QZ.pieces.plain()){end();return start(cfg,from,win)}
   I.stop();const el=document.createElement('div');el.id='show';el.className='sheet_show';document.body.append(el);const S=QZ.pieces(el,{loose:true}),D=QZ.steps.draw,me=run={el,S,t:0,dead:false};S.M={shut:true};
   const tell=document.createElement('p');tell.className='s-sr';tell.setAttribute('role','status');el.append(tell);
   const tall=()=>S.H>S.W*1.05,cut=(l,said='',p=4)=>{const h=QZ.steps.rows(l.length,tall());S.scene(l.map((o,i)=>({size:1,...o,home:o.home||h[i]})),p,!S.cells.length);if(said)tell.textContent=said};
