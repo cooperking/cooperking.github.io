@@ -1,18 +1,18 @@
 {
- "date": "2026-12-31",
- "day": "Thursday 31 December",
- "slug": "31-12-2026",
- "track": "4QVdu4NSri0nezLXOGJsHF",
- "title": "Small Town Talk",
- "artist": "Bobby Charles",
- "cover": "https://sotd-playlists.cooperking.workers.dev/sp/c/ab67616d00001e02cbeec6ef6e18fdd3ab44ae2a.jpg",
- "card": "https://cooperking.github.io/songs/31-12-2026/card.jpg",
+ "date": "2027-01-01",
+ "day": "Friday 1 January",
+ "slug": "01-01-2027",
+ "track": "2BDsm3N3VBm1QoufiWlmcy",
+ "title": "i can see my house from here",
+ "artist": "The Glands",
+ "cover": "https://sotd-playlists.cooperking.workers.dev/sp/c/ab67616d00001e02d6d1ea18647abf538d0ea68d.jpg",
+ "card": "https://cooperking.github.io/songs/01-01-2027/card.jpg",
  "url": "https://cooperking.github.io/songs/?do=today",
- "ground": "#ec13c1",
+ "ground": "#0c1445",
  "glow": [
-  "#ff3399",
-  "#dd33ff",
-  "#ff3366",
-  "#aa33ff"
+  "#0094de",
+  "#8833ff",
+  "#f700f7",
+  "#009aa8"
  ]
 }
