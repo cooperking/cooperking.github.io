@@ -2,17 +2,24 @@
 
 A way into a job you have to do. Say what it is, or ask for a few options, and it becomes something you can handle.
 
-Each job is a thing you can handle, and what you do to it decides what comes out: something true about the job that's easy to miss, and something to try because of it that can't be known until it's tried. There are seven ways in:
+Each job is a thing you can handle, and what you do to it decides what comes out: something true about the job that's easy to miss, and something to try because of it that can't be known until it's tried. There are ten ways in:
 
-| Do this to it | Way | The job |
+| Do this to it | Way | What comes out |
 |---|---|---|
-| draw a line through it | cut | is really two things |
-| push an edge over | fold | has two ends that meet, or something else does the waiting |
-| pull it | tear | has a part that can go |
-| tap it | many | is lots of small ones |
-| throw it, or pinch it smaller | up | from far above |
-| hold it, or spread two fingers | down | from very close |
-| leave it alone | bring | with somebody or something else walking in |
+| draw a line through it | cut | two halves, and a choice of one |
+| pull it | tear | the job with something left out |
+| push an edge over | fold | two parts of it next to each other |
+| tap it four times | many | four things to find out, and a choice of one |
+| hold it, or spread two fingers | down | something that only shows close up |
+| throw it, or pinch it smaller | up | what it's part of |
+| turn a circle on it | turn | the back of it, or the end first |
+| shake it | shake | something that's come loose |
+| drop one of the drawings at the side on it | blend | a question to ask about it |
+| leave it alone | bring | somebody else looking at it |
+
+"Show me how" on the first page goes through all ten, with a hand that does each one first.
+
+What comes out is a fact about that kind of job or a question about the job itself. Only the Playful mood pretends.
 
 Return does one of them for anybody on a keyboard. Serious has no characters, so it shows the looks straight away. Poking the character while a job's under way gets a different way to do it, and anything found can be kept: it comes back the next time the job's opened, and goes to Claude when Claude looks.
 
@@ -69,10 +76,11 @@ The back arrow, or the browser's own back, returns to the page before, up to 40 
 - `index.html`, `style.css`, `app.js`: the app
 - `jobs.js`: the jobs it knows: steps, questions, characters' lines
 - `looks.js`: ways of looking at each kind of job
+- `mix.js`: the facts, questions and reactions behind the ten ways
 - `things.js`: the drawings, the crowd, the things that can be brought in, ready answers
 - `emoji.js`: words and the emoji that shows them, made from [emojibase-data](https://github.com/milesj/emojibase) 18.0.0 (MIT)
 - `nlp.js`: [compromise](https://github.com/spencermountain/compromise) 14.22.1 (MIT), which reads what people type
-- `voice.js`: the recorded lines, made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) 82M v1.0 (Apache 2.0, `licences/kokoro.txt`). A line that changes in the code needs recording again, and until then is shown without sound
+- `voice.js`, `voice2.js`, `voice3.js`: the same recorded lines in three voices, made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) 82M v1.0 (Apache 2.0, `licences/kokoro.txt`). A line that changes in the code needs recording again, and until then is shown without sound
 - `archivo.woff2`: [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font Licence 1.1)
 - `jost-700.woff2`: [Jost](https://github.com/indestructible-type/Jost) (SIL Open Font Licence 1.1), for the name
 - `icons/`: the logo, drawn like Grifflix's and Griffquiz's: an outlined Jost Bold letter over a short bar
