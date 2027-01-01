@@ -1,6 +1,6 @@
 # Griffling
 
-A way into a job you have to do. It opens on a crowd of things with eyes. Poke one, and its job becomes something you can handle.
+A way into a job you have to do. Say what it is, or ask for a few options, and it becomes something you can handle.
 
 Seven things to do to a page, each a different angle on the same job:
 
@@ -14,7 +14,7 @@ Seven things to do to a page, each a different angle on the same job:
 | Multiply | the same step six ways |
 | Look closely | the first thing your hand touches |
 
-It runs entirely in the browser, without AI, and works offline once opened. What people type is kept in their own browser. The one way out is the Claude button, which opens a Claude chat with the job filled in. It's hidden until someone arrives on a link with a job in it, or opens the app once with `#claude` on the end. `#noclaude` hides it again.
+It runs in the browser, without AI, and works offline once opened. What people type is kept in their own browser unless they sign in or press Claude.
 
 ## Opening it with a job
 
@@ -24,11 +24,11 @@ It runs entirely in the browser, without AI, and works offline once opened. What
 
 ## Characters for new things
 
-A job that's typed in gets its own character. Its main thing is matched to an emoji on the device, flattened to ink, white and one colour, outlined, and given eyes. It's made on the page where the job is typed, and changes with the words. Any object, shape or colour can be used instead, and drawn on, and it can be given its own line and voice. Characters murmur in voices made by the app itself, each with its own size, tune and mouth, when sound is on or when they're tapped. Each word appears in the bubble as it's murmured.
+A job that's typed in gets its own character. Its main thing is matched to an emoji on the device, flattened to ink, white and one colour, outlined, and given eyes. It's made on the page where the job is typed, and changes with the words. Any object, shape or colour can be used instead, and drawn on, and it can be given its own line and voice. Characters speak their lines aloud when sound is on or when they're tapped, and each word appears as it is said. The lines are recordings of one small voice (`voice.js`, fetched the first time it's needed), played a little higher or lower for each character. A line somebody writes themselves is read by the device instead.
 
 ## The way in
 
-A job opens by saying the first bit is hard. There is one breath, then three tiny moves, one at a time, each of which can be made smaller. Then it offers the smallest real step. A job started today opens at its steps instead. "I'd rather not say" does the same without naming the job.
+The first page has one box to say or type the job in. Speak uses the browser's own speech recognition, which may send the sound to the browser's maker. A ready-made job lands in the same box, to be changed; `Change the steps` rewrites the steps of any job. A job opens by saying the first bit is hard, and breathing: four seconds in, six out, for as long as it's wanted. Then three tiny moves, each of which can be made smaller, down to just breathing. Then the smallest real step. A job started today opens at its steps instead. "I'd rather not say" does the same without naming the job.
 
 ## Angles
 
@@ -36,7 +36,13 @@ The steps come three at a time. Cut, Bring in, Fold, Tear, Multiply, Close up an
 
 ## Mood
 
-A disc with eight moods round it: Funny, Silly, Lively, Brisk, Serious, Calm, Quiet, Wry. Each has its own colours, way of talking, size of step and oddness; they're listed in `MOODS`. Brisk, Serious and Calm have no characters: words alone, one colour, straight lines. Where the disc is left is kept in `griffmood`.
+The middle of the disc is where it starts. Round it are Playful, Curious, Restless, Serious, Fed up and Tired. Each has its own colours, shapes, way of talking, size of step and oddness, listed in `MOODS`. Serious has no characters. Where the disc is left is kept in `griffmoods`.
+
+## Signing in, and Claude
+
+Nothing needs an account. Signing in, with a code sent by email, keeps jobs, ideas and today's ticks the same on every device. The service is the Cloudflare Worker in `_griffling/worker`, put in place by `.github/workflows/griffling.yml`; its emails are counted with Griffquiz's. A job somebody would rather not name is never sent.
+
+Connecting Claude gives a private address to add to Claude as a custom connector. With it Claude can list the jobs and put steps in, using that person's own Claude account. `#open=ID` opens a job.
 
 ## Doing it
 
@@ -57,6 +63,7 @@ The back arrow, or the browser's own back, returns to the page before, up to 40 
 - `things.js`: the drawings, the crowd, the things that can be brought in, ready answers
 - `emoji.js`: words and the emoji that shows them, made from [emojibase-data](https://github.com/milesj/emojibase) 18.0.0 (MIT)
 - `nlp.js`: [compromise](https://github.com/spencermountain/compromise) 14.22.1 (MIT), which reads what people type
+- `voice.js`: the recorded lines, made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) 82M v1.0 (Apache 2.0, `licences/kokoro.txt`). A line that changes in the code needs recording again, and until then is shown without sound
 - `archivo.woff2`: [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font Licence 1.1)
 - `jost-700.woff2`: [Jost](https://github.com/indestructible-type/Jost) (SIL Open Font Licence 1.1), for the name
 - `icons/`: the logo, drawn like Grifflix's and Griffquiz's: an outlined Jost Bold letter over a short bar
