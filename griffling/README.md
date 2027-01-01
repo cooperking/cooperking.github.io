@@ -59,7 +59,7 @@ The middle of the disc is where it starts. Round it are Playful, Curious, Restle
 
 Nothing needs an account. Signing in, with a code sent by email, keeps jobs, ideas and today's ticks the same on every device. The service is the Cloudflare Worker in `_griffling/worker`, put in place by `.github/workflows/griffling.yml`; its emails are counted with Griffquiz's. A job somebody would rather not name is never sent.
 
-Connecting Claude gives a private address to add to Claude as a custom connector. With it Claude can list the jobs and put steps in, using that person's own Claude account. `#open=ID` opens a job. Once it's connected, a job somebody has put in themselves asks for Claude before anything else, with room to say which way it should go. Ready-made jobs never ask: "New direction" is there when somebody wants to change one.
+Connecting Claude gives a private address to add to Claude as a custom connector. With it Claude can list the jobs and put steps in, using that person's own Claude account. `#open=ID` opens a job. Once it's connected, a job somebody has put in themselves asks for Claude before anything else, with room to say which way it should go. Ready-made jobs never ask: "New direction" is there when somebody wants to change one. The copy that runs inside Claude as an artifact asks by itself while the breathing goes on, and keeps the same jobs through the connector's `sync` tool. The mood that's been picked goes with every request (`MOODFOR`). What makes good steps is `BRIEF`, in `app.js` and in the Worker: keep the two the same.
 
 ## Doing it
 
