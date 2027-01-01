@@ -471,6 +471,14 @@ export default {
       const job = await startFactsJob(env, at);
       if (env.MEDIA) await env.MEDIA.put('diag/pub321.json', JSON.stringify({ at, job, s: signed[t].s.length }, null, 1), { httpMetadata: { contentType: 'application/json' } });
     })().catch(async e => { await env.SOTD.delete('pub321').catch(() => {}); console.log('pub321: ' + (e && e.message)); }));
+    ctx.waitUntil((async () => {   // once: i can see my house from here (1 Jan 2027) given the video John chose, its files fetched from it
+      if (await env.SOTD.get('glandsVid1')) return;
+      await env.SOTD.put('glandsVid1', String(Date.now()));
+      const t = '2BDsm3N3VBm1QoufiWlmcy', picks = (await env.SOTD.get('videoPicks', 'json')) || {};
+      picks[t] = { v: 'HMsjOIfL9b8', at: new Date().toISOString() }; await env.SOTD.put('videoPicks', JSON.stringify(picks));
+      await johnRefetch(env, t, 'HMsjOIfL9b8');
+      await startFactsJob(env, null);
+    })().catch(e => console.log('glandsVid: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
       await env.SOTD.put('diagCollab4', String(Date.now()));
