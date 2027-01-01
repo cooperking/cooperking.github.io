@@ -4675,6 +4675,25 @@
 "job":"Song moods and genres",
 "at":"2026-12-31T17:41:26+00:00"
 }
+},
+"2BDsm3N3VBm1QoufiWlmcy":{
+"v":1,
+"n":326,
+"title":"i can see my house from here",
+"artist":"The Glands",
+"album":"The Glands",
+"artists":[
+"5UNQivDQuLD7eRjJ0Qg7lp"
+],
+"song":null,
+"albumPage":null,
+"checked":"2027-01-01",
+"run":{
+"id":53160237778,
+"n":1401,
+"job":"Song moods and genres",
+"at":"2027-01-01T15:52:39+00:00"
+}
 }
 },
 "artists":{
@@ -19994,6 +20013,58 @@
 "ended":true,
 "url":"https://musicbrainz.org/artist/c886358c-ea7b-4d82-babd-c5bb5e887313"
 }
+},
+"5UNQivDQuLD7eRjJ0Qg7lp":{
+"name":"The Glands",
+"qid":"Q7736689",
+"found":"wikidata",
+"wiki":"The Glands",
+"checked":"2027-01-01",
+"mb":{
+"mbid":"a90f2c40-85db-4f30-8b15-5b452a21d513",
+"name":"The Glands",
+"type":"Group",
+"country":"United States",
+"beginArea":"Athens",
+"end":"2016",
+"ended":true,
+"members":[
+{
+"name":"Craig McQuiston",
+"from":null,
+"to":null,
+"ended":false,
+"roles":[]
+},
+{
+"name":"Joe Rowe",
+"from":null,
+"to":null,
+"ended":false,
+"roles":[
+"original"
+]
+},
+{
+"name":"Ross Shapiro",
+"from":null,
+"to":null,
+"ended":false,
+"roles":[
+"original",
+"principal"
+]
+},
+{
+"name":"Doug Stanley",
+"from":null,
+"to":null,
+"ended":false,
+"roles":[]
+}
+],
+"url":"https://musicbrainz.org/artist/a90f2c40-85db-4f30-8b15-5b452a21d513"
+}
 }
 },
 "pages":{
@@ -23026,6 +23097,12 @@
 "url":"https://en.wikipedia.org/wiki/Bobby_Charles_%28album%29",
 "rev":1369015384,
 "text":"Bobby Charles is the debut album by the American singer-songwriter Bobby Charles. Released in 1972 on Bearsville Records, the album was produced by Charles with John Simon and Rick Danko.\n\n== History ==\nCharles' musical career started in the 1950s as a songwriter, notably writing \"See You Later Alligator\" for Billy Haley & His Comets and \"Walking to New Orleans\", released by Fats Domino. Charles later moved from Nashville, Tennessee to Woodstock, New York, where he fell in with the local music circle which then involved The Band. Charles recorded his debut album in Bearsville Studios, a studio belonging Albert Grossman.\nThe album features a number of guest stars. As well as co-producing the album and co-writing the track \"Small Town Talk\", Danko performs on the record alongside fellow Band members Garth Hudson, Richard Manuel, and Levon Helm; however, it is thought that The Band's guitarist Robbie Robertson may have contributed to the recording, as he was also present at the sessions. Ben Keith and Dr. John are also credited on the album, but the lack of definitive song credits makes it difficult to determine how the musicians contributed to each track."
+},
+"The Glands":{
+"title":"The Glands",
+"url":"https://en.wikipedia.org/wiki/The_Glands",
+"rev":1285366801,
+"text":"The Glands were an American indie rock band from Athens, Georgia, United States. Their first CD, Double Thriller, was self-released in 1996 and reissued on Bar/None Records in 1998. Their self-titled album was first released in August 2000 on Capricorn Records and reissued on Velocette Records in August 2001. Their third and final studio album Double Coda was released on New West Records in November 2018.\n\n== Overview ==\nThe Glands' unique sounds recalled a variety of influences, including the Kinks, the Who, and The Rolling Stones. The song \"Livin' Was Easy\" was featured in the DVD Let America Laugh by comedian David Cross. The band reunited for a brief east coast tour in late 2011, playing several dates with Yo La Tengo.\nRoss Shapiro, singer, guitarist, and founding member of The Glands, died in March 2016 aged 53 of lung cancer."
 }
 },
 "about":"What the song facts are written from. pages: English Wikipedia articles, CC BY-SA 4.0, trimmed (each with its address and revision). artists[].mb: MusicBrainz (CC0). Made by _sotd/about.py."
