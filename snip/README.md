@@ -1,0 +1,28 @@
+# Snip (working name)
+
+A way into a job you have to do. It opens on a crowd of things with eyes. Poke one, and its job becomes something you can handle.
+
+Seven things to do to a page, each a different angle on the same job:
+
+| Action | Angle |
+|---|---|
+| Cut | the job in parts |
+| Bring something in | the job plus a dog, £20, a wet Sunday |
+| Fold | two steps that were apart now touch |
+| Look from above | the whole job as a map, then as part of a week |
+| Tear | one scrap of it |
+| Multiply | the same step six ways |
+| Look closely | the first thing your hand touches |
+
+It runs entirely in the browser, without AI, and works offline once opened. What people type is kept in their own browser and sent nowhere.
+
+## Files
+
+- `index.html`, `style.css`, `app.js`: the app
+- `jobs.js`: the jobs it knows: steps, questions, characters' lines
+- `things.js`: the drawings, the crowd, the things that can be brought in, ready answers
+- `nlp.js`: [compromise](https://github.com/spencermountain/compromise) 14.22.1 (MIT), which reads what people type
+- `archivo.woff2`: [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font Licence 1.1)
+- `sw.js`: keeps a copy for offline use. Change `CACHE` whenever any other file changes
+
+To run it locally: `python3 -m http.server` in this folder.
