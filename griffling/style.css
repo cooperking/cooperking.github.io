@@ -285,7 +285,7 @@ button.body{padding:0;background:none;touch-action:manipulation}.hello .body,.s-
 .softly{margin:0;font-weight:800;font-size:clamp(19px,5vw,30px);line-height:1.2;max-width:20em}#inout{transition:opacity .38s;font-size:clamp(38px,10.5vw,80px)}#inout.fade{opacity:0}.breath .chips{justify-content:center}
 .rest_{background:var(--ink);color:#fff;font-weight:800;font-size:17px;min-height:52px;text-decoration:underline;text-underline-offset:4px;flex:none}
 .plain .anon .body:nth-child(n){display:none!important}
-.s-plunge .lead{background:none;color:inherit;padding:0}.s-plunge .lead .pal .body{width:clamp(112px,31vw,230px);height:clamp(112px,31vw,230px)}.s-plunge .lead .pal .bub::before{border-right-color:var(--ink)}.rest_{padding:0 20px;text-align:left}
+:is(.s-plunge,.s-ask) .lead{background:none;color:inherit;padding:0}:is(.s-plunge,.s-ask) .lead .pal .body{width:clamp(112px,31vw,230px);height:clamp(112px,31vw,230px)}:is(.s-plunge,.s-ask) .lead .pal .bub::before{border-right-color:var(--ink)}.rest_{padding:0 20px;text-align:left}
 /* clearing out */
 .clearing button{position:relative}.clearing button::after{content:"";position:absolute;right:5px;top:46%;width:25px;height:25px;background:linear-gradient(45deg,transparent 43%,#fff 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,#fff 43% 57%,transparent 57%),var(--ink);z-index:2}.clearing .fall{z-index:4;transition:none}
 #undo{bottom:calc(96px + env(safe-area-inset-bottom))!important;text-decoration:none;box-shadow:0 0 0 3px #fff}.danger{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
@@ -322,3 +322,6 @@ body:has(.first) #undo,body:has(.yours) #undo{bottom:auto!important;top:calc(58p
 .crowdpage .crowd:has(button:nth-child(13)){grid-auto-rows:minmax(128px,auto);overflow-y:auto}
 .tell textarea{overflow:hidden}
 .yours h1.huge{padding-top:14px}.heres.on{background:var(--acc)}
+.chips a{display:inline-flex;align-items:center;background:var(--ink);color:#fff;font-weight:800;font-size:clamp(18px,2.2vw,24px);line-height:1.1;padding:13px 17px;min-height:54px;text-decoration:none;box-sizing:border-box}
+.pal .bub p{overflow-wrap:break-word}
+.under{display:flex;flex-wrap:wrap;gap:0 10px;background:var(--ink);flex:none}.under:empty{display:none}

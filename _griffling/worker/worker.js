@@ -57,12 +57,13 @@ export class Person extends DurableObject {
   // The address for Claude: a new one replaces the one before
   async claude(token, on) { const s = this.ctx.storage; if (!await this.known(token)) return null; if (!on) { await s.delete('claude'); return {}; } const key = secret(); await s.put('claude', await sha(key)); return { key }; }
   async isClaude(key) { const h = await this.ctx.storage.get('claude'); return !!h && h === await sha(key); }
+  async pageSync(key, since, items) { if (!await this.isClaude(key)) return null; if (items.length) { if (await this.busy()) return { error: 'busy' }; await this.put(items); } return this.since(since); }
   async jobs(key) { if (!await this.isClaude(key)) return null; return [...await this.ctx.storage.list({ prefix: 'i:job:' })].filter(([, x]) => x.v !== undefined).map(([, x]) => { try { return JSON.parse(x.v); } catch { return null; } }).filter(Boolean); }
   async extras(key) { if (!await this.isClaude(key)) return null; const s = this.ctx.storage, got = async k => { try { return JSON.parse((await s.get('i:' + k))?.v); } catch { return null; } }; return { now: await got('now'), done: await got('done'), ideas: [...await s.list({ prefix: 'i:idea:' })].map(([, x]) => { try { return JSON.parse(x.v); } catch { return null; } }).filter(Boolean) }; }
   async write(key, job) {
     if (!await this.isClaude(key)) return null; if (await this.busy()) return { error: 'Too many changes this hour. Try again later.' };
     const plain = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), old = (await this.jobs(key)).find(j => plain(j.t || '') === plain(job.t));
-    const j = { ...(old || { id: 'm' + Date.now().toString(36) + 'c', no: 0 }), t: old?.t || job.t, at: Date.now(), steps: job.steps, mine: 1, by: 'claude' };
+    const j = { ...(old || { id: 'm' + Date.now().toString(36) + 'c', no: 0 }), t: old?.t || job.t, at: Date.now(), steps: job.steps, angle: job.angle || undefined, by: 'claude' }; delete j.mine;
     await this.put([{ k: 'job:' + j.id, v: JSON.stringify(j) }]); return { id: j.id, had: !!old };
   }
 }
@@ -75,11 +76,15 @@ async function mail(env, to, code) {
   return !why;
 }
 
+// What makes good steps. The app has the same words (BRIEF in griffling/app.js)
+const BRIEF = "These steps are for somebody who finds the job hard to start. They are a way into it: not a recipe, a method, a checklist of advice or a set of tips.\n\nWrite four to seven, in the order they would be done, that carry somebody from doing nothing to the job being finished or properly under way. Read from top to bottom they must make sense as one piece.\n- The first takes under two minutes and needs nothing bought, decided or looked up.\n- Use only what you have been told. Where the job leaves something open (which one, which kind, who for), never pick for them or assume the usual: make choosing it a step, with a quick way to choose.\n- If the job has instructions of its own, such as a recipe, a manual or a form's notes, opening them is a step, and the details stay there. Give no quantities, temperatures or technique.\n- Every step moves this job on. No experiments, trivia or checks for their own sake.\n- The interest is in how a step is done: in two or three of them, a way of doing it that makes this particular job less dull. Keep the rest plain.\n- No step could be moved to a different job unchanged.\n\nFor \"Paint the fence\": Look at it from the kitchen and choose the panel you see most (1). Find the old tin and see whether it still pours (3). Move whatever is leaning on that one panel (5). Brush the loose bits off it with something you don't mind ruining (5). Paint that panel, starting with the part nobody can reach (20). Stand back at the kitchen window and decide whether the next one can wait (1).";
 // ---- What Claude can do, as a connector (MCP over HTTP, one answer to each request)
 const TOOLS = [
   { name: 'list_jobs', title: 'List jobs', description: 'The person’s own jobs in Griffling, with each job’s steps, which steps are done today, the ideas they saved and the job open now. Griffling helps somebody into a job they have to do by showing it from different angles.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: false } },
-  { name: 'set_steps', title: 'Put steps in Griffling', description: 'Puts a job and its steps in Griffling, where they appear on the person’s devices. A job with the same name has its steps replaced; any other is added. Good steps are small, physical and particular to this job, each a different way in rather than a plan in order; the first should take under two minutes. Plain words, no cheerleading, no telling off.', inputSchema: { type: 'object', properties: { job: { type: 'string', description: 'The job in the person’s own words, for example "Clean the kitchen"' }, steps: { type: 'array', minItems: 1, maxItems: MOST.steps, items: { type: 'object', properties: { do: { type: 'string', description: 'A verb and its object, 2 to 6 words: "Find the meter"' }, how: { type: 'string', description: 'How or when, 2 to 8 words, carrying on the sentence: "before you open the website"' }, minutes: { type: 'integer', minimum: 1, maximum: 400 } }, required: ['do'] } } }, required: ['job', 'steps'] }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } }
+  { name: 'set_steps', title: 'Put steps in Griffling', description: 'Puts a job and its steps in Griffling, where they appear on the person’s devices. A job with the same name has its steps replaced; any other is added. What makes good steps:\n\n' + BRIEF + '\n\nPlain British English. No cheerleading, no telling off, and nothing about avoiding or struggling.', inputSchema: { type: 'object', properties: { job: { type: 'string', description: 'The job in the person’s own words, for example "Clean the kitchen"' }, angle: { type: 'string', description: 'One sentence, under 24 words, that the job’s character says: the thing about this particular job the person is least likely to have noticed, which makes it smaller or more interesting. Nothing assumed.' }, steps: { type: 'array', minItems: 1, maxItems: MOST.steps, items: { type: 'object', properties: { do: { type: 'string', description: 'A verb and its object, 2 to 6 words: "Find the meter"' }, how: { type: 'string', description: 'How or when, 2 to 10 words, carrying on the same sentence: "before you open the website"' }, minutes: { type: 'integer', minimum: 1, maximum: 400 } }, required: ['do'] } } }, required: ['job', 'steps'] }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } },
+  { name: 'sync', title: 'Keep Griffling’s own page up to date', description: 'For Griffling’s own page inside Claude, which keeps its jobs the same as the website’s with it. Never needed in a conversation: use list_jobs and set_steps.', inputSchema: { type: 'object', properties: { since: { type: 'number' }, items: { type: 'array', items: { type: 'object', properties: { k: { type: 'string' }, v: { type: 'string' } }, required: ['k'] } } } }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } }
 ];
+const allowed = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x.k === 'string' && /^(job:|idea:|done$|now$)[\w-]{0,40}$/.test(x.k) && (x.v === undefined || typeof x.v === 'string' && x.v.length <= MOST.size)).slice(0, 200);
 async function tool(p, key, name, a) {
   if (name === 'list_jobs') {
     const [l, x] = [await p.jobs(key), await p.extras(key)]; if (!l) return null;
@@ -88,17 +93,18 @@ async function tool(p, key, name, a) {
   if (name === 'set_steps') {
     const t = line(a?.job, 300), steps = (Array.isArray(a?.steps) ? a.steps : []).slice(0, MOST.steps).map(s => ({ a: line(s?.do, 90), b: line(s?.how, 110), m: Math.max(1, Math.min(400, Math.round(Number(s?.minutes)) || 10)) })).filter(s => s.a);
     if (!t || !steps.length) return { error: 'It needs a job and at least one step.' };
-    const r = await p.write(key, { t, steps }); if (!r || r.error) return r; return { ok: true, [r.had ? 'changed' : 'added']: t, steps: steps.length, open: SITE + '/griffling/#open=' + r.id };
+    const r = await p.write(key, { t, steps, angle: line(a?.angle, 220) }); if (!r || r.error) return r; return { ok: true, [r.had ? 'changed' : 'added']: t, steps: steps.length, open: SITE + '/griffling/#open=' + r.id };
   }
+  if (name === 'sync') return p.pageSync(key, Number(a?.since) || 0, allowed(a?.items));
   return { error: 'There is no tool with that name.' };
 }
 async function mcp(req, env, id, key) {
   const head = { 'content-type': 'application/json', 'cache-control': 'no-store' }, p = person(env, id); if (!p || !await p.isClaude(key)) return new Response('Not found', { status: 404 });
   if (req.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } });
-  let b; try { b = JSON.parse((await req.text()).slice(0, 100000)); } catch { return new Response(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'That isn’t JSON' } }), { status: 400, headers: head }); }
+  let b; try { b = JSON.parse((await req.text()).slice(0, MOST.all)); } catch { return new Response(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'That isn’t JSON' } }), { status: 400, headers: head }); }
   const one = async m => {
     if (!m || typeof m !== 'object' || m.id === undefined || m.id === null) return null; const ok = result => ({ jsonrpc: '2.0', id: m.id, result }), no = (code, message) => ({ jsonrpc: '2.0', id: m.id, error: { code, message } });
-    if (m.method === 'initialize') return ok({ protocolVersion: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params?.protocolVersion) ? m.params.protocolVersion : '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'griffling', title: 'Griffling', version: '1' }, instructions: 'Griffling makes a daunting job doable and a boring one interesting. Before writing steps, look at the job for the angle the person is least likely to have noticed. Never nag, praise or diagnose.' });
+    if (m.method === 'initialize') return ok({ protocolVersion: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params?.protocolVersion) ? m.params.protocolVersion : '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'griffling', title: 'Griffling', version: '1' }, instructions: 'Griffling makes a daunting job doable and a boring one interesting. Steps for it follow what set_steps says about good steps. Never nag, praise or diagnose.' });
     if (m.method === 'ping') return ok({}); if (m.method === 'tools/list') return ok({ tools: TOOLS });
     if (m.method === 'tools/call') { const r = await tool(p, key, m.params?.name, m.params?.arguments); if (!r) return no(-32001, 'This address no longer works'); return ok({ content: [{ type: 'text', text: JSON.stringify(r) }], ...(r.error ? { isError: true } : {}) }); }
     return no(-32601, 'Not something this does');
@@ -122,7 +128,7 @@ export default {
       const r = await p.enter(email, line(b.code, 12).replace(/\D/g, '')); return r.token ? json({ token: id.toString() + '.' + r.token }) : json(r, 403);
     }
     const t = /^Bearer ([0-9a-f]{64})\.([0-9a-f]{48})$/.exec(req.headers.get('authorization') || ''), p = t && person(env, t[1]); if (!p) return json({ error: 'out' }, 401);
-    if (u.pathname === '/sync') { const items = (Array.isArray(b.items) ? b.items : []).filter(x => x && typeof x.k === 'string' && /^(job:|idea:|done$|now$)[\w-]{0,40}$/.test(x.k) && (x.v === undefined || typeof x.v === 'string' && x.v.length <= MOST.size)).slice(0, 200), r = await p.sync(t[2], Number(b.since) || 0, items); return r ? json(r, r.error ? 429 : 200) : json({ error: 'out' }, 401); }
+    if (u.pathname === '/sync') { const items = allowed(b.items), r = await p.sync(t[2], Number(b.since) || 0, items); return r ? json(r, r.error ? 429 : 200) : json({ error: 'out' }, 401); }
     if (u.pathname === '/leave') return await p.leave(t[2], b.all === true) ? json({ ok: true }) : json({ error: 'out' }, 401);
     if (u.pathname === '/claude') { const r = await p.claude(t[2], b.on !== false); return r ? json(r.key ? { url: `${u.origin}/claude/${t[1]}.${r.key}` } : { ok: true }) : json({ error: 'out' }, 401); }
     return json({ error: 'no' }, 404);
