@@ -16643,8 +16643,7 @@ def war_peace_dub_once(g):
             log('War and Peace: %d of Criterion’s 4 parts in; the dubbed copy kept till all are' % len(parts))
             return
         roots = [os.path.realpath(l) for v in g.jf.call('GET', '/Library/VirtualFolders') or [] if (v.get('CollectionType') or '') == 'movies' for l in v.get('Locations') or []]
-        gone, freed, kept = [], 0, []
-        import shutil
+        gone, freed, kept, tried = [], 0, [], []
         for r in roots:
             try:
                 names = os.listdir(r)
@@ -16657,28 +16656,52 @@ def war_peace_dub_once(g):
                     continue
                 vids = [unicodedata.normalize('NFC', f) for f in os.listdir(d_) if f.lower().endswith(('.mp4', '.mkv', '.m4v', '.mov', '.avi')) and not f.startswith('.')]
                 if len(vids) > 1 or any(f != nn + os.path.splitext(f)[1] for f in vids):   # (only the piece itself in its folder)
-                    kept.append(n)
+                    kept.append('%s (other films in it)' % nn[len(WAR_PEACE_DUB):])
                     continue
-                for dp, _, fs in os.walk(d_):
-                    for f in fs:
-                        try:
-                            freed += os.path.getsize(os.path.join(dp, f))
-                        except OSError:
-                            pass
-                shutil.rmtree(d_, ignore_errors=True)
+                tried.append(d_)
+                # (file by file, each tried three times and why it wouldn't go said: on 1 Jan 2027 a whole-folder delete took the films
+                # but left each folder's .srt, with no reason given)
+                why = ''
+                for try_ in range(3):
+                    for dp, ds, fs in os.walk(d_, topdown=False):
+                        for f in fs:
+                            fp = os.path.join(dp, f)
+                            try:
+                                sz = os.path.getsize(fp)
+                                os.remove(fp)
+                                freed += sz
+                            except FileNotFoundError:   # (a "._" companion gone with its file)
+                                pass
+                            except OSError as e:
+                                why = '%s: %s' % (unicodedata.normalize('NFC', f), e.strerror or e)
+                        for x in ds:
+                            try:
+                                os.rmdir(os.path.join(dp, x))
+                            except OSError:
+                                pass
+                    try:
+                        os.rmdir(d_)
+                    except FileNotFoundError:
+                        pass
+                    except OSError as e:
+                        why = why or 'its folder: %s' % (e.strerror or e)
+                    if not os.path.exists(d_):
+                        break
+                    time.sleep(30)
                 if not os.path.exists(d_):
                     gone.append(n)
                 else:
-                    kept.append(n)
-        if gone:
+                    left = [unicodedata.normalize('NFC', f) for f in os.listdir(d_)]
+                    kept.append('%s (%s left%s)' % (nn[len(WAR_PEACE_DUB):], ', '.join(left) or 'nothing', ('; ' + why) if why else ''))
+        if tried:   # (the media server told even of a folder left with a subtitle in it: its film is gone)
             try:
-                g.jf.call('POST', '/Library/Media/Updated', {'Updates': [{'Path': os.path.join(r, n), 'UpdateType': 'Deleted'} for r in roots for n in gone]})
+                g.jf.call('POST', '/Library/Media/Updated', {'Updates': [{'Path': d_, 'UpdateType': 'Deleted'} for d_ in tried]})
             except Exception:
                 pass
             g.forget()
             g.publish_soon = time.time() + 180
         log('War and Peace: the English-dubbed copy deleted for good, as John asked: %s (%.1f GB freed)%s' % (
-            ', '.join(unicodedata.normalize('NFC', n)[len(WAR_PEACE_DUB):] for n in gone) or 'none left', freed / 1e9, ('; kept, with other files in: %s' % ', '.join(kept)) if kept else ''))
+            ', '.join(unicodedata.normalize('NFC', n)[len(WAR_PEACE_DUB):] for n in gone) or 'no folder', freed / 1e9, ('; not yet, tried again at the next start: %s' % ', '.join(kept)) if kept else ''))
         if not kept:
             open(mk, 'w').write(time.strftime('%Y-%m-%d %H:%M'))
     except Exception as e:
