@@ -16617,6 +16617,74 @@ def war_peace_parts_once(g):
         log('War and Peace: %s' % str(e)[:200])
 
 
+WAR_PEACE_DUB = 'War and Peace (Война и мир) (HD) Part '   # (the English-dubbed copy in five pieces, 17 Dec 2026)
+
+
+def war_peace_dub_once(g):
+    """Once, when Criterion's four parts of War and Peace are all in: the English-dubbed copy, in five pieces, deleted for good (John, 1 Jan
+    2027, "Yes, remove the dubbed War and Peace"). Each piece's own folder, straight inside the films folder; tried again at each start
+    till the four parts are in."""
+    mk = os.path.expanduser('~/Grifflix/war-and-peace-dub.done')
+    if os.path.exists(mk):
+        return
+    time.sleep(260)
+    try:
+        lid = (g.st.get('libraries') or {}).get('movies')
+        if not lid:
+            return
+        its = (g.jf.call('GET', '/Users/%s/Items' % g.uid, query={'ParentId': lid, 'Recursive': 'true', 'IncludeItemTypes': 'Movie', 'Fields': 'Path,ProviderIds',
+                                                                'SearchTerm': 'War and Peace'}, timeout=120) or {}).get('Items') or []
+        parts = {}
+        for x in its:
+            t_ = str((x.get('ProviderIds') or {}).get('Tmdb') or '')
+            if any(t_ == w_[0] for w_ in WAR_PEACE) and os.path.basename(os.path.dirname(x.get('Path') or '')).startswith('War and Peace, Part ') and os.path.isfile(x.get('Path') or ''):
+                parts[t_] = x
+        if len(parts) < len(WAR_PEACE):
+            log('War and Peace: %d of Criterion’s 4 parts in; the dubbed copy kept till all are' % len(parts))
+            return
+        roots = [os.path.realpath(l) for v in g.jf.call('GET', '/Library/VirtualFolders') or [] if (v.get('CollectionType') or '') == 'movies' for l in v.get('Locations') or []]
+        gone, freed, kept = [], 0, []
+        import shutil
+        for r in roots:
+            try:
+                names = os.listdir(r)
+            except OSError:
+                continue
+            for n in sorted(names):
+                d_ = os.path.join(r, n)
+                nn = unicodedata.normalize('NFC', n)   # (the drive may keep the Russian letters decomposed)
+                if not nn.startswith(WAR_PEACE_DUB) or not os.path.isdir(d_) or os.path.islink(d_):
+                    continue
+                vids = [unicodedata.normalize('NFC', f) for f in os.listdir(d_) if f.lower().endswith(('.mp4', '.mkv', '.m4v', '.mov', '.avi')) and not f.startswith('.')]
+                if len(vids) > 1 or any(f != nn + os.path.splitext(f)[1] for f in vids):   # (only the piece itself in its folder)
+                    kept.append(n)
+                    continue
+                for dp, _, fs in os.walk(d_):
+                    for f in fs:
+                        try:
+                            freed += os.path.getsize(os.path.join(dp, f))
+                        except OSError:
+                            pass
+                shutil.rmtree(d_, ignore_errors=True)
+                if not os.path.exists(d_):
+                    gone.append(n)
+                else:
+                    kept.append(n)
+        if gone:
+            try:
+                g.jf.call('POST', '/Library/Media/Updated', {'Updates': [{'Path': os.path.join(r, n), 'UpdateType': 'Deleted'} for r in roots for n in gone]})
+            except Exception:
+                pass
+            g.forget()
+            g.publish_soon = time.time() + 180
+        log('War and Peace: the English-dubbed copy deleted for good, as John asked: %s (%.1f GB freed)%s' % (
+            ', '.join(unicodedata.normalize('NFC', n)[len(WAR_PEACE_DUB):] for n in gone) or 'none left', freed / 1e9, ('; kept, with other files in: %s' % ', '.join(kept)) if kept else ''))
+        if not kept:
+            open(mk, 'w').write(time.strftime('%Y-%m-%d %H:%M'))
+    except Exception as e:
+        log('War and Peace (the dubbed copy): %s' % str(e)[:200])
+
+
 def lang_check_now(folders=()):
     """A film come in whose soundtracks are none of them in its own language (TMDB's original language), on the admin page's Went wrong, to
     get a copy in its own language: Digger's Spanish Blu-ray, Spanish sound only, came in for an English film and nothing said so (John, 31 Dec
@@ -19457,6 +19525,7 @@ def serve():
             log('Criterion release: %s' % str(e)[:200])
     threading.Thread(target=films_on_release_once, daemon=True).start()
     threading.Thread(target=war_peace_parts_once, args=(g,), daemon=True).start()
+    threading.Thread(target=war_peace_dub_once, args=(g,), daemon=True).start()
 
     def misericordia_fix():   # (once: Emma Dante's Misericordia (2023), TMDB's Mercy, in its folder "Misericordia (2023)", had been taken for
         # Criterion's Misericordia (Alain Guiraudie, 2024) by its name and a year out: given Criterion's cover, put in The Criterion Collection,
