@@ -45,7 +45,7 @@ The first page has one box to say or type the job in. Speak uses the browser's o
 
 ## What the steps are
 
-`kindOf` and `FITS` in `app.js` decide what a job is from how it's put, and `KINDS` holds the steps for each, in order. Anything they don't know goes by the jobs in `jobs.js`, or gets steps that suit any job. Several jobs typed together become a choice of which to do first. A death, an illness or a break-up (`TENDER`) has no characters, whatever the mood.
+`kindOf` and `FITS` in `app.js` decide what a job is from how it's put, and `KINDS` holds the steps for each, in order. Anything they don't know goes by the jobs in `jobs.js`, or gets steps that suit any job. Several jobs typed together become a choice of which to do first. The mood is always the one that's been picked, whatever the job.
 
 ## Looks
 
