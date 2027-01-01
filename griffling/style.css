@@ -282,3 +282,8 @@ button.body{padding:0;background:none;touch-action:manipulation}.hello .body,.s-
 .rest_{background:var(--ink);color:#fff;font-weight:800;font-size:17px;min-height:52px;text-decoration:underline;text-underline-offset:4px;flex:none}
 .plain .anon .body:nth-child(n){display:none!important}.plain .breath{justify-content:flex-end}
 .s-plunge .lead{background:none;color:inherit;padding:0}.s-plunge .lead .pal .body{width:clamp(112px,31vw,230px);height:clamp(112px,31vw,230px)}.s-plunge .lead .pal .bub::before{border-right-color:var(--ink)}.rest_{padding:0 20px;text-align:left}.plain .breath .bub{align-self:flex-start}
+/* clearing out */
+.clearing button{position:relative}.clearing button::after{content:"";position:absolute;right:5px;top:46%;width:25px;height:25px;background:linear-gradient(45deg,transparent 43%,#fff 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,#fff 43% 57%,transparent 57%),var(--ink);z-index:2}.clearing .fall{z-index:4;transition:none}
+#undo{bottom:calc(96px + env(safe-area-inset-bottom))!important;text-decoration:none;box-shadow:0 0 0 3px #fff}.danger{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
+.crowdpage>.rest_{margin-bottom:calc(84px + env(safe-area-inset-bottom));padding:14px 20px}.crowdpage:has(.rest_) .crowd{padding-bottom:0;flex:0 0 auto}
+.plain .clearing button::after{top:calc(50% - 13px);right:12px}

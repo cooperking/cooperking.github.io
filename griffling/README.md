@@ -42,6 +42,10 @@ A disc with eight moods round it: Funny, Silly, Lively, Brisk, Serious, Calm, Qu
 
 Picking a step starts it: one page with the step, a clock that counts down and then up, and the character. Stop asks once, then stops. The clock follows along at the top of every other page, and leads back. It's kept in `griffrun`. On the other pages the same strip shows the job, and leads to all of its steps.
 
+## Throwing things away
+
+Any job can be binned from its own page or with Bin things on the first page, which also clears everything. A job takes its ideas and progress with it. Ready-made jobs are hidden, in `griffhidden`, and can be brought back. Whatever goes can be put back until the button disappears. The mood and sound settings stay.
+
 ## Going back and saving ideas
 
 The back arrow, or the browser's own back, returns to the page before, up to 40 pages. The bookmark saves the page on screen as an idea. Saved ideas are grouped by job, can be reworded, and open the page they came from.
