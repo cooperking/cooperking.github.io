@@ -44,7 +44,7 @@ Picking a step starts it: one page with the step, a clock that counts down and t
 
 ## Throwing things away
 
-Any job can be binned from its own page or with Bin things on the first page, which also clears everything. A job takes its ideas and progress with it. Ready-made jobs are hidden, in `griffhidden`, and can be brought back. Whatever goes can be put back until the button disappears. The mood and sound settings stay.
+Any job can be binned from its own page or with Bin things on the page of your own jobs, which also clears everything. A job takes its ideas and progress with it. Ready-made jobs can't be binned. Whatever goes can be put back until the button disappears. The mood and sound settings stay.
 
 ## Going back and saving ideas
 
