@@ -8598,47 +8598,20 @@
 },
 "2BDsm3N3VBm1QoufiWlmcy":{
 "n":326,
+"from":"John",
+"id":"HMsjOIfL9b8",
 "checked":"2027-01-01",
-"from":"YouTube search",
-"sv":4,
-"alts":[
-{
+"before":{
 "id":"XRZ5d71GngU",
 "title":"I Can See My House From Here",
 "channel":"The Glands - Topic",
-"score":103
+"from":"YouTube search"
 },
-{
-"id":"HBCQUrXMBDI",
-"title":"i can see my house from here",
-"channel":"The Glands - Topic",
-"score":103
-},
-{
-"id":"X06rJ-ArljI",
-"title":"The Glands \"I Can See My House From Here\" 8/1/11 Georgia Theatre",
-"channel":"Deadly Shelter",
-"score":65
-},
-{
-"id":"HMsjOIfL9b8",
 "title":"The Glands - \"i can see my house from here\" [Audio Only]",
 "channel":"New West Records",
-"score":65
-}
-],
-"id":"XRZ5d71GngU",
-"title":"I Can See My House From Here",
-"channel":"The Glands - Topic",
-"kind":"audio",
-"score":103,
-"why":[
-"title",
-"artist",
-"official channel"
-],
 "embed":true,
-"secs":250
+"kind":"other",
+"secs":251
 }
 }
 }
