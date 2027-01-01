@@ -1,5 +1,5 @@
 /* what sort of thing each kind of job is: h done with hands, d done at a desk, p done with people, o done out of the house */
-const SORT={h:'kitchen bathroom clothes clearout garden cook clean dishes oven fridge paint decorate little bake car pack mend hoover cards sheets',d:'gentle fix reply admin write trip learn buy stop newjob revise practise language vague read money decide cv pay sheet sell event any',p:'breakup talk callorg booking person sorry tell toast call',o:'send shift run gym funeral'};
+const SORT={h:'wardrobe repairs kitchen bathroom clothes clearout garden cook clean dishes oven fridge paint decorate little bake car pack mend hoover cards sheets',d:'will switch subs papers taxreturn inbox pension essay gentle fix reply admin write trip learn buy stop newjob revise practise language vague read money decide cv pay sheet sell event any',p:'friend dentist doctor breakup talk callorg booking person sorry tell toast call',o:'send shift run gym funeral exercise parcel'};
 /* things to blend a job with: [picture, name, what the job is now, something to try, sorts, minutes] */
 const BLEND=[
 ['🎥','a film camera','It’s a nature documentary, and you’re the animal.','Narrate the next five minutes in a whisper','hdo',5],
