@@ -248,3 +248,22 @@ button.body{padding:0;background:none;touch-action:manipulation}.hello .body,.s-
 .makebar{display:block;min-height:0;padding:30px 8px calc(8px + env(safe-area-inset-bottom))}.dots{display:flex;justify-content:space-between;max-width:560px;margin:0 auto}.foot .dots button{flex:1;min-width:0;min-height:50px;display:grid;place-items:center;padding:0}.dots .dot i{box-shadow:0 0 0 2px #fff}.dots .dot[aria-pressed=true] i{box-shadow:0 0 0 3px var(--ink),0 0 0 6px #fff}.dots svg{width:34px;height:34px}.dots path{fill:#fff}#peep{cursor:grab}
 .naming .bub .do,.naming label.do{font-size:16px}.naming textarea{display:block;width:100%;border:0;background:none;color:inherit;resize:none;font:900 clamp(23px,6vw,40px)/1.06 Archivo,Arial,sans-serif;padding:4px 0;user-select:text;-webkit-user-select:text}.naming #mkjob{border-bottom:5px solid currentColor;max-width:24ch}.naming #mkjob::placeholder{color:inherit;opacity:.4}.naming .say{gap:12px}.naming .body{max-height:32vh}.naming .bub{margin-bottom:8px}
 @media(max-width:430px){.penbar{padding-left:4px!important;padding-right:4px!important}.penbar button{font-size:16px;padding:0 9px}}
+/* home */
+.what{margin:0;padding:2px 20px 12px;font-weight:800;font-size:19px;line-height:1.15;display:block}.in>.what+.page0{min-height:0}
+.crowd{grid-template-columns:repeat(3,1fr)}.crowd button:nth-child(n){display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;padding:9px 7px 9px;min-height:0;overflow:hidden}.crowd button:nth-last-child(-n+3){padding-bottom:30px!important}.crowd button:nth-last-child(-n+2){padding-bottom:36px!important}.jobname{font-weight:900;font-size:clamp(14px,4.1vw,24px);line-height:1.02;text-align:center;letter-spacing:-.01em;overflow-wrap:anywhere}
+.crowd .body:nth-child(n),.crowd .own .body{flex:1 1 0;min-height:0;width:100%;margin:0!important;display:flex;justify-content:center;align-items:center}.crowd .body>span:nth-child(n),.crowd .own .body>span{width:auto;height:100%;max-width:100%;aspect-ratio:1}
+.crowd .tag:nth-child(n),.crowd .own .tag:nth-child(n),.crowd button:nth-last-child(-n+4) .tag{position:relative;left:auto;right:auto;bottom:auto;background:#fff;color:var(--ink);font-size:13px;line-height:1.05;padding:5px 7px 6px;margin-top:7px;max-width:100%}.crowd .own .tag::before{border-bottom-color:#fff}
+/* the job as it is now */
+.lead{background:var(--ink);color:#fff;padding:10px 16px 12px}.lead .pal{gap:22px}.lead .pal .body{width:84px;height:84px}.lead .pal .bub p{font-size:clamp(16px,2.2vw,24px)}.lead .pal .bub{padding:10px 13px 12px}.s-one .lead{background:none;color:inherit;padding:0}.s-one .lead .pal .body{width:clamp(112px,31vw,230px);height:clamp(112px,31vw,230px)}
+.lead .pal .bub::before{border-right-color:#fff}.s-one .lead .pal .bub::before{border-right-color:var(--ink)}
+.row.isdone .h span,.map .isdone{text-decoration:line-through;text-decoration-thickness:3px}.row.isdone,.map .isdone{opacity:.45}.rows{background:var(--ink)}
+.heres{display:flex;position:relative;z-index:2;flex:none;background:var(--ink)}.here.edit{width:auto;flex:none;text-decoration:underline;text-underline-offset:4px}
+.tray p{margin:0;padding:4px 12px;font-weight:800;font-size:18px;line-height:1.2}.tray button{color:#fff}
+.oks{display:flex;gap:10px}#mood .ok.q{background:none;color:#fff;box-shadow:inset 0 0 0 3px #fff}
+.chips{row-gap:13px}.naming textarea{overflow:hidden}
+.plain .lead{padding:14px 20px 16px;background:var(--ink)}.plain .s-one .lead{background:none;padding:0}.plain .pal .bub p{font-size:20px}.plain .crowd{grid-template-columns:1fr 1fr}.plain .crowd .tag:nth-child(n){display:none}.plain .crowd button:nth-child(n){align-items:flex-start;justify-content:center;padding:6px 16px!important}.plain .jobname{text-align:left;font-size:clamp(17px,4.9vw,26px)}
+.crowdpage{height:auto!important;min-height:100dvh}.crowd{grid-auto-rows:minmax(158px,auto)!important;flex:1 0 auto}.crowd button:nth-child(n),.crowd button:nth-last-child(-n+4){padding:10px 8px 12px!important}.crowd .body:nth-child(n){flex:0 0 72px;height:72px}.crowdpage .penbar{position:sticky;bottom:0}
+.plain .crowd{grid-auto-rows:minmax(62px,auto)!important}.plain .crowd button:nth-child(n),.plain .crowd button:nth-last-child(-n+4){padding:8px 16px!important}
+.heres .here{flex:1 1 0;min-width:0}.heres .here.edit{flex:none;width:auto}
+.crowdpage .penbar{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:5}.crowdpage .crowd{padding-bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink)}
+.plain .lead .pal .bub{padding:0}

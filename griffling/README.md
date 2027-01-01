@@ -26,6 +26,10 @@ It runs entirely in the browser, without AI, and works offline once opened. What
 
 A job that's typed in gets its own character. Its main thing is matched to an emoji on the device, flattened to ink, white and one colour, outlined, and given eyes. Any of them can be changed, and new ones made, with Make a character: shapes, colours, drawing, eyes that can be dragged, a line to say, a voice and a job. Characters speak with the device's own English voices, each with its own pitch and speed, when sound is on or when they're tapped. Voices that send text to a server aren't used; without a local voice they babble. With sound on, each word appears in the bubble as it's said.
 
+## Angles
+
+A job opens as a list of steps. Cut, Bring in, Fold, Tear, Multiply, Close up and From above each change the job into something else that can be started. Four of them are offered, each can be used once, and when they are gone only the job is left. The clock starts when it is asked to, or not at all. Finished steps are crossed out for the day, in `griffdone`.
+
 ## Mood
 
 A disc with eight moods round it: Funny, Silly, Lively, Brisk, Serious, Calm, Quiet, Wry. Each has its own colours, way of talking, size of step and oddness; they're listed in `MOODS`. Brisk, Serious and Calm have no characters: words alone, one colour, straight lines. Where the disc is left is kept in `griffmood`.
