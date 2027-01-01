@@ -713,7 +713,7 @@ const useClaude=on=>{withClaude=on;try{on?localStorage.setItem('griffclaude','1'
 /* taking a job to a Claude chat, and bringing steps back in a link */
 function claudeText(){if(acct&&acct.claude)return `Use the Griffling connector. The job is open in Griffling now: ${S.text.slice(0,2000)}
 
-Use list_jobs to see it and read good_looks there. Then use set_steps to put your looks at it in Griffling, in its looks field, with plain steps as well. Don’t assume anything the job leaves open. Then tell me your favourite look in one sentence. No need to repeat the rest here.`;const at=location.origin+location.pathname,e=document.querySelector('#app .scene h1,#app .scene .odd');return `I'm stuck on a job in Griffling. Use the griffling skill if you have it.
+Use list_jobs to see it and read good_looks there. Then use set_steps to put your looks at it in Griffling, in its looks field, with plain steps as well. Don’t assume anything the job leaves open. Then reply with only this, and the link that set_steps gives you: “It’s in Griffling.” Don’t describe or pick out any of it here.`;const at=location.origin+location.pathname,e=document.querySelector('#app .scene h1,#app .scene .odd');return `I'm stuck on a job in Griffling. Use the griffling skill if you have it.
 
 The job: ${S.text.slice(0,4000)}
 On screen now: ${e?e.textContent:''}${jobIdeas().length?'\nIdeas I saved: '+jobIdeas().slice(-6).map(i=>i.t.replace(/\n/g,'; ')).join(' / '):''}${S.said.length?'\nWhat I said: '+S.said.slice(-6).join(' / '):''}
