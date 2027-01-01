@@ -1095,6 +1095,11 @@ def run(check=False):
     os.write(fd, ('%d %d pause' % (os.getpid(), int(os.path.getmtime(os.path.abspath(__file__))))).encode())   # (its number, which version it is, and that it holds its own downloads for John's Pause)
     os.close(fd)
     try:
+        if not check:
+            try:
+                darjeeling_tidy()
+            except Exception as e:
+                log('The Darjeeling Limited’s Extras: %s' % str(e)[:200])
         _run(check)
     finally:
         try:
@@ -1532,6 +1537,71 @@ def picture_end(f):
         return None
     t = [int(l.split('=', 1)[1]) for l in out.splitlines() if l.startswith('out_time_us=') and l.split('=', 1)[1].strip().isdigit()]
     return max(t) / 1e6 if t else None
+
+
+def same_here(dest):
+    """Whether an extra or an episode is here already as another kind of file: converted, an .mp4 where the download has an .mkv. Without
+    this, the 20 extras of The Darjeeling Limited, here since 3 Dec 2026 as .mp4s, were set to come in again with its new copy (1 Jan 2027)."""
+    d_, n_ = os.path.split(dest)
+    s_ = os.path.splitext(n_)[0].casefold()
+    try:
+        return any(os.path.splitext(x)[0].casefold() == s_ and x.lower().endswith(VIDEO) and not x.startswith('._') for x in os.listdir(d_))
+    except OSError:
+        return False
+
+
+def darjeeling_tidy():
+    """The Darjeeling Limited's Extras, tidied (John, 1 Jan 2027): its old download's film, 1.6 GB of 3.9 and unreadable, deleted, as John
+    said ("Yes"); and each extra that came in a second time with the new copy (set to come in before same_here, above), one copy kept: the
+    one here before, unless it stops partway and the new one doesn't. Till 3 Jan, at the start of each fetch, then done."""
+    d_ = '/Volumes/G-Drive/Grifflix/Movies/The Darjeeling Limited (2007)/Extras'
+    mk_ = os.path.join(HOME, 'darjeeling-tidy.done')
+    if os.path.exists(mk_) or not os.path.isdir(d_):
+        return
+    bad_ = os.path.join(d_, 'The Darjeeling Limited (2007) (1080p BluRay x265 Silence).mkv')
+    try:
+        if os.path.getsize(bad_) == 1615124608:
+            os.remove(bad_)
+            log('The Darjeeling Limited: its old download’s unreadable film (1.6 GB) deleted from its Extras, as John said')
+    except OSError:
+        pass
+    try:   # (the converter at one of its extras now: looked at next time)
+        cn_ = json.load(open(os.path.join(HOME, 'convert-now.json')))
+        if 'Darjeeling' in str(cn_.get('name') or '') and str(cn_.get('state') or '') not in ('', 'idle', 'done'):
+            return
+    except (OSError, ValueError, AttributeError):
+        pass
+    by_ = {}
+    for x in os.listdir(d_):
+        if x.lower().endswith(VIDEO) and not x.startswith('._'):
+            by_.setdefault(os.path.splitext(x)[0].casefold(), []).append(os.path.join(d_, x))
+    gone_ = []
+    for k_, fs_ in by_.items():
+        if len(fs_) < 2:
+            continue
+        fs_.sort(key=os.path.getmtime)   # (the one here before first)
+        old_, new_ = fs_[0], fs_[-1]
+        if time.time() - os.path.getmtime(new_) < 600:   # (just come: looked at next time)
+            continue
+        drop_ = new_
+        if whole(old_)[0] is False and whole(new_)[0] is not False:
+            drop_ = old_
+        try:
+            os.remove(drop_)
+            gone_.append('%s (%s)' % (os.path.basename(drop_), 'the one here before, cut off' if drop_ == old_ else 'the second copy'))
+        except OSError as e:
+            log('The Darjeeling Limited: %s couldn’t be deleted (%s)' % (os.path.basename(drop_), e))
+    if gone_:
+        log('The Darjeeling Limited: extras that came in twice, one copy kept: deleted %s' % ', '.join(gone_))
+        try:
+            jf('POST', '/Library/Refresh')
+        except Exception:
+            pass
+    if time.time() > 1798934400:   # (3 Jan 2027: the new copy long in; done)
+        try:
+            open(mk_, 'w').write(str(int(time.time())))
+        except OSError:
+            pass
 
 
 def whole(f, rt=0):
@@ -2457,7 +2527,7 @@ def _run(check):
                     other_title = re.sub(r'\s*\(\d{4}\)$', '', title).casefold() != re.sub(r'\s*\(\d{4}\)$', '', os.path.basename(d0_)).casefold()
                     dest_dir, title = d0_, os.path.basename(d0_)
             replace = rl_here = None
-            if (os.path.exists(dest) if series or xf is not None else os.path.isdir(dest_dir) and any(n.lower().endswith(VIDEO) for n in os.listdir(dest_dir))):
+            if ((os.path.exists(dest) or same_here(dest)) if series or xf is not None else os.path.isdir(dest_dir) and any(n.lower().endswith(VIDEO) for n in os.listdir(dest_dir))):
                 # (a film already here: shown on the admin page beside the one here, to replace it with this or ignore it; a series' episode or an
                 # extra already here is left, as before)
                 # (a film on the Replace tab: a copy that looks clearly better fetched in its place by itself, the one here to Grifflix Originals,
