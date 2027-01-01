@@ -16690,20 +16690,22 @@ def war_peace_dub_once(g):
                                 os.rmdir(os.path.join(dp, x))
                             except OSError:
                                 pass
-                    try:
-                        os.rmdir(d_)
-                    except FileNotFoundError:
-                        pass
-                    except OSError as e:
-                        if not lost:   # (not empty: the file it can't find still in it)
-                            why = why or 'its folder: %s' % (e.strerror or e)
+                    for form in (None, 'NFC', 'NFD'):   # (the folder too by both forms of its name: on 1 Jan 2027 the five were emptied but stayed)
+                        try:
+                            os.rmdir(d_ if form is None else os.path.join(r, unicodedata.normalize(form, n)))
+                            break
+                        except FileNotFoundError:
+                            pass
+                        except OSError as e:
+                            if not lost:   # (not empty: the file it can't find still in it)
+                                why = why or 'its folder: %s' % (e.strerror or e)
                     if not os.path.exists(d_) or (lost and not why):   # (a name the drive can't find: no use trying again)
                         break
                     time.sleep(30)
                 if not os.path.exists(d_):
                     gone.append(n)
-                elif lost and not why and all(f in lost or f.startswith('._') for f in os.listdir(d_)):
-                    stuck.append(nn[len(WAR_PEACE_DUB):])
+                elif (lost and not why and all(f in lost or f.startswith('._') for f in os.listdir(d_))) or not [f for f in os.listdir(d_) if not f.startswith('._')]:
+                    stuck.append(nn[len(WAR_PEACE_DUB):])   # (an empty folder, or one with only a file it can't find: left, not tried at every start)
                 else:
                     left = [unicodedata.normalize('NFC', f) for f in os.listdir(d_)]
                     kept.append('%s (%s left%s)' % (nn[len(WAR_PEACE_DUB):], ', '.join(left) or 'nothing', ('; ' + why) if why else ''))
@@ -16716,8 +16718,8 @@ def war_peace_dub_once(g):
             g.publish_soon = time.time() + 180
         log('War and Peace: the English-dubbed copy deleted for good, as John asked: %s (%.1f GB freed)%s' % (
             ', '.join(unicodedata.normalize('NFC', n)[len(WAR_PEACE_DUB):] for n in gone) or 'no folder', freed / 1e9, ('; not yet, tried again at the next start: %s' % ', '.join(kept)) if kept else '') + (
-            '; left, with just a subtitle file the drive can’t find by its own name (its Russian letters stored decomposed; not shown in Grifflix, '
-            'no film in it): %s' % ', '.join(stuck) if stuck else ''))
+            '; left, empty or with just a subtitle file the drive can’t find by its own name (its Russian letters stored decomposed; not shown in '
+            'Grifflix, no film in it): %s' % ', '.join(stuck) if stuck else ''))
         if not kept:
             open(mk, 'w').write(time.strftime('%Y-%m-%d %H:%M'))
     except Exception as e:
