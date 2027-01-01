@@ -26,6 +26,10 @@ It runs entirely in the browser, without AI, and works offline once opened. What
 
 A job that's typed in gets its own character. Its main thing is matched to an emoji on the device, flattened to ink, white and one colour, outlined, and given eyes. It can be redrawn by hand. Characters speak with the device's own English voices, each with its own pitch and speed, when sound is on or when they're tapped. Voices that send text to a server aren't used; without a local voice they babble. With sound on, each word appears in the bubble as it's said.
 
+## Mood
+
+A disc: serious to funny across, quiet to lively up. It's kept in `griffmood`. Across changes the colours, what the characters say (plain, dry or garbled), how odd their voices are and which pages turn up. Up changes how big the steps are, how pale the colours are, and the speed and volume of the voices.
+
 ## Doing it
 
 Picking a step starts it: one page with the step, a clock that counts down and then up, and the character. Stop asks once, then stops. The clock follows along at the top of every other page, and leads back. It's kept in `griffrun`. On the other pages the same strip shows the job, and leads to all of its steps.

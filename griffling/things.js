@@ -41,6 +41,23 @@ THINGS.push(
 );
 /* The crowd on the first screen: job, what it's called, drawing, what it mutters in the crowd, what it says when poked */
 const CROWD=[['kitchen','Clean the kitchen',0,'kitchen is happen to me','Hello. I am bin. Kitchen keeps going in me. You make it less?'],['reply','Reply to that message',13,'somebody sent me at you','Somebody put words in me and posted. You word them back?'],['clearout','Clear out the junk',8,'am box. what is in me?','I am box. I forget my insides. We look?'],['admin','Fill in the form',17,'form. I have no your name','I am form. I am mostly gaps. You are the answers?'],['clothes','Sort out the clothes',10,'all sock is in me','Clothes goes round and nobody tell me why. Where is other sock?'],['call','Make the phone call',15,'ring ring. you phone who?','I am for ears. You say it in me and then it is over?'],['garden','Do the garden',11,'garden got big. was not me','I was small. Now look at garden. Who let it?'],['fix','Fix what’s broken on the screen',12,'something wrong in me','Something in me is wrong and I do not know which. You look?'],['bathroom','Clean the bathroom',5,'the bathroom is on me','Bathroom is all over of me. Wipe?'],['write','Write the thing',19,'have words. they is stuck','I am full of words but they stuck in long way. Push?'],['event','Plan the day',14,'is day coming. which?','Day is coming and it has nothing inside. We put?'],['cook','Make something to eat',4,'am hot. where is food','I am hot and there is no food in. This cannot be the plan. You cook?'],['decorate','Put the shelf up',7,'shelf. should be up wall','I am for the wall. I am on the floor. Is this up?'],['talk','Get ready for the meeting',16,'we have meeting. I am who','We do meeting. I bring my face. You bring the what?'],['learn','Learn the next bit',20,'please read me in your head','I know all of it and you know some. Swap?'],['clean','Make the place look all right',6,'cup. not where I live','I am cup. This is not cup place. Nothing is in its place.']];
+/* The same characters when serious, and when dry: serious line, dry bubble, dry line */
+const SAID={kitchen:['The worktop first. It’s what makes the rest look done.','Still the kitchen','I’m the bin. Everything in the kitchen was somebody’s idea, and then it was mine.'],
+reply:['Two lines would do.','I’m from Tuesday','I’m a message. I arrived, I was read, and then nothing. Is this the nothing?'],
+clearout:['One bag. Stop when it’s full.','Not sure what I’m holding','I’m a box. I was told this was temporary. That was a different house.'],
+admin:['Fill in what you know. Mark the gaps.','Who is “the applicant”?','I’m a form. Question four is about question nine. I’ve never met question nine.'],
+clothes:['Three piles: keep, wash, go.','Still going round','I had eleven socks. I have nine. I’m asking everyone.'],
+call:['Number, pen, one question.','No, you rang me','I’m the phone. You’ve been holding me for a while and we haven’t called anyone.'],
+garden:['Twenty minutes. One bed.','I was a seed a minute ago','I’m a tree, apparently. Nobody said stop.'],
+fix:['Write down what it says before you touch it.','It was like this','Something happened at 9.40 and I’ve drawn a box round it. Press OK. It won’t help.'],
+bathroom:['Spray everything now. Wipe it in ten minutes.','Whose hair is this?','I’m the basin. I see everyone in the morning and nobody at their best.'],
+write:['Start with the part you already know.','The middle came first','I’m a pencil. I have the last line, and a good comma. Where do you want them?'],
+event:['Put in the fixed things. See what’s left.','I might be a Thursday','I’m a day. Somebody’s written “10ish” on me and nothing else.'],
+cook:['Open the fridge. Use the oldest thing.','Hot. Nothing in me.','I’m a pan. I’m warm, and I’m empty, and it’s nearly seven.'],
+decorate:['Find the right wall plugs before the drill.','This is the floor','I’m a shelf. I’ve been leaning here so long that people put things in front of me.'],
+talk:['Decide the one thing you want to leave with.','Which meeting is this?','I’ve been nodding for ten minutes. Was there an agenda, or are we it?'],
+learn:['One page. Then say it back without looking.','You stopped at page nine','I’m the book. You’ve bought me twice. We’ve met once.'],
+clean:['One room. Flat surfaces first.','This isn’t my shelf','I’m a cup. I was on my way somewhere. So was everything else in here.']};
 /* Ready answers, by question */
 const SAYS={
 'What are you going to find missing?':['The screwdriver','The one bit that fits','Nothing. I’m organised'],'What’s behind me?':['Pipes, probably','No idea','I’d better check'],
