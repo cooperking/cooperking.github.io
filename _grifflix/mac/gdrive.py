@@ -1278,10 +1278,17 @@ def torbox_tidy(listing, keep=(), only=None):
         made_ = {k: v for k, v in ((json.load(open(PRINTED)) or {}).get('done') or {}).items() if v.get('files') and not v.get('err')}
     except (OSError, ValueError, AttributeError):
         made_ = {}
+    # (only one criterion_printed takes (printed_wanted): a booklet or picture it never takes never comes, and its download was kept for good,
+    # War and Peace's Criterion set (84 GB, a BoxArt.png in it) and L'Enfance Nue's Gaumont release (an essay's picture): John, 1 Jan 2027,
+    # "delete the other torbox downloads that should have gone")
+    all_ = {}
+    for f in list(listing) + list(keep):
+        all_.setdefault(f['Path'].split('/')[0], []).append(f['Path'])
     for f in keep:
-        if DISC_INNER.search(f['Path']) or f['Path'].split('/')[0] in made_:
+        t_ = f['Path'].split('/')[0]
+        if DISC_INNER.search(f['Path']) or t_ in made_ or not printed_wanted(t_, all_.get(t_) or []):
             continue
-        tops.setdefault(f['Path'].split('/')[0], []).append('torbox:%s|%d' % (f['Path'], max(0, int(f.get('Size') or 0))))
+        tops.setdefault(t_, []).append('torbox:%s|%d' % (f['Path'], max(0, int(f.get('Size') or 0))))
     have = got_ok()
     # (and what was left there because it's in Grifflix already (an extra or an episode here before), or came before what came whole was
     # kept (fetched-ok.json, from 17 Nov 2026): dealt with, as if it had come. The Darjeeling Limited's new copy, in on 1 Jan 2027, stayed
