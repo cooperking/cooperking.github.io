@@ -84,7 +84,7 @@ stop:[['Find the last email from them','and search it for “cancel”',3],['Log
 const kindOf=t=>t.length>90?null:STOPIT.test(t)?'stop':BOOKIT.test(t)?'booking':PERSON.test(t)?'person':SELL.test(t)?'sell':SEND.test(t)?'send':LITTLE.test(t)?'little':/^(please )?hang\b/i.test(t)?null:BUY.test(t)?'buy':SHIFT.test(t)?'shift':null;
 const EVENTFUL=/\b(party|wedding|plan(ning)?|organi[sz]e|host|book|arrange|pack(ing)?|trip|travel|weekend away|guests?|flights?|hotel|moving house|move house)\b/i;
 function plan(known){const t=S.text,kind=known?null:kindOf(t),hit=kind?[]:JOBS.map(j=>[j,t.search(j.re)]).filter(x=>x[1]>=0&&(x[0].id!=='event'||EVENTFUL.test(t))),order=t.length>160&&hit.some(x=>x[0].id==='reply')?hit.find(x=>x[0].id==='reply'):hit[0];S.job=known||(order?order[0].id:null);
-  S.steps=(KINDS[kind]||job().st).map(([a,b,m])=>({a,b,m}));if(!S.job&&!kind&&t.length<46&&!/[.,;\n]| and /.test(t)&&(isVerb(t)||/^(wrap|fix|sort|do|get|clean|finish|start|update|change)\b/i.test(t)))S.steps.unshift({a:cap(t),b:'but only for ten minutes',m:10});
+  S.kind=kind;S.steps=(KINDS[kind]||job().st).map(([a,b,m])=>({a,b,m}));if(!S.job&&!kind&&t.length<46&&!/[.,;\n]| and /.test(t)&&(isVerb(t)||/^(wrap|fix|sort|do|get|clean|finish|start|update|change)\b/i.test(t)))S.steps.unshift({a:cap(t),b:'but only for ten minutes',m:10});
   const ws=(t.toLowerCase().match(/[a-z]{4,}/g)||[]).filter(w=>!/^(clean|cleaning|sort|tidy|write|need|find|make|what|when|that|this|with|from|have|into|before|what|your|then|them|they|just|want|some|look|look|more|should|could|would|know)$/.test(w));S.steps=[...S.steps].sort((x,y)=>(ws.some(w=>whole(y).toLowerCase().includes(w)&&!job().id?.includes(w))?1:0)-(ws.some(w=>whole(x).toLowerCase().includes(w)&&!job().id?.includes(w))?1:0));
   const own=t.split(/[.;,\n]+|\band\b/i).map(x=>x.replace(/\s+/g,' ').replace(/^[\s"“'(-]+|[\s.,;:!?"”)]+$/g,'')).filter(x=>{const n=x.split(' ').length;return n>1&&n<9&&isVerb(x)&&!/^(i|we|you|it|is|are|could|would|can|let|know|thanks|hi|have|want|need|be|do)\b/i.test(x)});
   if(own.length>1)for(const x of own.slice(0,6).reverse())addStep(cap(you(x)),bag('ends',ENDS),10)}
@@ -198,7 +198,7 @@ const snap=()=>{const o={};for(const k in S)if(!KEEPOUT.includes(k))o[k]=S[k];re
 const unsnap=j=>{const o=JSON.parse(j);for(const k of KEEPOUT)o[k]=S[k];return {...blank(),...o}};
 function addIdea(t,quietly){t=(t||'').trim();if(!t)return null;let i=ideas.find(x=>x.t===t&&x.job===S.text);if(!i){i={id:'i'+Date.now().toString(36)+R(99),t,job:S.text,at:Date.now()};if(S.view==='scene'&&S.sc)i.page=snap();ideas.push(i);saveIdeas();if(!quietly){snd('keep');fly(t)}}return i}
 /* the page on screen, in words */
-function pageText(){const o=S.sc;if(!o||o.ver!==2)return '';return o.k==='strips'?o.rows.map(textOf).join('\n'):o.k==='one'?textOf(o.v):o.k==='many'?o.v.a+': '+o.ways.join(', '):'All of it: '+S.steps.slice(0,14).map(x=>low(x.a)).join(', ')}
+function pageText(){const o=S.sc;if(!o||o.ver!==2||o.k==='plunge')return '';return o.k==='strips'?o.rows.map(textOf).join('\n'):o.k==='one'?textOf(o.v):o.k==='many'?o.v.a+': '+o.ways.join(', '):'All of it: '+S.steps.slice(0,14).map(x=>low(x.a)).join(', ')}
 const savedHere=()=>{const t=pageText().trim();return !!t&&ideas.some(i=>i.t===t&&i.job===S.text)};
 /* the way back: each page is remembered as it's left */
 let trail=[];try{trail=JSON.parse(sessionStorage.getItem('grifftrail')||'[]')}catch(e){}
@@ -218,7 +218,7 @@ function rejoin(fn){dropAll();if(calm.matches){fn();return settle()}const c=lift
 const ACTS=['cut','bring','fold','up','tear','many','down'];
 const PATH={cut:1,tear:1};
 const NAMEACT={cut:'Cut',bring:'Bring in',fold:'Fold',up:'From above',tear:'Tear',many:'Multiply',down:'Close up'};
-const tray=()=>{const h=S.left||[];return `<div class="foot tray">${h.length?h.map(k=>`<button data-a="act" data-k="${k}">${NAMEACT[k]}</button>`).join(''):`<p>${['That’s every angle. Pick a step.','That’s every way I know of looking at it. It’s just the job now.','No more angles. Only job is left.'][tone()]}</p>`}</div>`};
+const tray=()=>{const h=S.left||[];if(S.sc&&S.sc.k==='plunge')return `<div class="foot tray">${S.sc.ph==='breath'?'<button data-a="air">Skip the breath</button>':S.anon?'<button data-a="home">Never mind</button>':'<button data-a="steps">Show me the steps</button>'}</div>`;return `<div class="foot tray">${h.length?h.map(k=>`<button data-a="act" data-k="${k}">${NAMEACT[k]}</button>`).join(''):`<p>${['That’s every angle. Pick a step.','That’s every way I know of looking at it. It’s just the job now.','No more angles. Only job is left.'][tone()]}</p>`}</div>`};
 
 const hm=m=>m<60?m+' minutes':(h=>h+(h===1?' hour':' hours'))(Math.round(m/60));
 const bySize=a=>pace_()===1?[...a]:[...a].sort((x,y)=>pace_()?y.m-x.m:x.m-y.m);
@@ -258,18 +258,34 @@ down:[['The first three moves.'],['Up close, most of it is standing up.'],['From
 up:[['All of it.'],['That’s all of it. I thought it was bigger.'],['From up here is all of it. Not so big.']],
 pick:[['Start when you’re ready.'],['That one. Good. It can’t hear us yet.','No clock yet. I’d only stare at it.'],['This one? I am ready before you. Is fine.','We look at it first. Then we do.']],
 list:[['The steps again.'],['Here’s all of it again. It hasn’t moved.'],['Is back to the steps. They waited.']],
+hard:[['The first bit is the hard bit.'],['The first bit’s the worst. I’d put it off too.','Nobody likes this part. It’s very short.'],['First bit is worst bit. After is only middle.','Is hard to begin. I also did not want to begin.']],
+quiet_:[['You don’t have to say what it is.'],['You don’t have to tell me. I wasn’t listening.'],['Do not say what it is. I look other way.']],
+tiny:[['Only this.'],['Only this. There’s nothing after it.','That’s the whole job, for now.'],['Only this one. Rest is not here.','Is small. Nobody is looking.']],
+less:[['Smaller, then.'],['Fine. Less than that.','Smaller. I can keep this up.'],['Too big? We make it less.','Less. Is allowed.']],
+begun:[['You’ve started.'],['You’re in. That was the hard bit, apparently.','That counts as started. I checked.'],['Now is begun. Hard bit was that.','You are in. It was only cold at the edge.']],
 all:[['That’s all of it.'],['There’s nothing left. I’ve looked.'],['Nothing is left. Who did this? You?']]};
 const lineOf=o=>{if(o.s==='hi'){const q=seat(faceKey());return q?tone()?helloSay(q):'Pick a step. Nothing starts until you say so.':'Pick one.'}const l=SAYS[o.s][tone()];return l[o.r%l.length]};
 const figure=(o,cls)=>{if(o.g!==undefined)return `<div class="body ${cls||''}" style="color:${C[(o.c+3)%6][0]}"><div><svg viewBox="0 0 200 200" aria-hidden="true">${GUESTS[o.g][2]}</svg></div></div>`;const q=seat(faceKey())||{d:ODDBODS[0]},F=face(q),[x,y,z]=F.e;return `<button class="body ${cls||''}" data-a="talkup" aria-label="Hear it" style="color:${C[(o.c+3)%6===6?0:(o.c+3)%6][0]}"><div><svg viewBox="0 0 200 200" aria-hidden="true">${F.s}</svg><div class="eyes" style="left:${x}%;top:${y}%;--z:${z}%"><i><b></b></i><i><b></b></i></div></div></button>`};
 const lead=o=>`<div class="lead"><div class="pal">${figure(o)}<div class="bub"><p>${esc(lineOf(o))}</p></div></div></div>`;
 const X={
-strips:{html:o=>`${lead(o)}<div class="rows">${o.rows.map((v,i)=>{const d=v.src&&v.src.length&&v.src.every(a=>isDone(a)),[x,s]=SEAM[i%6],a=v.a,b=v.b||minutes(v.m);return `<button class="row huge ${d?'isdone':''}" data-a="strip" data-i="${i}" ${d?'disabled':''} aria-label="${esc(textOf(v))}${d?', done':''}" style="--p:${x}%;--s:${s/2}px"><span class="h l" style="${bg(i%6)}"><span>${esc(a)}</span></span><span class="h r" style="${bg(i%6)}"><span>${esc(b)}</span></span></button>`}).join('')}</div>`},
+strips:{html:o=>`${lead(o)}<div class="rows">${o.rows.map((v,i)=>{const d=v.src&&v.src.length&&v.src.every(a=>isDone(a)),[x,s]=SEAM[i%6],a=v.a,b=v.b||minutes(v.m);return `<button class="row huge ${d?'isdone':''}" data-a="strip" data-i="${i}" ${d?'disabled':''} aria-label="${esc(textOf(v))}${d?', done':''}" style="--p:${x}%;--s:${s/2}px"><span class="h l" style="${bg(i%6)}"><span>${esc(a)}</span></span><span class="h r" style="${bg(i%6)}"><span>${esc(b)}</span></span></button>`}).join('')}</div>${o.short&&undone().length>o.rows.length?'<button class="rest_" data-a="therest">Show the rest</button>':''}`},
 one:{html:o=>{const t=textOf(o.v);return `<div class="say low">${lead(o)}<h1 class="huge ${t.length>46?'long':''}">${esc(t)}</h1><p class="do">${minutes(o.v.m)}</p><div class="chips"><button class="big ink" data-a="go_">Start the clock</button><button class="dim" data-a="go_" data-i="1">Start without it</button></div></div>`}},
 many:{html:o=>`<h1 class="huge manyh">${esc(o.v.a)}</h1><div class="grid">${o.ways.map((w,i)=>`<button class="huge" data-a="way" data-i="${i}" style="${bg((o.c+1+i)%6===o.c?(o.c+3)%6:(o.c+1+i)%6)}"><span>${esc(w)}</span></button>`).join('')}</div>`},
 above:{html:o=>{const s=S.steps.slice(0,14),t=s.filter(x=>!isDone(x.a)).reduce((a,x)=>a+x.m,0);return `<div class="say short"><p class="do">All of it, from up here.</p><h1 class="huge">${t?minutes(t)+(s.some(x=>isDone(x.a))?' left.':'.'):'All done.'}</h1></div><div class="map">${s.map((x,i)=>`<button data-a="block" data-i="${i}" ${isDone(x.a)?'disabled class="isdone"':''} style="${bg([0,1,2,3,5][i%5])};--m:${Math.max(3,x.m)}">${esc(x.a)}</button>`).join('')}</div>`}}
 };
+/* the way in: it's hard, one breath, then one tiny thing at a time */
+const LESS=['Turn and face it.','Put both feet on the floor.','Breathe out.'];
+const moves=()=>S.anon?MOVES.anon:MOVES[S.kind]||(/^(please )?(ring|call|phone)\b/i.test(S.text)?MOVES.call:MOVES[S.job])||MOVES.any;
+const easyOne=()=>{const u=undone();return u.find(x=>x.m<=5)||u[0]};
+const beginAt=()=>{const u=easyOne();return u?ver(u):null};
+X.plunge={html:o=>{const M_=moves();if(o.ph==='breath')return `<div class="say low breath"><div class="lung">${figure(o)}</div><div class="bub"><p>${esc(lineOf(o))}</p></div><h1 class="huge" id="inout">Breathe in.</h1></div>`;
+  if(o.ph==='in'){const v=S.anon?null:beginAt();return `<div class="say low">${lead(o)}<h1 class="huge">You’ve started.</h1><div class="chips">${S.anon?'<button class="big ink" data-a="onward">Keep going</button>':v?`<button class="big ink" data-a="onward">${esc(textOf(v))}</button>`:''}<button class="dim" data-a="thatlldo">Leave it there</button></div></div>`}
+  const t=o.sm?LESS[o.sm-1]:M_[o.i];return `<div class="say low">${lead(o)}<h1 class="huge ${t.length>40?'long':''}">${esc(t)}</h1><div class="chips"><button class="big ink" data-a="didit">Did it</button>${o.sm<LESS.length?'<button class="dim" data-a="less">Smaller</button>':''}</div></div>`}};
+let airT=0;
+function breathe(){clearTimeout(airT);const o=S.sc;if(S.view!=='scene'||!o||o.k!=='plunge'||o.ph!=='breath')return;const live=()=>S.view==='scene'&&S.sc===o&&o.ph==='breath';airT=setTimeout(()=>{if(!live())return;const h=$('inout');if(h)h.textContent='And out.';tell('And out.');airT=setTimeout(()=>live()&&A.air(),4600)},4000)}
+const begunToday=()=>!!doneLog['~'+S.text]||S.steps.some(x=>isDone(x.a));
 const ver=x=>({a:x.a,b:x.b||'',m:x.m,src:x.src||[x.a]});
-function firstList(){const u=bySize(undone()),d=S.steps.filter(x=>isDone(x.a)).slice(-2);return [...d,...u].slice(0,6).map(ver)}
+function firstList(n=3){const all=bySize(undone()),t=easyOne(),u=t&&pace_()!==2?[t,...all.filter(x=>x!==t)]:all,d=S.steps.filter(x=>isDone(x.a)).slice(n>3?-2:-1);return [...d,...u].slice(0,n).map(ver)}
 /* the job as it is now, for the next change to work on */
 function pool(){const o=S.sc,rows=(o&&o.k==='strips'?o.rows:S.rows||[]).filter(v=>v.src.length&&!v.src.every(a=>isDone(a)));return rows.length?rows:undone().map(ver)}
 const ANGLES=['cut','bring','fold','tear','many','down','up'];
@@ -282,9 +298,10 @@ function turnIt(act){const o=S.sc,P=pool(),one=o&&o.k==='one'?o.v:P.length===1?P
   if(act==='down')return list([{a:'Stand up',b:'with nothing in your hands',m:1,src:[]},{a:'Go to where it starts',b:'and look at it',m:1,src:[]},{a:p.a,b:'for the first ten seconds only',m:1,src:p.src}],'down',r);
   if(act==='many')return enter('many',{v:p,ways:waysFor(p.a),s:'many',r});
   enter('above',{s:'up',r})}
-function list(rows,s,r,g){S.rows=rows;enter('strips',{rows,s,r:r===undefined?R(97):r,...(g===undefined?{}:{g})})}
+function list(rows,s,r,g){S.rows=rows;enter('strips',{rows,s,r:r===undefined?R(97):r,short:/^(hi|list)$/.test(s)&&rows.length<4,...(g===undefined?{}:{g})})}
 function open_(t,known){const b=S.bags;S={...blank(),bags:b,text:t};learn(t);plan(known);const own=mineJobs.find(m=>m.t===t);if(own){S.own=own.id;S.poke=own.id;own.at=Date.now();own.used=(own.used||0)+1;if(own.steps&&own.steps.length)S.steps=own.steps.map(x=>({...x}));saveMine()}
-  S.left=mix(ANGLES).slice(0,4);list(firstList(),undone().length?'hi':'all')}
+  S.left=mix(ANGLES).slice(0,4);if(begunToday()||!undone().length)return list(firstList(),undone().length?'hi':'all');enter('plunge',{ph:'breath',i:0,sm:0,s:'hard',r:R(97)})}
+function openAnon(){const b=S.bags;S={...blank(),bags:b,text:'The thing you’re not saying',anon:true,left:[]};enter('plunge',{ph:'breath',i:0,sm:0,s:'quiet_',r:R(97)})}
 const pickNext=act=>turnIt(act);
 const handAct=()=>['cut','tear','fold','bring','many'].find(k=>(S.left||[]).includes(k))||(S.left||[])[0];
 
@@ -332,7 +349,7 @@ function part(c){const {W,H,y}=c,p=c.pts,n=p.length,s=edge(p[0],norm(p[Math.min(
     let nx=-dy,ny=dx;if((m[i][0]-W/2)*nx+(m[i][1]-H/2)*ny<0){nx=-nx;ny=-ny}
     const falls=!flat||i===low,turn=(flat?(e[0]>s[0]?1:-1)*(i===low?-1:1):(nx>0?1:-1)),hinge=flat?`${e[0]}px ${e[1]}px`:`${m[i][0]}px ${H}px`;w.style.transformOrigin=hinge;
     w.animate([{transform:'none',easing:'cubic-bezier(.2,.8,.4,1)'},{transform:`translate(${nx*13}px,${ny*13}px) rotate(${turn*2.2}deg)`,offset:.2,easing:'cubic-bezier(.5,0,.9,.5)'},{transform:`translate(${nx*(flat?30:W*.45)}px,${falls?H*1.25:-H*1.15}px) rotate(${turn*(falls?34:16)}deg)`}],{duration:falls?900:780,delay:!flat&&i?70:0,fill:'both'}).finished.then(()=>w.remove(),()=>w.remove());setTimeout(()=>w.remove(),1300)})}
-function settle(){hushUp();save();draw();scrollTo(0,0);if(S.view==='scene'&&/^(strips|one)$/.test(S.sc.k)&&loud){const o=S.sc;hideWords();setTimeout(()=>{if(S.sc===o&&S.view==='scene')speak(lineOf(o),faceKey())},420)}const h=document.querySelector('#app h1,#app .askq');if(h)tell(h.textContent)}
+function settle(){hushUp();save();draw();scrollTo(0,0);if(S.view==='scene'&&/^(strips|one|plunge)$/.test(S.sc.k)&&loud){const o=S.sc;hideWords();setTimeout(()=>{if(S.sc===o&&S.view==='scene')speak(lineOf(o),faceKey())},420)}const h=document.querySelector('#app h1,#app .askq');if(h)tell(h.textContent)}
 const label=()=>S.sc&&S.sc.v?S.sc.v.a:S.text.slice(0,40);
 function dropAll(){closeMood();unnick();app.style.visibility='';document.querySelectorAll('.tape').forEach(e=>e.remove());if(cutq){const c=cutq;cutq=null;c.stop=true;if(!PATH[c.act])tidyUp(c)}document.querySelectorAll('.was,.piece,.slit,.scissors,.flap,.sheet').forEach(e=>e.remove())}
 /* an action that runs by itself */
@@ -343,7 +360,7 @@ function change(fn,act){act=act||'cut';const what=label();dropAll();if(!/^(go|di
   const go=n=>{if(c.stop)return;const t=Math.min(1,(n-t0)/320);addPt(c,...at(t));showSlit(c);if(t<1)requestAnimationFrame(go);else{cutq=null;part(c)}};requestAnimationFrame(go)}
 /* an action done by hand */
 let hand=null;const fingers=new Map();
-function begin_(act){if(!act||!(S.left||[]).includes(act))return false;const keepS=JSON.stringify(S),from0=S.sc&&S.sc.k==='oops'?null:snap(),what=label();if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();if(!flush())return false;dropAll();
+function begin_(act){if(!act||S.sc.k==='plunge'||!(S.left||[]).includes(act))return false;const keepS=JSON.stringify(S),from0=S.sc&&S.sc.k==='oops'?null:snap(),what=label();if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();if(!flush())return false;dropAll();
   try{document.documentElement.setPointerCapture(hand.id)}catch(x){}const c=lift();c.act=act;c.what=what;c.keepS=keepS;c.from0=from0;pickNext(act);settle();c.neu=app;c.byHand=true;c.p=0;cutq=c;if(PATH[act]){tools(c);c.pts=[[hand.x,hand.y]]}else{if(MOVE[act].set)MOVE[act].set(c);c.at=[hand.x,hand.y];MOVE[act].put(c,0);snd(act)}return true}
 function finish(c){if(cutq!==c)return;if(c.from0)remember(c.from0);hand=null;quiet=Date.now()+350;if(PATH[c.act]){cutq=null;part(c)}else{c.byHand=false;glide(c,c.p,1,120+400*(1-c.p),()=>landed(c))}}
 function runOut(c){const p=c.pts,t=p[p.length-1],d=norm(p[Math.max(0,p.length-6)],t),e=edge(t,d,c.W,c.H),D=Math.hypot(e[0]-t[0],e[1]-t[1]),t0=performance.now(),T=Math.min(260,60+D*.7);const go=n=>{if(cutq!==c)return;const k=Math.min(1,(n-t0)/T);addPt(c,t[0]+(e[0]-t[0])*k,t[1]+(e[1]-t[1])*k);showSlit(c);k<1?requestAnimationFrame(go):finish(c)};requestAnimationFrame(go)}
@@ -454,12 +471,12 @@ function openMood(){if(moodOpen)return closeMood();if(S.view==='scene'&&!flush()
   const w=$('wheel'),at=e=>{const r=w.getBoundingClientRect();setMood((e.clientX-r.left-r.width/2)/(r.width/2),-(e.clientY-r.top-r.height/2)/(r.height/2))};let on=false;
   w.onpointerdown=e=>{on=true;try{w.setPointerCapture(e.pointerId)}catch(x){}at(e)};w.onpointermove=e=>{if(on)at(e)};w.onpointerup=w.onpointercancel=()=>{if(!on)return;on=false;heardMood()};
   $('dab').onkeydown=e=>{const v={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];if(!v)return;e.preventDefault();setMood(mood[0]+v[0],mood[1]+v[1]);tell(moodSay())};$('dab').focus({preventScroll:true})}
-const heardMood=()=>{if(S.view==='scene'&&/^(strips|one)$/.test(S.sc.k))speak(lineOf(S.sc),faceKey())};
+const heardMood=()=>{if(S.view==='scene'&&/^(strips|one|plunge)$/.test(S.sc.k))speak(lineOf(S.sc),faceKey())};
 document.addEventListener('pointerdown',e=>{if(moodOpen&&!e.target.closest('#mood,.moodbtn')){closeMood();quiet=Date.now()+350}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMood()});
 const lost=()=>{S.view=S.sc?'scene':'in';return V[S.view]()};
 const V={
-in:()=>{S.seats=seating();return `<div class="in crowdpage">${bar(soundBtn())}<p class="what">Pick a job. We’ll find a way in.</p><div class="crowd">${S.seats.map((n,i)=>{const q=seat(n),{t,m,l}=q,c=(i*2+(i/3|0))%6,k=[2,5,0,1,1,3][c]===c?4:[3,0,1,5,2,0][c],F=face(q),[x,y,z]=F.e;return `<button data-a="poke" data-i="${n}" class="${m?'own':''}" style="${bg(c)}"><b class="jobname">${esc(clip(t.split('\n')[0],38))}</b><span class="body" style="color:${C[k][0]}"><span><svg viewBox="0 0 200 200" aria-hidden="true">${F.s}</svg><span class="eyes" style="left:${x}%;top:${y}%;--z:${z*1.15}%;--w:${(i*1.7)%6}s"><i><b></b></i><i><b></b></i></span></span></span><span class="tag">${esc(m?m.say?clip(m.say,30):tone()===1?cap(m.name||'this')+', apparently':(m.used>1?cap(m.name||'this')+' is back':[m.name+'. is me','am '+m.name+' now',m.name+'? who said','here is '+m.name][(seedOf(m.id)>>>3)%4]):tone()===1?SAID[n][1]:l)}</span></button>`}).join('')}</div><div class="foot tray penbar"><button data-a="type">Add a job</button>${S.n&&!run?'<button data-a="resume">Carry on</button>':''}</div></div>`},
+in:()=>{S.seats=seating();return `<div class="in crowdpage">${bar(soundBtn())}<p class="what">Pick a job. We’ll find a way in.</p>${(F=>`<button class="anon" data-a="anon" style="${bg(6)}"><span class="body" style="color:${C[3][0]}"><span><svg viewBox="0 0 200 200" aria-hidden="true">${F.s}</svg><span class="eyes" style="left:${F.e[0]}%;top:${F.e[1]}%;--z:${F.e[2]*1.15}%"><i><b></b></i><i><b></b></i></span></span></span><b class="jobname">I’d rather not say</b></button>`)(THINGS[ODDBODS[0]])}<div class="crowd">${S.seats.map((n,i)=>{const q=seat(n),{t,m,l}=q,c=(i*2+(i/3|0))%6,k=[2,5,0,1,1,3][c]===c?4:[3,0,1,5,2,0][c],F=face(q),[x,y,z]=F.e;return `<button data-a="poke" data-i="${n}" class="${m?'own':''}" style="${bg(c)}"><b class="jobname">${esc(clip(t.split('\n')[0],38))}</b><span class="body" style="color:${C[k][0]}"><span><svg viewBox="0 0 200 200" aria-hidden="true">${F.s}</svg><span class="eyes" style="left:${x}%;top:${y}%;--z:${z*1.15}%;--w:${(i*1.7)%6}s"><i><b></b></i><i><b></b></i></span></span></span><span class="tag">${esc(m?m.say?clip(m.say,30):tone()===1?cap(m.name||'this')+', apparently':(m.used>1?cap(m.name||'this')+' is back':[m.name+'. is me','am '+m.name+' now',m.name+'? who said','here is '+m.name][(seedOf(m.id)>>>3)%4]):tone()===1?SAID[n][1]:l)}</span></button>`}).join('')}</div><div class="foot tray penbar"><button data-a="type">Add a job</button>${S.n&&!run?'<button data-a="resume">Carry on</button>':''}</div></div>`},
 doodle:()=>{const k=S.mk;if(!k){S.view='in';return V.in()}return `<div class="scene doodle" style="${bg(4)}"><div class="bar"><div class="bar"><button data-a="undraw">Undo</button></div><div class="bar"><button data-a="drawn">Done</button></div></div><svg id="pad" viewBox="0 0 200 200" aria-label="Draw here"><g id="base"></g><g id="marks"></g><g id="peep"></g></svg><div class="foot makebar"><input id="find" type="search" placeholder="Find an object" aria-label="Find an object" autocomplete="off" value="${esc(k.find||'')}"><div class="objs" id="objs">${objRow(k)}</div><div class="dots">${HEX.map((h,i)=>`<button class="dot" data-a="ink_" data-i="${i}" aria-label="${['Lime','Violet','Orange','Sky','White','Pink','Black'][i]}" aria-pressed="${(k.c||0)===i}"><i style="background:${h}"></i></button>`).join('')}</div></div></div>`},
 type:()=>{const k=S.mk||(S.mk=newMaker()),plainly=!tone();return `<div class="in adding">${bar(soundBtn())}<label class="what" for="text">What needs doing?</label><textarea id="text" class="huge" rows="2" enterkeyhint="go">${esc(k.t)}</textarea>${plainly?'<div class="gap"></div>':`<div id="who">${whoNow(k)}</div><div class="objs" id="objs">${objRow(k)}</div>`}
 <div class="foot tray addbar"><button class="go" data-a="cut">${k.id?'Done':'Find a way in'}</button>${k.id?'<button data-a="leave">Bin it</button>':''}</div></div>`},
@@ -469,7 +486,7 @@ kept:()=>{const by=[];for(const i of [...ideas].reverse()){let g=by.find(x=>x.jo
 go:()=>run?goView():lost(),did:()=>S.did?didView():lost(),
 care:()=>`<div class="care"><p>This isn’t something to cut up. If any of it is about you, please talk to someone now, a person you trust or one of these.</p><p>In the UK and Ireland, Samaritans are free to call at any hour on 116 123. In the US, call or text 988. Elsewhere, findahelpline.com lists local lines. If anyone is in danger now, call the emergency number where you are.</p><div class="acts"><button data-a="home">Close this</button></div></div>`};
 function draw(){if(S.view==='scene'&&(!S.sc||S.sc.ver!==2||!X[S.sc.k]))S.view='in';app.innerHTML=(V[S.view]||V.in)();
-  if(S.view==='doodle')paint();if(S.view==='type')for(const k of ['text','mksay'])$(k)&&grow_($(k));if($('objs'))thumbs();
+  if(S.view==='doodle')paint();if(S.view==='type')for(const k of ['text','mksay'])$(k)&&grow_($(k));if($('objs'))thumbs();breathe();
   app.classList.toggle('tall',app.scrollHeight>innerHeight+6);unnick();if(S.view==='kept')document.querySelectorAll('#app .kept textarea').forEach(grow_);if(S.view!=='kept')hideUndo();rest();if(S.view==='in')crowd();else clearTimeout(crowdT);
   if(S.view==='scene'&&S.sc.k==='strips'){fit();document.fonts&&document.fonts.ready.then(fit)}
   const d=$('dark');if(d){const set=(x,y)=>{const r=d.getBoundingClientRect();d.style.setProperty('--x',x-r.left+'px');d.style.setProperty('--y',y-r.top+'px');d.classList.add('held')};d.onpointermove=e=>set(e.clientX,e.clientY);d.onpointerdown=d.onpointermove;d.onfocusin=e=>{if(e.target.matches(':focus-visible')){const r=e.target.getBoundingClientRect();set(r.left+r.width/2,r.top+r.height/2)}}}}
@@ -531,6 +548,13 @@ type(){S.mk=newMaker();remember();S.view='type';save();draw();$('text').focus()}
 act(b){if(sliding||cutq||!flush())return;next(b.dataset.k)},
 way(b){const o=S.sc,w=o.ways[+b.dataset.i];change(()=>enter('one',{v:{a:o.v.a,b:'',t:o.v.a+', '+w,m:/two minutes/.test(w)?2:/half/.test(w)?Math.ceil(o.v.m/2):o.v.m,src:o.v.src},s:'pick',r:R(97)}),'down')},
 block(b){const x=S.steps[+b.dataset.i];change(()=>enter('one',{v:ver(x),s:'pick',r:R(97)}),'down')},
+air(){const o=S.sc;clearTimeout(airT);change(()=>enter('plunge',{...o,ph:'do',s:'tiny',r:R(97)}),'down')},
+didit(){const o=S.sc;snd('keep');if(!S.anon){doneLog['~'+S.text]=['begun'];logDone()}const i=o.sm?o.i:o.i+1;change(()=>enter('plunge',i>=moves().length?{...o,ph:'in',s:'begun',sm:0,r:R(97)}:{...o,i,sm:0,s:'tiny',r:R(97)}),'many')},
+less(){const o=S.sc;change(()=>enter('plunge',{...o,sm:o.sm+1,s:'less',r:R(97)}),'cut')},
+steps(){change(()=>list(firstList(),'hi'),'up')},
+therest(){S.sc.rows=firstList(6);S.sc.short=false;S.rows=S.sc.rows;save();draw()},
+onward(){if(S.anon)return startRun([{t:'It. Whatever it is.',a:'It',m:10,src:[],off:true}]);const v=beginAt();if(v)change(()=>enter('one',{v,s:'pick',r:R(97)}),'down')},
+anon(){change(openAnon,'down')},
 strip(b){const v=S.sc.rows[+b.dataset.i],g=S.sc.g;change(()=>enter('one',{v,s:'pick',r:R(97),...(g===undefined?{}:{g})}),'down')},
 go_(b){const v=S.sc.v;startRun([{t:textOf(v),a:v.a,m:v.m,src:v.src,off:!!b.dataset.i}])},
 sound(b){loud=!loud;try{localStorage.setItem('snipsound',loud?'1':'0')}catch(e){}b.textContent=loud?'Sound on':'Sound off';b.setAttribute('aria-pressed',loud);loud?speak('Hello. Now we have voices.','crowd'):(hushUp(),draw())},
@@ -539,7 +563,7 @@ cut(){const e=$('text'),t=e.value.trim();if(!t){e.focus();const w=document.query
   S.mk=null;if(tone()===0||!k.id)return begin(t);change(()=>open_(t),'up')},
 home(){if(cutq||S.view==='scene'&&!flush())return;if(S.view!=='in'&&S.view!=='kept')remember();S.seats=null;S.no=[];panel=null;drawPanel();S.view='in';save();draw()},resume:back,kept(){if(S.view==='scene'&&!flush())return;S.view='kept';save();draw();scrollTo(0,0)},
 only(b){const i=ideas.find(x=>x.id===b.dataset.i);if(!i||!i.t)return;change(()=>{open_(i.job||i.t);enter('one',{v:{a:i.t,b:'',t:i.t,m:10,src:[]},s:'pick',r:R(97)})},'down')},
-torun(){if(S.view==='scene'&&!flush())return;change(()=>{S.view='go'},'down');awake()},tosteps(){if(sliding||cutq||S.sc.k==='strips'&&/^(hi|list|all)$/.test(S.sc.s))return;change(()=>list(firstList(),undone().length?'list':'all'),'up')},
+torun(){if(S.view==='scene'&&!flush())return;change(()=>{S.view='go'},'down');awake()},tosteps(){if(sliding||cutq||S.anon||S.sc.k==='strips'&&/^(hi|list|all)$/.test(S.sc.s))return;change(()=>list(firstList(),undone().length?'list':'all'),'up')},
 wake(){run.at=Date.now();run.rang=false;talk_('GOING');saveRun();draw();speak(runSay(),run.k)},
 stoprun(){if(!run)return;if(!run.ask&&!run.rang&&!dozing()){run.ask=1;talk_('PLEAD');saveRun();draw();speak(runSay(),run.k);return}run=null;saveRun();change(()=>{lostTo()},'up');awake()},
 stayon(){run.ask=0;talk_('GOING');saveRun();draw();speak(runSay(),run.k)},

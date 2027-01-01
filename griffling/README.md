@@ -26,9 +26,13 @@ It runs entirely in the browser, without AI, and works offline once opened. What
 
 A job that's typed in gets its own character. Its main thing is matched to an emoji on the device, flattened to ink, white and one colour, outlined, and given eyes. It's made on the page where the job is typed, and changes with the words. Any object, shape or colour can be used instead, and drawn on, and it can be given its own line and voice. Characters speak with the device's own English voices, each with its own pitch and speed, when sound is on or when they're tapped. Voices that send text to a server aren't used; without a local voice they babble. With sound on, each word appears in the bubble as it's said.
 
+## The way in
+
+A job opens by saying the first bit is hard. There is one breath, then three tiny moves, one at a time, each of which can be made smaller. Then it offers the smallest real step. A job started today opens at its steps instead. "I'd rather not say" does the same without naming the job.
+
 ## Angles
 
-A job opens as a list of steps. Cut, Bring in, Fold, Tear, Multiply, Close up and From above each change the job into something else that can be started. Four of them are offered, each can be used once, and when they are gone only the job is left. The clock starts when it is asked to, or not at all. Finished steps are crossed out for the day, in `griffdone`.
+The steps come three at a time. Cut, Bring in, Fold, Tear, Multiply, Close up and From above each change the job into something else that can be started. Four of them are offered, each can be used once, and when they are gone only the job is left. The clock starts when it is asked to, or not at all. Finished steps are crossed out for the day, in `griffdone`.
 
 ## Mood
 

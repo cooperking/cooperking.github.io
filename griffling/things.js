@@ -89,3 +89,31 @@ THINGS.push(
 {re:/(?!)/,e:[50,40,23],s:'<path d="M20 60c0-40 160-40 160 0v66c0 40-160 40-160 0Z"/><rect class="d" x="52" y="150" width="16" height="42"/><rect class="d" x="132" y="150" width="16" height="42"/><path class="w m" style="--ty:5px" d="M78 112h44v14h-44Z"/>'},
 {re:/(?!)/,e:[50,56,22],s:'<path d="M12 186 62 60 40 14l40 30h40l40-30-22 46 50 126Z"/><path class="d m" style="--ty:7px" d="m88 146 12 14 12-14Z"/>'}
 );
+/* The first three moves into each job, each of them tiny */
+const MOVES={
+kitchen:['Go and stand in the kitchen.','Pick up one thing that’s in the wrong place.','Put it in the right one.'],
+reply:['Open the message. Don’t reply.','Read it once.','Type “Hi” and their name.'],
+clearout:['Open the door and look in.','Touch one thing that’s going.','Put it outside the door.'],
+admin:['Find the form. Don’t fill it in.','Put your name on it.','Fill in one box you know.'],
+clothes:['Go and look at the pile.','Pick up one thing.','Put it in the wash, or on a hanger.'],
+call:['Find the number.','Write down the one thing you want.','Ring it. You can hang up.'],
+garden:['Go and stand outside.','Pull up one weed.','Pull up the one next to it.'],
+fix:['Open the page it’s on.','Make it go wrong once.','Copy down what it says.'],
+bathroom:['Go and stand in there.','Squirt something at something.','Wipe one tap.'],
+write:['Open a blank page.','Write the worst first line you can.','Write the second one.'],
+event:['Open the calendar.','Find the day.','Write one word on it.'],
+cook:['Open the fridge.','Take one thing out.','Get a pan or a knife.'],
+decorate:['Go and look at the wall.','Find one tool.','Put it on the floor underneath.'],
+talk:['Open what you’ve got.','Write the one thing they should remember.','Say it out loud once.'],
+learn:['Put it in front of you.','Open it at any page.','Read one paragraph.'],
+clean:['Look round the room.','Pick up one cup.','Take it to the kitchen.'],
+buy:['Look at the old one.','Say what’s wrong with it.','Search for one. Don’t buy it.'],
+shift:['Go and look at it.','Put a hand on it.','Move it one metre towards the door.'],
+sell:['Go and look at it.','Take one photo.','Take a better one.'],
+send:['Find it.','Find something to put it in.','Put it in.'],
+booking:['Find the number or the page.','Open your calendar.','Pick two times.'],
+person:['Find their name in your phone.','Type “You about?”','Send it.'],
+little:['Go and stand next to it.','Do the first bit.','Do the bit next to it.'],
+stop:['Find their last email.','Open the account page.','Look for the word “cancel”.'],
+any:['Go to where it is.','Put one thing you need in front of you.','Do ten seconds of it.'],
+anon:['Go and be near it.','Look at it. That’s all.','Do ten seconds of it. Nobody has to know.']};
