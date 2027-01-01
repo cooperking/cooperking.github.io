@@ -20,7 +20,7 @@ ul{margin:0 0 10px;padding-left:22px}li{margin-bottom:6px}
 #family{margin-top:14px}.c5 details{margin:14px 0 22px}.c5 h3+ul{margin-top:8px}nav a:last-child{grid-column:1/-1}
 /* The bold look: a band of colour from edge to edge for each way of doing it */
 @media screen{
-@font-face{font-family:"Jost";font-weight:800 900;font-display:swap;src:url(type-jost-800.woff2?v=4c6811cc84) format("woff2")}
+@font-face{font-family:"Jost";font-weight:800 900;font-display:swap;src:url(type-jost-800.woff2?v=d19d6c9e85) format("woff2")}
 :root{--title:Jost,"Century Gothic","Trebuchet MS",sans-serif;--ink:#17122b;--in:max(20px,calc((100vw - 1000px)/2))}
 body{background:#fff}header{max-width:none;background:#f3f5fa;color:#17213b;padding:max(8px,env(safe-area-inset-top)) max(18px,2.5vw) 4px}
 main{max-width:none;padding:0}main>h1,main>.lead{background:var(--ink);color:#fff;margin:0;padding:.24em var(--in) .3em}

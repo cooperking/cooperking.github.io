@@ -203,3 +203,5 @@ body.tv.friends #root #stage>.q.given:not(.kind,.pick,.pic)~.ans>span:not(.got),
 .tv #root .q.pick:not(.pic) .opts{font-size:max(calc(27*var(--u)),calc(min(5.4vw,9vh)*var(--k)))}.tv #root .q.pick:not(.pic) .opts.wide{font-size:max(calc(27*var(--u)),calc(min(3.6vw,6.4vh)*var(--k)))}
 /* On a small phone what one did oneself leaves room for the lines over it */
 @media(max-width:700px) and (max-height:600px){body.friends #root #stage>.mine:not(:empty){font-size:17px!important;line-height:1.12;min-height:42px;padding-block:5px}}
+/* On a phone no choice is smaller than can be read */
+@media(max-width:700px){body.friends #root .q .opts :is(button,li)>span{font-size:max(16px,1em)}}

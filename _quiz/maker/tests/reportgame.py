@@ -32,7 +32,7 @@ def lie(x,t):x.bring_to_front();x.locator('#sheet .yin input').fill(t);x.wait_fo
 def report(x):x.bring_to_front();x.locator('#tools').click();x.wait_for_timeout(300);x.locator('#mrep').click();x.wait_for_selector('#report[open]');x.wait_for_timeout(200)
 BODY="()=>document.body.innerText"
 def go(b):
-    a=phone(b);a.goto(B+'friends.html');a.wait_for_timeout(700);a.fill('#name','Paul');press(a,'.fp-q label:has(input[value=bluff])');press(a,'.fp-n label');press(a,'#get');a.wait_for_selector('#hold [data-f=send]');code=a.url.split('#')[1];P=[a]
+    a=phone(b);a.goto(B+'friends.html');a.wait_for_timeout(700);a.fill('#name','Paul');[a.locator(q).first.evaluate('e=>e.click()') or a.wait_for_timeout(250) for q in('.fp-q label:has(input[value=bluff])','.fp-n label','#get')];a.wait_for_selector('#hold [data-f=send]');code=a.url.split('#')[1];P=[a]
     for n,x in(('Nia',phone(b,W,H,True)),('Bill',phone(b))):x.goto(B+'#'+code);x.wait_for_selector('#tname',state='visible');x.fill('#tname',n);x.wait_for_timeout(200);x.keyboard.press('Enter');x.wait_for_selector('.f-wait');P.append(x)
     a,n,c=P;press(a,'[data-f=start]')
     for x in P:x.wait_for_selector('.go, #sheet .yin input');x.evaluate("document.querySelector('[data-f=next]')?.click()")
