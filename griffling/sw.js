@@ -1,4 +1,4 @@
-const CACHE='griffling-19';
+const CACHE='griffling-20';
 const FILES=['./','index.html','style.css','app.js','nlp.js','jobs.js','things.js','emoji.js','archivo.woff2','jost-700.woff2','icons/icon.svg','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('griffling-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>clients.claim())));
