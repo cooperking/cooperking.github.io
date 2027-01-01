@@ -1283,6 +1283,14 @@ def torbox_tidy(listing, keep=(), only=None):
             continue
         tops.setdefault(f['Path'].split('/')[0], []).append('torbox:%s|%d' % (f['Path'], max(0, int(f.get('Size') or 0))))
     have = got_ok()
+    # (and what was left there because it's in Grifflix already (an extra or an episode here before), or came before what came whole was
+    # kept (fetched-ok.json, from 17 Nov 2026): dealt with, as if it had come. The Darjeeling Limited's new copy, in on 1 Jan 2027, stayed
+    # with its 20 extras already here, and 42 downloads fetched 15-17 Nov stayed for good: John, 1 Jan 2027, "delete the other torbox
+    # downloads that should have gone")
+    try:
+        have = dict(have, **{k: v for k, v in (json.load(open(SEEN)) or {}).items() if k.startswith('torbox:')})
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
     # (and a copy of a film here that John chose to ignore: dealt with, as if it had come. Ignored, it was only left off the admin page, and
     # stayed in TorBox for good: John, 31 Dec 2026, "a number of other downloads are in torbox that should have been deleted")
     ign = {k for k, v in upgrades().items() if v == 'ignore'}
