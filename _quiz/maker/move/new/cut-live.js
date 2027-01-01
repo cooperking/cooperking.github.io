@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='80d63e909d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='4581b682fc'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('80d63e909d'));
+if(q===l.search)l.replace(to('4581b682fc'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A quiz with other people: a question with a few short choices is asked on a sheet that lies over the page's own. The page goes on underneath as it always has, and its buttons are what the pieces press
@@ -25,7 +25,7 @@ function place(h_){
   const r=root.getBoundingClientRect(),see=e=>e?.offsetHeight>7?e.getBoundingClientRect().top:1e9,flow=[...document.body.children].filter(e=>e!==root&&e.offsetHeight>7&&!['fixed','absolute'].includes(getComputedStyle(e).position)).map(see).filter(y=>y>r.top+40),foot=Math.min(innerHeight,r.bottom>r.top+40?1e9:innerHeight,see($('strip')),...(h_===hall&&document.body.classList.contains('tv')?[see($('scb'))]:[]),...flow,...(h_===host?[...root.querySelectorAll('.ans,em.mine')].map(see):[])),full=r.width>innerWidth-40;
   const t=Math.round(r.top),h=Math.round(foot-t);if(h<(told?150:240))return false;const l=full?0:r.left,w=full?innerWidth:r.width,k=[t,h,l,w].join();moved=h_._k!==k;h_._k=k;if(moved){const s=h_.style;s.top=t+'px';s.height=h+'px';s.left=l+'px';s.width=w+'px'}return true;
 }
-function drop(){A?.end();A=null;if(host)host.hidden=true;key='';said=-1;told=false;document.body.classList.remove('cutq_','told_','low_')}
+function drop(){const on=document.body.classList.contains('cutq_');A?.end();A=null;if(host)host.hidden=true;key='';said=-1;told=false;document.body.classList.remove('cutq_','told_','low_');if(on)dispatchEvent(new Event('uncut'))}
 function sync(){
   const q=asked(),f=QZ.now;if(!q){if(key)drop();no='';return}
   const k=[f.rid,f.i,q.t,q.l.join('|')].join('/');if(k===no)return;

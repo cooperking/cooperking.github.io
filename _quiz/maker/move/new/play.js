@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='80d63e909d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='4581b682fc'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('80d63e909d'));
+if(q===l.search)l.replace(to('4581b682fc'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The players' page: joins a quiz by its code, shows each screen the quizmaster sends, and takes answers
@@ -21,7 +21,7 @@ let U=null,F=null,D=null,A=null,W=null,R=null,P=null;
 // The teams that were there when the page that asks for one opened, once the service has said which there are
 let atOpen=null,toldTeams=false;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
-let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='v/80d63e909d/howto.js?v=80d63e909d';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='v/4581b682fc/howto.js?v=4581b682fc';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
 // Once everybody's answer to a question is in, a chord, one time for each question
 let rang='';const whole_=f=>{const at=f.whole?f.rid+'/'+f.i:'';if(at&&at!==rang){rang=at;QZ.fx?.('chord')}};
 function put(f){
@@ -478,8 +478,23 @@ function harkPart(f){
 $('sheet').addEventListener('click',e=>{if(!e.target.closest('[data-want]')||ws?.readyState!==1)return;asked_=Date.now();ws.send(JSON.stringify({want:'words'}));sheet();tellSr('Asked');setTimeout(sheet,45500)});
 // Whether there is something to draw on in the sheet. True when that has changed
 function easel(){const c=document.body.classList,on=!$('sheet').hidden&&!!$('sheet').querySelector('.y-paper'),was=c.contains('draws');c.toggle('draws',on);return on!==was}
+// On an upright phone the question comes first: what is pressed gives it the height that its words need, a little of each row at a time, then the line about how it is done. Only then do the words get smaller, and last of all what is pressed scrolls
+const SHARES=[[1,1],[1,.9],[1,.82],[1,.82,1],[.93,.76,1],[.86,.72,1],[.8,.68,1],[.74,.64,1],[.68,.6,1],[.62,.6,1]];
+let evened='';
+function evenly(){
+  const b=document.body,c=b.classList,s=$('sheet'),r=$('root'),q=r.querySelector('.q:not(.told,.given)'),t=q?.querySelector('.qt'),st=[s.style,r.style];evened=t?.textContent||'';
+  b.style.removeProperty('--sq');c.remove('brief_');for(const x of st)for(const k of['flex','maxHeight','minHeight'])x[k]='';
+  if(!t||innerWidth>700||innerHeight<innerWidth||!c.contains('kinded')||['tv','split','gal','kb','draws','sketched','pad-alone','cutq_'].some(k=>c.contains(k))||s.hidden||q.querySelector('figure,#spot,.opts'))return;
+  const all=r.offsetHeight+s.offsetHeight,round=r.offsetHeight-q.clientHeight+10,was=q.style.getPropertyValue('--k');s.style.flex='none';s.style.maxHeight='none';r.style.minHeight='0';let need=0,on=false;
+  for(const [k,sq,brief] of SHARES){q.style.setProperty('--k',k);b.style.setProperty('--sq',sq);c.toggle('brief_',!!brief);need=Math.ceil(t.offsetHeight+round);if(need+s.offsetHeight<=all){on=true;break}}
+  if(!on){s.style.flex='1 1 0'}r.style.minHeight=need+'px';was?q.style.setProperty('--k',was):q.style.removeProperty('--k');
+}
+// The words can come after what is pressed for them, and the sheet of the question before can go after both
+addEventListener('uncut',()=>shareOut());
+addEventListener('fitted',()=>{if((document.querySelector('#root .q:not(.told,.given) .qt')?.textContent||'')!==evened)shareOut()});
 // Beside the question where the screen is wide and the controls are tall, and under it otherwise
-function shareOut(){
+function shareOut(){shared();evenly()}
+function shared(){
   const c=document.body.classList;c.remove('split','wide','room','squeeze');if(!c.contains('kinded')||c.contains('gal')||c.contains('pad-alone'))return;
   const s=$('sheet'),W=$('root').clientWidth,H=innerHeight;if(W>620&&W>H*1.05&&(c.contains('draws')||c.contains('sketched')||s.scrollHeight>H*.4))c.add('split');
   // On a small phone held upright, controls that don't fit get the room of the row above and a lower countdown

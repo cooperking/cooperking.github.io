@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='80d63e909d'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='4581b682fc'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('80d63e909d'));
+if(q===l.search)l.replace(to('4581b682fc'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Themes, pictures and the players' screens. Screens are drawn here from plain data, with every word escaped
@@ -622,7 +622,7 @@ function fitted(){
   const main=$1('#root>main');if(!main||!main.clientWidth)return;
   const tv=document.body.classList.contains('tv'),low=tv?22:17,narrow=innerWidth<=700,H=document.body.classList.contains('gal')?main.clientHeight:0;
   main.querySelectorAll('figure img').forEach(shape);main.classList.add('fitting');QZ.how?.fit?.(main);
-  const q=$1('.q',main);document.body.classList.remove('crowd');
+  const q=$1('.q',main);document.body.classList.remove('crowd','tidy_');
   if(q?.classList.contains('kind'))roomy(q,tv);
   else if(q){
     const h=$1('h2',q),tx=$1('.qt',q),o=$1('.opts',q),fig=$1('figure,#spot',q),stacked=fig&&getComputedStyle(q).gridTemplateColumns.trim().split(' ').length<2;
@@ -633,6 +633,8 @@ function fitted(){
     const run=(over,min)=>{q.style.removeProperty('--k');for(let k=1;k>min&&over();){k*=.93;q.style.setProperty('--k',k.toFixed(3))}};
     const size=()=>+q.style.getPropertyValue('--k')||1;q.classList.remove('byside');
     run(()=>tx.offsetHeight>room()||wide(),least(tv?18:17));
+    // On a phone the line above and the number of the question give their room to a long question before any of it is out of sight
+    if(narrow&&!tv&&tx.offsetHeight>room()+2){document.body.classList.add('tidy_');run(()=>tx.offsetHeight>room()||wide(),least(17))}
     // On an upright phone the number goes beside the words where they come out small under it, if they are larger so
     if(narrow&&size()<.8&&no_&&!document.body.matches('.cams,.friends')&&!q.matches('.pic,.pick,.bonus,.note')){const was=size(),tall=no_.style.fontSize;no_.style.fontSize='';q.classList.add('byside');run(()=>tx.offsetHeight>room()||wide(),least(17));if(size()<=was&&tx.offsetHeight>room()+2){q.classList.remove('byside');no_.style.fontSize=tall;run(()=>tx.offsetHeight>room()||wide(),least(17))}}
     // Where there is room to spare the words take it, up to the size they have on a screen of their own
@@ -693,11 +695,11 @@ function race(moves){
   setTimeout(()=>{if(!box.isConnected)return;box.classList.remove('racing');box.classList.add('crowned');if(box.closest('.last'))QZ.fx?.('tada')},end);
 }
 let watched=null;
-// Fitted in the same frame as the change, before it is painted: a frame later, words that no longer fit have been seen cut off. The question's own place is watched as well, as what a team had comes under it after the answer and takes room from it alone
+// Fitted in the same frame as the change, before it is painted: a frame later, words that no longer fit have been seen cut off. The question's own place is watched as well, as what a team had comes under it after the answer and takes room from it alone. So are its words, whose size can change with what is under them
 const ro=window.ResizeObserver?new ResizeObserver(()=>fitting()):null;
 function settle(){
   const main=$1('#root>main');if(!main)return;
-  if(main!==watched){ro?.disconnect();watched=main;const q=$1('.q',main);ro?.observe(main);if(q)ro?.observe(q);fitting()}
+  if(main!==watched){ro?.disconnect();watched=main;const q=$1('.q',main),t=$1('.q:not(.kind)>.qt',main);ro?.observe(main);if(q)ro?.observe(q);if(t)ro?.observe(t);fitting()}
   unfold(main);const slow=$1('figure.slow',main);QZ.effects?.picture?.(slow,slow&&effect);
   // What an answer has below the edge of a small screen comes into view by itself, unless what matters is at the top
   const kb=$1('.q.kind.told.rolls>.kpart',main);if(kb&&!$1('.y-lies,.y-clues,.y-toss,.y-roll',kb)&&!kb.dataset.seen){kb.dataset.seen=1;setTimeout(()=>{if(kb.isConnected)kb.scrollTo({top:kb.scrollHeight,behavior:calm.matches?'auto':'smooth'})},(parseFloat(main.style.getPropertyValue('--beat'))||0)*1000+3500)}
