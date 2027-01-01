@@ -220,4 +220,5 @@ button.body{padding:0;background:none;touch-action:manipulation}.hello .body,.s-
 .going .chips button.big,.chips button.big{background:#c8ff3d;color:#160a24}.chips button.dim{background:none;color:inherit;box-shadow:inset 0 0 0 3px currentColor}
 @media(prefers-reduced-motion:reduce){.sand{transition:none}}
 .chips button.big.ink{background:var(--ink);color:#fff}.here svg{fill:currentColor}.here .d{fill:#160a24}.here .w{fill:#fff}.row{min-height:max(70px,10vh)}.map button{hyphens:auto}
-@media(max-height:780px){.crowd .body>span,.crowd .own .body>span{width:min(70%,8.4vh)}.crowd button{padding:3px 4px 20px}.crowd button:nth-last-child(-n+4){padding-bottom:38px}.crowd .tag{font-size:13px;padding:5px 4px}}
+@media(max-height:780px){.crowd .body>span,.crowd .own .body>span{width:min(70%,8.4vh)}.crowd button{padding:3px 4px 20px}.crowd button:nth-last-child(-n+4){padding-bottom:28px}.crowd .tag{font-size:13px;padding:5px 4px}}
+.saying span{opacity:0}.saying span.said{opacity:1;transition:opacity .09s}
