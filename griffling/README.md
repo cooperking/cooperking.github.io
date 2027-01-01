@@ -24,7 +24,7 @@ It runs entirely in the browser, without AI, and works offline once opened. What
 
 ## Characters for new things
 
-A job that's typed in gets its own character. Its main thing is matched to an emoji on the device, flattened to ink, white and one colour, outlined, and given eyes. Any of them can be changed, and new ones made, with Make a character: shapes, colours, drawing, eyes that can be dragged, a line to say, a voice and a job. Characters speak with the device's own English voices, each with its own pitch and speed, when sound is on or when they're tapped. Voices that send text to a server aren't used; without a local voice they babble. With sound on, each word appears in the bubble as it's said.
+A job that's typed in gets its own character. Its main thing is matched to an emoji on the device, flattened to ink, white and one colour, outlined, and given eyes. It's made on the page where the job is typed, and changes with the words. Any object, shape or colour can be used instead, and drawn on, and it can be given its own line and voice. Characters speak with the device's own English voices, each with its own pitch and speed, when sound is on or when they're tapped. Voices that send text to a server aren't used; without a local voice they babble. With sound on, each word appears in the bubble as it's said.
 
 ## Angles
 
