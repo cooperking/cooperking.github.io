@@ -176,20 +176,26 @@ const face=q=>{const l=q&&q.m&&q.m.look;if(l&&l.base)return {s:baseSvg(l.base)+(
 /* voices: the device's own speech, a different one for each character, or a babble if it has none */
 let voices=[];const findVoices=()=>{try{voices=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)&&v.localService!==false)}catch(e){}};if('speechSynthesis' in window){findVoices();try{speechSynthesis.addEventListener('voiceschanged',findVoices)}catch(e){}}
 const seedOf=t=>{let h=7;for(const c of String(t))h=(h*33+c.charCodeAt(0))>>>0;return h};
-function babble(t,h,b){try{au=au||new (window.AudioContext||window.webkitAudioContext)();if(au.state==='suspended')au.resume();const n=au.currentTime,base=110+h%260,L=[...t.toLowerCase()].filter(c=>/[a-z .?]/.test(c)).slice(0,90);let at=0;for(const c of L){if(/[ .?]/.test(c)){at+=c===' '?.05:.16;continue}const o=au.createOscillator(),g=au.createGain(),f=au.createBiquadFilter();o.type=h%3?'square':'sawtooth';const v='aeiou'.includes(c);o.frequency.value=base*(1+(c.charCodeAt(0)-97)/40)*(v?1.12:1);f.type='lowpass';f.frequency.value=v?1500:800;g.gain.setValueAtTime(.0001,n+at);g.gain.exponentialRampToValueAtTime(.11,n+at+.012);g.gain.exponentialRampToValueAtTime(.0001,n+at+.07);o.connect(f).connect(g).connect(au.destination);o.start(n+at);o.stop(n+at+.08);at+=.066}if(b){clearTimeout(hideWords.t);pace(b,t.length,at*1000)}}catch(e){showTo(b,1e9)}}
+function babble(t,h,b){try{au=au||new (window.AudioContext||window.webkitAudioContext)();if(au.state==='suspended')au.resume();const n=au.currentTime,base=110+h%260,L=[...t.toLowerCase()].filter(c=>/[a-z .?]/.test(c)).slice(0,90);let at=0;for(const c of L){if(/[ .?]/.test(c)){at+=c===' '?.05:.16;continue}const o=au.createOscillator(),g=au.createGain(),f=au.createBiquadFilter();o.type=h%3?'square':'sawtooth';const v='aeiou'.includes(c);o.frequency.value=base*(1+(c.charCodeAt(0)-97)/40)*(v?1.12:1);f.type='lowpass';f.frequency.value=v?1500:800;g.gain.setValueAtTime(.0001,n+at);g.gain.exponentialRampToValueAtTime(.11,n+at+.012);g.gain.exponentialRampToValueAtTime(.0001,n+at+.07);o.connect(f).connect(g).connect(au.destination);o.start(n+at);o.stop(n+at+.08);at+=.066}setTimeout(()=>{if(!saying)asMedia(false)},at*1000+300);if(b){clearTimeout(hideWords.t);pace(b,t.length,at*1000)}}catch(e){showTo(b,1e9)}}
 let saying=null;
+/* on an iPhone or iPad, sound that's been turned on here plays as media does, whatever the silent switch says */
+const APPLE=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1;
+let hum=null,hummed=false;
+function makeHum(){const n=4000,b=new Uint8Array(44+n),v=new DataView(b.buffer),t=(o,x)=>[...x].forEach((c,i)=>b[o+i]=c.charCodeAt(0));t(0,'RIFF');v.setUint32(4,36+n,true);t(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);t(36,'data');v.setUint32(40,n,true);b.fill(128,44);const a=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));a.loop=true;a.setAttribute('playsinline','');a.disableRemotePlayback=true;return a}
+const asMedia=on=>{if(!APPLE)return;try{if(navigator.audioSession)navigator.audioSession.type=on?'playback':'auto'}catch(e){}try{if(on){hum=hum||makeHum();hum.play().then(()=>{hummed=true},()=>{})}else if(hum)hum.pause()}catch(e){}};
+document.addEventListener('click',()=>{if(APPLE&&loud&&!hummed)asMedia(true)},true);
 /* words arrive in the bubble as they're said */
 let words_=null;
 function hideWords(){if(!loud||!tone())return;const b=document.querySelector('#app .bub h1,#app .bub p');if(!b)return;if(!b.firstElementChild){let n=0;b.innerHTML=b.textContent.split(/(\s+)/).map(w=>{const at=n;n+=w.length;return /\S/.test(w)?`<span data-at="${at}">${esc(w)}</span>`:w}).join('')}b.classList.add('saying');b.querySelectorAll('span').forEach(s=>s.classList.remove('said'));clearTimeout(hideWords.t);hideWords.t=setTimeout(()=>showTo(b,1e9),2600);return b}
 function showTo(b,n){if(b)b.querySelectorAll('span').forEach(s=>{if(+s.dataset.at<=n)s.classList.add('said')})}
 function pace(b,len,ms){const t0=performance.now();clearInterval(words_);words_=setInterval(()=>{const k=(performance.now()-t0)/ms;showTo(b,k*len);if(k>=1)clearInterval(words_)},50)}
-function speak(t,key,force){if(!loud&&!force||!tone())return;t=t.replace(/[“”…]/g,' ');const h=seedOf(key+((mineJobs.find(m=>m.id===key)||{}).v||''));hushUp();const b=hideWords();if(!voices.length)findVoices();if(!voices.length||!('SpeechSynthesisUtterance' in window))return babble(t,h,b);
+function speak(t,key,force){if(!loud&&!force||!tone())return;t=t.replace(/[“”…]/g,' ');const h=seedOf(key+((mineJobs.find(m=>m.id===key)||{}).v||''));hushUp();asMedia(true);const b=hideWords();if(!voices.length)findVoices();if(!voices.length||!('SpeechSynthesisUtterance' in window))return babble(t,h,b);
   try{const gb=voices.filter(v=>/GB|IE|AU|ZA|IN/i.test(v.lang)),pool=gb.length>2?gb:voices,u=new SpeechSynthesisUtterance(t),v=pool[h%pool.length];u.voice=v;u.lang=v.lang;const odd=Math.min(1,M().odd);u.pitch=1+([.1,.5,1.2,1.7,2,.8,1.45][(h>>>3)%7]-1)*odd;u.rate=(1+([.72,.85,1,1.12,.92][(h>>>6)%5]-1)*odd)*[.88,1,1.06][pace_()];u.volume=[.6,1,1][pace_()];
     const mine_=f=>e=>{if(saying===u)f(e)};let heard=false;
     u.onstart=mine_(()=>{clearTimeout(hideWords.t);if(b&&!heard)pace(b,t.length,t.length*72/u.rate)});
     u.onboundary=mine_(e=>{if(e.name&&e.name!=='word')return;if(!heard){heard=true;clearInterval(words_)}clearTimeout(hideWords.t);showTo(b,e.charIndex)});
-    u.onend=u.onerror=mine_(()=>{clearInterval(words_);clearTimeout(hideWords.t);showTo(b,1e9)});saying=u;speechSynthesis.speak(u)}catch(e){babble(t,h,b)}}
-function hushUp(){saying=null;clearInterval(words_);clearTimeout(hideWords.t);try{speechSynthesis.cancel()}catch(e){}}
+    u.onend=u.onerror=mine_(()=>{asMedia(false);clearInterval(words_);clearTimeout(hideWords.t);showTo(b,1e9)});saying=u;speechSynthesis.speak(u)}catch(e){babble(t,h,b)}}
+function hushUp(){if(saying)asMedia(false);saying=null;clearInterval(words_);clearTimeout(hideWords.t);try{speechSynthesis.cancel()}catch(e){}}
 /* ideas: lines worth keeping, each with the page it came from */
 let ideas=null;
 function loadIdeas(){try{ideas=JSON.parse(localStorage.getItem('griffideas')||'null')}catch(e){}if(!Array.isArray(ideas)){ideas=((S&&S.kept)||[]).filter(Boolean).map((t,i)=>({id:'i'+i,t,job:S.text||'',at:0}));saveIdeas()}}
@@ -530,6 +536,7 @@ for(const k of ['pointerup','pointercancel'])document.addEventListener(k,()=>{pe
 /* throwing things away: whatever goes can come back until the button does */
 let wasAll=null,undoT=0;
 const hideUndo=()=>{clearTimeout(undoT);wasAll=null;const u=$('undo');u&&u.remove()};
+const silentNote=()=>{if(!APPLE)return;const o=$('note');o&&o.remove();const n=document.createElement('p');n.id='note';n.setAttribute('role','status');n.textContent='Can’t hear it? Take the phone off silent and turn it up.';document.body.append(n);setTimeout(()=>n.remove(),6000)};
 const everything=()=>JSON.stringify({mineJobs,picked,hidden,ideas,run,doneLog,S,trail});
 const keepAll=()=>{saveMine();saveHidden();saveIdeas();saveRun();logDone();saveTrail();save()};
 function offer(before,text,ms){hideUndo();wasAll=before;const u=document.createElement('button');u.id='undo';u.dataset.a='undo';u.textContent=text+' Put it back?';document.body.append(u);undoT=setTimeout(hideUndo,ms||9000)}
@@ -570,7 +577,7 @@ onward(){if(S.anon)return startRun([{t:'It. Whatever it is.',a:'It',m:10,src:[],
 anon(){change(openAnon,'down')},
 strip(b){const v=S.sc.rows[+b.dataset.i],g=S.sc.g;change(()=>enter('one',{v,s:'pick',r:R(97),...(g===undefined?{}:{g})}),'down')},
 go_(b){const v=S.sc.v;startRun([{t:textOf(v),a:v.a,m:v.m,src:v.src,off:!!b.dataset.i}])},
-sound(b){loud=!loud;try{localStorage.setItem('snipsound',loud?'1':'0')}catch(e){}b.textContent=loud?'Sound on':'Sound off';b.setAttribute('aria-pressed',loud);loud?speak('Hello. Now we have voices.','crowd'):(hushUp(),draw())},
+sound(b){loud=!loud;try{localStorage.setItem('snipsound',loud?'1':'0')}catch(e){}b.textContent=loud?'Sound on':'Sound off';b.setAttribute('aria-pressed',loud);loud?(speak('Hello. Now we have voices.','crowd'),silentNote()):((hushUp(),asMedia(false)),draw())},
 cut(){const e=$('text'),t=e.value.trim();if(!t){e.focus();const w=document.querySelector('.what');w&&w.animate([{translate:'0'},{translate:'-8px'},{translate:'8px'},{translate:'0'}],{duration:260});return}if(!safe(t))return;const k=S.mk||newMaker();k.t=t;if(!safe(k.say||''))return;clearTimeout(typing_);if(k.auto)guess(k);
   let m;if(k.id)m=mineJobs.find(x=>x.id===k.id);if(!m&&k.auto&&!k.say&&!k.v){m=joinCrowd(t)}else{if(!m){m=mineJobs.find(x=>plain(x.t)===plain(t));if(!m){m={id:'m'+Date.now().toString(36),no:0};mineJobs.push(m)}}if(m.t&&m.t!==t)delete m.steps;Object.assign(m,{t,look:finishLook(k),d:k.base&&k.base.k==='t'?k.base.i:ODDBODS[0],say:k.say||undefined,v:k.v,name:subjectOf(t).name||'thing',at:Date.now()});mineJobs.sort((a,b)=>b.at-a.at);mineJobs=mineJobs.slice(0,12);saveMine()}
   S.mk=null;if(tone()===0||!k.id)return begin(t);change(()=>open_(t),'up')},

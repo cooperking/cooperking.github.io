@@ -287,3 +287,4 @@ button.body{padding:0;background:none;touch-action:manipulation}.hello .body,.s-
 #undo{bottom:calc(96px + env(safe-area-inset-bottom))!important;text-decoration:none;box-shadow:0 0 0 3px #fff}.danger{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
 .crowdpage>.rest_{margin-bottom:calc(84px + env(safe-area-inset-bottom));padding:14px 20px}.crowdpage:has(.rest_) .crowd{padding-bottom:0;flex:0 0 auto}
 .plain .clearing button::after{top:calc(50% - 13px);right:12px}
+#note{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:46;margin:0;background:#fff;color:var(--ink);box-shadow:0 0 0 4px var(--ink);padding:16px 18px;font:800 17px/1.2 Archivo,Arial,sans-serif;pointer-events:none}
