@@ -1,10 +1,10 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='8f544dcb8a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='51ff310e4a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('8f544dcb8a'));
-else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+if(q===l.search)l.replace(to('51ff310e4a'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Pictures that come clear slowly, and sounds played faster, slower or backwards
 {
@@ -96,7 +96,7 @@ async function backwards(src,rate,from,len,muted){
 }
 
 // ---- The editor's choices for a picture or a sound
-const STYLE='.fxed{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}.fxed label{display:grid;gap:4px;font-weight:700;font-size:16px}.fxed select{min-height:46px;font:inherit;padding:0 10px;border-radius:9px;border:2px solid #1c142066;background:#fff;color:#1c1420}.fxed .ck{display:flex;align-items:center;gap:9px;min-height:46px}.fxed input[type=checkbox]{width:22px;height:22px}.fxed button{min-height:46px;font:700 16px var(--ui);padding:0 16px;border-radius:9px;border:0;background:#1c1420;color:#fff;cursor:pointer}.fxed figure{position:relative;flex:1 1 100%;height:240px;margin:0;--c3:#31243a}.fxed .pane{position:absolute;inset:0;margin:0;overflow:hidden;border-radius:8px}.fxed canvas{position:absolute;inset:0;width:100%;height:100%}.fxed .hard{image-rendering:pixelated}.fxed .pane i{position:absolute;background:var(--c3);transition:opacity .45s}.fxed [role=status]{font-size:16px;align-self:center}';
+const STYLE='.fxed{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}.fxed label{display:grid;gap:4px;font-weight:700;font-size:16px}.fxed select{min-height:46px;font:inherit;padding:0 10px;border-radius:0;border:2px solid #1c142066;background:#fff;color:#1c1420}.fxed .ck{display:flex;align-items:center;gap:9px;min-height:46px}.fxed input[type=checkbox]{width:22px;height:22px}.fxed button{min-height:46px;font:700 16px var(--ui);padding:0 16px;border-radius:0;border:0;background:#1c1420;color:#fff;cursor:pointer}.fxed figure{position:relative;flex:1 1 100%;height:240px;margin:0;--c3:#31243a}.fxed .pane{position:absolute;inset:0;margin:0;overflow:hidden;border-radius:0}.fxed canvas{position:absolute;inset:0;width:100%;height:100%}.fxed .hard{image-rendering:pixelated}.fxed .pane i{position:absolute;background:var(--c3);transition:opacity .45s}.fxed [role=status]{font-size:16px;align-self:center}';
 let tried=null;
 function edit(box,m,change){
   if(!document.getElementById('fxcss')){const s=document.createElement('style');s.id='fxcss';s.textContent=STYLE;document.head.append(s)}

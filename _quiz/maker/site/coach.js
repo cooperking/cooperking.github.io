@@ -30,7 +30,7 @@ function step(st){
   return null;
 }
 const box=(h,b,c='')=>`<section class="tip ${c}"><div>${h}</div><div class="acts">${b}</div></section>`;
-const words=(say,go)=>`${say?`<p><b>Say</b> “${esc(say)}”</p>`:''}<p><b>Do</b> ${esc(go)}</p>`;
+const words=(say,go)=>`${say?`<p><b>Read out</b> “${esc(say)}”</p>`:''}<p><b>Do</b> ${esc(go)}</p>`;
 let now='';
 // The tip for this step, or nothing once it has been done
 function tip(st){const s=mem.off?null:step(st);now=s&&!mem[s[0]]?s[0]:'';return now?box(words(s[1],s[2]),'<button data-tips="off">No more tips</button>'):''}

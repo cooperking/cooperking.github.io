@@ -83,7 +83,7 @@ with sync_playwright() as pw:
     hol.click('[data-marks]');hol.wait_for_timeout(400);hol.locator('#klist [data-rest]').click();ok(soon(lambda:not (screen(code).get('marks'))),'she marks them while someone else has the controls')
     for x in (run,hol):x.context.close()
     # Choices in a round that is read out: a quiz from before `how` keeps its way, and a phone has the question beside them
-    F=[('Pasta that means little worms?','Vermicelli',['Penne','Vermicelli']),('How many sides has a hexagon?','6')]
+    F=[('Pasta that means little worms?','Vermicelli',['Penne','Vermicelli']),('How many sides does a hexagon have?','6')]
     for new in (False,True):
         code,key=newquiz(**{k:v for k,v in PLAIN.items() if k!='how'},**({'how':True} if new else {}),after=1,rounds=[R('rnd00001','Food',1,F)]);run=page(b,f'run.html#{code}-{key}',1280,800);run.wait_for_timeout(700);run.click('#next');run.wait_for_timeout(900);f=screen(code);o=next((o for o in f['open'] if o['id']=='rnd00001'),None)
         if new:ok(f['k']=='title' and o is None or f['k']=='q','a new quiz puts each question on the screen',f['k'])

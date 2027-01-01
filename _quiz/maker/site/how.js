@@ -93,7 +93,7 @@ function howRound(r,z={},o={}){
   const Q=(r?.q||[]).filter(own),u=r?.rules||{},aloud=o.aloud??(z.answers==='aloud'),paper=!aloud&&(o.paper??(z.answers==='paper')),O={paper,aloud,typed:!!o.typed,exact:!!u.exact,alone:o.alone??z.sides==='people',tv:o.tv,solo:o.solo,round:true},l=[],add=(at,weight,t)=>{if(t&&!l.some(x=>x.t===t))l.push({at,weight,t})};
   const ids=[...new Set(Q.map(kindId))],each=safe(()=>QZ.each(r),true),one_=safe(()=>QZ.order.solo(r),each||!!(u.now||u.out||u.secs||u.speed||u.stake)),tight=safe(()=>QZ.order.tight(r),!!(u.now||u.out||u.secs||u.speed||u.stake)),straight=safe(()=>QZ.order.straight(r),!!(u.now||u.out)),all=Q.map(q=>how(q,O)),one=k=>new Set(all.map(h=>h[k])).size===1?all[0][k]:'';
   if(ids.length===1){
-    add(1,9,ids[0]==='text'&&!one_&&!O.solo&&!aloud?paper?'Listen to each question, and write your answers on paper.':'Listen to each question, and type your answer beside its number.':one('do')||how(ids[0],O).do);
+    add(1,9,ids[0]==='text'&&!one_&&!O.solo&&!aloud?paper?'Your quizmaster reads each question out. Write your answers on paper.':'Your quizmaster reads each question out. Type your answer beside its number.':one('do')||how(ids[0],O).do);
     add(2,u.exact&&ids[0]==='text'?7:['text','choice','pics','who'].includes(ids[0])?1:6,one('tip'));
   }else if(Q.length)add(1,9,aloud?'Say your answers out loud.':paper?'Write your answers on paper.':'A mix of questions. Each one says what to do.');
   if(u.exact&&ids.length>1)add(2,6,'Spelling counts.');

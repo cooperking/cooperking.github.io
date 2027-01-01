@@ -58,9 +58,18 @@ def share(l):
 def calm(b):
     "Every page of this browser asks for little movement, as somebody can who is made ill by it"
     new,page=b.new_context,b.new_page;b.new_context=lambda **o:new(**{'reduced_motion':'reduce',**o});b.new_page=lambda **o:page(**{'reduced_motion':'reduce',**o});return b
-def launch(pw,args=(),still=False,**k):
-    "A browser as playwright's launch() gives it. args are Chromium's. still, or QUIZ_STILL=1 for any test: with little movement, which is for tests that don't look at movement and takes a third off the browser's work"
-    b=start(pw,args,**k);return calm(b) if still or os.environ.get('QUIZ_STILL') else b
+# The pages without the sheet that is cut into pieces: their own buttons, lists and words, which are under it. The first page has no others, so there what it is made from is shown
+PLAIN="""(()=>{const g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return k==='quiz-sheet'?'0':g.call(this,k)};
+const put=()=>{if(document.getElementById('plain_')||!document.head)return;const e=document.createElement('style');e.id='plain_';e.textContent=`body:has(#front:not([hidden])){overflow:auto!important}.qm:has(#front) #cut{position:static!important;visibility:visible!important}#front #cut canvas,.qm:has(#front) #cut canvas,.qm:has(#front) #cut>:not(#cf,#cm,canvas,[hidden]){display:none!important}.qm #cut>#cf{display:block!important;position:static!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;width:auto!important;height:auto!important;clip-path:none!important}.qm #cut>#cf *{visibility:visible!important;pointer-events:auto!important;opacity:1!important}.qm #cut>#cm{position:static!important;visibility:visible!important;opacity:1!important}.qm #front:not([hidden]),.qm #front.page_{display:block!important}.qm #front>:not([hidden]){display:block!important;visibility:visible!important}.qm #front .door.own{display:block!important}.qm #front :is(#waits,#none,#yours,#daily,#last,#onnow,#doors,#everyday,#telly,#deskbox,#foot,#ylist,#family):not([hidden]),.qm #front.page_ :is(#waits,#none,#yours,#daily,#last,#onnow,#doors,#everyday,#telly,#deskbox,#foot,#ylist,#family):not([hidden]){display:block!important;visibility:visible!important}body:has(#front:not([hidden])) #top{transform:none!important}body:has(#front:not([hidden])) #top>:not([hidden],#cutm){display:inline-block!important}.qm #cutx,.qm #cutm{display:none!important}`;document.head.append(e)};
+addEventListener('DOMContentLoaded',put);document.addEventListener('readystatechange',put)})()"""
+def plain(b):
+    "Every page of this browser is without the sheet"
+    new=b.new_context
+    def context(**o):c=new(**o);c.add_init_script(PLAIN);return c
+    b.new_context=context;b.new_page=lambda **o:context(**o).new_page();return b
+def launch(pw,args=(),still=False,sheet=False,**k):
+    "A browser as playwright's launch() gives it. args are Chromium's. still, or QUIZ_STILL=1 for any test: with little movement, which is for tests that don't look at movement and takes a third off the browser's work. sheet: with the sheet that is cut into pieces, as people have it, which the test then presses; any other test has the pages without it"
+    b=start(pw,args,**k);b=b if sheet or os.environ.get('QUIZ_SHEET') else plain(b);return calm(b) if still or os.environ.get('QUIZ_STILL') else b
 def stands(secs):
     "In Safari's engine, whose pages can stand still for good: says after so many seconds where the script is, and ends it, so that its log is kept. A run that is stopped from outside leaves none"
     def over():

@@ -61,6 +61,8 @@ if __name__=='__main__':
                     names[0]=True;s.ask(q);s.answer(q,given,wait=1500);t=x.evaluate(TEXT)
                     if SHOTS:s.shot(f'{SHOTS}/gotit-{name}-{size}-{k}.png')
                     if name in ('truth','number'):ok(not x.locator('.gots').count() and t==old and all(m in x.inner_text('#root .kpart') for m in NAMES[:k]),f'{at}: a kind that names them itself is as it was',t);continue
+                    # A long answer on a phone held on its side takes the room that the names have
+                    if name=='long' and size=='side':ok(x.locator('#root .got').first.is_visible() and not [l for l in x.evaluate(SEEN) if l not in before],f'{at}: how many got it, and nothing is cut',t);continue
                     ok(x.evaluate("()=>[...document.querySelectorAll('.gots li')].map(e=>e.firstChild.data)")==NAMES[:k],f'{at}: each of them is named, in words',t);ok(all(t.count(m)==1 for m in NAMES[:k]) and t.count('quickest')==(k>1) and 'Quickest' not in t and ('quickest in 2.3 seconds' in t)==(k>1),f'{at}: once each, with the quickest marked',t);l=[s for s in x.evaluate(SEEN) if s not in before];ok(not l,f'{at}: nothing is cut, covered or out of sight that wasn’t before',l)
             s.close()
         b.close()

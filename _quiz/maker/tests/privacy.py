@@ -14,7 +14,7 @@ _,e=call('POST','/api/evening?code='+code,{'rows':[{'n':'Reds','s':4,'p':'1'},{'
 soon,_=newquiz(**Q,wait=True,when=int(time.time()*1000)+6*864e5);over,k3=newquiz(**Q)
 PAGES={'home':'','signing in':'#signin','making':'#make','playing alone':'solo.html','friends':'friends.html','any time':'any.html#'+any_,'any time, the quizmaster’s':f'any.html#{any_}-{k2}','results':f"evenings.html#{e['group']}/{e['id']}",
  'editor':f'edit.html#{code}-{key}','editor, a round':f'edit.html?at=rnd00002#{code}-{key}','guide':'guide.html','manual':'technical.html','joining':'#'+code,'an invitation':'#'+soon,'a quiz that is over':'#'+over,'connection':'check.html','television':'television.html','players’ sheet':'quick-players.html','quizmasters’ sheet':'quick-quizmasters.html'}
-SEEN={'joining':'#tname','an invitation':'#invite h1','a quiz that is over':'#ended h1','a challenge':'[data-first]','any time':'#n-n','any time, the quizmaster’s':'.n-host h1','results':'.e-hero','editor':'#stand','connection':'#l li','making':'#byinv','signing in':'#signin h1'}
+SEEN={'home':'#foot','joining':'#tname','an invitation':'#invite h1','a quiz that is over':'#ended h1','a challenge':'[data-first]','any time':'#n-n','any time, the quizmaster’s':'.n-host h1','results':'.e-hero','editor':'#stand','connection':'#l li','making':'#byinv','signing in':'#signin h1'}
 LINK='a[href="privacy.html"]:visible'
 # Whether what is pressed at the middle of something is that thing itself
 HIT="e=>{e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return[Math.round(r.height),e===h||e.contains(h),r.left>=0&&r.right<=innerWidth]}"
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
             x=page(b,u,w,h,signed='edit' in u)
             # The page is the one that is meant
             try:x.wait_for_selector(SEEN.get(n,'h1:visible'),timeout=20000);linked(x,n,w,h)
-            except Exception as e:ok(False,f'{n}, {w}x{h}: the page comes up',str(e)[:200])
+            except Exception as no_:ok(False,f'{n}, {w}x{h}: the page comes up',str(no_)[:200])
             x.context.close()
     if not only or 'signed in' in only:
         x=page(b,'about:blank',390,664,signed=False);signin(x);x.goto(B+'#make');x.wait_for_selector('#making h1')

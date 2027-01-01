@@ -245,7 +245,7 @@ function away(id,right){const m=get('missed',{}),was=m[id];if(right)delete m[id]
 const atLarge=()=>{const m=get('missed',{});return Object.keys(m).map(Number).filter(i=>BY.has(i)).sort((a,b)=>m[a]-m[b])};
 function source(g){
   const l=g.ids.map(i=>BY.get(i)).filter(Boolean),of=q=>l[q],title=g.over&&!g.tell&&g.others.length===1?`${g.others[0].n} took your challenge`:g.others?.length===1?`${g.others[0].n}’s challenge: ${low(nameOf(g))}`:nameOf(g);
-  return{title,look:g.look,me:'You',...(g.small?{aloud:g.small===1?2:1,words:KID}:{}),...(g.there?{hello:'Carrying on from your other device'}:{}),show:'each',dear:'leaves it worth half',whole:2,seed:matchOf(g.ids)+(g.at||''),rounds:[{id:'solo',name:title,n:l.length,c:g.c||0}],
+  return{title,look:'party',me:'You',...(g.small?{aloud:g.small===1?2:1,words:KID}:{}),...(g.there?{hello:'Carrying on from your other device'}:{}),show:'each',dear:'leaves it worth half',whole:2,seed:matchOf(g.ids)+(g.at||''),rounds:[{id:'solo',name:title,n:l.length,c:g.c||0}],
     next:(r,q)=>{const e=of(q),x=given(e.q,1,'s'+e.id);if(x.y==='wall')x.d.tries=4;if(g.secs)x.secs=Math.round(g.secs*(SLOW[e.q.y]||1));delete x.p;seen(e.id);return x},
     more:(r,q,s)=>({d:given(of(q).q,s,'s'+of(q).id).d}),
     answer:(r,q,v,o={})=>{
@@ -729,7 +729,7 @@ function home(){
     ...(fam?[]:b.halves.slice(0,2).map(h=>line(esc(cap(L.its(h.day)))+' quiz',`${cap(some(h.n))} of ten answered`,['Finish it',`data-go="day=${h.day}"`],'a-hot'))),
     ...(b.left?[line(esc(nameOf(b.left.g)),`${cap(some(b.left.n))} of ${some(b.left.of)} answered`,['Carry on','data-go="play=game"'])]:[]),
     ...(lost_&&(b.played||lost_>2)?[line(`${cap(some(lost_))} got away`,'Questions you missed. Catch one and it’s gone.',['Go after them'.replace('them',lost_===1?'it':'them'),'data-hunt'])]:[])];
-  shell(`<header class="a-head"><a href="${esc(new URL('.',location.href).pathname)}">Home</a>${TV_||!window.quizSize?'':`<button type="button" data-letters aria-pressed="${!!quizSize.mine()}">${LETTERS[quizSize.mine()]||LETTERS['']}</button>`}<button type="button" data-sound aria-pressed="${!QZ.fx?.muted()}">${QZ.fx?.muted()?'Sound is off':'Sound is on'}</button></header><div class="a-body"><h1 tabindex="-1">${fam?'Today’s quiz':'Play on your own'}</h1>
+  shell(`<header class="a-head"><a href="${esc(new URL('.',location.href).pathname)}">Home</a>${TV_||!window.quizSize?'':`<button type="button" data-letters aria-pressed="${!!quizSize.mine()}">${LETTERS[quizSize.mine()]||LETTERS['']}</button>`}${QZ.fx?.silent?'':`<button type="button" data-sound aria-pressed="${!QZ.fx?.muted()}">${QZ.fx?.muted()?'Sound is off':'Sound is on'}</button>`}</header><div class="a-body"><h1 tabindex="-1">${fam?'Today’s quiz':'Play on your own'}</h1>
 ${fam?`<div class="a-leagues">${leaguesHere()}</div><h2 class="a-h">On your own</h2>`:''}
 <section class="a-day ${done?'a-done':''}" ${wall||fam&&L.children().length&&!(b.played>(done?1:0))?'hidden':''}>${fam?'':`<div class="a-disc" aria-hidden="true">${QZ.badge(look)}<b>${+day.slice(8)}</b></div><div><h2>Today’s quiz</h2><p>${done?`You got ${num(b.today.got)} out of 10. A new ten tomorrow.`:at?`You’ve answered ${some(at)} of the ten.`:has.length>1?`Ten questions. Today has ${names(has)}.`:'Ten questions, the same ten for everyone today.'}</p></div><button type="button" class="${done?'':'solid'}" data-go="play=today" ${done?'':'data-first'}>${done?'See it again':at?'Carry on':'Play'}</button>`}
 ${fam&&L.children().length?'':`<div class="a-small"><p><b>For children</b> Five easier ones</p><div>${fives}</div></div>`}
@@ -757,5 +757,8 @@ const wake=()=>{if(!document.hidden&&!ui&&!open_)dawn()};document.addEventListen
 route();
 // Kept on the device, so that it opens without a connection next time
 if('serviceWorker'in navigator&&!location.pathname.includes('/grifflix/')&&window.isSecureContext)addEventListener('load',()=>navigator.serviceWorker.register('solo-offline.js',{scope:'solo.html'}).catch(()=>{}));
+// What the sheet over the first page is made from (cut-solo.js)
+QZ.aloneSheet={BOX,SUBJECTS,opts,LEVELS,CLOCK,start,go,sizes:id=>{const s=SUBJECTS.find(s=>s.id===id),n=ALL.filter(e=>inIt(e,s?.only||s?.packs)).length;return[5,10,20].filter(x=>x<=n)},set(o){put('opts',{...opts(),...o})},today(){const b=QZ.been();return{done:b.today.got!==undefined,got:b.today.got===undefined?'':num(b.today.got),day:+b.today.day.slice(8),fam:L.on()&&(L.byPlay().length>0||L.screens().length>0),league:L.on()}},at:()=>location.hash.slice(1)};
+globalThis.dispatchEvent?.(new Event('solosheet'));
 QZ.aloneTest={load,STEP,get KEPT(){return KEPT},NEARER,nearer,sporty,football,harder,play,YOUNG,today,soon,forKids,tells,choose,pack,unpack,get BY(){return BY},get game(){return game},get ALL(){return ALL},SUBJECTS,LOOKS,about,sort,lookOfDay,matchOf,tally,small,inIt};
 }

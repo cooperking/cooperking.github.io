@@ -1,10 +1,10 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='8f544dcb8a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='51ff310e4a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('8f544dcb8a'));
-else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+if(q===l.search)l.replace(to('51ff310e4a'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // How to play, in one line each: for every kind of question, every rule of a round and each way of answering.
 // QZ.how(question, kind or id, o) gives {do, tip, host, keys}. A question can be the quizmaster's {y,x} or what players have of it {y,d}.
@@ -101,7 +101,7 @@ function howRound(r,z={},o={}){
   const Q=(r?.q||[]).filter(own),u=r?.rules||{},aloud=o.aloud??(z.answers==='aloud'),paper=!aloud&&(o.paper??(z.answers==='paper')),O={paper,aloud,typed:!!o.typed,exact:!!u.exact,alone:o.alone??z.sides==='people',tv:o.tv,solo:o.solo,round:true},l=[],add=(at,weight,t)=>{if(t&&!l.some(x=>x.t===t))l.push({at,weight,t})};
   const ids=[...new Set(Q.map(kindId))],each=safe(()=>QZ.each(r),true),one_=safe(()=>QZ.order.solo(r),each||!!(u.now||u.out||u.secs||u.speed||u.stake)),tight=safe(()=>QZ.order.tight(r),!!(u.now||u.out||u.secs||u.speed||u.stake)),straight=safe(()=>QZ.order.straight(r),!!(u.now||u.out)),all=Q.map(q=>how(q,O)),one=k=>new Set(all.map(h=>h[k])).size===1?all[0][k]:'';
   if(ids.length===1){
-    add(1,9,ids[0]==='text'&&!one_&&!O.solo&&!aloud?paper?'Listen to each question, and write your answers on paper.':'Listen to each question, and type your answer beside its number.':one('do')||how(ids[0],O).do);
+    add(1,9,ids[0]==='text'&&!one_&&!O.solo&&!aloud?paper?'Your quizmaster reads each question out. Write your answers on paper.':'Your quizmaster reads each question out. Type your answer beside its number.':one('do')||how(ids[0],O).do);
     add(2,u.exact&&ids[0]==='text'?7:['text','choice','pics','who'].includes(ids[0])?1:6,one('tip'));
   }else if(Q.length)add(1,9,aloud?'Say your answers out loud.':paper?'Write your answers on paper.':'A mix of questions. Each one says what to do.');
   if(u.exact&&ids.length>1)add(2,6,'Spelling counts.');

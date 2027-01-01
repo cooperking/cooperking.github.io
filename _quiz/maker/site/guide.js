@@ -16,7 +16,7 @@ function line(s){
   // Nothing on a screen of answers, where there is nothing to answer
   if(s.screen&&s.tv&&s.phones&&(s.k==='hold'||['title','all'].includes(s.k)&&(s.boxes||s.can)))return s.k==='hold'?'':`Answer on your phones${here}`;
   if(s.tv&&s.able&&s.k==='hold')return'You answer here, with the remote. Arrows move, OK chooses.';
-  if(s.k==='title'&&s.boxes&&s.read&&(s.able||s.paper))return`${s.read.i>=0?`Listen: the quizmaster is reading out question ${s.read.i+1}.`:'Listen: the quizmaster is reading out the questions.'} ${s.left===0?'All your answers are in.':`Type each answer beside its number.${s.tv?' OK brings up the letters.':''}`}`;
+  if(s.k==='title'&&s.boxes&&s.read&&(s.able||s.paper))return`${s.read.i>=0?`Your quizmaster is reading out question ${s.read.i+1}.`:'Your quizmaster reads the questions out.'} ${s.left===0?'All your answers are in.':`Type each answer beside its number.${s.tv?' OK brings up the letters.':''}`}`;
   if(s.k==='title'&&s.boxes&&s.able&&s.can)return s.left===0?'Your answers are all in. You can still change them.':`Type each answer beside its number.${s.tv?' OK brings up the letters.':''}`;
   if(s.k==='all'&&s.able&&s.can)return s.left===0?'Your answers are all in. You can still change them.':`Answer under each question.${s.tv?' OK in a box brings up the letters.':''}`;
   if(s.able&&s.owed&&!s.last&&s.k!=='q')return left(s);

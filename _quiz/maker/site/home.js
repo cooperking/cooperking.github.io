@@ -25,7 +25,7 @@ function route(){
   if(p==='telly'){tv_('');only('tvshow');const l=me?.quizzes||list();return QZ.telly.offer($('tvshow'),telly(),{mine:l,maker:me?!!me.maker:l.some(q=>!q.n),friends:document.body.dataset.friends==='1',guest:!token(),open:show_,quick:()=>{history.pushState(null,'',location.pathname+'#make');route();plan=M.PLANS.find(p=>p.id==='quick');quick()}})}
   if(p==='making'&&me)only('making');else if(p==='front')only('front');
   else{only('signin');needs(p==='making');$('signin').querySelector('h1').textContent=p==='making'?'Make a quiz':LCODE?'Sign in to open your quiz':'Sign in';$('signin').querySelector('.lead').textContent=p==='making'?'Quizzes are made by invitation for now.':LCODE?'We email you six numbers to type here. There’s no password.':'To open quizzes you’ve made. We email you six numbers to type here.'}
-  scrollTo(0,0);const f=p==='front'?null:$(p==='making'&&me?'making':'signin').querySelector('h1');if(f&&moved)f.focus({preventScroll:true});
+  dispatchEvent(new Event('routed'));scrollTo(0,0);const f=p==='front'?null:$(p==='making'&&me?'making':'signin').querySelector('h1');if(f&&moved)f.focus({preventScroll:true});
 }
 let moved=false;
 // Making a quiz: what is needed is said before anything is asked for. known: the password, once it has been found right
@@ -51,28 +51,27 @@ async function join(box,out,raw){
     location.hash=t;
   }catch{say(out,'That didn’t get through. Check your connection and try again.')}
 }
-for(const [f,b,o] of [['cf','code','cm'],['cf2','code2','cm2']]){
+{const f='cf',b='code',o='cm';
   let was='',soon;$(f).onsubmit=e=>{e.preventDefault();clearTimeout(soon);join(b,o,$(b).value)};
   $(b).oninput=()=>{const t=five($(b).value);clearTimeout(soon);if([5,17].includes(t.length)&&t!==was)soon=setTimeout(()=>{was=t;join(b,o,t)},t.length===5?700:0);else if(t.length<5){was='';say(o,'')}};
   if([5,17].includes(five($(b).value).length))join(b,o,$(b).value);
 }
-$('tjoin').onclick=()=>{const f=$('cf2');f.hidden=!f.hidden;$('tjoin').setAttribute('aria-expanded',!f.hidden);if(!f.hidden)$('code2').focus()};
 
 // ---- Play with friends: whether it is on, asked at most every ten minutes. Then who has played in this device's leagues
 QZ.league.door().then(()=>{const on=QZ.league.friends();if(on!==undefined&&document.body.dataset.friends!==String(+on)){document.body.dataset.friends=on?1:0;if(!$('tvshow').hidden)route()}return QZ.league.refresh()}).then(own);
 
 // ---- What this device last played with other people, over the ways in. A person's own quizzes have their cards further down
-const lately=()=>{const b=$('last'),many=!$('tiles').hidden,h=QZ.lately.card(list().filter(q=>!q.n).map(q=>q.code),many);if(b.h!==h){b.h=h;b.innerHTML=h}b.hidden=!h;
+const lately=()=>{const b=$('last'),many=$('front').classList.contains('has'),h=QZ.lately.card(list().filter(q=>!q.n).map(q=>q.code),many);if(b.h!==h){b.h=h;b.innerHTML=h}b.hidden=!h;
   // Whoever has quizzes has the ways of playing first, then the quizzes, and what was played under them. A game that is on now stays above everything
   const at=!many||/l-now/.test(h)?$('onnow'):$('yours');if(at.nextElementSibling!==b)at.after(b)};
 // ---- The family's place, at the top, for whoever plays every day with somebody; for everybody else, how to begin. Then playing on your own: what has been played today, on this device
 function own(){
   const L=QZ.league;L.atHome();const h=L.family(QZ.been()),f=$('family');if(f._h!==h){f._h=h;f.innerHTML=h}daily(h);const fam=L.on()&&L.byPlay().length+L.screens().length>0;$('everyday').hidden=fam||!L.on()||L.asked().length>0;$('tlink').hidden=!L.on()||!L.byPlay().length||!!L.self().c;
-  const d=QZ.been.greet($('ownplay').closest('.door'),fam);if(d)$('ownsmall').textContent=d[1];
+  QZ.been.greet($('ownplay').closest('.door'),fam);
 }
 // For whoever has quizzes it is folded away to a line, unless somebody waits for an answer there
 function daily(h){
-  const L=QZ.league,v=!$('tiles').hidden&&L.on()&&L.byPlay()[0]?.v,must=/class="l-ask"|l-gone/.test(h),fold=!!h&&!!v&&!must,on=!fold||!!home_().daily;$('dh').hidden=!fold;$('daily').hidden=!h;$('daily').classList.toggle('folds',fold);$('family').hidden=!h||!on;
+  const L=QZ.league,v=$('front').classList.contains('has')&&L.on()&&L.byPlay()[0]?.v,must=/class="l-ask"|l-gone/.test(h),fold=!!h&&!!v&&!must,on=!fold||!!home_().daily;$('dh').hidden=!fold;$('daily').hidden=!h;$('daily').classList.toggle('folds',fold);$('family').hidden=!h||!on;
   if(fold){$('db').setAttribute('aria-expanded',on);$('db').innerHTML=`<b>Together, every day</b><span>${esc(L.title(v))}. ${esc(L.stands(v))}</span>`}
 }
 $('db').onclick=()=>{home_({daily:!home_().daily});daily($('family')._h)};
@@ -112,7 +111,7 @@ const SAME='It’s for the same people as last time. Give it a date, and those w
 // The quizzes on this device open without signing in, as each has its key here. This is what there is when nobody has signed in, or when a browser has cleared the sign-in away
 const atHand=()=>{const l=list().filter(q=>q.code&&q.key);return l.length?{email:'',name:'',device:true,maker:l.some(q=>!q.n),quizzes:l.map(q=>({code:q.code,key:q.key,title:q.title||'',rounds:[],role:q.n?'':'main',...(q.n?{n:q.n}:{})}))}:null};
 function unsigned(){
-  me=atHand();if(LCODE&&!me?.quizzes.some(q=>q.code===LCODE&&q.key===LKEY))me=null;shown();if(!me)return;$('make').hidden=!me.maker;$('nomake').hidden=me.maker;if(GROUP&&me.maker){again_();$('mwhy').textContent=SAME;history.replaceState(null,'',location.pathname+'#make')}mine();details().then(offerSame);if(location.hash!=='#signin')wanted();
+  me=atHand();if(LCODE&&!me?.quizzes.some(q=>q.code===LCODE&&q.key===LKEY))me=null;shown();if(!me)return;$('make').hidden=!me.maker;$('nomake').hidden=me.maker;if(GROUP&&me.maker){again_();$('mwhy').textContent=SAME;history.replaceState(null,'',location.pathname+'#make')}if(LCODE)document.body.dataset.open=LKEY;mine();details().then(offerSame);if(location.hash!=='#signin')wanted();
   if(LCODE){history.replaceState(null,'',location.pathname);if(['edit','run'].includes(TO))location.replace(`${TO}.html#${LCODE}-${LKEY}`)}
 }
 // ?again= and ?copy= with a quiz's code: it is to be played again, or copied. With #signin that waits until somebody has signed in
@@ -127,7 +126,7 @@ async function enter(){
   me.quizzes=me.quizzes.map((q,i)=>[had.indexOf(q.key),i,q]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);
   keepList(me.quizzes.map(q=>({code:q.code,key:q.key,title:q.title,...(q.n?{n:q.n}:{})})));lately();
   say('who',me.email||me.name);$('addem').hidden=!!me.email;shown();$('make').hidden=!me.maker;$('nomake').hidden=me.maker;$('invite').hidden=!me.maker;if(GROUP)$('mwhy').textContent=SAME,moved=true,again_();if(GROUP&&me.maker)history.replaceState(null,'',location.pathname+'#make');mine();details().then(offerSame);
-  if(LCODE){const q=me.quizzes.find(q=>q.code===LCODE&&q.key===LKEY);history.replaceState(null,'',location.pathname);if(q){if(['edit','run'].includes(TO))return location.replace(`${TO}.html#${LCODE}-${LKEY}`);if(q.n)await show(q);else if(!me.maker)only('front')}else tell('That link doesn’t open a quiz any more. Ask for a new one.')}
+  if(LCODE){const q=me.quizzes.find(q=>q.code===LCODE&&q.key===LKEY);history.replaceState(null,'',location.pathname);if(q){if(['edit','run'].includes(TO))return location.replace(`${TO}.html#${LCODE}-${LKEY}`);document.body.dataset.open=LKEY;if(q.n)await show(q);else if(!me.maker)only('front')}else tell('That link doesn’t open a quiz any more. Ask for a new one.')}
   // Someone who came by an emailed invitation goes to the round that’s waiting for them
   else if(INVITE){const q=me.quizzes.find(q=>q.n&&q.rounds.length)||me.quizzes.find(q=>q.n);if(q)await show(q)}
   wanted();
@@ -440,15 +439,10 @@ async function arrive(){
   }
   if(token())await enter();else unsigned();
 }
-// Whoever has begun to type a code goes on in the other box, as theirs goes with the doors
-function carry(){
-  const a=$('code'),b=$('code2'),on=document.activeElement===a;if($('doors').hidden||!on&&!a.value)return;
-  b.value=a.value;a.value='';$('cf2').hidden=false;$('tjoin').setAttribute('aria-expanded',true);if(on)b.focus({preventScroll:true});
-}
-// What someone signed in has on this page: their name, small doors once they have quizzes, and the quizzes
+// What someone signed in has on this page: their name, and the quizzes under the ways of playing
 function shown(){
   const on=!!me,many=!!me?.quizzes?.length;$('in_').hidden=on&&!me.device;$('who').hidden=$('out').hidden=!on||!!me.device;if(!on)$('yours').hidden=$('onnow').hidden=$('invite').hidden=$('addem').hidden=true;else if(me.device)$('addem').hidden=$('invite').hidden=true;
-  $('makesay').textContent=`Your questions or ready-made ones, played together from anywhere.${me?.maker?'':' By invitation.'}`;$('tiles').hidden=!many;if($(many?'hello':'doors').nextElementSibling!==$('tiles'))$(many?'hello':'doors').after($('tiles'));if(many)carry();$('doors').hidden=many;lately();daily($('family')._h||'');$('hello').textContent=many?'What next?':on?'You’re signed in':'Fancy a quiz?';
+  $('front').classList.toggle('has',many);if(many!==($('doors').nextElementSibling===$('daily')))$('doors')[many?'after':'before']($('daily'),$('yours'));lately();daily($('family')._h||'');$('hello').textContent=many?'What next?':on?'You’re signed in':'@SITE@';
   const n=$('none');n.hidden=!on||many;if(n.hidden)return n.innerHTML='';const at=me.email?` for <b>${esc(me.email)}</b>`:'';
   n.innerHTML=me.maker?`<p class="lead">You haven’t made a quiz yet. Your first one appears here.</p><div class="row"><a class="solid" href="#make">Make your first quiz</a></div><p>Expecting one that’s already made? It may be under another address. <button type="button" id="other">Sign in with another address</button></p>`
     :`<p class="lead">There are no quizzes${at} yet.</p><p>If you’re expecting one:</p><ul><li><b>Open the link you were given.</b> It puts the quiz here, and it stays.</li><li><b>Look for an email from @SITE@.</b> It may have gone to another address of yours. <button type="button" id="other">Sign in with another address</button></li><li><b>Ask the person who runs it</b> to send you the link again.</li></ul>`;
@@ -461,7 +455,7 @@ async function waiting(){
   const [l,o]=await Promise.all([ask('makers'),ask('reports')]),n=Array.isArray(l)?l.filter(p=>p.may==='asked').length:0,m=Array.isArray(o?.list)?o.list.length:0;$('waits').hidden=!n&&!m;$('waits').textContent=[n?`${n} ${n===1?'person is':'people are'} waiting for your yes`:'',m?`${m.toLocaleString('en-GB')} ${m===1?'report':'reports'} to look at`:''].filter(Boolean).join('. ');
 }
 waiting().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)waiting().catch(()=>{})});
-own();lately();QZ.lately.ask().then(x=>{if(x)lately()});try{const t=sessionStorage.getItem('quiz-say');if(t){sessionStorage.removeItem('quiz-say');say('cm',t);say('cm2',t);$('cf2').hidden=false}}catch{}
+own();lately();QZ.lately.ask().then(x=>{if(x)lately()});try{const t=sessionStorage.getItem('quiz-say');if(t){sessionStorage.removeItem('quiz-say');say('cm',t)}}catch{}
 const waits=!!(INVITE||LCODE||GROUP||ASKED.get('copy')||ASKED.get('again'));if(waits)only('opening');else if(!token()||['front','telly'].includes(part()))route();
 arrive().then(()=>{moved=true;if($('signin').hidden||!$('sm').textContent)route()}).catch(()=>{
   moved=true;if(!token()){only('signin');return say('sm','That didn’t get through. Check your connection and reload the page.')}

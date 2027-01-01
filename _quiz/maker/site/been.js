@@ -36,7 +36,7 @@ function door(b=been(),family){
 // Puts that on a page: box has .say p, .big and .less
 function greet(box,family){
   const b=been(),d=door(b,family),row_=b.played>1&&!family;if(!d)return null;const set=(e,x)=>{e.hidden=!x;if(x){e.textContent=x[0];e.href=x[1]}};box.querySelector('.say p').textContent=d[0];set(box.querySelector('.big'),d[2]);set(box.querySelector('.less'),d[3]);
-  box.querySelector('.been')?.remove();box.classList.toggle('back',row_);if(row_)box.querySelector('.say').insertAdjacentHTML('afterend',`<ol class="been" aria-label="Your last days">${row(b)}</ol>`);return d;
+  box.querySelector('.been')?.remove();box.classList.toggle('back',row_);box.classList.add('said');if(row_)box.querySelector('.say').insertAdjacentHTML('afterend',`<ol class="been" aria-label="Your last days">${row(b)}</ol>`);return d;
 }
 QZ.been=Object.assign(been,{get,put,of,who,people,be,add,drop,two,dayId,dateOf,num,some,when,kept,row,door,greet});
 }

@@ -262,7 +262,7 @@ def all_(l,most):
     return got
 
 # ---- What may differ between the screens the two versions send. Anything else is a difference to look at
-WHY={'sofar':'how far the quiz has got, for somebody who joins late'}
+WHY={'c':'the colours of the new look','cfg.rounds.c':'the colours of the new look','whole':'that everybody’s answer is in, for the chord','sofar':'how far the quiz has got, for somebody who joins late'}
 # For the one release that gives the first step of the controls a new name: {(its name before, its button): (its name now, its button)}. Only the first step, and only from the version before to this one
 FIRST={('Holding page','Start the quiz'):('Before you start','Start the quiz')}
 SAME=re.compile(r'^(at|end|play|timer\..*|buzz\.id|got\.ms|v_|win_)$')
@@ -347,6 +347,10 @@ def links(b,v,label):
     see(f'run.html#{code}-{key}',lambda x:'run.html' in x.url and x.locator('#next').is_visible(),'the controls come back after signing in',None,sign);see('quizmasters.html?copy='+code,lambda x:'opy' in says(x),'?copy= opens',t)
     see(f'edit.html#{code}-{key}',lambda x:x.locator('#rounds [data-at]').count()==len(z['rounds']),'the editor opens',t);see('check.html',lambda x:'You can play' in says(x) or 'You’re ready to play' in says(x),'the page that checks a connection says so');see('owner.html',lambda x:'owner’s link' in says(x),'the owner’s page asks for its link');see('',lambda x:len(says(x))>40,'the front page without a code')
 # The first words of the screen a page shows, without spaces and without the labels that only wide screens have
+def like(a,b):
+    "The same words. A tab from before the new look also has the numbers of questions and the letters of choices"
+    if a==b:return True
+    m,n=[re.sub(r'(.)\1+',r'\1',re.sub(r'\d','',t)) for t in(a,b)];k=min(len(m),len(n));return k>8 and m[:k]==n[:k]
 TOPLINE="d=>(d.querySelector('#root main')?.innerText||'').replace(/\\s+/g,'').replace(/Bonusquestion(?=[A-Z])|Example\\d+/g,'').slice(0,20)"
 def answers(code,key):
     "What the service has of what was answered: {(team, round, question): words}"
@@ -386,9 +390,9 @@ class Night:
             a=b=''
             for _ in range(60):
                 a,b=p.evaluate(f"()=>({TOPLINE})(document)"),s.run.evaluate(f"()=>({TOPLINE})(document.querySelector('#pv iframe').contentWindow.document)")
-                if a==b and a:break
+                if like(a,b) and a:break
                 p.wait_for_timeout(300 if _ else 100)
-            ok(a==b and a,f'{s.label}, {t}: {n} sees what the quizmaster shows',f'{a!r} {b!r}')
+            ok(like(a,b) and a,f'{s.label}, {t}: {n} sees what the quizmaster shows',f'{a!r} {b!r}')
     def begin(s):
         "Goes on until there are answers"
         s.on(4)
@@ -729,7 +733,7 @@ def g_(b):
 def do(id,name,f):
     asked=time.time();has=place.take();print('==',name,flush=True);at=time.time();build()
     with sync_playwright() as pw:
-        b=pw.chromium.launch()
+        b=engine.plain(pw.chromium.launch())
         try:f(b)
         except Exception as e:
             ok(False,name,'it stopped: '+str(e)[:900]+' | '+' < '.join(f'{f.name}:{f.lineno}' for f in reversed(traceback.extract_tb(e.__traceback__)) if f.filename==__file__))

@@ -370,7 +370,7 @@ kind({id:'buzzer',name:'Buzzer',hint:'First to buzz says it aloud',group:'Answer
   ask:()=>({}),tell:()=>({}),html:(d,r,ctx)=>r||ctx?.buzzed?'':say(ctx?.typed?'First to buzz types the answer':'First to buzz says it aloud'),
   input(box,d,value,set,ctx){if(typeof ctx.buzz!=='function'){box.innerHTML='';return{update(){},stop(){}}}box.innerHTML='<button type="button" class="y-buzz">Buzz</button>';box.firstChild.onclick=()=>{fx('buzz');ctx.buzz()};return{update(){},stop(){}}},
   text:(d,v)=>v,mark:()=>null,marks:(q,l)=>Object.fromEntries(l.map(e=>[e.id,e.v?null:0])),pretend:(q,right)=>right?X(q).a:'No idea',sheet:()=>'line',
-  ideas:['What is the only letter that isn’t in the name of any American state?','How many sides has a fifty pence piece?']});
+  ideas:['What is the only letter that isn’t in the name of any American state?','How many sides does a fifty pence piece have?']});
 
 together({id:'draw',least:90,settles:()=>20000,name:'Draw it',hint:'Everyone draws the same thing, then votes',icon:pics.draw,tall:true,make:()=>({x:{by:'vote'}}),say:()=>'Everyone draws it',ask:()=>({}),
   edit(box,q,change){fields(box,q,change,x=>choice('Points go to','by',x.by,BY))},

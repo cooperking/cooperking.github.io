@@ -14,10 +14,14 @@ let U=null,F=null,D=null,A=null,W=null,R=null,P=null;
 let atOpen=null,toldTeams=false;
 // The part that draws How it works comes a little after the first screen, or when one of those arrives. Until then its lines show as a title
 let helping=null;const explainer=()=>helping||=new Promise(y=>{const s=document.createElement('script');s.src='howto.js?v=@VERSION@';s.onload=()=>y(true);s.onerror=()=>{helping=null;s.remove();y(false)};document.head.append(s)});
+// Once everybody's answer to a question is in, a chord, one time for each question
+let rang='';const whole_=f=>{const at=f.whole?f.rid+'/'+f.i:'';if(at&&at!==rang){rang=at;QZ.fx?.('chord')}};
 function put(f){
   if(!f||typeof f!=='object')return;
+  // A game with friends has the site's own look
+  if(F&&!TV)f.theme='party';
   if(!QZ.how.screen){if(f.how)explainer().then(on=>{if(on&&frame===f){last='';put(f)}});else if(!helping)setTimeout(explainer,4000)}
-  frame=f;remember(f);closing(f);setTimeout(()=>{backs.refresh();counted()});wear(f.theme);document.title=String(f.title||'Quiz');clock(f.timer);halted(f);lobby();if(as)mineBar();
+  frame=f;QZ.now=f;QZ.picNow=m=>src(code,m);whole_(f);remember(f);closing(f);setTimeout(()=>{backs.refresh();counted()});wear(f.theme);document.title=String(f.title||'Quiz');clock(f.timer);halted(f);lobby();if(as)mineBar();
   if(Array.isArray(f.ahead))fetchClips(f.ahead.map(m=>src(code,m)).filter(Boolean));
   if(Array.isArray(f.pics)&&!keep.some(i=>i.busy))for(const m of f.pics.slice(0,120)){const u=src(code,m);if(u&&!keep.some(i=>i.src===u)){const i=new Image();i.src=u;keep.push(i)}}
   const joining=first;first=false;
@@ -301,7 +305,7 @@ function mark(e){
   const [c,w]=k==='shut'?['no',ownRound.has(r+'/'+q)?'You wrote this one':'Too late']:v&&open_&&!late_.has(r+'/'+q)?waitedFor()&&pen===r+'/'+q?['wait','The others are waiting']:['','']:v&&k===v?due_(r,q)?['','']:['in','In']:v?(late_.has(r+'/'+q)?['no','Not sent yet']:['go','Sending']):['',''];
   if(TV&&QZ.pad.isOpen()){const i=QZ.pad.at();if(i&&(e.contains(i)||e===i))QZ.pad.state(i,c,w)}const show=c==='wait'?'':w;
   if(s.dataset.c===c)return;const pop=c==='in'&&s.dataset.c==='go';s.dataset.c=c;s.className=c+(pop?' pop':'');s.textContent=show;
-  (all?e:e.parentNode).classList.toggle('ok',c==='in');if(pop&&!heardIn.has(r+'/'+q)){heardIn.add(r+'/'+q);QZ.fx?.('in');tellSr('Your answer is in')}
+  (all?e:e.parentNode).classList.toggle('ok',c==='in');if(pop&&!heardIn.has(r+'/'+q)){heardIn.add(r+'/'+q);QZ.fx?.('in',me?.n);tellSr('Your answer is in')}
 }
 // Answers whose arrival has been heard once: changing one is silent
 const late_=new Set(),ownRound=new Set(),heardIn=new Set();
@@ -466,8 +470,23 @@ function harkPart(f){
 $('sheet').addEventListener('click',e=>{if(!e.target.closest('[data-want]')||ws?.readyState!==1)return;asked_=Date.now();ws.send(JSON.stringify({want:'words'}));sheet();tellSr('Asked');setTimeout(sheet,45500)});
 // Whether there is something to draw on in the sheet. True when that has changed
 function easel(){const c=document.body.classList,on=!$('sheet').hidden&&!!$('sheet').querySelector('.y-paper'),was=c.contains('draws');c.toggle('draws',on);return on!==was}
+// On an upright phone the question comes first: what is pressed gives it the height that its words need, a little of each row at a time, then the line about how it is done. Only then do the words get smaller, and last of all what is pressed scrolls
+const SHARES=[[1,1],[1,.9],[1,.82],[1,.82,1],[.93,.76,1],[.86,.72,1],[.8,.68,1],[.74,.64,1],[.68,.6,1],[.62,.6,1]];
+let evened='';
+function evenly(){
+  const b=document.body,c=b.classList,s=$('sheet'),r=$('root'),q=r.querySelector('.q:not(.told,.given)'),t=q?.querySelector('.qt'),st=[s.style,r.style];evened=t?.textContent||'';
+  b.style.removeProperty('--sq');c.remove('brief_');for(const x of st)for(const k of['flex','maxHeight','minHeight'])x[k]='';
+  if(!t||innerWidth>700||innerHeight<innerWidth||!c.contains('kinded')||['tv','split','gal','kb','draws','sketched','pad-alone','cutq_'].some(k=>c.contains(k))||s.hidden||q.querySelector('figure,#spot,.opts'))return;
+  const all=r.offsetHeight+s.offsetHeight,round=r.offsetHeight-q.clientHeight+10,was=q.style.getPropertyValue('--k');s.style.flex='none';s.style.maxHeight='none';r.style.minHeight='0';let need=0,on=false;
+  for(const [k,sq,brief] of SHARES){q.style.setProperty('--k',k);b.style.setProperty('--sq',sq);c.toggle('brief_',!!brief);need=Math.ceil(t.offsetHeight+round);if(need+s.offsetHeight<=all){on=true;break}}
+  if(!on){s.style.flex='1 1 0'}r.style.minHeight=need+'px';was?q.style.setProperty('--k',was):q.style.removeProperty('--k');
+}
+// The words can come after what is pressed for them, and the sheet of the question before can go after both
+addEventListener('uncut',()=>shareOut());
+addEventListener('fitted',()=>{if((document.querySelector('#root .q:not(.told,.given) .qt')?.textContent||'')!==evened)shareOut()});
 // Beside the question where the screen is wide and the controls are tall, and under it otherwise
-function shareOut(){
+function shareOut(){shared();evenly()}
+function shared(){
   const c=document.body.classList;c.remove('split','wide','room','squeeze');if(!c.contains('kinded')||c.contains('gal')||c.contains('pad-alone'))return;
   const s=$('sheet'),W=$('root').clientWidth,H=innerHeight;if(W>620&&W>H*1.05&&(c.contains('draws')||c.contains('sketched')||s.scrollHeight>H*.4))c.add('split');
   // On a small phone held upright, controls that don't fit get the room of the row above and a lower countdown
@@ -515,11 +534,11 @@ function putAway(moved){
   if(moved&&t.trim()&&(F?o.ago<4000&&o.by!=='word':half[id])&&!/^[vs]-/.test(r)&&can(r,+q)&&frame?.rid&&!(frame.k==='q'&&frame.rid===r&&+frame.i===+q)){if(F)answer('f-'+r,q,'1',true);else finish(id);backs.refresh();counted();U?.say?.(`Question ${+q+1} is ${F?'kept':'in'} as “${textOf(r,q)}”. You can ${F?'finish it later':'still change it'}.`)}
   return o;
 }
-// After every change of screen: the letters go with the question they were for, and come up for the new one when it has to be typed
+// After every change of screen: the letters go with the question they were for, and come up for the new one when it has to be typed. While the quiz stands and this television can carry it on, that button comes first
 function letters(){
   if(!TV||only||preview||!joined)return;let wait=700;
   if(QZ.pad.isOpen()){if(QZ.pad.check()){const i=QZ.pad.at();if(!i.classList.contains('pad-at'))here_(i);return}const o=putAway(true);if(o?.ago<2500)wait=1600}
-  const f=frame||{},q=+f.i,g=!!f.rid&&guessesNow(f.rid,q);if(f.k!=='q'||f.ans||!f.rid||skipped===f.rid+'/'+q||f.m||f.y&&!g&&!SELF.includes(f.y)||!able()||!can(f.rid,q)||['show','vote'].includes(f.phase)||layer()!==document.body||noisy()||!g&&(my[f.rid]?.[q]||'').trim())return;
+  const f=frame||{},q=+f.i,g=!!f.rid&&guessesNow(f.rid,q);if(f.k!=='q'||f.ans||!f.rid||skipped===f.rid+'/'+q||f.m||f.y&&!g&&!SELF.includes(f.y)||!able()||!can(f.rid,q)||['show','vote'].includes(f.phase)||layer()!==document.body||noisy()||seen($('goon'))||!g&&(my[f.rid]?.[q]||'').trim())return;
   const i=[...$('sheet').querySelectorAll('.af input,.yin :is(input,textarea)')].find(i=>QZ.pad.takes(i)&&seen(i));if(i)bring(i,wait);
 }
 if(TV){
@@ -707,7 +726,7 @@ $('sheet').addEventListener('click',e=>{const b=e.target.closest('#ready,#notme'
 // ---- A word or picture that only one team may see. It stays covered until someone asks for it
 let secret=null,bare_=false;
 function actPart(act,ours){
-  if(!ours)return[`act${act.team}${only&&!!secret}`,`<p class="acting"><b>${esc(act.n||'Another team')}</b> ${only&&secret?'have a secret word. Everyone can see this television, so it’s only on their phones and laptops.':'are up. Watch and listen.'}</p>`];
+  if(!ours)return[`act${act.team}${only&&!!secret}`,`<p class="acting"><b>${esc(act.n||'Another team')}</b> ${only&&secret?'have a secret word. Everyone can see this television, so it’s only on their phones and laptops.':'are up.'}</p>`];
   const shared=innerWidth>=1000&&!matchMedia('(pointer:coarse)').matches;
   return[JSON.stringify(['card',secret,bare_]),`<div class="priv ${bare_&&secret?'open':''}"><p>${bare_?'Only your team can see this.':'Your team is up. Only your team can see this card.'}${shared&&!bare_?' If other teams can see this screen, look on a phone instead.':''}</p>${!secret?'<h2>Your card is on its way</h2>':bare_?`<h2><small>${esc(secret.h||'')}</small>${esc(secret.t||'')}</h2>`:'<h2 aria-hidden="true">?</h2>'}${secret?`<button type="button" id="peep">${bare_?'Cover it up':'Show the card'}</button>`:''}</div>`,true];
 }
@@ -860,7 +879,7 @@ if(TV)$('team').prepend($('tlist'));
 let twice='';
 function named(){
   const n=known||$('tname').value.trim(),byName=people_()||mixed()&&!joined;
-  if(!n){quizIntro.wake();$('tm').textContent=byName?'Type your name first, so people know who’s playing.':teams.some(t=>t.n.trim())?'Choose your team, or type a new name.':'Type a name for your team first.';$('tname').focus();return}
+  if(!n){quizIntro.wake();$('tm').textContent=byName?'Type your name first.':teams.some(t=>t.n.trim())?'Choose your team, or type a new name.':'Type a name for your team first.';$('tname').focus();return}
   if(mixed()&&!joined){store.set('quiz-name',n.slice(0,30));if(!store.get(`quiz-team-${code}`)?.id)store.set(`quiz-team-${code}`,{wait:1});sendName(true);begin();meet();return}
   // Two people with the same name would share their answers
   if(people_()&&!F&&twice!==n.toLowerCase()&&teams.some(t=>t.n.trim().toLowerCase()===n.toLowerCase()&&t.id!==me?.id)){twice=n.toLowerCase();if(known){edit=true;lobby();$('tname').value=n}$('tm').textContent=`Someone called ${n} is already playing. If that’s you, press ${$('in').textContent} again. If not, add something to yours.`;return}
@@ -926,7 +945,8 @@ let canCall=false;
 const callable=()=>canCall&&!!sort().cams&&!preview&&!!window.RTCPeerConnection&&(TV||!!navigator.mediaDevices);
 // The quiz has a call that can be joined, and this window has no way to a camera
 const camless=()=>canCall&&!!sort().cams&&!preview&&!TV&&!callable();
-const noisy=()=>!player.paused||(!vid.paused&&!!box);
+// Something is playing that people hear. The silent clip that a press on Join starts, so that the browser lets later ones play, isn't
+const silent=e=>/\/blank\.mp[34]$/.test(e.src),noisy=()=>!player.paused&&!silent(player)||!vid.paused&&!silent(vid)&&!!box;
 const fits=!!window.CSS?.supports?.('width','1cqw');
 // Pictures fill the screen when there's no question on it, and move beside or above the quiz when there is. A person's own choice for each comes first
 const wish={},phoneish=()=>innerWidth<=700||innerHeight<=480;
@@ -942,7 +962,7 @@ $('gal').onclick=()=>{const b=bare();wish[b]=!(wish[b]??b);menu(false);callButto
 // The number of columns that makes n pictures largest in a space
 function largest(w,h,n,wide){
   let best=[0,1];
-  for(let c=1;c<=Math.max(1,n);c++){const rows=Math.ceil(n/c),t=Math.min((w-6*(c-1))/c,(h-6*(rows-1))/rows*4/3);if(t>best[0]*(wide?.85:1)+.5)best=[t,c]}
+  for(let c=1;c<=Math.max(1,n);c++){const rows=Math.ceil(n/c),t=Math.min((w-6*(c-1))/c,(h-6*(rows-1))/rows);if(t>best[0]*(wide?.85:1)+.5)best=[t,c]}
   return[Math.max(0,Math.floor(best[0])),best[1],Math.ceil(n/best[1])];
 }
 // How much of the screen the pictures may have beside or above each kind of screen
@@ -974,7 +994,7 @@ function arrange(){
   const p=part(over)*(n===1&&!TV?.6:1)*give,w=over?W-12:W*(one?Math.max(p,.32*give):p)-12,h=over?H*(one?Math.max(p,.36*give):p)-12:H-12;
   const fw=one?Math.floor(Math.min(w,(m?h*.68:h)*4/3)):0,left=one?h-fw*.75-6:h,[t,cols,rows]=m?largest(w,left,m,over):[0,1,0];
   f.classList.toggle('tiny',t<230);f.classList.toggle('mini',t<92);
-  put({tw:t,fw,rail:Math.max(fw,cols*t+6*(cols-1))+12,band:Math.ceil(fw*.75+rows*t*.75+6*(rows-1+(one&&m?1:0))+12)});
+  put({tw:t,fw,rail:Math.max(fw,cols*t+6*(cols-1))+12,band:Math.ceil(fw*.75+rows*t+6*(rows-1+(one&&m?1:0))+12)});
 }
 // The winners' show keeps to the space above the pictures and the buttons
 function foot(){
@@ -1010,7 +1030,7 @@ function callButtons(){
   if(document.body.classList.contains('cams')!==show&&(ended_||!noisy())){
     // Screens are measured against the space beside the pictures
     document.body.classList.toggle('cams',show);
-    if(fits)for(const n of ['quiz','show']){const l=document.querySelector(`link[href^="${n}."],link[href*="/${n}."]`);l.href=l.getAttribute('href').replace(/\w+(\.beside)?\.css/,`${n}${show?'.beside':''}.css`)}
+    if(fits)for(const n of ['quiz','show','bold']){const l=document.querySelector(`link[href^="${n}."],link[href*="/${n}."]`);l.href=l.getAttribute('href').replace(/\w+(\.beside)?\.css/,`${n}${show?'.beside':''}.css`)}
     arrange();
     if(!['intro','win','hal'].includes(frame?.k)&&frame&&$('root').firstElementChild){last='';put(frame)}
   }

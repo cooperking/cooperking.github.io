@@ -12,7 +12,7 @@ RD=lambda id,name,c,art,show,q:{'id':id,'name':name,'c':c,'art':art,'show':show,
 QUIZ=dict(title='The Lighthouse Quiz',theme='pub',me='Robin',answers='phones',cams=True,after=1,how=False,wait=True,between=True,
  intro={'on':False,'quiet':[],'names':[],'late':'','top':'The Lighthouse','word':'QUIZ','year':'','n':'','what':'','end':'Good luck!'},
  interval={'on':True,'after':0,'title':'Interval','mins':10,'pic':'tea','lines':['Time’s up.']},prank={'on':False},win={'on':True},
- rounds=[RD('house001','Around the house',0,14,'theme',[Q('Which gas makes bread rise?','Carbon dioxide'),Q('How many strings has a violin?','Four'),Q('Which metal is liquid at room temperature?','Mercury / quicksilver'),Q('What does a barometer measure?','Air pressure')]),
+ rounds=[RD('house001','Around the house',0,14,'theme',[Q('Which gas makes bread rise?','Carbon dioxide'),Q('How many strings does a violin have?','Four'),Q('Which metal is liquid at room temperature?','Mercury / quicksilver'),Q('What does a barometer measure?','Air pressure')]),
   RD('which002','Which is it?',2,8,'each',[Q('Which is the largest?','A blue whale',o=['An elephant','A blue whale','A giraffe','A whale shark']),Q('Which planet has the most moons?','Saturn',o=['Mars','Saturn','Earth','Venus']),Q('Which is the odd one out?','Tin',o=['Oak','Ash','Tin','Elm'])]),
   RD('order003','In the right order',3,5,'each',[{'t':'Shortest first','a':'Ant, Cat, Horse, Whale','n':'','p':4,'y':'order','x':{'l':[{'t':t} for t in ('Ant','Cat','Horse','Whale')],'top':'Shortest','end':'Longest','part':''}}])])
 def shot(x,name,w=0,q=72):
@@ -39,8 +39,8 @@ def home(b):
     x=page(b,'',1280,720,tv=True,signed=False);until(x,"()=>!document.querySelector('#tvfam').hidden&&!!document.querySelector('.t-qr svg')")
     # The square in the picture leads to the site, as somebody may scan it there, and not to these letters on this machine
     x.evaluate("a=>{document.querySelector('.t-qr').innerHTML=QZ.qr(a)}",json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../where.json'),encoding='utf-8'))['new']['at']);shot(x,'tvfront',1280,78);x.context.close()
-    x=page(b,'',1280,720,signed=False);until(x,"()=>!document.querySelector('#front').hidden");shot(x,'home',1280,78);x.context.close()
-    x=page(b,'',390,844,signed=False);until(x,"()=>!document.querySelector('#front').hidden");shot(x,'home-phone');x.click('#ownplay');until(x,"()=>document.querySelectorAll('.s-a button').length>3||document.querySelector('.s-a')");shot(x,'solo');x.goto(B+'solo.html');until(x,"()=>document.querySelector('.a-more')");shot(x,'subjects');x.context.close()
+    x=page(b,'',1280,720,signed=False);until(x,"()=>!document.querySelector('#front').hidden");x.wait_for_timeout(1500);shot(x,'home',1280,78);x.context.close()
+    x=page(b,'',390,844,signed=False);until(x,"()=>!document.querySelector('#front').hidden");x.wait_for_timeout(1500);shot(x,'home-phone');x.goto(B+'solo.html#subjects');x.wait_for_timeout(2500);shot(x,'subjects');x.goto(B+'solo.html#play=today');until(x,"()=>document.querySelectorAll('.s-a button').length>2||document.querySelector('.s-a')");x.wait_for_timeout(5500);shot(x,'solo');x.context.close()
     # Somebody signed in, with this quiz and another that isn't written yet. The address shown is an invented one
     who=f'robin{time.time_ns()}@example.com';call('POST','/api/signin',{'email':who});m=[]
     for _ in range(40):
@@ -49,10 +49,10 @@ def home(b):
         time.sleep(.25)
     token=call('POST','/api/signin',{'email':who,'code':re.search(r'\b\d{6}\b',m[-1]['text']).group()})[1]['token'];other=newquiz(**{**QUIZ,'title':'The Harbour Supper','theme':'summer','when':int(time.time()*1000)+12*864e5,'rounds':[QUIZ['rounds'][0],{**QUIZ['rounds'][1],'q':[]}]})
     call('POST','/api/me',{'add':[{'code':c,'key':k} for c,k in ((code,key),other)]},token)
-    x=page(b,'',1280,800,signed=False);x.evaluate("t=>localStorage.setItem('quiz-who',t)",token);x.goto(B);myquiz(x,'The Lighthouse Quiz');x.wait_for_timeout(300);x.evaluate("()=>{document.querySelector('#who').textContent='robin@example.com'}");shot(x,'home-in',1280,78);x.context.close()
+    x=page(b,'',1280,800,signed=False);x.evaluate("t=>localStorage.setItem('quiz-who',t)",token);x.goto(B);until(x,"()=>document.querySelectorAll('#ylist article').length>1");x.reload();x.wait_for_timeout(3500);shot(x,'home-in',1280,78);x.context.close()
 # No more than two pages are open at once: the controls, and one other. For the picture with My team there is a third
 with sync_playwright() as pw:
-    b=engine.launch(pw,args=CAMS)
+    b=engine.launch(pw,args=CAMS,sheet=True)
     if not only or set(only)&set(HOME):home(b)
     if only and not set(only)-set(HOME):b.close()
     else:
@@ -104,7 +104,7 @@ with sync_playwright() as pw:
         # Somebody else in the same team, on a phone of her own. The line My team comes with the next question
         m=open_('#'+code,390,844);m.wait_for_selector('#tname',state='visible');m.wait_for_timeout(700);m.fill('#tname','The Herons');m.evaluate("()=>document.querySelector(document.querySelector('#w2').hidden?'#in':'#w2').click()");m.fill('#sname input','Bet');m.wait_for_timeout(500);m.locator('#sure .solid').click();let_in(m);until(m,"()=>document.querySelector('#join').hidden")
         forward(lambda:p.locator('#root .opts [data-v],#sheet .choose [data-v]').count()>3)
-        p.locator('#root .opts [data-v]:visible,#sheet .choose [data-v]:visible').nth(1).click();until(p,"()=>/My team\\s*Bet/.test(document.querySelector('#line.bar:not([hidden])')?.innerText||'')&&document.querySelector('#u-say')?.hidden!==false");shot(p,'choice');p.context.close();m.context.close()
+        p.locator('#root .opts [data-v]:visible,#sheet .choose [data-v]:visible').nth(1).evaluate('e=>e.click()');until(p,"()=>/My team\\s*Bet/.test(document.querySelector('#line.bar:not([hidden])')?.innerText||'')&&document.querySelector('#u-say')?.hidden!==false");p.wait_for_timeout(2500);shot(p,'choice');p.context.close();m.context.close()
         tv=open_('#'+code,960,540,tv=True);tv.click('#tvway [data-w=phones]' if tv.locator('#tvway').is_visible() else '#in',force=True);tv.wait_for_timeout(800)
         admit(30);until(tv,"()=>[...document.querySelectorAll('video')].some(v=>v.offsetParent&&v.videoWidth)");until(tv,"()=>document.querySelector('#ears').hidden");tv.keyboard.press('ArrowDown');shot(tv,'tv');tv.context.close()
         p=back_in('The Herons',390,844);forward(lambda:'odd one out' in p.inner_text('#root'));p.wait_for_timeout(9000);p.evaluate(mine);p.wait_for_timeout(600);shot(p,'back');p.click('.bk-x')

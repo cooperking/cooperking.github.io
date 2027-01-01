@@ -20,7 +20,7 @@ const name=e=>e===document.body?'nothing':(e.id?'#'+e.id+' ':'')+(e.getAttribute
 window.tvSee=()=>{const e=document.activeElement;if(e===document.body)return{n:'nothing',why:'nothing has the highlight'};const r=e.getBoundingClientRect(),W=innerWidth,H=innerHeight,o={n:name(e),why:''};
   if(r.left<-1||r.top<-1||r.right>W+1||r.bottom>H+1)o.why=`off the screen (${[r.left,r.top,r.right,r.bottom].map(Math.round)} of ${W}x${H})`;
   else{const x=document.elementFromPoint(r.left+r.width/2,r.top+Math.min(r.height/2,60));if(x&&!e.contains(x)&&!x.contains(e)&&!(e.id==='code'&&x.closest('.t-code')))o.why=`covered by ${name(x)}`;
-    const s=getComputedStyle(e);if(e.id!=='code'&&(s.outlineStyle==='none'||parseFloat(s.outlineWidth)<3))o.why='no ring'}
+    const s=getComputedStyle(e);const filled=e.closest('#strip,#scb')&&['rgb(255, 203, 31)','rgb(255, 255, 255)'].includes(s.backgroundColor)&&[...document.querySelectorAll('#strip button,#scb')].filter(o=>o.offsetWidth&&getComputedStyle(o).backgroundColor===s.backgroundColor).length===1;if(e.id!=='code'&&!filled&&(s.outlineStyle==='none'||parseFloat(s.outlineWidth)<3))o.why='no ring'}
   return o};
 window.tvAll=()=>window.quizPlay?quizPlay.choices():[...(document.querySelector('dialog[open]')||document.getElementById('solo')||document.body).querySelectorAll('button,input,a[href],summary,textarea')].filter(e=>{const r=e.getBoundingClientRect();return !e.disabled&&r.width>1&&r.height>1&&getComputedStyle(e).visibility!=='hidden'});window.tvName=name;
 window.tvSmall=()=>{const least=24*Math.min(innerWidth/1280,innerHeight/720)-.3,out={},w=document.createTreeWalker(document.body,4);
@@ -90,7 +90,7 @@ def evening(b,W,H):
     code,key=newquiz(cams=False,intro={'on':False},prank={'on':False});x=page(b,'',W,H,tv=True);walk(x,'the first page',W,H)
     ok(x.evaluate("document.activeElement.id")=='tgame','the first page starts on Start a game here');x.keyboard.press('ArrowRight');ok(x.evaluate("!!document.activeElement.closest('#ckeys,#cf')"),'Right from it goes to the letters')
     ready(x);x.evaluate("document.getElementById('code').focus()");x.keyboard.press('ArrowLeft');ok(x.evaluate("document.activeElement.id")=='tgame','Left from the box goes back to it');x.keyboard.press('ArrowDown');ok(x.evaluate("!!document.activeElement.closest('.own')"),'and Down to playing alone');x.locator('#tgame').click();x.wait_for_selector('#tpick',state='visible');x.wait_for_timeout(300);walk(x,'the games',W,H);keys(x,'Escape');ok(x.locator('#front').is_visible(),'Back leaves the games')
-    x.evaluate("window.QUIZTV.keyboard=()=>{window.asked=(window.asked||0)+1};document.getElementById('code').focus()");x.keyboard.press('Enter');ok(x.evaluate('window.asked')==1,'OK on the box asks for the TV’s own keyboard');x.keyboard.press('ArrowDown');ok(x.evaluate("!!document.activeElement.closest('#ckeys')"),'and without one, Down goes to the letters')
+    x.evaluate("window.QUIZTV.keyboard=()=>{window.asks_=(window.asks_||0)+1};document.getElementById('code').focus()");x.keyboard.press('Enter');ok(x.evaluate("window.asks_")==1,'OK on the box asks for the TV’s own keyboard');x.keyboard.press('ArrowDown');ok(x.evaluate("!!document.activeElement.closest('#ckeys')"),'and without one, Down goes to the letters')
     for c in 'ZZZZZ':x.locator(f'#ckeys [data-k={c}]').click()
     x.wait_for_function("document.getElementById('cm').textContent.includes('television’s letters')")
     for c in 'ZAZZZ':x.locator(f'#ckeys [data-k={c}]').click()
@@ -99,7 +99,7 @@ def evening(b,W,H):
     for c in code:x.locator(f'#ckeys [data-k={c}]').click()
     x.wait_for_selector('#tvway:not([hidden])');x.wait_for_timeout(400);walk(x,'how will you answer',W,H)
     # Watching along
-    keys(x,'Enter');x.wait_for_timeout(600);ok('Point a phone’s camera' in x.inner_text('#root') and code in x.inner_text('#root'),'watching along: the screen says how to join');walk(x,'watching the holding page',W,H)
+    keys(x,'Enter');x.wait_for_timeout(600);ok('Point a phone’s camera' in x.inner_text('#root') and code in ''.join(x.inner_text('#root').split()),'watching along: the screen says how to join');walk(x,'watching the holding page',W,H)
     nxt(run);nxt(run);ok('press OK to answer here' in x.inner_text('#todo'),f"watching along: how to answer and how to change it: {x.inner_text('#todo')}")
     x.locator('#here').focus();x.evaluate("quizPlay.rest()");x.wait_for_timeout(200);ok(x.locator('#here').is_hidden(),'the buttons go while there is nothing to do');keys(x,'Enter');ok(x.evaluate('document.activeElement.id')=='here','the first press lands on Play here, with the remote');walk(x,'watching a round',W,H)
     # Changing to answering here

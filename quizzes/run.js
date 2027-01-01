@@ -1,10 +1,10 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='8f544dcb8a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='51ff310e4a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('8f544dcb8a'));
-else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+if(q===l.search)l.replace(to('51ff310e4a'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The quizmaster's controls: they move through the running order, and send players one screen at a time.
 // W is what they run in: a page's window, or, for a quiz that runs itself, what the service puts in its place (worker/self.js). There W.unseen is set: nothing is drawn, and the service is given {tick, steer} to work them with
@@ -238,7 +238,7 @@ function show(f){
   {const next={...f,open:opened()},l=hold?hold.l:cutOff(next);
     if(hold&&hold.l.every(w=>takes_(next,w.r,w.q))){clearTimeout(hold.t);hold=null;$('oops').hidden=true}
     else if(l.length){if(!hold){hold={l,t:setTimeout(letGo,GRACE)};oops(`${QZ.typed.some([...new Set(l.map(w=>nameById(w.team)))])} ${new Set(l.map(w=>w.team)).size===1?'is':'are'} still ${l.every(w=>kindOf(QS(w.r)[w.q]).tall)?'drawing':'typing'}. Players’ screens change in a few seconds.`,letGo,'Don’t wait',GRACE);tell({frame:{...frame,closing:{end:tnow()+GRACE,len:GRACE/1000,l:l.map(w=>w.r+'/'+w.q)}}});setTimeout(notesOnly)}return}}
-  frame={...top_(),...(many&&S.p?{next:R[P.slice(S.p+1).find(g=>g.t==='round')?.r]?.id}:{}),...c,...(S.tend&&['q','title','all'].includes(f.k)?{timer:{end:S.tend,len:S.tlen,...(S.tlead?{early:S.tlead}:{})}}:{}),...sofar(),...(S.auto.on&&S.auto.paused?{paused:S.auto.alone?{alone:1}:{n:S.auto.who||''}}:{}),...(S.p&&first_()?{first:1}:{}),...f};
+  frame={...top_(),...(many&&S.p?{next:R[P.slice(S.p+1).find(g=>g.t==='round')?.r]?.id}:{}),...c,...(S.tend&&['q','title','all'].includes(f.k)?{timer:{end:S.tend,len:S.tlen,...(S.tlead?{early:S.tlead}:{})}}:{}),...sofar(),...(S.auto.on&&S.auto.paused?{paused:S.auto.alone?{alone:1}:{n:S.auto.who||''}}:{}),...(S.p&&first_()?{first:1}:{}),...(f.k==='q'&&!f.ans&&phones&&!trial&&named().length>1&&!S.again.id&&allIn()?{whole:1}:{}),...f};
   const t=JSON.stringify(frame);if(t===show.last)return;show.last=t;if(unseen){const h=QZ.sum(t);if(h===S.sum)return;S.sum=h}
   ch.postMessage({frame,files:QZ.pass(CODE)});tell({frame});
   // The words go when the screen leaves their question, so they are sent again when it comes back
@@ -535,7 +535,7 @@ const blank=(id,i)=>{const r=R.find(r=>r.id===id.replace(/^b-/,''));return r?.hi
 function blanks(id,n){const r=R.find(r=>r.id===id.replace(/^b-/,''));if(r.hid&&!tallied[id])return null;return named().filter(t=>!isOwn(t,r)).map(t=>({id:t.id,name:t.n,n:r.hid?Math.max(0,n-(tallied[id][t.id]||0)):QS(id).slice(0,n).filter((q,i)=>forHand(q)&&!in_(t,id,i)&&!hers(t,id,i)).length}))}
 // Keeps a round open, opens it again, or closes it before its answers
 function keepOpen(id,v){S.keep[id]=v;if(!v&&S.last.ids)S.last.ids=S.last.ids.filter(x=>x!==id);if(S.last.ids&&!S.last.ids.length)S.last={};if(v)countBlanks();draw();$('heard').textContent=v?'Open':'Closed'}
-const lastNotes=()=>sec('Say this',S.last.shut?'<p class="ask">Time’s up</p><p>Answers can’t be changed now. Go on to give them.</p>':`<p class="ask">Last chance</p><p>Anything you left blank or wanted to come back to, finish it now.</p>`,'say')+lastRounds().map(r=>{const l=blanks(r.id,S.reach[r.id]);return sec(esc(rname(r)),!l?'<p>Its quizmaster is running it.</p>':l.length?`<ul class="so-t">${l.map(t=>`<li class="${t.n?'':'in'}">${t.n?'':'<i aria-hidden="true">✓</i>'}${esc(t.name)} <small>${t.n?`${t.n} to finish`:'finished'}</small></li>`).join('')}</ul>`:`<p>${phones?`No ${TMS} yet.`:'Everyone is writing on paper.'}</p>`)}).join('');
+const lastNotes=()=>sec('Read this out',S.last.shut?'<p class="ask">Time’s up</p><p>Answers can’t be changed now. Go on to give them.</p>':`<p class="ask">Last chance</p><p>Anything you left blank or wanted to come back to, finish it now.</p>`,'say')+lastRounds().map(r=>{const l=blanks(r.id,S.reach[r.id]);return sec(esc(rname(r)),!l?'<p>Its quizmaster is running it.</p>':l.length?`<ul class="so-t">${l.map(t=>`<li class="${t.n?'':'in'}">${t.n?'':'<i aria-hidden="true">✓</i>'}${esc(t.name)} <small>${t.n?`${t.n} to finish`:'finished'}</small></li>`).join('')}</ul>`:`<p>${phones?`No ${TMS} yet.`:'Everyone is writing on paper.'}</p>`)}).join('');
 const againNotes=()=>{const r=againR(),id=S.again.id,q=againQ();return ask(id[1]==='-'?'Bonus question, again':`Question ${S.again.q+1} of ${rname(r)}, again`,q,r,false)+(phones?sec('Who left it blank',(l=>l.length?`<ul class="so-t">${l.map(t=>`<li>${esc(t.n)}</li>`).join('')}</ul>`:'<p>Nobody.</p>')(named().filter(t=>!isOwn(t,r)&&!hers(t,id,S.again.q)&&!said(t,id,S.again.q)))+(opened().some(o=>o.id===id&&S.again.q<o.k&&(o.only===undefined||o.only===S.again.q))?'':'<p>This round is closed, so nobody can change an answer.</p>')):'')};
 
 // The screen between two quizmasters
@@ -785,14 +785,14 @@ function notes(g,x){
   const rid=g.t==='bonus'||g.t==='reveal'?'b-'+r.id:r.id;
   if(x.k==='bonus')return ask('Bonus question',r.bonus,null,false,tools(rid,0))+panels(g,x,r.bonus,rid,0);
   if(x.k==='reveal')return ask('Bonus question',r.bonus,null,shown,tools(rid,0))+tapping(r,rid,0)+panels(g,x,r.bonus,rid,0)+marking(rid,0)+(shown?onScreens(g,x,r.bonus,rid,0):'');
-  if(x.k==='stake')return sec('Say this',`<p class="ask">How sure are you?</p><p>Everyone chooses 1, 2 or 3 before they see question ${x.i+1}. Nobody has to choose: it’s 1 if they don’t.</p>`,'say');
+  if(x.k==='stake')return sec('Read this out',`<p class="ask">How sure are you?</p><p>Everyone chooses 1, 2 or 3 before they see question ${x.i+1}. Nobody has to choose: it’s 1 if they don’t.</p>`,'say');
   if(x.k==='how'){const h=howFor(g,x.of,true);return sec('Read this out',`<ol class="r-how">${h.l.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`,'say')+(x.of.k==='q'?sec('Coming next',`<p>${text(r.q[x.of.i],r)}</p>`,'quiet'):'')}
-  if(x.k==='ready')return sec('Say this',opening(r,g.r),'say')+playing_(r)+sec('Questions and answers, only you can see these',qa(r),'quiet');
+  if(x.k==='ready')return sec('Read this out',opening(r,g.r),'say')+playing_(r)+sec('Questions and answers, only you can see these',qa(r),'quiet');
   if(x.k==='q'||x.k==='eg'){const q=(x.k==='eg'?r.eg:r.q)[x.i],n=x.k==='q'&&r.q[x.i+1];return ask(x.k==='eg'?'Example':`Question ${x.i+1} of ${r.q.length}`,q,r,shown,x.k==='q'?tools(rid,x.i):'')+(x.k==='q'&&(g.t==='answers'||straight(r))?tapping(r,rid,x.i):'')+(x.k==='q'?panels(g,x,q,rid,x.i):'')+(x.k==='q'&&(g.t==='answers'||(g.t==='round'&&straight(r)&&shown&&!S.buzz.who))?marking(rid,x.i):'')+(shown&&x.k==='q'?onScreens(g,x,q,rid,x.i):'')+(n?sec('Coming next',`<p>${text(n,r)}</p>`,'quiet'):'')}
   if(x.k==='list'){const q=r.q[shown];return(shown?tapping(r,rid,shown-1):'')+(q?ask(`Question ${shown+1} of ${r.q.length}`,q,r,false,tools(rid,shown)):sec('Answers','<p class="ask">All the answers are showing</p>','say'))+marking(rid)+sec('Every answer',qa(r),'quiet')}
-  if(g.t==='answers')return marking(rid)+sec('Say this',`<p class="ask">Answers to round ${no(g.r)}: ${esc(rname(r))}</p>`,'say')+sec('Questions and answers, only you can see these',qa(r),'quiet');
-  if(x.k==='title'&&!solo(r)&&!ends(r))return sec('Say this',opening(r,g.r),'say')+playing_(r)+(list||!phones?'':hearing())+sec(list?'Read these out. Players can see the questions':phones?'Read these out. Press each one as you come to it, and players see its number':'Read these out. Players see only the name of the round',qa(r));
-  if(x.k==='title')return sec('Say this',opening(r,g.r),'say')+playing_(r)+sec('Questions and answers, only you can see these',qa(r),'quiet');
+  if(g.t==='answers')return marking(rid)+sec('Read this out',`<p class="ask">Answers to round ${no(g.r)}: ${esc(rname(r))}</p>`,'say')+sec('Questions and answers, only you can see these',qa(r),'quiet');
+  if(x.k==='title'&&!solo(r)&&!ends(r))return sec('Read this out',opening(r,g.r),'say')+playing_(r)+(list||!phones?'':hearing())+sec(list?'Read these out. Players can see the questions':phones?'Read these out. Press each one as you come to it, and players see its number':'Read these out. Players see only the name of the round',qa(r));
+  if(x.k==='title')return sec('Read this out',opening(r,g.r),'say')+playing_(r)+sec('Questions and answers, only you can see these',qa(r),'quiet');
   return sec('Read out any they want to hear again',qa(r));
 }
 
@@ -1186,7 +1186,7 @@ function levelled(g){
 let spares=null;
 async function tieBreak(){
   const l=levelled(P[S.p]);if(!l)return draw();const had=new Set(raw.rounds.flatMap(r=>(r.q||[]).map(q=>q.t)));let i=0;
-  try{spares||=(await(await fetch('library-hownum.json?v=8f544dcb8a')).json()).q.filter(q=>q.x?.win==='close'&&!q.in).map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}catch{spares=null}
+  try{spares||=(await(await fetch('library-hownum.json?v=51ff310e4a')).json()).q.filter(q=>q.x?.win==='close'&&!q.in).map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}catch{spares=null}
   // After rounds for children it is one of the easy ones, and not a year
   const kids=l_=>l_.length&&l_.every(r=>(r.q||[]).length&&r.q.every(q=>['zoo','little','school'].includes(q.pack))),easy_=kids(raw.rounds.filter(r=>r.spot!=='tie')),of_=(spares||[]).filter(q=>!had.has(q.t)),plain_=of_.filter(q=>q.lv===1&&q.x.as!=='year'),from=easy_&&plain_.length?plain_:of_,clean_=({lv,...q})=>({n:'',...copy(q),a:safe(()=>kindOf(q).words(q),'')});
   const put_=q=>{const r={...QZ.blankR(R.length),name:'Tie-break',spot:'tie',show:'each',c:4,art:19,q:[q],rules:{now:true,secs:0,speed:false,stake:false,out:false,minus:0,top:l.length}};putIn(r,[{k:'scores',spot:1}],()=>{S.only[r.id]=l.map(t=>t.id)})};

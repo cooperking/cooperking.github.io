@@ -1,10 +1,10 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='8f544dcb8a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='51ff310e4a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('8f544dcb8a'));
-else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+if(q===l.search)l.replace(to('51ff310e4a'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A television that shows a quiz to everybody in the room. Its first page has a square and five letters, and a phone that points at the square, or has the letters typed in, sends a quiz there (worker/telly.js).
 // QZ.telly.wait() is the television's side, and offer(), ask() and send() are a phone's. A quiz is remembered with the room it was sent to, so that the phone is quiet in it (room.js)
@@ -30,7 +30,7 @@ function wait(drawn,shown){
 
 // ---- On a phone. Sends a quiz to the television with these letters, and gives {ok} or {no}
 async function send(code,quiz){
-  try{const by=String(get('quiz-name')||get('quiz-friends-me')||'').slice(0,30),o=await(await fetch(`${API}/api/screen`,{method:'POST',body:JSON.stringify({code:five(code),quiz,by})})).json();if(o.ok){waiting('');if(o.room)put('quiz-room-'+quiz,{i:o.room,by:'square'})}return o.ok?o:{no:o.no||'code'}}catch{return{no:'net'}}
+  try{const by=String(get('quiz-name')||get('quiz-friends-me')||'').slice(0,18)||'A phone',o=await(await fetch(`${API}/api/screen`,{method:'POST',body:JSON.stringify({code:five(code),quiz,by})})).json();if(o.ok){waiting('');if(o.room)put('quiz-room-'+quiz,{i:o.room,by:'square'})}return o.ok?o:{no:o.no||'code'}}catch{return{no:'net'}}
 }
 // The quiz that was made for the television whose square this phone pointed at goes there once, when it is run
 async function bring(quiz){const c=waiting();if(!c)return;const o=await send(c,quiz);if(o.no&&o.no!=='net')waiting('')}

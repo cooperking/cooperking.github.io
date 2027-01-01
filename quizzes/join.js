@@ -1,10 +1,10 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='8f544dcb8a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='51ff310e4a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('8f544dcb8a'));
-else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+if(q===l.search)l.replace(to('51ff310e4a'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // How to join a quiz: a screen for a television, a page to print, and a message to send
 {
@@ -20,7 +20,7 @@ const zone=t=>{try{return new Intl.DateTimeFormat('en-GB',{timeZoneName:'short'}
 const starts=t=>`${day(t)} at ${time(t)} ${zone(t)}`.trim();
 // A short message for WhatsApp or an email
 const message=(z,code)=>`${z.title||'Quiz'}${+z.when>Date.now()?`: ${starts(+z.when)}`:''}\n\nJoin here: ${link(code)}\n\n${z.answers==='phones'?z.cams?'Use a phone, a tablet or a laptop. You can see and hear everyone, and there’s nothing to install.':'Use a phone, a tablet or a laptop. There’s nothing to install.':'Open it on the biggest screen you have. There’s nothing to install.'}${z.answers==='paper'?' Bring a pen and paper.':''}\nIf it asks for a code, it’s ${code}.`;
-const big=code=>`<b class="j-code" aria-label="${esc(code.split('').join(' '))}">${esc(code)}</b>`;
+const big=code=>`<b class="j-code">${[...code].map(l=>`<i>${esc(l)}</i>`).join('')}</b>`;
 // Fills a screen: scan, or type the address and the code. o: title, when, answers
 const screen=(code,o={})=>`<div class="j-in"><div class="j-qr">${QZ.qr(link(code))}</div><div class="j-words"><h1>${esc(o.title||'Join the quiz')}</h1><ol><li><i>1</i><span>Point a phone’s camera at the square${o.print?'':', and press the link'}</span></li><li class="j-or"><i>or</i><span>Go to <b>${esc(short(site()))}</b> and type the code</span></li><li><i>2</i><span>${o.sides?'Type your name':'Type a name for your team'}</span></li></ol><p>The code is</p>${big(code)}${+o.when>0&&o.when>Date.now()-36e5?`<p class="j-when">${esc(starts(+o.when))}</p>`:''}</div></div>`;
 // The same on a television that shows a quiz to the room it is in, for somebody across the room. note: words under it. Who is in goes into .j-here

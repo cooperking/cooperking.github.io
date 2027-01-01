@@ -337,7 +337,7 @@ window.QuizCall=function({code,send,box,loud,boss,led=()=>true,changed,buttons,o
       if(v.srcObject!==s){v.srcObject=s;if(s)v.play().catch(()=>{})}
       v.hidden=away||!s;f.classList.toggle('self',mine);f.classList.toggle('apart',!mine&&!!talk.team&&!hears(self(),p));f.classList.toggle('front',p.id===front);
       const g=f.querySelector('.big'),t=p.id===front?'Put this picture back':`Bring ${mine?'your picture':p.n} forward`;if(g.title!==t){g.title=t;g.setAttribute('aria-label',t)}
-      f.querySelector('b').textContent=p.n.replace(/^the /i,'').slice(0,1).toUpperCase();
+      f.style.cssText=window.QZ?.dotted?.(p.n,document.documentElement.dataset.theme)||'';f.querySelector('b').textContent=p.n.replace(/^the /i,'').slice(0,1).toUpperCase();
       const label=`${icon(hush||!p.mic)}${p.q&&talk.visit&&self().t===talk.visit?'<i class="qm">With your team</i>':p.qm&&led()&&p.n!=='Quizmaster'?'<i class="qm">Quizmaster</i>':''}${esc(mine?'You':p.n)}`;if(f.dataset.l!==label){f.dataset.l=label;f.querySelector('span').innerHTML=label}
       if(buttons){const h=buttons(p,mine,talk);const b=f.querySelector('p');if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}}
     }

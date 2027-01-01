@@ -22,7 +22,7 @@ function wait(drawn,shown){
 
 // ---- On a phone. Sends a quiz to the television with these letters, and gives {ok} or {no}
 async function send(code,quiz){
-  try{const by=String(get('quiz-name')||get('quiz-friends-me')||'').slice(0,30),o=await(await fetch(`${API}/api/screen`,{method:'POST',body:JSON.stringify({code:five(code),quiz,by})})).json();if(o.ok){waiting('');if(o.room)put('quiz-room-'+quiz,{i:o.room,by:'square'})}return o.ok?o:{no:o.no||'code'}}catch{return{no:'net'}}
+  try{const by=String(get('quiz-name')||get('quiz-friends-me')||'').slice(0,18)||'A phone',o=await(await fetch(`${API}/api/screen`,{method:'POST',body:JSON.stringify({code:five(code),quiz,by})})).json();if(o.ok){waiting('');if(o.room)put('quiz-room-'+quiz,{i:o.room,by:'square'})}return o.ok?o:{no:o.no||'code'}}catch{return{no:'net'}}
 }
 // The quiz that was made for the television whose square this phone pointed at goes there once, when it is run
 async function bring(quiz){const c=waiting();if(!c)return;const o=await send(c,quiz);if(o.no&&o.no!=='net')waiting('')}

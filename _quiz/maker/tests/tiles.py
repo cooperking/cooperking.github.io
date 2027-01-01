@@ -64,7 +64,7 @@ if __name__=='__main__':
             s.close()
         s=Still(b,'Ann',360,640);q={'y':'truth','t':'A group of flamingos is called a flamboyance.','a':'True','n':'','p':1,'x':{'r':0}};s.ask(q);s.said(s.x.evaluate("q=>QZ.kindOf(q).pretend(q,true)",q));s.x.wait_for_timeout(500);n+=1
         # The longest line there is beside the label
-        gap=s.x.evaluate("()=>{const t=document.querySelector('#todo'),g=document.createRange();t.textContent='You can still change your vote.';g.selectNodeContents(t);return document.querySelector('.yin>i').getBoundingClientRect().left-g.getBoundingClientRect().right}")
+        gap=s.x.evaluate("()=>{const t=document.querySelector('#todo'),g=document.createRange();t.textContent='You can still change your vote.';g.selectNodeContents(t);const i=document.querySelector('.yin>i').getBoundingClientRect(),r=g.getBoundingClientRect();return i.top>=r.bottom-3||i.bottom<=r.top+3?99:i.left-r.right}")
         if gap<2:bad.append(('gap',gap));print('NO ','the word In lies over the line beside it',gap,flush=True)
         else:print('ok ','the line beside the word In is clear of it',gap,flush=True)
         s.close()

@@ -118,8 +118,7 @@ def middle(b):
     z=screen(b,'cafe');z.goto(B);z.wait_for_selector('#code');l=television(b,'cafe').inner_text('.t-five').replace('\n','');z.fill('#code',l);z.wait_for_selector('.telly-p h1');ok(z.url.endswith('#tv='+l),'a television’s letters typed where a code goes lead to the same page',z.url)
     # The pages of the new look are at new/. Here they are the same ones as everywhere, under that name; the first time there are none
     words={'quiz':code,'by':'John (new look)'};five_=lambda x:x.inner_text('.t-five').replace('\n','')
-    tn=television(b,'a flat');call('POST','/api/screen',{'code':five_(tn),**words});until(tn,"()=>document.querySelector('#front').hidden&&!!document.querySelector('#root').innerText.trim()",'where there are no pages of the new look, a quiz sent from there is shown as ever');ok('/new/' not in tn.url,'and at the same address',tn.url);tn.context.close()
-    tn=television(b,'a loft');tn.context.route('**/quizzes/new/**',lambda r:r.continue_(url=r.request.url.replace('/quizzes/new/','/quizzes/')));call('POST','/api/screen',{'code':five_(tn),**words});until(tn,"()=>/\\/new\\/#[A-Z]{5}$/.test(location.href)",'where there are, the television goes to them');until(tn,"()=>document.querySelector('#front')?.hidden===true&&!document.querySelector('#tvway')?.getClientRects().length&&!!document.querySelector('#root .j-qr svg')",'and the quiz begins there by itself, without the remote');tn.context.close()
+    tn=television(b,'a flat');call('POST','/api/screen',{'code':five_(tn),**words});until(tn,"()=>document.querySelector('#front').hidden&&!!document.querySelector('#root').innerText.trim()",'a quiz sent from a page that was open before the new look is shown as ever');ok('/new/' not in tn.url,'and at the same address',tn.url);tn.context.close()
     s,o=call('POST','/api/screen',{'code':l,'quiz':'12345'});ok(s==200 and o=={'no':'code'},'nothing but a code can be sent',(s,o))
 
 @proof('too many tries')

@@ -1,10 +1,10 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='8f544dcb8a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='51ff310e4a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('8f544dcb8a'));
-else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+if(q===l.search)l.replace(to('51ff310e4a'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // What brings players together, on their own page: the invitation, a question to pass the time, asking for a team, what everyone knew between them, and what is kept
 {
@@ -122,16 +122,18 @@ window.quizUnion=p=>{
   // A line that comes and goes by itself, with a button when there is something to do about it. low: it begins above the foot, and not at the top. It never lies over anything that can be pressed: it takes the nearest place that is free, moves when something to press comes up under it, and waits unseen while there is no room. Its time counts from when it is first seen, and after half a minute without room it is dropped, or as soon as another question has come, which it wasn't about
   const PRESS='button,input,textarea,select,summary,a[href],[role=button],[role=application]',EDGE=8,NO_ROOM=30000;let placing=0;
   // What can be pressed on the screen as it is, from its top to its bottom. The pictures of a call can lie under a line
+  // A choice that fills a band of the screen can be pressed anywhere in it, so only its letter and its words are kept clear
+  function words(b,r){const l=[...b.querySelectorAll('b,span')].map(x=>x.getBoundingClientRect()).filter(x=>x.height),t=Math.min(...l.map(x=>x.top))-6,d=Math.max(...l.map(x=>x.bottom))+6;return l.length&&r.height>d-t+40?{top:t,bottom:d,left:r.left,right:r.right,width:r.width,height:d-t}:r}
   function presses(e){
     const o=[],w=innerWidth,h=innerHeight;for(const b of document.querySelectorAll(PRESS)){
       if(e.contains(b)||b.disabled||b.closest('#faces,[hidden]'))continue;const r=b.getBoundingClientRect(),x=Math.max(r.left,0)+Math.min(r.right,w),y=Math.max(r.top,0)+Math.min(r.bottom,h);if(r.width<2||r.height<2||r.bottom<=1||r.top>=h-1||r.right<=1||r.left>=w-1)continue;
-      const top=document.elementsFromPoint(x/2,y/2).find(t=>!e.contains(t));if(top&&(b.contains(top)||top.contains(b)&&top.closest('label')))o.push(r);
+      const top=document.elementsFromPoint(x/2,y/2).find(t=>!e.contains(t));if(top&&(b.contains(top)||top.contains(b)&&top.closest('label')))o.push(b.matches('.opts.choose>*')?words(b,r):r);
     }return o;
   }
   // The place for a line that is this high and wide: where it is, at the top, above the foot, or in the nearest gap, off the names of who is here, at the top or before the start, and off the words of a question about joining a team, when there is such a place, where it covers the least of what is written. null: there is none, or the controls are open, which have buttons and words of their own everywhere
   function room(e,low){
     if(document.body.classList.contains('ctl'))return null;
-    const h=e.offsetHeight,w=e.offsetWidth/2,mid=innerWidth/2,s=$('strip')?.getBoundingClientRect(),end=(s?.height&&s.top>innerHeight/2?s.top-12:innerHeight-14)-h,near=r=>r.height>0&&r.right>mid-w&&r.left<mid+w,press=presses(e).filter(near),at=q=>[...document.querySelectorAll(q)].map(x=>x.getBoundingClientRect()).filter(near),heads=at('#root :is(h1,h2),#lead .top'),names=at('#herenow,#root .meet li,#wants p'),texts=at('#root :is(p,li):not(.meet li),#lead [data-s],#todo');
+    const h=e.offsetHeight,w=e.offsetWidth/2,mid=innerWidth/2,s=$('strip')?.getBoundingClientRect(),end=(s?.height&&s.top>innerHeight/2?s.top-12:innerHeight-14)-h,near=r=>r.height>0&&r.right>mid-w&&r.left<mid+w,press=presses(e).filter(near),at=q=>[...document.querySelectorAll(q)].map(x=>x.getBoundingClientRect()).filter(near),heads=at('#root :is(h1,h2),#lead .top'),names=at('#herenow,#root .meet li,#wants p'),texts=at('#root :is(p,li):not(.meet li),#lead [data-s],#todo,#sheet:not([hidden]),#root .q .n');
     const was=e.dataset.y===undefined?NaN:+e.dataset.y,first=low?[end,14]:[14,end],kb=document.body.classList.contains('kb'),all=[...press,...names,...heads,...texts],on=(r,y)=>Math.max(0,Math.min(r.bottom,y+h+2)-Math.max(r.top,y-2))*Math.min(r.width,2*w);
     // How much of what is written a line covers there: a heading and whoever leads the scores count three times
     const hides=y=>heads.reduce((n,r)=>n+3*on(r,y),0)+texts.reduce((n,r)=>n+on(r,y),0),ys=[was,...first,...all.flatMap(r=>[r.top-h-EDGE,r.bottom+EDGE]).sort((a,b)=>Math.abs(a-first[0])-Math.abs(b-first[0]))].filter(y=>y>=EDGE&&y<=end);

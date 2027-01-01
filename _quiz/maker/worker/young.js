@@ -34,7 +34,7 @@ export default { q: [
   q(1, 'What comes after the Stone Age?', 'The Bronze Age', ['The Bronze Age', 'The Iron Age', 'The Ice Age', 'The Middle Ages'], 'Then comes the Iron Age.'),
   q(1, 'Which dinosaur had three horns on its head?', 'Triceratops', ['Triceratops', 'Stegosaurus', 'Diplodocus', 'Velociraptor'], 'Its name means a face with three horns.'),
   q(2, 'About how big was a real Velociraptor?', 'As big as a turkey', ['As big as a turkey', 'As big as a horse', 'As big as a bus', 'As big as a mouse'], 'It had feathers as well. The ones in the films are much too big.'),
-  q(1, 'How many sides has a heptagon?', 'Seven', ['Five', 'Six', 'Seven', 'Nine'], 'British 50p and 20p coins are heptagons with curved sides.'),
+  q(1, 'How many sides does a heptagon have?', 'Seven', ['Five', 'Six', 'Seven', 'Nine'], 'British 50p and 20p coins are heptagons with curved sides.'),
   q(1, 'What do you call a triangle with three equal sides?', 'Equilateral', ['Equilateral', 'Isosceles', 'Scalene', 'Right-angled'], 'An isosceles triangle has two equal sides.'),
   q(1, 'What colour do you see if you look at a red traffic light upside down?', 'Red', ['Red', 'Green', 'Blue', 'Amber'], 'It’s still red. Only the lamps have changed places.'),
   q(1, 'Which planet is no longer called a planet?', 'Pluto', ['Pluto', 'Mercury', 'Neptune', 'Uranus'], 'Since 2006 it has been a dwarf planet.'),

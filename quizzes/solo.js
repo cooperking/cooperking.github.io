@@ -1,10 +1,10 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='8f544dcb8a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='51ff310e4a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('8f544dcb8a'));
-else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+if(q===l.search)l.replace(to('51ff310e4a'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A quiz for one player. QZ.solo(box,src) draws it in a box and gives {stop(), back()}. It runs nothing by itself.
 // src says where the questions come from, and any of its promises may fail:
@@ -172,13 +172,15 @@ function solo(box,src){
   QZ.wear(look);keys();box.innerHTML='<div class="s-box"></div><p class="s-sr" role="status"></p>';const root=box.firstChild,live=box.lastChild;
   const say=t=>{live.textContent='';setTimeout(()=>{live.textContent=t},60)},$=s=>root.querySelector(s);
   const save=now=>{clearTimeout(saving);if(shut||ended)return;const f=()=>{if(began){S.ms+=Date.now()-began;began=Date.now()}safe(()=>src.save?.({...S}))};now?f():saving=setTimeout(f,400)};
-  const colour=i=>{const [c,t]=pal[((+src.rounds[flat[i]?.k||0].c||0)+i)%pal.length];return{c,t}};
+  // The colour that the last answer filled the sheet with is the ground of the next question
+  const tint={};let last_=null,A=null;
+  const colour=i=>{if(tint[i])return{c:tint[i][0],t:tint[i][1]};const [c,t]=pal[((+src.rounds[flat[i]?.k||0].c||0)+i)%pal.length];return{c,t}};
   function paint(c,t){for(const x of QZ.tones(c,t).split(';')){const[k,v]=x.split(':');document.documentElement.style.setProperty(k,v)}}
   const wipe=c=>was&&was!==c&&!calm.matches?`<div class="wipe" style="--o:${was}" aria-hidden="true"><i></i><i></i><i></i>${QZ.edge(look)}</div>`:'';
   const state=i=>{const e=S.done[i];return e?held&&!ended?'in':e.wait?'wait':e.mark>=1?'right':e.mark>0?'part':'wrong':S.skip.includes(i)?'skip':''};
   const STATE={right:'right',part:'partly right',wrong:'wrong',wait:'waiting to be marked',in:'answered',skip:'to come back to','':'not answered yet'};
   const pips=()=>`<span class="s-pips" aria-hidden="true">${flat.map((_,i)=>`<i class="${state(i)} ${i===S.at&&phase!=='end'?'now':''}"></i>`).join('')}</span>`;
-  const head=()=>`<header class="s-top"><button type="button" data-a="leave">Leave</button><button type="button" data-a="all" class="s-all" aria-haspopup="dialog" aria-label="Question ${S.at+1} of ${N}. See all the questions">${N<=20?pips():''}<span><b>${S.at+1}</b> of ${N}</span></button><button type="button" data-a="sound" aria-pressed="${!QZ.fx?.muted?.()}" aria-label="Sound">${soundIcon()}</button></header>`;
+  const head=()=>`<header class="s-top"><button type="button" data-a="leave">Leave</button><button type="button" data-a="all" class="s-all" aria-haspopup="dialog" aria-label="Question ${S.at+1} of ${N}. See all the questions">${N<=20?pips():''}<span><b>${S.at+1}</b> of ${N}</span></button>${QZ.fx?.silent?'':`<button type="button" data-a="sound" aria-pressed="${!QZ.fx?.muted?.()}" aria-label="Sound">${soundIcon()}</button>`}</header>`;
   const soundIcon=()=>`<svg class="s-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${QZ.fx?.muted?.()?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M17 8q3 4 0 8"/>'}</svg>`;
   const at=()=>flat[S.at],round=()=>src.rounds[at().k],go=(k,...a)=>Promise.resolve().then(()=>src[k](...a));
 
@@ -201,13 +203,13 @@ function solo(box,src){
     skip:()=>root.querySelector('.s-foot [data-a=skip]')?'Skip':'',skipped:()=>skip()};
   const lettersOn=()=>{if(!tv()||shut||!lone()||root.querySelector('.s-m *,.s-kf :is(img,svg,canvas,video)'))return false;LETTERS=letters;return QZ.pad?.bring(boxes()[0],700)};
   const lettersOff=()=>{QZ.pad?.shut?.()};
-  function clear(){hush();lettersOff();clearInterval(timer);timer=0;clearTimeout(clear.t);ctl?.stop?.();ctl=null;player?.();player=pause=null;safe(()=>QZ.effects?.stop())}
+  function clear(){hush();lettersOff();clearInterval(timer);timer=0;clearTimeout(clear.t);ctl?.stop?.();ctl=null;A?.end();A=null;player?.();player=pause=null;safe(()=>QZ.effects?.stop())}
 
   // ---- A question
   async function show(back){
     const mine=++run,R=round();phase='';D=null;if(shut)return;
     if(src.rounds.length>1&&!S.met.includes(R.id))return card(R);
-    const {c,t}=colour(S.at),late=setTimeout(()=>{if(mine===run)waiting('Getting the question…')},350);
+    if(last_){tint[S.at]=last_;last_=null}const {c,t}=colour(S.at);QZ.hues?.(c);const late=setTimeout(()=>{if(mine===run)waiting('Getting the question…')},350);
     try{G=await go('next',at().r,at().q);if(S.stage>1&&G.stages>1&&src.more)for(let k=2;k<=S.stage;k++)G={...G,...await go('more',at().r,at().q,k,S.v)};}catch{clearTimeout(late);if(mine===run)failed(()=>show(back));return}
     clearTimeout(late);if(mine!==run||shut)return;(S.texts=S.texts||{})[S.at]=G.t;
     paint(c,t);phase='ask';four=null;began=from=Date.now();draw(wipe(c),back);was=c;fx('swap');clock();
@@ -247,8 +249,27 @@ function solo(box,src){
   function draw(w='',back){
     const k=kind(),n=S.at+1,h=k&&!k.whole?safe(()=>k.html(G.d,undefined,ctx()),''):'',how=!G.y||G.y==='truth'||G.y==='wall'?'':steps()&&G.y==='clues'&&src.whole?`${src.whole>1?`With one clue or ${FEW[src.whole].toLowerCase()}`:'With one clue'}, and no wrong guess, it’s worth the whole point. After that, half. A wrong guess brings the next clue.`:steps()?`Type the answer as soon as you know it. A wrong guess brings the next ${G.y==='clues'?'clue':'letters'}, and ${src.dear||'it’s worth less'}.`:safe(()=>QZ.how?.(G,{solo:true,tv:tv()})?.do,'');
     root.innerHTML=`<main class="s-play in ${hunting()?'s-hunt':''} ${G.o?'s-pick':''} ${G.m?'s-has':''}">${w}${QZ.scene(look)}${head()}<div class="s-mid"><section class="s-q">${back?'<p class="s-back">Back to the ones you skipped</p>':hello?`<p class="s-back">${esc(hello)}</p>`:''}${G.m?'<div class="s-m"></div>':''}<div class="s-h"><p class="n ${n>9?'two':''}" aria-hidden="true">${QZ.badge(look)}<b>${n}</b></p><div class="s-tx"><h2 tabindex="-1" class="${String(G.t||'').length>90||hunting()?'s-long':''}">${esc(G.t||'')}</h2>${how||G.close||G.sum?`<p class="s-how">${esc(G.close?'You don’t have to be exact. Close counts.':G.sum?'One number is right, and near isn’t near enough.':how)}</p>`:''}</div></div>${h?`<div class="s-kf">${h}</div>`:''}</section><section class="s-a" aria-label="Your answer"></section></div><div class="s-time" hidden><i></i><b></b></div><footer class="s-foot"></footer></main>`;
-    if(G.m)media($('.s-m'),G.m);controls();foot();fit();voice();
+    if(G.m)media($('.s-m'),G.m);controls();foot();fit();voice();sheet();
     const i=$('.s-a input:not([type=range]),.s-a textarea');hello='';LETTERS=letters;if(lettersOn())return;if(tv())($('.s-a button:not(:disabled),.s-a input')||$('.s-foot button'))?.focus();else if(i&&matchMedia('(pointer:fine)').matches)i.focus();else $('h2').focus({preventScroll:true});
+  }
+  // A question with a few short choices is asked on a sheet that is cut into them (pieces.js, cut-ask.js). Everything else is asked as before
+  function sheet(){
+    A?.end();A=null;const m=$('.s-play'),a=$('.s-a');const pic=G.m?.k==='pic'&&!G.m.fx?.k?$('.s-q .s-m'):null;if(!QZ.askCut||tv()||G.m&&!pic||!G.t)return;
+    const range=G.y==='number'&&!G.m?a.querySelector('.y-slide input[type=range]'):null;if(range)return slider(m,a,range);
+    const l=(G.o?[...a.querySelectorAll('[data-v]')].map(el=>({el,t:el.dataset.v})):['truth','odd'].includes(G.y)?[...a.querySelectorAll('button')].map(el=>({el,t:(el.querySelector('span')||el).textContent.trim()})):[]);if(l.length<2)return;
+    const {c,t}=colour(S.at),pal_=pal.slice(0,6).filter(x=>x[0]!==c),cols=pal_.map((_,i)=>pal_[(i+S.at)%pal_.length]),kept=[...m.querySelectorAll('.s-top,.s-foot,.s-time,.s-loud')];m.classList.add('cut_');for(const e of kept)e.classList.add('not_');
+    A=QZ.askCut(m,{t:G.t,ground:[c,t],cols,opts:l,quick:!!+(G.secs??round().rules?.secs),top:$('.s-top').offsetHeight,foot:$('.s-foot')?.offsetHeight||0,pic,room:()=>rects('.s-top,.s-foot button:not([hidden]),.s-time:not([hidden]),.s-loud,.s-band')});if(A)A.l=l;else m.classList.remove('cut_');
+  }
+  function slider(m,a,input){
+    const {c,t}=colour(S.at),l=pal.slice(0,6).filter(x=>x[0]!==c);m.classList.add('cut_');for(const e of m.querySelectorAll('.s-top,.s-foot,.s-time'))e.classList.add('not_');
+    A=QZ.askSlide(m,{t:G.t,ground:[c,t],col:l[S.at%l.length],input,out:a.querySelector('.y-kout'),ends:[...a.querySelectorAll('.y-slide span')].map(e=>e.textContent.trim()),quick:!!+(G.secs??round().rules?.secs),top:$('.s-top').offsetHeight,foot:$('.s-foot').offsetHeight,room:()=>[{x:0,y:0,w:m.clientWidth,h:$('.s-top').offsetHeight}]});if(!A)m.classList.remove('cut_');
+  }
+  const rects=q=>{const m=$('.s-play'),b=m.getBoundingClientRect(),k=m.clientWidth/b.width;return[...m.querySelectorAll(q)].filter(e=>e.offsetHeight).map(e=>{const x=e.getBoundingClientRect();return{x:(x.left-b.left)*k-8,y:(x.top-b.top)*k-6,w:x.width*k+16,h:x.height*k+12}})};
+  // The right choice fills the sheet
+  function sheetTold(x){
+    if(A.slide){$('.s-band')?.classList.add('not_');last_=A.told(x.r?.t??String(x.a||''),+x.r?.n,$('.s-band')?.offsetHeight||0);const mine=run;setTimeout(()=>{if(run===mine&&last_)paint(...last_)},1700);return}
+    const i=A.l.findIndex(o=>T.plain(o.t)===T.plain(String(x.a||''))),mine=run,a=A;if(i<0){A.end();A=null;$('.s-play').classList.remove('cut_');return}
+    $('.s-band')?.classList.add('not_');setTimeout(()=>{if(run!==mine||A!==a)return;last_=a.win(i,{room:rects('.s-top,.s-band')});paint(...last_)},calm.matches?0:360);
   }
   function controls(){
     const a=$('.s-a'),k=kind();ctl?.stop?.();ctl=null;a.dataset.y=G.y||'';
@@ -306,7 +327,7 @@ function solo(box,src){
       const mine=run;phase='sent';let y=null;try{y=await go('guess',at().r,at().q,v)}catch{}if(mine!==run||shut)return;phase='ask';
       if(y&&!y.right&&!y.close){memo().slips++;const t=safe(()=>kind().text(G.d,v),v).replace(/ \([^)]*\)$/,'');S.v='';if(S.drafts)delete S.drafts[S.at];fx('wrong');await more();if(mine===run&&phase==='ask'){const p=document.createElement('p');p.className='s-slip';p.textContent=`Not ${t}.`;$('.s-a').append(p);say(`Not ${t}. ${G.d?.c?.at(-1)||''}`);fit()}return}
     }
-    lettersOff();phase='sent';clearInterval(timer);const mine=run,took=Date.now()-from,i=S.at;let x;
+    lettersOff();phase='sent';clearInterval(timer);{const i=A&&!A.slide&&v?A.l.findIndex(o=>o.t===v||o.el.dataset.v===v):-1;if(i>=0)A.pick(i)}const mine=run,took=Date.now()-from,i=S.at;let x;
     try{x=await go('answer',at().r,at().q,v,{at:took,stage:S.stage,slips:S.memo[i]?.slips||0})}catch{if(mine===run)failed(()=>{phase='ask';draw();check(out,aloud)});return}
     if(mine!==run||shut)return;const k=kind(),said=!v?'':k?safe(()=>k.text?.(G.d,v),v):v;
     const part=v&&x.mark<1&&x.r?safe(()=>sides(G.y,G.d,x.r,v),null):null;x.sides=part;
@@ -334,14 +355,14 @@ function solo(box,src){
     else if(k){const h=G.y==='number'&&x.r?.n!==undefined?gauge(G.d,x.r,x.near):safe(()=>k.html(G.d,x.r||{},c),''),bare=safe(()=>k.html(G.d,undefined,c),'');if(h&&(k.full||h!==bare)&&G.y!=='free'){a.innerHTML=`<div class="s-kf">${h}</div>`;shown=true;const q=$('.s-q .s-kf');if(q)q.remove()}else a.innerHTML=''}
     else a.innerHTML='';
     if(x.am){const q=$('.s-q .s-m');if(q&&x.am.k!=='sound')q.remove();a.insertAdjacentHTML('afterbegin','<div class="s-m"></div>');media(a.firstChild,x.am)}
-    const mine_=e.said&&!x.sides&&!G.o&&!['truth','odd','pics','pin'].includes(G.y)&&e.mark<1&&!(e.mark>0&&['clues','letters'].includes(G.y));
+    const mine_=A?!!e.v&&e.mark<1:e.said&&!x.sides&&!G.o&&!['truth','odd','pics','pin'].includes(G.y)&&e.mark<1&&!(e.mark>0&&['clues','letters'].includes(G.y));
     const f=document.createElement('div');f.className='s-band';aH.replaceWith(f);
-    const fill=(v,must)=>{f.innerHTML=`${QZ.edge(look)}${v.good&&!calm.matches?QZ.fly(look,12):''}<div class="s-say"><p class="s-v ${v.cls}">${v.cls==='right'?TICK:v.cls==='part'?HALF:v.cls==='wrong'&&e.v?CROSS:''}<span>${esc(v.t)}</span></p>${shown||!x.a?'':`<p class="s-ans">${esc(x.a)}</p>`}${mine_?`<p class="s-yours">${x.not?.length?`Not on the list: ${esc(x.not.join(', '))}`:`You said ${esc(e.said)}`}</p>`:''}${x.n?`<p class="s-note">${esc(x.n)}</p>`:''}</div><div class="s-go">${must?`<button type="button" data-a="yes" class="solid">${x.fits?'Count it':'I had it'}</button><button type="button" data-a="no">${x.fits?'Leave it':'I didn’t'}</button>`:`<button type="button" class="solid" data-a="next">${following()<0?'See how you did':'Next'}</button>`}</div>`;(f.querySelector('.solid'))?.focus({preventScroll:true})};
+    const fill=(v,must)=>{f.innerHTML=`${QZ.edge(look)}${v.good&&!calm.matches?QZ.fly(look,12):''}<div class="s-say"><p class="s-v ${v.cls}">${v.cls==='right'?TICK:v.cls==='part'?HALF:v.cls==='wrong'&&e.v?CROSS:''}<span>${esc(v.t)}</span></p>${shown||A||!x.a?'':`<p class="s-ans">${esc(x.a)}</p>`}${mine_?`<p class="s-yours">${x.not?.length?`Not on the list: ${esc(x.not.join(', '))}`:`You said ${esc(e.said)}`}</p>`:''}${x.n?`<p class="s-note">${esc(x.n)}</p>`:''}</div><div class="s-go">${must?`<button type="button" data-a="yes" class="solid">${x.fits?'Count it':'I had it'}</button><button type="button" data-a="no">${x.fits?'Leave it':'I didn’t'}</button>`:`<button type="button" class="solid" data-a="next">${following()<0?'See how you did':'Next'}</button>`}</div>`;(f.querySelector('.solid'))?.focus({preventScroll:true})};
     const cls=()=>e.wait?'wait':e.mark>=1?'right':e.mark>0?'part':'wrong',end=()=>{const v={cls:cls(),t:verdict(e,x,o),good:e.mark>=1};(S.order=S.order||[]).push(S.at);fill(v);fx(e.wait?'in':v.good?'right':e.mark>0?'open':e.v||o.must?'wrong':'open');bars();save(true);say(`${v.t} ${x.a?`The answer is ${x.a}.`:''} ${x.n||''}`);if(S.loud&&src.aloud)speak([[v.t],...(x.a&&!v.good?[[`It’s ${x.a}`]]:[]),...(x.n?[[x.n]]:[])])};
     const judged=async m=>{const b=[...f.querySelectorAll('button')];b.forEach(y=>y.disabled=true);try{const y=await go('judge',at().r,at().q,m,{v:e.v,slips:S.memo[S.at]?.slips||0});e.mark=y?.mark??m;e.points=y?.points??e.points;if(m)e.self=1;delete e.wait;delete x.say;end()}catch{b.forEach(y=>y.disabled=false);say('That didn’t get through. Try again.')}};
     f.onclick=y=>{const d=y.target.closest('[data-a]')?.dataset.a;if(d==='yes')judged(1);else if(d==='no')judged(0)};
     if(o.must){fill({cls:'ask',t:x.fits?'That fits as well. Shall it count?':x.close?'That’s close. Is it what you meant?':G.y==='list'?'Did you name them?':'Did you have it?'},true);fx('open');say(`The answer is ${x.a}. ${x.fits?'Yours fits as well. Shall it count?':x.close?'You were close. Is it what you meant?':'Did you have it?'}`)}else end();
-    fit();
+    fit();if(A)sheetTold(x);
   }
   // The answer and the guess on one line, to scale. near: how far off still counts, which is drawn as a band, with a wider one for half
   function gauge(d,r,near){
@@ -371,7 +392,7 @@ function solo(box,src){
   }
   // The question goes beside its answers when the two don't fit one under the other
   function fit(){
-    const m=$('.s-play'),mid=$('.s-mid');if(!m||!mid)return;document.querySelectorAll('.s-m figure,.y-shot img').forEach(e=>e.style.height='');m.classList.remove('side','tight','tightest');m.classList.toggle('s-slim',wide()<=700&&!tv());m.style.removeProperty('--k');const o=$('.s-a>.opts:not(.wide)');if(o&&[...o.querySelectorAll('button>span')].some(s=>s.scrollWidth>s.clientWidth+1))o.className='opts wide';const over=()=>mid.scrollHeight>mid.clientHeight+2&&long();
+    const m=$('.s-play'),mid=$('.s-mid');if(!m||!mid)return;document.querySelectorAll('.s-m figure,.y-shot img').forEach(e=>e.style.height='');m.classList.remove('side','tight','tightest');m.classList.toggle('s-slim',wide()<=700&&!tv());m.style.removeProperty('--k');const o=$('.s-a>.opts:not(.wide)');if(o&&[...o.querySelectorAll('button>span')].some(s=>s.scrollWidth>s.clientWidth+1))o.className='opts wide';const over=()=>mid.scrollHeight>mid.clientHeight+1&&long();
     if(over()&&wide()>=640&&innerWidth>innerHeight)m.classList.add('side');if(over())m.classList.add('tight');if(over()&&wide()<=640)m.classList.add('tightest');
     // A long question comes down in size where that makes the difference
     const q=$('.s-q'),a=$('.s-a');if(m.classList.contains('side')&&q.offsetHeight<=a.offsetHeight){roomy();return below()}for(let k=.95;k>.68&&over();k-=.07)m.style.setProperty('--k',k.toFixed(2));if(over()&&!tv())m.style.removeProperty('--k');roomy();below();
@@ -416,12 +437,21 @@ function solo(box,src){
     const top=news?`<h1 tabindex="-1" class="s-news">${esc(news.t)}</h1>${news.html||''}`:`<h1 tabindex="-1" aria-label="${num(R.points)} out of ${num(R.of)}"><b>${calm.matches?num(R.points):'0'}</b><span>out of ${num(R.of)}</span></h1>`;
     root.innerHTML=`<main class="s-page in">${w}${QZ.scene(look)}<div class="s-endtop ${news?'s-vs':''} ${y.between?'s-room':''}"><p class="s-t">${esc(src.title||'')}</p>${top}${QZ.fly&&good&&!calm.matches?'<div class="s-burst"></div>':''}<p class="s-line">${esc(line)}</p>${y.extra?`<p class="s-extra">${esc(y.extra)}</p>`:''}<div class="s-more"></div>${N<=30&&!news&&!y.between?pips():''}<div class="s-acts">${acts.map((a,i)=>`<button type="button" data-n="${i}" class="${a.main?'solid':''}">${esc(a.t)}</button>`).join('')}</div><p class="s-did" role="status"></p></div><div class="s-mineown"></div>
 ${R.list.some(e=>e.a)?`<section class="s-list"><h2>${others.length?'Who knew what':'The questions and answers'}</h2><ol>${R.list.map(item).join('')}</ol></section>`:''}</main>`;
+    won(R);
     const did=(t,more)=>{const d=$('.s-did');if(!d)return;d.textContent=t;if(more){const b=document.createElement('button');b.type='button';b.textContent=more.t;b.onclick=more.go;d.append(' ',b)}};
     $('.s-acts').onclick=e=>{const b=e.target.closest('[data-n]');if(b)acts[b.dataset.n].go(did,b)};
     safe(()=>src.end?.($('.s-mineown'),R,$('.s-more')));($('.s-acts .solid')||$('.s-acts button')||$('h1')).focus({preventScroll:true});say(`${news?`${news.t}. `:''}${num(R.points)} out of ${num(R.of)}. ${line}`);
     const burst=()=>{fx(good?'tada':'open');const s=$('.s-burst');if(s)s.innerHTML=QZ.fly(look,16)};if(news||calm.matches)return news?setTimeout(burst,calm.matches?0:350):fx('tada');
     const b=$('h1 b'),long=Math.min(1300,300+R.points*110),t0=performance.now();fx(R.points>2?'drum':'');
     const roll=now=>{if(!b.isConnected)return;const k=Math.min(1,(now-t0)/long);b.textContent=num(k<1?Math.floor(R.points*k):R.points);if(k<1)return requestAnimationFrame(roll);b.classList.add('s-hit');burst()};requestAnimationFrame(roll);
+  }
+
+  // Every question has a piece of the sheet: large, with its answer, where the player had it, and small and dark where not
+  function won(R){
+    const l=R.list,m=$('.s-page');if(!QZ.askCut||tv()||l.length<3||l.length>20||!l.some(e=>e.mark>0))return;const e=document.createElement('div');e.className='s-won not_';e.setAttribute('aria-hidden','true');m.prepend(e);m.classList.add('cut_');
+    const S_=QZ.pieces(e),H=QZ.pieces.homes(l.length),cross={k:2.4,draw(g){g.lineWidth=.2;g.lineCap='round';g.beginPath();g.moveTo(.95,.25);g.lineTo(1.45,.75);g.moveTo(1.45,.25);g.lineTo(.95,.75);g.stroke()}},dot={k:2.4,draw:g=>QZ.pieces.round(g,1.2,.5,.4)},six=pal.slice(0,6);S_.M={shut:true};
+    const at_=k=>l.slice(0,k).map((x,i)=>({key:'w'+i,c:x.mark>0?six[i%6]:'ink',t:x.mark>0?QZ.pieces.can(x.a||'')&&x.a.length<27?x.a:[dot]:[cross],home:H[i],size:x.mark>=1?1.7:x.mark>0?1:.42}));
+    if(calm.matches)return S_.scene(at_(l.length),6,'all');let k=1;const more=()=>{if(!e.isConnected)return S_.end();S_.scene(at_(k),4.6);if(k++<l.length)setTimeout(more,130)};more();
   }
 
   // ---- What is pressed

@@ -29,6 +29,8 @@ window.quizFriends=p=>{
     for(const t of l){const a=plain(t),first=a[0]||'?',w=t.n.replace(/^the /i,'').toUpperCase().split(/\s+/).filter(Boolean),tries=l.some(x=>x!==t&&(plain(x)[0]||'?')===first)?[...(w.length>1?[first+[...w[w.length-1]][0]]:[]),...a.slice(1).map(c=>first+c.toLowerCase()),...Array.from({length:12},(_,i)=>first+(i+2))]:[first];o[t.id]=tries.find(k=>!had.has(k.toLowerCase()))||first;had.add(o[t.id].toLowerCase())}
     return o;
   };
+  // The bars of the scores have the colour of the same person's circle
+  QZ.tint=n=>{if(!x)return null;const l=people(),t=l.find(x=>x.n===n);if(!t)return null;const [c,light]=COLOURS[(t.c??l.indexOf(t))%12];return[c,light?'#fff':'#1c1420']};
   const dot=t=>{const l=people(),[c,light]=COLOURS[(t.c??Math.max(0,l.findIndex(x=>x.id===t.id)))%12],m=marks(l)[t.id]||'?';return`<b aria-hidden="true" class="${[...m].length>1?'two':''}" style="--c:${c};--i:${light?'#fff':'#1c1420'}">${esc(m)}</b>`};
   const chip=t=>`<li class="${champ?.win.includes(t.n)?'champ':''}">${dot(t)}<span>${esc(t.n)}${t.id===me()?' (you)':''}${t.u&&x?.up?` <small>+${x.up[t.u-1]}<i class="vh"> to begin with</i></small>`:''}</span>${x.host&&t.id!==me()&&!p.tv?`<button type="button" data-f="out" data-id="${esc(t.id)}" aria-label="Remove ${esc(t.n)}">×</button>`:''}</li>`;
 
@@ -93,7 +95,7 @@ window.quizFriends=p=>{
   const FACE=QZ.REACT?.[1]?.svg||'';
   // A button to laugh at what somebody said, with how many have
   const ha=(k,who,t)=>{const n=fun.n?.[k]||0,own=who.includes(p.me()?.n),done=mineFun.has(k);return own||p.only()?n?`<span class="f-ha">${FACE}<i>${n}</i></span>`:'':`<button type="button" class="f-ha" data-f="ha" data-k="${k}" aria-pressed="${done}" aria-label="Laugh at ${esc(t)}, ${esc(and(who))}${n?`: ${n} so far`:''}">${FACE}<i>${n||''}</i></button>`};
-  let mineFun=new Set(),pressed=-1,nudged=-1,place=-1,joining=-1,ended='',woke=-1,laughed=false;
+  let mineFun=new Set(),pressed=-1,nudged=-1,rung=-1,place=-1,joining=-1,ended='',woke=-1,laughed=false;
   // The answer is still coming up a piece at a time, or everything about it can be shown
   const hush=()=>!!$('play')?.classList.contains('unfolds'),left=()=>pace?.end?Math.max(0,Math.ceil((pace.end-Date.now()-(QZ.skew||0))/1000)):0;
   // Whether more than half of the time to answer has gone
@@ -119,7 +121,7 @@ window.quizFriends=p=>{
       else if(own&&off.includes(mine)&&!has)line='The game goes on while you’re away. Press anything, and it waits for you again.';
       else if(own&&!inn.includes(mine)){if(has)b=`<button type="button" class="solid" data-f="done">Done</button>`;line=!others.length&&inn.length?has?'Press Done when you’ve finished.':`The others have finished.${x.slow&&stands()>2?' Take your time.':stands()>1?' There’s still time.':''}`:'';if(!has&&f.y==='bluff'&&f.phase!=='vote'&&x.more){b='<button type="button" class="f-lite" data-f="lend">Give me one</button>';line=line||'Nothing comes to mind? One of ours earns half.'}}
       else if(others.length&&inn.length){line=`Waiting for ${and(others.map(nameOf))}`;if(own&&inn.includes(mine)&&others.length<4&&!x.slow&&half())b=`<button type="button" class="f-lite" data-f="nudge" ${nudged===now.p?'disabled':''}>${nudged===now.p?'Asked':'Ask if they’re there'}</button>`}
-      else if(inn.length&&!wait.length)line=now.on?`Everyone’s in.${own&&['choice','truth','odd','pics','likely','rather','bluff','would'].includes(f.y||'choice')?' You can still change yours.':''}`:'Everyone’s in';
+      else if(inn.length&&!wait.length){if(inn.length>1&&rung!==now.p){rung=now.p;QZ.fx?.('chord')}line=now.on?`Everyone’s in.${own&&['choice','truth','odd','pics','likely','rather','bluff','would'].includes(f.y||'choice')?' You can still change yours.':''}`:'Everyone’s in'}
     }else{
       const need=Math.max(0,(now.need||1)-(now.n||0)),mineNext=pressed===at;if(own)b=`<button type="button" class="solid" data-f="next" ${mineNext?'disabled':''}>${m==='go'?mineNext?'Ready':'I’m ready':mineNext&&need?`${need} more to go`:f.fin?'Who won?':'Next'}</button>`;
       if(now.hold)line=acts()?'The game waits while you decide.':`${now.hold} is deciding whether an answer counts.`;else if(now.n&&!mineNext)line=`${now.n} ${m==='go'?now.n===1?'is ready':'are ready':now.n===1?'has pressed Next':'have pressed Next'}`;
@@ -180,8 +182,8 @@ window.quizFriends=p=>{
     kb.scrollTop=0;
   }
   // What was said takes the room there is, and the scores and Next stay in sight under it
-  // Some looks have an edge that stands up over the note
-  const EDGE=()=>Math.min(16,innerHeight*.025);
+  // The question ends where the note begins, and the note has its own margin
+  const EDGE=()=>0;
   // Where something stands, from its top to its foot, whatever moves it for a moment as it comes in
   const stands_=e=>{let y=0;for(let n=e;n;n=n.offsetParent)y+=n.offsetTop;return{top:y,bottom:y+e.offsetHeight}};
   function tight(){
@@ -200,7 +202,9 @@ window.quizFriends=p=>{
     // In Bluff and the like fit() alone makes room
     if(document.querySelector('#root .y-lies'))return;const s=$('stage'),li=s?.querySelector('.opts.done li:not(.wrong)'),a=s?.querySelector(':scope>.ans.on'),q=li?.closest('.q')||a?.querySelector(':scope>b')&&s.querySelector('.q:not(.kind)');if(!q||hush())return;s.classList.remove(...GIVEN);watch(q);
     // A pixel is let through here as in tight(), so that the two never work against each other
-    const edge=a?EDGE():0,over=()=>{const h=stands_(q.querySelector('h2')),r=li?stands_(li):h,b=stands_(q),no=q.querySelector('.qt>.n'),n=no?.offsetHeight?stands_(no):h;return Math.max(b.top-Math.min(r.top,h.top,n.top),Math.max(n.bottom,r.bottom)-b.bottom,a?.offsetHeight?r.bottom-stands_(a).top+edge:0)};
+    const foot=()=>{const l=a?.offsetHeight?[...s.children].filter(e=>e.offsetHeight>7).pop():null;return l?stands_(l).bottom-stands_(s).bottom:0},edge=a?EDGE():0,over=()=>{const h=stands_(q.querySelector('h2')),r=li?stands_(li):h,b=stands_(q),no=q.querySelector('.qt>.n'),n=no?.offsetHeight?stands_(no):h;return Math.max(b.top-Math.min(r.top,h.top,n.top),Math.max(n.bottom,r.bottom)-b.bottom,a?.offsetHeight?r.bottom-stands_(a).top+edge:0,foot())};
+    // What was typed is looked at at a middling size, and made as large as there is room for afterwards (cut-live.js)
+    if(!li)a.style.setProperty('--a_',.6);
     for(const c of p.tv&&document.querySelector('#f-bar .f-star')?[...GIVES,...LAST]:GIVES){for(const g of GIVEN)s.classList.toggle(g,c.split(' ').includes(g));if(over()<=1)return}
     // Where what was said can be moved with a finger, it gives what is still missing, down to one line. A question in the middle of its place gets half of that at each end
     const l=document.querySelector('#f-bar .f-said ul');if(l&&!p.tv)for(let i=0;i<8;i++){const o=over(),h=l.offsetHeight;if(o<=1||h<=48)break;l.style.maxHeight=Math.max(48,h-o)+'px'}

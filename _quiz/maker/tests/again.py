@@ -80,7 +80,7 @@ def first(b):
     for n,k in (('plays',dict(plays=True,auto=auto)),('hand',dict(plays=False)),('self',dict(plays=False,auto=auto)),('asked',dict(auto=auto))):
         r,code=controls(b,390,664,cams=True,**k);G=[];line=lambda:r.inner_text('#desk .way b')
         for w,h in ((390,664),(375,553)):r.set_viewport_size({'width':w,'height':h});r.wait_for_timeout(300);v=r.evaluate(INSIGHT);ok(not v,f'{n}, {w}x{h}, nobody in: all of it in sight',v);c=r.evaluate(CODE_);ok(c['ok'],f'{n}, {w}x{h}: the code is the largest thing in its card, on a line of its own under the address',c);shot(r,f'first-{n}-{w}-0')
-        yellow=lambda i:r.evaluate("i=>getComputedStyle(document.querySelector(i)).backgroundColor",i)=='rgb(246, 185, 28)';ok(yellow('#desk [data-do=invite]') and not yellow('#next') and 'Nobody is in yet' in r.inner_text('#desk .doors'),'with nobody in, Invite people is the yellow one',r.inner_text('#desk .doors'))
+        yellow=lambda i:r.evaluate("i=>getComputedStyle(document.querySelector(i)).backgroundColor",i)=='rgb(255, 203, 31)';ok(yellow('#desk [data-do=invite]') and not yellow('#next') and 'Nobody is in yet' in r.inner_text('#desk .doors'),'with nobody in, Invite people is the yellow one',r.inner_text('#desk .doors'))
         if n=='asked':ok(not r.locator('.way').count() and r.locator('[data-way]').count()==3 and not r.locator('[data-wayfold]').count(),'not answered yet: the three ways, and nothing to fold them with');r.click('[data-way=self]');r.wait_for_timeout(300);r.click('[data-wayfold]')
         r.wait_for_selector('.way');ok(line()=={'plays':'It runs itself and I play','hand':'I run the quiz'}.get(n,'It runs itself') and not r.locator('[data-way]').count(),f'{n}: who runs it is one line',line())
         for t in ('The Early Birds','Table for Two')[:2 if n in('plays','hand') else 0]:q=page(b,'#'+code,390,664);join(q,t);G.append(q)
@@ -122,7 +122,7 @@ def young(b):
     for kids in (False,True):
         r,code=controls(b,390,664,cams=True,how=False,**({'young':True,'talk':{'team':True}} if kids else {}),rounds=[R('rnd00001','Rivers',1,[(f'River number {n}?',f'River {n}') for n in range(5)],show='each',rules={'now':True})]);a=page(b,'#'+code,390,664);join(a,'Ann',True);a2=page(b,'#'+code,390,664);mates.join(a2,'Ann',True);c=page(b,'#'+code,390,664);join(c,'Bob',True);three=(a,a2,c)
         # What a player is told of who hears them, and whether they can write to anybody
-        ears=lambda x:x.evaluate("()=>{const s=i=>{const e=document.getElementById(i);return!!e&&e.getClientRects().length>0};return[s('ears')?document.getElementById('ears').innerText.trim():'',s('say')||s('line')&&(()=>{const l=document.getElementById('line');if(!l.matches('.bar'))return false;l.click();const w=s('ct');document.getElementById('cx').click();return w})(),/Team talk|Only your team|Only the quizmaster can hear/.test(document.body.innerText)]}")
+        ears=lambda x:x.evaluate("()=>{const s=i=>{const e=document.getElementById(i);return!!e&&e.getClientRects().length>0};return[s('ears')?document.getElementById('ears').innerText.trim():'',['say','line'].some(i=>{const l=document.getElementById(i);if(!s(i)||i==='line'&&!l.matches('.bar'))return false;l.click();const w=s('ct');document.getElementById('cx').click();return w}),/Team talk|Only your team|Only the quizmaster can hear/.test(document.body.innerText)]}")
         r.add_init_script(HOOK);r.reload();r.wait_for_selector('#next:not([disabled])');r.wait_for_timeout(600)
         r.click('#tjoin:visible, [data-do=tjoin]:visible');r.wait_for_function('()=>CALL.state.on',timeout=30000);press(r);r.wait_for_timeout(500);seen_=lambda i:(r.locator('#'+i).is_visible() or (r.locator('#more summary').click(),r.wait_for_timeout(200),r.locator('#'+i).is_visible())[2])
         there_=lambda:r.evaluate("()=>[CALL.state.team,CALL.state.talk.visit||'',document.getElementById('tteam').hidden,document.getElementById('tvisit').hidden,/Each team can hear only/.test(document.body.innerText)]");none=[False,'',True,True,False]
@@ -144,7 +144,7 @@ def young(b):
             try:r.wait_for_function("()=>!CALL.state.team&&!CALL.state.talk.visit&&['tteam','tvisit'].every(i=>document.getElementById(i).hidden)",timeout=12000)
             except Exception:pass
             ok(there_()==none,'marked as a quiz for children while the quizmaster is with one team: both end, and both buttons go',there_())
-            a.wait_for_timeout(7000);l=[ears(x) for x in three];ok(l==[['',False,False]]*3,'and on the phones too, with the messages',l)
+            a.wait_for_timeout(7000);l=[ears(x) for x in three];ok(l==[['',False,False]]*3,'and on the phones too, with the messages',l,[x.evaluate("()=>[document.getElementById('line').className,document.getElementById('line').innerText,document.getElementById('say').hidden,document.body.className]") for x in three])
         for q in (r,*three):q.context.close()
 def twice(b):
     "Run by hand, with answers still to mark at the final scores: it is said once, over the table, and going on asks"

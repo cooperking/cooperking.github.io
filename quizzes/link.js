@@ -1,10 +1,10 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='8f544dcb8a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='51ff310e4a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('8f544dcb8a'));
-else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
+if(q===l.search)l.replace(to('51ff310e4a'));
+else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // The live link between a page and its quiz. QuizLink(api,code) is used like a WebSocket: onopen, onmessage, onclose, send, close, readyState.
 // It is one wherever a WebSocket opens. Where none does, the same messages go by ordinary requests to /link/CODE, whose answers are left open or, where something on the way holds them back, end with each message.
@@ -138,7 +138,7 @@ function QuizLink(api,code,only=''){
   const unrest=()=>{EV.forEach(k=>document.removeEventListener(k,wake,true));note?.remove();note=null};
   function rest(){
     if(resting||over)return;resting=true;for(const w of [...tries,...movers])shut(w);tries.clear();movers.clear();asked=dialled=true;for(const k of EV)document.addEventListener(k,wake,true);later(()=>{QuizLink.again=now();resting=false;lost(4009,'quiet')},Math.min(HOUR,3e5*2**Math.max(0,naps++-23)));
-    if(!document.body)return;const e=note=document.createElement('div');e.id='resting';e.setAttribute('role','status');e.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);background:#fff;color:#1c1420;border-radius:8px;padding:10px 16px;font-weight:700;font-size:18px;font-size:max(16px,1.6vw);line-height:1.3;font-family:inherit;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;text-align:center;z-index:60;box-shadow:0 4px 18px #0006';
+    if(!document.body)return;const e=note=document.createElement('div');e.id='resting';e.setAttribute('role','status');e.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);background:#fff;color:#1c1420;border-radius:0;padding:10px 16px;font-weight:700;font-size:18px;font-size:max(16px,1.6vw);line-height:1.3;font-family:inherit;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;text-align:center;z-index:60;box-shadow:0 4px 18px #0006';
     e.textContent=`This page is resting. ${document.body.classList.contains('tv')?'Press any button on the remote':matchMedia('(pointer:coarse)').matches?'Touch it anywhere':'Click anywhere, or press any key,'} to bring it back.`;document.body.append(e);
   }
 

@@ -28,7 +28,7 @@ def head(n,t,me,step,first,own=True):
     if n in FOUND:more+=f'<link rel="canonical" href="{a}{FOUND[n]}">'
     return t.replace('<meta charset="utf-8">','<meta charset="utf-8">'+more,1)
 def rest(out,me,old,service,step):
-    # The pages of the new look, where move/new has them, are at /new/. Whatever they don't have of their own is the one that everybody gets (worker.js)
+    # Pages to try, where move/new has them, are at /new/. Whatever they don't have of their own is the one that everybody gets (worker.js). Without them an address there goes to the same page of everybody's
     new=os.path.isdir(os.path.join(here,'new'))
     if new:shutil.copytree(os.path.join(here,'new'),os.path.join(out,'new'))
     a=me['at'].rstrip('/');host=a.split('//')[1];o='/'.join(old['at'].split('/')[:3]);s=service.split('//')[1]
@@ -46,7 +46,7 @@ def rest(out,me,old,service,step):
     csp="; ".join(["default-src 'self'","script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:","worker-src 'self' blob:","style-src 'self' 'unsafe-inline' https://fonts.googleapis.com","font-src 'self' data: https://fonts.gstatic.com https://sotd-playlists.cooperking.workers.dev",f"img-src 'self' data: blob: {service}",f"media-src 'self' data: blob: {service} https://quiz-live.cooperking.workers.dev",
       f"connect-src 'self' blob: data: wss://{host} {service} wss://{s} {o} https://quiz-live.cooperking.workers.dev https://fonts.googleapis.com https://fonts.gstatic.com","frame-src 'self' blob:","object-src 'none'","base-uri 'self'","form-action 'self'","frame-ancestors 'self'"])
     # The front page is index.html, shown at the bare address. An address from the old folder, or the short one that a television's Downloader is given, goes to its page
-    open(os.path.join(out,'_redirects'),'w').write('/ /index.html 200\n'+('/new /new/ 301\n/new/ /new/index.html 200\n' if new else '')+'/test /test.apk 302\n/tv /tv/ 301\n/tv/ /tv/index.html 200\n/quizzes / 301\n/quizzes/* /:splat 301\n')
+    open(os.path.join(out,'_redirects'),'w').write('/ /index.html 200\n'+('/new /new/ 301\n/new/ /new/index.html 200\n' if new else '/new / 302\n/new/ / 302\n/new/* /:splat 302\n')+'/test /test.apk 302\n/tv /tv/ 301\n/tv/ /tv/index.html 200\n/quizzes / 301\n/quizzes/* /:splat 301\n')
     open(os.path.join(here,'names.toml'),'w').write(open(os.path.join(here,'wrangler.toml'),encoding='utf-8').read().replace('[assets]',f'[[routes]]\npattern = "{host}"\ncustom_domain = true\n\n[[routes]]\npattern = "www.{host}"\ncustom_domain = true\n\n[assets]',1))
     hide=lambda p:f'{p}\n  X-Robots-Tag: noindex, nofollow\n'
     open(os.path.join(out,'_headers'),'w').write(f'''/*

@@ -6,7 +6,11 @@ import datetime,hashlib,json,os,re,shutil,sys
 here=os.path.dirname(os.path.abspath(__file__));root=os.path.dirname(os.path.dirname(here));src=os.path.join(here,'site')
 dev,new=[sys.argv[2] if len(sys.argv)>2 and sys.argv[1]==k else None for k in ('--dev','--new')]
 out=new or os.path.join(dev or root,'quizzes');tv=None if new else os.path.join(dev or root,'grifflix','quizzes')
-WHERE=json.load(open(os.path.join(here,'where.json'),encoding='utf-8'));STEP=os.environ.get('QUIZ_STEP') or WHERE['step'];OLD,NEW=WHERE['old'],WHERE['new'];ME=NEW if new else OLD;bare=lambda a:a.split('//')[1].rstrip('/')
+WHERE=json.load(open(os.path.join(here,'where.json'),encoding='utf-8'))
+# QUIZ_TRIAL: the pages of the new look, for griffquiz.com/new/. Whoever is there gives other people that address, and nothing is carried over from the old one. They are never without https, and without www, as the others are
+TRIAL=new and os.environ.get('QUIZ_TRIAL')
+if TRIAL:WHERE['new']['at']+='new/'
+STEP=os.environ.get('QUIZ_STEP') or WHERE['step'];OLD,NEW=WHERE['old'],WHERE['new'];ME=NEW if new else OLD;bare=lambda a:a.split('//')[1].rstrip('/')
 if STEP not in('both','moved','back'):sys.exit('where.json: the step is both, moved or back')
 SINCE=os.environ.get('QUIZ_SINCE') or WHERE.get('since') or ''
 if STEP=='moved' and not re.fullmatch(r'\d{4}-\d\d-\d\d',SINCE):sys.exit('where.json: "since" is the day the site moved, as 2027-01-31')
@@ -39,10 +43,14 @@ def named(t):
     if not new:return t
     t=t.replace("=u+'?v=@VERSION@'","='v/@VERSION@/'+u+'?v=@VERSION@'")
     t=re.sub(r'url\((type-[\w-]+\.woff2)\?v=@VERSION@\)',r'url(/\1)',t)
+    # What a device keeps for playing on your own without a connection is kept apart, as each of the two throws away what the other one's name begins with
+    if TRIAL:t=t.replace('url(/type-jost-800','url(/new/type-jost-800').replace("'solo-@VERSION@'","'newsolo-@VERSION@'").replace("startsWith('solo-')","startsWith('newsolo-')")
     return re.sub(r'''(["'`])((?:[\w.-]|\$\{\w+\})+\?v=@VERSION@)''',r'\1v/@VERSION@/\2',t)
+# Everything has square corners, whatever its style says. What is a circle stays one, and so is what says calc(99px)
+def square(t):return re.sub(r'border-radius:(?!50%|40%|80%|calc\(99px\))[^;}"\'`!$]*','border-radius:0',t)
 from move.head import between,head,rest,script
 OTHER=OLD if new else NEW;YOU={**ME,'name':(NEW if AS_NEW else OLD)['name']}
-FIRST='' if dev or not new and STEP=='both' else script('first.js',YOU,OTHER,STEP,datetime.datetime.fromisoformat(SINCE or '2027-01-01').timestamp()*1000,GO)
+FIRST='' if dev or not new and STEP=='both' else "if(/^(www\\.)?griffquiz\\.com$/.test(location.host)&&location.origin!=='https://griffquiz.com')location.replace('https://griffquiz.com'+location.pathname+location.search+location.hash)" if TRIAL else script('first.js',YOU,OTHER,STEP,datetime.datetime.fromisoformat(SINCE or '2027-01-01').timestamp()*1000,GO)
 for n,b in kept.items():open(os.path.join(out,n),'wb').write(b)
 # What hears when something in a page breaks is at the very start of each. The service that it tells is the copy on this machine where there is one
 FAULT='\n'.join(l.strip() for l in open(os.path.join(src,'fault.js'),encoding='utf-8').read().split('\n') if not l.strip().startswith('//')).strip().replace('@SERVICE@','http://localhost:%s'%os.environ.get('DEV_API','8788') if dev else WHERE['service']).replace('@VERSION@',v)
@@ -57,24 +65,25 @@ for n in sorted(os.listdir(src)):
         t=t.replace('<script>/*DEV*/</script>\n',"<script>window.QUIZ_API='http://localhost:%s'</script>\n"%os.environ.get('DEV_API','8788') if dev else "<script>window.QUIZ_HOME='%s'%s</script>\n"%(GIVEN['at'],";window.QUIZ_API=location.origin;window.QUIZ_ALSO='%s'"%WHERE['service'] if new else ''))
         if new and n.endswith('.html'):t=head(n,t,NEW,STEP,FIRST)
         elif FIRST and n.endswith('.html'):t=head(n,t,NEW,STEP,FIRST,False) if AS_NEW else t.replace('<meta charset="utf-8">',f'<meta charset="utf-8"><script>{FIRST}</script>',1)
+        if not n.startswith('show'):t=square(t)
         if n.endswith('.html'):t=t.replace('<meta charset="utf-8">',f'<meta charset="utf-8"><script>{FAULT}</script>',1)
         b=t.encode()
     open(os.path.join(out,n),'wb').write(b)
 # The drawings of the ready-made questions, a file for each
 os.makedirs(os.path.join(out,'pictures'))
-for n,t in json.load(open(os.path.join(src,'pictures.json'),encoding='utf-8')).items():open(os.path.join(out,'pictures',n+'.svg'),'w',encoding='utf-8').write(t)
+for n,t in json.load(open(os.path.join(src,'pictures.json'),encoding='utf-8')).items():open(os.path.join(out,'pictures',n+'.svg'),'w',encoding='utf-8').write(re.sub(r'(<svg[^>]*>\s*<rect width="[\d.]+" height="[\d.]+") rx="[\d.]+"',r'\1',t,count=1))
 # Every ready-made question in one file, for playing on your own
 packs={n[8:-5]:json.load(open(os.path.join(src,n),encoding='utf-8'))['q'] for n in sorted(os.listdir(src)) if n.startswith('library-') and n.endswith('.json')}
 open(os.path.join(out,'library-all.json'),'w',encoding='utf-8').write(json.dumps(packs,ensure_ascii=False,separators=(',',':')))
 # The same styles measured against the space beside the players' cameras
-for n in ('quiz','show'):
+for n in ('quiz','show','bold'):
     t=open(os.path.join(out,n+'.css'),encoding='utf-8').read()
     open(os.path.join(out,n+'.beside.css'),'w',encoding='utf-8').write(re.sub(r'(?<=\d)v(w|h|min|max)\b',r'cq\1',t))
 if not dev:
     between(out,ME);open(os.path.join(out,'carry.html'),'w',encoding='utf-8').write(script('carry.html',YOU,OTHER,STEP,0,GO))
 if new:
     for n in os.listdir(out):
-        if n.endswith(('.js','.css','.json')):shutil.copy(os.path.join(out,n),far)
+        if n.endswith(('.js','.css','.json','.mpga')):shutil.copy(os.path.join(out,n),far)
     rest(out,NEW,OLD,WHERE['service'],STEP)
 # The short address a television's Downloader is given. A television gets the app; a phone or a computer gets the steps
 os.makedirs(os.path.join(out,'tv'))
