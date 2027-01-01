@@ -1355,7 +1355,11 @@ async function johnRefetch(env, t, v) {
 async function refetchTick(env) {
   const w = (await env.SOTD.get('refetchWait', 'json')) || []; if (!w.length) return;
   let vids = {}; try { vids = ((await (await fetch(SITE_SONGS + 'videos.json?t=' + Date.now(), { cf: { cacheTtl: 0 } })).json()) || {}).videos || {}; } catch (e) {}
-  const ready = w.filter(x => (vids[x.t] && vids[x.t].v === x.v) || Date.now() - x.at > 30 * 60e3);
+  // (not on the site after 10 minutes: the facts job asked again, once. Started a moment after the choice was saved, it can read the
+  // Worker's list of choices from before it: John, 1 Jan 2027, his video for i can see my house from here never reached the site)
+  const late = w.filter(x => !(vids[x.t] && vids[x.t].v === x.v) && Date.now() - x.at > 10 * 60e3 && !x.again);
+  if (late.length) { late.forEach(x => { x.again = Date.now(); }); await env.SOTD.put('refetchWait', JSON.stringify(w)); await startFactsJob(env, null).catch(() => {}); }
+  const ready = w.filter(x => (vids[x.t] && vids[x.t].v === x.v) || Date.now() - x.at > 45 * 60e3);
   if (!ready.length) return;
   await env.SOTD.put('r2want', JSON.stringify({ at: Date.now(), key: 'a/' + ready[0].t + '.mp3' }));   // (Playlist push starts the download job at its next look)
   await env.SOTD.put('refetchWait', JSON.stringify(w.filter(x => !ready.includes(x))));
