@@ -2,12 +2,21 @@
 const $=i=>document.getElementById(i);let app=$('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const HEX=['#c8ff3d','#5b21d9','#ff7a1a','#9fe3ff','#ffffff','#ff5aa5','#160a24'];
-const C=HEX.map((h,i)=>[i<6&&i!==4?`var(--c${i})`:h,i===1||i===6?'#fff':'#160a24']);
-/* mood: a point on a disc. left is serious, right is funny, up is lively, down is quiet */
-let mood=[.6,.3];try{const m=JSON.parse(localStorage.getItem('griffmood'));if(Array.isArray(m)&&m.every(Number.isFinite))mood=m.slice(0,2)}catch(e){}
-const tone=()=>mood[0]<-.33?0:mood[0]<.33?1:2;
-const pace_=()=>mood[1]<-.33?0:mood[1]<.5?1:2;
-function tint(){const q=Math.min(1,Math.max(.22,.22+.78*(mood[0]+1)/1.5)),low=Math.max(0,-mood[1]),r=document.documentElement.style;HEX.forEach((h,i)=>{if(i>5||i===4)return;let [R_,G,B]=[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)/255),g=.3*R_+.59*G+.11*B,to=i===1?.08:.93,k=low*(i===1?.35:.45);[R_,G,B]=[R_,G,B].map(v=>g+(v-g)*q).map(v=>v+(to-v)*k);r.setProperty('--c'+i,`rgb(${[R_,G,B].map(v=>Math.round(Math.max(0,Math.min(1,v))*255)).join(' ')})`)});r.setProperty('--sat',q)}
+const C=HEX.map((h,i)=>i<6&&i!==4?[`var(--c${i})`,`var(--f${i})`]:[h,i===6?'#fff':'#160a24']);
+/* moods: a point on a disc. each has its own colours (lime, violet, orange, sky, pink places), way of talking (0 words alone, 1 dry, 2 garbled), size of step (0 small, 2 big) and oddness */
+const MOODS=[
+{n:'Funny',talk:2,step:1,odd:1,c:['#c8ff3d','#5b21d9','#ff7a1a','#9fe3ff','#ff5aa5']},
+{n:'Silly',talk:2,step:1,odd:2,c:['#ffe600','#d6006f','#ff7a1a','#7dffcf','#ff8ad8']},
+{n:'Lively',talk:1,step:2,odd:1,c:['#ffd21f','#b3260f','#ff7a1a','#8fe8ff','#ff8f7a']},
+{n:'Brisk',talk:0,step:2,odd:0,c:['#d4145a','#8f0a3a'],acc:'#ffc2d6'},
+{n:'Serious',talk:0,step:1,odd:0,c:['#5b21d9','#3f12a6'],acc:'#d5c6ff'},
+{n:'Calm',talk:0,step:0,odd:0,c:['#1557d6','#0d3c99'],acc:'#bcd6ff'},
+{n:'Quiet',talk:1,step:0,odd:.5,c:['#7fe6e0','#0d5a70','#b8c9ff','#bdf3f0','#ffd0a8']},
+{n:'Wry',talk:1,step:1,odd:.5,c:['#5fe38a','#0b5f45','#ffe45c','#b9f5c8','#ff9d7a']}];
+let mood=[.6,.1];try{const m=JSON.parse(localStorage.getItem('griffmood'));if(Array.isArray(m)&&m.every(Number.isFinite))mood=m.slice(0,2)}catch(e){}
+const M=()=>Math.hypot(...mood)<.2?MOODS[0]:MOODS[(Math.round(Math.atan2(mood[1],mood[0])/(Math.PI/4))+8)%8];
+const tone=()=>M().talk,pace_=()=>M().step;
+function tint(){const m=M(),r=document.documentElement,c=m.talk?m.c:[m.c[0],m.c[1],m.c[0],m.c[0],m.c[0]];[0,1,2,3,5].forEach((n,i)=>{r.style.setProperty('--c'+n,c[i]);r.style.setProperty('--f'+n,n===1||!m.talk?'#fff':'#160a24')});r.style.setProperty('--acc',m.acc||c[0]);r.classList.toggle('plain',!m.talk)}
 tint();
 const bg=i=>`background:${C[i][0]};color:${C[i][1]}`;
 const SEAM=[[46,26],[57,-34],[43,-22],[54,36],[48,-30],[56,24]];
@@ -185,7 +194,7 @@ wires:{w:.5,ok:()=>S.said.length>3&&!!cross(),make:()=>{const [t,a,b]=cross();re
 card:{w:1.6,make:()=>({c:5,up:null,cards:[0,1,2].map(()=>bag('cards',CARDS))}),html:o=>o.up===null?`<div class="say"><div class="deck">${[0,1,2].map(i=>`<button data-a="turn" data-i="${i}" aria-label="Card ${i+1}" style="${bg([0,1,3][i])}"><span class="huge">${['?','!','…'][i]}</span></button>`).join('')}</div></div>`:askBox({t:o.cards[o.up],mine:o.mine},'Which means…')},
 away:{w:2.2,make:()=>({c:0,t:bag('go'+S.job,job().go)}),html:o=>askBox(o,'I’m back','<div class="door" aria-hidden="true"><i></i></div>')},
 fact:{w:0,make:()=>null,html:o=>askBox(o)},
-seed:{w:0,make:()=>{const i=S.seeds++;return {i,role:SEED[i][0],t:SEED[i][1],over:i?'':'I don’t know this one. Three quick questions.'}},html:o=>askBox(o,'…')},
+seed:{w:0,make:()=>{const i=S.seeds++;return {i,role:SEED[i][0],t:SEED[i][1],over:i?'':'I don’t know this one yet.'}},html:o=>askBox(o,'…')},
 oops:{w:0,make:()=>({c:R(6),t:bag('oops',['No. Not that one.','Wrong screen. Sorry.','Hang on.','You didn’t see that.'])}),html:o=>`<div class="say">${head(o.t)}</div>`},
 enough:{w:0,make:()=>({c:1,over:'That’s enough from me. You wrote this:',t:(x=>x[R(x.length)].t)(jobIdeas())}),html:o=>`<div class="say"><p class="do">${esc(o.over)}</p>${head(o.t)}${acts('<button data-a="only">Just this one</button><button class="q" data-a="kept">See them all</button>')}</div>`}
 };
@@ -230,11 +239,11 @@ function babble(t,h,b){try{au=au||new (window.AudioContext||window.webkitAudioCo
 let saying=null;
 /* words arrive in the bubble as they're said */
 let words_=null;
-function hideWords(){if(!loud)return;const b=document.querySelector('#app .bub h1,#app .bub p');if(!b)return;if(!b.firstElementChild){let n=0;b.innerHTML=b.textContent.split(/(\s+)/).map(w=>{const at=n;n+=w.length;return /\S/.test(w)?`<span data-at="${at}">${esc(w)}</span>`:w}).join('')}b.classList.add('saying');b.querySelectorAll('span').forEach(s=>s.classList.remove('said'));clearTimeout(hideWords.t);hideWords.t=setTimeout(()=>showTo(b,1e9),2600);return b}
+function hideWords(){if(!loud||!tone())return;const b=document.querySelector('#app .bub h1,#app .bub p');if(!b)return;if(!b.firstElementChild){let n=0;b.innerHTML=b.textContent.split(/(\s+)/).map(w=>{const at=n;n+=w.length;return /\S/.test(w)?`<span data-at="${at}">${esc(w)}</span>`:w}).join('')}b.classList.add('saying');b.querySelectorAll('span').forEach(s=>s.classList.remove('said'));clearTimeout(hideWords.t);hideWords.t=setTimeout(()=>showTo(b,1e9),2600);return b}
 function showTo(b,n){if(b)b.querySelectorAll('span').forEach(s=>{if(+s.dataset.at<=n)s.classList.add('said')})}
 function pace(b,len,ms){const t0=performance.now();clearInterval(words_);words_=setInterval(()=>{const k=(performance.now()-t0)/ms;showTo(b,k*len);if(k>=1)clearInterval(words_)},50)}
-function speak(t,key,force){if(!loud&&!force)return;t=t.replace(/[“”…]/g,' ');const h=seedOf(key);hushUp();const b=hideWords();if(!voices.length)findVoices();if(!voices.length||!('SpeechSynthesisUtterance' in window))return babble(t,h,b);
-  try{const gb=voices.filter(v=>/GB|IE|AU|ZA|IN/i.test(v.lang)),pool=gb.length>2?gb:voices,u=new SpeechSynthesisUtterance(t),v=pool[h%pool.length];u.voice=v;u.lang=v.lang;const odd=Math.min(1,Math.max(.12,(mood[0]+1)/1.5));u.pitch=1+([.1,.5,1.2,1.7,2,.8,1.45][(h>>>3)%7]-1)*odd;u.rate=(1+([.72,.85,1,1.12,.92][(h>>>6)%5]-1)*odd)*[.88,1,1.06][pace_()];u.volume=[.6,1,1][pace_()];
+function speak(t,key,force){if(!loud&&!force||!tone())return;t=t.replace(/[“”…]/g,' ');const h=seedOf(key);hushUp();const b=hideWords();if(!voices.length)findVoices();if(!voices.length||!('SpeechSynthesisUtterance' in window))return babble(t,h,b);
+  try{const gb=voices.filter(v=>/GB|IE|AU|ZA|IN/i.test(v.lang)),pool=gb.length>2?gb:voices,u=new SpeechSynthesisUtterance(t),v=pool[h%pool.length];u.voice=v;u.lang=v.lang;const odd=Math.min(1,M().odd);u.pitch=1+([.1,.5,1.2,1.7,2,.8,1.45][(h>>>3)%7]-1)*odd;u.rate=(1+([.72,.85,1,1.12,.92][(h>>>6)%5]-1)*odd)*[.88,1,1.06][pace_()];u.volume=[.6,1,1][pace_()];
     const mine_=f=>e=>{if(saying===u)f(e)};let heard=false;
     u.onstart=mine_(()=>{clearTimeout(hideWords.t);if(b&&!heard)pace(b,t.length,t.length*72/u.rate)});
     u.onboundary=mine_(e=>{if(e.name&&e.name!=='word')return;if(!heard){heard=true;clearInterval(words_)}clearTimeout(hideWords.t);showTo(b,e.charIndex)});
@@ -297,16 +306,15 @@ above:{w:0,make:()=>({c:4}),html:o=>{const s=S.steps.slice(0,14),t=s.reduce((a,x
 week:{w:0,make:()=>({c:1}),html:o=>{const n=Math.max(1,Math.round(S.steps.slice(0,14).reduce((a,x)=>a+x.m,0)/60));return `<div class="say short"><p class="do">Further up. That’s a week, in hours.</p><h1 class="huge">There it is.</h1></div><div class="week" aria-hidden="true">${Array.from({length:168},(_,i)=>`<i class="${i>=62&&i<62+n?'it':''}"></i>`).join('')}</div>`}},
 close:{w:0,make:()=>{const x=sub();return {x:x.a,over:x.a,t:bag('close',CLOSE)}},html:o=>{if(o.k2===undefined)o.k2=other(o.c);const n=thing(o.x);return `<div class="macro" style="color:${C[o.k2][0]}" aria-hidden="true"><svg viewBox="${[30,14,46][o.t.length%3]} ${[28,44,12][o.x.length%3]} 138 138" preserveAspectRatio="xMidYMid slice">${n>=0?THINGS[n].s:SHAPE[o.x.length%8]}</svg></div><div class="say low tight"><p class="do">${esc(o.over)}</p>${head(o.t)}${inp('…',o.mine)}${acts(KEEP)}</div>`}},
 scrap:{w:0,make:()=>{const had=S.sub&&S.sub.b,x=had?S.sub:[...S.steps].sort((a,b)=>a.m-b.m).filter(y=>!ideas.some(k=>k.t.startsWith(y.a)))[R(4)]||S.steps[0]||sub();focus_(x,3);return {half:!!had,t:x.a,full:whole(x),c:1+R(3)}},html:o=>`<div class="say"><div class="scrap huge"><span>${esc(o.t)}</span></div><p class="do">${o.half?'That’s all that’s left. Is it enough?':'Just this bit.'}</p>${acts(`<button data-a="only">${o.half?'That’ll do':'Go on then'}</button><button class="yes on q" data-a="keepq" >Keep it</button>`)}</div>`},
-guest:{w:0,make:()=>{const g=bag('guest',GUESTS.map((_,i)=>i)),s=S.sub;return {g,over:s?s.a:cap(S.text.length<46?S.text:'This job'),t:GUESTS[g][1]}},html:o=>{if(o.k2===undefined)o.k2=other(o.c);return `<div class="say low">${drawing(GUESTS[o.g][2],o.k2)}<p class="do">${esc(o.over)}, plus ${esc(GUESTS[o.g][0])}.</p>${head(o.t)}${inp('…',o.mine)}${acts(KEEP)}</div>`}}
+guest:{w:0,make:()=>{const g=tone()?bag('guest',GUESTS.map((_,i)=>i)):[1,2,4,8,11][bag('guestdry',[0,1,2,3,4])],s=S.sub;return {g,over:s?s.a:cap(S.text.length<46?S.text:'This job'),t:GUESTS[g][1]}},html:o=>{if(o.k2===undefined)o.k2=other(o.c);return `<div class="say low">${drawing(GUESTS[o.g][2],o.k2)}<p class="do">${esc(o.over)}, plus ${esc(GUESTS[o.g][0])}.</p>${head(o.t)}${inp('…',o.mine)}${acts(KEEP)}</div>`}}
 });
 const LEADS={cut:['strips','trade','gone','sort','time','wrong','not','card'],fold:['meet','back','likely'],tear:['scrap','black','torch'],many:['many'],up:['above','time'],down:['close','voice','away'],bring:['guest']};
 const DRYLEADS={cut:['strips','trade','gone','sort','time'],tear:['scrap','black'],down:['close','away']};
-const leads=a=>tone()===0?DRYLEADS[a]||LEADS[a]:mood[0]>.75?[...LEADS[a],...({cut:['card','card','not','wrong'],down:['voice','voice']}[a]||[])]:LEADS[a];
+const leads=a=>tone()===0?DRYLEADS[a]||LEADS[a]:M().odd>1?[...LEADS[a],...({cut:['card','card','not','wrong'],down:['voice','voice']}[a]||[])]:LEADS[a];
 const bySize=a=>pace_()===1?a:[...a].sort((x,y)=>pace_()?y.m-x.m:x.m-y.m);
 const OWN={fold:'meet',tear:'scrap',many:'many',up:'above',down:'close',bring:'guest'};
 function goTo(act){const from=S.sc&&S.sc.k;S.acts=(S.acts||0)+1;if(S.subN!==undefined&&--S.subN<0)S.sub=null;let k;
-  if(!S.hist.includes('slice'))k='slice';else if(!S.job&&S.seeds<3)k='seed';
-  else if(!S.hist.includes('strips')&&act==='cut')k='strips';
+  if(!S.hist.includes('strips')&&act==='cut'&&S.steps.length>3)k='strips';else if(!S.job&&S.seeds<3&&act==='cut')k='seed';
   else if(!S.ended&&jobIdeas().length>3&&S.n>10){S.ended=true;k='enough'}
   else if(act==='up'&&from==='above')k='week';
   else{if(act==='cut'&&S.hist.length>2)S.sub=null;const l=mix(leads(act).filter(x=>!X[x].ok||X[x].ok()));k=OWN[act]&&(!S.hist.includes(OWN[act])||from!==OWN[act]&&Math.random()<.45)?OWN[act]:l.find(x=>!S.hist.slice(-3).includes(x))||l.find(x=>x!==from)||l[0]}
@@ -336,7 +344,7 @@ function landed(c){if(c.stop)return;cutq=cutq===c?null:cutq;tidyUp(c);c.old.remo
 function choose(){
   const no=S.hist.slice(-7),can=k=>!no.includes(k)&&(!X[k].ok||X[k].ok());
   if(!S.ended&&jobIdeas().length>3&&S.n>8){S.ended=true;return 'enough'}
-  if(!S.hist.includes('slice'))return 'slice';if(!S.job&&S.seeds<3)return 'seed';
+  if(!S.job&&S.seeds<3)return 'seed';
   if(!S.hist.includes('strips'))return 'strips';if(S.hist.length<4&&!S.hist.includes('time'))return S.hist.includes('away')||R(2)?'time':'away';
   if(!S.job&&S.seeds<5&&Math.random()<.3)return 'seed';
   const ks=Object.keys(X).filter(k=>X[k].w&&can(k)),w=ks.map(k=>X[k].w*(S.like[k]||1));let r=Math.random()*w.reduce((a,b)=>a+b,0);
@@ -489,10 +497,10 @@ const bar=l=>/^(scene|go|did)$/.test(S.view)?`<div class="bar on"><div class="ba
   :`<div class="bar"><div class="bar">${trail.length&&S.view!=='in'||S.view==='kept'?`<button data-a="${S.view==='kept'?'shutkept':'goback'}" aria-label="Back">Back</button>`:''}<button data-a="home" class="brand" aria-label="Griffling, start again">Griffling</button></div><div class="bar">${l||''}${stack()}</div></div>${here()}`;
 const helloSay=q=>{const w=tone();if(!q.m)return w===2?q.who:SAID[q.k][w?2:0];const n=q.m.name||'thing',N=cap(n),A=(/s$/.test(n)&&!/ss$/.test(n)?'':/^[aeiou]/i.test(n)?'an ':'a ')+n;if(w<2)return (w?[`I seem to be ${A}. There was nothing here a minute ago.`,`You typed something and now I’m ${A}. I had no other plans.`,`I’m ${A}, unless you meant something else. I can’t tell from in here.`]:['Start with the part you already know how to do.','Ten minutes on this would tell you how big it is.','Get out what it needs. Then decide.'])[(seedOf(q.m.t)>>>4)%3];return (q.m.used>1?[`Again is me, ${n}. You was gone. Where is it you go?`,`${N}, same as before. I did not move. Did it get done?`,`Is ${n}. I know you from last time. Now we do?`]:[`I am ${n}. Before this I was not anything. What is it for?`,`You typed and now here is ${n}. Nobody has explained. You will?`,`I am ${n}, so they say. What do I do with me?`])[(seedOf(q.m.t)>>>4)%3]};
 let moodOpen=null;
-const moodSay=()=>['Serious','Dry','Funny'][tone()]+[', quiet','',', lively'][pace_()];
+const moodSay=()=>M().n;
 function closeMood(){if(!moodOpen)return;moodOpen.remove();moodOpen=null}
-function setMood(x,y){const r=Math.hypot(x,y);if(r>1){x/=r;y/=r}const was=tone();mood=[+x.toFixed(3),+y.toFixed(3)];try{localStorage.setItem('griffmood',JSON.stringify(mood))}catch(e){}tint();const k=$('dab');if(k){k.style.left=50+x*50+'%';k.style.top=50-y*50+'%';k.setAttribute('aria-label','Mood: '+moodSay())}if(was!==tone()&&/^(in|hello|scene)$/.test(S.view)&&!cutq)draw()}
-function openMood(){if(moodOpen)return closeMood();if(S.view==='scene'&&!flush())return;if(document.activeElement)document.activeElement.blur();const m=document.createElement('div');m.id='mood';m.innerHTML='<div class="moodin"><b class="t">Lively</b><b class="l">Serious</b><div id="wheel"><button id="dab"><i><u></u></i><i><u></u></i></button></div><b class="r">Funny</b><b class="b">Quiet</b></div><button class="ok" data-a="moodok">Done</button>';document.body.append(m);moodOpen=m;setMood(...mood);
+function setMood(x,y){const r=Math.hypot(x,y);if(r>1){x/=r;y/=r}const was=M();mood=[+x.toFixed(3),+y.toFixed(3)];try{localStorage.setItem('griffmood',JSON.stringify(mood))}catch(e){}tint();const k=$('dab');if(k){k.style.left=50+x*50+'%';k.style.top=50-y*50+'%';k.setAttribute('aria-label','Mood: '+moodSay())}document.querySelectorAll('#mood .nm').forEach(b=>b.classList.toggle('on',b.textContent===M().n));if(was!==M()&&/^(in|hello|scene)$/.test(S.view)&&!cutq)draw()}
+function openMood(){if(moodOpen)return closeMood();if(S.view==='scene'&&!flush())return;if(document.activeElement)document.activeElement.blur();const m=document.createElement('div');m.id='mood';m.innerHTML='<div class="moodin"><div id="wheel"><button id="dab"><i><u></u></i><i><u></u></i></button></div>'+MOODS.map((q,i)=>{const a=i*Math.PI/4;return `<button class="nm" data-a="moodat" data-i="${i}" style="left:calc(50% + ${Math.cos(a).toFixed(3)}*var(--r));top:calc(50% - ${Math.sin(a).toFixed(3)}*var(--r));--x:${(Math.cos(a)*50-50).toFixed(0)}%">${q.n}</button>`}).join('')+'</div><button class="ok" data-a="moodok">Done</button>';document.body.append(m);moodOpen=m;setMood(...mood);
   const w=$('wheel'),at=e=>{const r=w.getBoundingClientRect();setMood((e.clientX-r.left-r.width/2)/(r.width/2),-(e.clientY-r.top-r.height/2)/(r.height/2))};let on=false;
   w.onpointerdown=e=>{on=true;try{w.setPointerCapture(e.pointerId)}catch(x){}at(e)};w.onpointermove=e=>{if(on)at(e)};w.onpointerup=w.onpointercancel=()=>{if(!on)return;on=false;heardMood()};
   $('dab').onkeydown=e=>{const v={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];if(!v)return;e.preventDefault();setMood(mood[0]+v[0],mood[1]+v[1]);tell(moodSay())};$('dab').focus({preventScroll:true})}
@@ -504,7 +512,7 @@ const V={
 in:()=>{if(!S.seats||S.seats.some(k=>!seat(k)))S.seats=seating();const no=S.no||[];return `<div class="in crowdpage">${bar((motionState==='ask'?'<button data-a="allow">Shake</button>':'')+`<button data-a="sound" aria-pressed="${loud}">${loud?'Sound on':'Sound off'}</button>`)}<div class="crowd">${S.seats.map((n,i)=>{const q=seat(n),{t,m,l}=q,c=(i*2+(i>>2))%6,k=[2,5,0,1,1,3][c]===c?4:[3,0,1,5,2,0][c],F=face(q),[x,y,z]=F.e;return `<button data-a="poke" data-i="${n}" aria-label="${esc(t.slice(0,120))}" class="${no.includes(n)?'shut':''} ${m?'own':''}" style="${bg(c)};--d:${i*45}ms"><span class="body" style="color:${C[k][0]}"><span><svg viewBox="0 0 200 200" aria-hidden="true">${F.s}</svg><span class="eyes" style="left:${x}%;top:${y}%;--z:${z*1.15}%;--w:${(i*1.7)%6}s"><i><b></b></i><i><b></b></i></span></span></span><span class="tag">${esc(tone()<2&&!m?SAID[n][tone()?1:3]||t:tone()===0?clip(t,38):tone()===1?cap(m.name||'this')+', apparently':l||(m.used>1?cap(m.name&&m.name.length<19?m.name:'This')+' is back':m.name&&m.name.length<19?[m.name+'. is me','am '+m.name+' now',m.name+'? who said','here is '+m.name][(seedOf(m.id)>>>3)%4]:'am new. who are all'))}</span></button>`}).join('')}</div><div class="foot tray penbar"><button data-a="type" >Type my own</button><button class="moodbtn" data-a="mood"><i></i>Mood</button>${S.n&&!run?'<button data-a="resume">Carry on</button>':''}</div></div>`},
 hello:()=>{const q=seat(S.poke);if(!q){S.view='in';return V.in()}const {t,m}=q,c=[...S.poke].reduce((a,x)=>a+x.charCodeAt(0),0)%6,F=face(q),[x,y,z]=F.e,say=helloSay(q);return `<div class="scene hello" style="${bg(c)}">${bar()}<div class="say low"><button class="body" data-a="talkup" aria-label="Hear it" style="color:${C[(c+2+(c>2?1:0))%6][0]}"><div><svg viewBox="0 0 200 200" aria-hidden="true">${F.s}</svg><div class="eyes" style="left:${x}%;top:${y}%;--z:${z}%"><i><b></b></i><i><b></b></i></div></div></button><div class="bub"><h1 class="huge ${say.length>62?'long':''}">${esc(say)}</h1></div><p class="do">${esc(t.length>110?t.slice(0,105).replace(/\s\S*$/,'')+'…':t.replace(/[.]$/,''))}</p><div class="chips"><button data-a="itsyou">Yes, this</button><button data-a="notyou">Something else</button>${m?`<button data-a="leave">Bin it</button><button class="pen" data-a="redraw" >Draw it</button>`:''}</div></div></div>`},
 doodle:()=>{const q=seat(S.poke);if(!q||!q.m){S.view='in';return V.in()}return `<div class="scene doodle" style="${bg(4)}"><div class="bar"><button data-a="goback" aria-label="Back">Back</button><div class="bar">${[0,2,3,5,1].map(k=>`<button class="dot" data-a="ink_" data-i="${k}" aria-label="Colour ${k+1}" aria-pressed="${(S.dk||0)===k}"><i style="background:${HEX[k]}"></i></button>`).join('')}</div></div><svg id="pad" viewBox="0 0 200 200" aria-label="Draw here"><g id="marks"></g></svg><div class="foot tray penbar"><button data-a="undraw" >Undo</button><button data-a="drawn" >Done</button></div></div>`},
-type:()=>`<div class="in">${bar(`<button data-a="sound" aria-pressed="${loud}">${loud?'Sound on':'Sound off'}</button>`+(S.n&&!run?'<button data-a="resume">Carry on</button>':''))}<div class="page0"><textarea id="text" class="huge" aria-label="What needs doing?"></textarea><div id="ghost" class="huge" aria-hidden="true"></div></div>
+type:()=>`<div class="in">${bar(`<button data-a="sound" aria-pressed="${loud}">${loud?'Sound on':'Sound off'}</button>`+(S.n&&!run?'<button data-a="resume">Carry on</button>':''))}<div class="page0"><textarea id="text" class="huge" enterkeyhint="go" aria-label="What needs doing?"></textarea><div id="ghost" class="huge" aria-hidden="true"></div></div>
 <div class="cut"><button class="go" data-a="cut" >Cut it up</button></div><p class="small">It stays in this browser, and joins the crowd.</p></div>`,
 scene:()=>{const o=S.sc;return `<div class="scene s-${o.k}" style="${bg(o.c)}">${bar()}${X[o.k].html(o)}${tray()}</div>`},
 kept:()=>{const by=[];for(const i of [...ideas].reverse()){let g=by.find(x=>x.job===i.job);if(!g)by.push(g={job:i.job,l:[]});g.l.push(i)}by.sort((a,b)=>(b.job===S.text)-(a.job===S.text));let n=0;
@@ -530,7 +538,7 @@ const hideUndo=()=>{clearTimeout(undoT);const u=$('undo');u&&u.remove()};
 function bin(i,done){binned=[i,ideas.indexOf(i)];ideas=ideas.filter(x=>x!==i);saveIdeas();draw();hideUndo();const u=document.createElement('button');u.id='undo';u.dataset.a='undo';u.textContent=done?'Done. Put it back?':'Binned. Put it back?';document.body.append(u);undoT=setTimeout(hideUndo,7000)}
 const rejoinKeep=fn=>{const j=snap();rejoin(()=>{fn()});remember(j)};
 const A={
-mood(){openMood()},moodok(){closeMood()},
+mood(){openMood()},moodok(){closeMood()},moodat(b){const a=b.dataset.i*Math.PI/4;setMood(Math.cos(a)*.72,Math.sin(a)*.72);heardMood()},
 noclaude(){useClaude(false);panel=null;drawPanel();draw()},
 carry(){if(!flush())return;panel={out:claudeText()};drawPanel()},
 copyout(b){const n=x=>b.textContent=x;try{navigator.clipboard.writeText(panel.out).then(()=>n('Copied'),()=>n('Copy was blocked'))}catch(e){n('Copy was blocked')}},
@@ -541,7 +549,7 @@ chip(b){const o=S.sc,c=o.ch[+b.dataset.i];if(!c||cutq)return;b.classList.add('hi
   if(o.k==='voice'&&o.i<1){o.i++;o.log.push(c.t);o.t=bag('voice',VOICE);save();draw();return speak(muddle(o.t),o.x)}
   if(c.go){setTimeout(()=>{if(S.sc===o&&S.view==='scene'&&!cutq)startRun([c.go])},170);return}
   if(c.keep)keep(c.keep);setTimeout(()=>{if(S.sc===o&&S.view==='scene'&&!cutq)next()},c.keep?650:170)},
-poke(b){S.poke=b.dataset.i;change(()=>{S.view='hello'},'down');const q=seat(S.poke);q&&speak(helloSay(q),q.k)},
+poke(b){S.poke=b.dataset.i;if(!tone())return A.itsyou();change(()=>{S.view='hello'},'down');const q=seat(S.poke);q&&speak(helloSay(q),q.k)},
 talkup(){if(S.view==='go'&&run)return speak(run.say,run.k,true);if(S.view==='did'&&S.did)return speak(S.did.say,S.did.k,true);const q=S.view==='hello'?seat(S.poke):null;speak(q?helloSay(q):muddle(S.sc.t),q?q.k:S.sc.x,true)},
 redraw(){S.dk=S.dk||0;change(()=>{S.view='doodle';marks=[]},'tear')},ink_(b){S.dk=+b.dataset.i;save();document.querySelectorAll('.dot').forEach(d=>d.setAttribute('aria-pressed',d===b));paint()},undraw(){marks.pop();paint()},
 drawn(){const m=mineJobs.find(x=>x.id===S.poke);if(!m||!marks.length)return;const P=marks.flat(),xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),k=Math.min(3,180/Math.max(40,x1-x0,y1-y0)),f=p=>[((p[0]-(x0+x1)/2)*k+100).toFixed(1),((p[1]-(y0+y1)/2)*k+100).toFixed(1)];m.look={d:marks.map(q=>'M'+q.map(p=>f(p).join(' ')).join('L')+(shut(q)?'Z':'')),c:HEX[S.dk||0],e:[50,Math.round(50-(y1-y0)*k*.09),22]};saveMine();trail.pop();rejoin(()=>{S.view='hello'});setTimeout(()=>speak(helloSay(seat(S.poke)),S.poke),300)},
@@ -589,7 +597,7 @@ claude(){panel={};drawPanel()},shut(){panel=null;drawPanel()},plug(){plugged=tru
 keepc(){keep(panel.r.line);panel=null;drawPanel();save();draw()}};
 function begin(t,job){if(!safe(t))return;const b=S.bags;S={...blank(),bags:b,text:t};learn(t);plan(job);const own=mineJobs.find(m=>m.t===t);if(own){S.own=own.id;own.at=Date.now();own.used=(own.used||0)+1;if(own.steps&&own.steps.length){S.steps=own.steps.map(x=>({...x}));S.seeds=own.seeds||0}saveMine()}next()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.closest('.flying'))A[b.dataset.a](b)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel){panel=null;drawPanel()}if(e.target.id==='mine'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();const b=document.querySelector('#app .acts button');b&&b.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel){panel=null;drawPanel()}if(e.target.id==='text'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();A.cut()}if(e.target.id==='mine'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();const b=document.querySelector('#app .acts button');b&&b.click()}});
 document.addEventListener('focusin',e=>{if(e.target.id==='text'){ghostRun++;document.querySelectorAll('.page0>:not(textarea)').forEach(x=>x.remove())}});
 document.addEventListener('focusout',e=>{if(e.target.id==='text'&&!e.target.value.trim()&&S.view==='type')setTimeout(()=>{if(S.view==='type'&&$('text')&&!$('text').value.trim()&&document.activeElement!==$('text')&&!$('ghost')){const g=document.createElement('div');g.id='ghost';g.className='huge';g.setAttribute('aria-hidden','true');document.querySelector('.page0').append(g);ghost()}},400)});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='text')document.querySelector('.cut').classList.toggle('ready',!!t.value.trim());if(t.id==='mine'){S.sc.mine=t.value;save();react(t.value)}else if(t.id==='range'){const o=S.sc;o.v=+t.value;$('sz').textContent=TIME[o.v][0];t.setAttribute('aria-valuetext',TIME[o.v][0]);$('sz').style.setProperty('--z',o.v);$('fits').innerHTML=fits(o.v);save()}else if(t.dataset.idea){const i=ideas.find(x=>x.id===t.dataset.idea);if(i){i.t=t.value;saveIdeas()}grow_(t)}});

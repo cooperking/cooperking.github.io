@@ -28,7 +28,7 @@ A job that's typed in gets its own character. Its main thing is matched to an em
 
 ## Mood
 
-A disc: serious to funny across, quiet to lively up. It's kept in `griffmood`. Across changes the colours, what the characters say (plain, dry or garbled), how odd their voices are and which pages turn up. Up changes how big the steps are, how pale the colours are, and the speed and volume of the voices.
+A disc with eight moods round it: Funny, Silly, Lively, Brisk, Serious, Calm, Quiet, Wry. Each has its own colours, way of talking, size of step and oddness; they're listed in `MOODS`. Brisk, Serious and Calm have no characters: words alone, one colour, straight lines. Where the disc is left is kept in `griffmood`.
 
 ## Doing it
 
