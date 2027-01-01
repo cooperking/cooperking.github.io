@@ -1,0 +1,27 @@
+name = "griffling"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+workers_dev = true
+keep_vars = true
+
+[[durable_objects.bindings]]
+name = "PERSON"
+class_name = "Person"
+
+[[durable_objects.bindings]]
+name = "DOOR"
+class_name = "Door"
+
+# Griffquiz's Desk counts every email, so that the two together stay inside one month's allowance
+[[durable_objects.bindings]]
+name = "DESK"
+class_name = "Desk"
+script_name = "quiz-maker"
+
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["hello@griffquiz.com"]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Person", "Door"]

@@ -1,0 +1,130 @@
+// Griffling's service: signing in with an emailed code, the same jobs on every device, and a private address for Claude
+import { DurableObject } from 'cloudflare:workers';
+const SITE = 'https://cooperking.github.io', HERE = /^https?:\/\/localhost(:\d+)?$/;
+const HOUR = 36e5, DAY = 864e5, HALF = 180 * DAY;
+// Most of each thing. mailDay: codes sent to everybody in a day. items, size: what one person can keep. writes: changes an hour
+const MOST = { to: 4, from: 8, mailDay: 60, tries: 6, items: 400, size: 200000, all: 4000000, writes: 600, devices: 12, steps: 20 };
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const sha = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+const secret = () => hex(crypto.getRandomValues(new Uint8Array(24)));
+const line = (t, n) => String(t ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+
+// One for everybody: how many codes have been asked for
+export class Door extends DurableObject {
+  async may(ip) {
+    const s = this.ctx.storage, now = Date.now(), day = Math.floor(now / DAY), hour = Math.floor(now / HOUR);
+    let c = await s.get('count'); if (c?.day !== day) c = { day, n: 0, salt: secret(), from: {} };
+    const k = (await sha(c.salt + ip)).slice(0, 12), f = c.from[k]?.[0] === hour ? c.from[k][1] : 0;
+    if (c.n >= MOST.mailDay || f >= MOST.from) return false;
+    c.n++; c.from[k] = [hour, f + 1]; await s.put('count', c); return true;
+  }
+}
+
+// One for each person: their code while they sign in, the devices they're signed in on, and what they keep
+export class Person extends DurableObject {
+  async code(email) {
+    const s = this.ctx.storage, now = Date.now(), c = await s.get('code'), sent = (c?.sent || []).filter(t => now - t < HOUR); if (sent.length >= MOST.to) return null;
+    const n = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+    await s.put('code', { h: await sha(email + n), until: now + 6e5, tries: 0, sent: [...sent, now] });
+    if (!await s.get('me')) await s.setAlarm(now + 2 * HOUR); return n;
+  }
+  // Somebody who asked for a code and never used it leaves nothing behind
+  async alarm() { const s = this.ctx.storage; if (!await s.get('me')) await s.deleteAll(); }
+  async enter(email, n) {
+    const s = this.ctx.storage, c = await s.get('code'); if (!c?.h || c.until < Date.now() || c.tries >= MOST.tries) return { error: 'old' };
+    if (c.h !== await sha(email + n)) { await s.put('code', { ...c, tries: c.tries + 1 }); return { error: 'wrong' }; }
+    const token = secret(), now = Date.now(), me = await s.get('me') || { at: now, rev: 0 }, devices = (await s.get('devices') || []).filter(d => now - d.at < HALF);
+    await s.put({ code: { sent: c.sent }, me: { ...me, email }, devices: [{ h: await sha(token), at: now }, ...devices].slice(0, MOST.devices) }); return { token };
+  }
+  async known(token) {
+    const s = this.ctx.storage, l = await s.get('devices'); if (!l) return null; const h = await sha(token), d = l.find(x => x.h === h), now = Date.now(); if (!d || now - d.at > HALF) return null;
+    if (now - d.at > DAY) { d.at = now; await s.put('devices', l); } return s.get('me');
+  }
+  async busy() { const s = this.ctx.storage, hour = Math.floor(Date.now() / HOUR), b = await s.get('busy'), n = b?.hour === hour ? b.n : 0; if (n >= MOST.writes) return true; await s.put('busy', { hour, n: n + 1 }); return false; }
+  // Takes what changed on a device and gives what changed anywhere else since `since`. An item is {k, v}; without v it has gone
+  async sync(token, since, items) {
+    const me = await this.known(token); if (!me) return null; if (items.length) { if (await this.busy()) return { error: 'busy' }; await this.put(items); }
+    return this.since(since);
+  }
+  async since(since) { const all = await this.ctx.storage.list({ prefix: 'i:' }), me = await this.ctx.storage.get('me'); return { rev: me.rev, email: me.email, claude: !!await this.ctx.storage.get('claude'), items: [...all].filter(([, x]) => x.r > since).map(([k, x]) => ({ k: k.slice(2), ...(x.v === undefined ? {} : { v: x.v }) })) }; }
+  async put(items) {
+    const s = this.ctx.storage, me = await s.get('me'), all = await s.list({ prefix: 'i:' }); let size = [...all.values()].reduce((n, x) => n + (x.v?.length || 0), 0); const set = {};
+    for (const { k, v } of items) { const old = all.get('i:' + k); size += (v?.length || 0) - (old?.v?.length || 0); if (v !== undefined && (size > MOST.all || !old && all.size + Object.keys(set).length >= MOST.items)) { size -= v.length - (old?.v?.length || 0); continue; } set['i:' + k] = { r: ++me.rev, ...(v === undefined ? {} : { v }) }; }
+    const l = Object.entries(set); for (let i = 0; i < l.length; i += 100) await s.put(Object.fromEntries(l.slice(i, i + 100)));
+    await s.put('me', me); if (all.size > MOST.items * .8) { const gone = [...all].filter(([k, x]) => x.v === undefined && !set[k]).map(([k]) => k).slice(0, 100); if (gone.length) await s.delete(gone); }
+  }
+  async leave(token, all) { const s = this.ctx.storage; if (!await this.known(token)) return false; if (all) { await s.deleteAll(); return true; } const h = await sha(token); await s.put('devices', (await s.get('devices')).filter(d => d.h !== h)); return true; }
+  // The address for Claude: a new one replaces the one before
+  async claude(token, on) { const s = this.ctx.storage; if (!await this.known(token)) return null; if (!on) { await s.delete('claude'); return {}; } const key = secret(); await s.put('claude', await sha(key)); return { key }; }
+  async isClaude(key) { const h = await this.ctx.storage.get('claude'); return !!h && h === await sha(key); }
+  async jobs(key) { if (!await this.isClaude(key)) return null; return [...await this.ctx.storage.list({ prefix: 'i:job:' })].filter(([, x]) => x.v !== undefined).map(([, x]) => { try { return JSON.parse(x.v); } catch { return null; } }).filter(Boolean); }
+  async extras(key) { if (!await this.isClaude(key)) return null; const s = this.ctx.storage, got = async k => { try { return JSON.parse((await s.get('i:' + k))?.v); } catch { return null; } }; return { now: await got('now'), done: await got('done'), ideas: [...await s.list({ prefix: 'i:idea:' })].map(([, x]) => { try { return JSON.parse(x.v); } catch { return null; } }).filter(Boolean) }; }
+  async write(key, job) {
+    if (!await this.isClaude(key)) return null; if (await this.busy()) return { error: 'Too many changes this hour. Try again later.' };
+    const plain = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), old = (await this.jobs(key)).find(j => plain(j.t || '') === plain(job.t));
+    const j = { ...(old || { id: 'm' + Date.now().toString(36) + 'c', no: 0 }), t: old?.t || job.t, at: Date.now(), steps: job.steps, mine: 1, by: 'claude' };
+    await this.put([{ k: 'job:' + j.id, v: JSON.stringify(j) }]); return { id: j.id, had: !!old };
+  }
+}
+
+const person = (env, id) => { try { return env.PERSON.get(env.PERSON.idFromString(id)); } catch { return null; } };
+async function mail(env, to, code) {
+  const desk = env.DESK.get(env.DESK.idFromName('desk')); try { if (!await desk.goes()) return false; } catch (e) { console.error('The count didn’t answer', e?.message); return false; }
+  const text = `${code} is your code for Griffling.\n\nType it where you asked for it. It lasts ten minutes.\n\nIf you didn’t ask for it, nothing happens unless somebody types it, so you can leave it.`;
+  let why = ''; try { await env.EMAIL.send({ to, from: { email: 'hello@griffquiz.com', name: 'Griffling' }, replyTo: 'hello@griffquiz.com', subject: `${code} is your Griffling code`, text }); } catch (e) { why = e?.code || 'unknown'; console.error('An email didn’t go:', why); }
+  return !why;
+}
+
+// ---- What Claude can do, as a connector (MCP over HTTP, one answer to each request)
+const TOOLS = [
+  { name: 'list_jobs', title: 'List jobs', description: 'The person’s own jobs in Griffling, with each job’s steps, which steps are done today, the ideas they saved and the job open now. Griffling helps somebody into a job they have to do by showing it from different angles.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: false } },
+  { name: 'set_steps', title: 'Put steps in Griffling', description: 'Puts a job and its steps in Griffling, where they appear on the person’s devices. A job with the same name has its steps replaced; any other is added. Good steps are small, physical and particular to this job, each a different way in rather than a plan in order; the first should take under two minutes. Plain words, no cheerleading, no telling off.', inputSchema: { type: 'object', properties: { job: { type: 'string', description: 'The job in the person’s own words, for example "Clean the kitchen"' }, steps: { type: 'array', minItems: 1, maxItems: MOST.steps, items: { type: 'object', properties: { do: { type: 'string', description: 'A verb and its object, 2 to 6 words: "Find the meter"' }, how: { type: 'string', description: 'How or when, 2 to 8 words, carrying on the sentence: "before you open the website"' }, minutes: { type: 'integer', minimum: 1, maximum: 400 } }, required: ['do'] } } }, required: ['job', 'steps'] }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } }
+];
+async function tool(p, key, name, a) {
+  if (name === 'list_jobs') {
+    const [l, x] = [await p.jobs(key), await p.extras(key)]; if (!l) return null;
+    return { open_now: x.now?.t ? { job: x.now.t, steps: x.now.steps } : null, jobs: l.map(j => ({ job: j.t, steps: (j.steps || []).map(s => ({ do: s.a, how: s.b || '', minutes: s.m })), done_today: x.done?.jobs?.[j.t] || [] })), ideas: x.ideas.map(i => ({ idea: i.t, job: i.job || '' })) };
+  }
+  if (name === 'set_steps') {
+    const t = line(a?.job, 300), steps = (Array.isArray(a?.steps) ? a.steps : []).slice(0, MOST.steps).map(s => ({ a: line(s?.do, 90), b: line(s?.how, 110), m: Math.max(1, Math.min(400, Math.round(Number(s?.minutes)) || 10)) })).filter(s => s.a);
+    if (!t || !steps.length) return { error: 'It needs a job and at least one step.' };
+    const r = await p.write(key, { t, steps }); if (!r || r.error) return r; return { ok: true, [r.had ? 'changed' : 'added']: t, steps: steps.length, open: SITE + '/griffling/#open=' + r.id };
+  }
+  return { error: 'There is no tool with that name.' };
+}
+async function mcp(req, env, id, key) {
+  const head = { 'content-type': 'application/json', 'cache-control': 'no-store' }, p = person(env, id); if (!p || !await p.isClaude(key)) return new Response('Not found', { status: 404 });
+  if (req.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } });
+  let b; try { b = JSON.parse((await req.text()).slice(0, 100000)); } catch { return new Response(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'That isn’t JSON' } }), { status: 400, headers: head }); }
+  const one = async m => {
+    if (!m || typeof m !== 'object' || m.id === undefined || m.id === null) return null; const ok = result => ({ jsonrpc: '2.0', id: m.id, result }), no = (code, message) => ({ jsonrpc: '2.0', id: m.id, error: { code, message } });
+    if (m.method === 'initialize') return ok({ protocolVersion: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params?.protocolVersion) ? m.params.protocolVersion : '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'griffling', title: 'Griffling', version: '1' }, instructions: 'Griffling makes a daunting job doable and a boring one interesting. Before writing steps, look at the job for the angle the person is least likely to have noticed. Never nag, praise or diagnose.' });
+    if (m.method === 'ping') return ok({}); if (m.method === 'tools/list') return ok({ tools: TOOLS });
+    if (m.method === 'tools/call') { const r = await tool(p, key, m.params?.name, m.params?.arguments); if (!r) return no(-32001, 'This address no longer works'); return ok({ content: [{ type: 'text', text: JSON.stringify(r) }], ...(r.error ? { isError: true } : {}) }); }
+    return no(-32601, 'Not something this does');
+  };
+  const l = Array.isArray(b) ? b.slice(0, 20) : [b], out = []; for (const m of l) { const r = await one(m); if (r) out.push(r); }
+  return out.length ? new Response(JSON.stringify(Array.isArray(b) ? out : out[0]), { headers: head }) : new Response(null, { status: 202 });
+}
+
+export default {
+  async fetch(req, env) {
+    const u = new URL(req.url), from = req.headers.get('origin') || '', may = from === SITE || env.LOCAL && HERE.test(from);
+    const c = /^\/claude\/([0-9a-f]{64})\.([0-9a-f]{48})$/.exec(u.pathname); if (c) return mcp(req, env, c[1], c[2]);
+    const head = { 'content-type': 'application/json', 'cache-control': 'no-store', vary: 'origin', ...(may ? { 'access-control-allow-origin': from, 'access-control-allow-headers': 'content-type,authorization', 'access-control-allow-methods': 'POST', 'access-control-max-age': '86400' } : {}) }, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: head });
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: head });
+    if (u.pathname === '/') return new Response('Griffling’s service. The app is at ' + SITE + '/griffling/', { headers: { 'content-type': 'text/plain;charset=utf-8' } });
+    if (req.method !== 'POST' || !may) return json({ error: 'no' }, 404);
+    const text = await req.text(); if (text.length > MOST.all) return json({ error: 'big' }, 413); let b; try { b = JSON.parse(text || '{}'); } catch { return json({ error: 'json' }, 400); } if (!b || typeof b !== 'object') return json({ error: 'json' }, 400);
+    if (u.pathname === '/code' || u.pathname === '/enter') {
+      const email = line(b.email, 200).toLowerCase(); if (!/^[^\s@<>"(),:;\\[\]]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(email)) return json({ error: 'email' }, 400); const id = env.PERSON.idFromName(email), p = env.PERSON.get(id);
+      if (u.pathname === '/code') { const ip = req.headers.get('cf-connecting-ip') || ''; if (!await env.DOOR.get(env.DOOR.idFromName('door')).may(ip)) return json({ error: 'wait' }, 429); const n = await p.code(email); if (!n) return json({ error: 'wait' }, 429); if (env.LOCAL) return json({ ok: true, n }); return await mail(env, email, n) ? json({ ok: true }) : json({ error: 'mail' }, 503); }
+      const r = await p.enter(email, line(b.code, 12).replace(/\D/g, '')); return r.token ? json({ token: id.toString() + '.' + r.token }) : json(r, 403);
+    }
+    const t = /^Bearer ([0-9a-f]{64})\.([0-9a-f]{48})$/.exec(req.headers.get('authorization') || ''), p = t && person(env, t[1]); if (!p) return json({ error: 'out' }, 401);
+    if (u.pathname === '/sync') { const items = (Array.isArray(b.items) ? b.items : []).filter(x => x && typeof x.k === 'string' && /^(job:|idea:|done$|now$)[\w-]{0,40}$/.test(x.k) && (x.v === undefined || typeof x.v === 'string' && x.v.length <= MOST.size)).slice(0, 200), r = await p.sync(t[2], Number(b.since) || 0, items); return r ? json(r, r.error ? 429 : 200) : json({ error: 'out' }, 401); }
+    if (u.pathname === '/leave') return await p.leave(t[2], b.all === true) ? json({ ok: true }) : json({ error: 'out' }, 401);
+    if (u.pathname === '/claude') { const r = await p.claude(t[2], b.on !== false); return r ? json(r.key ? { url: `${u.origin}/claude/${t[1]}.${r.key}` } : { ok: true }) : json({ error: 'out' }, 401); }
+    return json({ error: 'no' }, 404);
+  }
+};
