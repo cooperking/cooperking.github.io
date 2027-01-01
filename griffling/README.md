@@ -30,6 +30,10 @@ A job that's typed in gets its own character. Its main thing is matched to an em
 
 The first page has one box to say or type the job in. Speak uses the browser's own speech recognition, which may send the sound to the browser's maker. A ready-made job lands in the same box, to be changed; `Change the steps` rewrites the steps of any job. A job opens by saying the first bit is hard, and breathing: four seconds in, six out, for as long as it's wanted. Then three tiny moves, each of which can be made smaller, down to just breathing. Then the smallest real step. A job started today opens at its steps instead. "I'd rather not say" does the same without naming the job.
 
+## What the steps are
+
+`kindOf` and `FITS` in `app.js` decide what a job is from how it's put, and `KINDS` holds the steps for each, in order. Anything they don't know goes by the jobs in `jobs.js`, or gets steps that suit any job. Several jobs typed together become a choice of which to do first. A death, an illness or a break-up (`TENDER`) has no characters, whatever the mood.
+
 ## Angles
 
 The steps come three at a time. Cut, Bring in, Fold, Tear, Multiply, Close up and From above each change the job into something else that can be started. Four of them are offered, each can be used once, and when they are gone only the job is left. The clock starts when it is asked to, or not at all. Finished steps are crossed out for the day, in `griffdone`.
