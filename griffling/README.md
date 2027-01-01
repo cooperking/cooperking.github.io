@@ -29,6 +29,8 @@ It runs entirely in the browser, without AI, and works offline once opened. What
 - `things.js`: the drawings, the crowd, the things that can be brought in, ready answers
 - `nlp.js`: [compromise](https://github.com/spencermountain/compromise) 14.22.1 (MIT), which reads what people type
 - `archivo.woff2`: [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font Licence 1.1)
+- `jost-700.woff2`: [Jost](https://github.com/indestructible-type/Jost) (SIL Open Font Licence 1.1), for the name
+- `icons/`: the logo, drawn like Grifflix's and Griffquiz's: an outlined Jost Bold letter over a short bar
 - `sw.js`: keeps a copy for offline use. Change `CACHE` whenever any other file changes
 
 To run it locally: `python3 -m http.server` in this folder.
