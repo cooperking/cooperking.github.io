@@ -375,3 +375,5 @@ body:has(.first) #undo,body:has(.yours) #undo{bottom:auto!important;top:calc(58p
 .s-one .kept_{min-height:110px;flex:1 1 0}.s-one h1.longer{font-size:clamp(21px,5.8vw,40px)!important;line-height:1.1}
 .four.less button{min-height:92px}.four.less .obj{display:none}.four.less button{justify-content:center}
 .plain .toy .bit{width:auto;height:auto;background:#fff;color:#160a24;font:800 16px/1.1 inherit;font-size:16px;font-weight:800;padding:10px 12px;box-shadow:0 0 0 3px #160a24;rotate:none}.plain .toy .bit{animation:none}.plain .b0{left:12px}.plain .b1,.plain .b2{right:12px}.plain .b2{top:auto;bottom:16px}
+
+#moodis{margin:0;font-weight:800;font-size:clamp(24px,7vw,40px);line-height:1.1;text-align:center;min-height:2.2em;display:grid;align-items:end}

@@ -91,7 +91,7 @@ const allowed = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x.k ===
 async function tool(p, key, name, a) {
   if (name === 'list_jobs') {
     const [l, x] = [await p.jobs(key), await p.extras(key)]; if (!l) return null;
-    return { open_now: x.now?.t ? { job: x.now.t, mood: line(x.now.mood, 600), steps: x.now.steps } : null, jobs: l.map(j => ({ job: j.t, steps: (j.steps || []).map(s => ({ do: s.a, how: s.b || '', minutes: s.m })), done_today: x.done?.jobs?.[j.t] || [] })), ideas: x.ideas.map(i => ({ idea: i.t, job: i.job || '' })), good_looks: LOOKBRIEF, good_steps: BRIEF };
+    return { open_now: x.now?.t ? { job: x.now.t, mood: line(x.now.mood, 1800), steps: x.now.steps } : null, jobs: l.map(j => ({ job: j.t, steps: (j.steps || []).map(s => ({ do: s.a, how: s.b || '', minutes: s.m })), done_today: x.done?.jobs?.[j.t] || [] })), ideas: x.ideas.map(i => ({ idea: i.t, job: i.job || '' })), good_looks: LOOKBRIEF, good_steps: BRIEF };
   }
   if (name === 'set_steps') {
     const t = line(a?.job, 300), steps = (Array.isArray(a?.steps) ? a.steps : []).slice(0, MOST.steps).map(s => ({ a: line(s?.do, 90), b: line(s?.how, 110), m: Math.max(1, Math.min(400, Math.round(Number(s?.minutes)) || 10)) })).filter(s => s.a);
