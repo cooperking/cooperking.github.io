@@ -344,3 +344,14 @@ body:has(.first) #undo,body:has(.yours) #undo{bottom:auto!important;top:calc(58p
 .a-bring .obj:first-child{left:33%;width:min(70cqh,50cqw)}.a-bring .guest{left:74%;top:60%;width:min(52cqh,38cqw);color:#fff;animation:walkin .7s .2s cubic-bezier(.2,1.2,.4,1) both}@keyframes walkin{from{transform:translateX(90cqw) rotate(14deg)}}
 .plain .seeart{display:none!important}.plain .s-look .seen{flex:1}
 @media(min-width:900px){.s-look .seen{max-width:900px}.seeart{min-height:300px}}
+
+/* hands on it */
+.toy{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.toy:active{cursor:grabbing}.toy:focus-visible{outline:4px solid var(--acc);outline-offset:-6px}.held{position:absolute;inset:0;will-change:transform;transform-origin:50% 52%}.toy .obj{pointer-events:none}.toy .held .obj{animation:breathe_ 3.4s ease-in-out infinite alternate}@keyframes breathe_{from{transform:scale(.97) rotate(-1.5deg)}to{transform:scale(1.03) rotate(1.5deg)}}
+.toy .copy{width:min(40cqh,30cqw);animation:popin .35s cubic-bezier(.2,1.6,.4,1) both}
+.trail,.ghost{position:absolute;pointer-events:none}.trail{inset:0;width:100%;height:100%}.trail path{fill:none;stroke:var(--ink);stroke-width:6;stroke-linecap:round}
+.ghost{left:50%;top:52%;width:min(92cqh,80cqw);aspect-ratio:1;translate:-50% -50%;overflow:visible;opacity:0;animation:ghost 6s 3.5s infinite}.ghost path{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-dasharray:.02 .03;stroke-linecap:round;opacity:.55}.ghost circle{fill:#fff;stroke:var(--ink);stroke-width:2;offset-path:path("M8 82 92 18");animation:along 6s 3.5s infinite}@keyframes ghost{0%,45%,100%{opacity:0}8%,36%{opacity:1}}@keyframes along{0%,6%{offset-distance:0}34%,100%{offset-distance:100%}}.busy .ghost{display:none}
+.s-play .seen{flex:0 0 auto;padding-top:0}.bub.up{align-self:center;max-width:92%}.bub.up::before{left:50%;right:auto;top:auto;bottom:100%;border-width:0 18px 20px 0;border-color:transparent transparent var(--ink) transparent}.bub.up::after{left:50%;right:auto;top:auto;bottom:100%;border-width:0 11px 12px 0;border-color:transparent transparent #fff transparent;margin:0 0 -1px 4px}
+.a-cut .line{animation:halves .6s cubic-bezier(.2,1.5,.4,1) both}@keyframes halves{to{transform:translate(var(--dx),var(--dy)) rotate(var(--ro))}}
+.s-look .seen h1,.s-look .chips{animation:comeout .5s .28s cubic-bezier(.2,1.3,.4,1) both}.s-look .chips{animation-delay:.75s}@keyframes comeout{from{opacity:0;transform:translateY(-34px) scale(.86)}}
+@media(prefers-reduced-motion:reduce){.toy .held .obj,.ghost,.s-look .seen h1,.s-look .chips{animation:none}}
+.bub.up{padding:20px 22px 22px}.bub.up p{margin:0;font-weight:800;font-size:clamp(20px,5.6vw,32px);line-height:1.15;text-align:center}

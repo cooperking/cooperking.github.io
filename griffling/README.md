@@ -2,17 +2,19 @@
 
 A way into a job you have to do. Say what it is, or ask for a few options, and it becomes something you can handle.
 
-Each job is shown one way at a time: something true about it that's easy to miss, a drawing of the job seen that way, and one small thing to do because of it. Look again shows another. There are seven ways:
+Each job is a thing you can handle, and what you do to it decides what comes out: something true about the job that's easy to miss, and something to try because of it that can't be known until it's tried. There are seven ways in:
 
-| Way | The job |
-|---|---|
-| cut | is really two things |
-| fold | has two ends that meet, or something else does the waiting |
-| tear | has a part that can go |
-| many | is lots of small ones |
-| up | from far above |
-| down | from very close |
-| bring | with somebody or something else walking in |
+| Do this to it | Way | The job |
+|---|---|---|
+| draw a line through it | cut | is really two things |
+| push an edge over | fold | has two ends that meet, or something else does the waiting |
+| pull it | tear | has a part that can go |
+| tap it | many | is lots of small ones |
+| throw it, or pinch it smaller | up | from far above |
+| hold it, or spread two fingers | down | from very close |
+| leave it alone | bring | with somebody or something else walking in |
+
+Return does one of them for anybody on a keyboard. Serious has no characters, so it shows the looks straight away. Poking the character while a job's under way gets a different way to do it, and anything found can be kept: it comes back the next time the job's opened, and goes to Claude when Claude looks.
 
 `looks.js` holds them for each kind of job. Plain steps are there for anybody who asks.
 
