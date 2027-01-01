@@ -195,3 +195,8 @@ body.peek{background:#160a24}
 .s-time input{animation-iteration-count:1}.scene:not(.typing) .minef:not(:focus){animation:none}.page.inked button:not([aria-pressed=true]){animation-iteration-count:1}
 .week .it{animation:none}.macro svg{animation:none;transform:scale(1.2)}
 .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid button span{overflow-wrap:anywhere}.manyh{overflow-wrap:anywhere}
+
+.crowd button{position:relative;align-content:center;padding-bottom:30px}.crowd .body>span,.crowd .own .body>span{width:min(88%,12.5vh)}.crowd .tag{font-size:14px;padding:7px 4px}.crowd .own .tag{background:#c8ff3d;color:var(--ink)}
+.crowd button:nth-last-child(-n+4) .body{margin-bottom:0}.crowd button:nth-last-child(-n+4){padding-bottom:50px}
+.hello h1.long{font-size:clamp(30px,6vw,64px)}
+.crowd .own .tag{font-size:13px;line-height:1.05}.penbar{margin-top:-28px}

@@ -14,13 +14,13 @@ Seven things to do to a page, each a different angle on the same job:
 | Multiply | the same step six ways |
 | Look closely | the first thing your hand touches |
 
-It runs entirely in the browser, without AI, and works offline once opened. What people type is kept in their own browser. The one way out is the Claude button, which opens a Claude chat with the job filled in.
+It runs entirely in the browser, without AI, and works offline once opened. What people type is kept in their own browser. The one way out is the Claude button, which opens a Claude chat with the job filled in. It's hidden until someone arrives on a link with a job in it, or opens the app once with `#claude` on the end. `#noclaude` hides it again.
 
 ## Opening it with a job
 
 `#job=Ring%20the%20vet&s=Find%20the%20number%7Cbefore%20you%20dial%7C2`
 
-`job` is the job. Each `s` is one step: an instruction, its ending and its minutes, separated by `|`. Up to 12 steps, everything URL-encoded. The job joins the crowd and asks "Is it me?"
+`job` is the job. Each `s` is one step: an instruction, its ending and its minutes, separated by `|`. Up to 12 steps, everything URL-encoded. The job joins the crowd and offers itself.
 
 ## Going back and saving ideas
 
