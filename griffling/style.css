@@ -188,3 +188,10 @@ body.peek{background:#160a24}
 .kept section{margin-bottom:26px}.kept h2{display:flex;align-items:center;gap:12px;font-size:clamp(21px,3vw,32px);padding:0 20px 14px}.kept h2 svg{width:44px;height:44px;flex:none;color:#5b21d9;fill:currentColor}.kept h2 .d{fill:#160a24}.kept h2 .w{fill:#ffd9c2}
 .kept textarea{font-size:clamp(20px,3vw,32px);line-height:1.14;overflow:hidden}
 #undo{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:45;background:var(--ink);color:#fff;font:800 18px/1 Archivo,Arial,sans-serif;min-height:58px;padding:0 20px;border:0;text-align:left;text-decoration:underline;text-underline-offset:5px}
+
+.deck button{animation:deal .5s both}.deck button:nth-child(2){animation-delay:.12s}.deck button:nth-child(3){animation-delay:.24s}
+.stack button:not(.fall){animation:none}.stack button:nth-child(1):not(.fall){animation:loose 5s 1.2s 1}
+.split button span,.halves button,.s-strips .row:nth-child(5) .r{animation:none!important}.s-strips .row:nth-child(2) .r{animation:tease 5s 1.6s 1}
+.s-time input{animation-iteration-count:1}.scene:not(.typing) .minef:not(:focus){animation:none}.page.inked button:not([aria-pressed=true]){animation-iteration-count:1}
+.week .it{animation:none}.macro svg{animation:none;transform:scale(1.2)}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid button span{overflow-wrap:anywhere}.manyh{overflow-wrap:anywhere}
