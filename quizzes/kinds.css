@@ -199,3 +199,7 @@ body .y-lies li.y-yes{color:var(--pt,var(--ink))}body #root .y-lies.y-lies>li>.f
 /* In a game with friends what people said has room as well: the answer is smaller */
 body.friends #root #stage>.q.given:not(.kind,.pick,.pic)~.ans{gap:5px;padding-block:8px}body.friends #root #stage>.q.given:not(.kind,.pick,.pic)~.ans b{font-size:max(21px,calc(clamp(36px,min(11vw,8.5vh),96px)*var(--a_,1)))!important}
 body.tv.friends #root #stage>.q.given:not(.kind,.pick,.pic)~.ans>span:not(.got),body.tv.friends #root #stage>.q.given:not(.kind,.pick,.pic)~.ans.close_>span:not(.got),body.tv.friends #root #stage .ans>span:not(.got){font-size:28px!important;line-height:1.15!important}
+/* Choices on a television never get smaller than can be read from a sofa: the wrong ones go first */
+.tv #root .q.pick:not(.pic) .opts{font-size:max(calc(27*var(--u)),calc(min(5.4vw,9vh)*var(--k)))}.tv #root .q.pick:not(.pic) .opts.wide{font-size:max(calc(27*var(--u)),calc(min(3.6vw,6.4vh)*var(--k)))}
+/* On a small phone what one did oneself leaves room for the lines over it */
+@media(max-width:700px) and (max-height:600px){body.friends #root #stage>.mine:not(:empty){font-size:17px!important;line-height:1.12;min-height:42px;padding-block:5px}}

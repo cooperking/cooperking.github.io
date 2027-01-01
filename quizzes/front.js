@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='51ff310e4a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='4c6811cc84'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('51ff310e4a'));
+if(q===l.search)l.replace(to('4c6811cc84'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // Opens the quiz whose code is in the address, or typed on a television's first page
@@ -50,7 +50,7 @@ function show_(){
   wait=T.wait(code=>{const on=!!code,q=document.querySelector('.t-show');q.hidden=!on;document.querySelector('.t-off').hidden=on;if(on){document.querySelector('.t-qr').innerHTML=QZ.qr(`${QZ.home()}#tv=${code}`);document.querySelector('.t-five').innerHTML=[...code].map(c=>`<b>${c}</b>`).join('');document.querySelector('.t-five').setAttribute('aria-label',code.split('').join(' '))}},(quiz,by)=>{by=by?.replace(/ \(new look\)$/,'');$('tpick').hidden=true;$('front').hidden=false;say(by?`${by} has sent a quiz`:'A phone has sent a quiz');open(quiz,true)});
 }
 // The games to choose from, for whoever holds the remote. The first person who joins it on a phone has the say
-let games=null;const load=()=>games||=new Promise((y,n)=>{const s=document.createElement('script');s.src='games.js?v=51ff310e4a';s.onload=y;s.onerror=()=>{games=null;s.remove();n()};document.head.append(s)});
+let games=null;const load=()=>games||=new Promise((y,n)=>{const s=document.createElement('script');s.src='games.js?v=4c6811cc84';s.onload=y;s.onerror=()=>{games=null;s.remove();n()};document.head.append(s)});
 const NO={off:'Games are turned off for the moment.',month:'This month’s games have all been played.',today:'Today’s games have all been played. There are more tomorrow.',busy:'Every game is taken. Try again in a few minutes.',yours:'You’ve had today’s games. There are more tomorrow.'};
 async function pickGame(){
   const s=$('tps');try{await load()}catch{return say('That didn’t load. Check the television’s connection and try again.')}

@@ -1,9 +1,9 @@
 (()=>{if(typeof document==='undefined')return;const s=document.currentScript,v=s&&(/[?&]v=(\w+)/.exec(s.src)||[])[1],l=location,q=l.search.replace(/([?&])new=[^&]*&?/,'$1').replace(/[?&]$/,''),to=n=>l.pathname+q+(q?'&':'?')+'new='+n+l.hash;
 const end=()=>{throw new Error('A page from before is being opened again')};
 if(window.quizKept)end();if(!v||document.readyState!=='loading')return;
-if(v==='51ff310e4a'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
+if(v==='4c6811cc84'){if(q!==l.search)history.replaceState(history.state,'',l.pathname+q+l.hash);return}
 window.quizKept=to;let more='';
-if(q===l.search)l.replace(to('51ff310e4a'));
+if(q===l.search)l.replace(to('4c6811cc84'));
 else more='<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#1c1420;color:#fff;font:700 22px/1.4 system-ui,sans-serif;text-align:center"><p>This page has just been updated. Wait a minute, then open it again.</p><button autofocus style="min-height:56px;padding:0 28px;border:0;border-radius:0;background:#f7b917;color:#1c1420;font:inherit" onclick="location.replace(quizKept(Date.now()))">Open it again</button></div>';
 document.write(more+'<plaintext style="display:none">');end()})();
 // A quiz with other people: a question with a few short choices is asked on a sheet that lies over the page's own. The page goes on underneath as it always has, and its buttons are what the pieces press
@@ -83,10 +83,10 @@ function put_(l,w){
 // A question that has less room than its letters need has smaller ones
 // The answer to a typed question is as large as there is room for. Where there isn't room for all of it with the question, the answer gets smaller, then the names of whoever had it right go, and last how many they were
 const LESS_=['only-best','only-count','no-tally','close_'],great=()=>{
-  const a=root.querySelector('#stage>.q.given:not(.kind,.pick,.pic)~.ans'),b=a?.querySelector(':scope>b'),h=root.querySelector('#stage>.q.given h2');if(!b||!h)return;const st=a.parentNode,c=a.classList,q=h.closest('.q');
+  const a=root.querySelector('#stage>.q.given:not(.kind,.pick,.pic)~.ans'),b=a?.querySelector(':scope>b'),h=root.querySelector('#stage>.q.given h2');if(!b||!h||!a.offsetHeight)return;const st=a.parentNode,c=a.classList,q=h.closest('.q');
   // Where things are once they have come to rest: they can be on their way
   const y=e=>{let t=0;for(;e;e=e.offsetParent)t+=e.offsetTop;return t},end=e=>y(e)+e.offsetHeight;
-  const over=()=>{const last=[...st.children].filter(e=>e.offsetHeight>7).pop();return end(last)>end(st)+1||h.offsetHeight>7&&(end(h)>y(a)+1||y(h)<Math.max(y(st),y(q))-1)||b.scrollWidth>a.clientWidth-parseFloat(getComputedStyle(a).paddingLeft)*2+1};
+  const over=()=>{const last=[...st.children].filter(e=>e.offsetHeight>7).pop();if(!last)return false;return end(last)>end(st)+1||h.offsetHeight>7&&(end(h)>y(a)+1||y(h)<Math.max(y(st),y(q))-1)||b.scrollWidth>a.clientWidth-parseFloat(getComputedStyle(a).paddingLeft)*2+1};
   const t=[b.textContent,innerWidth,innerHeight].join(),k=[b.textContent,st.clientHeight,st.clientWidth,parseInt(getComputedStyle(h).fontSize)].join();if(a._k===k&&!over()&&a._s===a.style.getPropertyValue("--a_")||(a._n=(a._t===t?a._n||0:0)+1)>12)return;a._t=t;
   let s=1;const to=n=>{for(;s>n&&over();){s*=.93;a.style.setProperty('--a_',s)}return!over()},fresh=()=>{s=1;a.style.setProperty('--a_',1)};c.remove(...LESS_);fresh();
   const low=document.body.classList.contains('tv')?.34:.5;if(!to(low)){let on=false;if(low<.5){c.add('close_');fresh();on=to(low);if(!on)c.remove('close_')}if(!on)for(const l of LESS_.slice(0,2)){if(!a.querySelector(l==='only-best'?'.gots .quick':'.gots,.got u+u'))continue;c.remove(...LESS_);c.add(l);fresh();if(to(low)){on=true;break}}if(!on&&!to(.34)){c.add('close_');if(!to(.3))c.add('no-tally')}}

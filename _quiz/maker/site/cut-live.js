@@ -75,10 +75,10 @@ function put_(l,w){
 // A question that has less room than its letters need has smaller ones
 // The answer to a typed question is as large as there is room for. Where there isn't room for all of it with the question, the answer gets smaller, then the names of whoever had it right go, and last how many they were
 const LESS_=['only-best','only-count','no-tally','close_'],great=()=>{
-  const a=root.querySelector('#stage>.q.given:not(.kind,.pick,.pic)~.ans'),b=a?.querySelector(':scope>b'),h=root.querySelector('#stage>.q.given h2');if(!b||!h)return;const st=a.parentNode,c=a.classList,q=h.closest('.q');
+  const a=root.querySelector('#stage>.q.given:not(.kind,.pick,.pic)~.ans'),b=a?.querySelector(':scope>b'),h=root.querySelector('#stage>.q.given h2');if(!b||!h||!a.offsetHeight)return;const st=a.parentNode,c=a.classList,q=h.closest('.q');
   // Where things are once they have come to rest: they can be on their way
   const y=e=>{let t=0;for(;e;e=e.offsetParent)t+=e.offsetTop;return t},end=e=>y(e)+e.offsetHeight;
-  const over=()=>{const last=[...st.children].filter(e=>e.offsetHeight>7).pop();return end(last)>end(st)+1||h.offsetHeight>7&&(end(h)>y(a)+1||y(h)<Math.max(y(st),y(q))-1)||b.scrollWidth>a.clientWidth-parseFloat(getComputedStyle(a).paddingLeft)*2+1};
+  const over=()=>{const last=[...st.children].filter(e=>e.offsetHeight>7).pop();if(!last)return false;return end(last)>end(st)+1||h.offsetHeight>7&&(end(h)>y(a)+1||y(h)<Math.max(y(st),y(q))-1)||b.scrollWidth>a.clientWidth-parseFloat(getComputedStyle(a).paddingLeft)*2+1};
   const t=[b.textContent,innerWidth,innerHeight].join(),k=[b.textContent,st.clientHeight,st.clientWidth,parseInt(getComputedStyle(h).fontSize)].join();if(a._k===k&&!over()&&a._s===a.style.getPropertyValue("--a_")||(a._n=(a._t===t?a._n||0:0)+1)>12)return;a._t=t;
   let s=1;const to=n=>{for(;s>n&&over();){s*=.93;a.style.setProperty('--a_',s)}return!over()},fresh=()=>{s=1;a.style.setProperty('--a_',1)};c.remove(...LESS_);fresh();
   const low=document.body.classList.contains('tv')?.34:.5;if(!to(low)){let on=false;if(low<.5){c.add('close_');fresh();on=to(low);if(!on)c.remove('close_')}if(!on)for(const l of LESS_.slice(0,2)){if(!a.querySelector(l==='only-best'?'.gots .quick':'.gots,.got u+u'))continue;c.remove(...LESS_);c.add(l);fresh();if(to(low)){on=true;break}}if(!on&&!to(.34)){c.add('close_');if(!to(.3))c.add('no-tally')}}
