@@ -479,6 +479,12 @@ export default {
       await johnRefetch(env, t, 'HMsjOIfL9b8');
       await startFactsJob(env, null);
     })().catch(e => console.log('glandsVid: ' + (e && e.message))));
+    ctx.waitUntil((async () => {   // once: the newest notifications sent, for checking (1 Jan 2027: i can see my house from here's)
+      if (!env.MEDIA || await env.SOTD.get('diagPush326')) return;
+      await env.SOTD.put('diagPush326', String(Date.now()));
+      const log = ((await env.SOTD.get('pushLog', 'json')) || []).slice(0, 4).map(e => ({ at: new Date(e.at).toISOString(), title: e.title, kind: e.kind, inboxes: e.inboxes, devices: e.devices, sent: e.sent, failed: e.failed }));
+      await env.MEDIA.put('diag/push326.json', JSON.stringify({ log, sent: ((await env.SOTD.get('pushSent', 'json')) || []).slice(-3) }, null, 1), { httpMetadata: { contentType: 'application/json' } });
+    })().catch(e => console.log('diagPush326: ' + (e && e.message))));
     ctx.waitUntil((async () => {   // once: Collaborations' songs, their added dates, days and captions, for checking
       if (await env.SOTD.get('diagCollab4')) return;
       await env.SOTD.put('diagCollab4', String(Date.now()));
