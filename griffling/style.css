@@ -200,3 +200,11 @@ body.peek{background:#160a24}
 .crowd button:nth-last-child(-n+4) .body{margin-bottom:0}.crowd button:nth-last-child(-n+4){padding-bottom:50px}
 .hello h1.long{font-size:clamp(30px,6vw,64px)}
 .crowd .own .tag{font-size:13px;line-height:1.05}.penbar{margin-top:-28px}
+
+.crowd .tag,.crowd .own .tag{left:5px;right:5px;bottom:7px;background:#fff;color:var(--ink);font-size:13px;line-height:1.08;padding:6px 5px 7px;max-height:none;overflow:visible;overflow-wrap:normal;transform:rotate(-1.5deg)}.crowd button:nth-child(even) .tag{transform:rotate(1.8deg)}.crowd button:nth-child(3n) .tag{transform:rotate(-.6deg)}
+.crowd .tag::before{content:"";position:absolute;left:54%;bottom:100%;border:solid transparent;border-width:0 9px 11px 0;border-bottom-color:#fff;margin-bottom:-1px}
+.crowd .own .tag{background:var(--ink);color:#fff}.crowd .own .tag::before{border-bottom-color:var(--ink)}
+.crowd button,.crowd button:nth-last-child(-n+4){padding-bottom:58px}.crowd button:nth-last-child(-n+4){padding-bottom:80px}.crowd button:nth-last-child(-n+4) .tag{bottom:32px;padding-bottom:7px}
+.crowd .body>span,.crowd .own .body>span{width:min(78%,10.5vh)}
+.hello h1,.hello h1.long{font-size:clamp(32px,7vw,76px);max-width:16ch}
+.crowd .tag{box-shadow:0 0 0 2px var(--ink)}.crowd .tag::before{filter:drop-shadow(0 -2px 0 var(--ink))}
