@@ -1033,23 +1033,19 @@ a.srchpill { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--li
   function signoff(list_) {
     var items = list_.map(function (s) { return payload(s, state(s)); });
     nfSave(list_);   // (its notification's fact, for when it goes out)
-    // a new song with no facts yet: once more to be sure (John, 30 Oct 2026: signed off 10 seconds before its facts
-    // reached the site, it came out with none, and the written ones went)
-    var nofacts = list_.filter(function (s, i) { var it = items[i]; return !isOut(s.id) && !it.s.length && !Object.keys(it.a).some(function (k) { return it.a[k].f.length; }); });
-    if (nofacts.length && !signoff.nofacts) {
-      signoff.nofacts = true;
-      toast((nofacts.length === 1 ? '“' + nofacts[0].title + '” has' : nofacts.length + ' songs have') + ' no facts yet: they’re usually written within a few minutes of a new song. Press again to publish without them.');
-      return;
-    }
-    // publishing a new song without his own recording or video: once more to be sure (members would get the preview and YouTube's)
-    var bare = list_.filter(function (s) { var e = CAT[s.id] || {}; return !isOut(s.id) && (!e.a || !e.v); });
-    if (bare.length && !signoff.bare) {
-      signoff.bare = true;
-      var e0 = CAT[bare[0].id] || {}, what = !e0.a && !e0.v ? 'your song and video aren’t' : !e0.a ? 'your song isn’t' : 'your video isn’t';
-      toast((bare.length === 1 ? what[0].toUpperCase() + what.slice(1) : 'Your song or video isn’t') + ' up yet. Press again to publish anyway.');
-      return;
-    }
-    signoff.bare = false; signoff.nofacts = false;   // (no word limit: the calendar makes room for a long fact, John, 30 Oct 2026)
+    // what's missing, said when it's published, not asked about first (John, 1 Jan 2027: "If I sign it off then it should be published,
+    // only warning me what's missing"): no facts yet, no MP3, no MP4, no video, for a song not out before
+    var missing = [];
+    list_.forEach(function (s, i) {
+      if (isOut(s.id)) return;
+      var it = items[i], e = CAT[s.id] || {}, m = [];
+      if (!it.s.length && !Object.keys(it.a).some(function (k) { return it.a[k].f.length; })) m.push('no facts');
+      if (!e.a && !s.ha) m.push('no MP3');
+      if (!e.v && !s.hv) m.push('no MP4');
+      if (!it.video && !hasYt(s)) m.push('no video');
+      if (m.length) missing.push((list_.length > 1 ? '“' + s.title + '”: ' : '') + m.join(', '));
+    });
+    // (no word limit: the calendar makes room for a long fact, John, 30 Oct 2026)
     // a new video for a song that has its MP3 or MP4: new ones from it, or keep those (John, 28 Nov 2026: "I changed the youtube for
     // the song to the shorter version, expecting the mp3 and mp4 to be replaced, but they weren't")
     var vc = list_.filter(function (s, i) { var e = CAT[s.id] || {}; return items[i].video && items[i].video !== (state(s).base.video || (VIDS[s.id] || {}).v || '') && (e.a || e.v); });
@@ -1063,11 +1059,11 @@ a.srchpill { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--li
     if (signoff.asked && signoff.items) items = signoff.items;
     signoff.asked = false; signoff.items = null;
     api('/facts/signoff', { items: items }).then(function (j) {
-      if (j.status === 401) return;
+      if (j.status === 401) { toast('Not signed off: the Worker didn’t take your password. Sign in again and press it again.'); return; }   // (said, not silent)
       if (!j.ok) { toast(j.error || 'Not saved: the Worker said ' + j.status); return; }
       items.forEach(function (it) { signedW[it.track] = { at: j.at, s: it.s, a: it.a, moods: it.moods, genres: it.genres, video: it.video }; delete edits[it.track]; });
       saveEdits();
-      toast(j.signed === 1 ? 'Done: live in a couple of minutes' : j.signed + ' songs done: live in a couple of minutes');
+      toast((j.signed === 1 ? 'Published: live in a few minutes' : j.signed + ' songs published: live in a few minutes') + (missing.length ? '. Still missing: ' + missing.join('; ') : ''));
       if (j.job && j.job !== 'started') toast('Saved, but the site job didn’t start: ' + j.job);
       render();
       try { if (window.parent.SOTD_STATUS_NOW) window.parent.SOTD_STATUS_NOW(); } catch (e) {}   // (the Status tab: signed off)

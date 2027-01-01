@@ -24,7 +24,7 @@ concurrency:
 jobs:
   facts:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,6 +50,30 @@ jobs:
           git commit -m "Signed off by John: facts$(git diff --cached --name-only | grep -qE 'john(-videos)?\.json' && echo ', moods, genres or video')"
           for i in 1 2 3 4 5; do git pull --rebase --quiet && git push && exit 0; sleep 5; done
           exit 1
+
+      # the song live now: its day's page, today.json and the calendar's list of days, straight from here, not after the site job's
+      # run (John, 1 Jan 2027: "If I sign it off then it should be published"); then the site published and the members told
+      - name: The song live now
+        if: steps.save.outputs.changed == 'true'
+        id: live
+        run: |
+          pip install --quiet pillow numpy
+          python _sotd/share_pages.py
+          git add -A songs
+          if git diff --cached --quiet; then echo "nothing new to put live"; exit 0; fi
+          git commit -m "Live now, as John signed it off"
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs --quiet && git push && { echo "site=1" >> "$GITHUB_OUTPUT"; exit 0; }; sleep 5; done
+          exit 1
+
+      - name: Publish the site now
+        if: steps.live.outputs.site == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main
+
+      - name: Tell the members' phones
+        if: steps.live.outputs.site == '1'
+        run: python _sotd/push_live.py
 
       # (its own push, made with this job's token, doesn't start it)
       - name: The site job (share pages, the YouTube playlist, the members' notification, moods and videos)
