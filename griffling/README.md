@@ -22,6 +22,10 @@ It runs entirely in the browser, without AI, and works offline once opened. What
 
 `job` is the job. Each `s` is one step: an instruction, its ending and its minutes, separated by `|`. Up to 12 steps, everything URL-encoded. The job joins the crowd and offers itself.
 
+## Characters for new things
+
+A job that's typed in gets its own character. Its main thing is matched to an emoji on the device, flattened to ink, white and one colour, outlined, and given eyes. It can be redrawn by hand. Characters speak with the device's own English voices, each with its own pitch and speed, when sound is on or when they're tapped. Voices that send text to a server aren't used; without a local voice they babble.
+
 ## Going back and saving ideas
 
 The back arrow, or the browser's own back, returns to the page before, up to 40 pages. The bookmark saves the page on screen as an idea. Saved ideas are grouped by job, can be reworded, and open the page they came from.
@@ -31,6 +35,7 @@ The back arrow, or the browser's own back, returns to the page before, up to 40 
 - `index.html`, `style.css`, `app.js`: the app
 - `jobs.js`: the jobs it knows: steps, questions, characters' lines
 - `things.js`: the drawings, the crowd, the things that can be brought in, ready answers
+- `emoji.js`: words and the emoji that shows them, made from [emojibase-data](https://github.com/milesj/emojibase) 18.0.0 (MIT)
 - `nlp.js`: [compromise](https://github.com/spencermountain/compromise) 14.22.1 (MIT), which reads what people type
 - `archivo.woff2`: [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font Licence 1.1)
 - `jost-700.woff2`: [Jost](https://github.com/indestructible-type/Jost) (SIL Open Font Licence 1.1), for the name
