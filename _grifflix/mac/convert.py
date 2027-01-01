@@ -1268,6 +1268,8 @@ def convert(item, ffmpeg, ffprobe, st):
     audio = [x for x in streams if x.get('codec_type') == 'audio']
     subs = [x for x in streams if x.get('codec_type') == 'subtitle']
     v = next((x for x in streams if x.get('codec_type') == 'video' and not (x.get('disposition') or {}).get('attached_pic')), None)
+    if not v and audio and dur:   # (a radio play or an interview: sound and at most a still picture; nothing to make of it, nothing wrong: 1 Jan 2027)
+        raise RuntimeError(SOUND_ONLY)
     if not v or not dur:
         raise RuntimeError('couldn’t read it')
     base, ext = os.path.splitext(src)
@@ -1284,7 +1286,10 @@ def convert(item, ffmpeg, ffprobe, st):
     root = next((r for r in roots if was_.startswith(r.rstrip('/') + '/')), os.path.dirname(was_))
     work = os.path.join(os.path.dirname(root.rstrip('/')), 'Grifflix Converting')
     os.makedirs(work, exist_ok=True)
-    tmp = os.path.join(work, os.path.basename(base) + '.grifflix-converting' + ('.mkv' if mkv else '.mp4'))
+    stem_ = os.path.basename(base)
+    while len((stem_ + '.grifflix-converting.mp4').encode('utf-8')) > 250:   # (a name near the drive's 255: Company's "Reunion of the cast and crew
+        stem_ = stem_[:-8]                                                   # ...", 10 Dec 2026, "File name too long")
+    tmp = os.path.join(work, stem_ + '.grifflix-converting' + ('.mkv' if mkv else '.mp4'))
     # room: the new file (at most about the original's size) and the original kept
     sysfree = shutil.disk_usage('/').free   # (the Mac's own disk too: full, nothing on the Mac can write, and films stop playing: John, 12 Nov 2026)
     if sysfree < 5e9:
@@ -2101,7 +2106,10 @@ def fresh_in(x, pins):
     return x['id'] in pins or bool(x.get('fetched')) or bool(x.get('urgent'))
 
 
-MAC_BLIP = re.compile(r'no G-Drive|Interrupted system call|timed? ?out|Connection (reset|refused|lost)|Broken pipe|Network is|Resource temporarily|Input/output error|No such file or directory', re.I)
+MAC_BLIP = re.compile(r'no G-Drive|Interrupted system call|Error opening input: End of file|timed? ?out|Connection (reset|refused|lost)|Broken pipe|Network is|Resource temporarily|Input/output error|No such file or directory', re.I)
+
+
+SOUND_ONLY = 'it has sound but no picture (a radio play or an interview): nothing to convert, left as it is'
 
 
 HELD = {}   # (films the converter has but holds off John's queue, and why: for the admin page, so a held one doesn't read as work waiting)
@@ -2807,6 +2815,34 @@ def unpin(iid):
 ffmpeg, ffprobe = tools()
 if 'libx264' not in subprocess.run([ffmpeg, '-hide_banner', '-encoders'], capture_output=True, text=True, encoding='utf-8', errors='replace').stdout:
     sys.exit('This ffmpeg has no H.264 encoder. Tell Claude.')
+# (once: those given up as "couldn't read it" looked at again. Sound only (Force of Evil's and The Palm Beach Story's radio plays, Losey on The
+# Servant) said so, nothing wrong; one now readable tried again; the admin page's Went wrong said to look at them or get them again: 1 Jan 2027)
+if CMD == 'go' and not st.get('unread_0101'):
+    n_ = [0, 0]
+    for k_, v_ in list((st.get('failed') or {}).items()):
+        if 'Error opening output files: File name' in str((v_ or {}).get('why') or ''):   # (its name too long for the file being made: shortened now, tried again)
+            st['failed'].pop(k_, None)
+            n_[1] += 1
+            continue
+        if str((v_ or {}).get('why') or '') != 'couldn’t read it' or not (v_ or {}).get('path'):
+            continue
+        try:
+            i_ = probe(ffprobe, v_['path'])
+        except Exception:
+            continue
+        ss_ = i_.get('streams') or []
+        d_ = float((i_.get('format') or {}).get('duration') or 0)
+        vv_ = any(x.get('codec_type') == 'video' and not (x.get('disposition') or {}).get('attached_pic') for x in ss_)
+        if not vv_ and d_ and any(x.get('codec_type') == 'audio' for x in ss_):
+            v_['why'] = SOUND_ONLY
+            n_[0] += 1
+        elif vv_ and d_:
+            st['failed'].pop(k_, None)
+            n_[1] += 1
+    st['unread_0101'] = int(time.time())
+    save_state(st)
+    if n_[0] or n_[1]:
+        log('Looked at again, those that couldn’t be read: %d sound only (nothing to convert), %d readable now and tried again' % tuple(n_))
 
 
 def stardust_back(st):

@@ -18086,6 +18086,10 @@ def gsign_seed():
         pass
 
 
+MAC_BLIP_ = re.compile(r'no G-Drive|Interrupted system call|Error opening input: End of file|timed? ?out|Connection (reset|refused|lost)|Broken pipe|Network is|'
+                       r'Resource temporarily|Input/output error|No such file or directory', re.I)   # (as convert.py's MAC_BLIP)
+
+
 def problems_now(g):
     """Everything that has failed or been refused and not been put right, for the admin page's Went wrong on Home (John, 19 Dec 2026, "I
     need to be told in admin when anything fails or is refused"): each with where (area), what, why, what to do (how), when it last happened,
@@ -18112,12 +18116,16 @@ def problems_now(g):
     F = probs_cached(os.path.join(home, 'convert-state.json'), lambda d: dict((d or {}).get('failed') or {}), {})
     kept_ = []   # (those converting wouldn't make smaller, or would harm: one line, not one each. 40 in two days, as it works down to films of
     # 3 GB, filled Went wrong though nothing had gone wrong: John, 20 Dec 2026, "getting a lot of errors")
+    drive_ = os.path.isdir('/Volumes/G-Drive/Grifflix')
     for i, v in F.items():
         if not isinstance(v, dict) or 'skipped by John' in str(v.get('why') or ''):
             continue
+        if drive_ and v.get('path') and not os.path.exists(v['path']):   # (its file since replaced or gone: nothing wrong now. Life (2021)'s cut-off
+            continue                                                    # copy, replaced by a whole one, still listed on 1 Jan 2027)
         w = str(v.get('why') or 'it didn’t say why')
         cut = v.get('cut') or 'cut off' in w
-        refused = re.search(r'(?i)saved too little|no smaller|more blocks|too little saved', w)
+        # (kept as it was, nothing to do: also one that would have come out a poorer copy, and one with sound but no picture: 1 Jan 2027)
+        refused = re.search(r'(?i)saved too little|no smaller|more blocks|too little saved|poorer copy|sound but no picture', w)
         if refused and not cut:
             kept_.append(v)
             continue
@@ -18132,16 +18140,33 @@ def problems_now(g):
             m_ = re.search(r'\((on course for [^)]*)\)', w)
             return '%s: %s' % (v.get('name') or '?', m_.group(1) if m_ else w.split(':')[0][:120])
         add('conv-kept', 'Conversions', '%d film%s kept as %s: converting wouldn’t make %s smaller' % (len(kept_), '' if len(kept_) == 1 else 's', 'it was' if len(kept_) == 1 else 'they were',
-            'it' if len(kept_) == 1 else 'them'), 'Each was stopped part way, once it was clear it would come out no smaller (or its picture would suffer); the original is kept as it is.',
+            'it' if len(kept_) == 1 else 'them'), 'Each was stopped part way, once it was clear it would come out no smaller (or its picture would suffer), or it has '
+            'sound but no picture (a radio play or an interview); the original is kept as it is.',
             'Nothing to do: none is tried again unless its file changes.', at=kept_[0].get('at'), rows=[kept_row(v) for v in kept_], tab='convert', sig=len(kept_))
 
     # (John's Mac: those it couldn't convert, and its helper gone quiet with films waiting for it)
-    for i, v in (load(os.path.join(home, 'mac-failed.json'), {}) or {}).items():
-        if isinstance(v, dict):
-            w = str(v.get('why') or '')
-            add('mac:' + i, 'John’s Mac', 'Not converted on your Mac: ' + str(v.get('name') or '?'),
-                'Your Mac couldn’t reach the G-Drive' if w == 'no G-Drive' else w, 'Not tried again by itself: queue it again to try again (or it is when its file changes).',
-                at=v.get('at'), n=v.get('n') or 1, you=True, tab='convert')
+    MF_ = {i: v for i, v in (load(os.path.join(home, 'mac-failed.json'), {}) or {}).items() if isinstance(v, dict)}
+    done_ = probs_cached(os.path.join(home, 'convert-state.json'), lambda d: {k: (x or {}).get('at') or 0 for k, x in ((d or {}).get('done') or {}).items()}, {})
+    MF_ = {i: v for i, v in MF_.items() if not done_.get(i, 0) > (v.get('at') or 0)}   # (converted since, by either Mac: Central Station, 1 Jan 2027)
+    try:   # (and those no longer in the library)
+        if MF_:
+            c_ = PROBC.get('mac-here')
+            if not c_ or c_[0] != tuple(sorted(MF_)) or now - c_[1] > 600:
+                r_ = g.jf.call('GET', '/Items', query={'Ids': ','.join(sorted(MF_)), 'Fields': 'Path'}, timeout=30) or {}
+                c_ = (tuple(sorted(MF_)), now, set(x.get('Id') for x in r_.get('Items') or []))
+                PROBC['mac-here'] = c_
+            MF_ = {i: v for i, v in MF_.items() if i in c_[2]}
+    except Exception:
+        pass
+    for i, v in MF_.items():
+        w = str(v.get('why') or '')
+        blip = bool(MAC_BLIP_.search(w)) and int(v.get('n') or 1) < 3   # (convert.py's MAC_BLIP: tried again by itself, up to three times)
+        if blip and now - (v.get('at') or 0) > 4 * 86400:   # (passed over three days, then tried again: not put on again, it no longer needs converting)
+            continue
+        add('mac:' + i, 'John’s Mac', 'Not converted on your Mac: ' + str(v.get('name') or '?'),
+            'Your Mac couldn’t reach the G-Drive' if w == 'no G-Drive' else w,
+            'Tried again by itself in a few days (up to 3 times): nothing to do.' if blip else 'Not tried again by itself: queue it again to try again (or it is when its file changes).',
+            at=v.get('at'), n=v.get('n') or 1, you=not blip, again=blip, tab='convert')
     try:
         a_ = g.st.get('macagent') or {}
         Q_ = load(MACQ, []) or []
