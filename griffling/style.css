@@ -173,3 +173,6 @@ body.peek{background:#160a24}
 .crowd button:nth-last-child(-n+4) .tag{padding-bottom:26px;max-height:none}.crowd button:nth-last-child(-n+4) .body{margin-bottom:22px}
 .bar{padding-top:env(safe-area-inset-top)}.tray{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 
+#panel .go-out{background:#fff;color:var(--ink);font-weight:800;min-height:52px;padding:0 20px;display:inline-flex;align-items:center;text-decoration:none}
+@media(max-width:360px){.mark{font-size:19px}}
+@media(max-width:600px){.bar .bar button{padding:0 11px}.bar>.bar{padding-right:8px}.bar .mark{padding-right:8px}}

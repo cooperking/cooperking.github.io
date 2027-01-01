@@ -358,18 +358,32 @@ async function claude(mode){const e=document.querySelector('.scene h1,.scene .od
     else{if(!r||!r.line)throw 0;panel={on,r:{line:String(r.line),do:String(r.do||'')}}}
   }catch(e){if(p!==panel)return;const c=e&&e.code;if(c==='not_granted')plugged=false;panel={on,note:c==='rate_limited'?'Claude is busy. Try again in a minute.':c==='not_granted'?'Claude is still unplugged. Everything else works without it.':'Nothing useful came back. Try again.'}}
   drawPanel()}
+/* taking a job to a Claude chat, and bringing steps back in a link */
+function claudeText(){const at=location.origin+location.pathname,e=document.querySelector('#app .scene h1,#app .scene .odd');return `I'm stuck on a job in Griffling. Use the griffling skill if you have it.
+
+The job: ${S.text.slice(0,4000)}
+On screen now: ${e?e.textContent:''}${S.kept.length?'\nLines I kept: '+S.kept.slice(-6).join(' / '):''}${S.said.length?'\nWhat I said: '+S.said.slice(-6).join(' / '):''}
+
+Show me the angle on this I'm least likely to have noticed. Then give me six real first steps as a link that opens them in Griffling, in this form, with every part URL-encoded:
+${at}#job=THE%20JOB&s=Do%20this%7Chow%20or%20when%7C5&s=...
+Each s is a short instruction, its ending, and minutes, separated by %7C.`}
+function carryIn(){let h=location.hash.slice(1);if(!/(^|&)job=/.test(h))return false;try{history.replaceState(null,'',location.pathname)}catch(e){}
+  const q=new URLSearchParams(h),t=(q.get('job')||'').trim().slice(0,2000);if(!t)return false;const steps=q.getAll('s').slice(0,12).map(x=>{const [a,b,m]=x.split('|');return {a:(a||'').trim().slice(0,70),b:(b||'').trim().slice(0,90),m:Math.max(1,Math.min(400,parseInt(m)||10))}}).filter(x=>x.a);
+  const m=joinCrowd(t)||(()=>{const c=CROWD.find(x=>plain(x[1])===plain(t)),n={id:'m'+Date.now().toString(36),t,d:c[2],no:0,at:Date.now()};mineJobs=[n,...mineJobs].slice(0,12);return n})();if(steps.length){m.steps=steps;m.seeds=3}saveMine();S.seats=null;S.no=[];S.poke=m.id;S.view='hello';return true}
+addEventListener('hashchange',()=>{if(carryIn()){panel=null;drawPanel();dropAll();save();draw()}});
 function drawPanel(){let d=$('panel');if(!panel){d&&d.remove();const b=document.querySelector('[data-a=claude]');b&&b.focus();return}
   if(!d){d=document.createElement('div');d.id='panel';d.setAttribute('role','dialog');d.setAttribute('aria-label','Claude');document.body.append(d)}
-  const r=panel.r;d.innerHTML=`<div class="bar"><span class="mark" style="padding:16px 20px">Claude</span><button data-a="shut">Close</button></div><div class="say">${!plugged?`<h1 class="huge">Claude is unplugged.</h1><p class="do">Snip runs without it. Plug it in and it reads what you’ve put in and written here, but only when you press a button. It uses your own Claude allowance.</p>${acts('<button data-a="plug">Plug it in</button>')}`
+  if(panel.out){d.innerHTML=`<div class="bar"><span class="mark" style="padding:16px 20px">Claude</span><button data-a="shut">Close</button></div><div class="say"><h1 class="huge">Take it to Claude?</h1><p class="do">This opens a Claude chat with the job, what’s on screen and the lines you’ve kept. Nothing leaves here until you press it. Claude can send you back with new steps.</p><div class="acts"><a class="go-out" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(panel.out)}">Open Claude</a><button class="q" data-a="copyout">Copy it instead</button></div></div>`;d.querySelector('a').focus();return}
+  const r=panel.r;d.innerHTML=`<div class="bar"><span class="mark" style="padding:16px 20px">Claude</span><button data-a="shut">Close</button></div><div class="say">${!plugged?`<h1 class="huge">Claude is unplugged.</h1><p class="do">Griffling runs without it. Plug it in and it reads what you’ve put in and written here, but only when you press a button. It uses your own Claude allowance.</p>${acts('<button data-a="plug">Plug it in</button>')}`
    :panel.wait?'<h1 class="huge">Reading…</h1>':r?`${head(r.line)}<p class="do">${esc(r.do)}</p>${acts('<button data-a="keepc">Keep it</button><button class="q" data-a="no">Doesn’t ring true</button>')}`
    :`<h1 class="huge">${esc(panel.note||'Plugged in.')}</h1>${acts('<button data-a="see">What have I missed?</button><button data-a="cstrips">Add six strips</button><button class="q" data-a="unplug">Unplug</button>')}`}</div>`;
   const f=d.querySelector('.acts button')||d.querySelector('button');f&&f.focus()}
 
 /* pages */
-const bar=l=>`<div class="bar"><button data-a="home" class="mark" aria-label="Snip, start again">snip</button><div class="bar">${l||''}${plug.ready&&S.view==='scene'?'<button data-a="claude">Claude</button>':''}${S.kept.length&&S.view!=='kept'?`<button class="stackbtn" data-a="kept" aria-label="Kept, ${S.kept.length}"><span aria-hidden="true"><i></i><i></i><i></i></span>${S.kept.length}</button>`:''}</div></div>`;
+const bar=l=>`<div class="bar"><button data-a="home" class="mark" aria-label="Griffling, start again">griffling</button><div class="bar">${l||''}${S.view==='scene'&&(plug.ready||!window.claude)?`<button data-a="${plug.ready?'claude':'carry'}">Claude</button>`:''}${S.kept.length&&S.view!=='kept'?`<button class="stackbtn" data-a="kept" aria-label="Kept, ${S.kept.length}"><span aria-hidden="true"><i></i><i></i><i></i></span>${S.kept.length}</button>`:''}</div></div>`;
 const V={
 in:()=>{if(!S.seats||S.seats.some(k=>!seat(k)))S.seats=seating();const no=S.no||[];return `<div class="in crowdpage">${bar(`<button data-a="sound" aria-label="Sound" aria-pressed="${loud}">${loud?I.loud:I.hush}</button>`+(S.n?'<button data-a="resume">Carry on</button>':''))}<div class="crowd">${S.seats.map((n,i)=>{const {t,d,m}=seat(n),c=(i*2+(i>>2))%6,k=[2,5,0,1,1,3][c]===c?4:[3,0,1,5,2,0][c],[x,y,z]=THINGS[d].e;return `<button data-a="poke" data-i="${n}" aria-label="${esc(t.slice(0,120))}" class="${no.includes(n)?'shut':''} ${m?'own':''}" style="${bg(c)};--d:${i*45}ms"><span class="body" style="color:${C[k][0]}"><span><svg viewBox="0 0 200 200" aria-hidden="true">${THINGS[d].s}</svg><span class="eyes" style="left:${x}%;top:${y}%;--z:${z*1.15}%;--w:${(i*1.7)%6}s"><i><b></b></i><i><b></b></i></span></span></span>${m?`<span class="tag">${esc(tag(t))}</span>`:''}</button>`}).join('')}</div><div class="foot tray penbar"><button data-a="type" aria-label="Type it instead">${I.pen}</button></div></div>`},
-hello:()=>{const q=seat(S.poke);if(!q){S.view='in';return V.in()}const {t,d,m}=q,c=[...S.poke].reduce((a,x)=>a+x.charCodeAt(0),0)%6,[x,y,z]=THINGS[d].e;return `<div class="scene hello" style="${bg(c)}">${bar()}<div class="say low"><div class="body" style="color:${C[(c+2+(c>2?1:0))%6][0]}" aria-hidden="true"><div><svg viewBox="0 0 200 200">${THINGS[d].s}</svg><div class="eyes" style="left:${x}%;top:${y}%;--z:${z}%"><i><b></b></i><i><b></b></i></div></div></div><p class="do">${esc(t.length>110?t.slice(0,105)+'…':t)}${/[.?!…]$/.test(t)||t.length>110?'':'.'}</p><h1 class="huge">${m?'Me again?':'Is it me?'}</h1><div class="chips"><button data-a="itsyou">It’s you</button><button data-a="notyou">Not you</button>${m?'<button data-a="leave">Off you go</button>':''}</div></div></div>`},
+hello:()=>{const q=seat(S.poke);if(!q){S.view='in';return V.in()}const {t,d,m}=q,c=[...S.poke].reduce((a,x)=>a+x.charCodeAt(0),0)%6,[x,y,z]=THINGS[d].e;return `<div class="scene hello" style="${bg(c)}">${bar()}<div class="say low"><div class="body" style="color:${C[(c+2+(c>2?1:0))%6][0]}" aria-hidden="true"><div><svg viewBox="0 0 200 200">${THINGS[d].s}</svg><div class="eyes" style="left:${x}%;top:${y}%;--z:${z}%"><i><b></b></i><i><b></b></i></div></div></div><p class="do">${esc(t.length>110?t.slice(0,105)+'…':t)}${/[.?!…]$/.test(t)||t.length>110?'':'.'}</p><h1 class="huge">${m&&m.used?'Me again?':'Is it me?'}</h1><div class="chips"><button data-a="itsyou">It’s you</button><button data-a="notyou">Not you</button>${m?'<button data-a="leave">Off you go</button>':''}</div></div></div>`},
 type:()=>`<div class="in">${bar(`<button data-a="sound" aria-label="Sound" aria-pressed="${loud}">${loud?I.loud:I.hush}</button>`+(S.n?'<button data-a="resume">Carry on</button>':''))}<div class="page0"><textarea id="text" class="huge" aria-label="What needs doing?"></textarea><div id="ghost" class="huge" aria-hidden="true"></div></div>
 <div class="cut"><button class="go" data-a="cut" aria-label="Cut it up">${I.snip}</button></div><p class="small">It stays in this browser, and joins the crowd.</p></div>`,
 scene:()=>{const o=S.sc;return `<div class="scene s-${o.k}" style="${bg(o.c)}">${bar((o.k==='strips'?`<button data-a="shake" aria-label="Shake: mix them up">${I.mix}</button>`:'')+(motionState==='ask'?`<button data-a="allow" aria-label="Let me shake the phone">${I.phone}</button>`:''))}${X[o.k].html(o)}${tray()}</div>`},
@@ -384,6 +398,8 @@ function react(v){const e=document.querySelector('.scene');if(!e)return;e.style.
 document.addEventListener('pointermove',e=>{for(const i of document.querySelectorAll('#app .eyes i')){const r=i.getBoundingClientRect(),a=Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2);i.style.setProperty('--ex',Math.cos(a)*24+'%');i.style.setProperty('--ey',Math.sin(a)*24+'%')}});
 const back=()=>{S.view=S.sc?'scene':'in';save();draw();scrollTo(0,0)};
 const A={
+carry(){if(!flush())return;panel={out:claudeText()};drawPanel()},
+copyout(b){const n=x=>b.textContent=x;try{navigator.clipboard.writeText(panel.out).then(()=>n('Copied'),()=>n('Copy was blocked'))}catch(e){n('Copy was blocked')}},
 pen(){S.sc.w=true;save();draw();const e=$('mine');e&&e.focus()},
 chip(b){const o=S.sc,c=o.ch[+b.dataset.i];if(!c||cutq)return;b.classList.add('hit');snd('tick');
   if(o.k==='seed'){if(!c.skip)grow(o,c.t);return next()}
@@ -423,7 +439,7 @@ up(b){const i=+b.dataset.i;[S.kept[i-1],S.kept[i]]=[S.kept[i],S.kept[i-1]];save(
 copy(b){const t=S.kept.filter(Boolean).join('\n'),n=x=>b.textContent=x;try{navigator.clipboard.writeText(t).then(()=>n('Copied'),()=>n('Copy was blocked'))}catch(e){n('Copy was blocked')}},
 claude(){panel={};drawPanel()},shut(){panel=null;drawPanel()},plug(){plugged=true;save();claude('see')},unplug(){plugged=false;S.steps=S.steps.filter(y=>y.c!==6);save();panel=null;drawPanel()},see(){claude('see')},no(){claude('no')},cstrips(){claude('strips')},
 keepc(){keep(panel.r.line);panel=null;drawPanel();save();draw()}};
-function begin(t,job){if(!safe(t))return;const b=S.bags;S={...blank(),kept:S.kept,bags:b,text:t};learn(t);plan(job);const own=mineJobs.find(m=>m.t===t);if(own){S.own=own.id;own.at=Date.now();if(own.steps&&own.steps.length){S.steps=own.steps.map(x=>({...x}));S.seeds=own.seeds||0}saveMine()}next()}
+function begin(t,job){if(!safe(t))return;const b=S.bags;S={...blank(),kept:S.kept,bags:b,text:t};learn(t);plan(job);const own=mineJobs.find(m=>m.t===t);if(own){S.own=own.id;own.at=Date.now();own.used=1;if(own.steps&&own.steps.length){S.steps=own.steps.map(x=>({...x}));S.seeds=own.seeds||0}saveMine()}next()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.closest('.flying'))A[b.dataset.a](b)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel){panel=null;drawPanel()}if(e.target.id==='mine'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();const b=document.querySelector('#app .acts button');b&&b.click()}});
 document.addEventListener('focusin',e=>{if(e.target.id==='text'){ghostRun++;document.querySelectorAll('.page0>:not(textarea)').forEach(x=>x.remove())}});
@@ -443,6 +459,7 @@ function sense(){if(asked||motionState!=='ok')return;asked=true;try{const D=wind
 document.addEventListener('click',e=>{if(Date.now()<quiet){e.stopPropagation();e.preventDefault();return}if(e.target.closest('[data-a=cut],[data-a=eg],[data-a=shake],[data-a=next],[data-a=resume]'))sense()},true);
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(fit,120)});
 early();
+carryIn();
 const h=window.claude&&window.claude.hot,boot=d=>{if(d&&d.S)S=d.S;draw()};
 if(h&&h.snapshot)h.snapshot(()=>({S}));if(h&&h.ready)h.ready(boot);else boot(h&&h.data);
 }
