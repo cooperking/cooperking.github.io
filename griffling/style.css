@@ -335,7 +335,7 @@ body:has(.first) #undo,body:has(.yours) #undo{bottom:auto!important;top:calc(58p
 /* looking at it differently */
 .seeart{flex:1 1 0;min-height:130px;position:relative;overflow:hidden;width:100%;background:none;border:0;padding:0;display:block;container-type:size}.seeart:disabled{cursor:default}.s-look .seen{flex:0 0 auto;padding-top:20px}.s-look .seen h1{font-size:clamp(28px,8vw,62px);line-height:1.02;max-width:20ch}.s-look .seen h1.long{font-size:clamp(25px,6.9vw,54px)}.s-look .seen .big{text-align:left}
 .obj{position:absolute;width:min(78cqh,62cqw);aspect-ratio:1;left:50%;top:52%;translate:-50% -50%}.obj svg{width:100%;height:100%;display:block;overflow:visible;fill:currentColor}.obj .d{fill:#160a24}.obj .w{fill:#fff}.obj .eyes{position:absolute;transform:translate(-50%,-50%);padding:0;gap:3%;width:calc(var(--z)*2.2);justify-content:center}.obj .eyes i,.obj .eyes i+i{width:48%;align-self:center;box-shadow:0 0 0 4px var(--ink)}
-.plain .seeart{display:none!important}.plain .s-look .seen{flex:1}
+
 @media(min-width:900px){.s-look .seen{max-width:900px}.seeart{min-height:300px}}
 
 /* hands on it */
@@ -366,3 +366,12 @@ body:has(.first) #undo,body:has(.yours) #undo{bottom:auto!important;top:calc(58p
 .deck{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 20px calc(40px + env(safe-area-inset-bottom))}.deck button{border:0;padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;text-align:left;font-size:21px;min-height:150px;overflow:hidden;position:relative}.deck b{font-weight:800}.mini{position:relative;display:block;width:100%;height:96px;container-type:size;overflow:hidden}.mini .shard{transform:var(--t,none);opacity:var(--o,1)}.mini .obj{width:78cqh}.deck .known::after{content:"Yours";position:absolute;right:10px;bottom:13px;font-weight:800;font-size:14px;opacity:.7}
 @media(min-width:900px){.deck{grid-template-columns:repeat(5,1fr)}.two{max-width:640px}.four{grid-template-columns:repeat(4,1fr);max-height:320px}.bit{width:110px;height:110px}.b0{left:6%}.b1{right:6%}.b2{right:10%}}
 .deck{grid-auto-rows:154px}.deck button{transform:none!important;min-height:0!important}.s-look:has(.four) .seen{padding-bottom:14px}
+
+/* what's been done to it already */
+.lay{position:absolute;inset:0}.lay svg{width:100%;height:100%;display:block;overflow:visible;fill:currentColor}.lay.other,.lay.guest2{color:#fff}.lay.flap{filter:brightness(.72)}
+.lay .eyes,.kept_ .eyes{position:absolute;transform:translate(-50%,-50%);padding:0;gap:3%;width:calc(var(--z)*2.2);justify-content:center}
+.got{margin:0;font-weight:800;font-size:clamp(20px,5.6vw,32px);line-height:1.15;max-width:30ch}
+.s-look .seen h1.grown{max-width:26ch;font-size:clamp(23px,6.4vw,46px);line-height:1.08}.s-look .seen h1.grown.long{font-size:clamp(20px,5.4vw,36px)}.grown mark{background:var(--ink);color:#fff;padding:0 .18em;-webkit-box-decoration-break:clone;box-decoration-break:clone}.grown s{opacity:.55;text-decoration-thickness:.12em}
+.s-one .kept_{min-height:110px;flex:1 1 0}.s-one h1.longer{font-size:clamp(21px,5.8vw,40px)!important;line-height:1.1}
+.four.less button{min-height:92px}.four.less .obj{display:none}.four.less button{justify-content:center}
+.plain .toy .bit{width:auto;height:auto;background:#fff;color:#160a24;font:800 16px/1.1 inherit;font-size:16px;font-weight:800;padding:10px 12px;box-shadow:0 0 0 3px #160a24;rotate:none}.plain .toy .bit{animation:none}.plain .b0{left:12px}.plain .b1,.plain .b2{right:12px}.plain .b2{top:auto;bottom:16px}

@@ -19,9 +19,11 @@ Each job is a thing you can handle, and what you do to it decides what comes out
 
 "Show me how" on the first page goes through all ten, with a hand that does each one first.
 
+Doing something else to it carries on from there: the second thing changes what came out of the first, and the third changes that. "Put it all back" starts again. Serious has no characters, so there the job's own words are cut, folded and torn.
+
 What comes out is a fact about that kind of job or a question about the job itself. Only the Playful mood pretends.
 
-Return does one of them for anybody on a keyboard. Serious has no characters, so it shows the looks straight away. Poking the character while a job's under way gets a different way to do it, and anything found can be kept: it comes back the next time the job's opened, and goes to Claude when Claude looks.
+Return does one of them for anybody on a keyboard. Poking the character while a job's under way gets a different way to do it, and anything found can be kept: it comes back the next time the job's opened, and goes to Claude when Claude looks.
 
 `looks.js` holds them for each kind of job. Plain steps are there for anybody who asks.
 
