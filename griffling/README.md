@@ -2,17 +2,19 @@
 
 A way into a job you have to do. Say what it is, or ask for a few options, and it becomes something you can handle.
 
-Seven things to do to a page, each a different angle on the same job:
+Each job is shown one way at a time: something true about it that's easy to miss, a drawing of the job seen that way, and one small thing to do because of it. Look again shows another. There are seven ways:
 
-| Action | Angle |
+| Way | The job |
 |---|---|
-| Cut | the job in parts |
-| Bring something in | the job plus a dog, £20, a wet Sunday |
-| Fold | two steps that were apart now touch |
-| Look from above | the whole job as a map, then as part of a week |
-| Tear | one scrap of it |
-| Multiply | the same step six ways |
-| Look closely | the first thing your hand touches |
+| cut | is really two things |
+| fold | has two ends that meet, or something else does the waiting |
+| tear | has a part that can go |
+| many | is lots of small ones |
+| up | from far above |
+| down | from very close |
+| bring | with somebody or something else walking in |
+
+`looks.js` holds them for each kind of job. Plain steps are there for anybody who asks.
 
 It runs in the browser, without AI, and works offline once opened. What people type is kept in their own browser unless they sign in or press Claude.
 
@@ -34,9 +36,9 @@ The first page has one box to say or type the job in. Speak uses the browser's o
 
 `kindOf` and `FITS` in `app.js` decide what a job is from how it's put, and `KINDS` holds the steps for each, in order. Anything they don't know goes by the jobs in `jobs.js`, or gets steps that suit any job. Several jobs typed together become a choice of which to do first. A death, an illness or a break-up (`TENDER`) has no characters, whatever the mood.
 
-## Angles
+## Looks
 
-The steps come three at a time. Cut, Bring in, Fold, Tear, Multiply, Close up and From above each change the job into something else that can be started. Four of them are offered, each can be used once, and when they are gone only the job is left. The clock starts when it is asked to, or not at all. Finished steps are crossed out for the day, in `griffdone`.
+A job opens on a look after the breathing (`look()`), and each look is used once before they come round again. "Too big" leads to three tiny moves. What Claude is asked for is `LOOKBRIEF`, in `app.js` and in the Worker: keep the two the same. Jobs in `TENDER` have steps and no looks. The clock starts when it is asked to, or not at all. Finished steps are crossed out for the day, in `griffdone`.
 
 ## Mood
 
@@ -64,6 +66,7 @@ The back arrow, or the browser's own back, returns to the page before, up to 40 
 
 - `index.html`, `style.css`, `app.js`: the app
 - `jobs.js`: the jobs it knows: steps, questions, characters' lines
+- `looks.js`: ways of looking at each kind of job
 - `things.js`: the drawings, the crowd, the things that can be brought in, ready answers
 - `emoji.js`: words and the emoji that shows them, made from [emojibase-data](https://github.com/milesj/emojibase) 18.0.0 (MIT)
 - `nlp.js`: [compromise](https://github.com/spencermountain/compromise) 14.22.1 (MIT), which reads what people type
