@@ -436,7 +436,7 @@ h1.longer{font-size:clamp(21px,5.8vw,40px)!important;line-height:1.1}.s-one .say
 .fld:has(:focus-visible)::after,.fld:focus-visible::after{content:"";position:absolute;inset:0;background:currentColor;opacity:.12;pointer-events:none}.fld :focus-visible,.fld:focus-visible{outline:none}
 .fld .sm_{position:absolute;z-index:2;background:none;border:0;color:inherit;font:800 18px/1 Jost,Arial,sans-serif;padding:12px 0;min-height:44px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:3px;font-style:normal;cursor:pointer}
 .front{height:100vh;height:100svh;overflow:hidden}.front>.bar{flex:none}.front.scene{display:flex;flex-direction:column}
-.front textarea{position:absolute;background:none;border:0;padding:0;margin:0;resize:none;color:inherit!important;line-height:1.02;overflow:hidden;border-radius:0;outline:none;caret-color:currentColor}.front textarea::placeholder{color:inherit;opacity:1}.front textarea:focus::placeholder{opacity:.32}
+.front textarea{position:absolute;background:none;border:0;padding:0 0 .16em;box-sizing:content-box;margin:0;resize:none;color:inherit!important;line-height:1.02;overflow:hidden;border-radius:0;outline:none;caret-color:currentColor}.front textarea::placeholder{color:inherit;opacity:1}.front textarea:focus::placeholder{opacity:.32}
 .front:not(.said) .go_f,.front.said .fld:not(.ask_,.go_f){display:none}
 .keys .front{height:var(--vvh)}
 .head_{flex:none;padding:6px 20px 30px;display:block}.head_ .react{margin:0 0 4px}.head_ h1.huge:nth-child(n){font-size:clamp(25px,7vw,44px);line-height:1.02;max-width:22ch;margin:0}
