@@ -8612,6 +8612,50 @@
 "embed":true,
 "kind":"audio",
 "secs":251
+},
+"5OXATqrGVPG49BjEIY6yyM":{
+"n":327,
+"checked":"2027-01-02",
+"from":"YouTube search",
+"sv":4,
+"alts":[
+{
+"id":"tu9XxGpXXvE",
+"title":"Tighter, Tighter",
+"channel":"Alive 'N Kickin' - Topic",
+"score":103
+},
+{
+"id":"p19Cxb5gK_k",
+"title":"Alive 'n Kickin' - Tighter, Tighter (12'' Tom Mix)",
+"channel":"Tom Wynn",
+"score":65
+},
+{
+"id":"RjAaPY6mDTk",
+"title":"Alive N Kickin - Tighter, Tighter",
+"channel":"lkb105",
+"score":65
+},
+{
+"id":"HbE78JcY-kw",
+"title":"Alive N Kickin - 1970 RARE VIDEOS Tighter Tighter & Jordan",
+"channel":"Rod Wolfe Oldies Radio DJ",
+"score":65
+}
+],
+"id":"tu9XxGpXXvE",
+"title":"Tighter, Tighter",
+"channel":"Alive 'N Kickin' - Topic",
+"kind":"audio",
+"score":103,
+"why":[
+"title",
+"artist",
+"official channel"
+],
+"embed":true,
+"secs":169
 }
 }
 }
