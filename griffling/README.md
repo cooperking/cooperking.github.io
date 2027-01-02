@@ -21,6 +21,10 @@ Each job is a thing you can handle, and what you do to it decides what comes out
 
 Doing something else to it carries on from there: the second thing changes what came out of the first, and the third changes that. "Put it all back" starts again. Serious has no characters, so there the job's own words are cut, folded and torn.
 
+Whatever's done to the job is done to its steps (`remake()`): cutting leaves that half's, tearing drops one, folding pairs them, turning runs them backwards. "Call it done" finishes a job whenever somebody says so.
+
+Everything that's done goes on the done list (`diary`), in the past tense, along with the tiny moves and anything typed in. It starts empty each day. Somebody can guess how a thing will be and say how it was, and the app tells them what their own guesses show. There's no score, no streak and nothing owed.
+
 What comes out is a fact about that kind of job or a question about the job itself. Only the Playful mood pretends.
 
 Return does one of them for anybody on a keyboard. Poking the character while a job's under way gets a different way to do it, and anything found can be kept: it comes back the next time the job's opened, and goes to Claude when Claude looks.
@@ -79,6 +83,7 @@ The back arrow, or the browser's own back, returns to the page before, up to 40 
 - `jobs.js`: the jobs it knows: steps, questions, characters' lines
 - `looks.js`: ways of looking at each kind of job
 - `deep.js`: the jobs people put off most, from UK surveys, with ten or so looks at each, steps, tiny ways in and how to recognise them
+- `worth.js`: what's in it for somebody, for every kind of thing to do, and how an instruction's written once it's done
 - `mix.js`: the facts, questions and reactions behind the ten ways
 - `things.js`: the drawings, the crowd, the things that can be brought in, ready answers
 - `emoji.js`: words and the emoji that shows them, made from [emojibase-data](https://github.com/milesj/emojibase) 18.0.0 (MIT)
