@@ -4,6 +4,6 @@
 /* Griffling itself, out of sight: it reads what's saved here and writes nothing */
 {const mem={},P=Storage.prototype,get=P.getItem;P.getItem=function(k){return k==='griffacct'||k==='griffrun'?null:k in mem?mem[k]:get.call(this,k)};P.setItem=function(k,v){mem[k]=String(v)};P.removeItem=function(k){mem[k]=null};const f=window.fetch;window.fetch=(u,o)=>/workers\.dev/.test(u)?Promise.reject(new Error('off')):f(u,o)}
 const from='../griffling-new/',add=(t,src)=>new Promise((y,n)=>{const s=document.createElement('script');if(src)s.src=from+src;else s.textContent=t;s.onload=y;s.onerror=n;document.body.append(s);if(!src)y()});
-(async()=>{for(const f of ['nlp','jobs','things','deep','worth','looks','mix','when','emoji','heads','matter','sheet'])await add('',f+'.js');const t=await (await fetch(from+'app.js')).text(),i=t.trimEnd().lastIndexOf('}');
+(async()=>{for(const f of ['nlp','jobs','things','deep','worth','looks','mix','when','emoji','matter','sheet'])await add('',f+'.js');const t=await (await fetch(from+'app.js')).text(),i=t.trimEnd().lastIndexOf('}');
 await add(t.slice(0,i)+'\n;window.G=f=>eval(f);\n'+t.slice(i));parent.postMessage('griffling-ready',location.origin)})().catch(e=>parent.postMessage('griffling-no '+e.message,location.origin));
 </script></html>

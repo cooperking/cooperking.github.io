@@ -95,7 +95,6 @@ The back arrow, or the browser's own back, returns to the page before, up to 40 
 - `deep.js`: the jobs people put off most, from UK surveys, with ten or so looks at each, steps, tiny ways in and how to recognise them
 - `worth.js`: what's in it for somebody, for every kind of thing to do, and how an instruction's written once it's done
 - `matter.js`: the cutting, folding and tearing, setting words as a poster, and keeping photos
-- `heads.js`: what people add to each kind of job in their heads
 - `mix.js`: the facts, questions and reactions behind the ten ways
 - `things.js`: the drawings, the crowd, the things that can be brought in, ready answers
 - `emoji.js`: words and the emoji that shows them, made from [emojibase-data](https://github.com/milesj/emojibase) 18.0.0 (MIT)

@@ -110,8 +110,7 @@ function rest(s,h,skip){const L=[body()],B=body(),on=k=>has(k)&&skip!==k&&h>.02;
   return {L,fl}}
 function drawRest(s,h,skip,t){const {L,fl}=rest(s,h,skip),on=k=>has(k)&&skip!==k;part(s,L,t);shift(t,()=>{if(fl)fill(fl,back(s.i));
   if(h>.6){x.globalAlpha=(h-.6)/.4;const u=s.photo?col(s.i):col(s.i+2);x.fillStyle=u;if(on('cut'))tag('Cut',10,ny+5);if(on('tear'))tag('Tear',W-12,ty+6,{al:'right'});if(on('fold')&&s.k!=='front'&&s.k!=='typing')tag('Fold',W-12,yr-9,{al:'right'});
-    if(on('hole')){x.fillStyle=col(s.i+1);tag('Go close',PEEP()[0]+54,PEEP()[1]+6);if(talk){eyes(PEEP(),12)}}x.globalAlpha=1}
-  if(s.stuck)for(const q of s.stuck)if(!q.off)shift({x:q.dx||0,y:q.dy||0,a:q.a*tilt,o:[q.x,q.y]},()=>{const w=q.w/2;fill([[q.x-w,q.y-18],[q.x+w,q.y-20],[q.x+w+2,q.y+17],[q.x-w-2,q.y+19]],col(s.i+3));x.fillStyle=col(s.i+2);tag(q.t,q.x,q.y+6,{al:'center',s:17})})})}
+    if(on('hole')){x.fillStyle=col(s.i+1);tag('Go close',PEEP()[0]+54,PEEP()[1]+6);if(talk){eyes(PEEP(),12)}}x.globalAlpha=1}})}
 function foot(s,h){const u=s.photo?col(s.i):col(s.i+2);
   if(has('copy')&&h>.1){const g=n=>[[0,lerp(H,yl+n*14,h)],[W,lerp(H,yr+n*9,h)],[W,H],[0,H]];fill(g(1),col(s.i+2));fill(g(2),col(s.i+3));x.fillStyle=col(s.i+4);tag('Copy',18,H-sb-13)}
   else if(has('throw')){x.fillStyle=u;tag('Throw',18,H-sb-16)}
@@ -130,7 +129,7 @@ function draw(){
   if(m.bands)m.bands();
   bare(S.map(p=>moved(p.P,p.t)),()=>{if(m.A)ink(m.A,u);if(m.B)ink(m.B,m.bc||u);if(m.face)eyes(m.face,W*.055);if(/^(tear|throw|turn|shake|hole|mix|guest)$/.test(m.k)&&m.bar!==false)brand(u)});
   if(m.live){if(m.k!=='throw'&&!has('copy')&&!has('mix'))bare(S.map(p=>moved(p.P,p.t)),()=>{x.fillStyle=u;if(has('throw'))tag('Throw',18,H-sb-16)});m.live(s,1-clamp(m.q*4,0,1))}
-  else{for(const p of S)part(s,[p.P],p.t);if(m.top)m.top(s)}
+  else{for(const p of S)part(s,[p.P],p.t);if(m.top)m.top(s);openTags(m,s)}
   disc();drawNote()}
 function drawNote(){if(!note)return;const k=clamp(Math.min(note.t/180,(note.for-note.t)/260),0,1),w=wide(note.s,18,800)+44,y=H-sb-lerp(0,112,k);x.fillStyle='#160a24';x.fillRect(16,y,w,50);x.fillStyle='#fff';tag(note.s,38,y+31)}
 function tell(s){const n=note={s,t:0,for:1700},a=performance.now(),g=()=>{if(note!==n)return;n.t=performance.now()-a;if(n.t>n.for)note=null;draw();if(note)requestAnimationFrame(g)};g();live.textContent=s}
@@ -148,9 +147,9 @@ function next1(k,thing){const w=WAYS[k],was=st.was,r=ask(`found(${Q(w)},${Q(thin
   if(r.picks)return {picks:r.picks.map((p,i)=>one(p[0],p[1],r.rowsP&&r.rowsP[i],p[2])),see:r.see,say:r.say};return one(r.act,r.m,r.rows)}
 const shorter=a=>a&&a.was&&a.was.add&&a.t.length>95?a.was.add:a.t;
 function region(m){if(m.k==='cut'){const g=m.gap/2,n=[-Math.sin(m.a),Math.cos(m.a)],a=[m.o[0]-n[0]*g,m.o[1]-n[1]*g],b=[m.o[0]+n[0]*g,m.o[1]+n[1]*g];return half(half(screen(),a,n),b,[-n[0],-n[1]])}
-  if(m.k==='fold'){const c=crease(m.end);return half(screen(),c.o,[-c.n[0],-c.n[1]])}
+  if(m.k==='fold'){const c=crease(m.end);return half(half(screen(),c.o,[-c.n[0],-c.n[1]]),[0,H-sb-38],[0,-1])}
   if(m.k==='tear')return half(half(screen(),[W,ty-12],[Math.sin(m.a),-Math.cos(m.a)]),[0,58+sa],[0,1]);return room({go:1})}
-function answer(m,thing){m.ans=next(m.k,thing);if(m.ans.picks){if(m.k==='cut'){m.rows=cutRows(m);m.A=m.rows[0].L;m.B=m.rows[1].L;m.bc=col(st.i+2);return}m.ans=m.ans.picks[0]}
+function answer(m,thing){const got=st.got||(st.got={});m.ans=got[m.k]||(got[m.k]=next(m.k,thing));if(m.ans.picks){if(m.k==='cut'){m.rows=cutRows(m);m.A=m.rows[0].L;m.B=m.rows[1].L;m.bc=col(st.i+2);return}m.ans=m.ans.picks[0]}
   const a=m.k==='cut'?m.a:m.k==='fold'?Math.atan2(crease(m.end).n[0],-crease(m.end).n[1]):m.k==='tear'?m.a:0,eye=talk&&/^(cut|fold|tear)$/.test(m.k);m.A=pair(region(m),shorter(m.ans),eye&&m.k==='fold'?'':talk&&m.ans.say?m.ans.say:m.ans.sub,{a,cap:Math.min(W*.19,H*.13,120),pad:W>700?40:20});
   if(eye)m.face=m.k==='tear'?[W-76,96+sa]:m.k==='fold'?[W-60,H-sb-46]:[W-70,H*.5]}
 /* the two halves of a cut, each somewhere to start */
@@ -162,10 +161,10 @@ function cutting(S){const m={k:'cut',q:0,S,Q:[nx,S[1]-14*tilt],parts:()=>m.g?m.t
   drag(p){m.Q=[Math.max(40,p[0]),p[1]];m.q=(m.Q[0]-S[0])/W},
   async finish(){const lim=(W>700?.16:.38)*Math.min(1.25,tilt);m.a=clamp(Math.atan2(m.Q[1]-S[1],m.Q[0]-S[0]),-lim,lim);const end=[W,S[1]+Math.tan(m.a)*W],f=[...m.Q];await go(190,k=>{m.Q=[lerp(f[0],end[0],k),lerp(f[1],end[1],k)];m.q=1});
     m.o=[W/2,(S[1]+end[1])/2];const n=[-Math.sin(m.a),Math.cos(m.a)],B=[[0,-H],[W,-H],[W,yr],[0,yl]];m.up=half(B,m.o,[-n[0],-n[1]]);m.dn=half(B,m.o,n);const mid=m.o[1]-H*.5;m.ctr=-mid;m.o=[W/2,H*.5];m.gap=Math.min(H*.6,W>700?430:470);answer(m);if(!m.rows){m.gap=Math.min(H*.42,W>700?360:330);m.A=null;const t=m.ans;m.A=pair(region(m),shorter(t),talk&&t.say?t.say:t.sub,{a:m.a,cap:Math.min(W*.19,H*.13,120),pad:W>700?40:20})}m.live=null;m.g=.001;
-    if(m.rows)m.bands=()=>{fill(half(screen(),m.o,n),col(st.i+3));if(ratio(col(st.i+1),col(st.i+3))<1.35)fill([[-9,-4],[W+9,-4],[W+9,4],[-9,4]].map(q=>{const z=rot([q[0]-W/2,q[1]],m.a);return [z[0]+m.o[0],z[1]+m.o[1]]}),col(st.i))};
+    if(m.rows)m.bands=m.bands0=()=>{fill(half(screen(),m.o,n),col(st.i+3));if(ratio(col(st.i+1),col(st.i+3))<1.35)fill([[-9,-4],[W+9,-4],[W+9,4],[-9,4]].map(q=>{const z=rot([q[0]-W/2,q[1]],m.a);return [z[0]+m.o[0],z[1]+m.o[1]]}),col(st.i))};
     m.two=()=>{const v=m.gap/2/Math.cos(m.a),f=(m.off||0)*H*.9;return [{P:m.up,t:{x:0,y:(m.ctr-v)*m.g-f}},{P:m.dn,t:{x:0,y:(m.ctr+v)*m.g+f}}]};
     await go(620,k=>m.g=Math.max(.001,k),over)},
-  async undo(){if(m.g)await go(380,k=>m.g=Math.max(.001,1-k));else{const f=m.Q;await go(220,k=>{m.Q=[lerp(f[0],20,k),lerp(f[1],S[1],k)];m.q=Math.abs(m.Q[0]-S[0])/W})}}};return m}
+  async undo(){m.open=0;if(m.g){const f=m.g;await go(380,k=>m.g=Math.max(.001,f*(1-k)))}else{const f=m.Q;await go(220,k=>{m.Q=[lerp(f[0],20,k),lerp(f[1],S[1],k)];m.q=Math.abs(m.Q[0]-S[0])/W})}}};return m}
 function folding(){const m={k:'fold',q:0,Q:st.k==='front'||st.k==='typing'?pulled(Math.min(74,W*.19)*1.8,rest0()):Q0(),
   geo(){const c=crease(m.Q),B=body(),keep=half(B,c.o,c.n),cut=half(B,c.o,[-c.n[0],-c.n[1]]);return {keep,fl:flip(cut,c.o,c.n),c}},
   slide:()=>m.off?{x:-m.off*W*.9,y:-m.off*H*.9}:null,parts:()=>{const k=m.geo().keep;return k.length>2?[{P:k,t:m.slide()}]:[]},
@@ -175,7 +174,7 @@ function folding(){const m={k:'fold',q:0,Q:st.k==='front'||st.k==='typing'?pulle
   async finish(){const v=crease(m.Q),T=clamp(tilt,0,1.15),t=clamp(Math.atan2(-v.n[0],-v.n[1]),(W>700?.16:.24)*T,(W>700?.4:.62)*T),f=m.Q;
     if(st.k!=='front'&&v.d>hyp(W,H)*.43){m.k='turn';m.live=null;m.end=pulled(hyp(W,H)*1.15,t);answer(m);await go(620,k=>m.Q=[lerp(f[0],m.end[0],k),lerp(f[1],m.end[1],k)],soft);return}
     m.end=pulled(st.k==='front'?H*.5:clamp(v.d,H*.38,H*.46),t);if(st.k==='front')m.list();else answer(m);m.live=null;await go(560,k=>{m.Q=[lerp(f[0],m.end[0],k),lerp(f[1],m.end[1],k)]},over)},
-  async undo(){const f=m.Q,q=st.k==='front'?pulled(Math.min(74,W*.19)*1.8,rest0()):Q0();await go(320,k=>m.Q=[lerp(f[0],q[0],k),lerp(f[1],q[1],k)])},
+  async undo(){m.open=0;const f=m.Q,q=st.k==='front'?pulled(Math.min(74,W*.19)*1.8,rest0()):Q0();await go(320,k=>m.Q=[lerp(f[0],q[0],k),lerp(f[1],q[1],k)])},
   list(){const c=crease(m.end),a=Math.atan2(c.n[0],-c.n[1]),P=half(screen(),c.o,[-c.n[0],-c.n[1]]),o=k=>[c.o[0]-c.n[0]*k,c.o[1]-c.n[1]*k],cutb=(d,e)=>half(half(P,o(d),[-c.n[0],-c.n[1]]),o(e),c.n);
     const three=some(3);m.rows=three.map((t,i)=>{const Z=cutb(H*[.03,.17,.285][i],H*[.17,.285,.385][i]);return {t,Z,i:st.i+1,L:set(Z,t.replace(/ /g,'\u00a0'),{a,cap:Math.min(W*.2,H*.1,84),pad:18})}});const Z=cutb(H*.395,H*.455);m.rows.push({more:1,t:'More of them',Z,i:st.i+1,L:set(Z,'More\u00a0of\u00a0them',{a,cap:19,pad:14,w:800})});m.A=m.rows.flatMap(r=>r.L)}};return m}
 function tearing(S){const m={k:'tear',q:0,Q:[W-nx,ty-16],parts:()=>m.live?[{P:body()}]:[{P:m.dn,t:{y:(m.off||0)*H}},...(m.gone?[]:[{P:m.up,t:m.fly}])],
@@ -183,7 +182,7 @@ function tearing(S){const m={k:'tear',q:0,Q:[W-nx,ty-16],parts:()=>m.live?[{P:bo
   drag(p){m.Q=[Math.min(W-40,p[0]),p[1]];m.q=(W-m.Q[0])/W},
   async finish(){const T=Math.min(1.2,tilt),lim=(W>700?.15:.42)*T;m.a=clamp(Math.atan2(S[1]-m.Q[1],W-m.Q[0]),Math.min(lim,(W>700?.04:.16)*T),lim);const e=[0,S[1]-Math.tan(m.a)*W],f=[...m.Q];answer(m);await go(200,k=>{m.Q=[lerp(f[0],-4,k),lerp(f[1],e[1],k)];m.q=1});
     const E=rough([-4,e[1]],[W+4,S[1]],11);m.up=[[-4,-4],[W+4,-4],...[...E].reverse()];m.dn=[...E,[W+4,yr],[-4,yl]];m.live0=m.live;m.live=null;await go(520,k=>m.fly={x:k*W*.5,y:-k*H*1.05,a:k*.55,o:[W,S[1]]},k=>k*k);m.gone=true;draw()},
-  async undo(){if(!m.live){m.gone=false;await go(420,k=>m.fly={x:(1-k)*W*.5,y:-(1-k)*H*1.05,a:(1-k)*.55,o:[W,S[1]]});m.live=m.live0}const f=m.Q;await go(300,k=>{m.Q=[lerp(f[0],W-nx,k),lerp(f[1],ty-16,k)];m.q=(W-m.Q[0])/W})}};return m}
+  async undo(){m.open=0;if(!m.live){m.gone=false;await go(420,k=>m.fly={x:(1-k)*W*.5,y:-(1-k)*H*1.05,a:(1-k)*.55,o:[W,S[1]]});m.live=m.live0}const f=m.Q;await go(300,k=>{m.Q=[lerp(f[0],W-nx,k),lerp(f[1],ty-16,k)];m.q=(W-m.Q[0])/W})}};return m}
 function throwing(S){let px=S[0],dir=0;const m={k:'throw',q:0,t:{x:0,y:0,a:0,o:S},turns:0,parts:()=>m.slabs?m.slabs:[{P:body(),t:m.t}],
   live(s){if(has('copy'))foot(s,1);drawRest(s,1,null,m.t)},
   drag(p){const dx=p[0]-S[0],dy=p[1]-S[1],e=p[0]-px;if(Math.abs(e)>16){const n=Math.sign(e);if(dir&&n!==dir)m.turns++;dir=n;px=p[0]}m.t={x:dx,y:dy,a:clamp(dx*.0011*(S[1]>H/2?-1:1),-.5,.5),o:S};m.q=hyp(dx,dy)/(Math.min(W,H)*.5);m.v=[dx,dy];if(m.turns>3&&m.k==='throw'){m.k='shake';m.A=null}else if(!m.A&&m.k==='throw')answer(m)},
@@ -209,7 +208,7 @@ function mixing(S){const m={k:'mix',q:0,d:[0,0],P0:tabOf(st),parts:()=>[{P:body(
 /* left alone, somebody turns up */
 function visiting(){const m={k:'guest',q:0,parts:()=>[{P:body()}],bar:false,x:1,
   live(s){if(has('copy'))foot(s,1);drawRest(s,1,null);if(!has('copy'))foot(s,1);const dx=-m.x*W,y=H*.34,P=[[dx,y],[dx+W*.93,y-22*tilt],[dx+W*.88,H*.83-22*tilt],[dx,H*.83]];m.Z=P;fill(P,col(s.i+3));x.save();path(x,[P]);x.clip();ink(m.A.map(q=>({...q,x:q.x+dx})),col(s.i+2));if(talk)eyes([dx+W*.72,y+34],W*.05);x.restore()}};
-  m.ans=next('guest');if(m.ans.picks)m.ans=m.ans.picks[0];const y=H*.34;m.A=pair([[0,y+(talk?44:8)],[W*.9,y-14*tilt+(talk?44:8)],[W*.86,H*.82-20*tilt],[0,H*.82]],shorter(m.ans),m.ans.sub,{cap:46,pad:20});m.q=0;return m}
+  {const got=st.got||(st.got={});m.ans=got.guest||(got.guest=next('guest'))}if(m.ans.picks)m.ans=m.ans.picks[0];const y=H*.34;m.A=pair([[0,y+(talk?44:8)],[W*.9,y-14*tilt+(talk?44:8)],[W*.86,H*.82-20*tilt],[0,H*.82]],shorter(m.ans),m.ans.sub,{cap:46,pad:20});m.q=0;return m}
 
 /* the mood disc, under the sheet: the colours, the angles, the pace and what's said change while it's moved */
 const MN=['Playful','Curious','Restless','Serious','Fed up','Tired'];
@@ -226,7 +225,7 @@ function mooding(){const m={k:'mood',p:0,parts:()=>[],
   tap(p){if(p[1]>H-sb-52){if(p[0]>W/2)m.shut();else m.to(0,0);return}if(hyp(p[0]-m.c[0],p[1]-m.c[1])<m.r+10){m.at(p);return}for(let i=0;i<6;i++){const a=i*Math.PI/3,X=m.c[0]+Math.cos(a)*(m.r+50),Y=m.c[1]-Math.sin(a)*(m.r+20);if(hyp((p[0]-X)*.6,p[1]-Y)<34){m.to(Math.cos(a)*.86,Math.sin(a)*.86);return}}if(p[1]<m.top)m.shut()},
   async open(){busy=true;mode=m;m.lay();await go(420,k=>m.p=k,over);busy=false;say()},
   async shut(){busy=true;await go(320,k=>m.p=1-k);mode=null;if(st.hands&&st.hands.length&&st.k!=='front')st.hands=handsFor(st.used);busy=false;draw();say()}};return m}
-function remood(){readMood();for(const s of [st,...trail])if(s){s.im=null;shape();lay(s)}document.body.style.background=col(st.i);pen.style.color=col(st.i+1)}
+function remood(){readMood();for(const s of [st,...trail])if(s){s.im=null;s.got=null;shape();lay(s)}document.body.style.background=col(st.i);pen.style.color=col(st.i+1)}
 function shape(){const q=30*tilt;yl=H-sb-54-q*.45;yr=H-sb-54+q*.55;ny=H*.715;ty=H*.655;nx=Math.min(128,W*.31);C=[W,yr]}
 
 /* everything else a sheet can do, in the drawer behind it */
@@ -246,9 +245,8 @@ async function to(s,keepTrail){busy=true;if(!keepTrail&&st)trail.push(st);mode=n
 const some=n=>{const mine=ask('return mineJobs.filter(m=>m.t.length<34).map(m=>m.t)')||[],l=ask('return mix(CROWD).map(c=>c[1]).filter(t=>t.length<24)')||['Clean the kitchen'];return [...mine.filter(t=>!gone.has(t)).slice(0,1),...l].slice(0,n)};
 function front(){const l=ask('return S.text&&0');return sheet({k:'front',i:mix3[0].id==='tired'&&mix3[0].w>.4?1:0,t:'What needs doing?',hands:['fold']})}
 function home(){trail=[];mode=null;pen.hidden=true;st=null;st=front();shape();lay(st);document.body.style.background=col(st.i);draw();say();idle()}
-const STUCKAT=[[.72,.12],[.7,.36],[.36,.6]];
 function jobSheet(t,i,anon){ask(anon?'openAnon()':`open_(${Q(t)})`);const s=sheet({k:'job',i,t:anon?'The thing you’re not saying':t,job:t,anon,h:0,hands:handsFor(0)});
-  const l=anon?[]:ask(`S.sc={k:'play'};return stuckOn().map(q=>q.t)`)||[];s.stuck=l.slice(0,3).map((q,n)=>{const w=wide(q,17,800)+26;return {t:q,w,x:clamp(W*STUCKAT[n][0],w/2+10,W-w/2-10),y:sa+H*STUCKAT[n][1],a:[-.05,.04,-.03][n]}});tabFor(s);return s}
+  tabFor(s);return s}
 function tabFor(s){if(!s.hands.includes('mix'))return;const l=ask('const A=askSet(),b=someBits([]);return (b.length?b:[0]).map(i=>({i,n:A[i][1]}))')||[];const q=l.filter(z=>z.n&&z.n.length<20);if(q.length)s.tab=q[0];else s.hands=s.hands.map(k=>k==='mix'?'tear':k)}
 function lookSheet(a,i,used){const s=sheet({k:'look',i,t:a.full.length>120?a.t:a.full,sub:a.sub,min:a.m,why:a.why,was:a.was,job:st.job||'',go:1,h:0,used,hands:handsFor(used)});tabFor(s);return s}
 async function pickJob(t,anon){if(mode&&mode.rows){await take(mode.rows.find(r=>r.t===t));return}const first=!ask('return !!begunToday()');await to(jobSheet(t,(st?st.i:0)+1,anon));breatheFirst()}
@@ -292,22 +290,28 @@ pen.addEventListener('input',fitPen);pen.addEventListener('keydown',e=>{if(e.key
 function typed(){const t=pen.value.replace(/\s+/g,' ').trim();pen.blur();pen.hidden=true;if(!t){home();return}st=front();pickJob(t[0].toUpperCase()+t.slice(1))}
 pick.addEventListener('change',async()=>{const f=pick.files[0];pick.value='';if(!f)return;try{st.photo=await createImageBitmap(f);st.im=null;draw();tell('It’s underneath')}catch(e){tell('That one wouldn’t open')}});
 
-async function open(m,thing){busy=true;hint=0;mode=m;await m.finish();if(/^(throw|turn|shake|hole|mix)$/.test(m.k)){await take();return}busy=false;say();if(!m.rows)setTimeout(()=>{if(mode===m&&!busy&&!d)take()},calm.matches?2500:1700*pace)}
+/* once it's open it stays open. the words are kept by pressing them, and the sheet can be pulled back by hand or put back by name */
+const OPEN=/^(cut|fold|tear)$/;
+function backAt(m,s){if(m.k==='fold'){const f=m.geo().fl,c=box(f);return [clamp(c[0]+(c[2]-c[0])*.46,70,W-70),clamp(c[1]+(c[3]-c[1])*.5,90+sa,H-60)]}return m.k==='tear'?[18,H-sb-76]:[18,H-sb-24]}
+function openTags(m,s){if(!OPEN.test(m.k)||!m.open||m.off||m.rows&&!m.rows[0].ans)return;const p=backAt(m,s),fold=m.k==='fold';x.globalAlpha=m.open;if(fold){const c=back(s.i);x.fillStyle=ratio(c,col(s.i+1))>ratio(c,col(s.i))?col(s.i+1):col(s.i)}else x.fillStyle=col(s.i+1);tag('Put it back',p[0],p[1],{s:20,al:fold?'center':'left'});
+  if(!m.rows){x.fillStyle=s.photo?col(s.i):col(s.i+2);const q=m.k==='fold'?[W-16,H-sb-16]:m.k==='tear'?[W-16,88+sa]:[W-16,H*.5+m.gap*.5-30-Math.tan(m.a)*-W*.5];tag('Keep it',q[0],q[1],{s:20,al:'right'})}x.globalAlpha=1}
+async function open(m,thing){busy=true;hint=0;mode=m;await m.finish();if(/^(throw|turn|shake|hole|mix)$/.test(m.k)){await take();return}await go(200,k=>m.open=k);m.open=1;busy=false;draw();say()}
 async function shut(){busy=true;const m=mode;if(m.shut){busy=false;return m.shut()}await m.undo();mode=null;if(st.h<1)st.h=1;busy=false;draw();say();idle()}
 /* what was underneath becomes the sheet */
 async function take(row){if(row&&row.more){mode=null;st.h=1;to(strips({i:st.i,title:'Any of these',rows:(ask('return CROWD.map(c=>c[1])')||[]).map(t=>({t,go:()=>pickJob(t)})),foot:['Something of mine',()=>{home();type()}],min:62}));return}
-  busy=true;const m=mode,s=st;s.dir=m.k==='throw'?m.dir:null;s.flap=m.k==='fold'&&s.k!=='front'?m.geo().fl:null;s.reg=s.k==='front'||/^(turn|shake|throw)$/.test(m.k)?null:m.k==='tear'?m.up.map(p=>[clamp(p[0],0,W),clamp(p[1],0,H)]):m.k==='hole'?round(m.S,W*.36):m.k==='mix'||m.k==='guest'?[[W*.3,H*.12],[W,H*.06],[W,H*.8],[W*.22,H*.86]]:region(m);
+  busy=true;const m=mode,s=st;s.how=m.k==='guest'?null:m;m.keep=[m.A,m.B];m.open=0;s.dir=m.k==='throw'?m.dir:null;s.flap=m.k==='fold'&&s.k!=='front'?m.geo().fl:null;s.reg=s.k==='front'||/^(turn|shake|throw)$/.test(m.k)?null:m.k==='tear'?m.up.map(p=>[clamp(p[0],0,W),clamp(p[1],0,H)]):m.k==='hole'?round(m.S,W*.36):m.k==='mix'||m.k==='guest'?[[W*.3,H*.12],[W,H*.06],[W,H*.8],[W*.22,H*.86]]:region(m);
   const i=row?row.i:m.k==='guest'?s.i+3:s.i+1,n=row&&!row.ans?jobSheet(row.t,i):lookSheet(row?row.ans:m.ans,i,s.used+1);
   const from=row?row.L:m.A||[],tl=n.L;
-  if(m.k==='guest'){await go(460,k=>{m.x=-.08*k;});trail.push(s);st=n;mode=null}
+  if(m.k==='guest'){await go(460,k=>{m.x=-.08*k;});trail.push(s);st=n;mode=null;s.how=null}
   else if(!/^(throw|turn|shake|hole|mix)$/.test(m.k)){const same=from.length===tl.length;m.face=null;m.B=null;if(row&&m.rows&&row.i!==s.i+1){const c=row.i;m.bands=()=>{x.fillStyle=col(c);x.fillRect(0,0,W,H)}}else m.bands=null;await go(600,k=>{m.off=k*1.25;m.A=same?tl.map((w,j)=>{const f=from[j];return {...w,x:lerp(f.x,w.x,k),y:lerp(f.y,w.y,k),s:lerp(f.s,w.s,k),a:lerp(f.a,w.a,k)}}):k<.5?from.map(q=>({...q,s:q.s*(1-k*.2)})):tl},soft);trail.push(s);st=n;mode=null}
   else{trail.push(s);st=n;mode=null}
   n.im=null;document.body.style.background=col(n.i);draw();await go(520,k=>n.h=k,over);n.h=1;busy=false;draw();say();idle();if(n.k==='job')breatheFirst();else if(!seen['n'+n.used%2]&&n.used<3){seen['n'+n.used%2]=1;nudge()}}
 /* copy: four of them */
-function copying(){const s=st,r=next('copy'),p=r.picks||[r];to(strips({i:s.i,title:r.see||'Four ways in.',min:94,job:s.job,rows:p.map((q,j)=>({t:q.t,end:(q.m||5)+' min',go:()=>{st=s;trail.pop();to(lookSheet(q,s.i+2+j,s.used+1))}}))}))}
+function copying(){const s=st,got=s.got||(s.got={}),r=got.copy||(got.copy=next('copy')),p=r.picks||[r];to(strips({i:s.i,title:r.see||'Four ways in.',min:94,job:s.job,rows:p.map((q,j)=>({t:q.t,end:(q.m||5)+' min',go:()=>{st=s;trail.pop();to(lookSheet(q,s.i+2+j,s.used+1))}}))}))}
 async function nudge(all){if(mode||busy||calm.matches||!st.hands||!st.hands.length)return;seen.nudge=1;const s=st,K=[...st.hands],f=all?[K]:K.map(k=>[k]);for(const g of f){if(mode||busy||st!==s)break;await go(all?620:520,k=>{hint=Object.fromEntries(g.map(q=>[q,Math.sin(k*Math.PI)]))},k=>k);hint=0;if(!mode&&st===s)draw();await wait(60)}}
 let idleT=0;function idle(){clearTimeout(idleT);if(!st||!/^(job|look)$/.test(st.k)||mode)return;const s=st;idleT=setTimeout(async()=>{if(st!==s||mode||busy||d||document.hidden)return;const m=visiting();mode=m;busy=true;await go(620,k=>m.x=1-k,over);busy=false;say();setTimeout(async()=>{if(mode!==m||busy)return;busy=true;await go(420,k=>m.x=k);mode=null;busy=false;draw();say()},9000)},15000)}
-async function goBack(){if(busy)return;if(mode){await shut();return}if(!trail.length)return home();const s=trail.pop();if(s.k==='front'||s.k==='typing'){home();return}mode=null;st=s;s.reg=s.dir=s.flap=null;s.h=1;s.im=null;if(s.k==='strips'){s.p=1}shape();lay(s);document.body.style.background=col(s.i);draw();say();idle()}
+async function goBack(){if(busy)return;clearTimeout(idleT);if(mode){await shut();return}if(!trail.length)return home();const s=trail.pop(),m=s.how;s.how=null;if(s.k==='front'||s.k==='typing'){home();return}
+  if(m&&!calm.matches&&st&&/^(look|job)$/.test(st.k)){busy=true;const f=st.h;await go(160,k=>st.h=f*(1-k));st=s;s.reg=s.dir=s.flap=null;s.h=1;s.im=null;s.tab&&0;lay(s);[m.A,m.B]=m.keep;m.face=null;if(m.rows)m.bands=m.bands0;mode=m;document.body.style.background=col(s.i);if(m.off){const o=m.off;await go(360,k=>m.off=o*(1-k));m.off=0}if(m.slabs){m.slabs=null;m.live=s0=>drawRest(s0,1,null,m.t);m.t={x:0,y:H*1.2,a:0,o:[W/2,H/2]}}if(m.k==='mix'){await go(260,k=>m.w=1-k);m.w=0;await go(260,k=>m.g=1-k);m.g=0}await m.undo();mode=null;busy=false;draw();say();idle();return}mode=null;st=s;s.reg=s.dir=s.flap=null;s.h=1;s.im=null;if(s.k==='strips'){s.p=1}shape();lay(s);document.body.style.background=col(s.i);draw();say();idle()}
 
 /* fingers */
 let d=null,taps=[];const at=e=>[e.clientX,e.clientY];
@@ -319,24 +323,21 @@ function grab(p){const near=(a,r)=>hyp(p[0]-a[0],p[1]-a[1])<r;
   if(has('cut')&&p[0]<nx+14&&Math.abs(p[1]-ny)<46)return ()=>cutting([0,ny]);
   if(p[0]<26&&p[1]>90&&p[1]<yl)return ()=>cutting([0,p[1]]);if(p[0]>W-26&&p[1]>.2*H&&p[1]<yr-120)return ()=>tearing([W,p[1]]);
   return ()=>throwing(p)}
-const onStuck=p=>st.stuck&&!mode&&[...st.stuck].reverse().find(q=>!q.off&&Math.abs(p[0]-q.x)<q.w/2+4&&Math.abs(p[1]-q.y)<24);
 cv.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;look=[clamp((e.clientX/W-.5)*1.6,-.8,.8),clamp((e.clientY/H-.5)*1.6,-.8,.8)];if(busy)return;clearTimeout(idleT);try{cv.setPointerCapture(e.pointerId)}catch(_){}const p=at(e);hint=0;const g=d={p,l:p,t:performance.now(),id:e.pointerId};
-  if(mode){if(mode.k==='mood'&&hyp(p[0]-mode.c[0],p[1]-mode.c[1])<mode.r+12){g.wheel=1;mode.at(p)}return}if(st.draw){g.scroll=st.k==='strips'?st.y||0:undefined;return}
-  if(p[1]<54+sa)return;if(st.go&&inside(goBox(),p))return;g.q=onStuck(p);if(g.q)return;if(st.k==='front'&&p[1]>H-sb-50&&p[0]<W*.5)return;g.mk=grab(p);
+  if(mode){if(mode.k==='mood'&&hyp(p[0]-mode.c[0],p[1]-mode.c[1])<mode.r+12){g.wheel=1;mode.at(p)}else if(OPEN.test(mode.k)&&mode.open&&!(mode.k==='fold'&&!inside(mode.geo().fl,p)&&!inside(mode.geo().keep,p)))g.back=mode;return}if(st.draw){g.scroll=st.k==='strips'?st.y||0:undefined;return}
+  if(p[1]<54+sa)return;if(st.go&&inside(goBox(),p))return;if(st.k==='front'&&p[1]>H-sb-50&&p[0]<W*.5)return;g.mk=grab(p);
   if(/^(job|look)$/.test(st.k)){const inHole=has('hole')&&hyp(p[0]-PEEP()[0],p[1]-PEEP()[1])<58;const go_=()=>{if(d!==g||g.m||hyp(g.l[0]-p[0],g.l[1]-p[1])>10)return;const m=g.m=mode=closing(inHole?PEEP():p),t0=performance.now();g.hold=1;const f=()=>{if(d!==g||mode!==m||busy)return;const ms=performance.now()-t0;m.grow(ms);if(ms>900){d=null;open(m);return}draw();requestAnimationFrame(f)};f()};setTimeout(go_,inHole?120:430)}});
-cv.addEventListener('pointermove',e=>{look=[clamp((e.clientX/W-.5)*1.6,-.8,.8),clamp((e.clientY/H-.5)*1.6,-.8,.8)];if(!d||e.pointerId!==d.id)return;const p=at(e);d.v=[p[0]-d.l[0],p[1]-d.l[1]];d.l=p;if(d.wheel&&mode){mode.at(p);return}if(d.scroll!==undefined){st.y=clamp(d.scroll+p[1]-d.p[1],Math.min(0,H-st.H),0);frame();return}if(d.q){d.q.dx=p[0]-d.p[0];d.q.dy=p[1]-d.p[1];frame();return}if(d.hold)return;
+cv.addEventListener('pointermove',e=>{look=[clamp((e.clientX/W-.5)*1.6,-.8,.8),clamp((e.clientY/H-.5)*1.6,-.8,.8)];if(!d||e.pointerId!==d.id)return;const p=at(e);d.v=[p[0]-d.l[0],p[1]-d.l[1]];d.l=p;if(d.wheel&&mode){mode.at(p);return}if(d.scroll!==undefined){st.y=clamp(d.scroll+p[1]-d.p[1],Math.min(0,H-st.H),0);frame();return}if(d.hold)return;if(d.back){const m=d.back,dx=p[0]-d.p[0],dy=p[1]-d.p[1];if(!d.pull&&hyp(dx,dy)<8)return;d.pull=1;m.open=0;if(m.k==='fold'){const c=crease(m.end),t=clamp(-(dx*c.n[0]+dy*c.n[1]),-20,2*c.d);m.Q=[m.end[0]-c.n[0]*t,m.end[1]-c.n[1]*t];d.u=t/(2*c.d)}else if(m.k==='cut'){d.u=clamp(Math.abs(dy)/(m.gap*.5),0,1);m.g=Math.max(.001,1-d.u)}else d.u=clamp(Math.max(dy,-dx)/(H*.3),0,1);frame();return}
   if(!d.m&&hyp(p[0]-d.p[0],p[1]-d.p[1])>9&&d.mk)d.m=mode=d.mk();if(d.m){d.m.drag(p);frame()}});
-const lift=e=>{if(!d||e.pointerId!==d.id)return;const g=d,p=g.l;d=null;if(g.wheel)return;const far=hyp(p[0]-g.p[0],p[1]-g.p[1]);
-  if(g.q){if(far>34||far<8)peel(g.q);else{g.q.dx=g.q.dy=0;draw()}return}
+const lift=e=>{if(!d||e.pointerId!==d.id)return;const g=d,p=g.l;d=null;if(g.wheel)return;if(g.pull){const m=g.back;if(g.u>.3)shut();else{busy=true;const q=[...(m.Q||[0,0])],f=m.g;go(240,k=>{if(m.k==='fold')m.Q=[lerp(q[0],m.end[0],k),lerp(q[1],m.end[1],k)];if(m.k==='cut')m.g=Math.max(.001,lerp(f,1,k));m.open=k}).then(()=>{busy=false;draw()})}return}const far=hyp(p[0]-g.p[0],p[1]-g.p[1]);
   if(g.hold){if(g.m.q>.45)open(g.m);else shut();return}
   if(g.m){const fast=hyp(...(g.v||[0,0]))>9,need=g.m.k==='shake'?0:g.m.k==='throw'?.55:g.m.k==='cut'||g.m.k==='tear'?.42:g.m.k==='mix'?.3:.34;if(e.type!=='pointercancel'&&(g.m.q>=need||(fast&&g.m.q>need*.45)))open(g.m);else shut();return}
   if(far<10&&e.type!=='pointercancel')tap(g.p)};
-async function peel(q){const f=[q.dx||0,q.dy||0],v=hyp(...f)>8?f:[120,-60],l=hyp(...v);await go(320,k=>{q.dx=f[0]+v[0]/l*W*k;q.dy=f[1]+v[1]/l*W*k},k=>k*k);q.off=1;draw();idle()}
 cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
 function bar(p){if(p[1]>54+sa)return false;if(p[0]>W-52){if(st.k==='going'||st.k==='did')return false;mooding().open();return true}for(const [t,X] of BAR())if(p[0]>X-14&&p[0]<X+wide(t,18,800)+12){if(t==='Back')goBack();if(t==='Home')home();if(t==='How')how();if(t==='Yours')yours();if(t==='More'&&!st.flat&&st.k!=='note')drawer().open();return true}return false}
 function tap(p){if(busy)return;if(mode&&mode.tap)return mode.tap(p);
-  if(mode){if(mode.k==='guest'){if(inside(mode.Z,p))take();else{const m=mode;go(300,k=>m.x=k).then(()=>{if(mode===m){mode=null;draw();say();idle()}})}return}if(bar(p))return;if(mode.rows){const r=mode.rows.find(r=>inside(r.Z,p));if(r)take(r);else shut();return}take();return}
+  if(mode){if(mode.k==='guest'){if(inside(mode.Z,p))take();else{const m=mode;go(300,k=>m.x=k).then(()=>{if(mode===m){mode=null;draw();say();idle()}})}return}if(bar(p))return;const P=mode.parts().map(q=>moved(q.P,q.t)),on=P.some(q=>inside(q,p))||mode.k==='fold'&&inside(mode.geo().fl,p);if(on){shut();return}if(mode.rows){const r=mode.rows.find(r=>inside(r.Z,p));if(r)take(r);return}take();return}
   if(!/^(going|did|breath)$/.test(st.k)&&bar(p))return;if(st.tap)return st.tap(p);
   if(st.k==='front'){if(carry&&p[1]<106+sa){if(p[0]>W-66){carry=null;st=front();draw();tell('Binned')}else if(carry.s){const s=carry.s;trail.push(st);st=s;s.h=1;s.im=null;lay(s);draw();say()}return}if(p[1]>H-sb-52&&p[0]<W*.5)return pickJob('It',1);if(hyp(p[0]-C[0]+30,p[1]-C[1]+30)<190)return play('fold');if(p[1]<H*.66)return type();return nudge(true)}
   if(st.k==='typing')return typed();if(st.k==='note')return goBack();
@@ -351,7 +352,7 @@ function play(k){if(busy||mode)return;clearTimeout(idleT);if(k==='copy')return c
 /* the same things as buttons, for a keyboard or a screen reader */
 function say(){const B=[];if(mode&&mode.k==='mood'){MN.forEach((n,i)=>B.push([n,()=>mode.to(Math.cos(i*Math.PI/3)*.86,Math.sin(i*Math.PI/3)*.86)]));B.push(['Back to the middle',()=>mode.to(0,0)],['Done',()=>mode.shut()])}
   else if(mode&&mode.items)mode.items.forEach(([t,f])=>B.push([t,()=>mode.shut().then(f)]));
-  else if(mode){if(mode.rows)mode.rows.forEach(r=>B.push([r.ans?r.ans.t:r.t,()=>take(r)]));else if(mode.ans)B.push([mode.ans.t,()=>take()]);if(mode.k!=='guest')B.push(['Put it back',shut])}
+  else if(mode){if(mode.rows)mode.rows.forEach(r=>B.push([r.ans?r.ans.t:r.t,()=>take(r)]));else if(mode.ans)B.push(['Keep it: '+mode.ans.t,()=>take()]);if(mode.k!=='guest')B.push(['Put it back',shut])}
   else if(st.k==='strips')st.rows.forEach(r=>B.push([r.t,()=>r.go&&r.go(r)]));else if(st.k==='breath')B.push(['I’m ready',()=>st.tap()]);
   else if(st.k==='going')B.push(['Done it',finished],['Stop',home]);else if(st.k==='did');else if(st.k==='typing')B.push(['That’s the one',typed]);
   else if(st.k==='front')B.push(['What needs doing?',()=>type()],['Show me some',()=>play('fold')],['Rather not say',()=>pickJob('It',1)],['How',how],['Yours',yours]);
