@@ -287,7 +287,7 @@ reply:[
 ['fold','How they said it, next to how you heard it.','Read the message as if they’re in a good mood, and answer that',3],
 ['up','It’s one message in a long line of them between you.','Make your reply as long as their last one',2],
 ['turn','They’ll read it on a phone, standing up.','Write a reply they could read at a bus stop',3],
-['shake','The bit you’re avoiding has come to the top.','Write the sentence you’ve been avoiding',2],
+['shake','The bit that matters has come to the top.','Write the one sentence that matters, and nothing round it',2],
 ['bring','Somebody else may know the answer.','Ask somebody who knows the answer, and say that you have',3],
 ['down','People think their tone comes across in an email far more often than it does. It’s been tested.','Write one line of the reply, then read it as if you were annoyed with you',2],
 ['down','“I don’t know yet” is an answer.','Send “I don’t know yet”, with the day you’ll know',2],
