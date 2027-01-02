@@ -34,7 +34,7 @@ function whatIsKept(){const o={};
 function takeIn(items,a){let news=null;
   for(const {k,v} of items){const i=k.indexOf(':'),kind=i<0?k:k.slice(0,i),id=k.slice(i+1);let x=null;if(v!==undefined)try{x=JSON.parse(v)}catch(e){continue}
     if(kind==='job'){const n=jobs.findIndex(j=>j.id===id),was=jobs[n];if(!x){if(n>=0)jobs.splice(n,1)}else if(typeof x.t==='string'&&x.t){const j={...x,id,at:was?was.at:Date.now(),...(was&&was.pic?{pic:was.pic}:{})};if(x.by==='claude'&&JSON.stringify([x.steps,x.looks,x.head])!==JSON.stringify(was?[was.steps,was.looks,was.head]:[]))news=j;n>=0?jobs[n]=j:jobs.push(j)}}
-    if(kind==='idea'){const n=bits.findIndex(p=>p.id===id);if(!x){if(n>=0&&bits[n].st==='later')bits.splice(n,1)}else if(n<0&&typeof x.t==='string')bits.push(x.p?{...x.p,st:'later'}:oldIdea(x))}
+    if(kind==='idea'){const n=bits.findIndex(p=>p.id===id);if(!x){if(n>=0&&bits[n].st==='later')bits.splice(n,1)}else if(n<0&&typeof x.t==='string'&&(x.p||toDo(x.t)))bits.push(x.p?{...x.p,st:'later'}:oldIdea(x))}
     if(kind==='did'&&Array.isArray(x))for(const e of x)if(e&&e.id&&e.d&&typeof e.t==='string'){const n=diary.findIndex(y=>y.id===e.id);if(n<0)diary.push(e);else if(e.x||!diary[n].x)diary[n]={...e,...(diary[n].p&&diary[n].p.pic&&e.p?{p:{...e.p,pic:diary[n].p.pic}}:{})}}
     if(v===undefined)delete a.sh[k];else a.sh[k]=v}
   jobs.sort((p,q)=>q.at-p.at);diary.sort((p,q)=>p.at-q.at);return news}

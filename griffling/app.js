@@ -16,8 +16,10 @@ const write_=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}c
 /* what's kept. jobs; pieces that are out of them; and what's been done, by day */
 let jobs=read('snipmine',[]),bits=read('griffbits',null),diary=read('griffdiary',[]),S=read('griff8',{v:'home'}),trail=[];
 if(!Array.isArray(jobs))jobs=[];if(!Array.isArray(diary))diary=[];
+/* what the last version saved was sometimes a remark; only things to do come across */
+const toDo=t=>!/\?|^(this|that|these|those|it|it[’']s|its|the|an?|no|nobody|nothing|some(body|one|thing)?|every(body|one|thing)?|most|half|one|two|three|there|here|what|who|why|how|when|where|if|you|your|they|we|is|are|does|did)\b/i.test(String(t).trim());
 const oldIdea=x=>({id:x.id||newId('i'),k:'sheet',t:clip(x.t,160),job:x.job||'',c:'#ffffff',sd:R(9999),e:1,at:x.at||Date.now(),st:'later'});
-if(!Array.isArray(bits)){bits=(read('griffideas',[])||[]).filter(x=>x&&x.t).slice(-20).map(oldIdea);for(const j of jobs)if(j.wn&&j.wn.t){bits.push({...oldIdea({t:j.wn.t,job:j.t}),wn:j.wn.w});delete j.wn}}
+if(!Array.isArray(bits)){bits=(read('griffideas',[])||[]).filter(x=>x&&x.t&&toDo(x.t)).slice(-20).map(oldIdea);for(const j of jobs)if(j.wn&&j.wn.t){bits.push({...oldIdea({t:j.wn.t,job:j.t}),wn:j.wn.w});delete j.wn}}
 const keepAll=()=>{write_('snipmine',jobs.slice(0,60));write_('griffbits',bits);const from=DAY(new Date(Date.now()-400*864e5));diary=diary.filter(e=>e.d>=from);write_('griffdiary',diary)};
 const save=()=>{write_('griff8',S);keepAll();toSync()};
 const job=()=>jobs.find(j=>j.id===S.j)||null,bit=()=>bits.find(p=>p.id===S.p)||null;
