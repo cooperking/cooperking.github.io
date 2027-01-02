@@ -468,3 +468,4 @@ h1.longer{font-size:clamp(21px,5.8vw,40px)!important;line-height:1.1}.s-one .say
 .words .toy .bit:nth-child(n){top:auto;bottom:6px}.words .toy .b0{left:12px}.words .toy .b1{right:12px;left:auto}.words .live_ .b2,.words .toy .b2{display:none}
 .s-one:has(.toy)>.heres{display:none}.s-one:has(.toy) .seeart{flex:1 1 0;min-height:120px}
 @media(max-height:740px){.go__,.done__{min-height:19svh;padding-top:28px;padding-bottom:38px}.s-one:has(.act_)>.say{gap:8px}.s-one:has(.toy) h1.huge:nth-child(n){font-size:clamp(23px,6.4vw,34px)}.s-one:has(.toy) .why{font-size:16px;padding-top:2px;padding-bottom:2px}.s-one:has(.toy) .tiny_{display:none}.s-one .chips button{min-height:44px;padding:8px 14px}}
+.yours:not(.sign):not(.donepage) .list>p{margin:0;padding:18px 20px 12px;max-width:34em}

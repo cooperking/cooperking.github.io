@@ -1,15 +1,38 @@
-// Griffling's service: signing in with an emailed code, the same jobs on every device, and a private address for Claude
+// Griffling's service: signing in with a passkey or an emailed code, the same jobs on every device, and a private address for Claude
 import { DurableObject } from 'cloudflare:workers';
 const SITE = 'https://cooperking.github.io', HERE = /^https?:\/\/localhost(:\d+)?$/;
 const HOUR = 36e5, DAY = 864e5, HALF = 180 * DAY;
 // Most of each thing. mailDay: codes sent to everybody in a day. items, size: what one person can keep. writes: changes an hour
-const MOST = { to: 4, from: 8, mailDay: 60, tries: 6, items: 400, size: 200000, all: 4000000, writes: 600, devices: 12, steps: 20 };
+const MOST = { to: 4, from: 8, mailDay: 60, tries: 6, items: 400, size: 200000, all: 4000000, writes: 600, devices: 12, steps: 20, keys: 8, asks: 40, waiting: 3000 };
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const sha = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
 const secret = () => hex(crypto.getRandomValues(new Uint8Array(24)));
 const line = (t, n) => String(t ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 
-// One for everybody: how many codes have been asked for
+// ---- Passkeys. A device signs a question it has been asked once, and what it signed is checked against the key it gave when it was added
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const un64 = t => Uint8Array.from(atob(String(t).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const KEYSORTS = { '-7': { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256' }, '-257': { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' } };
+const question = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+// What the browser says it was asked, where and why
+function said(env, data, type) {
+  const d = JSON.parse(new TextDecoder().decode(data)), here = d.origin === SITE || env.LOCAL && HERE.test(d.origin);
+  return d.type === type && here && !d.crossOrigin && typeof d.challenge === 'string' ? d.challenge : null;
+}
+// What the device says: for this site, with the person there, and their face, fingerprint or code checked
+async function vouched(env, auth) {
+  if (auth.length < 37) return null; const rp = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(env.LOCAL ? 'localhost' : new URL(SITE).hostname)));
+  const f = auth[32]; return same([...auth.slice(0, 32)], [...rp]) && f & 1 && f & 4 ? { f, n: new DataView(auth.buffer, auth.byteOffset).getUint32(33) } : null;
+}
+// A signature comes as two numbers in a wrapper; the check wants them side by side, 32 bytes each
+function plainSig(s) {
+  let i = 2; if (s[0] !== 48 || s[1] !== s.length - 2) return null; const out = new Uint8Array(64);
+  for (const at of [32, 64]) { if (s[i] !== 2) return null; const n = s[i + 1]; let v = s.slice(i + 2, i + 2 + n); i += 2 + n; while (v.length > 32 && v[0] === 0) v = v.slice(1); if (!v.length || v.length > 32) return null; out.set(v, at - v.length); }
+  return i === s.length ? out : null;
+}
+
+// One for everybody: how many codes have been asked for, and the questions waiting for a passkey's answer
 export class Door extends DurableObject {
   async may(ip) {
     const s = this.ctx.storage, now = Date.now(), day = Math.floor(now / DAY), hour = Math.floor(now / HOUR);
@@ -18,6 +41,14 @@ export class Door extends DurableObject {
     if (c.n >= MOST.mailDay || f >= MOST.from) return false;
     c.n++; c.from[k] = [hour, f + 1]; await s.put('count', c); return true;
   }
+  async ask(ip) {
+    const s = this.ctx.storage, now = Date.now(), hour = Math.floor(now / HOUR); let a = await s.get('asked'); if (a?.hour !== hour) a = { hour, salt: secret(), from: {} };
+    const k = (await sha(a.salt + ip)).slice(0, 12), n = a.from[k] || 0; if (n >= MOST.asks) return null; a.from[k] = n + 1;
+    const all = await s.list({ prefix: 'q:' }), old = [...all].filter(([, until]) => until < now).map(([q]) => q); for (let i = 0; i < old.length; i += 100) await s.delete(old.slice(i, i + 100));
+    if (all.size - old.length >= MOST.waiting) return null; const q = question(); await s.put({ asked: a, ['q:' + q]: now + 6e5 }); return q;
+  }
+  // A question can only be answered once
+  async answered(q) { const s = this.ctx.storage, until = await s.get('q:' + q); if (!until) return false; await s.delete('q:' + q); return until > Date.now(); }
 }
 
 // One for each person: their code while they sign in, the devices they're signed in on, and what they keep
@@ -33,9 +64,36 @@ export class Person extends DurableObject {
   async enter(email, n) {
     const s = this.ctx.storage, c = await s.get('code'); if (!c?.h || c.until < Date.now() || c.tries >= MOST.tries) return { error: 'old' };
     if (c.h !== await sha(email + n)) { await s.put('code', { ...c, tries: c.tries + 1 }); return { error: 'wrong' }; }
-    const token = secret(), now = Date.now(), me = await s.get('me') || { at: now, rev: 0 }, devices = (await s.get('devices') || []).filter(d => now - d.at < HALF);
-    await s.put({ code: { sent: c.sent }, me: { ...me, email }, devices: [{ h: await sha(token), at: now }, ...devices].slice(0, MOST.devices) }); return { token };
+    const me = await s.get('me') || { at: Date.now(), rev: 0 }; await s.put({ code: { sent: c.sent }, me: { ...me, email } }); return { token: await this.letIn() };
   }
+  async letIn() {
+    const s = this.ctx.storage, token = secret(), now = Date.now(), devices = (await s.get('devices') || []).filter(d => now - d.at < HALF);
+    await s.put('devices', [{ h: await sha(token), at: now }, ...devices].slice(0, MOST.devices)); return token;
+  }
+  // Somebody signed in wants to add a passkey: the question to answer, and the ones they have
+  async newKey(token) {
+    const s = this.ctx.storage, me = await this.known(token); if (!me) return null; if (await this.busy()) return { error: 'busy' }; const q = question();
+    await s.put('keyask', { q, until: Date.now() + 6e5 }); return { ask: q, id: this.ctx.id.toString(), email: me.email, have: (await s.get('keys') || []).map(k => k.id) };
+  }
+  async addKey(token, a) {
+    const s = this.ctx.storage; if (!await this.known(token)) return null; const k = await s.get('keyask'), keys = await s.get('keys') || []; await s.delete('keyask'); if (!k || k.until < Date.now()) return { error: 'old' };
+    try {
+      if (said(this.env, un64(a.data), 'webauthn.create') !== k.q) return { error: 'no' }; const auth = un64(a.auth), v = await vouched(this.env, auth), id = un64(a.id), sort = KEYSORTS[a.alg]; if (!v || !(v.f & 64) || !sort) return { error: 'no' };
+      const n = new DataView(auth.buffer, auth.byteOffset).getUint16(53); if (!n || !same([...auth.slice(55, 55 + n)], [...id])) return { error: 'no' };
+      await crypto.subtle.importKey('spki', un64(a.pk), sort, false, ['verify']); if (keys.some(x => x.id === b64(id))) return { error: 'have' }; if (keys.length >= MOST.keys) return { error: 'full' };
+      await s.put('keys', [...keys, { id: b64(id), pk: a.pk, alg: String(a.alg), n: v.n, at: Date.now() }]); return { keys: keys.length + 1 };
+    } catch { return { error: 'no' }; }
+  }
+  async withKey(a, q) {
+    const s = this.ctx.storage, keys = await s.get('keys') || [], me = await s.get('me'), k = keys.find(x => x.id === a.id); if (!k || !me) return { error: 'nokey' };
+    try {
+      const data = un64(a.data), auth = un64(a.auth), v = await vouched(this.env, auth), sort = KEYSORTS[k.alg]; if (said(this.env, data, 'webauthn.get') !== q || !v || (v.n || k.n) && v.n <= k.n) return { error: 'nokey' };
+      const sig = k.alg === '-7' ? plainSig(un64(a.sig)) : un64(a.sig); if (!sig) return { error: 'nokey' }; const d = new Uint8Array(await crypto.subtle.digest('SHA-256', data)), all = new Uint8Array(auth.length + 32); all.set(auth); all.set(d, auth.length);
+      if (!await crypto.subtle.verify(sort, await crypto.subtle.importKey('spki', un64(k.pk), sort, false, ['verify']), sig, all)) return { error: 'nokey' };
+      k.n = v.n; await s.put('keys', keys); return { token: await this.letIn(), email: me.email };
+    } catch { return { error: 'nokey' }; }
+  }
+  async dropKeys(token) { if (!await this.known(token)) return false; await this.ctx.storage.delete(['keys', 'keyask']); return true; }
   async known(token) {
     const s = this.ctx.storage, l = await s.get('devices'); if (!l) return null; const h = await sha(token), d = l.find(x => x.h === h), now = Date.now(); if (!d || now - d.at > HALF) return null;
     if (now - d.at > DAY) { d.at = now; await s.put('devices', l); } return s.get('me');
@@ -46,7 +104,7 @@ export class Person extends DurableObject {
     const me = await this.known(token); if (!me) return null; if (items.length) { if (await this.busy()) return { error: 'busy' }; await this.put(items); }
     return this.since(since);
   }
-  async since(since) { const all = await this.ctx.storage.list({ prefix: 'i:' }), me = await this.ctx.storage.get('me'); return { rev: me.rev, email: me.email, claude: !!await this.ctx.storage.get('claude'), items: [...all].filter(([, x]) => x.r > since).map(([k, x]) => ({ k: k.slice(2), ...(x.v === undefined ? {} : { v: x.v }) })) }; }
+  async since(since) { const all = await this.ctx.storage.list({ prefix: 'i:' }), me = await this.ctx.storage.get('me'); return { rev: me.rev, email: me.email, claude: !!await this.ctx.storage.get('claude'), keys: (await this.ctx.storage.get('keys') || []).length, items: [...all].filter(([, x]) => x.r > since).map(([k, x]) => ({ k: k.slice(2), ...(x.v === undefined ? {} : { v: x.v }) })) }; }
   async put(items) {
     const s = this.ctx.storage, me = await s.get('me'), all = await s.list({ prefix: 'i:' }); let size = [...all.values()].reduce((n, x) => n + (x.v?.length || 0), 0); const set = {};
     for (const { k, v } of items) { const old = all.get('i:' + k); size += (v?.length || 0) - (old?.v?.length || 0); if (v !== undefined && (size > MOST.all || !old && all.size + Object.keys(set).length >= MOST.items)) { size -= v.length - (old?.v?.length || 0); continue; } set['i:' + k] = { r: ++me.rev, ...(v === undefined ? {} : { v }) }; }
@@ -130,8 +188,18 @@ export default {
       if (u.pathname === '/code') { const ip = req.headers.get('cf-connecting-ip') || ''; if (!await env.DOOR.get(env.DOOR.idFromName('door')).may(ip)) return json({ error: 'wait' }, 429); const n = await p.code(email); if (!n) return json({ error: 'wait' }, 429); if (env.LOCAL) return json({ ok: true, n }); return await mail(env, email, n) ? json({ ok: true }) : json({ error: 'mail' }, 503); }
       const r = await p.enter(email, line(b.code, 12).replace(/\D/g, '')); return r.token ? json({ token: id.toString() + '.' + r.token }) : json(r, 403);
     }
+    if (u.pathname === '/key/ask') { const q = await env.DOOR.get(env.DOOR.idFromName('door')).ask(req.headers.get('cf-connecting-ip') || ''); return q ? json({ ask: q }) : json({ error: 'wait' }, 429); }
+    const signed = o => o.every(k => typeof b[k] === 'string' && b[k].length < 3000);
+    if (u.pathname === '/key/enter') {
+      if (!signed(['who', 'id', 'data', 'auth', 'sig'])) return json({ error: 'nokey' }, 403); let q = null, who = ''; try { q = said(env, un64(b.data), 'webauthn.get'); who = hex(un64(b.who)); } catch {}
+      const p = who.length === 64 && person(env, who); if (!q || q.length !== 43 || !p || !await env.DOOR.get(env.DOOR.idFromName('door')).answered(q)) return json({ error: 'nokey' }, 403);
+      const r = await p.withKey({ id: b.id, data: b.data, auth: b.auth, sig: b.sig }, q); return r.token ? json({ token: who + '.' + r.token, email: r.email }) : json(r, 403);
+    }
     const t = /^Bearer ([0-9a-f]{64})\.([0-9a-f]{48})$/.exec(req.headers.get('authorization') || ''), p = t && person(env, t[1]); if (!p) return json({ error: 'out' }, 401);
     if (u.pathname === '/sync') { const items = allowed(b.items), r = await p.sync(t[2], Number(b.since) || 0, items); return r ? json(r, r.error ? 429 : 200) : json({ error: 'out' }, 401); }
+    if (u.pathname === '/key/new') { const r = await p.newKey(t[2]); return r ? json(r, r.error ? 429 : 200) : json({ error: 'out' }, 401); }
+    if (u.pathname === '/key/add') { if (!signed(['id', 'data', 'auth', 'pk'])) return json({ error: 'no' }, 400); const r = await p.addKey(t[2], { id: b.id, data: b.data, auth: b.auth, pk: b.pk, alg: Number(b.alg) }); return r ? json(r, r.error ? 403 : 200) : json({ error: 'out' }, 401); }
+    if (u.pathname === '/key/drop') return await p.dropKeys(t[2]) ? json({ ok: true }) : json({ error: 'out' }, 401);
     if (u.pathname === '/leave') return await p.leave(t[2], b.all === true) ? json({ ok: true }) : json({ error: 'out' }, 401);
     if (u.pathname === '/claude') { const r = await p.claude(t[2], b.on !== false); return r ? json(r.key ? { url: `${u.origin}/claude/${t[1]}.${r.key}` } : { ok: true }) : json({ error: 'out' }, 401); }
     return json({ error: 'no' }, 404);

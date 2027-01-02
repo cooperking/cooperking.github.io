@@ -106,3 +106,11 @@ The back arrow, or the browser's own back, returns to the page before, up to 40 
 - `sw.js`: keeps a copy for offline use. Change `CACHE` whenever any other file changes
 
 To run it locally: `python3 -m http.server` in this folder.
+
+## When a line can come up
+
+`when.js` says when a line makes sense: the kinds of job it suits, what the job has to say or mustn't, the hours it suits, and what it can be added to. A line that isn't in there can come up for any job of its sort. `suits` in `app.js` checks it.
+
+## Passkeys
+
+Once somebody's signed in they can add a passkey, and after that sign in with a face, a fingerprint or the device's own code. The service keeps the public half only. A passkey belongs to the address it was made at, so moving Griffling to another address would mean adding new ones.
