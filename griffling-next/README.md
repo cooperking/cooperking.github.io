@@ -1,5 +1,9 @@
 # Griffling
 
+It looks like Griffquiz's sister: one sheet, cut by straight lines into flat pieces of colour, one thing in each, in one font. `sheet.js` cuts the screen and makes the words as big as each piece has room for. Drawing a line through a job cuts the screen along that line; drawing one through either half cuts that half.
+
+Characters, and their voices, come with Playful. Anybody who'd like them everywhere turns them on by the disc (`griffwho`). They're never on the first page.
+
 A way into a job you have to do. Say what it is, or ask for a few options, and it becomes something you can handle.
 
 Each job is a thing you can handle, and what you do to it decides what comes out: something true about the job that's easy to miss, and something to try because of it that can't be known until it's tried. There are ten ways in:
@@ -97,8 +101,7 @@ The back arrow, or the browser's own back, returns to the page before, up to 40 
 - `emoji.js`: words and the emoji that shows them, made from [emojibase-data](https://github.com/milesj/emojibase) 18.0.0 (MIT)
 - `nlp.js`: [compromise](https://github.com/spencermountain/compromise) 14.22.1 (MIT), which reads what people type
 - `voice.js`, `voice2.js`, `voice3.js`: the same recorded lines in three voices, made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) 82M v1.0 (Apache 2.0, `licences/kokoro.txt`). A line that changes in the code needs recording again, and until then is shown without sound
-- `archivo.woff2`: [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font Licence 1.1)
-- `jost-700.woff2`: [Jost](https://github.com/indestructible-type/Jost) (SIL Open Font Licence 1.1), for the name
+- `jost.woff2`: [Jost](https://github.com/indestructible-type/Jost) (SIL Open Font Licence 1.1), for everything
 - `icons/`: the logo, drawn like Grifflix's and Griffquiz's: an outlined Jost Bold letter over a short bar
 - `sw.js`: keeps a copy for offline use. Change `CACHE` whenever any other file changes
 

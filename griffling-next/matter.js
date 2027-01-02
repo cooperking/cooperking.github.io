@@ -48,12 +48,12 @@ const html=(r,art)=>r.L.map(f=>{let h=art(f);for(const z of f.z)h=`<div class="i
 return {state,html,parts,about,jag,poly,rect,side}})();
 
 /* words set as tight as a poster: every line as wide as the next, the lines that read best together */
-const Lockup=(()=>{let x=null;const seen={};const F=s=>`900 ${s}px Archivo,Arial,sans-serif`;
-  const wide=t=>{if(!x)x=document.createElement('canvas').getContext('2d');x.font=F(100);return x.measureText(t).width/100-t.length*.035+.035};
+const Lockup=(()=>{let x=null;const seen={};const F=s=>`850 ${s}px Jost,Arial,sans-serif`;
+  const wide=t=>{if(!x)x=document.createElement('canvas').getContext('2d');x.font=F(100);return x.measureText(t).width/100-t.length*.025+.025};
   return (text,W=200,most=132,cap=92)=>{const key=text+W+'|'+most+(document.fonts&&document.fonts.check(F(20))?1:0);if(seen[key])return seen[key];const w=text.split(/\s+/).filter(Boolean),n=w.length;let best=null;
-    const tryOut=cuts=>{const L=[];let a=0;for(const c of [...cuts,n]){L.push(w.slice(a,c).join(' '));a=c}const S=L.map(t=>Math.min(cap,W/wide(t))),H=S.reduce((q,s)=>q+s*.86,0),big=Math.max(...S),k=Math.min(1,most/H),small=Math.min(...S)*k,score=small*2-Math.max(0,1-k)*40-(big/Math.min(...S)-1)*3+Math.min(H,most)*.22;if(!best||score>best.score)best={score,L,S,H,k}};
+    const tryOut=cuts=>{const L=[];let a=0;for(const c of [...cuts,n]){L.push(w.slice(a,c).join(' '));a=c}const S=L.map(t=>Math.min(cap,W/wide(t))),H=S.reduce((q,s)=>q+s*.93,0),big=Math.max(...S),k=Math.min(1,most/H),small=Math.min(...S)*k,score=small*2-Math.max(0,1-k)*40-(big/Math.min(...S)-1)*3+Math.min(H,most)*.22;if(!best||score>best.score)best={score,L,S,H,k}};
     const go=(from,cuts,left)=>{if(!left)return tryOut(cuts);for(let i=from;i<=n-left;i++)go(i+1,[...cuts,i],left-1)};for(let k=0;k<Math.min(5,n);k++)if(n<11||k<4)go(1,[],k);
-    let y=0;const lines=best.L.map((t,i)=>{const s=best.S[i]*best.k;y+=s*.86;return {t,s,y:y-s*.1,w:wide(t)*s}}),r={lines,h:y+Math.min(...lines.slice(-1).map(l=>/[gjpqy,]/.test(l.t)?l.s*.13:l.s*.03)),w:Math.max(...lines.map(l=>l.w))};return seen[key]=r}})();
+    let y=0;const lines=best.L.map((t,i)=>{const s=best.S[i]*best.k;y+=s*.93;return {t,s,y:y-s*.1,w:wide(t)*s}}),r={lines,h:y+Math.min(...lines.slice(-1).map(l=>/[gjpqy,]/.test(l.t)?l.s*.13:l.s*.03)),w:Math.max(...lines.map(l=>l.w))};return seen[key]=r}})();
 
 /* photos stay on the device */
 const Pics=(()=>{let db=null;const mem={};
