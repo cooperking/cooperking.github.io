@@ -386,3 +386,9 @@ body:has(.first) #undo,body:has(.yours) #undo{bottom:auto!important;top:calc(58p
 .did{list-style:none;margin:0;padding:0}.did li{position:relative;background:var(--ink);color:#fff;padding:14px 74px 15px 20px;margin-bottom:5px;display:flex;flex-direction:column;gap:5px}.did li:nth-child(3n+2){background:var(--c1);color:var(--f1)}.did li:nth-child(3n){background:var(--c2);color:var(--f2)}.did b{font-weight:900;font-size:clamp(21px,5.8vw,32px);line-height:1.08}.did i,.did span{font-style:normal;font-weight:700;font-size:16px;line-height:1.25}.did em{font-style:normal;font-weight:600;font-size:16px;line-height:1.3;opacity:.86}.did li button{position:absolute;right:12px;top:10px;min-height:44px;min-width:44px;background:none;border:0;color:inherit;font:800 15px/1 Archivo,Arial,sans-serif;text-decoration:underline;text-underline-offset:3px}
 
 h1.longer{font-size:clamp(21px,5.8vw,40px)!important;line-height:1.1}.s-one .say{gap:12px}
+
+/* it can be picked up again wherever it's shown */
+.live_ .held>.obj>*{pointer-events:auto}.live_ .held{animation:nudge_ .9s 2.4s ease-in-out 1}@keyframes nudge_{25%{transform:rotate(-5deg)}60%{transform:rotate(4deg)}}.live_.busy .held{animation:none}.live_ .bit{width:58px;height:58px}
+.s-one .live_,.s-strips .live_{min-height:130px;flex:1 1 130px;color:var(--ink)}.s-strips .live_{flex:0 0 150px;width:100%}.s-one .live_{margin:0 -20px;width:calc(100% + 40px)}
+.moments button.big{font-size:clamp(17px,4.5vw,24px);padding:11px 14px;min-height:50px}.s-when h1.huge{font-size:clamp(32px,9vw,70px)}
+@media(prefers-reduced-motion:reduce){.live_ .held{animation:none}}
