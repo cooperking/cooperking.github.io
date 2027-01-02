@@ -392,3 +392,4 @@ h1.longer{font-size:clamp(21px,5.8vw,40px)!important;line-height:1.1}.s-one .say
 .s-one .live_,.s-strips .live_{min-height:130px;flex:1 1 130px;color:var(--ink)}.s-strips .live_{flex:0 0 150px;width:100%}.s-one .live_{margin:0 -20px;width:calc(100% + 40px)}
 .moments button.big{font-size:clamp(17px,4.5vw,24px);padding:11px 14px;min-height:50px}.s-when h1.huge{font-size:clamp(32px,9vw,70px)}
 @media(prefers-reduced-motion:reduce){.live_ .held{animation:none}}
+.plain .live_ .bit:nth-child(n){font-size:14px;padding:6px 8px}.plain .live_ .b2{display:none}.plain .live_ .b0{top:0}.plain .live_ .b1{top:0}.plain .live_ .obj{top:60%}
