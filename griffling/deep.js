@@ -428,6 +428,18 @@ talk:[['⏰','The time','They always run over at the other end.','Put what matte
 learn:[['🃏','Cards','One side you know, one side you don’t.','Make five cards from what you got wrong',5],['🌙','Tonight','You sort it out while you’re asleep.','Look at the hard bit last thing',5],['🗣️','A question','Somebody else has wondered the same thing.','Ask somebody the thing you’re stuck on',3]],
 clean:[['☕','Cups','It’s always cups.','Take every cup to the kitchen in one go',3],['🛋️','The sofa','It takes ten seconds and looks like an hour.','Straighten the cushions',1],['🗑️','A bag','No deciding. Only rubbish.','Go round once with a rubbish bag',4]]};
 for(const k in BITS)BITS[k]=BITS[k].map(([e,t,s,a,m])=>[e,t,s,a,'hdpo',m,t]);
+/* for any other job: something to do it with. [picture, name, what's true of it, what to do, which sorts of job, minutes, name on its own] */
+const WITHIT=[
+['☕','A hot drink','It stays hot for about ten minutes.','Do it until you’ve finished the drink','hdpo',10],
+['🎧','Music','Three songs is about ten minutes.','Put three songs on and do it till they stop','hdo',10],
+['👵','Somebody else','It’s harder to wander off with somebody there.','Ask somebody to sit with you while you start it','hdpo',3],
+['📷','A camera','You won’t believe the “before” afterwards.','Take a picture of it now, do ten minutes, then take another','ho',11],
+['✏️','A pencil','It’s smaller once it’s on paper.','Write down every part of it you can think of, then do the shortest','hdpo',6],
+['📅','A day','Somebody, somewhere, needs this by a day.','Find out which day, and count back from it','dpo',3],
+['🔍','A magnifying glass','There’s one small part of it that’s stopping you.','Find that part and write down what it is','hdpo',3],
+['🗑️','A bin','Some of it never needed doing.','Cross off one part of it','hdpo',2],
+['📞','A phone','Somebody’s done one of these before.','Ring them and ask what they’d do first','hdpo',5],
+['🪟','A window','It’s different with daylight on it.','Take it to the window and do the first bit there','hd',5]].map(x=>[...x,x[1]]);
 /* plain steps for the ones that didn't have any */
 const STEPS_={
 day:[['Write down what’s got a time on it','and nothing else yet',2],['Write down everything that’s in your head','in any order',4],['Pick the one that matters','if only one of them happened',1],['Give it a place','before anything that could run over',1],['Guess how long each thing takes','then add half again',3],['Take one thing out','that was never going to fit',1],['Leave a gap','for whatever turns up',1],['Say what would be a good place to stop','so you’ll know it when you get there',1]],

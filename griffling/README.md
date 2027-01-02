@@ -1,76 +1,91 @@
 # Griffling
 
-A way into a job you have to do. It makes the daunting seem doable and the boring seem interesting, by cutting the job up until there's a piece you'd do.
+A way into a job you have to do. Say what it is, or ask for a few options, and it becomes something you can handle.
 
-Everything in it is paper, and everything anybody does is take a piece out.
+Each job is a thing you can handle, and what you do to it decides what comes out: something true about the job that's easy to miss, and something to try because of it that can't be known until it's tried. There are ten ways in:
 
-1. **The job in your head.** What's typed comes back as a sentence with the worries stuck to it ("all of it," "on your own,"), to be pulled off. A call or a message comes back as the over-sorry version of itself, and what's left after the pulling is the line to say. Nothing pulled off is stored.
-2. **The job as it is.** A photo to cut, writing to black out, a pile of sheets, or a number to ring.
-3. **One piece.** It stays on the screen while it's being done. Smaller, Later and Clock are there; nothing counts unless it's asked to.
-4. **Today.** Each finished piece sticks to one picture, which starts empty every day. Old days are kept, and one of them is on the first page whenever today's is empty. No scores, streaks or reminders.
+| Do this to it | Way | What comes out |
+|---|---|---|
+| draw a line through it | cut | two halves, and a choice of one |
+| pull it | tear | the job with something left out |
+| push an edge over | fold | two parts of it next to each other |
+| tap it four times | many | four things to find out, and a choice of one |
+| hold it, or spread two fingers | down | something that only shows close up |
+| throw it, or pinch it smaller | up | what it's part of |
+| turn a circle on it | turn | the back of it, or the end first |
+| shake it | shake | something that's come loose |
+| drop one of the drawings at the side on it | blend | a question to ask about it |
+| leave it alone | bring | somebody else looking at it |
 
-It runs in the browser, without AI, and works offline once opened.
+"Show me how" on the first page goes through all ten, with a hand that does each one first.
 
-## What fingers do to a photo
+Doing something else to it carries on from there: the second thing changes what came out of the first, and the third changes that. "Put it all back" starts again. Serious has no characters, so there the job's own words are cut, folded and torn.
 
-| | |
-|---|---|
-| draw round something | it lifts out |
-| draw across | it's in two: touch the half to keep |
-| draw across fast | it tears |
-| hold | everything that colour comes |
-| flick | it's only its colours: touch one |
-| turn a corner over | that bit's out of the way |
-| scribble | a piece drops off by itself |
-| two fingers, apart | closer |
-| two fingers, twisted | the back of it: a fact about that kind of job |
-| touch a hole | a new photo goes in it |
+Whatever's done to the job is done to its steps (`remake()`): cutting leaves that half's, tearing drops one, folding pairs them, turning runs them backwards. "Call it done" finishes a job whenever somebody says so.
 
-Each is shown once by a drawn hand, until it's been done (`griffknows`). "What fingers can do", in Yours, lists them.
+Everything that's done goes on the done list (`diary`), in the past tense, along with the tiny moves and anything typed in. It starts empty each day. Somebody can guess how a thing will be and say how it was, and the app tells them what their own guesses show. There's no score, no streak and nothing owed.
 
-## Moods
+What comes out is a fact about that kind of job or a question about the job itself. Only the Playful mood pretends.
 
-The middle of the disc is where it starts. Round it are Playful, Curious, Restless, Serious, Fed up and Tired; anywhere between two is a mixture (`blend()` in `mood.js`). The mood changes what happens, not only the colours:
+Return does one of them for anybody on a keyboard. Poking the character while a job's under way gets a different way to do it, and anything found can be kept: it comes back the next time the job's opened, and goes to Claude when Claude looks.
 
-- Playful: sillier worries, and make-believe
-- Curious: a photo opens as its colours, and there's a place to guess what will be found
-- Restless: a piece is cut by chance straight away
-- Serious: words only, with no eyes, torn edges or voices
-- Fed up: what's cut is thrown out, and what's left is kept
-- Tired: one small piece, straight away
+`looks.js` holds them for each kind of job. Plain steps are there for anybody who asks.
 
-## Who has eyes
-
-A piece has eyes once somebody's picked it, and then it speaks. Where the job is clearing things out, the gap has the eyes, so nobody's asked to throw away something that's looking at them (`LEAVING` in `heads.js`).
+It runs in the browser, without AI, and works offline once opened. What people type is kept in their own browser unless they sign in or press Claude.
 
 ## Opening it with a job
 
 `#job=Ring%20the%20vet&s=Find%20the%20number%7Cbefore%20you%20dial%7C2`
 
-`job` is the job. Each `s` is one step: an instruction, its ending and its minutes, separated by `|`. Up to 12 steps, everything URL-encoded. `#open=ID` opens a job that's already there.
+`job` is the job. Each `s` is one step: an instruction, its ending and its minutes, separated by `|`. Up to 12 steps, everything URL-encoded. The job joins the crowd and offers itself.
 
-## What's kept, and where
+## Characters for new things
 
-In the person's own browser: jobs (`snipmine`), pieces out or waiting (`griffbits`), what's been done (`griffdiary`), where they are (`griff8`), the mood (`griffmoods`) and sound (`snipsound`). Photos and cut-outs are in IndexedDB (`griffling`, `pics`), made smaller first. Photos never leave the device. Nor does a job somebody would rather not name.
+A job that's typed in gets its own character. Its main thing is matched to an emoji on the device, flattened to ink, white and one colour, outlined, and given eyes. It's made on the page where the job is typed, and changes with the words. Any object, shape or colour can be used instead, and drawn on, and it can be given its own line and voice. Characters speak their lines aloud when sound is on or when they're tapped, and each word appears as it is said. The lines are recordings of one small voice (`voice.js`, fetched the first time it's needed), played a little higher or lower for each character. A line somebody writes themselves is read by the device instead.
 
-Nothing needs an account. Signing in, with a code sent by email, keeps jobs, waiting pieces and what's been done the same on every device. The service is the Cloudflare Worker in `_griffling/worker`, put in place by `.github/workflows/griffling.yml`; its emails are counted with Griffquiz's.
+## The way in
 
-## Claude
+The first page has one box to say or type the job in. Speak uses the browser's own speech recognition, which may send the sound to the browser's maker. A ready-made job lands in the same box, to be changed; `Change the steps` rewrites the steps of any job. A job opens by saying the first bit is hard, and breathing: four seconds in, six out, for as long as it's wanted. Then three tiny moves, each of which can be made smaller, down to just breathing. Then the smallest real step. A job started today opens at its steps instead. "I'd rather not say" does the same without naming the job.
 
-Connecting Claude gives a private address to add to Claude as a custom connector. With it Claude can list the jobs and take one to pieces, on that person's own Claude account. Once it's connected, a job somebody has put in themselves offers Claude first. Ready-made jobs never ask, except to go in a new direction. The copy that runs inside Claude as an artifact asks by itself while the worries are being pulled off, and keeps the same jobs through the connector's `sync` tool.
+## What the steps are
 
-Claude sends the worries (`HEADBRIEF`), what's on the back (`LOOKBRIEF`) and the sheets (`BRIEF`). All three are in `sync.js` and in the Worker: keep them the same. The mood goes with every request (`MOODFOR`).
+`kindOf` and `FITS` in `app.js` decide what a job is from how it's put, and `KINDS` holds the steps for each, in order. Anything they don't know goes by the jobs in `jobs.js`, or gets steps that suit any job. Several jobs typed together become a choice of which to do first. The mood is always the one that's been picked, whatever the job.
+
+## Looks
+
+A job opens on a look after the breathing (`look()`), and each look is used once before they come round again. "Too big" leads to three tiny moves. What Claude is asked for is `LOOKBRIEF`, in `app.js` and in the Worker: keep the two the same. The clock starts when it is asked to, or not at all. Finished steps are crossed out for the day, in `griffdone`.
+
+## Mood
+
+The middle of the disc is where it starts. Round it are Playful, Curious, Restless, Serious, Fed up and Tired. Each has its own colours, shapes, way of talking, size of step and oddness, listed in `MOODS`. Serious has no characters. Where the disc is left is kept in `griffmoods`.
+
+## Signing in, and Claude
+
+Nothing needs an account. Signing in, with a code sent by email, keeps jobs, ideas and today's ticks the same on every device. The service is the Cloudflare Worker in `_griffling/worker`, put in place by `.github/workflows/griffling.yml`; its emails are counted with Griffquiz's. A job somebody would rather not name is never sent.
+
+Connecting Claude gives a private address to add to Claude as a custom connector. With it Claude can list the jobs and put steps in, using that person's own Claude account. `#open=ID` opens a job. Once it's connected, a job somebody has put in themselves asks for Claude before anything else, with room to say which way it should go. Ready-made jobs never ask: "New direction" is there when somebody wants to change one. The copy that runs inside Claude as an artifact asks by itself while the breathing goes on, and keeps the same jobs through the connector's `sync` tool. The mood that's been picked goes with every request (`MOODFOR`). A spot on the disc is a mixture of the moods near it (`blend()`): the colours, how often a character is garbled, how often there's make-believe, and what Claude's told all go by the shares. What makes good steps is `BRIEF`, in `app.js` and in the Worker: keep the two the same.
+
+## Doing it
+
+Picking a step starts it: one page with the step, a clock that counts down and then up, and the character. Stop asks once, then stops. The clock follows along at the top of every other page, and leads back. It's kept in `griffrun`. On the other pages the same strip shows the job, and leads to all of its steps.
+
+## Throwing things away
+
+Any job can be binned from its own page or with Bin things on the page of your own jobs, which also clears everything. A job takes its ideas and progress with it. Ready-made jobs can't be binned. Whatever goes can be put back until the button disappears. The mood and sound settings stay.
+
+## Going back and saving ideas
+
+The back arrow, or the browser's own back, returns to the page before, up to 40 pages. The bookmark saves the page on screen as an idea. Saved ideas are grouped by job, can be reworded, and open the page they came from.
 
 ## Files
 
-- `index.html`, `style.css`, `app.js`: the pages
-- `paper.js`: torn edges, the scissors, photos and cut-outs, keeping a day as a picture
-- `heads.js`: worries, scripts for calls and messages, creatures' lines, piles that are written out
-- `know.js`: works out what a job is from how it's put
-- `jobs.js`, `deep.js`: the jobs it knows, with steps and facts. `deep.js` has the ones people put off most, from UK surveys
-- `worth.js`: what's in it for somebody, and how an instruction's written once it's done
-- `things.js`: the drawings
-- `mood.js`, `sound.js`, `sync.js`: the disc, the noises and voices, the account and Claude
+- `index.html`, `style.css`, `app.js`: the app
+- `jobs.js`: the jobs it knows: steps, questions, characters' lines
+- `looks.js`: ways of looking at each kind of job
+- `deep.js`: the jobs people put off most, from UK surveys, with ten or so looks at each, steps, tiny ways in and how to recognise them
+- `worth.js`: what's in it for somebody, for every kind of thing to do, and how an instruction's written once it's done
+- `mix.js`: the facts, questions and reactions behind the ten ways
+- `things.js`: the drawings, the crowd, the things that can be brought in, ready answers
 - `emoji.js`: words and the emoji that shows them, made from [emojibase-data](https://github.com/milesj/emojibase) 18.0.0 (MIT)
 - `nlp.js`: [compromise](https://github.com/spencermountain/compromise) 14.22.1 (MIT), which reads what people type
 - `voice.js`, `voice2.js`, `voice3.js`: the same recorded lines in three voices, made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) 82M v1.0 (Apache 2.0, `licences/kokoro.txt`). A line that changes in the code needs recording again, and until then is shown without sound
